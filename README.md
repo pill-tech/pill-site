@@ -1,15 +1,42 @@
 # pill.dev website
 
-The public site for pill.dev and Pill Technologies OÜ (registry code 17658519), served from this Mac.
+The public site for pill.dev and Pill Technologies OÜ (registry code 17658519), hosted on Cloudflare Pages.
 
 - `public/` is the site (static HTML/CSS; brand assets copied from the `pill-dev-brand` skill).
-- `ops/deploy.zsh` copies `public/` and the ops scripts to `~/.local/share/pill-site/` and restarts the server.
-- `com.pill.pill-site-http` runs Caddy on `127.0.0.1:18850` (`ops/Caddyfile`). `www.pill.dev` redirects to `pill.dev`.
-- `com.pill.pill-site-tunnel` runs the named Cloudflare tunnel `pill-site`
-  (`<cf-tunnel-id>`, account `main`, credentials `~/.cloudflared/pill-site-tunnel.json`).
-- DNS (`cf --profile main`): proxied CNAMEs `pill.dev` and `www.pill.dev` -> `<tunnel id>.cfargotunnel.com`.
-  Zone settings: Always Use HTTPS on, Email Obfuscation off (so the contact address shows as text).
-- Logs: `~/.local/state/pill-site/`.
+- `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
+  `/assets/*` (1 h) and `/fonts/*` (1 year, immutable) cache headers. HTML gets the Pages default
+  `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds
+  by default, and marks the `*.pages.dev` alias `noindex`. The CSP has `script-src 'none'`: adding any
+  JavaScript means changing the CSP too.
+- Pages serves `public/404.html` with status 404 for unknown paths. A folder URL without its trailing
+  slash (`/privacy`) gets a 308 to `/privacy/`.
+- Cloudflare Pages project `pill-site` (account `main`), production branch `main`,
+  `https://pill-site.pages.dev`. Custom domains `pill.dev` and `www.pill.dev`.
+- DNS (`cf --profile main`, zone `pill.dev`): proxied CNAMEs `pill.dev` and `www.pill.dev` -> `pill-site.pages.dev`.
+  Redirect rule (`http_request_dynamic_redirect`): `www.pill.dev/*` -> `301 https://pill.dev/*`, path and
+  query kept; `/.well-known/` is exempt so Pages domain validation works.
+  Zone settings: Always Use HTTPS on, Email Obfuscation off (so the contact address shows as text),
+  Browser Cache TTL "respect existing headers" (so `_headers` cache values are what browsers get).
 
-Edit, then `zsh -f ops/deploy.zsh`. Check with `taste lint public/` and
-`taste inspect http://127.0.0.1:18850/ --allow few-pictures,still-page,no-footage`.
+## Deploy
+
+1. Preview first: `PILL_SITE_BRANCH=preview zsh -f ops/deploy.zsh`, then check
+   `taste lint public/` and
+   `taste inspect https://preview.pill-site.pages.dev/ --allow few-pictures,still-page,no-footage`.
+2. Production: `zsh -f ops/deploy.zsh`. It refuses unless `public/` has no uncommitted or untracked
+   changes and `HEAD` is on `main` (an older `main` commit is fine, for rollback).
+   `PILL_SITE_FORCE=1` skips that check.
+
+`PILL_SITE_DRY_RUN=1` checks `public/` and prints the manifest without uploading.
+The deploy waits until Pages reports the deployment live and exits non-zero if a stage fails.
+
+Auth comes from `cf --profile main` (sign in with `cf auth create main`). If `CLOUDFLARE_API_TOKEN` is
+set it is used instead, whatever the profile.
+
+`ops/pages-deploy.py` is the Direct Upload client: standard-library Python 3.9+, same API flow as
+`wrangler pages deploy`, no wrangler or npm. It refuses symlinks, dotfiles (other than `.well-known/`)
+and Pages Functions files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not
+wrangler's BLAKE3, so a wrangler deploy would re-upload every file once.
+Tests: `python3 -I ops/tests/test_deploy.py` (no network).
+
+Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.
