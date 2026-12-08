@@ -10,7 +10,7 @@ src=${0:A:h:h}
 branch=${PILL_SITE_BRANCH:-main}
 
 if [[ $branch == main && $PILL_SITE_FORCE != 1 ]]; then
-  if ! dirty=$(git -C $src status --porcelain -- public 2>&1); then
+  if ! dirty=$(git -C $src status --porcelain --untracked-files=all -- public 2>&1); then
     print -u2 "deploy: cannot read git status of $src ($dirty); PILL_SITE_FORCE=1 to deploy anyway"
     exit 1
   fi

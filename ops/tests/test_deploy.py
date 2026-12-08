@@ -5,6 +5,7 @@ Standard library only (Python 3.9+), plus zsh and git. No network, no Cloudflare
 Run: python3 -I ops/tests/test_deploy.py
 """
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -12,12 +13,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 
 OPS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(OPS, "pages-deploy.py")
 DEPLOY = os.path.join(OPS, "deploy.zsh")
 ZSH = shutil.which("zsh")
 
+# Importing pages-deploy.py would otherwise leave an untracked ops/__pycache__/ behind.
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location("pages_deploy", SCRIPT)
 pd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pd)
@@ -43,6 +47,16 @@ def site(root):
     write(os.path.join(root, "assets", "site.css"), "body{}")
     write(os.path.join(root, "assets", "copy.css"), "body{}")
     write(os.path.join(root, "_headers"), "/*\n  X-Frame-Options: DENY\n")
+
+
+def fake_cf(tmp, exit_code=0, stderr_lines=()):
+    """Put a stub `cf` alone in a fresh PATH dir; return that dir."""
+    bindir = os.path.join(tmp, "bin")
+    path = os.path.join(bindir, "cf")
+    body = "".join(f"echo '{line}' >&2\n" for line in stderr_lines)
+    write(path, f"#!/bin/sh\n{body}exit {exit_code}\n")
+    os.chmod(path, 0o755)
+    return bindir
 
 
 def run_script(root, *extra, env=None):
@@ -89,6 +103,42 @@ class Collect(unittest.TestCase):
         self.assertIn("/.well-known/security.txt", manifest)
         self.assertFalse(any("DS_Store" in p for p in manifest))
 
+    def test_allows_well_known_files(self):
+        write(os.path.join(self.root, ".well-known", "apple-app-site-association"), "{}")
+        write(os.path.join(self.root, ".well-known", "security.txt"), "Contact: x")
+        write(os.path.join(self.root, ".well-known", "acme-challenge", "tok"), "t")
+        r = run_script(self.root, "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        manifest = json.loads(r.stdout)["manifest"]
+        for p in ("/.well-known/apple-app-site-association", "/.well-known/security.txt",
+                  "/.well-known/acme-challenge/tok"):
+            self.assertIn(p, manifest)
+
+    def test_refuses_well_known_lookalike_file(self):
+        write(os.path.join(self.root, ".well-known.bak"), "SECRET=1")
+        self.assertRefused("dotfile .well-known.bak")
+
+    def test_refuses_well_known_lookalike_dir(self):
+        write(os.path.join(self.root, ".well-knownfoo", "creds"), "SECRET=1")
+        self.assertRefused("dotfile .well-knownfoo")
+
+    def test_refuses_dotfile_inside_well_known(self):
+        write(os.path.join(self.root, ".well-known", "security.txt"), "Contact: x")
+        write(os.path.join(self.root, ".well-known", ".env"), "SECRET=1")
+        self.assertRefused("dotfile .well-known/.env")
+
+    def test_refuses_dotdir_inside_well_known(self):
+        write(os.path.join(self.root, ".well-known", ".git-old", "config"), "x")
+        self.assertRefused("dotfile .well-known/.git-old")
+
+    def test_refuses_nested_well_known(self):
+        write(os.path.join(self.root, "assets", ".well-known", "security.txt"), "Contact: x")
+        self.assertRefused("dotfile assets/.well-known")
+
+    def test_refuses_well_known_as_file(self):
+        write(os.path.join(self.root, ".well-known"), "x")
+        self.assertRefused("dotfile .well-known:")
+
     def test_refuses_dotfile(self):
         write(os.path.join(self.root, ".env"), "SECRET=1")
         self.assertRefused("dotfile .env")
@@ -133,6 +183,20 @@ class Collect(unittest.TestCase):
         self.assertRefused("index.html missing")
 
 
+class FakeResp:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return self.body
+
+
 class Errors(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -160,24 +224,73 @@ class Errors(unittest.TestCase):
         self.assertNotIn("Traceback", r.stderr)
         self.assertNotIn("test-token", r.stderr)
 
-    def test_non_json_is_clean(self):
-        class Resp:
-            def __enter__(self):
-                return self
+    def assertCleanFailure(self, r, needle):
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn(needle, r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
-            def __exit__(self, *a):
-                return False
+    def test_whoami_failure_is_clean(self):
+        lines = [f"noise {i}" for i in range(6)] + ["not signed in to profile main"]
+        bindir = fake_cf(self.tmp, exit_code=1, stderr_lines=lines)
+        r = run_script(self.root, env={"PATH": bindir, "HOME": self.tmp})
+        self.assertCleanFailure(r, "`cf --profile main auth whoami` failed")
+        # Only the last 5 stderr lines are shown.
+        self.assertIn("noise 2\nnoise 3\nnoise 4\nnoise 5\nnot signed in to profile main", r.stderr)
+        self.assertNotIn("noise 1", r.stderr)
 
-            def read(self):
-                return b"<html>gateway</html>"
+    def profile_env(self, config=None):
+        bindir = fake_cf(self.tmp)
+        path = os.path.join(self.tmp, "Library", "Preferences", "cloudflare", "config", "main.json")
+        if config is not None:
+            write(path, config)
+        return {"PATH": bindir, "HOME": self.tmp}
+
+    def test_missing_profile_config_is_clean(self):
+        r = run_script(self.root, env=self.profile_env())
+        self.assertCleanFailure(r, "cannot read cf profile config")
+
+    def test_broken_profile_config_is_clean(self):
+        r = run_script(self.root, env=self.profile_env("{not json"))
+        self.assertCleanFailure(r, "cannot read cf profile config")
+        self.assertIn("Expecting property name", r.stderr)
+
+    def test_non_object_profile_config_is_clean(self):
+        for config in ("[]", "null", '"token"'):
+            with self.subTest(config=config):
+                r = run_script(self.root, env=self.profile_env(config))
+                self.assertCleanFailure(r, "cannot read cf profile config")
+                self.assertIn("not a JSON object", r.stderr)
+
+    def test_profile_config_without_token_is_clean(self):
+        r = run_script(self.root, env=self.profile_env('{"account": "x"}'))
+        self.assertCleanFailure(r, "no oauth_token")
+
+    def patch_urlopen(self, fn):
         orig = pd.urllib.request.urlopen
-        pd.urllib.request.urlopen = lambda *a, **k: Resp()
-        try:
-            with self.assertRaises(pd.DeployError) as cm:
-                pd.call("GET", pd.API + "/x", "t")
-            self.assertIn("not JSON", str(cm.exception))
-        finally:
-            pd.urllib.request.urlopen = orig
+        pd.urllib.request.urlopen = fn
+        self.addCleanup(setattr, pd.urllib.request, "urlopen", orig)
+
+    def test_http_error_is_clean(self):
+        def raise_403(req, **k):
+            raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {},
+                                         io.BytesIO(b'{"errors":[{"code":10000}]}'))
+        self.patch_urlopen(raise_403)
+        with self.assertRaises(pd.DeployError) as cm:
+            pd.call("GET", pd.API + "/accounts/a/pages/projects/p/upload-token", "secret-token")
+        msg = str(cm.exception)
+        self.assertIn("GET /accounts/a/pages/projects/p/upload-token -> HTTP 403", msg)
+        self.assertIn('"code":10000', msg)
+        self.assertNotIn("secret-token", msg)
+
+    def test_unsuccessful_response_raises(self):
+        self.patch_urlopen(lambda *a, **k: FakeResp(b'{"success": false, "errors": ["nope"]}'))
+        with self.assertRaisesRegex(pd.DeployError, r"GET /x failed: \['nope'\]"):
+            pd.call("GET", pd.API + "/x", "t")
+
+    def test_non_json_is_clean(self):
+        self.patch_urlopen(lambda *a, **k: FakeResp(b"<html>gateway</html>"))
+        with self.assertRaisesRegex(pd.DeployError, "not JSON"):
+            pd.call("GET", pd.API + "/x", "t")
 
 
 class Poll(unittest.TestCase):
@@ -200,6 +313,16 @@ class Poll(unittest.TestCase):
     def test_failure_raises(self):
         self.stages(("initialize", "active"), ("deploy", "failure"))
         with self.assertRaisesRegex(pd.DeployError, "stage deploy failure"):
+            pd.wait_for("proj", "id", "t")
+
+    def test_timeout_raises(self):
+        clock = iter(range(0, 10 * pd.POLL_LIMIT, 100))
+        orig = pd.time.monotonic
+        pd.time.monotonic = lambda: next(clock)
+        self.addCleanup(setattr, pd.time, "monotonic", orig)
+        pd.call = lambda *a, **k: {"latest_stage": {"name": "deploy", "status": "active"}}
+        with self.assertRaisesRegex(pd.DeployError,
+                                    f"still at stage deploy/active after {pd.POLL_LIMIT}s"):
             pd.wait_for("proj", "id", "t")
 
     def test_canceled_raises(self):
@@ -292,6 +415,12 @@ class DeployGuard(unittest.TestCase):
         self.commit_change()
         self.git("checkout", "-q", "--detach", "HEAD~1")
         self.assertDeploys(self.deploy())
+
+    def test_untracked_refused_despite_local_config(self):
+        # A repo-local status.showUntrackedFiles=no must not hide new files from the guard.
+        self.git("config", "status.showUntrackedFiles", "no")
+        write(os.path.join(self.repo, "public", "new", "page.html"))
+        self.assertGuarded(self.deploy(), "public/new/page.html")
 
     def test_not_a_git_repo_refused(self):
         shutil.rmtree(os.path.join(self.repo, ".git"))

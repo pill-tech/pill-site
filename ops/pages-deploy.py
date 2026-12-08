@@ -30,9 +30,9 @@ API = "https://api.cloudflare.com/client/v4"
 CONFIG_FILES = ("_headers", "_redirects")
 # Pages Functions files this client cannot deploy: refuse instead of dropping them.
 UNSUPPORTED = ("_worker.js", "_routes.json")
-# Skipped quietly. Every other dot-name is refused, except the .well-known folder.
+# Skipped quietly. Every other dot-name is refused, except the top-level .well-known
+# folder (and its non-dot contents): see well_known_dir().
 SKIP_NAMES = {".DS_Store", "Thumbs.db", ".git"}
-ALLOWED_DOT = {".well-known"}
 TYPES = {
     ".webmanifest": "application/manifest+json",
     ".woff2": "font/woff2",
@@ -70,9 +70,13 @@ def token(profile):
     path = os.path.expanduser(f"~/Library/Preferences/cloudflare/config/{profile}.json")
     try:
         with open(path) as f:
-            tok = json.load(f).get("oauth_token")
+            cfg = json.load(f)
     except (OSError, ValueError) as e:
         raise DeployError(f"cannot read cf profile config {path}: {e}; set CLOUDFLARE_API_TOKEN instead")
+    if not isinstance(cfg, dict):
+        raise DeployError(f"cannot read cf profile config {path}: not a JSON object; "
+                          f"set CLOUDFLARE_API_TOKEN instead")
+    tok = cfg.get("oauth_token")
     if not tok:
         raise DeployError(f"no oauth_token in {path}; set CLOUDFLARE_API_TOKEN instead")
     return tok
@@ -111,6 +115,13 @@ def asset_key(b64, ext):
     return hashlib.blake2b((b64 + ext).encode(), digest_size=16).hexdigest()
 
 
+def well_known_dir(rel_dir, name, full):
+    # Exact match on the whole name, at the top level only, and only as a real folder:
+    # `.well-known.bak`, `.well-knownfoo/`, `assets/.well-known/` and `.well-known/.env`
+    # are all still refused as dotfiles.
+    return name == ".well-known" and rel_dir == "." and os.path.isdir(full)
+
+
 def collect(root):
     """Walk root and return (assets by URL path, config file contents by name).
 
@@ -131,9 +142,9 @@ def collect(root):
             if os.path.islink(full):
                 raise DeployError(f"symlink {shown} -> {os.readlink(full)}: symlinks are not "
                                   f"deployed; replace it with a real file")
-            if name.startswith(".") and name not in ALLOWED_DOT and not shown.startswith(".well-known"):
+            if name.startswith(".") and not well_known_dir(rel_dir, name, full):
                 raise DeployError(f"dotfile {shown}: refusing to publish it; remove it "
-                                  f"(only .well-known/ is allowed)")
+                                  f"(only the top-level .well-known/ folder is allowed)")
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_NAMES)
         for name in sorted(filenames):
             if name in SKIP_NAMES:
@@ -224,7 +235,8 @@ def deploy(a):
     call("POST", f"{API}/pages/assets/upsert-hashes", jwt, {"hashes": list(by_key)})
 
     sha = git(root, "rev-parse", "HEAD")
-    dirty = "true" if git(root, "status", "--porcelain", "--", ".") else "false"
+    status = git(root, "status", "--porcelain", "--untracked-files=all", "--", ".")
+    dirty = "true" if status else "false"
     fields = [("manifest", json.dumps({p: f["key"] for p, f in files.items()}), None),
               ("branch", a.branch, None)]
     if sha:
