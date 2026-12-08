@@ -29,19 +29,24 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
    `taste lint public/` and
    `taste inspect https://preview.pill-site.pages.dev/ --allow few-pictures,still-page,no-footage`.
 2. Production: `zsh -f ops/deploy.zsh`. It refuses unless `public/` has no uncommitted or untracked
-   changes and `HEAD` is on `main` (an older `main` commit is fine, for rollback).
-   `PILL_SITE_FORCE=1` skips that check.
+   changes and `HEAD` is on `main` (an older `main` commit is fine, for rollback). It then uploads
+   `public/` as committed at that `HEAD`, read from git, not the files on disk, so ignored or
+   otherwise hidden local changes never reach pill.dev. `PILL_SITE_FORCE=1` skips both and deploys
+   the working tree as it is; previews always deploy the working tree.
 
 `PILL_SITE_DRY_RUN=1` checks `public/` and prints the manifest without uploading.
 The deploy waits until Pages reports the deployment live and exits non-zero if a stage fails.
 
 Auth comes from `cf --profile main` (sign in with `cf auth create main`). If `CLOUDFLARE_API_TOKEN` is
-set it is used instead, whatever the profile.
+set it is used instead, whatever the profile. Surrounding whitespace (a trailing newline) is
+stripped from either token; a token with whitespace, control or non-ASCII characters inside is
+refused, and no error message ever shows the token.
 
 `ops/pages-deploy.py` is the Direct Upload client: standard-library Python 3.9+, same API flow as
-`wrangler pages deploy`, no wrangler or npm. It refuses symlinks, dotfiles (only the top-level
-`.well-known/` folder and the non-dot entries inside it are allowed) and Pages Functions files
-(`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's BLAKE3, so a
+`wrangler pages deploy`, no wrangler or npm. `--git-rev REV` deploys the folder as committed at
+`REV`, byte for byte from git, and refuses submodules. It refuses symlinks, dotfiles (only the
+top-level `.well-known/` folder and the non-dot entries inside it are allowed) and Pages Functions
+files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's BLAKE3, so a
 wrangler deploy would re-upload every file once.
 Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode).
 

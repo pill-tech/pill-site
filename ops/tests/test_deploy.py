@@ -4,6 +4,7 @@
 Standard library only (Python 3.9+), plus zsh and git. No network, no Cloudflare auth.
 Run: python3 -I ops/tests/test_deploy.py
 """
+import argparse
 import importlib.util
 import io
 import json
@@ -14,11 +15,17 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+from unittest import mock
 
 OPS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(OPS, "pages-deploy.py")
 DEPLOY = os.path.join(OPS, "deploy.zsh")
 ZSH = shutil.which("zsh")
+GIT = shutil.which("git")
+# Two halves of a fake token: no error message may contain either.
+SECRET_A, SECRET_B = "AAAsecretAAA", "BBBsecretBBB"
+# A dead proxy makes the first API call fail with URLError, after the request is built.
+DEAD_PROXY = {"https_proxy": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9"}
 
 # Importing pages-deploy.py would otherwise leave an untracked ops/__pycache__/ behind.
 sys.dont_write_bytecode = True
@@ -214,10 +221,8 @@ class Errors(unittest.TestCase):
         self.assertNotIn("Traceback", r.stderr)
 
     def test_network_error_is_clean(self):
-        # A dead proxy makes the first API call fail with URLError.
         env = {"PATH": os.environ.get("PATH", ""), "HOME": self.tmp,
-               "CLOUDFLARE_API_TOKEN": "test-token", "https_proxy": "http://127.0.0.1:9",
-               "HTTPS_PROXY": "http://127.0.0.1:9"}
+               "CLOUDFLARE_API_TOKEN": "test-token", **DEAD_PROXY}
         r = run_script(self.root, env=env)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("network error", r.stderr)
@@ -293,6 +298,133 @@ class Errors(unittest.TestCase):
             pd.call("GET", pd.API + "/x", "t")
 
 
+class Token(unittest.TestCase):
+    """CLOUDFLARE_API_TOKEN / oauth_token cleaning: never a token in an error message."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.root = os.path.join(self.tmp, "public")
+        site(self.root)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def assertNoSecret(self, text):
+        self.assertNotIn(SECRET_A, text)
+        self.assertNotIn(SECRET_B, text)
+
+    def run_with_token(self, value):
+        env = {"PATH": os.environ.get("PATH", ""), "HOME": self.tmp,
+               "CLOUDFLARE_API_TOKEN": value, **DEAD_PROXY}
+        return run_script(self.root, env=env)
+
+    def test_surrounding_whitespace_stripped(self):
+        for raw in (SECRET_A + "\n", SECRET_A + "\r\n", "  " + SECRET_A + "  ",
+                    "\t" + SECRET_A + "\r\n "):
+            with self.subTest(raw=raw), \
+                    mock.patch.dict(os.environ, {"CLOUDFLARE_API_TOKEN": raw}):
+                self.assertEqual(pd.token("main"), SECRET_A)
+
+    def test_trailing_newline_reaches_network_cleanly(self):
+        # Before the fix http.client raised ValueError('Invalid header value
+        # b"Bearer <token>\\r\\n"') and the traceback printed the token.
+        for raw in (SECRET_A + "\n", SECRET_A + "\r\n", " " + SECRET_A + " "):
+            with self.subTest(raw=raw):
+                r = self.run_with_token(raw)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("network error", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertNoSecret(r.stdout + r.stderr)
+
+    def test_embedded_bad_characters_refused(self):
+        for sep in ("\n", "\r", "\r\n", " ", "\t", "\x00", "\x1b", "\x7f", "\x0b",
+                    "\u00a0", "\u2028", "\u20ac"):
+            with self.subTest(sep=sep):
+                with self.assertRaises(pd.DeployError) as cm:
+                    pd.clean_token(SECRET_A + sep + SECRET_B, "CLOUDFLARE_API_TOKEN")
+                msg = str(cm.exception)
+                self.assertIn("CLOUDFLARE_API_TOKEN contains whitespace, control or non-ASCII", msg)
+                self.assertNoSecret(msg)
+
+    def test_embedded_bad_characters_refused_end_to_end(self):
+        for sep in ("\n", "\r\n", "\r", " ", "\t", "\x1b", "\x7f", "\u2028"):
+            with self.subTest(sep=sep):
+                r = self.run_with_token(SECRET_A + sep + SECRET_B + "\n")
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("CLOUDFLARE_API_TOKEN contains", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+                self.assertNotIn("network error", r.stderr)  # refused before any request
+                self.assertNoSecret(r.stdout + r.stderr)
+
+    def test_blank_token_refused(self):
+        for raw in (" ", "\n", "\r\n\t "):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(pd.DeployError, "^CLOUDFLARE_API_TOKEN is empty$"):
+                    pd.clean_token(raw, "CLOUDFLARE_API_TOKEN")
+                r = self.run_with_token(raw)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("CLOUDFLARE_API_TOKEN is empty", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+        with self.assertRaisesRegex(pd.DeployError, "is empty"):
+            pd.clean_token("", "CLOUDFLARE_API_TOKEN")
+
+    def test_empty_env_token_falls_back_to_profile(self):
+        # CLOUDFLARE_API_TOKEN= (empty) still means "not set", as documented.
+        r = run_script(self.root, env={"PATH": "/nonexistent", "HOME": self.tmp,
+                                       "CLOUDFLARE_API_TOKEN": ""})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("`cf` CLI not found", r.stderr)
+
+    def profile_env(self, config):
+        bindir = fake_cf(self.tmp)
+        write(os.path.join(self.tmp, "Library", "Preferences", "cloudflare", "config",
+                           "main.json"), config)
+        return {"PATH": bindir, "HOME": self.tmp, **DEAD_PROXY}
+
+    def test_profile_token_whitespace_stripped(self):
+        r = run_script(self.root, env=self.profile_env(json.dumps({"oauth_token": SECRET_A + "\r\n"})))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("network error", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertNoSecret(r.stdout + r.stderr)
+
+    def test_profile_token_with_newline_refused(self):
+        r = run_script(self.root, env=self.profile_env(
+            json.dumps({"oauth_token": SECRET_A + "\n" + SECRET_B})))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("oauth_token in ", r.stderr)
+        self.assertIn("contains whitespace, control or non-ASCII", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertNoSecret(r.stdout + r.stderr)
+
+    def test_profile_token_not_a_string_refused(self):
+        for value in (12345, ["x"], {"t": "x"}, True):
+            with self.subTest(value=value):
+                r = run_script(self.root, env=self.profile_env(json.dumps({"oauth_token": value})))
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("is not a string", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+
+    def test_bad_upload_token_refused(self):
+        # The JWT Cloudflare returns is a bearer token too: same checks, same silence.
+        seen = []
+
+        def fake_call(method, url, auth, *a, **k):
+            seen.append(auth)
+            return {"jwt": SECRET_A + "\n" + SECRET_B}
+        orig = pd.call
+        pd.call = fake_call
+        self.addCleanup(setattr, pd, "call", orig)
+        args = argparse.Namespace(dir=self.root, project="p", account="a", branch="main",
+                                  profile="main", dry_run=False, git_rev=None)
+        with mock.patch.dict(os.environ, {"CLOUDFLARE_API_TOKEN": "tok\n"}):
+            with self.assertRaises(pd.DeployError) as cm:
+                pd.deploy(args)
+        self.assertEqual(seen, ["tok"])
+        self.assertIn("Pages upload token contains", str(cm.exception))
+        self.assertNoSecret(str(cm.exception))
+
+
 class Poll(unittest.TestCase):
     def setUp(self):
         self.orig_call, self.orig_sleep = pd.call, pd.time.sleep
@@ -331,12 +463,14 @@ class Poll(unittest.TestCase):
             pd.wait_for("proj", "id", "t")
 
 
-@unittest.skipUnless(ZSH, "zsh not installed")
-class DeployGuard(unittest.TestCase):
+class RepoCase(unittest.TestCase):
+    """A throwaway git repo on main holding the test site in public/ and the ops scripts."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.repo = os.path.join(self.tmp, "site")
-        site(os.path.join(self.repo, "public"))
+        self.public = os.path.join(self.repo, "public")
+        site(self.public)
         os.makedirs(os.path.join(self.repo, "ops"))
         for f in (SCRIPT, DEPLOY):
             shutil.copy(f, os.path.join(self.repo, "ops"))
@@ -357,6 +491,13 @@ class DeployGuard(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", msg)
 
+    def commit_change(self):
+        write(os.path.join(self.public, "index.html"), "v2")
+        self.commit("v2")
+
+
+@unittest.skipUnless(ZSH and GIT, "zsh or git not installed")
+class DeployGuard(RepoCase):
     def deploy(self, **extra):
         env = dict(os.environ, **GIT_ENV, PILL_SITE_DRY_RUN="1")
         for k in ("PILL_SITE_BRANCH", "PILL_SITE_FORCE"):
@@ -426,9 +567,148 @@ class DeployGuard(unittest.TestCase):
         shutil.rmtree(os.path.join(self.repo, ".git"))
         self.assertGuarded(self.deploy(), "cannot read git status")
 
-    def commit_change(self):
-        write(os.path.join(self.repo, "public", "index.html"), "v2")
-        self.commit("v2")
+    # Production uploads public/ as committed at the checked HEAD, not the files on disk.
+
+    def test_production_deploys_checked_head(self):
+        out = json.loads(self.deploy().stdout)
+        self.assertEqual(out["commit"], self.git("rev-parse", "HEAD"))
+
+    def test_rollback_deploys_that_commit(self):
+        old = self.git("rev-parse", "HEAD")
+        old_manifest = json.loads(self.deploy().stdout)["manifest"]
+        self.commit_change()
+        self.git("checkout", "-q", "--detach", old)
+        out = json.loads(self.deploy().stdout)
+        self.assertEqual((out["commit"], out["manifest"]), (old, old_manifest))
+
+    def test_ignored_file_not_deployed(self):
+        # git status hides ignored files from the guard; they must not reach production.
+        write(os.path.join(self.repo, ".gitignore"), "public/secret.html\n")
+        self.commit("ignore")
+        write(os.path.join(self.public, "secret.html"), "SECRET=1")
+        r = self.deploy()
+        self.assertDeploys(r)
+        self.assertNotIn("/secret.html", json.loads(r.stdout)["manifest"])
+
+    def test_hidden_index_change_not_deployed(self):
+        # skip-worktree / assume-unchanged edits are invisible to git status.
+        clean = json.loads(self.deploy().stdout)["manifest"]
+        for flag in ("--skip-worktree", "--assume-unchanged"):
+            with self.subTest(flag=flag):
+                self.git("update-index", flag, "public/index.html")
+                write(os.path.join(self.public, "index.html"), "edited, not committed")
+                r = self.deploy()
+                self.assertDeploys(r)
+                self.assertEqual(json.loads(r.stdout)["manifest"], clean)
+                self.git("update-index", flag.replace("--", "--no-"), "public/index.html")
+                self.git("checkout", "--", "public/index.html")
+
+    def test_preview_deploys_working_tree(self):
+        write(os.path.join(self.public, "new.html"))
+        r = self.deploy(PILL_SITE_BRANCH="preview")
+        self.assertDeploys(r, "preview")
+        out = json.loads(r.stdout)
+        self.assertIsNone(out["commit"])
+        self.assertIn("/new.html", out["manifest"])
+
+    def test_force_deploys_working_tree(self):
+        write(os.path.join(self.public, "new.html"))
+        r = self.deploy(PILL_SITE_FORCE="1")
+        self.assertDeploys(r)
+        out = json.loads(r.stdout)
+        self.assertIsNone(out["commit"])
+        self.assertIn("/new.html", out["manifest"])
+
+
+@unittest.skipUnless(GIT, "git not installed")
+class GitExport(RepoCase):
+    """pages-deploy.py --git-rev, called directly (no deploy.zsh guard)."""
+
+    def run_rev(self, rev="HEAD", folder=None):
+        return subprocess.run([sys.executable, "-I", SCRIPT, folder or self.public,
+                               "--project", "p", "--account", "a", "--dry-run",
+                               "--git-rev", rev],
+                              capture_output=True, text=True, env=dict(os.environ, **GIT_ENV))
+
+    def assertCleanFailure(self, r, needle):
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+        self.assertIn(needle, r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(r.stdout, "")
+
+    def test_export_matches_disk_byte_for_byte(self):
+        with open(os.path.join(self.public, "assets", "blob.bin"), "wb") as f:
+            f.write(bytes(range(256)) + b"\r\n\r\x00")
+        write(os.path.join(self.public, ".well-known", "security.txt"), "Contact: x\r\n")
+        self.commit("binary")
+        r = self.run_rev()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        exported = json.loads(r.stdout)
+        disk = json.loads(run_script(self.public, "--dry-run").stdout)
+        self.assertEqual(exported["manifest"], disk["manifest"])
+        self.assertEqual(exported["config"], disk["config"])
+        self.assertIn("/assets/blob.bin", exported["manifest"])
+        self.assertEqual(exported["commit"], self.git("rev-parse", "HEAD"))
+
+    def test_untracked_and_modified_files_ignored(self):
+        committed = json.loads(self.run_rev().stdout)["manifest"]
+        write(os.path.join(self.public, "new.html"))
+        write(os.path.join(self.public, "index.html"), "changed")
+        r = self.run_rev()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["manifest"], committed)
+
+    def test_older_rev(self):
+        first = self.git("rev-parse", "HEAD")
+        first_manifest = json.loads(self.run_rev().stdout)["manifest"]
+        self.commit_change()
+        out = json.loads(self.run_rev(first).stdout)
+        self.assertEqual((out["commit"], out["manifest"]), (first, first_manifest))
+
+    def test_committed_symlink_refused(self):
+        os.symlink("index.html", os.path.join(self.public, "alias.html"))
+        self.commit("link")
+        # On disk it is a plain file now; the commit still holds the symlink.
+        os.remove(os.path.join(self.public, "alias.html"))
+        write(os.path.join(self.public, "alias.html"), "plain")
+        self.assertCleanFailure(self.run_rev(), "symlink alias.html -> index.html")
+
+    def test_committed_dotfile_refused(self):
+        write(os.path.join(self.public, ".env"), "SECRET=1")
+        self.commit("env")
+        os.remove(os.path.join(self.public, ".env"))
+        self.assertCleanFailure(self.run_rev(), "dotfile .env")
+
+    def test_committed_submodule_refused(self):
+        head = self.git("rev-parse", "HEAD")
+        self.git("update-index", "--add", "--cacheinfo", f"160000,{head},public/sub")
+        self.git("commit", "-q", "-m", "gitlink")
+        self.assertCleanFailure(self.run_rev(), "submodule public/sub")
+
+    def test_missing_index_in_commit_refused(self):
+        self.git("rm", "-q", "--cached", "public/index.html")
+        self.git("commit", "-q", "-m", "drop index")
+        self.assertTrue(os.path.isfile(os.path.join(self.public, "index.html")))
+        self.assertCleanFailure(self.run_rev(), "index.html missing")
+
+    def test_bad_rev_refused(self):
+        self.assertCleanFailure(self.run_rev("no-such-rev"), "`git rev-parse")
+
+    def test_folder_not_in_commit_refused(self):
+        other = os.path.join(self.repo, "other")
+        site(other)
+        self.assertCleanFailure(self.run_rev(folder=other), "`git ls-tree")
+
+    def test_not_a_repo_refused(self):
+        self.assertCleanFailure(self.run_rev(folder=os.path.join(self.tmp)), "`git rev-parse")
+
+    def test_temp_export_removed(self):
+        before = set(os.listdir(tempfile.gettempdir()))
+        self.assertEqual(self.run_rev().returncode, 0)
+        self.assertCleanFailure(self.run_rev("no-such-rev"), "`git rev-parse")
+        leftover = {n for n in set(os.listdir(tempfile.gettempdir())) - before
+                    if n.startswith("pages-deploy-")}
+        self.assertEqual(leftover, set())
 
 
 if __name__ == "__main__":

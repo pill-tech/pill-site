@@ -8,7 +8,12 @@ Standard library only (no wrangler/npm), Python 3.9+. Same API flow as
 Auth: CLOUDFLARE_API_TOKEN if set (it wins over --profile), else the OAuth token of
 `cf --profile <profile>` (refreshed first by running `cf --profile <profile> auth whoami`).
 
+With --git-rev REV it deploys <dir> as committed at REV (read from git objects into a
+temporary folder), not the files on disk: ignored, skip-worktree or otherwise hidden
+working-tree changes never reach the site. ops/deploy.zsh uses it for production.
+
 usage: pages-deploy.py <dir> --project NAME --account ID [--branch main] [--profile main]
+                       [--git-rev REV]
        pages-deploy.py <dir> --project NAME --account ID --dry-run   (no network, prints the plan)
 """
 import argparse
@@ -20,6 +25,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -54,10 +60,28 @@ class DeployError(Exception):
     pass
 
 
+def clean_token(tok, what):
+    """Strip surrounding whitespace and refuse anything that is not a plain token.
+
+    http.client raises a ValueError holding the whole `Bearer <token>` header for a
+    token with a CR or LF in it, which would put the token on stderr. The messages
+    here never include the token.
+    """
+    if not isinstance(tok, str):
+        raise DeployError(f"{what} is not a string")
+    tok = tok.strip()
+    if not tok:
+        raise DeployError(f"{what} is empty")
+    if not all("!" <= c <= "~" for c in tok):
+        raise DeployError(f"{what} contains whitespace, control or non-ASCII characters; "
+                          f"copy the token again")
+    return tok
+
+
 def token(profile):
     tok = os.environ.get("CLOUDFLARE_API_TOKEN")
     if tok:
-        return tok
+        return clean_token(tok, "CLOUDFLARE_API_TOKEN")
     try:
         r = subprocess.run(["cf", "--profile", profile, "auth", "whoami"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
@@ -79,7 +103,7 @@ def token(profile):
     tok = cfg.get("oauth_token")
     if not tok:
         raise DeployError(f"no oauth_token in {path}; set CLOUDFLARE_API_TOKEN instead")
-    return tok
+    return clean_token(tok, f"oauth_token in {path}")
 
 
 def call(method, url, auth, body=None, content_type="application/json"):
@@ -183,6 +207,67 @@ def git(root, *args):
         return ""
 
 
+def git_strict(top, *args, binary=False):
+    """Run git in `top` and return its stdout; raise a DeployError when it fails."""
+    try:
+        r = subprocess.run(["git", "-C", top, *args], capture_output=True, text=not binary)
+    except FileNotFoundError:
+        raise DeployError("`git` not found on PATH")
+    if r.returncode != 0:
+        err = r.stderr if not binary else r.stderr.decode(errors="replace")
+        tail = "\n".join(err.strip().splitlines()[-3:])
+        raise DeployError(f"`git {' '.join(args)}` failed in {top}:\n{tail}")
+    return r.stdout
+
+
+def export_commit(src, rev, dest):
+    """Write folder `src` as committed at `rev` into `dest`, byte for byte from the blobs.
+
+    Symlinks are recreated as symlinks so collect() refuses them as it would on disk;
+    submodules are refused here. Returns {"sha", "message"} of the commit.
+    """
+    sha = git_strict(src, "rev-parse", "--verify", "--end-of-options",
+                     f"{rev}^{{commit}}").strip()
+    top = git_strict(src, "rev-parse", "--show-toplevel").strip()
+    prefix = git_strict(src, "rev-parse", "--show-prefix").strip()
+    listing = git_strict(top, "ls-tree", "-r", "-z", "--full-tree", f"{sha}:{prefix}")
+    for entry in filter(None, listing.split("\0")):
+        meta, path = entry.split("\t", 1)
+        mode, kind, oid = meta.split()
+        shown = prefix + path
+        parts = path.split("/")
+        if any(part in ("", ".", "..") for part in parts):
+            raise DeployError(f"unsafe path {shown!r} in commit {sha[:12]}")
+        if kind == "commit":
+            raise DeployError(f"submodule {shown} in commit {sha[:12]}: submodules are not "
+                              f"deployed; commit its files instead")
+        if kind != "blob":
+            raise DeployError(f"unexpected {kind} {shown} in commit {sha[:12]}")
+        full = os.path.join(dest, *parts)
+        raw = git_strict(top, "cat-file", "blob", oid, binary=True)
+        try:
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            if mode == "120000":
+                os.symlink(os.fsdecode(raw), full)
+            else:
+                with open(full, "xb") as f:  # never through an existing path or link
+                    f.write(raw)
+        except OSError as e:
+            raise DeployError(f"cannot export {shown} from commit {sha[:12]}: {e.strerror}")
+    message = git_strict(top, "log", "-1", "--format=%s", sha).strip()
+    return {"sha": sha, "message": message}
+
+
+def working_tree_commit(root):
+    """Commit metadata for a deploy of the files on disk (empty outside a git repo)."""
+    sha = git(root, "rev-parse", "HEAD")
+    if not sha:
+        return None
+    status = git(root, "status", "--porcelain", "--untracked-files=all", "--", ".")
+    return {"sha": sha, "message": git(root, "log", "-1", "--format=%s"),
+            "dirty": bool(status)}
+
+
 def wait_for(proj, dep_id, auth):
     """Poll the deployment until its last stage is terminal; raise on failure."""
     deadline = time.monotonic() + POLL_LIMIT
@@ -200,19 +285,32 @@ def wait_for(proj, dep_id, auth):
 
 
 def deploy(a):
-    root = os.path.abspath(a.dir)
+    src = os.path.abspath(a.dir)
+    if not a.git_rev:
+        publish(a, src, src, None)
+        return
+    if not os.path.isdir(src):
+        raise DeployError(f"{src} is not a folder")
+    with tempfile.TemporaryDirectory(prefix="pages-deploy-") as tmp:
+        commit = export_commit(src, a.git_rev, tmp)
+        publish(a, tmp, f"{src} at {commit['sha'][:12]}", commit)
+
+
+def publish(a, root, shown, commit):
+    """Deploy folder `root`. `commit` is set when root is an exported commit."""
     if not os.path.isfile(os.path.join(root, "index.html")):
-        raise DeployError(f"{root}/index.html missing; refusing to deploy")
+        raise DeployError(f"index.html missing in {shown}; refusing to deploy")
     files, config = collect(root)
     if a.dry_run:
         print(json.dumps({"project": a.project, "branch": a.branch,
+                          "commit": commit["sha"] if commit else None,
                           "manifest": {p: f["key"] for p, f in sorted(files.items())},
                           "config": sorted(config)}, indent=2))
         return
 
     auth = token(a.profile)
     proj = f"{API}/accounts/{a.account}/pages/projects/{a.project}"
-    jwt = call("GET", f"{proj}/upload-token", auth)["jwt"]
+    jwt = clean_token(call("GET", f"{proj}/upload-token", auth)["jwt"], "Pages upload token")
 
     by_key = {f["key"]: f for f in files.values()}
     missing = call("POST", f"{API}/pages/assets/check-missing", jwt, {"hashes": list(by_key)}) or []
@@ -234,15 +332,14 @@ def deploy(a):
     flush()
     call("POST", f"{API}/pages/assets/upsert-hashes", jwt, {"hashes": list(by_key)})
 
-    sha = git(root, "rev-parse", "HEAD")
-    status = git(root, "status", "--porcelain", "--untracked-files=all", "--", ".")
-    dirty = "true" if status else "false"
+    if commit is None:
+        commit = working_tree_commit(root)
     fields = [("manifest", json.dumps({p: f["key"] for p, f in files.items()}), None),
               ("branch", a.branch, None)]
-    if sha:
-        fields += [("commit_hash", sha, None),
-                   ("commit_message", git(root, "log", "-1", "--format=%s")[:384], None),
-                   ("commit_dirty", dirty, None)]
+    if commit:
+        fields += [("commit_hash", commit["sha"], None),
+                   ("commit_message", commit["message"][:384], None),
+                   ("commit_dirty", "true" if commit.get("dirty") else "false", None)]
     for name in CONFIG_FILES:
         if name in config:
             fields.append((name, config[name], name))
@@ -261,6 +358,8 @@ def main():
     ap.add_argument("--account", required=True)
     ap.add_argument("--branch", default="main")
     ap.add_argument("--profile", default="main")
+    ap.add_argument("--git-rev", metavar="REV",
+                    help="deploy <dir> as committed at REV, not the files on disk")
     ap.add_argument("--dry-run", action="store_true",
                     help="check and print the manifest; no auth, no network")
     a = ap.parse_args()
