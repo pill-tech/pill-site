@@ -70,9 +70,13 @@ def token(profile):
     path = os.path.expanduser(f"~/Library/Preferences/cloudflare/config/{profile}.json")
     try:
         with open(path) as f:
-            tok = json.load(f).get("oauth_token")
+            cfg = json.load(f)
     except (OSError, ValueError) as e:
         raise DeployError(f"cannot read cf profile config {path}: {e}; set CLOUDFLARE_API_TOKEN instead")
+    if not isinstance(cfg, dict):
+        raise DeployError(f"cannot read cf profile config {path}: not a JSON object; "
+                          f"set CLOUDFLARE_API_TOKEN instead")
+    tok = cfg.get("oauth_token")
     if not tok:
         raise DeployError(f"no oauth_token in {path}; set CLOUDFLARE_API_TOKEN instead")
     return tok
@@ -140,7 +144,7 @@ def collect(root):
                                   f"deployed; replace it with a real file")
             if name.startswith(".") and not well_known_dir(rel_dir, name, full):
                 raise DeployError(f"dotfile {shown}: refusing to publish it; remove it "
-                                  f"(only .well-known/ is allowed)")
+                                  f"(only the top-level .well-known/ folder is allowed)")
         dirnames[:] = sorted(d for d in dirnames if d not in SKIP_NAMES)
         for name in sorted(filenames):
             if name in SKIP_NAMES:

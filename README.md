@@ -39,9 +39,10 @@ Auth comes from `cf --profile main` (sign in with `cf auth create main`). If `CL
 set it is used instead, whatever the profile.
 
 `ops/pages-deploy.py` is the Direct Upload client: standard-library Python 3.9+, same API flow as
-`wrangler pages deploy`, no wrangler or npm. It refuses symlinks, dotfiles (other than `.well-known/`)
-and Pages Functions files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not
-wrangler's BLAKE3, so a wrangler deploy would re-upload every file once.
-Tests: `python3 -I -B ops/tests/test_deploy.py` (no network; `-B` because `-I` ignores `PYTHONDONTWRITEBYTECODE`).
+`wrangler pages deploy`, no wrangler or npm. It refuses symlinks, dotfiles (only the top-level
+`.well-known/` folder and the non-dot entries inside it are allowed) and Pages Functions files
+(`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's BLAKE3, so a
+wrangler deploy would re-upload every file once.
+Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.

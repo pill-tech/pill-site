@@ -137,7 +137,7 @@ class Collect(unittest.TestCase):
 
     def test_refuses_well_known_as_file(self):
         write(os.path.join(self.root, ".well-known"), "x")
-        self.assertRefused("dotfile .well-known")
+        self.assertRefused("dotfile .well-known:")
 
     def test_refuses_dotfile(self):
         write(os.path.join(self.root, ".env"), "SECRET=1")
@@ -252,6 +252,14 @@ class Errors(unittest.TestCase):
     def test_broken_profile_config_is_clean(self):
         r = run_script(self.root, env=self.profile_env("{not json"))
         self.assertCleanFailure(r, "cannot read cf profile config")
+        self.assertIn("Expecting property name", r.stderr)
+
+    def test_non_object_profile_config_is_clean(self):
+        for config in ("[]", "null", '"token"'):
+            with self.subTest(config=config):
+                r = run_script(self.root, env=self.profile_env(config))
+                self.assertCleanFailure(r, "cannot read cf profile config")
+                self.assertIn("not a JSON object", r.stderr)
 
     def test_profile_config_without_token_is_clean(self):
         r = run_script(self.root, env=self.profile_env('{"account": "x"}'))
