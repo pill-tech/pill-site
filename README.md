@@ -2,12 +2,17 @@
 
 The public site for pill.dev and Pill Technologies OÜ (registry code 17658519), hosted on Cloudflare Pages.
 
-- `public/` is the site (static HTML/CSS; brand assets copied from the `pill-dev-brand` skill).
+- `public/` is the site (static HTML/CSS/JS; brand assets copied from the `pill-dev-brand` skill).
+- `src/flagship/` is the landing page source (the Creative Master's approved files, kept verbatim).
+  `node ops/build-flagship.mjs` builds it into `public/index.html`, `public/assets/flagship.css` and
+  `public/assets/flagship.js` (Node 18+, no dependencies); commit the output with the source.
+  `node ops/build-flagship.mjs --check` exits non-zero when that output is out of date.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
   `/assets/*` (1 h) and `/fonts/*` (1 year, immutable) cache headers. HTML gets the Pages default
   `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds
-  by default, and marks the `*.pages.dev` alias `noindex`. The CSP has `script-src 'none'`: adding any
-  JavaScript means changing the CSP too.
+  by default, and marks the `*.pages.dev` alias `noindex`. The CSP allows only same-origin scripts
+  (`script-src 'self'`, no inline scripts) and inline styles (`style-src 'self' 'unsafe-inline'`, for the
+  landing page's animated `style=` attributes).
 - Pages serves `public/404.html` with status 404 for unknown paths. A folder URL without its trailing
   slash (`/privacy`) gets a 308 to `/privacy/`.
 - Cloudflare Pages project `pill-site` (account `main`), production branch `main`,
@@ -37,6 +42,6 @@ set it is used instead, whatever the profile.
 `wrangler pages deploy`, no wrangler or npm. It refuses symlinks, dotfiles (other than `.well-known/`)
 and Pages Functions files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not
 wrangler's BLAKE3, so a wrangler deploy would re-upload every file once.
-Tests: `python3 -I ops/tests/test_deploy.py` (no network).
+Tests: `python3 -I -B ops/tests/test_deploy.py` (no network; `-B` because `-I` ignores `PYTHONDONTWRITEBYTECODE`).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.
