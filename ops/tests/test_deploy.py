@@ -344,6 +344,7 @@ class Token(unittest.TestCase):
                     pd.clean_token(SECRET_A + sep + SECRET_B, "CLOUDFLARE_API_TOKEN")
                 msg = str(cm.exception)
                 self.assertIn("CLOUDFLARE_API_TOKEN contains whitespace, control or non-ASCII", msg)
+                self.assertIn("copy the token again", msg)
                 self.assertNoSecret(msg)
 
     def test_embedded_bad_characters_refused_end_to_end(self):
@@ -394,6 +395,8 @@ class Token(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("oauth_token in ", r.stderr)
         self.assertIn("contains whitespace, control or non-ASCII", r.stderr)
+        self.assertIn("sign in again with `cf auth create main`", r.stderr)
+        self.assertNotIn("copy the token again", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
         self.assertNoSecret(r.stdout + r.stderr)
 
@@ -422,6 +425,8 @@ class Token(unittest.TestCase):
                 pd.deploy(args)
         self.assertEqual(seen, ["tok"])
         self.assertIn("Pages upload token contains", str(cm.exception))
+        self.assertIn("Cloudflare sent a malformed one", str(cm.exception))
+        self.assertNotIn("copy the token again", str(cm.exception))
         self.assertNoSecret(str(cm.exception))
 
 
@@ -563,6 +568,13 @@ class DeployGuard(RepoCase):
         write(os.path.join(self.repo, "public", "new", "page.html"))
         self.assertGuarded(self.deploy(), "public/new/page.html")
 
+    def test_tag_named_main_not_trusted(self):
+        # `main` alone resolves a tag before the branch; the guard must check refs/heads/main.
+        self.git("checkout", "-q", "-b", "feat")
+        self.commit_change()
+        self.git("tag", "main")
+        self.assertGuarded(self.deploy(), "is not on main")
+
     def test_not_a_git_repo_refused(self):
         shutil.rmtree(os.path.join(self.repo, ".git"))
         self.assertGuarded(self.deploy(), "cannot read git status")
@@ -636,6 +648,36 @@ class GitExport(RepoCase):
         self.assertNotIn("Traceback", r.stderr)
         self.assertEqual(r.stdout, "")
 
+    def exports_left(self):
+        return {n for n in os.listdir(tempfile.gettempdir()) if n.startswith("pages-deploy-")}
+
+    def assertRefusedWithoutLeftovers(self, rev, needle):
+        before = self.exports_left()
+        r = self.run_rev(rev)
+        self.assertCleanFailure(r, needle)
+        self.assertEqual(self.exports_left() - before, set())
+        return r
+
+    def git_in(self, data, *args):
+        env = dict(os.environ, **GIT_ENV)
+        return subprocess.run(["git", "-C", self.repo, *args], input=data, check=True,
+                              capture_output=True, env=env).stdout.decode().strip()
+
+    def blob(self, data):
+        return self.git_in(data, "hash-object", "-w", "--stdin")
+
+    def raw_tree(self, entries):
+        """Write a tree exactly as given: no sorting, no duplicate or fsck checks."""
+        body = b"".join(mode.encode() + b" " + name + b"\0" + bytes.fromhex(oid)
+                        for mode, name, oid in entries)
+        return self.git_in(body, "hash-object", "-t", "tree", "--literally", "-w", "--stdin")
+
+    def crafted_commit(self, entries):
+        """A commit whose public/ holds `entries` (mode, bytes name, oid) plus index.html."""
+        public = self.raw_tree([*entries, ("100644", b"index.html", self.blob(b"<h1>hi</h1>"))])
+        root = self.raw_tree([("40000", b"public", public)])
+        return self.git_in(b"crafted", "commit-tree", root)
+
     def test_export_matches_disk_byte_for_byte(self):
         with open(os.path.join(self.public, "assets", "blob.bin"), "wb") as f:
             f.write(bytes(range(256)) + b"\r\n\r\x00")
@@ -673,11 +715,83 @@ class GitExport(RepoCase):
         write(os.path.join(self.public, "alias.html"), "plain")
         self.assertCleanFailure(self.run_rev(), "symlink alias.html -> index.html")
 
+    def test_crafted_symlink_never_written_through(self):
+        # A link followed by a folder of the same name (a duplicate entry, or `A` and `a/` on a
+        # case-insensitive disk) used to write the folder's files into the link's target.
+        sentinel = os.path.join(self.tmp, "sentinel")
+        os.mkdir(sentinel)
+        link = self.blob(sentinel.encode())
+        sub = self.raw_tree([("100644", b"x", self.blob(b"escaped"))])
+        deep = self.raw_tree([("40000", b"deep", sub)])
+        for name, desc, tree in ((b"a", "duplicate", sub), (b"a", "duplicate-deep", deep),
+                                 (b"A", "case", sub)):
+            with self.subTest(desc=desc):
+                sha = self.crafted_commit([("120000", name, link), ("40000", b"a", tree)])
+                self.assertRefusedWithoutLeftovers(
+                    sha, f"symlink {name.decode()} -> {sentinel}: symlinks are not deployed; "
+                         f"replace it with a real file")
+                self.assertEqual(os.listdir(sentinel), [])
+
+    def test_symlink_target_with_nul_refused_cleanly(self):
+        sha = self.crafted_commit([("120000", b"n", self.blob(b"x\0y"))])
+        self.assertRefusedWithoutLeftovers(sha, "symlink n -> x")
+
+    def test_clashing_paths_refused(self):
+        b1, b2 = self.blob(b"one"), self.blob(b"two")
+        sub = self.raw_tree([("100644", b"x", b1)])
+        cases = {
+            "duplicate file": ([("100644", b"a.html", b1), ("100644", b"a.html", b2)],
+                               "public/a.html clashes with public/a.html"),
+            "file and folder": ([("100644", b"a", b1), ("40000", b"a", sub)],
+                                "public/a clashes with public/a"),
+            "case": ([("100644", b"A.html", b1), ("100644", b"a.html", b2)],
+                     "public/a.html clashes with public/A.html"),
+            "folder case": ([("40000", b"A", sub), ("40000", b"a", sub)],
+                            "public/a clashes with public/A"),
+        }
+        for desc, (entries, needle) in cases.items():
+            with self.subTest(desc=desc):
+                self.assertRefusedWithoutLeftovers(self.crafted_commit(entries), needle)
+
+    def test_odd_names_exported_exactly(self):
+        sha = self.crafted_commit([("100644", b"a\rb.html", self.blob(b"cr"))])
+        r = self.run_rev(sha)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("/a\rb.html", json.loads(r.stdout)["manifest"])
+        # Not UTF-8: exported as is where the disk allows it (Linux), else a clean refusal.
+        r = self.run_rev(self.crafted_commit([("100644", b"\xff.html", self.blob(b"ff"))]))
+        self.assertNotIn("Traceback", r.stderr)
+        if r.returncode == 0:
+            self.assertIn("/\udcff.html", json.loads(r.stdout)["manifest"])
+        else:
+            self.assertIn("cannot export public/", r.stderr)
+
+    def test_empty_rev_fails_closed(self):
+        write(os.path.join(self.public, "new.html"))
+        self.assertCleanFailure(self.run_rev(""), "`git rev-parse")
+
+    def test_replace_refs_ignored(self):
+        clean = json.loads(self.run_rev().stdout)["manifest"]
+        orig = self.git("rev-parse", "HEAD:public/index.html")
+        self.git("replace", orig, self.blob(b"<h1>replaced</h1>"))
+        r = self.run_rev()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["manifest"], clean)
+
+    def test_pages_functions_refusal_names_the_commit(self):
+        write(os.path.join(self.public, "_worker.js"), "export default {}")
+        self.commit("worker")
+        os.remove(os.path.join(self.public, "_worker.js"))
+        r = self.assertRefusedWithoutLeftovers(
+            "HEAD", f"_worker.js found in {self.public} at {self.git('rev-parse', 'HEAD')[:12]}:")
+        self.assertNotIn("pages-deploy-", r.stderr)
+
     def test_committed_dotfile_refused(self):
         write(os.path.join(self.public, ".env"), "SECRET=1")
         self.commit("env")
         os.remove(os.path.join(self.public, ".env"))
-        self.assertCleanFailure(self.run_rev(), "dotfile .env")
+        # Refused by collect() after the export was written: the export is still removed.
+        self.assertRefusedWithoutLeftovers("HEAD", "dotfile .env")
 
     def test_committed_submodule_refused(self):
         head = self.git("rev-parse", "HEAD")
@@ -703,12 +817,10 @@ class GitExport(RepoCase):
         self.assertCleanFailure(self.run_rev(folder=os.path.join(self.tmp)), "`git rev-parse")
 
     def test_temp_export_removed(self):
-        before = set(os.listdir(tempfile.gettempdir()))
+        before = self.exports_left()
         self.assertEqual(self.run_rev().returncode, 0)
-        self.assertCleanFailure(self.run_rev("no-such-rev"), "`git rev-parse")
-        leftover = {n for n in set(os.listdir(tempfile.gettempdir())) - before
-                    if n.startswith("pages-deploy-")}
-        self.assertEqual(leftover, set())
+        self.assertEqual(self.exports_left() - before, set())
+        self.assertRefusedWithoutLeftovers("no-such-rev", "`git rev-parse")
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ if [[ $branch == main && $PILL_SITE_FORCE != 1 ]]; then
   fi
   # Resolve HEAD once: the commit checked here is the commit uploaded, even if HEAD moves.
   head=$(git -C $src rev-parse --verify --quiet 'HEAD^{commit}' 2>/dev/null) || head=
-  if [[ -z $head ]] || ! git -C $src merge-base --is-ancestor $head main 2>/dev/null; then
+  if [[ -z $head ]] || ! git -C $src merge-base --is-ancestor $head refs/heads/main 2>/dev/null; then
     print -u2 "deploy: HEAD (${head[1,7]:-no commit}) is not on main; merge first," \
       "or PILL_SITE_BRANCH=preview for a preview"
     exit 1

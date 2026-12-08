@@ -60,7 +60,7 @@ class DeployError(Exception):
     pass
 
 
-def clean_token(tok, what):
+def clean_token(tok, what, hint="copy the token again"):
     """Strip surrounding whitespace and refuse anything that is not a plain token.
 
     http.client raises a ValueError holding the whole `Bearer <token>` header for a
@@ -73,8 +73,7 @@ def clean_token(tok, what):
     if not tok:
         raise DeployError(f"{what} is empty")
     if not all("!" <= c <= "~" for c in tok):
-        raise DeployError(f"{what} contains whitespace, control or non-ASCII characters; "
-                          f"copy the token again")
+        raise DeployError(f"{what} contains whitespace, control or non-ASCII characters; {hint}")
     return tok
 
 
@@ -103,7 +102,8 @@ def token(profile):
     tok = cfg.get("oauth_token")
     if not tok:
         raise DeployError(f"no oauth_token in {path}; set CLOUDFLARE_API_TOKEN instead")
-    return clean_token(tok, f"oauth_token in {path}")
+    return clean_token(tok, f"oauth_token in {path}",
+                       f"sign in again with `cf auth create {profile}`")
 
 
 def call(method, url, auth, body=None, content_type="application/json"):
@@ -146,15 +146,17 @@ def well_known_dir(rel_dir, name, full):
     return name == ".well-known" and rel_dir == "." and os.path.isdir(full)
 
 
-def collect(root):
+def collect(root, shown_root=None):
     """Walk root and return (assets by URL path, config file contents by name).
 
     Refuses symlinks, stray dotfiles and Pages Functions files with a DeployError.
+    `shown_root` names root in messages (an exported commit lives in a temp folder).
     """
     files, config = {}, {}
     for name in UNSUPPORTED:
         if os.path.lexists(os.path.join(root, name)):
-            raise DeployError(f"{name} found in {root}: Pages Functions are not supported by "
+            raise DeployError(f"{name} found in {shown_root or root}: Pages Functions are not "
+                              f"supported by "
                               f"this deploy client (it would be dropped); remove it")
     for dirpath, dirnames, filenames in os.walk(root):
         rel_dir = os.path.relpath(dirpath, root)
@@ -210,7 +212,9 @@ def git(root, *args):
 def git_strict(top, *args, binary=False):
     """Run git in `top` and return its stdout; raise a DeployError when it fails."""
     try:
-        r = subprocess.run(["git", "-C", top, *args], capture_output=True, text=not binary)
+        # --no-replace-objects: refs/replace/* must not change what a commit holds.
+        r = subprocess.run(["git", "--no-replace-objects", "-C", top, *args],
+                           capture_output=True, text=not binary)
     except FileNotFoundError:
         raise DeployError("`git` not found on PATH")
     if r.returncode != 0:
@@ -223,37 +227,59 @@ def git_strict(top, *args, binary=False):
 def export_commit(src, rev, dest):
     """Write folder `src` as committed at `rev` into `dest`, byte for byte from the blobs.
 
-    Symlinks are recreated as symlinks so collect() refuses them as it would on disk;
-    submodules are refused here. Returns {"sha", "message"} of the commit.
+    The whole listing is checked before anything is written: symlinks, submodules, unsafe
+    path parts and paths that clash (duplicates, a file and a folder of one name, or names
+    that differ only in case) are refused, so the export only ever holds plain folders and
+    regular files and cannot write through a link. Returns {"sha", "message"}.
     """
     sha = git_strict(src, "rev-parse", "--verify", "--end-of-options",
                      f"{rev}^{{commit}}").strip()
     top = git_strict(src, "rev-parse", "--show-toplevel").strip()
     prefix = git_strict(src, "rev-parse", "--show-prefix").strip()
-    listing = git_strict(top, "ls-tree", "-r", "-z", "--full-tree", f"{sha}:{prefix}")
-    for entry in filter(None, listing.split("\0")):
-        meta, path = entry.split("\t", 1)
-        mode, kind, oid = meta.split()
+    listing = git_strict(top, "ls-tree", "-r", "-z", "--full-tree", f"{sha}:{prefix}",
+                         binary=True)
+    at = f"in commit {sha[:12]}"
+    blobs, seen = [], {}
+
+    def claim(name, is_dir):
+        # Folders may repeat; anything else that folds to a name already seen is refused.
+        key = name.casefold()
+        if key in seen and not (is_dir and seen[key] == (name, True)):
+            raise DeployError(f"{prefix}{name} clashes with {prefix}{seen[key][0]} {at} "
+                              f"(same path, or names that differ only in case)")
+        seen[key] = (name, is_dir)
+
+    for entry in filter(None, listing.split(b"\0")):
+        meta, raw_path = entry.split(b"\t", 1)
+        mode, kind, oid = meta.decode("ascii").split()
+        path = os.fsdecode(raw_path)
         shown = prefix + path
         parts = path.split("/")
         if any(part in ("", ".", "..") for part in parts):
-            raise DeployError(f"unsafe path {shown!r} in commit {sha[:12]}")
+            raise DeployError(f"unsafe path {shown!r} {at}")
         if kind == "commit":
-            raise DeployError(f"submodule {shown} in commit {sha[:12]}: submodules are not "
-                              f"deployed; commit its files instead")
+            raise DeployError(f"submodule {shown} {at}: submodules are not deployed; "
+                              f"commit its files instead")
         if kind != "blob":
-            raise DeployError(f"unexpected {kind} {shown} in commit {sha[:12]}")
+            raise DeployError(f"unexpected {kind} {shown} {at}")
+        if mode == "120000":
+            target = os.fsdecode(git_strict(top, "cat-file", "blob", oid, binary=True))
+            raise DeployError(f"symlink {path} -> {target}: symlinks are not deployed; "
+                              f"replace it with a real file")
+        for i in range(1, len(parts)):
+            claim("/".join(parts[:i]), True)
+        claim(path, False)
+        blobs.append((parts, oid, shown))
+
+    for parts, oid, shown in blobs:
         full = os.path.join(dest, *parts)
         raw = git_strict(top, "cat-file", "blob", oid, binary=True)
         try:
             os.makedirs(os.path.dirname(full), exist_ok=True)
-            if mode == "120000":
-                os.symlink(os.fsdecode(raw), full)
-            else:
-                with open(full, "xb") as f:  # never through an existing path or link
-                    f.write(raw)
-        except OSError as e:
-            raise DeployError(f"cannot export {shown} from commit {sha[:12]}: {e.strerror}")
+            with open(full, "xb") as f:
+                f.write(raw)
+        except (OSError, ValueError) as e:
+            raise DeployError(f"cannot export {shown} {at}: {getattr(e, 'strerror', None) or e}")
     message = git_strict(top, "log", "-1", "--format=%s", sha).strip()
     return {"sha": sha, "message": message}
 
@@ -286,7 +312,7 @@ def wait_for(proj, dep_id, auth):
 
 def deploy(a):
     src = os.path.abspath(a.dir)
-    if not a.git_rev:
+    if a.git_rev is None:
         publish(a, src, src, None)
         return
     if not os.path.isdir(src):
@@ -300,7 +326,7 @@ def publish(a, root, shown, commit):
     """Deploy folder `root`. `commit` is set when root is an exported commit."""
     if not os.path.isfile(os.path.join(root, "index.html")):
         raise DeployError(f"index.html missing in {shown}; refusing to deploy")
-    files, config = collect(root)
+    files, config = collect(root, shown)
     if a.dry_run:
         print(json.dumps({"project": a.project, "branch": a.branch,
                           "commit": commit["sha"] if commit else None,
@@ -310,7 +336,8 @@ def publish(a, root, shown, commit):
 
     auth = token(a.profile)
     proj = f"{API}/accounts/{a.account}/pages/projects/{a.project}"
-    jwt = clean_token(call("GET", f"{proj}/upload-token", auth)["jwt"], "Pages upload token")
+    jwt = clean_token(call("GET", f"{proj}/upload-token", auth)["jwt"], "Pages upload token",
+                      "Cloudflare sent a malformed one; try the deploy again")
 
     by_key = {f["key"]: f for f in files.values()}
     missing = call("POST", f"{API}/pages/assets/check-missing", jwt, {"hashes": list(by_key)}) or []

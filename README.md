@@ -44,10 +44,11 @@ refused, and no error message ever shows the token.
 
 `ops/pages-deploy.py` is the Direct Upload client: standard-library Python 3.9+, same API flow as
 `wrangler pages deploy`, no wrangler or npm. `--git-rev REV` deploys the folder as committed at
-`REV`, byte for byte from git, and refuses submodules. It refuses symlinks, dotfiles (only the
+`REV`, byte for byte from git; before it writes anything it refuses committed symlinks,
+submodules, and paths that clash or differ only in case. It refuses symlinks, dotfiles (only the
 top-level `.well-known/` folder and the non-dot entries inside it are allowed) and Pages Functions
-files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's BLAKE3, so a
-wrangler deploy would re-upload every file once.
+files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's
+BLAKE3, so a wrangler deploy would re-upload every file once.
 Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.
