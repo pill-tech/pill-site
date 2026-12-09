@@ -1,0 +1,374 @@
+"""Shareable investor reports: HTML (print-to-PDF), Markdown, JSON and CSV.
+
+Built only from report.metrics() aggregates for a chosen period and the period of equal
+length just before it. Default scope is `public`: the internal dogfood channel is left
+out of downloads, the active fleet and version adoption. Every rendering passes
+`assert_clean` before it is returned: no hash-like strings, no secrets, and (public
+scope) no internal channel name, or the export fails closed.
+
+Public API: build(conn, start, end, scope, title, note) render(data, fmt) assert_clean
+"""
+import csv
+import datetime as _dt
+import html
+import io
+import json
+import re
+
+from . import report
+from .net import GrowthError
+
+FORMATS = ("html", "md", "json", "csv")
+HEX_RE = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]{16,}(?![0-9A-Za-z])")
+INK, INK2, GRAPHITE, ASH, PAPER, PAPER2, SIGNAL = ("#121311", "#1D1E1B", "#5A5C54", "#9FA197",
+                                                   "#F4F4F1", "#E7E7E2", "#FF4019")
+METHODOLOGY = (
+    "The pill.dev app sends no telemetry: nothing here comes from inside the product. "
+    "Website figures come from a first-party, cookie-free counter on pill.dev (no cookies, "
+    "no fingerprinting, no raw IP addresses; sessions are salted hashes that rotate daily). "
+    "Downloads and active installs are counted at the edge of releases.pill.dev from "
+    "update checks and file requests, keyed by salted hashes that rotate every day, week "
+    "and month, so an install is counted without being identified. pill.link figures count "
+    "remote hubs by a keyed one-way hash; retention is the share of hubs active exactly N "
+    "days after they were first seen. GitHub, search and Homebrew figures come from their "
+    "public or owner APIs. Edge counts are weighted for sampling and distinct counts are "
+    "estimates. Changes compare with the period of equal length just before.")
+PUBLIC_NOTE = "Internal dogfood builds are excluded from downloads and active installs."
+
+
+def _kpi(key, label, cur, prev, kind="int"):
+    return {"key": key, "label": label, "current": cur, "previous": prev,
+            "delta_pct": report.pct_delta(cur, prev), "kind": kind}
+
+
+def _search_clicks(m):
+    return sum(v["clicks"] or 0 for v in m["discovery"]["search"].values())
+
+
+def _gh_views(m):
+    return sum((v.get("views") or {}).get("count") or 0
+               for v in m["discovery"]["github_traffic"].values())
+
+
+def build(conn, start, end, scope="public", title=None, note=None):
+    report.check_scope(scope)
+    if isinstance(start, str):
+        start = _dt.date.fromisoformat(start)
+    if isinstance(end, str):
+        end = _dt.date.fromisoformat(end)
+    if end < start:
+        raise GrowthError("--to is before --from")
+    span = (end - start).days + 1
+    pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
+    cur = report.metrics(conn, start, end, scope)
+    prev = report.metrics(conn, pstart, pend, scope)
+
+    def both(fn):
+        return fn(cur), fn(prev)
+
+    d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
+    kpis = [
+        _kpi("website_visitors", "Website visitors", *both(lambda m: m["website"]["sessions"])),
+        _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
+        _kpi("search_clicks", "Search clicks", *both(_search_clicks)),
+        _kpi("install_copies", "Install command copies",
+             *both(lambda m: m["website"]["install_command_copies"])),
+        _kpi("downloads", "Downloads", *both(lambda m: m["downloads"]["total_downloads"])),
+        _kpi("active_installs", "Monthly active installs", *both(lambda m: m["fleet"]["mau_total"])),
+        _kpi("daily_active_installs", "Avg daily active installs",
+             *both(lambda m: m["fleet"]["dau_avg_total"])),
+        _kpi("github_stars", "GitHub stars", *both(lambda m: m["discovery"]["stars_total"])),
+        _kpi("new_stars", "New GitHub stars", *both(lambda m: m["discovery"]["new_stars"])),
+        _kpi("remote_hubs", "Monthly active remote hubs", *both(lambda m: m["relay"]["hubs_mau"])),
+        _kpi("hub_d30", "Hub D30 retention", d30[0], d30[1], "pct"),
+    ]
+    w, dl = cur["website"], cur["downloads"]
+    funnel = [
+        {"stage": "Discovery", "detail": "search clicks + GitHub views",
+         "value": _search_clicks(cur) + _gh_views(cur)},
+        {"stage": "Website", "detail": "visitors", "value": w["sessions"]},
+        {"stage": "Intent", "detail": "install copies + download clicks",
+         "value": w["install_command_copies"] + w["download_clicks"]},
+        {"stage": "Downloads", "detail": "all channels counted", "value": dl["total_downloads"]},
+        {"stage": "Active fleet", "detail": "monthly active installs",
+         "value": cur["fleet"]["mau_total"]},
+        {"stage": "Remote", "detail": "monthly active pill.link hubs",
+         "value": cur["relay"]["hubs_mau"]},
+    ]
+    gh = [{"repo": repo, "stars": v["stars"], "stars_gained": v["stars_gained"],
+           "forks": v["forks"],
+           "views": (cur["discovery"]["github_traffic"].get(repo, {}).get("views") or {}).get("count"),
+           "clones": (cur["discovery"]["github_traffic"].get(repo, {}).get("clones") or {}).get("count")}
+          for repo, v in cur["discovery"]["github_repos"].items()]
+    ret = cur["relay"]["retention"]
+    data = {
+        "format": "pill-growth-investor/1",
+        "title": (title or "pill.dev growth update").strip(),
+        "note": (note or "").strip(),
+        "company": "Pill Technologies OÜ",
+        "period": {"from": start.isoformat(), "to": end.isoformat(), "days": span},
+        "previous_period": {"from": pstart.isoformat(), "to": pend.isoformat()},
+        "scope": scope,
+        "kpis": kpis,
+        "funnel": funnel,
+        "downloads_by_os": [{"os": x["os"] or "unknown", "downloads": x["downloads"]}
+                            for x in dl["by_os"]],
+        "downloads_by_arch": [{"arch": x["arch"] or "unknown", "downloads": x["downloads"]}
+                              for x in dl["by_arch"]],
+        "github": gh,
+        "retention": {"as_of": ret["as_of"], "offsets": ret["offsets"],
+                      "cohorts": ret["cohorts"], "all": ret["all"]},
+        "series": {"pageviews": cur["series"]["pageviews"],
+                   "downloads": cur["series"]["downloads"]},
+        "methodology": METHODOLOGY + (" " + PUBLIC_NOTE if scope == "public" else ""),
+    }
+    return data
+
+
+# --- guards ---------------------------------------------------------------------------
+
+def assert_clean(text, scope, secrets=()):
+    """Refuse an export holding a hash-like string, a secret, or (public) the internal channel."""
+    if HEX_RE.search(text):
+        raise GrowthError("investor export would contain a hash-like string; refusing it")
+    for s in secrets:
+        if s and s in text:
+            raise GrowthError("investor export would contain a secret; refusing it")
+    if scope == "public" and report.INTERNAL_CHANNEL in text.lower():
+        raise GrowthError("public investor export mentions the internal channel; refusing it")
+    return text
+
+
+# --- renderers ---------------------------------------------------------------------
+
+def _val(v, kind="int"):
+    return report.fmt(v, kind)
+
+
+def _delta(d):
+    if d is None:
+        return "n/a"
+    return f"{'+' if d >= 0 else ''}{d:.1f}%"
+
+
+def render_md(data):
+    p = data["period"]
+    out = [f"# {data['title']}", "",
+           f"**{p['from']} → {p['to']}** ({p['days']} days) · vs {data['previous_period']['from']}"
+           f" → {data['previous_period']['to']}", ""]
+    if data["note"]:
+        out += [data["note"], ""]
+    out += ["## Headlines", "", "| Metric | This period | Previous | Change |", "|---|---|---|---|"]
+    for k in data["kpis"]:
+        out.append(f"| {k['label']} | {_val(k['current'], k['kind'])} | "
+                   f"{_val(k['previous'], k['kind'])} | {_delta(k['delta_pct'])} |")
+    out += ["", "## Funnel", ""]
+    out += [f"{i + 1}. **{f['stage']}**: {_val(f['value'])} ({f['detail']})"
+            for i, f in enumerate(data["funnel"])]
+    if data["downloads_by_os"]:
+        out += ["", "## Downloads by platform", "", "| OS | Downloads |", "|---|---|"]
+        out += [f"| {x['os']} | {_val(x['downloads'])} |" for x in data["downloads_by_os"]]
+    if data["github"]:
+        out += ["", "## GitHub", "", "| Repo | Stars | Gained | Views | Clones |",
+                "|---|---|---|---|---|"]
+        out += [f"| {g['repo']} | {_val(g['stars'])} | {_val(g['stars_gained'])} | "
+                f"{_val(g['views'])} | {_val(g['clones'])} |" for g in data["github"]]
+    out += ["", "## Remote hub retention", "", report.retention_table(data["retention"]).rstrip(),
+            "", "---", "", f"_Methodology: {data['methodology']}_", "",
+            f"_{data['company']}_"]
+    return "\n".join(out) + "\n"
+
+
+def render_json(data):
+    return json.dumps(data, indent=2, sort_keys=True) + "\n"
+
+
+def render_csv(data):
+    buf = io.StringIO()
+    wr = csv.writer(buf, lineterminator="\n")
+    wr.writerow(["section", "metric", "dimension", "current", "previous", "delta_pct"])
+    wr.writerow(["period", "from", "", data["period"]["from"], data["previous_period"]["from"], ""])
+    wr.writerow(["period", "to", "", data["period"]["to"], data["previous_period"]["to"], ""])
+    wr.writerow(["period", "scope", "", data["scope"], "", ""])
+    for k in data["kpis"]:
+        wr.writerow(["kpi", k["key"], "", _csvv(k["current"]), _csvv(k["previous"]),
+                     _csvv(k["delta_pct"])])
+    for f in data["funnel"]:
+        wr.writerow(["funnel", f["stage"], f["detail"], _csvv(f["value"]), "", ""])
+    for x in data["downloads_by_os"]:
+        wr.writerow(["downloads_by_os", "downloads", x["os"], _csvv(x["downloads"]), "", ""])
+    for x in data["downloads_by_arch"]:
+        wr.writerow(["downloads_by_arch", "downloads", x["arch"], _csvv(x["downloads"]), "", ""])
+    for g in data["github"]:
+        for key in ("stars", "stars_gained", "forks", "views", "clones"):
+            wr.writerow(["github", key, g["repo"], _csvv(g[key]), "", ""])
+    ret = data["retention"]
+    for c in ret["cohorts"] + [ret["all"]]:
+        wr.writerow(["retention", "hubs", c["cohort"], c["size"], "", ""])
+        for n in ret["offsets"]:
+            wr.writerow(["retention", f"d{n}", c["cohort"], _csvv(c[f"d{n}"]["rate"]), "", ""])
+    for name, series in data["series"].items():
+        for day, v in series:
+            wr.writerow(["daily", name, day, _csvv(v), "", ""])
+    return buf.getvalue()
+
+
+def _csvv(v):
+    return "" if v is None else v
+
+
+# --- HTML -----------------------------------------------------------------------------
+
+def _e(s):
+    return html.escape(str(s), quote=True)
+
+
+def _spark(series, label, w=520, h=120):
+    vals = [v for _, v in series]
+    if not vals:
+        return ""
+    top = max(vals) or 1
+    n = len(vals)
+    step = w / max(n - 1, 1)
+    pts = [(i * step, h - 8 - (v / top) * (h - 24)) for i, v in enumerate(vals)]
+    line = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    area = f"0,{h - 8} " + line + f" {pts[-1][0]:.1f},{h - 8}"
+    total = sum(vals)
+    return (f'<figure class="chart"><figcaption>{_e(label)} <b>{_e(report.fmt(total))}</b>'
+            f'</figcaption><svg viewBox="0 0 {w} {h}" role="img" aria-label="{_e(label)} per '
+            f'day, {_e(series[0][0])} to {_e(series[-1][0])}, peak {_e(report.fmt(top))}">'
+            f'<line x1="0" y1="{h - 8}" x2="{w}" y2="{h - 8}" stroke="{PAPER2}"/>'
+            f'<polygon points="{area}" fill="{PAPER2}"/>'
+            f'<polyline points="{line}" fill="none" stroke="{INK}" stroke-width="2" '
+            f'stroke-linejoin="round"/></svg>'
+            f'<div class="axis"><span>{_e(series[0][0])}</span><span>{_e(series[-1][0])}</span>'
+            f'</div></figure>')
+
+
+def _bars(items, label_key, value_key, w=520):
+    items = [x for x in items if x.get(value_key)]
+    if not items:
+        return '<p class="muted">No data yet.</p>'
+    top = max(x[value_key] for x in items) or 1
+    row_h, h = 30, 30 * len(items)
+    out = [f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{_e(label_key)} breakdown">']
+    for i, x in enumerate(items):
+        y = i * row_h
+        bw = max(2, (w - 220) * x[value_key] / top)
+        out.append(f'<text x="0" y="{y + 19}" class="lbl">{_e(x[label_key])}</text>'
+                   f'<rect x="140" y="{y + 6}" width="{bw:.1f}" height="18" rx="9" fill="{INK}"/>'
+                   f'<text x="{140 + bw + 8:.1f}" y="{y + 19}" class="num">'
+                   f'{_e(report.fmt(x[value_key]))}</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+CSS = f"""
+@page {{ size: A4; margin: 14mm; }}
+* {{ box-sizing: border-box; }}
+html {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+body {{ margin: 0; background: {PAPER}; color: {INK};
+  font: 15px/1.5 "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+  Roboto, sans-serif; font-variant-numeric: tabular-nums; }}
+main {{ max-width: 860px; margin: 0 auto; padding: 48px 32px 64px; }}
+header {{ display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }}
+.mark {{ display: inline-block; width: 30px; height: 14px; border-radius: 7px;
+  background: {SIGNAL}; }}
+.brand {{ font-weight: 600; letter-spacing: -0.01em; }}
+h1 {{ font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; margin: 24px 0 4px; }}
+h2 {{ font-size: 19px; margin: 40px 0 12px; letter-spacing: -0.01em; }}
+.period, .muted, figcaption, .axis, .detail {{ color: {GRAPHITE}; }}
+.note {{ margin: 16px 0 0; max-width: 64ch; }}
+.kpis {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }}
+.kpi {{ background: {PAPER2}; border-radius: 14px; padding: 14px 16px; break-inside: avoid; }}
+.kpi .label {{ font-size: 13px; color: {GRAPHITE}; font-weight: 500; }}
+.kpi .value {{ font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }}
+.kpi .delta {{ font-size: 13px; color: {GRAPHITE}; }}
+section {{ break-inside: avoid; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 14px; }}
+th, td {{ text-align: right; padding: 7px 8px; border-bottom: 1px solid {PAPER2}; }}
+th:first-child, td:first-child {{ text-align: left; }}
+th {{ font-weight: 500; color: {GRAPHITE}; font-size: 13px; }}
+.funnel li {{ display: grid; grid-template-columns: 140px 1fr 90px; align-items: center;
+  gap: 12px; padding: 6px 0; }}
+.funnel ol {{ list-style: none; padding: 0; margin: 0; }}
+.funnel .bar {{ height: 18px; border-radius: 9px; background: {INK}; min-width: 2px; }}
+.funnel .n {{ text-align: right; font-weight: 600; }}
+.grid2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }}
+figure.chart {{ margin: 0; }}
+svg {{ width: 100%; height: auto; display: block; }}
+svg .lbl, svg .num {{ font: 13px "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  fill: {INK}; }}
+.axis {{ display: flex; justify-content: space-between; font-size: 12px; }}
+footer {{ margin-top: 56px; padding: 16px 18px; border-radius: 14px; background: {PAPER2};
+  font-size: 12px; color: {GRAPHITE}; }}
+@media (max-width: 640px) {{ .kpis {{ grid-template-columns: 1fr 1fr; }}
+  .grid2 {{ grid-template-columns: 1fr; }} main {{ padding: 32px 18px; }} }}
+@media print {{ body {{ background: #fff; }} main {{ padding: 0; max-width: none; }}
+  .kpi, footer {{ background: {PAPER}; }} }}
+"""
+
+
+def render_html(data):
+    p, pp = data["period"], data["previous_period"]
+    kpis = "".join(
+        f'<div class="kpi"><div class="label">{_e(k["label"])}</div>'
+        f'<div class="value">{_e(_val(k["current"], k["kind"]))}</div>'
+        f'<div class="delta">{_e(_delta(k["delta_pct"]))} vs {_e(_val(k["previous"], k["kind"]))}'
+        f'</div></div>' for k in data["kpis"])
+    top = max([f["value"] or 0 for f in data["funnel"]] + [1])
+    funnel = "".join(
+        f'<li><span><b>{_e(f["stage"])}</b><br><span class="detail">{_e(f["detail"])}</span>'
+        f'</span><span class="bar" style="width:{max(0.5, 100 * (f["value"] or 0) / top):.1f}%">'
+        f'</span><span class="n">{_e(report.fmt(f["value"]))}</span></li>'
+        for f in data["funnel"])
+    ret = data["retention"]
+    offs = ret["offsets"]
+    ret_rows = "".join(
+        f"<tr><td>{_e(c['cohort'])}</td><td>{_e(report.fmt(c['size']))}</td>" + "".join(
+            f"<td>{_e(report.fmt(c[f'd{n}']['rate'], 'pct') if c[f'd{n}']['eligible'] else 'n/a')}"
+            f"</td>" for n in offs) + "</tr>" for c in ret["cohorts"] + [ret["all"]])
+    gh_rows = "".join(
+        f"<tr><td>{_e(g['repo'])}</td><td>{_e(report.fmt(g['stars']))}</td>"
+        f"<td>{_e(report.fmt(g['stars_gained']))}</td><td>{_e(report.fmt(g['views']))}</td>"
+        f"<td>{_e(report.fmt(g['clones']))}</td></tr>" for g in data["github"])
+    note = f'<p class="note">{_e(data["note"])}</p>' if data["note"] else ""
+    doc = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_e(data['title'])} · {_e(p['from'])} to {_e(p['to'])}</title>
+<style>{CSS}</style></head>
+<body><main>
+<header><span class="mark" aria-hidden="true"></span><span class="brand">pill.dev</span></header>
+<h1>{_e(data['title'])}</h1>
+<div class="period">{_e(p['from'])} to {_e(p['to'])} · {_e(p['days'])} days · compared with
+{_e(pp['from'])} to {_e(pp['to'])}</div>
+{note}
+<div class="kpis">{kpis}</div>
+<section class="funnel"><h2>Funnel</h2><ol>{funnel}</ol></section>
+<section><h2>Daily trend</h2><div class="grid2">
+{_spark(data['series']['pageviews'], 'Pageviews')}
+{_spark(data['series']['downloads'], 'Downloads from releases.pill.dev')}
+</div></section>
+<section><h2>Downloads by platform</h2><div class="grid2">
+<div>{_bars(data['downloads_by_os'], 'os', 'downloads')}</div>
+<div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>
+<section><h2>GitHub</h2>
+<table><thead><tr><th>Repository</th><th>Stars</th><th>Gained</th><th>Views</th><th>Clones</th>
+</tr></thead><tbody>{gh_rows or '<tr><td colspan="5" class="muted">No data yet.</td></tr>'}
+</tbody></table></section>
+<section><h2>Remote hub retention</h2>
+<table><thead><tr><th>First seen</th><th>Hubs</th>{''.join(f'<th>D{n}</th>' for n in offs)}
+</tr></thead><tbody>{ret_rows}</tbody></table></section>
+<footer><p>{_e(data['methodology'])}</p><p>{_e(data['company'])}</p></footer>
+</main></body></html>
+"""
+    return doc
+
+
+def render(data, fmt, secrets=()):
+    if fmt not in FORMATS:
+        raise GrowthError(f"format must be one of {', '.join(FORMATS)}")
+    text = {"html": render_html, "md": render_md, "json": render_json,
+            "csv": render_csv}[fmt](data)
+    return assert_clean(text, data["scope"], secrets)

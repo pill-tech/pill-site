@@ -1,0 +1,401 @@
+"""Durable archive on Cloudflare R2: stdlib AWS Signature V4, snapshots, SQLite backups.
+
+Layout in the private bucket (default `pill-growth-archive`):
+    v1/snapshots/YYYY/MM/YYYY-MM-DD.json.gz   that UTC day's bundle (db.export_bundle);
+                                              later runs the same day replace it, past
+                                              days are never written again
+    v1/sqlite/growth-latest.sqlite3.gz        consistent backup (sqlite3 backup API)
+    v1/sqlite/growth-YYYY-MM.sqlite3.gz       monthly checkpoint (last run of the month wins)
+    v1/manifest.json                          days archived, SHA-256 of every object
+
+Credentials: R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID, R2_GROWTH_SECRET_ACCESS_KEY
+(R2_GROWTH_BUCKET optional), else the macOS Keychain items of service `pill-growth-r2`
+(accounts `endpoint`, `access_key_id`, `secret_access_key`). Never printed.
+
+Public API: config(ctx) R2(ctx, cfg) sign(...) archive_run(...) sync_from_r2(...)
+rebuild_from_r2(...)
+"""
+import datetime as _dt
+import gzip
+import hashlib
+import hmac
+import io
+import json
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+import urllib.parse
+import xml.etree.ElementTree as ET
+
+from . import db
+from .net import GrowthError, NotConfigured, clean_token
+
+DEFAULT_BUCKET = "pill-growth-archive"
+KEYCHAIN_SERVICE = "pill-growth-r2"
+MANIFEST_KEY = "v1/manifest.json"
+LATEST_SQLITE_KEY = "v1/sqlite/growth-latest.sqlite3.gz"
+SNAPSHOT_PREFIX = "v1/snapshots/"
+MAX_UNZIPPED = 1 << 30          # 1 GiB: refuse a gzip bomb
+BUCKET_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$")
+S3_NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+SIGNED_EXTRA = ("content-type", "range", "if-none-match", "if-match", "content-md5")
+
+
+class R2Config:
+    __slots__ = ("endpoint", "bucket", "access_key", "secret_key", "source")
+
+    def __init__(self, endpoint, bucket, access_key, secret_key, source):
+        self.endpoint, self.bucket = endpoint, bucket
+        self.access_key, self.secret_key, self.source = access_key, secret_key, source
+
+
+def _keychain(ctx, account):
+    if sys.platform != "darwin" and not ctx.env.get("PILL_GROWTH_FORCE_KEYCHAIN"):
+        return None
+    out = ctx.cli_output(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE,
+                          "-a", account, "-w"])
+    return out if out and out.strip() else None
+
+
+def check_endpoint(url):
+    p = urllib.parse.urlsplit(url.strip())
+    if p.scheme != "https" or not p.hostname or p.path not in ("", "/") or p.query or \
+            p.username or p.password:
+        raise GrowthError("R2 endpoint must be https://<account>.r2.cloudflarestorage.com")
+    return f"https://{p.netloc}"
+
+
+def config(ctx, keychain=True):
+    """The R2 settings, or NotConfigured. Secrets are cleaned and registered for redaction."""
+    env = {k: ctx.getenv(k) for k in ("R2_GROWTH_ENDPOINT", "R2_GROWTH_ACCESS_KEY_ID",
+                                      "R2_GROWTH_SECRET_ACCESS_KEY")}
+    source = "env"
+    if not all(env.values()) and keychain:
+        source = "keychain"
+        env["R2_GROWTH_ENDPOINT"] = env["R2_GROWTH_ENDPOINT"] or _keychain(ctx, "endpoint")
+        env["R2_GROWTH_ACCESS_KEY_ID"] = env["R2_GROWTH_ACCESS_KEY_ID"] or \
+            _keychain(ctx, "access_key_id")
+        env["R2_GROWTH_SECRET_ACCESS_KEY"] = env["R2_GROWTH_SECRET_ACCESS_KEY"] or \
+            _keychain(ctx, "secret_access_key")
+    if not all(env.values()):
+        raise NotConfigured("set R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID and "
+                            "R2_GROWTH_SECRET_ACCESS_KEY (or the pill-growth-r2 Keychain items)")
+    bucket = (ctx.getenv("R2_GROWTH_BUCKET") or DEFAULT_BUCKET).strip()
+    if not BUCKET_RE.match(bucket):
+        raise GrowthError("R2_GROWTH_BUCKET is not a valid bucket name")
+    ak = ctx.secret(clean_token(env["R2_GROWTH_ACCESS_KEY_ID"], "R2 access key id"))
+    sk = ctx.secret(clean_token(env["R2_GROWTH_SECRET_ACCESS_KEY"], "R2 secret access key"))
+    endpoint = check_endpoint(clean_token(env["R2_GROWTH_ENDPOINT"], "R2 endpoint"))
+    return R2Config(endpoint, bucket, ak, sk, source)
+
+
+# --- AWS Signature Version 4 ------------------------------------------------------------
+
+def _q(s, safe="-_.~"):
+    return urllib.parse.quote(s, safe=safe)
+
+
+def canonical_query(query):
+    pairs = urllib.parse.parse_qsl(query, keep_blank_values=True)
+    return "&".join(f"{_q(k)}={_q(v)}" for k, v in sorted(pairs))
+
+
+def sign(method, url, headers, payload_hash, access_key, secret_key, amz_date,
+         region="auto", service="s3"):
+    """Return the Authorization header value for an S3-style SigV4 request.
+
+    `headers` must already hold host, x-amz-date and x-amz-content-sha256; host,
+    x-amz-* and SIGNED_EXTRA headers are signed. `url`'s path must be URI-encoded once.
+    """
+    p = urllib.parse.urlsplit(url)
+    hdrs = {k.lower(): " ".join(str(v).strip().split()) for k, v in headers.items()}
+    signed = sorted(k for k in hdrs if k == "host" or k.startswith("x-amz-") or
+                    k in SIGNED_EXTRA)
+    canonical = "\n".join([
+        method, p.path or "/", canonical_query(p.query),
+        "".join(f"{k}:{hdrs[k]}\n" for k in signed), ";".join(signed), payload_hash])
+    date = amz_date[:8]
+    scope = f"{date}/{region}/{service}/aws4_request"
+    to_sign = "\n".join(["AWS4-HMAC-SHA256", amz_date, scope,
+                         hashlib.sha256(canonical.encode()).hexdigest()])
+    k = hmac.new(f"AWS4{secret_key}".encode(), date.encode(), hashlib.sha256).digest()
+    for part in (region, service, "aws4_request"):
+        k = hmac.new(k, part.encode(), hashlib.sha256).digest()
+    sig = hmac.new(k, to_sign.encode(), hashlib.sha256).hexdigest()
+    return (f"AWS4-HMAC-SHA256 Credential={access_key}/{scope}, "
+            f"SignedHeaders={';'.join(signed)}, Signature={sig}")
+
+
+class R2:
+    def __init__(self, ctx, cfg):
+        self.ctx, self.cfg = ctx, cfg
+
+    def _url(self, key=None, query=None):
+        path = f"/{self.cfg.bucket}" + (f"/{_q(key, safe='/-_.~')}" if key else "")
+        return self.cfg.endpoint + path + (("?" + urllib.parse.urlencode(query)) if query else "")
+
+    def call(self, method, key=None, query=None, body=b"", headers=None):
+        url = self._url(key, query)
+        payload_hash = hashlib.sha256(body or b"").hexdigest()
+        amz_date = self.ctx.now().astimezone(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        h = {"host": urllib.parse.urlsplit(url).netloc, "x-amz-date": amz_date,
+             "x-amz-content-sha256": payload_hash}
+        h.update({k.lower(): v for k, v in (headers or {}).items()})
+        h["authorization"] = sign(method, url, h, payload_hash, self.cfg.access_key,
+                                  self.cfg.secret_key, amz_date)
+        what = f"R2 {method} {key or self.cfg.bucket}"
+        return self.ctx.request(method, url, h, body if method in ("PUT", "POST") else None,
+                                timeout=300, what=what), what
+
+    def put(self, key, body, content_type="application/octet-stream", sha256=None):
+        headers = {"content-type": content_type}
+        if sha256:
+            headers["x-amz-meta-sha256"] = sha256
+        r, what = self.call("PUT", key, body=body, headers=headers)
+        if r.status != 200:
+            raise self.ctx.fail(what, r)
+
+    def get(self, key):
+        """(body, headers) or None when the object does not exist."""
+        r, what = self.call("GET", key)
+        if r.status == 404:
+            return None
+        if r.status != 200:
+            raise self.ctx.fail(what, r)
+        return r.body, r.headers
+
+    def head(self, key):
+        r, what = self.call("HEAD", key)
+        if r.status == 404:
+            return None
+        if r.status != 200:
+            raise GrowthError(f"{what} -> HTTP {r.status}")
+        return r.headers
+
+    def list(self, prefix):
+        keys, token = [], None
+        for _ in range(10000):
+            q = {"list-type": "2", "prefix": prefix}
+            if token:
+                q["continuation-token"] = token
+            r, what = self.call("GET", query=q)
+            if r.status != 200:
+                raise self.ctx.fail(what, r)
+            try:
+                root = ET.fromstring(r.body)
+            except ET.ParseError:
+                raise GrowthError(f"{what}: answer is not XML")
+            keys += [e.text for e in root.iter(f"{S3_NS}Key") if e.text]
+            truncated = (root.findtext(f"{S3_NS}IsTruncated") or "").lower() == "true"
+            token = root.findtext(f"{S3_NS}NextContinuationToken")
+            if not truncated or not token:
+                return keys
+        raise GrowthError(f"R2 list {prefix}: too many pages")
+
+
+# --- archive helpers ---------------------------------------------------------------------
+
+def sha256(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def gz(b):
+    return gzip.compress(b, compresslevel=9, mtime=0)
+
+
+def gunzip(b, limit=MAX_UNZIPPED):
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(b)) as f:
+            out = f.read(limit + 1)
+    except (OSError, EOFError) as e:
+        raise GrowthError(f"archive is not valid gzip ({type(e).__name__})")
+    if len(out) > limit:
+        raise GrowthError("archive unpacks past the size limit; refusing it")
+    return out
+
+
+def snapshot_key(day):
+    d = _dt.date.fromisoformat(day)
+    return f"{SNAPSHOT_PREFIX}{d:%Y}/{d:%m}/{d.isoformat()}.json.gz"
+
+
+def sqlite_backup_bytes(conn):
+    """A consistent copy of the open database, gzipped (sqlite3 backup API)."""
+    fd, tmp = tempfile.mkstemp(prefix="pill-growth-backup-", suffix=".sqlite3")
+    os.close(fd)
+    try:
+        dest = sqlite3.connect(tmp)
+        try:
+            conn.backup(dest)
+            dest.execute("PRAGMA journal_mode=DELETE")
+        finally:
+            dest.close()
+        with open(tmp, "rb") as f:
+            return gz(f.read())
+    finally:
+        for p in (tmp, tmp + "-journal", tmp + "-wal", tmp + "-shm"):
+            if os.path.exists(p):
+                os.unlink(p)
+
+
+def load_manifest(r2):
+    got = r2.get(MANIFEST_KEY)
+    if got is None:
+        return {"format": "pill-growth-manifest/1", "snapshots": {}, "sqlite": {}}
+    try:
+        m = json.loads(got[0].decode())
+    except (ValueError, UnicodeDecodeError):
+        raise GrowthError("R2 manifest is not JSON")
+    if not isinstance(m, dict):
+        raise GrowthError("R2 manifest is not an object")
+    m.setdefault("snapshots", {})
+    m.setdefault("sqlite", {})
+    return m
+
+
+def archive_run(ctx, conn, today, since, run_id=None, r2=None):
+    """Upload today's bundle (rows dated since..today), the SQLite backup and the manifest."""
+    r2 = r2 or R2(ctx, config(ctx))
+    day = today.isoformat()
+    manifest = load_manifest(r2)
+    if not manifest["snapshots"]:
+        since = "0000-01-01"  # first archive: everything we hold
+    bundle = db.export_bundle(conn, since, day, day=day, run=run_id)
+    body = gz(json.dumps(bundle, sort_keys=True, separators=(",", ":")).encode())
+    key, digest = snapshot_key(day), sha256(body)
+    r2.put(key, body, "application/gzip", digest)
+    now = ctx.now().astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    manifest["snapshots"][day] = {"key": key, "sha256": digest, "bytes": len(body),
+                                  "since": bundle["since"], "updated_at": now}
+    backup = sqlite_backup_bytes(conn)
+    bdigest = sha256(backup)
+    r2.put(LATEST_SQLITE_KEY, backup, "application/gzip", bdigest)
+    monthly = f"v1/sqlite/growth-{today:%Y-%m}.sqlite3.gz"
+    r2.put(monthly, backup, "application/gzip", bdigest)
+    entry = {"sha256": bdigest, "bytes": len(backup), "updated_at": now,
+             "schema_version": db.SCHEMA_VERSION}
+    manifest["sqlite"]["latest"] = dict(entry, key=LATEST_SQLITE_KEY)
+    manifest["sqlite"].setdefault("monthly", {})[f"{today:%Y-%m}"] = dict(entry, key=monthly)
+    manifest["updated_at"] = now
+    manifest["format"] = "pill-growth-manifest/1"
+    r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
+           "application/json")
+    return {"snapshot": key, "snapshot_sha256": digest, "snapshot_bytes": len(body),
+            "sqlite": LATEST_SQLITE_KEY, "sqlite_sha256": bdigest, "monthly": monthly,
+            "since": bundle["since"]}
+
+
+def _verified(r2, key, want):
+    got = r2.get(key)
+    if got is None:
+        raise GrowthError(f"R2 object {key} is missing")
+    body, headers = got
+    want = want or headers.get("x-amz-meta-sha256")
+    if not want:
+        raise GrowthError(f"R2 object {key} has no SHA-256 to check against")
+    if sha256(body) != want:
+        raise GrowthError(f"R2 object {key} failed its SHA-256 check")
+    return body
+
+
+def _check_db_file(path):
+    try:
+        c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            ok = c.execute("PRAGMA integrity_check").fetchone()[0]
+            ver = c.execute("PRAGMA user_version").fetchone()[0]
+        finally:
+            c.close()
+    except sqlite3.DatabaseError as e:
+        raise GrowthError(f"restored database is not valid SQLite ({e})")
+    if ok != "ok":
+        raise GrowthError("restored database failed PRAGMA integrity_check")
+    if ver > db.SCHEMA_VERSION:
+        raise GrowthError(f"restored database is schema v{ver}, newer than this tool")
+
+
+def install_db_file(new_path, path, stamp):
+    """Atomically replace `path` with `new_path`, keeping the old one beside it."""
+    _check_db_file(new_path)
+    kept = None
+    if os.path.exists(path):
+        c = sqlite3.connect(path)
+        try:
+            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            c.close()
+        kept = f"{path}.pre-restore-{stamp}"
+        os.replace(path, kept)
+        for suffix in ("-wal", "-shm"):
+            if os.path.exists(path + suffix):
+                os.replace(path + suffix, kept + suffix)
+    os.chmod(new_path, 0o600)
+    os.replace(new_path, path)
+    return kept
+
+
+def _tmp_beside(path):
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, mode=0o700, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".pill-growth-restore-", suffix=".sqlite3", dir=parent)
+    os.close(fd)
+    return tmp
+
+
+def _stamp(ctx):
+    return ctx.now().astimezone(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def sync_from_r2(ctx, path, r2=None):
+    """Download the latest SQLite backup, check its SHA-256 and swap it in atomically."""
+    r2 = r2 or R2(ctx, config(ctx))
+    latest = load_manifest(r2)["sqlite"].get("latest") or {}
+    if not latest.get("sha256"):
+        raise GrowthError("R2 manifest lists no SQLite backup yet")
+    raw = gunzip(_verified(r2, LATEST_SQLITE_KEY, latest["sha256"]))
+    tmp = _tmp_beside(path)
+    try:
+        with open(tmp, "wb") as f:
+            f.write(raw)
+        kept = install_db_file(tmp, path, _stamp(ctx))
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    return {"restored": path, "sha256": latest["sha256"], "bytes": len(raw),
+            "previous_kept_as": kept}
+
+
+def rebuild_from_r2(ctx, path, r2=None):
+    """Rebuild the store from scratch by replaying every archived daily bundle, oldest first."""
+    r2 = r2 or R2(ctx, config(ctx))
+    manifest = load_manifest(r2)
+    by_key = {v.get("key"): v.get("sha256") for v in manifest["snapshots"].values()}
+    keys = sorted(k for k in r2.list(SNAPSHOT_PREFIX) if k.endswith(".json.gz"))
+    if not keys:
+        raise GrowthError("R2 holds no snapshot bundles to rebuild from")
+    tmp = _tmp_beside(path)
+    os.unlink(tmp)
+    rows = 0
+    try:
+        conn = db.open_db(tmp)
+        try:
+            for key in keys:
+                body = gunzip(_verified(r2, key, by_key.get(key)))
+                try:
+                    bundle = json.loads(body.decode())
+                except (ValueError, UnicodeDecodeError):
+                    raise GrowthError(f"R2 bundle {key} is not JSON")
+                rows += db.apply_bundle(conn, bundle)
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            conn.execute("PRAGMA journal_mode=DELETE")
+        finally:
+            conn.close()
+        kept = install_db_file(tmp, path, _stamp(ctx))
+    finally:
+        for p in (tmp, tmp + "-wal", tmp + "-shm"):
+            if os.path.exists(p):
+                os.unlink(p)
+    return {"rebuilt": path, "bundles": len(keys), "rows": rows, "previous_kept_as": kept}
