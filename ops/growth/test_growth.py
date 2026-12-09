@@ -6,6 +6,7 @@ import contextlib
 import datetime as dt
 import gzip
 import hashlib
+import http.client
 import importlib
 import io
 import json
@@ -17,7 +18,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock as mock
 import urllib.parse
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("growth_entry", os.path.join(HERE, "growth.py"))
@@ -116,6 +119,31 @@ class TestTokens(unittest.TestCase):
         self.assertNotIn(s, out)
         self.assertNotIn(urllib.parse.quote(s, safe=""), out)
 
+    def test_cross_host_redirect_refused_with_auth(self):
+        h = net.AuthRedirectHandler()
+        req = urllib.request.Request("https://api.github.com/x",
+                                     headers={"Authorization": "Bearer t0k"})
+        with self.assertRaisesRegex(net.GrowthError, "another host") as e:
+            h.redirect_request(req, None, 302, "Found", {}, "https://evil.example.com/y")
+        self.assertNotIn("t0k", str(e.exception))
+        # urllib makes Location absolute (urljoin) before it calls redirect_request.
+        same = h.redirect_request(req, None, 302, "Found", {}, "https://api.github.com/z")
+        self.assertEqual(same.full_url, "https://api.github.com/z")
+        plain = urllib.request.Request("https://formulae.brew.sh/a")
+        self.assertIsNotNone(h.redirect_request(plain, None, 302, "Found", {},
+                                                "https://other.example.com/b"))
+
+    def test_connection_errors_become_growth_errors(self):
+        for exc in (http.client.RemoteDisconnected("gone ghp_secret"),
+                    ConnectionResetError("reset"), http.client.IncompleteRead(b"x")):
+            def boom(*a, exc=exc):
+                raise exc
+            ctx = make_ctx(http=boom)
+            with self.assertRaises(net.GrowthError) as e:
+                ctx.request("GET", "https://example.com/x")
+            self.assertIn(type(exc).__name__, str(e.exception))
+            self.assertNotIn("ghp_secret", str(e.exception))
+
     def test_bad_header_error_hides_value(self):
         def boom(*a):
             raise ValueError("Invalid header value b'Bearer sekrit\\n'")
@@ -177,6 +205,12 @@ class TestDb(TmpDir):
         self.assertEqual(put("2026-12-02", 135), 35)     # same day re-run: vs previous day
         self.assertEqual(put("2026-12-03", 4), 4)        # asset replaced: count reset
         self.assertEqual(put("2026-12-04", 4), 0)
+        # A release first seen after the repo was already tracked: all its downloads are new.
+        self.assertEqual(db.asset_delta(c, "o/r", "v2", "b.dmg", "2026-12-05", 17), 17)
+        # ...but on a repo's very first snapshot, a lifetime total is not one day's downloads.
+        self.assertEqual(db.asset_delta(c, "o/new", "v1", "a.dmg", "2026-12-05", 17), 0)
+        db.upsert(c, "gh_repo_daily", {"day": "2026-12-05", "repo": "o/new", "stars": 1})
+        self.assertEqual(db.asset_delta(c, "o/new", "v1", "a.dmg", "2026-12-06", 17), 17)
 
     def test_memory_copy_never_writes(self):
         c = self.conn()
@@ -412,71 +446,91 @@ class TestOtherSources(TmpDir):
 ACCOUNT = "0" * 31 + "a"
 
 
+def _limit_offset(sql):
+    m = re.search(r"LIMIT (\d+) OFFSET (\d+)$", sql)
+    return (int(m.group(1)), int(m.group(2))) if m else (None, 0)
+
+
+SITE_ROWS = [
+    ("pageview", "/", "", "news.ycombinator.com", "hn", "launch", "mac", "US", 120, 50),
+    ("copy", "/", "install_cmd", "", "", "", "mac", "US", 15, 14),
+    ("copy", "/", "brew_cmd", "", "", "", "mac", "US", 4, 4),
+    ("click", "/", "hero_download", "", "", "", "mac", "US", 22, 20),
+]
+SITE_DIM_NAMES = ("event", "path", "target", "referrer_host", "utm_source", "utm_campaign", "os",
+                  "country")
+RELEASE_ROWS = [
+    # kind, channel, version, os, format, ua_version, events, day hashes
+    ("artifact_download", "stable", "0.3.0", "macos", "tar.gz", "browser", 30, 25),
+    ("artifact_download", "stable", "0.3.0", "linux", "tar.gz", "curl", 10, 9),
+    ("artifact_download", "stable", "0.3.0", "macos", "tar.gz", "0.2.9", 7, 7),   # hub update
+    ("artifact_download", "redpill", "0.3.1-redpill.2", "macos", "dmg", "browser", 20, 4),
+    ("install_script", "unknown", "", "unknown", "sh", "curl", 5, 5),
+    ("channel_check", "stable", "", "macos", "json", "0.3.0", 300, 40),
+    ("channel_check", "stable", "", "unknown", "json", "browser", 50, 12),          # a monitor
+    ("channel_check", "stable", "", "macos", "json", "0.3.1-redpill.2", 4, 1),       # dogfood
+    ("channel_check", "redpill", "", "macos", "json", "0.3.1-redpill.2", 90, 3),
+]
+
+
 def wae_answer(sql, day="2026-12-08"):
-    ts = f"{day} 00:00:00"
-    if "blob4 AS referrer_host" in sql:
-        return [{"day": ts, "event": "pageview", "path": "/", "target": "", "referrer_host":
-                 "news.ycombinator.com", "utm_source": "hn", "utm_campaign": "launch",
-                 "os": "mac", "country": "US", "events_count": "120", "unique_sessions": "50",
-                 "engaged_ms_sum": "0"},
-                {"day": ts, "event": "copy", "path": "/", "target": "install_cmd",
-                 "referrer_host": "", "utm_source": "", "utm_campaign": "", "os": "mac",
-                 "country": "US", "events_count": "15", "unique_sessions": "14",
-                 "engaged_ms_sum": "0"},
-                {"day": ts, "event": "click", "path": "/", "target": "hero_download",
-                 "referrer_host": "", "utm_source": "", "utm_campaign": "", "os": "mac",
-                 "country": "US", "events_count": "22", "unique_sessions": "20",
-                 "engaged_ms_sum": "0"}]
-    if "double1 AS depth" in sql:
-        return [{"day": ts, "depth": d, "events_count": str(n), "unique_sessions": str(n)}
-                for d, n in ((25, 40), (50, 30), (75, 20), (100, 10))]
+    """The fake WAE: rows only for `day`, paged by the SQL's LIMIT/OFFSET."""
     if "quantileWeighted" in sql:
         return [{"median_ms": "42000", "events_count": "30"}]
-    if "FROM pill_site_analytics" in sql and "blob1 AS event" in sql:
-        return [{"day": ts, "event": e, "events_count": str(n), "unique_sessions": str(u),
-                 "engaged_ms_sum": str(ms)} for e, n, u, ms in (
-                    ("pageview", 120, 50, 0), ("engaged", 30, 30, 1800000), ("download", 10, 10, 0),
-                    ("copy", 15, 14, 0), ("demo", 6, 5, 0), ("outbound", 4, 4, 0),
-                    ("click", 22, 20, 0), ("install_sh", 3, 3, 0))]
-    if "FROM pill_site_analytics" in sql:
-        return [{"day": ts, "events_count": "210", "unique_sessions": "55",
-                 "engaged_ms_sum": "1800000"}]
-    if "blob7 AS ua_version" in sql:
-        rows = []
-        for kind, chan, ver, os_, fmt_, n, u in (
-                ("artifact_download", "stable", "0.3.0", "macos", "tar.gz", 30, 25),
-                ("artifact_download", "stable", "0.3.0", "linux", "tar.gz", 10, 9),
-                ("artifact_download", "redpill", "0.3.1-redpill.2", "macos", "dmg", 20, 4),
-                ("install_script", "unknown", "", "unknown", "sh", 5, 5),
-                ("channel_check", "stable", "", "macos", "json", 300, 40),
-                ("channel_check", "redpill", "", "macos", "json", 90, 3)):
-            rows.append({"day": ts, "kind": kind, "channel": chan, "version": ver, "os": os_,
-                         "arch": "universal", "format": fmt_,
-                         "ua_version": "0.3.0" if chan == "stable" else
-                         ("0.3.1-redpill.2" if chan == "redpill" else ""),
-                         "country": "US", "events_count": str(n),
-                         "unique_day_hashes": str(u), "bytes_sum": "1000"})
-        return rows
-    if "COUNT(DISTINCT blob9) AS unique_hubs" in sql:
-        return [{"day": ts, "channel": "stable", "unique_hubs": "40"},
-                {"day": ts, "channel": "redpill", "unique_hubs": "3"}]
     if "COUNT(DISTINCT blob10)" in sql:
         return [{"channel": "stable", "unique_hubs": "70"}, {"channel": "redpill", "unique_hubs": "3"}]
     if "COUNT(DISTINCT blob11)" in sql:
         return [{"channel": "stable", "unique_hubs": "120"},
                 {"channel": "redpill", "unique_hubs": "4"}]
+    if f"toDateTime('{day} 00:00:00')" not in sql.split("AND timestamp <")[0]:
+        return []
+    limit, offset = _limit_offset(sql)
+    rows = _wae_rows(sql)
+    return rows[offset:offset + limit] if limit is not None else rows
+
+
+def _wae_rows(sql):
+    if "FROM pill_site_analytics" in sql:
+        if "blob4 AS referrer_host" in sql and "engaged_ms_sum" in sql:
+            return [dict(zip(SITE_DIM_NAMES, r[:8]), events_count=str(r[8]), engaged_ms_sum="0")
+                    for r in SITE_ROWS]
+        if "blob4 AS referrer_host" in sql:
+            return [dict(zip(SITE_DIM_NAMES, r[:8]), unique_sessions=str(r[9]))
+                    for r in SITE_ROWS]
+        if "double1 AS depth" in sql:
+            return [{"depth": d, "events_count": str(n), "unique_sessions": str(n)}
+                    for d, n in ((25, 40), (50, 30), (75, 20), (100, 10))]
+        totals = (("click", 22, 20, 0), ("copy", 19, 18, 0), ("demo", 6, 5, 0),
+                  ("download", 10, 10, 0), ("engaged", 30, 30, 1800000),
+                  ("install_sh", 3, 0, 0), ("outbound", 4, 4, 0), ("pageview", 120, 50, 0))
+        if "blob1 AS event, SUM(" in sql:
+            return [{"event": e, "events_count": str(n), "engaged_ms_sum": str(ms)}
+                    for e, n, _u, ms in totals]
+        if "blob1 AS event, COUNT(DISTINCT blob12)" in sql:
+            return [{"event": e, "unique_sessions": str(u)} for e, _n, u, _ms in totals if u]
+        if "COUNT(DISTINCT blob12)" in sql:
+            return [{"unique_sessions": "55"}]
+        return [{"events_count": "214", "engaged_ms_sum": "1800000"}]
+    if "blob7 AS ua_version" in sql:
+        return [{"kind": k, "channel": c, "version": v, "os": o, "arch": "universal",
+                 "format": f, "ua_version": ua, "country": "US", "events_count": str(n),
+                 "unique_day_hashes": str(u), "bytes_sum": "1000"}
+                for k, c, v, o, f, ua, n, u in RELEASE_ROWS]
+    if "COUNT(DISTINCT blob9) AS unique_hubs" in sql:
+        return [{"channel": "redpill", "unique_hubs": "3"},
+                {"channel": "stable", "unique_hubs": "40"}]
     if "active_clients_sum" in sql:
-        return [{"day": ts, "event": "hub_heartbeat", "intensity_bucket": "light", "country": "US",
+        return [{"event": "hub_heartbeat", "intensity_bucket": "light", "country": "US",
                  "events_count": "40", "unique_hubs": "6", "active_clients_sum": "80",
                  "duration_ms_sum": "0"},
-                {"day": ts, "event": "tunnel_open", "intensity_bucket": "", "country": "US",
-                 "events_count": "9", "unique_hubs": "5", "active_clients_sum": "0",
-                 "duration_ms_sum": "0"},
-                {"day": ts, "event": "pair_redirect", "intensity_bucket": "", "country": "US",
+                {"event": "pair_redirect", "intensity_bucket": "", "country": "US",
                  "events_count": "12", "unique_hubs": "0", "active_clients_sum": "0",
+                 "duration_ms_sum": "0"},
+                {"event": "tunnel_open", "intensity_bucket": "", "country": "US",
+                 "events_count": "9", "unique_hubs": "5", "active_clients_sum": "0",
                  "duration_ms_sum": "0"}]
     if "blob2 AS hub" in sql:
-        return [{"day": ts, "hub": f"{i:016x}"} for i in range(1, 7)]
+        return [{"hub": f"{i:016x}"} for i in range(1, 7)]
     raise AssertionError("unexpected SQL " + sql)
 
 
@@ -487,6 +541,8 @@ def wae_http(answer=wae_answer, log=None):
         if log is not None:
             log.append(sql)
         rows = answer(sql)
+        if isinstance(rows, tuple):           # (status, body) error answers
+            return rows[0], {}, rows[1]
         return J({"meta": [], "data": rows, "rows": len(rows)})
     return FakeHTTP().add("POST", f"{wae.API}/accounts/{ACCOUNT}/analytics_engine/sql", handle)
 
@@ -496,32 +552,44 @@ WAE_ENV = {"PILL_GROWTH_CF_ACCOUNT": ACCOUNT, "CLOUDFLARE_API_TOKEN": " cf_tok "
 
 class TestWaeSql(unittest.TestCase):
     def test_locked_columns(self):
-        site = wae.site_rollup_sql("2026-12-01", "2026-12-02")
+        site = wae.site_rollup_sql("2026-12-01")
         for frag in ("blob1 AS event", "blob2 AS path", "blob3 AS target",
                      "blob4 AS referrer_host", "blob5 AS utm_source", "blob7 AS utm_campaign",
                      "blob9 AS os", "blob8 AS country", "SUM(_sample_interval) AS events_count",
-                     "COUNT(DISTINCT blob12) AS unique_sessions",
                      "SUM(_sample_interval * double2) AS engaged_ms_sum",
-                     "FROM pill_site_analytics"):
+                     "FROM pill_site_analytics",
+                     "timestamp >= toDateTime('2026-12-01 00:00:00') AND "
+                     "timestamp < toDateTime('2026-12-02 00:00:00')",
+                     "ORDER BY event, path, target", "LIMIT 10000 OFFSET 0"):
             self.assertIn(frag, site)
-        self.assertIn("double1 AS depth", wae.site_scroll_sql("2026-12-01", "2026-12-02"))
-        rel = wae.releases_rollup_sql("2026-12-01", "2026-12-02")
+        for sql in (wae.site_sessions_sql("2026-12-01"), wae.site_scroll_sql("2026-12-01"),
+                    wae.site_total_sessions_sql("2026-12-01"),
+                    wae.site_total_sessions_sql("2026-12-01", False)):
+            self.assertIn("COUNT(DISTINCT blob12)", sql)
+            self.assertIn("blob12 NOT IN ('', 'none')", sql)
+        self.assertIn("double1 AS depth", wae.site_scroll_sql("2026-12-01"))
+        rel = wae.releases_rollup_sql("2026-12-01", 50, 100)
         for frag in ("blob1 AS kind", "blob2 AS channel", "blob3 AS version", "blob4 AS os",
                      "blob5 AS arch", "blob6 AS format", "blob7 AS ua_version",
                      "blob8 AS country", "COUNT(DISTINCT blob9)", "_sample_interval * double1",
-                     "FROM pill_releases_analytics"):
+                     "FROM pill_releases_analytics", "LIMIT 50 OFFSET 100"):
             self.assertIn(frag, rel)
-        self.assertIn("COUNT(DISTINCT blob10)", wae.fleet_period_sql("week", "2026-12-07",
-                                                                     "2026-12-14"))
-        self.assertIn("COUNT(DISTINCT blob11)", wae.fleet_period_sql("month", "2026-12-01",
-                                                                     "2027-01-01"))
-        relay = wae.relay_rollup_sql("2026-12-01", "2026-12-02")
+        hub_only = "blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other')"
+        for sql, col in ((wae.fleet_daily_sql("2026-12-01"), "blob9"),
+                         (wae.fleet_period_sql("week", "2026-12-07", "2026-12-14"), "blob10"),
+                         (wae.fleet_period_sql("month", "2026-12-01", "2027-01-01"), "blob11")):
+            self.assertIn(f"COUNT(DISTINCT {col})", sql)
+            self.assertIn(hub_only, sql)
+            self.assertIn(f"{col} != ''", sql)
+            self.assertIn("blob1 IN ('channel_check', 'whats_new_check')", sql)
+        relay = wae.relay_rollup_sql("2026-12-01")
         for frag in ("blob1 AS event", "blob3 AS intensity_bucket", "blob4 AS country",
                      "COUNT(DISTINCT blob2) AS unique_hubs", "_sample_interval * double2",
                      "_sample_interval * double1", "FROM pill_relay_analytics"):
             self.assertIn(frag, relay)
-        pairs = wae.relay_pairs_sql("2026-12-01", "2026-12-02")
+        pairs = wae.relay_pairs_sql("2026-12-01")
         self.assertIn("blob2 AS hub", pairs)
+        self.assertIn("ORDER BY hub LIMIT", pairs)
         self.assertIn("blob1 IN ('hub_online', 'hub_heartbeat', 'tunnel_open')", pairs)
 
     def test_allowlist_and_validation(self):
@@ -531,10 +599,16 @@ class TestWaeSql(unittest.TestCase):
         for bad in (0, 366, -1, True, "7", 7.0):
             with self.assertRaises(net.GrowthError):
                 wae.check_days(bad)
-        self.assertIn("INTERVAL '30' DAY", wae.last_days(30))
         for bad in ("2026-12-01' OR 1=1 --", "2026-13-01", "yesterday"):
-            with self.assertRaises(Exception):
+            with self.assertRaises(net.GrowthError):
                 wae.time_range(bad, "2026-12-02")
+            with self.assertRaises(net.GrowthError):
+                wae.site_rollup_sql(bad)
+        for bad in (-1, "10", True, 1.5):
+            with self.assertRaises(net.GrowthError):
+                wae.site_rollup_sql("2026-12-01", bad, 0)
+            with self.assertRaises(net.GrowthError):
+                wae.relay_pairs_sql("2026-12-01", 10, bad)
         with self.assertRaises(net.GrowthError):
             wae.fleet_period_sql("year", "2026-01-01", "2027-01-01")
 
@@ -544,38 +618,52 @@ class TestWaeSql(unittest.TestCase):
         with self.assertRaises(net.GrowthError):
             wae.WaeClient(make_ctx(), "not-an-account", "t")
         client = wae.from_env(make_ctx(wae_http(), env=WAE_ENV))
-        rows = client.query("SELECT ... quantileWeighted")
-        self.assertEqual(wae.num(rows[0]["median_ms"]), 42000.0)
+        self.assertEqual(wae.engaged_median_ms(client, "2026-12-01", "2026-12-10"), 42000.0)
         with self.assertRaises(net.GrowthError):
             wae.num("abc")
         denied = FakeHTTP().add("POST", wae.API, J({"errors": ["no"]}, 403))
         with self.assertRaisesRegex(net.GrowthError, "Account Analytics"):
             wae.from_env(make_ctx(denied, env=WAE_ENV)).query("SELECT 1")
+        missing = FakeHTTP().add("POST", wae.API, (422, {}, b'{"errors":[{"message":'
+                                                   b'"Table pill_relay_analytics does not '
+                                                   b'exist"}]}'))
+        with self.assertRaises(wae.DatasetMissing):
+            wae.from_env(make_ctx(missing, env=WAE_ENV)).query("SELECT 1")
 
 
 class TestWaeRollups(TmpDir):
+    def sync(self, c, answer=wae_answer, days=3, log=None):
+        ctx = make_ctx(wae_http(answer, log), env=WAE_ENV)
+        try:
+            return wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=days)
+        finally:
+            c.commit()
+
     def test_sync_writes_rollups_and_keeps_old_history(self):
         c = self.conn()
         old = (NOW.date() - dt.timedelta(days=200)).isoformat()
-        db.upsert(c, "wae_site_totals_daily", {"day": old, "event": "pageview",
-                                               "events_count": 5, "unique_sessions": 5})
-        db.upsert(c, "wae_site_totals_daily", {"day": "2026-12-07", "event": "pageview",
-                                               "events_count": 99, "unique_sessions": 9})
+        edge = (NOW.date() - dt.timedelta(days=88)).isoformat()   # inside 90, outside 87
+        for d, n in ((old, 5), (edge, 6), ("2026-12-07", 99)):
+            db.upsert(c, "wae_site_totals_daily", {"day": d, "event": "pageview",
+                                                   "events_count": n, "unique_sessions": n})
         c.commit()
         log = []
-        ctx = make_ctx(wae_http(log=log), env=WAE_ENV)
-        out = wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=90)
-        c.commit()
-        self.assertEqual(out["days"], 90)
-        self.assertEqual(out["relay_pairs"], 6)
-        # Older than WAE keeps: untouched. Inside the window: replaced by WAE's answer.
-        self.assertEqual(c.execute("SELECT events_count FROM wae_site_totals_daily WHERE day = ?",
-                                   (old,)).fetchone()[0], 5)
+        out = self.sync(c, days=90, log=log)
+        self.assertEqual(out["site"]["days"], 87)                  # WAE_SAFE_DAYS
+        self.assertEqual(out["since"], (NOW.date() - dt.timedelta(days=86)).isoformat())
+        self.assertEqual(out["relay"]["relay_pairs"], 6)
+        # Older than the safe window: untouched. Inside it: replaced by WAE's answer.
+        for d, n in ((old, 5), (edge, 6)):
+            self.assertEqual(c.execute("SELECT events_count FROM wae_site_totals_daily WHERE "
+                                       "day = ?", (d,)).fetchone()[0], n)
         self.assertIsNone(c.execute("SELECT 1 FROM wae_site_totals_daily WHERE day = "
                                     "'2026-12-07'").fetchone())
-        self.assertEqual(tuple(c.execute("SELECT events_count, unique_sessions FROM "
-                                   "wae_site_totals_daily WHERE day = '2026-12-08' AND event = "
-                                   "'*'").fetchone()), (210, 55))
+        self.assertEqual(tuple(c.execute(
+            "SELECT events_count, unique_sessions FROM wae_site_totals_daily WHERE day = "
+            "'2026-12-08' AND event = '*'").fetchone()), (214, 55))
+        self.assertEqual(tuple(c.execute(
+            "SELECT events_count, unique_sessions FROM wae_site_daily WHERE day = '2026-12-08' "
+            "AND target = 'install_cmd'").fetchone()), (15, 14))
         self.assertEqual(c.execute("SELECT avg_active_clients FROM wae_relay_daily WHERE event = "
                                    "'hub_heartbeat'").fetchone()[0], 2.0)
         weeks = c.execute("SELECT COUNT(DISTINCT period_key) FROM wae_releases_fleet_periods "
@@ -583,17 +671,76 @@ class TestWaeRollups(TmpDir):
         self.assertGreaterEqual(weeks, 12)
         self.assertIsNone(c.execute(
             "SELECT 1 FROM wae_releases_fleet_periods WHERE period_kind != 'day' AND "
-            "period_start < ?", ((NOW.date() - dt.timedelta(days=89)).isoformat(),)).fetchone())
+            "period_start < ?", (out["since"],)).fetchone())
         self.assertEqual(c.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0], 6)
-        # Re-running is idempotent.
-        wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=90)
-        c.commit()
-        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 3)
+        self.sync(c, days=90)                                      # idempotent
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 4)
         for sql in log:
             self.assertNotIn(";", sql)
 
+    def test_pages_until_short_page(self):
+        c = self.conn()
+        with mock.patch.object(wae, "PAGE", 2), mock.patch.object(wae, "MAX_PAGES", 5):
+            out = self.sync(c)
+        self.assertEqual(out["site"]["status"], "ok")
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 4)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_releases_daily").fetchone()[0], 9)
+        self.assertEqual(c.execute("SELECT SUM(unique_sessions) FROM wae_site_daily")
+                         .fetchone()[0], 88)
 
-# --- retention -------------------------------------------------------------------------
+    def test_truncated_day_is_never_written(self):
+        c = self.conn()
+        db.upsert(c, "wae_site_daily", {
+            "day": "2026-12-08", "event": "pageview", "path": "/", "target": "",
+            "referrer_host": "kept.example.com", "utm_source": "", "utm_campaign": "", "os": "",
+            "country": "", "events_count": 500, "unique_sessions": 1, "engaged_ms_sum": 0})
+        c.commit()
+        # 4 site rows at 2 per page and 2 pages allowed: the last page is full, so the
+        # day may hold more rows than were read.
+        with mock.patch.object(wae, "PAGE", 2), mock.patch.object(wae, "MAX_PAGES", 2):
+            with self.assertRaises(net.PartialFailure) as e:
+                self.sync(c)
+        status = e.exception.summary
+        self.assertEqual(status["site"]["status"], "partial")
+        self.assertEqual(status["site"]["truncated_days"], ["2026-12-08"])
+        self.assertEqual(tuple(c.execute("SELECT referrer_host, events_count FROM "
+                                         "wae_site_daily").fetchone()), ("kept.example.com", 500))
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 1)
+        # Releases (9 rows) and relay (6 hubs) are cut off too: nothing written for that day,
+        # while the untouched days of the span were still re-rolled.
+        self.assertEqual(status["releases"]["truncated_days"], ["2026-12-08"])
+        self.assertEqual(status["relay"]["truncated_days"], ["2026-12-08"])
+        self.assertEqual(status["site"]["days"], 2)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_relay_daily").fetchone()[0], 0)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM relay_active_days").fetchone()[0], 0)
+
+    def test_missing_and_failing_datasets_are_isolated(self):
+        def relay_missing(sql):
+            if "pill_relay_analytics" in sql:
+                return 422, b"Table pill_relay_analytics does not exist"
+            return wae_answer(sql)
+        c = self.conn()
+        out = self.sync(c, relay_missing)
+        self.assertEqual(out["relay"]["status"], "skipped")
+        self.assertEqual((out["site"]["status"], out["releases"]["status"]), ("ok", "ok"))
+        self.assertGreater(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 0)
+
+        def releases_broken(sql):
+            if "pill_releases_analytics" in sql:
+                return 500, b"internal error"
+            return wae_answer(sql)
+        c2 = db.open_db(os.path.join(self.tmp.name, "two.sqlite3"))
+        self.addCleanup(c2.close)
+        with self.assertRaises(net.PartialFailure) as e:
+            self.sync(c2, releases_broken)
+        self.assertEqual(e.exception.summary["releases"]["status"], "error")
+        self.assertEqual(e.exception.summary["site"]["status"], "ok")
+        self.assertEqual(c2.execute("SELECT COUNT(*) FROM wae_releases_daily").fetchone()[0], 0)
+        self.assertEqual(c2.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 4)
+
+        with self.assertRaises(net.NotConfigured):
+            self.sync(c2, lambda sql: (422, b"unknown table pill_x_analytics"))
+
 
 def retention_pairs():
     a = ["2026-01-01", "2026-01-02", "2026-01-08", "2026-01-31", "2026-04-01", "2026-06-30"]
@@ -604,6 +751,9 @@ def retention_pairs():
 
 class TestRetention(TmpDir):
     def check(self, ret):
+        for c in ret["cohorts"] + [ret["all"]]:
+            for n in ret["offsets"]:
+                c[f"d{n}"] = {k: c[f"d{n}"][k] for k in ("eligible", "retained", "rate")}
         jan = ret["cohorts"][0]
         self.assertEqual((jan["cohort"], jan["size"]), ("2026-01", 3))
         self.assertEqual(jan["d1"], {"eligible": 3, "retained": 2, "rate": 0.6667})
@@ -618,6 +768,20 @@ class TestRetention(TmpDir):
         self.assertEqual(ret["all"]["d1"]["rate"], 0.75)
         self.assertEqual(ret["all"]["d7"]["rate"], 0.5)
         self.assertEqual(ret["all"]["d30"], {"eligible": 3, "retained": 1, "rate": 0.3333})
+
+    def test_first_day_cohort_and_on_or_after(self):
+        ret = db.retention_from_pairs(retention_pairs(), "2026-12-09", exclude_first_day=True)
+        self.assertEqual(ret["excluded_initial_day"], "2026-01-01")
+        a = ret["all"]                       # hubA and hubB are left out: hubC and hubD stay
+        self.assertEqual(a["size"], 2)
+        self.assertEqual((a["d1"]["rate"], a["d1"]["rate_on_or_after"]), (0.5, 1.0))
+        self.assertEqual((a["d7"]["rate"], a["d7"]["rate_on_or_after"]), (0.5, 0.5))
+        c = self.conn()
+        db.record_relay_activity(c, retention_pairs())
+        self.assertEqual(db.retention(c, "2026-12-09", exclude_first_day=True), ret)
+        plain = db.retention_from_pairs(retention_pairs(), "2026-12-09")
+        self.assertIsNone(plain["excluded_initial_day"])
+        self.assertEqual(plain["all"]["d7"]["rate_on_or_after"], 0.5)   # A, C of A,B,C,D
 
     def test_pairs_and_sqlite_agree(self):
         self.check(db.retention_from_pairs(retention_pairs(), "2026-12-09"))
@@ -653,37 +817,60 @@ class TestReport(TmpDir):
         db.upsert(c, "gh_repo_daily", {"day": "2026-12-09", "repo": "o/r", "stars": 25,
                                        "forks": 2, "watchers": 25, "open_issues": 0,
                                        "subscribers": 3})
+        for q, clicks in (("pill dev", 4), ("pillow image", 10), ("pill.link pair", 1),
+                          ("spilled coffee", 7)):
+            db.upsert(c, "search_daily", {"day": "2026-12-05", "engine": "gsc", "query": q,
+                                          "clicks": clicks, "impressions": 10})
         c.commit()
         m = report.build(c, NOW.date(), 7, "all")
+        self.assertEqual(m["discovery"]["search"]["gsc"]["brand_clicks"], 5)
         w = m["website"]
-        self.assertEqual((w["pageviews"], w["sessions"], w["pageview_sessions"]), (120, 55, 50))
+        # Visitors are pageview sessions (curl's install.sh fetch is no visitor).
+        self.assertEqual((w["pageviews"], w["visitor_days"], w["all_event_sessions"]),
+                         (120, 50, 55))
         self.assertEqual(w["engaged_avg_ms"], 60000)
-        self.assertEqual(w["install_command_copies"], 15)
+        self.assertEqual(w["install_command_copies"], 19)          # install + brew copies
         self.assertEqual(w["download_conversion"], 0.2)
         self.assertEqual([s["rate"] for s in w["scroll_funnel"]], [0.8, 0.6, 0.4, 0.2])
         self.assertEqual(w["top_referrers"][0]["referrer_host"], "news.ycombinator.com")
         dl = m["downloads"]
-        self.assertEqual(dl["releases_artifact_downloads"], 60)
-        self.assertEqual(dl["install_script_fetches"], 5)
+        self.assertEqual((dl["releases_new_downloads"], dl["releases_hub_updates"],
+                          dl["releases_artifact_downloads"]), (60, 7, 67))
+        self.assertEqual(dl["install_script_fetches"], 8)          # 5 releases + 3 install.sh
+        self.assertEqual(dl["total_downloads"], 60)                # no updates, no scripts
+        self.assertEqual(sum(x["downloads"] for x in dl["by_os"]), 60)
+        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 60)
         f = m["fleet"]
         self.assertEqual(f["dau"]["stable"]["installs"], 40)
         self.assertEqual(f["dau"]["redpill"]["installs"], 3)
         self.assertEqual(f["tarball_macos_linux_ratio"], 3.0)
+        adoption = {(x["version"], x["channel"]): x["installs"] for x in f["version_adoption"]}
+        self.assertEqual(adoption, {("0.3.0", "stable"): 40, ("0.3.1-redpill.2", "redpill"): 3,
+                                    ("0.3.1-redpill.2", "stable"): 1})
         r = m["relay"]
         self.assertEqual((r["tunnels_opened"], r["pair_redirects"], r["devices_per_hub"]),
                          (9, 12, 2.0))
         self.assertEqual(r["pair_to_tunnel"], 0.75)
         self.assertEqual(r["hubs_wau"], 6)
+        # Every hub was first seen on the first day of relay data: left-censored, left out.
+        self.assertEqual(r["new_hubs"], 0)
+        self.assertEqual(r["retention"]["excluded_initial_day"], "2026-12-08")
+        self.assertEqual(r["retention"]["all"]["size"], 0)
+        explicit = report.metrics(c, "2026-12-03", "2026-12-09", cohort_start="2026-12-01")
+        self.assertEqual(explicit["relay"]["new_hubs"], 6)
+        self.assertIsNone(explicit["relay"]["retention"]["excluded_initial_day"])
         self.assertEqual(m["discovery"]["github_repos"]["o/r"]["stars_gained"], 15)
 
         pub = report.metrics(c, NOW.date() - dt.timedelta(days=6), NOW.date(), "public")
-        self.assertEqual(pub["downloads"]["releases_artifact_downloads"], 40)
+        self.assertEqual(pub["downloads"]["releases_new_downloads"], 40)
         self.assertNotIn("redpill", pub["fleet"]["dau"])
-        self.assertNotIn("redpill", json.dumps(pub["fleet"]["version_adoption"]))
+        self.assertEqual([(x["version"], x["channel"]) for x in pub["fleet"]["version_adoption"]],
+                         [("0.3.0", "stable")])
 
         md = report.render_md(m)
         for h in ("## 1. Discovery", "## 2. Website", "## 3. Downloads", "## 4. Active installed",
-                  "## 5. pill.link", "D30"):
+                  "## 5. pill.link", "D30", "Visitor-days", "Hub auto-updates",
+                  "Install-script fetches", "Daily unique cloners (sum)", "left out"):
             self.assertIn(h, md)
         self.assertEqual(json.loads(report.render_json(m))["window"]["days"], 7)
         with self.assertRaises(net.GrowthError):
@@ -704,12 +891,13 @@ class TestInvestor(TmpDir):
                                                    "events_count": pv, "unique_sessions": sess})
             db.upsert(c, "wae_site_totals_daily", {"day": day, "event": "*",
                                                    "events_count": pv, "unique_sessions": sess})
-        for day, chan, ver, n in (("2026-11-10", "stable", "0.3.0", 30),
-                                  ("2026-11-10", "redpill", "0.3.1-redpill.2", 20),
-                                  ("2026-10-10", "stable", "0.2.0", 20)):
+        for day, chan, ver, ua, n in (("2026-11-10", "stable", "0.3.0", "browser", 30),
+                                      ("2026-11-10", "stable", "0.3.0", "0.2.0", 99),  # updates
+                                      ("2026-11-10", "redpill", "0.3.1-redpill.2", "curl", 20),
+                                      ("2026-10-10", "stable", "0.2.0", "brew", 20)):
             db.upsert(c, "wae_releases_daily", {
                 "day": day, "kind": "artifact_download", "channel": chan, "version": ver,
-                "os": "macos", "arch": "universal", "format": "dmg", "ua_version": ver,
+                "os": "macos", "arch": "universal", "format": "dmg", "ua_version": ua,
                 "country": "US", "events_count": n, "unique_day_hashes": n, "bytes_sum": 0})
         for key, start, end, chan, n in (("2026-11", "2026-11-01", "2026-11-30", "stable", 12),
                                          ("2026-11", "2026-11-01", "2026-11-30", "redpill", 5),
@@ -731,7 +919,13 @@ class TestInvestor(TmpDir):
         self.assertEqual(data["previous_period"], {"from": "2026-10-02", "to": "2026-10-31"})
         self.assertEqual((k["pageviews"]["current"], k["pageviews"]["previous"],
                           k["pageviews"]["delta_pct"]), (150, 100, 50.0))
-        self.assertEqual(k["website_visitors"]["delta_pct"], 50.0)
+        self.assertEqual(k["website_visitor_days"]["label"], "Website visitor-days")
+        self.assertEqual(k["website_visitor_days"]["delta_pct"], 50.0)
+        self.assertIn("visitor-days", data["methodology"])
+        self.assertIn("include internal dogfood hubs", data["methodology"])
+        # The only hub was first seen on the first relay day: left out, and said so.
+        self.assertEqual(data["retention"]["excluded_initial_day"], "2026-11-02")
+        self.assertIn("Hubs first seen on 2026-11-02", data["methodology"])
         self.assertEqual((k["downloads"]["current"], k["downloads"]["delta_pct"]), (30, 50.0))
         self.assertEqual((k["active_installs"]["current"], k["active_installs"]["delta_pct"]),
                          (12, 20.0))
@@ -759,10 +953,22 @@ class TestInvestor(TmpDir):
         self.assertEqual(json.loads(investor.render(data, "json"))["scope"], "public")
         rows = list(csv_rows(investor.render(data, "csv")))
         self.assertEqual(rows[0], ["section", "metric", "dimension", "current", "previous",
-                                   "delta_pct"])
-        self.assertIn(["kpi", "pageviews", "", "150", "100", "50.0"], rows)
+                                   "delta_pct", "delta_pp"])
+        self.assertIn(["kpi", "pageviews", "", "150", "100", "50.0", ""], rows)
+        self.assertTrue(all(len(r) == 7 for r in rows))
         md = investor.render(data, "md")
         self.assertIn("| Pageviews | 150 | 100 | +50.0% |", md)
+        self.assertIn("| Website visitor-days | 60 | 40 | +50.0% |", md)
+        self.assertIn("Install-script fetches", md)
+
+    def test_retention_change_is_in_points(self):
+        k = investor._kpi("hub_d30", "Hub D30 retention", 0.452, 0.42, "pct")
+        self.assertEqual((k["delta_pp"], k["delta_pct"]), (3.2, None))
+        self.assertEqual(investor._delta(k), "+3.2 pp")
+        k = investor._kpi("hub_d30", "Hub D30 retention", 0.40, 0.415, "pct")
+        self.assertEqual(investor._delta(k), "-1.5 pp")
+        self.assertEqual(investor._delta(investor._kpi("x", "X", 0.4, None, "pct")), "n/a")
+        self.assertEqual(investor._delta(investor._kpi("x", "X", 150, 100)), "+50.0%")
 
     def test_html_escapes_user_text(self):
         c = self.seed()
@@ -946,6 +1152,81 @@ class TestR2(TmpDir):
             r2.sync_from_r2(ctx, target)
         self.assertEqual(open(target, "rb").read(), before)
 
+    def test_same_day_archives_never_narrow(self):
+        fake = FakeR2()
+        c = self.conn()
+        db.upsert(c, "gh_stargazers", {"repo": "o/r", "login_hash": "h1",
+                                       "starred_at": "2025-01-01T00:00:00Z", "day": "2025-01-01"})
+        db.upsert(c, "wae_site_totals_daily", {"day": "2026-10-01", "event": "pageview",
+                                               "events_count": 3, "unique_sessions": 2})
+        c.commit()
+        ctx = self.r2ctx(fake)
+        self.assertEqual(r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run1")["since"],
+                         "0000-01-01")
+        db.upsert(c, "store_daily", {"day": NOW.date().isoformat(), "store": "app_store",
+                                     "metric": "units", "value": 1})
+        c.commit()
+        # The cron runs again the same UTC day with its usual 14-day window.
+        second = r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run2")
+        self.assertEqual(second["since"], "0000-01-01")
+        manifest = json.loads(fake.objects[r2.MANIFEST_KEY][0])
+        self.assertEqual(manifest["snapshots"][NOW.date().isoformat()]["since"], "0000-01-01")
+        rebuilt = os.path.join(self.tmp.name, "rebuilt.sqlite3")
+        self.assertEqual(r2.rebuild_from_r2(ctx, rebuilt)["bundles"], 1)
+        rc = sqlite3.connect(rebuilt)
+        self.addCleanup(rc.close)
+        self.assertEqual(table_rows(rc), table_rows(c))
+        self.assertEqual(rc.execute("SELECT COUNT(*) FROM gh_stargazers").fetchone()[0], 1)
+
+    def test_restore_over_live_wal_db_at_odd_path(self):
+        fake = FakeR2()
+        c = self.conn()
+        seeded(c, day="2026-12-08")
+        ctx = self.r2ctx(fake)
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25")
+        want = table_rows(c)
+        weird = os.path.join(self.tmp.name, "we?ird#dir%20x", "g?#%.sqlite3")
+        live = db.open_db(weird)
+        db.upsert(live, "store_daily", {"day": "2026-12-01", "store": "app_store",
+                                        "metric": "units", "value": 9})
+        live.commit()                     # committed, but still only in the -wal file
+        self.assertGreater(os.path.getsize(weird + "-wal"), 0)
+        m = db.open_memory_copy(weird)    # the escaped URI reads the right file, WAL included
+        self.assertEqual(m.execute("SELECT COUNT(*) FROM store_daily").fetchone()[0], 1)
+        m.close()
+        out = r2.sync_from_r2(ctx, weird)
+        self.assertFalse(os.path.exists(weird + "-wal"))
+        live.close()
+        rc = sqlite3.connect(db.ro_uri(weird), uri=True)
+        self.assertEqual(table_rows(rc), want)
+        rc.close()
+        kept = sqlite3.connect(db.ro_uri(out["previous_kept_as"]), uri=True)
+        self.assertEqual(kept.execute("SELECT value FROM store_daily").fetchone()[0], 9)
+        kept.close()
+
+        junk = os.path.join(self.tmp.name, "junk.sqlite3")
+        with open(junk, "wb") as f:
+            f.write(b"this is not a database" * 50)
+        with self.assertRaisesRegex(net.GrowthError, "not a readable SQLite"):
+            r2.sync_from_r2(ctx, junk)
+        self.assertEqual(open(junk, "rb").read(), b"this is not a database" * 50)
+
+    def test_write_lock_is_exclusive(self):
+        fake = FakeR2()
+        c = self.conn()
+        ctx = self.r2ctx(fake)
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25")
+        target = os.path.join(self.tmp.name, "locked.sqlite3")
+        with db.write_lock(target):
+            with self.assertRaisesRegex(net.GrowthError, "another growth.py run"):
+                with db.write_lock(target):
+                    pass
+            # A restore waits for no one: it refuses while a snapshot holds the store.
+            with self.assertRaisesRegex(net.GrowthError, "another growth.py run"):
+                r2.sync_from_r2(ctx, target)
+            self.assertFalse(os.path.exists(target))
+        self.assertEqual(r2.sync_from_r2(ctx, target)["restored"], target)
+
     def test_gunzip_limit_and_secret_redaction(self):
         with self.assertRaisesRegex(net.GrowthError, "size limit"):
             r2.gunzip(gzip.compress(b"0" * 5000), limit=100)
@@ -991,6 +1272,34 @@ class TestCli(TmpDir):
         run = c.execute("SELECT sources_ok, sources_skipped, errors_json FROM runs").fetchone()
         self.assertIn("github", json.loads(run[2]))
         self.assertIn("wae", json.loads(run[1]))
+
+    def test_unexpected_exceptions_stay_in_their_source(self):
+        def gone(*a):
+            raise http.client.RemoteDisconnected("closed")
+        http_ = FakeHTTP().add("GET", "https://formulae.brew.sh/", gone)
+        with mock.patch.object(sources, "pull_bing", side_effect=ValueError("ghp_LEAK value")):
+            code, out, err = run_cli(["snapshot", "--db", self.dbpath, "--sources",
+                                      "homebrew,bing,stores", "--json"], make_ctx(http_))
+        self.assertEqual(code, 1)
+        res = json.loads(out)["sources"]
+        self.assertIn("RemoteDisconnected", res["homebrew"]["error"])
+        self.assertEqual(res["bing"], {"status": "error", "error": "ValueError"})
+        self.assertEqual(res["stores"]["status"], "skipped")       # later sources still ran
+        self.assertEqual(res["r2_archive"]["status"], "skipped")
+        self.assertNotIn("ghp_LEAK", out + err)
+        self.assertNotIn("Traceback", out + err)
+        c = self.conn()
+        self.assertIsNotNone(c.execute("SELECT finished_at FROM runs").fetchone()[0])
+
+    def test_non_snapshot_commands_fail_cleanly(self):
+        junk = os.path.join(self.tmp.name, "junk.sqlite3")
+        with open(junk, "wb") as f:
+            f.write(b"not sqlite" * 100)
+        code, out, err = run_cli(["report", "--db", junk, "--no-wae"], make_ctx())
+        self.assertEqual(code, 1)
+        # DatabaseError on 3.12, OperationalError (a subclass) on 3.9: either is clean.
+        self.assertRegex(err, r"^growth: \w*Error: file is not a database")
+        self.assertNotIn("Traceback", err)
 
     def test_all_unconfigured_is_exit_zero_and_dry_run_writes_nothing(self):
         http = FakeHTTP().add("GET", "https://formulae.brew.sh/", (404, {}, b""))

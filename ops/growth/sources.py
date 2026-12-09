@@ -123,14 +123,16 @@ def pull_github(ctx, conn, today, repos):
     day = today.isoformat()
     summary, errors = {}, {}
     for repo in repos:
+        conn.execute("SAVEPOINT repo")
         try:
-            conn.execute("SAVEPOINT repo")
             summary[repo] = _pull_repo(gh, conn, repo, day)
             conn.execute("RELEASE repo")
-        except GrowthError as e:
+            if summary[repo].get("traffic_error"):
+                errors[repo] = "traffic: " + summary[repo]["traffic_error"]
+        except Exception as e:  # noqa: BLE001 - one repo must not sink the others
             conn.execute("ROLLBACK TO repo")
             conn.execute("RELEASE repo")
-            errors[repo] = str(e)
+            errors[repo] = str(e) if isinstance(e, GrowthError) else type(e).__name__
     if errors:
         raise PartialFailure("; ".join(f"{k}: {v}" for k, v in errors.items()), summary)
     return summary
@@ -148,7 +150,38 @@ def _pull_repo(gh, conn, repo, day):
         "stars_delta": None if prev is None else stars - prev})
     out = {"stars": stars}
 
-    # Traffic: GitHub keeps 14 days; every run re-stores all of them (newest answer wins).
+    # Traffic needs push access: a 403 there must not lose the repo's stars and assets.
+    conn.execute("SAVEPOINT traffic")
+    try:
+        _pull_traffic(gh, conn, repo, day, out)
+        conn.execute("RELEASE traffic")
+    except GrowthError as e:
+        conn.execute("ROLLBACK TO traffic")
+        conn.execute("RELEASE traffic")
+        out["traffic_error"] = str(e)
+
+    assets = 0
+    for rel in gh.pages(f"{GH_API}/repos/{repo}/releases?per_page=100"):
+        if rel.get("draft"):
+            continue
+        tag = str(rel.get("tag_name") or "")[:200]
+        for a in rel.get("assets") or []:
+            name = str(a.get("name") or "")[:300]
+            if not tag or not name:
+                continue
+            count = _int(a.get("download_count"))
+            db.upsert(conn, "gh_release_assets_daily", {
+                "day": day, "repo": repo, "tag": tag, "asset_name": name,
+                "download_count": count,
+                "daily_delta": db.asset_delta(conn, repo, tag, name, day, count)})
+            assets += 1
+    out["assets"] = assets
+    out["new_stars"], out["oldest_day"] = _pull_stars(gh, conn, repo)
+    return out
+
+
+def _pull_traffic(gh, conn, repo, day, out):
+    # GitHub keeps 14 days of views/clones; every run re-stores all of them.
     for kind in ("views", "clones"):
         data, _ = gh.json(f"/repos/{repo}/traffic/{kind}?per=day")
         for b in data.get(kind) or []:
@@ -173,25 +206,6 @@ def _pull_repo(gh, conn, repo, day):
                                            "path": str(p.get("path", ""))[:300],
                                            "count": _int(p.get("count")),
                                            "uniques": _int(p.get("uniques"))})
-
-    assets = 0
-    for rel in gh.pages(f"{GH_API}/repos/{repo}/releases?per_page=100"):
-        if rel.get("draft"):
-            continue
-        tag = str(rel.get("tag_name") or "")[:200]
-        for a in rel.get("assets") or []:
-            name = str(a.get("name") or "")[:300]
-            if not tag or not name:
-                continue
-            count = _int(a.get("download_count"))
-            db.upsert(conn, "gh_release_assets_daily", {
-                "day": day, "repo": repo, "tag": tag, "asset_name": name,
-                "download_count": count,
-                "daily_delta": db.asset_delta(conn, repo, tag, name, day, count)})
-            assets += 1
-    out["assets"] = assets
-    out["new_stars"], out["oldest_day"] = _pull_stars(gh, conn, repo)
-    return out
 
 
 def _pull_stars(gh, conn, repo):
@@ -414,7 +428,12 @@ def pull_stores(ctx, conn, today):
         day, store, metric = str(row.get("day", "")), row.get("store"), str(row.get("metric", ""))
         if not DAY_RE.match(day) or store not in STORES or not METRIC_RE.match(metric):
             raise GrowthError(f"bad store export row {json.dumps(row)[:120]}")
+        try:
+            value = float(row.get("value") or 0)
+        except (TypeError, ValueError):
+            raise GrowthError(f"store export row for {day} {store} {metric}: value is not a "
+                              f"number")
         db.upsert(conn, "store_daily", {"day": day, "store": store, "metric": metric,
-                                        "value": float(row.get("value") or 0)})
+                                        "value": value})
         n += 1
     return {"rows": n}

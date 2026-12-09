@@ -32,13 +32,25 @@ METHODOLOGY = (
     "remote hubs by a keyed one-way hash; retention is the share of hubs active exactly N "
     "days after they were first seen. GitHub, search and Homebrew figures come from their "
     "public or owner APIs. Edge counts are weighted for sampling and distinct counts are "
-    "estimates. Changes compare with the period of equal length just before.")
-PUBLIC_NOTE = "Internal dogfood builds are excluded from downloads and active installs."
+    "estimates. Website session hashes rotate daily, so over a multi-day period the "
+    "visitor figure is a sum of daily unique visitors (visitor-days), not distinct people. "
+    "Downloads are new downloads from browsers, curl and Homebrew plus GitHub release "
+    "downloads; hubs updating themselves are counted apart and left out. Changes compare "
+    "with the period of equal length just before; retention changes are in percentage "
+    "points.")
+PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads and active installs. "
+               "pill.link remote-hub figures carry no release-channel tag, so they include "
+               "internal dogfood hubs alongside public ones.")
 
 
 def _kpi(key, label, cur, prev, kind="int"):
+    """A headline figure. Rates (kind "pct") change in percentage points, counts in %."""
+    if kind == "pct":
+        pp = None if cur is None or prev is None else round((cur - prev) * 100.0, 1)
+        return {"key": key, "label": label, "current": cur, "previous": prev,
+                "delta_pct": None, "delta_pp": pp, "kind": kind}
     return {"key": key, "label": label, "current": cur, "previous": prev,
-            "delta_pct": report.pct_delta(cur, prev), "kind": kind}
+            "delta_pct": report.pct_delta(cur, prev), "delta_pp": None, "kind": kind}
 
 
 def _search_clicks(m):
@@ -50,7 +62,7 @@ def _gh_views(m):
                for v in m["discovery"]["github_traffic"].values())
 
 
-def build(conn, start, end, scope="public", title=None, note=None):
+def build(conn, start, end, scope="public", title=None, note=None, cohort_start=None):
     report.check_scope(scope)
     if isinstance(start, str):
         start = _dt.date.fromisoformat(start)
@@ -60,20 +72,23 @@ def build(conn, start, end, scope="public", title=None, note=None):
         raise GrowthError("--to is before --from")
     span = (end - start).days + 1
     pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
-    cur = report.metrics(conn, start, end, scope)
-    prev = report.metrics(conn, pstart, pend, scope)
+    cur = report.metrics(conn, start, end, scope, cohort_start)
+    prev = report.metrics(conn, pstart, pend, scope, cohort_start)
 
     def both(fn):
         return fn(cur), fn(prev)
 
     d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
     kpis = [
-        _kpi("website_visitors", "Website visitors", *both(lambda m: m["website"]["sessions"])),
+        _kpi("website_visitor_days", "Website visitor-days",
+             *both(lambda m: m["website"]["visitor_days"])),
         _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
         _kpi("search_clicks", "Search clicks", *both(_search_clicks)),
         _kpi("install_copies", "Install command copies",
              *both(lambda m: m["website"]["install_command_copies"])),
         _kpi("downloads", "Downloads", *both(lambda m: m["downloads"]["total_downloads"])),
+        _kpi("install_script_fetches", "Install-script fetches",
+             *both(lambda m: m["downloads"]["install_script_fetches"])),
         _kpi("active_installs", "Monthly active installs", *both(lambda m: m["fleet"]["mau_total"])),
         _kpi("daily_active_installs", "Avg daily active installs",
              *both(lambda m: m["fleet"]["dau_avg_total"])),
@@ -86,10 +101,11 @@ def build(conn, start, end, scope="public", title=None, note=None):
     funnel = [
         {"stage": "Discovery", "detail": "search clicks + GitHub views",
          "value": _search_clicks(cur) + _gh_views(cur)},
-        {"stage": "Website", "detail": "visitors", "value": w["sessions"]},
+        {"stage": "Website", "detail": "visitor-days", "value": w["visitor_days"]},
         {"stage": "Intent", "detail": "install copies + download clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
-        {"stage": "Downloads", "detail": "all channels counted", "value": dl["total_downloads"]},
+        {"stage": "Downloads", "detail": "new downloads, hub auto-updates left out",
+         "value": dl["total_downloads"]},
         {"stage": "Active fleet", "detail": "monthly active installs",
          "value": cur["fleet"]["mau_total"]},
         {"stage": "Remote", "detail": "monthly active pill.link hubs",
@@ -117,10 +133,14 @@ def build(conn, start, end, scope="public", title=None, note=None):
                               for x in dl["by_arch"]],
         "github": gh,
         "retention": {"as_of": ret["as_of"], "offsets": ret["offsets"],
-                      "cohorts": ret["cohorts"], "all": ret["all"]},
+                      "cohorts": ret["cohorts"], "all": ret["all"],
+                      "excluded_initial_day": ret.get("excluded_initial_day")},
         "series": {"pageviews": cur["series"]["pageviews"],
                    "downloads": cur["series"]["downloads"]},
-        "methodology": METHODOLOGY + (" " + PUBLIC_NOTE if scope == "public" else ""),
+        "methodology": METHODOLOGY + (" " + PUBLIC_NOTE if scope == "public" else "") + (
+            f" Hubs first seen on {ret['excluded_initial_day']}, the first day of relay data, "
+            f"are left out of retention and new hubs: their real start date is unknown."
+            if ret.get("excluded_initial_day") else ""),
     }
     return data
 
@@ -145,10 +165,13 @@ def _val(v, kind="int"):
     return report.fmt(v, kind)
 
 
-def _delta(d):
-    if d is None:
-        return "n/a"
-    return f"{'+' if d >= 0 else ''}{d:.1f}%"
+def _delta(k):
+    """A KPI's change: "+12.5%" for counts, "+3.2 pp" for rates."""
+    if k.get("kind") == "pct":
+        d = k.get("delta_pp")
+        return "n/a" if d is None else f"{'+' if d >= 0 else ''}{d:.1f} pp"
+    d = k.get("delta_pct")
+    return "n/a" if d is None else f"{'+' if d >= 0 else ''}{d:.1f}%"
 
 
 def render_md(data):
@@ -161,7 +184,7 @@ def render_md(data):
     out += ["## Headlines", "", "| Metric | This period | Previous | Change |", "|---|---|---|---|"]
     for k in data["kpis"]:
         out.append(f"| {k['label']} | {_val(k['current'], k['kind'])} | "
-                   f"{_val(k['previous'], k['kind'])} | {_delta(k['delta_pct'])} |")
+                   f"{_val(k['previous'], k['kind'])} | {_delta(k)} |")
     out += ["", "## Funnel", ""]
     out += [f"{i + 1}. **{f['stage']}**: {_val(f['value'])} ({f['detail']})"
             for i, f in enumerate(data["funnel"])]
@@ -185,14 +208,21 @@ def render_json(data):
 
 def render_csv(data):
     buf = io.StringIO()
-    wr = csv.writer(buf, lineterminator="\n")
-    wr.writerow(["section", "metric", "dimension", "current", "previous", "delta_pct"])
+    out = csv.writer(buf, lineterminator="\n")
+
+    class _Rows:
+        @staticmethod
+        def writerow(cells):
+            out.writerow(list(cells) + [""] * (7 - len(cells)))
+    wr = _Rows()
+    wr.writerow(["section", "metric", "dimension", "current", "previous", "delta_pct",
+                 "delta_pp"])
     wr.writerow(["period", "from", "", data["period"]["from"], data["previous_period"]["from"], ""])
     wr.writerow(["period", "to", "", data["period"]["to"], data["previous_period"]["to"], ""])
     wr.writerow(["period", "scope", "", data["scope"], "", ""])
     for k in data["kpis"]:
         wr.writerow(["kpi", k["key"], "", _csvv(k["current"]), _csvv(k["previous"]),
-                     _csvv(k["delta_pct"])])
+                     _csvv(k["delta_pct"]), _csvv(k["delta_pp"])])
     for f in data["funnel"]:
         wr.writerow(["funnel", f["stage"], f["detail"], _csvv(f["value"]), "", ""])
     for x in data["downloads_by_os"]:
@@ -314,7 +344,7 @@ def render_html(data):
     kpis = "".join(
         f'<div class="kpi"><div class="label">{_e(k["label"])}</div>'
         f'<div class="value">{_e(_val(k["current"], k["kind"]))}</div>'
-        f'<div class="delta">{_e(_delta(k["delta_pct"]))} vs {_e(_val(k["previous"], k["kind"]))}'
+        f'<div class="delta">{_e(_delta(k))} vs {_e(_val(k["previous"], k["kind"]))}'
         f'</div></div>' for k in data["kpis"])
     top = max([f["value"] or 0 for f in data["funnel"]] + [1])
     funnel = "".join(

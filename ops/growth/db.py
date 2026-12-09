@@ -7,13 +7,20 @@ Public API (also used by ops/growth-dashboard):
     default_path(env) open_db(path) open_memory_copy(path) TABLES
     upsert(conn, table, row) replace_day(conn, table, day, rows)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
-    retention(conn, as_of, cohort_since, cohort_until, offsets)
+    retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day)
+    write_lock(path) ro_uri(path)
+
+One writer at a time: snapshot, sync and restore take `write_lock`. Running collectors
+on two machines against one bucket is not supported (their manifests and star salts
+would overwrite each other).
 """
+import contextlib
 import datetime as _dt
 import json
 import os
 import secrets
 import sqlite3
+import urllib.parse
 
 from .net import GrowthError, days_between
 
@@ -154,6 +161,35 @@ def open_db(path):
         raise GrowthError(f"cannot open database {path}: {e}")
 
 
+def ro_uri(path):
+    """A read-only SQLite URI for `path`, escaped so `?`, `#` or `%` in it stay literal."""
+    return "file:" + urllib.parse.quote(os.path.abspath(path), safe="/") + "?mode=ro"
+
+
+@contextlib.contextmanager
+def write_lock(path):
+    """Hold an exclusive lock (`<path>.lock`) while writing or replacing the store.
+
+    The collector assumes one writer: a second snapshot, sync or restore on the same
+    database fails fast instead of writing to a file that is being swapped.
+    """
+    if not path or path == ":memory:":
+        yield
+        return
+    import fcntl
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, mode=0o700, exist_ok=True)
+    fd = os.open(path + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise GrowthError(f"another growth.py run is using {path}; try again when it ends")
+        yield
+    finally:
+        os.close(fd)
+
+
 def open_memory_copy(path):
     """An in-memory copy of the store at `path` (empty when it does not exist yet).
 
@@ -162,7 +198,7 @@ def open_memory_copy(path):
     mem = sqlite3.connect(":memory:")
     mem.row_factory = sqlite3.Row
     if path and path != ":memory:" and os.path.exists(path):
-        src = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        src = sqlite3.connect(ro_uri(path), uri=True)
         try:
             src.backup(mem)
         finally:
@@ -180,7 +216,11 @@ def meta_set(conn, key, value):
 
 
 def star_salt(conn):
-    """A random per-database salt for hashing stargazer logins. Never exported."""
+    """A random per-database salt for hashing stargazer logins.
+
+    Kept in `meta`: never in JSON bundles or investor exports, but it is inside the full
+    SQLite backup (private R2 bucket), so a restored database keeps deduplicating stars.
+    """
     salt = meta_get(conn, "star_salt")
     if not salt:
         salt = secrets.token_hex(16)
@@ -241,14 +281,20 @@ def previous_stars(conn, repo, day):
 def asset_delta(conn, repo, tag, asset, day, count):
     """Downloads since the last stored day before `day`.
 
-    First observation: 0 (the lifetime total is not one day's downloads). A count that
-    went down means the asset was replaced: every download of the new one is new.
+    An asset seen for the first time counts 0 only on the repo's first snapshot (its
+    lifetime total is not one day's downloads); on a repo already tracked it is a new
+    release, so all its downloads are new. A count that went down means the asset was
+    replaced: every download of the new one is new.
     """
     row = conn.execute("SELECT download_count FROM gh_release_assets_daily WHERE repo = ? "
                        "AND tag = ? AND asset_name = ? AND day < ? ORDER BY day DESC LIMIT 1",
                        (repo, tag, asset, day)).fetchone()
     if row is None or row[0] is None:
-        return 0
+        tracked = conn.execute(
+            "SELECT 1 FROM gh_release_assets_daily WHERE repo = ? AND day < ? UNION ALL "
+            "SELECT 1 FROM gh_repo_daily WHERE repo = ? AND day < ? LIMIT 1",
+            (repo, day, repo, day)).fetchone()
+        return count if tracked else 0
     prev = row[0]
     return count - prev if count >= prev else count
 
@@ -272,14 +318,18 @@ def record_relay_activity(conn, pairs):
 # --- retention ---------------------------------------------------------------------
 
 def retention_from_pairs(pairs, as_of, cohort_since=None, cohort_until=None,
-                         offsets=RETENTION_OFFSETS):
+                         offsets=RETENTION_OFFSETS, exclude_first_day=False):
     """Day-N hub retention from (day, hub) activity pairs.
 
     A hub's cohort is its first active day. It is retained at DN when it is active on
-    exactly cohort day + N. Only cohorts with cohort day + N <= as_of count toward DN
-    (`eligible`). Cohorts are grouped by month (YYYY-MM). Returns
-    {"cohorts": [{"cohort", "size", "dN": {"eligible", "retained", "rate"}}...],
-     "all": {...same shape...}}. No hub hash leaves this function.
+    exactly cohort day + N (`rate`, the headline), and "on or after" DN when active on
+    any day from cohort day + N to as_of (`rate_on_or_after`). Only cohorts with cohort
+    day + N <= as_of count toward DN (`eligible`). Cohorts are grouped by month.
+
+    exclude_first_day: leave out hubs first seen on the earliest day of relay data. That
+    cohort is left-censored: every hub already running when the relay started recording
+    gets that day as its first day. The day left out is returned as
+    `excluded_initial_day`. No hub hash leaves this function.
     """
     as_of = _as_date(as_of)
     active, first = {}, {}
@@ -288,25 +338,34 @@ def retention_from_pairs(pairs, as_of, cohort_since=None, cohort_until=None,
         active.setdefault(h, set()).add(d)
         if h not in first or d < first[h]:
             first[h] = d
-    return _retention(first, active, as_of, cohort_since, cohort_until, offsets)
+    return _retention(first, active, as_of, cohort_since, cohort_until, offsets,
+                      exclude_first_day)
 
 
-def retention(conn, as_of, cohort_since=None, cohort_until=None, offsets=RETENTION_OFFSETS):
+def retention(conn, as_of, cohort_since=None, cohort_until=None, offsets=RETENTION_OFFSETS,
+              exclude_first_day=False):
     """Day-N hub retention from the stored relay_cohorts / relay_active_days tables."""
     first = {h: _as_date(d) for h, d in
              conn.execute("SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts")}
     active = {}
     for day, h in conn.execute("SELECT day, hub_cohort_hash FROM relay_active_days"):
         active.setdefault(h, set()).add(_as_date(day))
-    return _retention(first, active, _as_date(as_of), cohort_since, cohort_until, offsets)
+    return _retention(first, active, _as_date(as_of), cohort_since, cohort_until, offsets,
+                      exclude_first_day)
 
 
-def _retention(first, active, as_of, since, until, offsets):
+def first_relay_day(conn):
+    row = conn.execute("SELECT MIN(first_seen_day) FROM relay_cohorts").fetchone()
+    return row[0] if row else None
+
+
+def _retention(first, active, as_of, since, until, offsets, exclude_first_day=False):
     since = _as_date(since) if since else None
     until = _as_date(until) if until else as_of
+    excluded = min(first.values()) if exclude_first_day and first else None
     groups = {}
     for h, c in first.items():
-        if c > until or (since and c < since):
+        if c > until or (since and c < since) or c == excluded:
             continue
         groups.setdefault(c.strftime("%Y-%m"), []).append((h, c))
 
@@ -315,14 +374,19 @@ def _retention(first, active, as_of, since, until, offsets):
         for n in offsets:
             elig = [(h, c) for h, c in members if c + _dt.timedelta(days=n) <= as_of]
             kept = sum(1 for h, c in elig if c + _dt.timedelta(days=n) in active.get(h, ()))
+            later = sum(1 for h, c in elig if any(
+                c + _dt.timedelta(days=n) <= d <= as_of for d in active.get(h, ())))
             out[f"d{n}"] = {"eligible": len(elig), "retained": kept,
-                            "rate": round(kept / len(elig), 4) if elig else None}
+                            "rate": round(kept / len(elig), 4) if elig else None,
+                            "retained_on_or_after": later,
+                            "rate_on_or_after": round(later / len(elig), 4) if elig else None}
         return out
 
     cohorts = [dict(cohort=k, **summarise(v)) for k, v in sorted(groups.items())]
     every = [m for v in groups.values() for m in v]
     return {"as_of": as_of.isoformat(), "offsets": list(offsets), "cohorts": cohorts,
-            "all": dict(cohort="all", **summarise(every))}
+            "all": dict(cohort="all", **summarise(every)),
+            "excluded_initial_day": excluded.isoformat() if excluded else None}
 
 
 def _as_date(v):
@@ -342,7 +406,7 @@ def export_bundle(conn, since, until, day=None, run=None):
     """Every row dated within [since, until] in every data table, as plain JSON.
 
     Hub cohort hashes and hashed stargazers are included (the archive is private and the
-    rebuild needs them); the star salt and run errors never are.
+    rebuild needs them); the star salt (`meta`) and run errors never are.
     """
     out = {"format": BUNDLE_FORMAT, "day": day or until, "since": since, "until": until,
            "schema_version": SCHEMA_VERSION, "run": run, "tables": {}}

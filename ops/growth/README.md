@@ -18,8 +18,8 @@ python3 -I ops/growth/growth.py investor-report --from 2026-10-01 --to 2026-12-3
 
 | Command | What it does |
 |---|---|
-| `snapshot [--repos o/r,...] [--casks c,...] [--sources all\|github,homebrew,search,gsc,bing,stores,wae,wae_cohorts] [--wae-days N] [--dry-run] [--no-r2] [--json]` | Pulls every source into the store, one at a time. An unconfigured source is recorded as `skipped`; the run exits 1 only when a configured source (or the R2 upload) fails. `--dry-run` works on an in-memory copy: nothing is written to disk or R2. `--wae-days` (1..90, default 3) re-rolls up that many UTC days of WAE; use 90 once to backfill. |
-| `report [--days 7\|30\|90] [--format md\|json] [--scope all\|public] [--no-wae]` | The founder funnel. With WAE configured it first re-rolls up the window from live WAE into an in-memory copy (and adds the live median engaged time), so the store on disk is never changed. |
+| `snapshot [--repos o/r,...] [--casks c,...] [--sources all\|github,homebrew,search,gsc,bing,stores,wae,wae_cohorts] [--wae-days N] [--dry-run] [--no-r2] [--json]` | Pulls every source into the store, one at a time. An unconfigured source is recorded as `skipped`; the run exits 1 only when a configured source (or the R2 upload) fails. `--dry-run` works on an in-memory copy: nothing is written to disk or R2. `--wae-days` (1..90, default 3) re-rolls up that many UTC days of WAE, capped at the 87 days WAE certainly still holds in full; use 90 once to backfill. |
+| `report [--days 7\|30\|90] [--format md\|json] [--scope all\|public] [--no-wae] [--wae-days N]` | The founder funnel. With WAE configured it first re-rolls the last `--wae-days` days (default 3) from live WAE into an in-memory copy and adds the live median engaged time for the window; older days come from stored snapshots. The store on disk is never changed. |
 | `investor-report --from YYYY-MM-DD --to YYYY-MM-DD [--title] [--note] [--format html\|md\|json\|csv] [--scope public\|all] [--out PATH]` | A shareable report from stored data, compared with the period of equal length just before. |
 | `check-config [--json]` | Which sources are ready, pending or optional. Never prints a secret. |
 | `sync-to-r2 [--since-days N]` | Uploads today's bundle, the SQLite backup and the manifest. |
@@ -40,6 +40,10 @@ Every command takes `--db PATH` (default `$PILL_GROWTH_DB`, else
 | App Store / Google Play | `PILL_GROWTH_STORE_EXPORT` = JSON file `{"rows": [{"day", "store": "app_store"\|"google_play", "metric", "value"}]}` | Pending the mobile launch: the live APIs need ES256/RS256 JWT signing the standard library lacks. |
 | Cloudflare WAE | `PILL_GROWTH_CF_ACCOUNT` (or `CLOUDFLARE_ACCOUNT_ID`) and `PILL_GROWTH_CF_TOKEN` / `CLOUDFLARE_API_TOKEN` (Account Analytics: Read), else the OAuth token of `cf --profile ${PILL_GROWTH_CF_PROFILE:-main}` | Same token hygiene as `ops/pages-deploy.py`. |
 | R2 archive | `R2_GROWTH_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `R2_GROWTH_ACCESS_KEY_ID`, `R2_GROWTH_SECRET_ACCESS_KEY`, `R2_GROWTH_BUCKET` (default `pill-growth-archive`), else Keychain items of service `pill-growth-r2` (accounts `endpoint`, `access_key_id`, `secret_access_key`) | Use an R2 API token scoped to that one bucket, Object Read & Write. |
+
+Retention leaves out hubs first seen on the first day of relay data (every hub already
+running when the relay started recording gets that day). Set
+`PILL_GROWTH_COHORT_START=YYYY-MM-DD` to count only cohorts from that day on instead.
 
 Every token is stripped of surrounding whitespace and refused if it holds inner
 whitespace, control or non-ASCII characters; tokens never appear in output or errors.
@@ -68,13 +72,32 @@ these columns byte for byte):
 | `pill_relay_analytics` | event | 1 event, 2 hub_cohort_hash, 3 intensity_bucket, 4 country | 1 duration_ms, 2 active_clients, 3 frames_bucket, 4 bytes_bucket |
 
 Counts are weighted by `SUM(_sample_interval)`; distinct counts use `COUNT(DISTINCT
-blobN)`. Every SQL string is built from constants, an allowlisted dataset name,
-validated `YYYY-MM-DD` days and bounded integers.
+blobN)`, and session counts leave out unsalted rows (`session_hash` `''` or `none`).
+Every SQL string is built from constants, an allowlisted dataset name, validated
+`YYYY-MM-DD` days and bounded integers.
 
-Active installs: distinct `day_hash` / `week_hash` / `month_hash` over `channel_check`
-and `whats_new_check` (DAU / WAU / MAU per channel). Hub retention: a hub's cohort is
-its first active day (`hub_online`, `hub_heartbeat`, `tunnel_open`); it counts at DN
-when active exactly N days later. Daily `(day, hub_cohort_hash)` pairs are kept in
+Rollups are read one UTC day at a time with a deterministic `ORDER BY` and
+`LIMIT 10000 OFFSET n`, up to 20 pages. A day whose last page is still full is not
+written (the stored day stays) and the run reports it. Each dataset is synced on its
+own: one that WAE does not have yet (its worker is not deployed) is skipped, one that
+fails is rolled back without touching the other two.
+
+`ua_version` (S2a) tells hubs from everything else: a semver or `hub` is a pill hub;
+`browser`, `curl`, `wget`, `brew`, `other` and `''` are not.
+
+- **Active installs:** distinct `day_hash` / `week_hash` / `month_hash` over
+  `channel_check` and `whats_new_check` from hubs only (DAU / WAU / MAU per channel), so
+  an uptime monitor polling a channel file is not an install. Version adoption counts
+  hubs only too.
+- **Downloads:** new downloads are artifact fetches by non-hub clients, plus GitHub
+  release downloads. Hub auto-updates are shown apart, and so are install-script
+  fetches (`install.sh` on pill.dev and the scripts on releases.pill.dev): the binary
+  each install then fetches is already a download.
+- **Visitors:** pageview sessions. Session hashes rotate daily, so over several days
+  the figure is visitor-days (a sum of daily unique visitors), not distinct people.
+- **Hub retention:** a hub's cohort is its first active day (`hub_online`,
+  `hub_heartbeat`, `tunnel_open`); it counts at DN when active exactly N days later
+  (`rate`), and `rate_on_or_after` counts any activity from day N on. Daily `(day, hub_cohort_hash)` pairs are kept in
 `relay_active_days`, so D90/D180/D365 work long after WAE has dropped the raw rows.
 
 ## SQLite store
@@ -97,14 +120,26 @@ v1/sqlite/growth-YYYY-MM.sqlite3.gz       monthly checkpoint
 v1/manifest.json                          SHA-256 and size of every object
 ```
 
-A day's bundle is rewritten only by later runs on that same UTC day. Restores check the
-SHA-256 from the manifest (or the object's `x-amz-meta-sha256`) before touching the
-local file. The star-hash salt never leaves the local database.
+A day's bundle is rewritten only by later runs on that same UTC day, and such a rewrite
+never covers less than the earlier one (a first full archive or a backfill stays whole).
+Restores check the SHA-256 from the manifest (or the object's `x-amz-meta-sha256`) before
+touching the local file, take the write lock, keep the old database as
+`<db>.pre-restore-<time>` and swap the new one in with one rename.
+
+The star-hash salt is not in the JSON bundles or any export, but it is in the full
+SQLite backup (so a restored database keeps deduplicating stars).
+
+One writer: `snapshot`, `sync-to-r2`, `sync-from-r2` and `rebuild-from-r2` hold an
+exclusive lock (`<db>.lock`) and a second one fails fast. Run the collector on one
+machine per bucket: two collectors would overwrite each other's manifest and backups,
+and their different star salts would count stars twice in a rebuild.
 
 ## Scopes and investor exports
 
 `--scope public` (the investor default) leaves the internal dogfood channel out of
-downloads, the active fleet and version adoption. Investor exports hold aggregates only;
+downloads, the active fleet and version adoption. pill.link hub figures carry no
+release channel, so they include internal hubs too; the public methodology says so.
+Rate changes (hub retention) are shown in percentage points. Investor exports hold aggregates only;
 before any is written it is checked and refused if it holds a hash-like string, a loaded
 secret, or (public) the internal channel's name. The HTML is self-contained (no network
 fetches, fonts or images), prints to PDF on A4, and uses the pill.dev palette with the

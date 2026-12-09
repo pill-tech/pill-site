@@ -23,6 +23,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -167,14 +168,6 @@ class R2:
             raise self.ctx.fail(what, r)
         return r.body, r.headers
 
-    def head(self, key):
-        r, what = self.call("HEAD", key)
-        if r.status == 404:
-            return None
-        if r.status != 200:
-            raise GrowthError(f"{what} -> HTTP {r.status}")
-        return r.headers
-
     def list(self, prefix):
         keys, token = [], None
         for _ in range(10000):
@@ -263,6 +256,11 @@ def archive_run(ctx, conn, today, since, run_id=None, r2=None):
     manifest = load_manifest(r2)
     if not manifest["snapshots"]:
         since = "0000-01-01"  # first archive: everything we hold
+    earlier = manifest["snapshots"].get(day) or {}
+    if isinstance(earlier.get("since"), str) and earlier["since"] < since:
+        # A second run on the same UTC day replaces that day's object: it must hold at
+        # least what the first one did (a first full archive, a backfill).
+        since = earlier["since"]
     bundle = db.export_bundle(conn, since, day, day=day, run=run_id)
     body = gz(json.dumps(bundle, sort_keys=True, separators=(",", ":")).encode())
     key, digest = snapshot_key(day), sha256(body)
@@ -303,7 +301,7 @@ def _verified(r2, key, want):
 
 def _check_db_file(path):
     try:
-        c = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        c = sqlite3.connect(db.ro_uri(path), uri=True)
         try:
             ok = c.execute("PRAGMA integrity_check").fetchone()[0]
             ver = c.execute("PRAGMA user_version").fetchone()[0]
@@ -318,22 +316,37 @@ def _check_db_file(path):
 
 
 def install_db_file(new_path, path, stamp):
-    """Atomically replace `path` with `new_path`, keeping the old one beside it."""
+    """Atomically replace `path` with `new_path`, keeping the old one beside it.
+
+    Call with db.write_lock(path) held. The old database is checkpointed (its WAL folded
+    in and emptied), linked aside as `<path>.pre-restore-<stamp>`, then `new_path` is
+    renamed over `path`: `path` always names a complete database.
+    """
     _check_db_file(new_path)
     kept = None
     if os.path.exists(path):
-        c = sqlite3.connect(path)
         try:
-            c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        finally:
-            c.close()
+            c = sqlite3.connect(path)
+            try:
+                busy = c.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+                c.execute("PRAGMA schema_version").fetchone()
+            finally:
+                c.close()
+        except sqlite3.DatabaseError as e:
+            raise GrowthError(f"{path} exists and is not a readable SQLite database ({e}); "
+                              f"move it away first")
+        if busy and busy[0]:
+            raise GrowthError(f"{path} is busy (another process holds it open); try again")
         kept = f"{path}.pre-restore-{stamp}"
-        os.replace(path, kept)
-        for suffix in ("-wal", "-shm"):
-            if os.path.exists(path + suffix):
-                os.replace(path + suffix, kept + suffix)
+        try:
+            os.link(path, kept)
+        except OSError:
+            shutil.copy2(path, kept)
     os.chmod(new_path, 0o600)
     os.replace(new_path, path)
+    for suffix in ("-wal", "-shm"):   # the old database's, emptied by the checkpoint
+        if os.path.exists(path + suffix):
+            os.unlink(path + suffix)
     return kept
 
 
@@ -360,7 +373,8 @@ def sync_from_r2(ctx, path, r2=None):
     try:
         with open(tmp, "wb") as f:
             f.write(raw)
-        kept = install_db_file(tmp, path, _stamp(ctx))
+        with db.write_lock(path):
+            kept = install_db_file(tmp, path, _stamp(ctx))
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -393,7 +407,8 @@ def rebuild_from_r2(ctx, path, r2=None):
             conn.execute("PRAGMA journal_mode=DELETE")
         finally:
             conn.close()
-        kept = install_db_file(tmp, path, _stamp(ctx))
+        with db.write_lock(path):
+            kept = install_db_file(tmp, path, _stamp(ctx))
     finally:
         for p in (tmp, tmp + "-wal", tmp + "-shm"):
             if os.path.exists(p):

@@ -4,6 +4,7 @@ Standard library only. Every outbound call goes through `Ctx.request`, so tests 
 the transport for a fake one and nothing touches the network.
 """
 import datetime as _dt
+import http.client
 import os
 import re
 import socket
@@ -101,13 +102,33 @@ class Response:
         return self.body[:limit].decode("utf-8", errors="replace")
 
 
+class AuthRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Follow redirects, but never carry an Authorization header to another host.
+
+    urllib copies every header (Authorization included) onto the redirected request,
+    so a 30x from an API to some other host would hand it the token.
+    """
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old = urllib.parse.urlsplit(req.full_url)
+        new = urllib.parse.urlsplit(urllib.parse.urljoin(req.full_url, newurl))
+        authed = any(k.lower() == "authorization" for k, _v in req.header_items())
+        if authed and (new.scheme, new.netloc.lower()) != (old.scheme, old.netloc.lower()):
+            raise GrowthError(f"refused a redirect of an authenticated request from "
+                              f"{old.netloc} to another host ({new.netloc or 'unknown'})")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(AuthRedirectHandler)
+
+
 def urllib_transport(method, url, headers, body, timeout):
     """The real transport: returns (status, headers, body) for every HTTP answer."""
     req = urllib.request.Request(url, data=body, method=method)
     for k, v in headers.items():
         req.add_header(k, v)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _OPENER.open(req, timeout=timeout) as r:
             return r.status, dict(r.headers.items()), r.read()
     except urllib.error.HTTPError as e:
         try:
@@ -162,6 +183,10 @@ class Ctx:
             raise GrowthError(f"{where} -> network error: {redact(e.reason, self.secrets)}")
         except (socket.timeout, TimeoutError):
             raise GrowthError(f"{where} -> timed out")
+        except (http.client.HTTPException, OSError) as e:
+            # RemoteDisconnected, IncompleteRead, ConnectionResetError...: the type is enough,
+            # their text can hold request details.
+            raise GrowthError(f"{where} -> connection failed ({type(e).__name__})")
         except ValueError as e:
             # http.client puts a bad header (with its value) in the message: never show it.
             raise GrowthError(f"{where} -> refused a malformed request ({type(e).__name__})")

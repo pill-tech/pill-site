@@ -60,6 +60,13 @@ def _oldest(obj):
 
 # --- snapshot -------------------------------------------------------------------------
 
+def _err(e):
+    """What to record for a failure: our own messages, else only the exception's type."""
+    if isinstance(e, (GrowthError, sqlite3.Error)):
+        return str(e)
+    return type(e).__name__
+
+
 def cmd_snapshot(ctx, a):
     names = parse_sources(a.sources)
     repos = sources.parse_repos(a.repos or ctx.getenv("PILL_GROWTH_REPOS")
@@ -70,6 +77,13 @@ def cmd_snapshot(ctx, a):
     if a.wae_days > wae.WAE_RETENTION_DAYS:
         raise GrowthError(f"--wae-days is at most {wae.WAE_RETENTION_DAYS} (WAE retention)")
     path = _path(ctx, a)
+    if a.dry_run:
+        return _snapshot(ctx, a, names, repos, casks, path)
+    with db.write_lock(path):
+        return _snapshot(ctx, a, names, repos, casks, path)
+
+
+def _snapshot(ctx, a, names, repos, casks, path):
     conn = db.open_memory_copy(path) if a.dry_run else db.open_db(path)
     today = ctx.today()
     now = ctx.now().astimezone(_dt.timezone.utc)
@@ -100,12 +114,12 @@ def cmd_snapshot(ctx, a):
             conn.execute("ROLLBACK TO src")
             conn.execute("RELEASE src")
             results[name] = {"status": "skipped", "reason": str(e)}
-        except (GrowthError, sqlite3.Error) as e:
+        except Exception as e:  # noqa: BLE001 - one source must never sink the run
             conn.execute("ROLLBACK TO src")
             conn.execute("RELEASE src")
-            results[name] = {"status": "error", "error": str(e)}
+            results[name] = {"status": "error", "error": _err(e)}
 
-    lookback = max(BUNDLE_LOOKBACK, GSC_LOOKBACK, a.wae_days - 1)
+    lookback = max(BUNDLE_LOOKBACK, GSC_LOOKBACK, min(a.wae_days, wae.WAE_SAFE_DAYS) - 1)
     since = (today - _dt.timedelta(days=lookback)).isoformat()
     oldest = _oldest(results)
     if oldest and oldest < since:
@@ -120,8 +134,8 @@ def cmd_snapshot(ctx, a):
                                      "summary": r2.archive_run(ctx, conn, today, since, run_id)}
         except NotConfigured as e:
             results["r2_archive"] = {"status": "skipped", "reason": str(e)}
-        except (GrowthError, sqlite3.Error, OSError) as e:
-            results["r2_archive"] = {"status": "error", "error": str(e)}
+        except Exception as e:  # noqa: BLE001
+            results["r2_archive"] = {"status": "error", "error": _err(e)}
 
     ok = [k for k, v in results.items() if v["status"] == "ok"]
     skipped = {k: v["reason"] for k, v in results.items() if v["status"] == "skipped"}
@@ -140,25 +154,38 @@ def cmd_snapshot(ctx, a):
     return 1 if errors else 0
 
 
+def _cohort_start(ctx):
+    v = ctx.getenv("PILL_GROWTH_COHORT_START")
+    return parse_day(v.strip(), "PILL_GROWTH_COHORT_START") if v else None
+
+
 # --- report --------------------------------------------------------------------------
 
 def cmd_report(ctx, a):
     path = _path(ctx, a)
     conn = db.open_memory_copy(path)
     today = ctx.today()
+    start = today - _dt.timedelta(days=a.days - 1)
     live = {"wae": "off (--no-wae)"} if a.no_wae else None
     if live is None:
         try:
             client = wae.from_env(ctx)
-            wae.sync_rollups(conn, client, today, min(a.days, wae.WAE_RETENTION_DAYS))
-            live = {"wae": "live", "engaged_median_ms": wae.engaged_median_ms(client, a.days)}
+            try:
+                wae.sync_rollups(conn, client, today, min(a.wae_days, a.days))
+                live = {"wae": "live"}
+            except PartialFailure as e:
+                live = {"wae": "partly live"}
+                _say(ctx, f"growth report: {e}; those parts use stored rollups")
+            live["engaged_median_ms"] = wae.engaged_median_ms(
+                client, max(start, today - _dt.timedelta(days=wae.WAE_SAFE_DAYS - 1))
+                .isoformat(), (today + _dt.timedelta(days=1)).isoformat())
         except NotConfigured as e:
             live = {"wae": "not configured"}
             _say(ctx, f"growth report: WAE not configured ({e}); using stored rollups")
         except GrowthError as e:
             live = {"wae": "error"}
             _say(ctx, f"growth report: live WAE failed ({e}); using stored rollups")
-    m = report.build(conn, today, a.days, a.scope, live)
+    m = report.build(conn, today, a.days, a.scope, live, cohort_start=_cohort_start(ctx))
     print(report.render_json(m) if a.format == "json" else report.render_md(m), end="")
     return 0
 
@@ -170,7 +197,8 @@ def cmd_investor(ctx, a):
     if (end - start).days > 366:
         raise GrowthError("an investor period is at most 366 days")
     conn = db.open_memory_copy(_path(ctx, a))
-    data = investor.build(conn, start, end, a.scope, a.title, a.note)
+    data = investor.build(conn, start, end, a.scope, a.title, a.note,
+                          cohort_start=_cohort_start(ctx))
     text = investor.render(data, a.format, ctx.secrets + _env_secrets(ctx))
     if a.out:
         out = os.path.expanduser(a.out)
@@ -224,11 +252,14 @@ def cmd_sync_to_r2(ctx, a):
     path = _path(ctx, a)
     if not os.path.exists(path):
         raise GrowthError(f"no database at {path}; run `growth.py snapshot` first")
-    conn = db.open_db(path)
-    today = ctx.today()
-    since = (today - _dt.timedelta(days=a.since_days)).isoformat()
-    out = r2.archive_run(ctx, conn, today, since, "sync-to-r2")
-    conn.close()
+    with db.write_lock(path):
+        conn = db.open_db(path)
+        try:
+            today = ctx.today()
+            since = (today - _dt.timedelta(days=a.since_days)).isoformat()
+            out = r2.archive_run(ctx, conn, today, since, "sync-to-r2")
+        finally:
+            conn.close()
     print(json.dumps(out, indent=2, sort_keys=True))
     return 0
 
@@ -284,6 +315,9 @@ def parser():
     r.add_argument("--format", choices=("md", "json"), default="md")
     r.add_argument("--scope", choices=report.SCOPES, default="all")
     r.add_argument("--no-wae", action="store_true", help="stored rollups only, no live WAE")
+    r.add_argument("--wae-days", type=_days, default=3,
+                   help="UTC days re-read from live WAE before reporting (default 3; older "
+                        "days come from stored snapshots)")
     r.set_defaults(fn=cmd_report)
 
     i = sub.add_parser("investor-report", parents=[common], help="shareable investor report")
@@ -318,6 +352,9 @@ def main(argv=None, ctx=None):
         return a.fn(ctx, a)
     except GrowthError as e:
         _say(ctx, f"growth: {e}")
+        return 1
+    except (sqlite3.Error, OSError) as e:
+        _say(ctx, f"growth: {type(e).__name__}: {e}")
         return 1
     except KeyboardInterrupt:
         _say(ctx, "growth: interrupted")
