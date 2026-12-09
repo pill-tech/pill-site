@@ -1,0 +1,35 @@
+# releases.pill.dev: serves the releases-pill-dev R2 bucket byte for byte (edge
+# cache, ranges, conditional requests) and counts channel checks, What's New
+# checks, install scripts and downloads in Workers Analytics Engine.
+# Step 1: local verification only. Nothing deploys from here until the owner
+# approves the Slice 5 deploy (see README.md, "Deploying").
+name = "pill-releases"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+workers_dev = false
+
+# Production route. Kept off until the deploy is approved. A route runs in
+# front of the bucket's own custom domain, so the bucket keeps serving if the
+# route is taken away again.
+# routes = [{ pattern = "releases.pill.dev/*", zone_name = "pill.dev" }]
+
+[[r2_buckets]]
+binding = "RELEASES_BUCKET"
+bucket_name = "releases-pill-dev"
+
+[[analytics_engine_datasets]]
+binding = "RELEASES_ANALYTICS"
+dataset = "pill_releases_analytics"
+
+# Secret, never in this file: `wrangler secret put RELEASES_SALT`. Keys the
+# daily, weekly and monthly address hashes. Unset, the hashes are empty and no
+# address is used at all.
+
+# Zero telemetry: no Workers Logs. Invocation logs would keep every request's
+# URL and address at Cloudflare for days.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false

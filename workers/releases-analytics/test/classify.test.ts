@@ -1,0 +1,139 @@
+// What each bucket key is, and what an artifact's name and a User-Agent say.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { classify, countryOf, objectKey, parseArtifact, parseUserAgent } from "../src/classify.ts";
+
+test("bucket keys: decoded, and nothing outside a plain key", () => {
+  assert.equal(objectKey("/channels/stable.json"), "channels/stable.json");
+  assert.equal(objectKey("/v0.2.0/Pill-v0.2.0-macos-universal.dmg"), "v0.2.0/Pill-v0.2.0-macos-universal.dmg");
+  assert.equal(objectKey("/v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-x86_64.tar.gz"), "v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-x86_64.tar.gz");
+  assert.equal(objectKey("/v0.2.0/a%20b"), "v0.2.0/a b");
+  for (const bad of ["/", "", "/v0.2.0/", "/v0.2.0//x", "/%2e%2e/secret", "/v0.2.0/%2E%2E/x", "/./x", "/a/../b", "/a%5Cb", "/a%00b", "/%E0%A4%A", "/" + "a".repeat(1025)]) {
+    assert.equal(objectKey(bad), null, bad);
+  }
+});
+
+test("channel files and What's New feeds; their signatures are not counted", () => {
+  assert.deepEqual(classify("channels/stable.json"), {
+    kind: "channel_check",
+    channel: "stable",
+    version: "",
+    os: "unknown",
+    arch: "unknown",
+    format: "json",
+    artifactName: "stable.json",
+  });
+  assert.equal(classify("channels/redpill.json").kind, "channel_check");
+  assert.equal(classify("channels/redpill.json").channel, "redpill");
+  assert.equal(classify("channels/nightly.json").channel, "unknown");
+  const whatsNew = classify("channels/redpill-whats-new.json");
+  assert.equal(whatsNew.kind, "whats_new_check");
+  assert.equal(whatsNew.channel, "redpill");
+  assert.equal(classify("channels/stable-whats-new.json").channel, "stable");
+  for (const quiet of ["channels/stable.json.sig", "channels/redpill-whats-new.json.sig", "channels/x/stable.json", "channels/Stable.JSON"]) {
+    assert.equal(classify(quiet).kind, null, quiet);
+  }
+});
+
+test("install scripts at the top or inside a release", () => {
+  const sh = classify("install.sh");
+  assert.equal(sh.kind, "install_script");
+  assert.equal(sh.format, "sh");
+  assert.equal(sh.channel, "unknown");
+  const ps1 = classify("install.ps1");
+  assert.equal(ps1.kind, "install_script");
+  assert.equal(ps1.format, "ps1");
+  assert.equal(ps1.os, "windows");
+  const pinned = classify("v0.2.0/install.sh");
+  assert.equal(pinned.kind, "install_script");
+  assert.equal(pinned.version, "0.2.0");
+  assert.equal(pinned.channel, "stable");
+  assert.equal(classify("scripts/install.sh").kind, null);
+});
+
+test("downloads: one per binary; manifests, signatures and checksums are not counted", () => {
+  const dmg = classify("v0.2.0/Pill-v0.2.0-macos-universal.dmg");
+  assert.deepEqual(dmg, {
+    kind: "artifact_download",
+    channel: "stable",
+    version: "0.2.0",
+    os: "macos",
+    arch: "universal",
+    format: "dmg",
+    artifactName: "Pill-v0.2.0-macos-universal.dmg",
+  });
+  const redpill = classify("v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-x86_64.tar.gz");
+  assert.equal(redpill.kind, "artifact_download");
+  assert.equal(redpill.channel, "redpill");
+  assert.equal(redpill.version, "0.1.1-redpill.2");
+  for (const noise of ["manifest.json", "manifest.json.sig", "SHA256SUMS", "SHA256SUMS.sig", "Pill-v0.2.0-macos-universal.dmg.sha256", "pill-v0.2.0-linux-x86_64.tar.gz.sig"]) {
+    const info = classify(`v0.2.0/${noise}`);
+    assert.equal(info.kind, null, noise);
+    assert.equal(info.version, "0.2.0", noise);
+  }
+  // Not a release directory: served, never counted.
+  for (const other of ["vnext/Pill.dmg", "v1/Pill.dmg", "v0.2.0/sub/Pill.dmg", "Pill.dmg", "root-v2.json", "keys/root.json"]) {
+    assert.equal(classify(other).kind, null, other);
+  }
+  const long = classify(`v0.2.0/${"a".repeat(200)}.tar.gz`);
+  assert.equal(long.artifactName.length, 96);
+});
+
+test("artifact names: every naming the release tooling uses", () => {
+  const cases: [string, string, string, string][] = [
+    ["Pill-v0.2.0-macos-universal.dmg", "macos", "universal", "dmg"],
+    ["pill-v0.2.0-macos-aarch64.tar.gz", "macos", "aarch64", "tar.gz"],
+    ["pill-v0.2.0-macos-x86_64.tar.gz", "macos", "x86_64", "tar.gz"],
+    ["pill-v0.2.0-macos-universal.tar.gz", "macos", "universal", "tar.gz"],
+    ["pill-v0.2.0-linux-x86_64.tar.gz", "linux", "x86_64", "tar.gz"],
+    ["pill-v0.2.0-linux-aarch64.tar.gz", "linux", "aarch64", "tar.gz"],
+    ["pill_0.2.0_amd64.deb", "linux", "x86_64", "deb"],
+    ["pill_0.2.0_arm64.deb", "linux", "aarch64", "deb"],
+    ["Pill-v0.2.0-linux-x86_64.deb", "linux", "x86_64", "deb"],
+    ["Pill-v0.2.0-linux-aarch64.rpm", "linux", "aarch64", "rpm"],
+    ["pill-0.2.0-1.x86_64.rpm", "linux", "x86_64", "rpm"],
+    ["pill-0.2.0-1.aarch64.rpm", "linux", "aarch64", "rpm"],
+    ["Pill-0.2.0-x86_64.AppImage", "linux", "x86_64", "appimage"],
+    ["Pill-v0.2.0-linux-aarch64.AppImage", "linux", "aarch64", "appimage"],
+    ["pill-0.1.1-redpill.2-linux-x86_64.tar.gz", "linux", "x86_64", "tar.gz"],
+    ["pill-v0.1.1-redpill.2-macos-aarch64.tar.gz", "macos", "aarch64", "tar.gz"],
+    ["pill-desktop-v0.2.0-macos-universal.tar.gz", "macos", "universal", "tar.gz"],
+    ["pill-desktop-v0.2.0-linux-x86_64.tar.gz", "linux", "x86_64", "tar.gz"],
+    ["pill-vm-image-v0.2.0-linux-aarch64.tar.gz", "linux", "aarch64", "tar.gz"],
+    ["pill-vm-source-v0.2.0-linux-x86_64.json", "linux", "x86_64", "json"],
+    ["pill-v0.2.0-windows-x86_64.zip", "windows", "x86_64", "zip"],
+    ["Pill_0.2.0_x64-setup.exe", "windows", "x86_64", "other"],
+    ["README.txt", "unknown", "unknown", "other"],
+  ];
+  for (const [name, os, arch, format] of cases) {
+    assert.deepEqual(parseArtifact(name), { os, arch, format }, name);
+  }
+});
+
+test("User-Agent: the hub's version without its build, else who fetched", () => {
+  assert.equal(parseUserAgent("pill-hub/0.1.1-redpill.2+3f9c2ab"), "0.1.1-redpill.2");
+  assert.equal(parseUserAgent("pill-hub/0.2.0"), "0.2.0");
+  assert.equal(parseUserAgent("pill-hub/0.2.0+abc.def (linux)"), "0.2.0");
+  assert.equal(parseUserAgent(`pill-hub/${"1".repeat(80)}`), "1".repeat(48));
+  assert.equal(parseUserAgent("pill-hub/+abc"), "other");
+  assert.equal(parseUserAgent("pill-hub/<script>"), "other");
+  assert.equal(parseUserAgent("curl/8.7.1"), "curl");
+  assert.equal(parseUserAgent("Homebrew/4.4.0 (Macintosh; arm64 Mac OS X 15.1) curl/8.7.1"), "brew");
+  assert.equal(parseUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15"), "browser");
+  assert.equal(parseUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"), "other");
+  assert.equal(parseUserAgent("Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.22631; en-US) PowerShell/7.4.6"), "other");
+  assert.equal(parseUserAgent("Wget/1.21"), "other");
+  assert.equal(parseUserAgent(""), "other");
+  assert.equal(parseUserAgent(null), "other");
+});
+
+test("country: two letters from Cloudflare, else XX", () => {
+  assert.equal(countryOf("AE"), "AE");
+  assert.equal(countryOf("T1"), "T1");
+  assert.equal(countryOf(undefined), "XX");
+  assert.equal(countryOf("ae"), "XX");
+  assert.equal(countryOf("USA"), "XX");
+  assert.equal(countryOf(42), "XX");
+});
