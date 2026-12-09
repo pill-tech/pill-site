@@ -2,10 +2,10 @@
 // the main module as an entrypoint, so only the default handler may live there.
 //
 //   POST /a/e             one event from /assets/analytics.js → 204
-//   GET  /dl/<target>     count a download, 302 to it (src/targets.ts)
+//   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
 //   GET  /install.sh      the Pages file, byte for byte; a 200 GET is counted
 
-import { cfOf, familyOf, isBot, isInstallCrawler, osOf, sessionHash } from "./client.ts";
+import { cfOf, clientAddress, familyOf, isBot, isInstallCrawler, isPrefetch, osOf, sessionHash } from "./client.ts";
 import {
   asOs,
   asTheme,
@@ -23,14 +23,21 @@ import {
   type Row,
   toDataPoint,
 } from "./schema.ts";
-import { resolveTarget, type TargetEnv } from "./targets.ts";
+import { httpsUrl, resolveTarget, type TargetEnv } from "./targets.ts";
+
+/** Cloudflare's rate limiting binding, as far as this Worker uses it. */
+export interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
 
 export interface Env extends TargetEnv {
   /** Optional so `wrangler dev` and tests run without it; nothing is written then. */
   SITE_ANALYTICS?: Dataset;
-  /** Secret (wrangler secret put ANALYTICS_SALT). Unset: session_hash is "none". */
+  /** Optional per-client cap on /a/e and /dl/* rows (wrangler.toml [[ratelimits]]); over it, the row is dropped. */
+  ANALYTICS_LIMITER?: RateLimit;
+  /** Secret (wrangler secret put ANALYTICS_SALT), 32+ characters. Unset or shorter: session_hash is "none". */
   ANALYTICS_SALT?: string;
-  /** Where /install.sh is fetched from; unset: the request itself, which reaches Pages. */
+  /** Where /install.sh is fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
   INSTALL_SH_ORIGIN?: string;
 }
 export interface Ctx {
@@ -99,13 +106,30 @@ async function readCapped(request: Request, max: number): Promise<string | undef
 
 type Fields = Omit<Row, "country" | "sessionHash">;
 
-/** Writes one row in the background; never throws into the response. */
-function record(env: Env, ctx: Ctx, request: Request, fields: Fields, now: Date): void {
+/**
+ * Under the per-client limit? Keyed by IPv4 address or IPv6 /64. No binding, or a
+ * limiter that fails, counts as yes: a limiter glitch never costs a count or a response.
+ */
+async function withinLimit(env: Env, request: Request): Promise<boolean> {
+  if (!env.ANALYTICS_LIMITER) return true;
+  try {
+    return (await env.ANALYTICS_LIMITER.limit({ key: clientAddress(request) })).success;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Writes one row in the background; never throws into the response, and never delays
+ * it. With `limited`, a client over ANALYTICS_LIMITER's allowance writes nothing.
+ */
+function record(env: Env, ctx: Ctx, request: Request, fields: Fields, now: Date, limited = false): void {
   const dataset = env.SITE_ANALYTICS;
   if (!dataset) return;
   ctx.waitUntil(
     (async () => {
       try {
+        if (limited && !(await withinLimit(env, request))) return;
         const row: Row = {
           ...fields,
           country: cleanCountry(cfOf(request).country),
@@ -138,6 +162,9 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
   if (!isEvent(name) || SERVER_EVENTS.includes(name)) return text("bad event", 400);
   const value = eventValue(name, body.value);
   if (value === undefined) return text("bad event", 400);
+  const engagedMs = clampEngaged(name, body.engaged_ms);
+  // An engaged event with no time in view says nothing: answered, not written.
+  if (name === "engaged" && engagedMs <= 0) return noContent();
   const self = new URL(request.url).hostname;
   record(
     env,
@@ -155,9 +182,10 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
       theme: asTheme(body.theme),
       viewport: asViewport(body.viewport),
       value,
-      engagedMs: clampEngaged(name, body.engaged_ms),
+      engagedMs,
     },
     now,
+    true,
   );
   return noContent();
 }
@@ -165,9 +193,10 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
 function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string): Response {
   if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
   const target = rest.replace(/\/$/, "").toLowerCase();
-  const location = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env) : undefined;
-  if (!location) return text("not found", 404);
-  if (request.method === "GET" && !isBot(request)) {
+  const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env) : undefined;
+  if (!resolved) return text("not found", 404);
+  // A prefetch or prerender may never be opened: redirect it, count nothing.
+  if (request.method === "GET" && !isBot(request) && !isPrefetch(request)) {
     const url = new URL(request.url);
     const own = [...OWN_HOSTS, url.hostname];
     const q = url.searchParams;
@@ -180,17 +209,22 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
     } catch {
       // no Referer, or not a URL
     }
+    // analytics.js appends the first-touch referrer host as ?ref=. A hand-made link's
+    // ?ref=twitter is no host: it becomes utm_source unless utm_source or src is set.
+    const ref = q.get("ref") ?? "";
+    const refHost = cleanReferrerHost(ref, own);
+    const source = q.get("utm_source") || q.get("src") || (refHost || ref.includes(".") ? "" : ref);
     record(
       env,
       ctx,
       request,
       {
-        event: "download",
+        // Release files and pages are downloads; the repository and "Coming soon" are not.
+        event: resolved.event,
         path,
         target,
-        // analytics.js appends the first-touch referrer as ?ref=; else the Referer itself.
-        referrerHost: cleanReferrerHost(q.get("ref"), own) || cleanReferrerHost(referer, own),
-        utmSource: cleanUtm(q.get("utm_source") || q.get("src")),
+        referrerHost: refHost || cleanReferrerHost(referer, own),
+        utmSource: cleanUtm(source),
         utmMedium: cleanUtm(q.get("utm_medium")),
         utmCampaign: cleanUtm(q.get("utm_campaign")),
         os: osOf(request),
@@ -200,29 +234,25 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
         engagedMs: 0,
       },
       now,
+      true,
     );
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: location, ...NO_STORE, "Referrer-Policy": "strict-origin-when-cross-origin" },
+    headers: { Location: resolved.url, ...NO_STORE, "Referrer-Policy": "strict-origin-when-cross-origin" },
   });
 }
 
-/** The upstream request for /install.sh: INSTALL_SH_ORIGIN when it is a valid origin, else the request. */
+/**
+ * The upstream request for /install.sh: INSTALL_SH_ORIGIN when it is an https URL with
+ * no userinfo, else the request itself. Its bytes are piped into a shell, so plain
+ * http (rewritable on the way) is never fetched.
+ */
 export function installUpstream(request: Request, env: Env): Request {
-  const origin = env.INSTALL_SH_ORIGIN?.trim();
-  if (origin) {
-    try {
-      const base = new URL(origin);
-      if (base.protocol === "https:" || base.protocol === "http:") {
-        const url = new URL(request.url);
-        return new Request(new URL(url.pathname + url.search, base.origin), request);
-      }
-    } catch {
-      // fall through
-    }
-  }
-  return request;
+  const origin = httpsUrl(env.INSTALL_SH_ORIGIN);
+  if (!origin) return request;
+  const url = new URL(request.url);
+  return new Request(new URL(url.pathname + url.search, new URL(origin).origin), request);
 }
 
 async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise<Response> {
@@ -232,7 +262,7 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
   } catch {
     return text("install.sh is unavailable, try again shortly", 502);
   }
-  if (request.method === "GET" && upstream.status === 200 && !isInstallCrawler(request)) {
+  if (request.method === "GET" && upstream.status === 200 && !isInstallCrawler(request) && !isPrefetch(request)) {
     const own = [...OWN_HOSTS, new URL(request.url).hostname];
     record(
       env,
@@ -256,6 +286,9 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
     );
   }
   // Untouched: status, headers and bytes are the origin's, so its SHA-256 still checks out.
+  // (The runtime asks the origin for br/gzip whatever the client sent, and the Worker
+  // only ever sees "Accept-Encoding: br, gzip"; the edge decodes for a client that did
+  // not ask for compression, such as `curl -fsSL`. See README.md, "/install.sh".)
   return upstream;
 }
 

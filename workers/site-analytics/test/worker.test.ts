@@ -6,12 +6,12 @@ import { createHash } from "node:crypto";
 import { afterEach, test } from "node:test";
 
 import worker from "../src/index.ts";
-import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY } from "../src/worker.ts";
+import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY, type RateLimit } from "../src/worker.ts";
 import type { DataPoint } from "../src/schema.ts";
 import { UA } from "./fixtures.ts";
 
 const NOW = new Date("2026-12-09T12:00:00Z");
-const SALT = "test-salt-0123456789";
+const SALT = "test-salt-0123456789-abcdefghijklmnop";
 
 function harness(extra: Partial<Env> = {}) {
   const points: DataPoint[] = [];
@@ -114,6 +114,24 @@ test("scroll milestones, engaged time and clicks", async () => {
   assert.equal(double(click, 2), 0);
 });
 
+test("an engaged event with no time is answered 204 and not written", async () => {
+  const h = harness();
+  for (const ms of [0, -10, undefined, "5000", Number.NaN]) {
+    assert.equal((await h.run(post({ event: "engaged", path: "/", engaged_ms: ms }))).status, 204, String(ms));
+  }
+  assert.equal(h.points.length, 0);
+  await h.run(post({ event: "engaged", path: "/", engaged_ms: 1 }));
+  assert.deepEqual(h.points[0]?.doubles, [1, 1]);
+});
+
+test("referrers that are bare IP addresses are dropped", async () => {
+  const h = harness();
+  await h.run(post({ event: "pageview", ref: "203.0.113.50" }));
+  await h.run(post({ event: "pageview", ref: "http://[2001:db8::1]/x" }));
+  assert.equal(blob(h.points[0], 4), "");
+  assert.equal(blob(h.points[1], 4), "");
+});
+
 test("invalid events are refused with 400 and write nothing", async () => {
   const h = harness();
   for (const body of [
@@ -204,10 +222,12 @@ test("no dataset binding: still 204, nothing thrown", async () => {
   assert.equal(pending.length, 0);
 });
 
-test("no salt: session_hash is 'none'", async () => {
-  const h = harness({ ANALYTICS_SALT: undefined });
-  await h.run(post({ event: "pageview" }));
-  assert.equal(blob(h.points[0], 12), "none");
+test("no salt, or a salt under 32 characters: session_hash is 'none'", async () => {
+  for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31)]) {
+    const h = harness({ ANALYTICS_SALT: salt });
+    await h.run(post({ event: "pageview" }));
+    assert.equal(blob(h.points[0], 12), "none", JSON.stringify(salt));
+  }
 });
 
 test("a dataset that throws never breaks the response", async () => {
@@ -279,11 +299,46 @@ test("/dl/*: external Referer, src as a utm_source fallback, path without a Refe
   const h = harness();
   await h.run(dl("/dl/linux?src=readme", { Referer: "https://github.com/pill-tech/pill" }));
   await h.run(dl("/dl/Github/"));
+  assert.equal(blob(h.points[0], 1), "download");
   assert.equal(blob(h.points[0], 2), "/dl/linux");
   assert.equal(blob(h.points[0], 4), "github.com");
   assert.equal(blob(h.points[0], 5), "readme");
+  // The repository page is not a download.
+  assert.deepEqual(h.points[1]?.indexes, ["outbound"]);
+  assert.equal(blob(h.points[1], 1), "outbound");
   assert.equal(blob(h.points[1], 3), "github");
   assert.equal(blob(h.points[1], 4), "");
+});
+
+test("/dl/ios and /dl/android: outbound until their store override is set", async () => {
+  const plain = harness();
+  await plain.run(dl("/dl/ios"));
+  await plain.run(dl("/dl/android"));
+  assert.deepEqual(plain.points.map((p) => p.indexes[0]), ["outbound", "outbound"]);
+  const live = harness({ DL_IOS_URL: "https://apps.apple.com/app/id1", DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill" });
+  const r = await live.run(dl("/dl/ios"));
+  assert.equal(r.headers.get("location"), "https://apps.apple.com/app/id1");
+  await live.run(dl("/dl/android"));
+  assert.deepEqual(live.points.map((p) => p.indexes[0]), ["download", "download"]);
+});
+
+test("/dl/*: a ?ref= that is no hostname becomes utm_source, unless utm_source or src is set", async () => {
+  const h = harness();
+  await h.run(dl("/dl/mac?ref=Twitter"));
+  await h.run(dl("/dl/mac?ref=twitter&utm_source=newsletter"));
+  await h.run(dl("/dl/mac?ref=twitter&src=readme"));
+  await h.run(dl("/dl/mac?ref=news.ycombinator.com"));
+  await h.run(dl("/dl/mac?ref=pill.dev"));
+  assert.deepEqual(
+    h.points.map((p) => [blob(p, 4), blob(p, 5)]),
+    [
+      ["", "twitter"],
+      ["", "newsletter"],
+      ["", "readme"],
+      ["news.ycombinator.com", ""],
+      ["", ""],
+    ],
+  );
 });
 
 test("/dl/*: overrides, unknown targets, HEAD, bots", async () => {
@@ -297,8 +352,15 @@ test("/dl/*: overrides, unknown targets, HEAD, bots", async () => {
   const head = await h.run(dl("/dl/mac", {}, "HEAD"));
   assert.equal(head.status, 302);
   assert.equal((await h.run(dl("/dl/mac", {}, "POST"))).status, 405);
-  for (const ua of [UA.googlebot, UA.curl, UA.headless]) {
+  for (const ua of [UA.googlebot, UA.curl, UA.headless, "WhatsApp/2.23.20.0 A"]) {
     assert.equal((await h.run(dl("/dl/mac", { "User-Agent": ua }))).status, 302);
+  }
+  // Prefetches and prerenders still get the redirect, but are not counted.
+  const prefetches: Record<string, string>[] = [{ "Sec-Purpose": "prefetch" }, { "Sec-Purpose": "prefetch;prerender" }, { Purpose: "prefetch" }];
+  for (const headers of prefetches) {
+    const r = await h.run(dl("/dl/mac", headers));
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), "https://releases.pill.dev/pill-mac.dmg");
   }
   assert.equal(h.points.length, 2);
 });
@@ -378,6 +440,10 @@ test("/install.sh: wget and a low bot score still count; crawlers, HEAD and non-
   assert.equal(blob(h.points[0], 3), "wget");
   await h.run(sh({ "User-Agent": UA.googlebot }));
   await h.run(sh({ "User-Agent": UA.bingbot }));
+  await h.run(sh({ "User-Agent": "WhatsApp/2.23.20.0 A" }));
+  const pre = await h.run(sh({ "Sec-Purpose": "prefetch" }));
+  assert.equal(pre.status, 200);
+  assert.equal(createHash("sha256").update(new Uint8Array(await pre.arrayBuffer())).digest("hex"), createHash("sha256").update(SCRIPT).digest("hex"));
   const head = await h.run(sh({}, "HEAD"));
   assert.equal(head.status, 200);
   assert.equal(head.headers.get("etag"), '"abc123"');
@@ -394,14 +460,77 @@ test("/install.sh: INSTALL_SH_ORIGIN, and an unreachable origin is a 502", async
   await h.run(sh({ "If-None-Match": '"x"' }));
   assert.equal(seen[0]?.url, "https://pill-site.pages.dev/install.sh");
   assert.equal(seen[0]?.headers.get("if-none-match"), '"x"');
-  assert.equal(installUpstream(sh(), { INSTALL_SH_ORIGIN: "ftp://x" }).url, "https://pill.dev/install.sh");
-  assert.equal(installUpstream(sh(), { INSTALL_SH_ORIGIN: "nope" }).url, "https://pill.dev/install.sh");
+  for (const bad of ["ftp://x", "nope", "http://pill-site.pages.dev", "http://127.0.0.1:8799", "https://user:pass@pill-site.pages.dev", "https://user@pill-site.pages.dev", " "]) {
+    assert.equal(installUpstream(sh(), { INSTALL_SH_ORIGIN: bad }).url, "https://pill.dev/install.sh", bad);
+  }
+  assert.equal(installUpstream(sh(), { INSTALL_SH_ORIGIN: " https://pill-site.pages.dev/x?y " }).url, "https://pill-site.pages.dev/install.sh");
+  const plain = origin();
+  await harness({ INSTALL_SH_ORIGIN: "http://pill-site.pages.dev" }).run(sh());
+  assert.equal(plain[0]?.url, "https://pill.dev/install.sh");
   globalThis.fetch = (async () => {
     throw new Error("down");
   }) as typeof fetch;
   const r = await h.run(sh());
   assert.equal(r.status, 502);
   assert.equal(r.headers.get("cache-control"), "no-store");
+});
+
+// ---- ANALYTICS_LIMITER ----
+
+function limiter(allow: number, fail = false) {
+  const keys: string[] = [];
+  const counts = new Map<string, number>();
+  const binding: RateLimit = {
+    limit: async ({ key }) => {
+      keys.push(key);
+      if (fail) throw new Error("limiter down");
+      const n = (counts.get(key) ?? 0) + 1;
+      counts.set(key, n);
+      return { success: n <= allow };
+    },
+  };
+  return { binding, keys };
+}
+
+test("over the limit, /a/e still answers 204 and writes nothing", async () => {
+  const l = limiter(2);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  for (let i = 0; i < 5; i++) assert.equal((await h.run(post({ event: "pageview" }))).status, 204);
+  assert.equal(h.points.length, 2);
+  assert.deepEqual(l.keys, Array(5).fill("203.0.113.9"));
+});
+
+test("over the limit, /dl/mac still redirects and writes nothing", async () => {
+  const l = limiter(1);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  for (let i = 0; i < 3; i++) {
+    const r = await h.run(dl("/dl/mac"));
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), "https://github.com/pill-tech/pill/releases/latest");
+  }
+  assert.equal(h.points.length, 1);
+});
+
+test("the limiter keys IPv6 clients by /64, and is not consulted for /install.sh", async () => {
+  const l = limiter(1);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  await h.run(post({ event: "pageview" }, { "CF-Connecting-IP": "2001:db8:1:2::a" }));
+  await h.run(post({ event: "pageview" }, { "CF-Connecting-IP": "2001:db8:1:2::b" }));
+  assert.deepEqual(l.keys, ["2001:db8:1:2::/64", "2001:db8:1:2::/64"]);
+  assert.equal(h.points.length, 1);
+  origin();
+  await h.run(sh());
+  await h.run(sh());
+  assert.equal(l.keys.length, 2);
+  assert.equal(h.points.length, 3);
+});
+
+test("a failing limiter fails open: rows are still written", async () => {
+  const l = limiter(0, true);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  assert.equal((await h.run(post({ event: "pageview" }))).status, 204);
+  assert.equal((await h.run(dl("/dl/mac"))).status, 302);
+  assert.equal(h.points.length, 2);
 });
 
 test("everything else is 404, and the default export routes the same", async () => {

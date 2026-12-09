@@ -40,10 +40,11 @@ export function familyOf(request: Request): string {
   return "other";
 }
 
-// Search engines, link unfurlers, monitors and headless browsers. Page events and
-// downloads drop all of these, plus scripted HTTP clients.
+// Search engines, link unfurlers (chat apps fetch a shared link with a plain GET to
+// draw its preview), monitors and headless browsers. Page events and downloads drop
+// all of these, plus scripted HTTP clients. `(?<!cu)bot\b` spares CUBOT phones.
 const CRAWLER =
-  /bot\b|bot\/|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor/i;
+  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor/i;
 const SCRIPTED = /^(curl|wget)\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|okhttp|java\/|libwww|node-fetch|undici|axios|httpie|postman/i;
 
 /** Bots for page events and /dl/*: a low bot score, a verified bot, a crawler, a script or no UA. */
@@ -66,20 +67,101 @@ export function isInstallCrawler(request: Request): boolean {
   return CRAWLER.test(ua(request));
 }
 
-const hex = (bytes: ArrayBuffer): string =>
-  Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+/** A speculative fetch (link prefetch or prerender) that nobody may ever open. */
+export function isPrefetch(request: Request): boolean {
+  const purpose = `${request.headers.get("Sec-Purpose") ?? ""} ${request.headers.get("Purpose") ?? ""}`;
+  return /prefetch|prerender/i.test(purpose);
+}
 
 /**
- * 16 hex characters of HMAC-SHA256(salt, "YYYY-MM-DD|ip|family"), the UTC day.
- * The day in the message makes it rotate at midnight UTC; without the secret salt
- * nobody can test a guessed IP against it. With no salt: "none", never the IP.
+ * The address a client is counted and limited under: an IPv4 address as is, an IPv6
+ * address cut to its /64 (one household or host, however often its interface id
+ * rotates), an IPv4-mapped IPv6 address as its IPv4. "unknown" for anything else.
+ */
+export function clientAddress(request: Request): string {
+  const value = (request.headers.get("CF-Connecting-IP") ?? "").trim().toLowerCase();
+  if (isIpv4(value)) return value;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(value);
+  if (mapped?.[1] !== undefined && isIpv4(mapped[1])) return mapped[1];
+  const groups = expandIpv6(value);
+  if (groups === null) return "unknown";
+  return `${groups.slice(0, 4).map((g) => g.toString(16)).join(":")}::/64`;
+}
+
+function isIpv4(value: string): boolean {
+  const parts = value.split(".");
+  return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);
+}
+
+function expandIpv6(value: string): number[] | null {
+  const zone = value.indexOf("%");
+  const address = zone === -1 ? value : value.slice(0, zone);
+  if (!address.includes(":") || !/^[0-9a-f:.]+$/.test(address)) return null;
+  const halves = address.split("::");
+  if (halves.length > 2) return null;
+  const parse = (part: string | undefined): number[] | null => {
+    if (part === undefined || part === "") return [];
+    const out: number[] = [];
+    const pieces = part.split(":");
+    for (const [i, piece] of pieces.entries()) {
+      if (i === pieces.length - 1 && piece.includes(".")) {
+        if (!isIpv4(piece)) return null;
+        const [a, b, c, d] = piece.split(".").map(Number) as [number, number, number, number];
+        out.push((a << 8) | b, (c << 8) | d);
+      } else if (/^[0-9a-f]{1,4}$/.test(piece)) {
+        out.push(parseInt(piece, 16));
+      } else {
+        return null;
+      }
+    }
+    return out;
+  };
+  const head = parse(halves[0]);
+  const tail = parse(halves[1]);
+  if (head === null || tail === null) return null;
+  if (halves.length === 1) return head.length === 8 ? head : null;
+  const missing = 8 - head.length - tail.length;
+  if (missing < 1) return null;
+  return [...head, ...new Array<number>(missing).fill(0), ...tail];
+}
+
+/** The shortest salt hashed with: shorter (after trimming) is treated as unset. */
+export const MIN_SALT_LENGTH = 32;
+
+/** The salt to hash with, trimmed, or undefined when it is missing or too short (fail closed). */
+export function usableSalt(salt: string | undefined): string | undefined {
+  const trimmed = salt?.trim() ?? "";
+  return trimmed.length >= MIN_SALT_LENGTH ? trimmed : undefined;
+}
+
+const encoder = new TextEncoder();
+let keyCache: { salt: string; key: Promise<CryptoKey> } | null = null;
+
+// One import per isolate and salt. A failed import is not cached.
+function hmacKey(salt: string): Promise<CryptoKey> {
+  if (keyCache && keyCache.salt === salt) return keyCache.key;
+  const key = crypto.subtle.importKey("raw", encoder.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const entry = { salt, key };
+  keyCache = entry;
+  key.catch(() => {
+    if (keyCache === entry) keyCache = null;
+  });
+  return key;
+}
+
+/**
+ * 16 hex characters of HMAC-SHA256(salt, "YYYY-MM-DD|address|family:os"), the UTC
+ * day, with the address as clientAddress() gives it. The day in the message makes it
+ * rotate at midnight UTC; without the secret salt nobody can test a guessed IP
+ * against it. A salt missing or under 32 characters: "none", never the IP.
  */
 export async function sessionHash(request: Request, salt: string | undefined, now: Date): Promise<string> {
-  if (!salt) return "none";
-  const ip = request.headers.get("CF-Connecting-IP") ?? "";
+  const key = usableSalt(salt);
+  if (key === undefined) return "none";
   const family = `${familyOf(request)}:${osOf(request)}`;
-  const message = `${now.toISOString().slice(0, 10)}|${ip}|${family}`;
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", enc.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", key, enc.encode(message))).slice(0, 16);
+  const message = `${now.toISOString().slice(0, 10)}|${clientAddress(request)}|${family}`;
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(key), encoder.encode(message)));
+  let hex = "";
+  for (const byte of mac.subarray(0, 8)) hex += byte.toString(16).padStart(2, "0");
+  return hex;
 }

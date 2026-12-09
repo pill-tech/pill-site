@@ -19,7 +19,7 @@ if(!A||typeof A!=='object'){
 
 var mm=function(m){return !!(w.matchMedia&&w.matchMedia(m).matches)};
 var pf=(n.userAgentData&&n.userAgentData.platform)||n.platform||'',ua=n.userAgent||'';
-var OS=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(pf)&&n.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':/Win/.test(pf)?'windows':/Mac/.test(pf)?'mac':/Linux|X11|CrOS/.test(pf)?'linux':'other';
+var OS=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(pf)&&n.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':/Win/.test(pf)?'windows':/Mac/.test(pf)?'mac':/Linux|X11|CrOS|Chrome OS/.test(pf)||/CrOS/.test(ua)?'linux':'other';
 function theme(){var t=d.documentElement.getAttribute('data-theme');return t==='dark'||t==='light'?t:mm('(prefers-color-scheme: dark)')?'dark':'light'}
 function vp(){var x=w.innerWidth||0;return !x?'unknown':x<640?'phone':x<1024?'tablet':'desktop'}
 
@@ -31,7 +31,10 @@ function send(e,o){
   try{w.fetch(EP,{method:'POST',body:s,keepalive:true,credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'}}).catch(function(){})}catch(x){}
 }
 
-send('pageview');
+// A prerendered page (e.g. from the address bar) counts once it is actually shown.
+var t0=0;
+function start(){send('pageview');if(d.visibilityState!=='hidden')t0=Date.now()}
+if(d.prerendering)d.addEventListener('prerenderingchange',start,{once:true});else start();
 
 // Scroll depth: 25/50/75/100, each once per page load.
 var hit={},tick=0;
@@ -41,9 +44,8 @@ function depth(){tick=0;var h=d.documentElement,max=h.scrollHeight-w.innerHeight
 w.addEventListener('scroll',function(){if(!tick){tick=1;if(w.requestAnimationFrame)w.requestAnimationFrame(depth);else setTimeout(depth,100)}},{passive:true});
 
 // Engaged time: each visible stretch of a second or more, sent when the page is hidden or left.
-var t0=d.visibilityState==='hidden'?0:Date.now();
 function away(){if(!t0)return;var ms=Date.now()-t0;t0=0;if(ms>=1000)send('engaged',{engaged_ms:ms})}
-d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')away();else if(!t0)t0=Date.now()});
+d.addEventListener('visibilitychange',function(){if(d.visibilityState==='hidden')away();else if(!t0&&!d.prerendering)t0=Date.now()});
 w.addEventListener('pagehide',away);
 
 // Copies: a fixed label for what was copied, never the copied text.

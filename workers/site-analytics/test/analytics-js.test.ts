@@ -75,6 +75,7 @@ interface Opts {
   beacon?: boolean;
   store?: Map<string, string>;
   visibility?: "visible" | "hidden";
+  prerendering?: boolean;
 }
 
 function boot(o: Opts = {}) {
@@ -100,6 +101,7 @@ function boot(o: Opts = {}) {
   const document = {
     referrer: o.referrer ?? "",
     visibilityState: o.visibility ?? "visible",
+    prerendering: !!o.prerendering,
     documentElement,
     addEventListener: (t: string, f: (e: unknown) => void) => void (docL[t] ??= []).push(f),
     get cookie(): string {
@@ -243,6 +245,26 @@ test("data-theme beats the media query; iPad, phones and Linux", () => {
   assert.equal(phone?.viewport, "phone");
   assert.equal(boot({ platform: "Linux x86_64" }).sent[0]?.os, "linux");
   assert.equal(boot({ platform: "Win32" }).sent[0]?.os, "windows");
+});
+
+test("ChromeOS reports linux", () => {
+  assert.equal(boot({ platform: "Chrome OS" }).sent[0]?.os, "linux");
+  assert.equal(boot({ platform: "", userAgent: "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)" }).sent[0]?.os, "linux");
+});
+
+test("a prerendered page sends its pageview, and starts its clock, only once shown", () => {
+  const b = boot({ prerendering: true });
+  assert.equal(b.sent.length, 0);
+  b.clock.now += 60_000;
+  // Hidden prerender time is not engaged time.
+  b.win("pagehide");
+  assert.equal(b.sent.length, 0);
+  b.document.prerendering = false;
+  b.doc("prerenderingchange");
+  assert.deepEqual(b.sent.map((s) => s.event), ["pageview"]);
+  b.clock.now += 3000;
+  b.win("pagehide");
+  assert.deepEqual(b.sent.map((s) => [s.event, s.engaged_ms]), [["pageview", undefined], ["engaged", 3000]]);
 });
 
 test("scroll milestones fire once each", () => {

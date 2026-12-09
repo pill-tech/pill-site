@@ -131,9 +131,11 @@ export function cleanReferrerHost(v: unknown, ownHosts: readonly string[]): stri
   }
   host = host.replace(/^www\./, "").replace(/\.$/, "");
   if (!/^[a-z0-9.-]{1,253}$/.test(host) || !host.includes(".")) {
-    // android-app:// and similar referrers, or bare labels like "localhost".
+    // android-app:// and similar referrers, bare labels like "localhost", IPv6 literals.
     return "";
   }
+  // A bare IPv4 address names a machine, not a site.
+  if (/^[\d.]+$/.test(host)) return "";
   if (ownHosts.some((own) => host === own || host.endsWith(`.${own}`))) return "";
   return host.slice(0, 96);
 }

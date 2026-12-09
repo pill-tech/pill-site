@@ -20,6 +20,15 @@ routes = [
 binding = "SITE_ANALYTICS"
 dataset = "pill_site_analytics"
 
+# Per-client cap on /a/e and /dl/* rows (an IPv4 address or IPv6 /64), a minute's
+# allowance as pill-link's limiters. Over it, the row is dropped and the answer is
+# still 204 / 302: a download is never blocked. Optional: the code runs without it.
+# /install.sh is not limited (CI fleets behind one address are real installs).
+[[ratelimits]]
+name = "ANALYTICS_LIMITER"
+namespace_id = "7201"
+simple = { limit = 120, period = 60 }
+
 # Optional download overrides, set once a direct file or store URL is live:
 # [vars]
 # DL_MAC_URL = "https://releases.pill.dev/..."
@@ -28,7 +37,7 @@ dataset = "pill_site_analytics"
 # DL_ANDROID_URL = "https://play.google.com/store/apps/details?id=..."
 # INSTALL_SH_ORIGIN = "https://pill-site.pages.dev"
 #
-# Secret, required in production (else session_hash is "none"):
+# Secret, required in production, 32+ characters (else session_hash is "none"):
 #   wrangler secret put ANALYTICS_SALT
 
 # Zero request logs: invocation logs would keep every visitor's URL, and
