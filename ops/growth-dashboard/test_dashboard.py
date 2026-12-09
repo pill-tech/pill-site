@@ -98,8 +98,9 @@ def seed(path):
                              "watchers": stars, "open_issues": 0, "subscribers": 2})
     up("gh_stargazers", {"repo": "pill-tech/pill", "login_hash": STAR_HASH,
                          "starred_at": "2026-12-05T00:00:00Z", "day": "2026-12-05"})
-    db.start_run(c, "20261208T031500Z-aaaaaa", "2026-12-08T03:15:00+00:00")
-    db.finish_run(c, "20261208T031500Z-aaaaaa", "2026-12-08T03:16:00+00:00",
+    # This morning's snapshot: WAE through 2026-12-08 is complete, 2026-12-09 is partial.
+    db.start_run(c, "20261209T031500Z-aaaaaa", "2026-12-09T03:15:00+00:00")
+    db.finish_run(c, "20261209T031500Z-aaaaaa", "2026-12-09T03:16:00+00:00",
                   ["github", "wae", "r2_archive"], {"bing": "not configured"},
                   {"gsc": f"HTTP 401 token {SECRET} from {PLANTED_IP}"})
     c.commit()
@@ -269,9 +270,9 @@ class TestHealthz(Base):
         self.assertEqual(body["earliest_day"], "2026-08-01")
         self.assertEqual(body["latest_day"], "2026-12-08")
         self.assertGreater(body["db_days"], 5)
-        self.assertEqual(body["last_run_at"], "2026-12-08T03:16:00+00:00")
+        self.assertEqual(body["last_run_at"], "2026-12-09T03:16:00+00:00")
         self.assertFalse(body["last_run_ok"])            # gsc failed in that run
-        self.assertEqual(body["r2_last_sync"], "2026-12-08T03:16:00+00:00")
+        self.assertEqual(body["r2_last_sync"], "2026-12-09T03:16:00+00:00")
         self.assertNotIn(SECRET, json.dumps(body))
 
     def test_no_r2_flag(self):
@@ -353,7 +354,7 @@ class TestOverview(Base):
         self.assertEqual([s["name"] for s in a["last_run"]["sources"] if s["status"] == "error"],
                          ["gsc"])
         self.assertTrue(all(set(s) == {"name", "status"} for s in a["last_run"]["sources"]))
-        self.assertEqual(a["r2_last_sync"], "2026-12-08T03:16:00+00:00")
+        self.assertEqual(a["r2_last_sync"], "2026-12-09T03:16:00+00:00")
         self.assertGreater(a["r2_archived_days"], 0)
 
     def test_hostile_query_is_returned_as_data_only(self):
@@ -709,6 +710,61 @@ class TestLastFullDay(Base):
             self.assertNotIn(TODAY.isoformat(), [d for d, _v in o["metrics"]["series"]["pageviews"]])
 
 
+    def flat_store(self, partial_day):
+        """100 pageviews a day up to partial_day, which holds only 30 (still collecting)."""
+        c = db.open_db(self.path)
+        for i in range(0, 200):
+            day = partial_day - dt.timedelta(days=i)
+            n = 30 if i == 0 else 100
+            for ev in ("pageview", "*"):
+                db.upsert(c, "wae_site_totals_daily", {"day": day.isoformat(), "event": ev,
+                                                       "events_count": n,
+                                                       "unique_sessions": n // 10})
+        c.commit()
+        return c
+
+    def add_run(self, c, run_id, started, ok, finished=True):
+        db.start_run(c, run_id, started)
+        if finished:
+            db.finish_run(c, run_id, started[:11] + "03:20:00+00:00", ok, {}, {})
+        c.commit()
+
+    def check_flat(self, today, through):
+        cfg = self.cfg(today=today)
+        for days in ("7", "30", "90"):
+            o = server.overview(cfg, days, "public")
+            k = {x["key"]: x for x in o["kpis"]}
+            self.assertEqual((o["through_day"], o["window"]["end"]), (through, through), days)
+            self.assertEqual(k["pageviews"]["current"], 100 * int(days), days)
+            self.assertEqual(k["pageviews"]["delta_pct"], 0.0, days)
+
+    def test_window_ends_before_the_latest_wae_snapshot_day(self):
+        """Review 2 P2: between midnight UTC and the daily snapshot, yesterday is partial."""
+        today = dt.date(2026, 12, 10)
+        c = self.flat_store(dt.date(2026, 12, 9))          # 2026-12-09 holds 30 of 100
+        self.add_run(c, "r1", "2026-12-09T03:15:00Z", ["wae", "github"])
+        # Ignored: a run still going, and a later run whose WAE pull failed.
+        self.add_run(c, "r2", "2026-12-10T03:15:00Z", ["wae"], finished=False)
+        self.add_run(c, "r3", "2026-12-10T02:00:00Z", ["github"])
+        c.close()
+        self.check_flat(today, "2026-12-08")
+        # The next snapshot finishes: 2026-12-09 is now whole.
+        c = db.open_db(self.path)
+        db.upsert(c, "wae_site_totals_daily", {"day": "2026-12-09", "event": "pageview",
+                                               "events_count": 100, "unique_sessions": 10})
+        db.finish_run(c, "r2", "2026-12-10T03:20:00+00:00", ["wae"], {}, {})
+        c.commit()
+        c.close()
+        self.check_flat(today, "2026-12-09")
+
+    def test_never_later_than_yesterday(self):
+        c = self.flat_store(dt.date(2026, 12, 9))
+        self.add_run(c, "r1", "2026-12-12T03:15:00Z", ["wae"])  # a clock ahead never passes yesterday
+        c.close()
+        self.assertEqual(server.overview(self.cfg(today=dt.date(2026, 12, 10)), "7", "public")
+                         ["through_day"], "2026-12-09")
+
+
 class TestHardening(Base):
     def test_scrub_keys(self):
         out = server.scrub({PLANTED_IP: 1, "deadbeef" * 3: {SECRET: 2}, "ok": 3}, [SECRET])
@@ -799,6 +855,17 @@ class TestHardening(Base):
                 self.assertNotIn(b"traceback", out.lower())
             status, _h, _b = self.req(port, "GET", "/healthz")     # still serving
             self.assertEqual(status, 200)
+
+    def test_refused_methods_and_hosts_close_the_connection(self):
+        with self.serve() as (_cfg, port):
+            for method in ("PUT", "PATCH", "DELETE", "OPTIONS"):
+                status, h, _b = self.req(port, method, "/api/sync", body=b"GET /healthz HTTP/1.1",
+                                         headers={"Content-Length": "21"})
+                self.assertEqual((status, h.get("connection")), (405, "close"), method)
+            for method in ("GET", "POST", "PUT"):
+                status, h, _b = self.req(port, method, "/healthz",
+                                         headers={"Host": "evil.example"})
+                self.assertEqual((status, h.get("connection")), (421, "close"), method)
 
     def test_get_with_a_body_closes_the_connection(self):
         with self.serve() as (_cfg, port):

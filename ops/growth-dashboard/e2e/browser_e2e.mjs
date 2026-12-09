@@ -3,14 +3,16 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602 &
 //   npm i --no-save puppeteer && node ops/growth-dashboard/e2e/browser_e2e.mjs
-// Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602), OUT (./e2e-out).
+// Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
+// OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer";
 
 const SEEDED = process.env.SEEDED || "http://127.0.0.1:8601";
 const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
-const OUT = path.resolve(process.env.OUT || "e2e-out");
+const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 const VIEWPORTS = [[1440, 900], [834, 1194], [390, 844]];
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -161,9 +163,17 @@ for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
   check("XSS: search query payload shown as text", x.queries.includes("<script>alert(1)</script>"), x.queries);
 
   // Sync now (stub runner on the fixture server)
-  await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/sync")), page.click("#sync")]);
-  await page.waitForFunction(() => /Synced/.test(document.getElementById("notice").textContent));
-  check("sync: names the skipped source", (await page.evaluate(() => document.getElementById("notice").textContent)) === "Synced. Skipped: bing.");
+  // The result must still be on screen after the reload the sync triggers.
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/sync")),
+    page.waitForResponse((r) => r.url().includes("/api/overview") && r.status() === 200),
+    page.click("#sync"),
+  ]);
+  await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false" && document.getElementById("sync").textContent === "Sync now");
+  await sleep(300);
+  check("sync: result names the skipped source and survives the reload",
+    (await page.evaluate(() => document.getElementById("notice").textContent)) === "Synced. Skipped: bing.",
+    await page.evaluate(() => document.getElementById("notice").textContent));
   const foot = await page.evaluate(() => document.getElementById("foot").innerText);
   check("footer names skipped and failed sources", foot.includes("skipped: bing") && foot.includes("failed: gsc"), foot);
 

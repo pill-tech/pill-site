@@ -328,15 +328,32 @@ def _one_param(q, name, default=None):
     return v[0]
 
 
-def last_full_day(today):
-    """The last complete UTC day. Windows end here: today is still being collected, and a
-    half-empty today would pull every period-over-period change down."""
-    return today - _dt.timedelta(days=1)
+def last_full_day(conn, today):
+    """The last UTC day the store holds in full. Windows end here, so a partly collected
+    day never pulls the period-over-period changes down.
+
+    At most yesterday. A snapshot rolls WAE up through the day it starts on, so that day
+    is partial in the store until the next one: the latest finished run whose `wae`
+    source succeeded vouches only for the days before it started. That covers the hours
+    between midnight UTC and the daily snapshot, and days the WAE pull failed or did
+    not run. With no such run, yesterday.
+    """
+    cap = today - _dt.timedelta(days=1)
+    for started, ok in conn.execute("SELECT started_at, sources_ok FROM runs WHERE "
+                                    "finished_at IS NOT NULL ORDER BY started_at DESC"):
+        if "wae" not in _json_list(ok, []):
+            continue
+        try:
+            d_wae = _dt.date.fromisoformat(str(started)[:10])
+        except ValueError:
+            continue
+        return min(cap, d_wae - _dt.timedelta(days=1))
+    return cap
 
 
 def window_for(conn, days_key, today):
     """(start, end, days) for a dashboard window ending on the last complete UTC day."""
-    end = last_full_day(today)
+    end = last_full_day(conn, today)
     if days_key == "all":
         _n, earliest, _latest = store_span(conn)
         start = end - _dt.timedelta(days=29)
@@ -618,6 +635,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _host_ok(self):
         if self.cfg.host_allowed(self.headers.get("Host")):
             return True
+        self.close_connection = True  # a refused request's body may still be unread
         self._send(421, "unknown host\n", "text/plain; charset=utf-8", no_store=True)
         return False
 
@@ -741,6 +759,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._error(500, "internal error")
 
     def _not_allowed(self):
+        self.close_connection = True  # PUT/PATCH bodies are never read: no keep-alive
         if not self._host_ok():
             return
         self._send(405, "method not allowed\n", "text/plain; charset=utf-8", no_store=True)

@@ -111,6 +111,7 @@
     }).catch(function (e) {
       if (seq !== state.seq) return;
       notice("Could not load the dashboard: " + e.message, "error");
+      state.loadError = true;
     }).then(function () {
       if (seq === state.seq) $("main").setAttribute("aria-busy", "false");
     });
@@ -150,7 +151,8 @@
   // --- rendering ---------------------------------------------------------------------------
   function render(d) {
     var m = d.metrics, a = d.archive_status;
-    notice("");
+    // Clear only a failed load's message; a sync result must outlive the reload it causes.
+    if (state.loadError) { notice(""); state.loadError = false; }
     $("title").textContent = WINDOW_TITLES[d.days] || "Growth";
     var through = d.through_day || d.window.end;
     fill("window-meta",

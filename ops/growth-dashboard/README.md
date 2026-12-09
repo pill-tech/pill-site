@@ -44,8 +44,11 @@ items present, looked up without `-w`); it never reads a secret value.
 - Header: R2 archive state (`Backed up to R2 · N days archived`, or `Local store · N days`),
   period (`7d`, `30d`, `90d`, `12m`, `All`), scope (`Public` or `All incl. Redpill`),
   Sync now, theme, and Investor report.
-- Every window ends on the last complete UTC day (yesterday): today is still being
-  collected, and a half-empty day would drag every change down. Manual investor-report
+- Every window ends on the last complete UTC day the store holds: at most yesterday,
+  and never the day the latest successful WAE snapshot started on (that snapshot saw
+  only part of it). Before the daily 03:15 UTC snapshot, or after a failed WAE pull,
+  windows end a day or more earlier, so a half-collected day never drags the changes
+  down. Manual investor-report
   dates may still include today.
 - Eight headline figures with the change against the period of equal length just before
   (rates in percentage points; no change on `All`): visitor-days, pageviews, install
@@ -164,7 +167,7 @@ template's 07:15 is 03:15 UTC in UTC. R2 credentials come from the
 ## Investor reports
 
 Open **Investor report**, pick a range (Last 30 days, Last 90 days and Month to date end
-on the last complete UTC day; Previous quarter; or any dates up to today), and edit the
+on that same last complete day; Previous quarter; or any dates up to today), and edit the
 title and founder note. The preview is the exact HTML export, fetched once. **Print /
 Save PDF** prints it (A4), **Copy Markdown** copies the Markdown (fetched with the
 preview, so the copy happens inside the click, as Safari and iPadOS require), and the JSON and CSV buttons download `pill-growth-<from>-to-<to>.<ext>`.
