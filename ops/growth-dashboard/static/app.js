@@ -152,10 +152,13 @@
     var m = d.metrics, a = d.archive_status;
     notice("");
     $("title").textContent = WINDOW_TITLES[d.days] || "Growth";
+    var through = d.through_day || d.window.end;
     fill("window-meta",
-      longDay(d.window.start) + " to " + longDay(d.window.end) + " · compared with " +
-      longDay(d.previous_window.start) + " to " + longDay(d.previous_window.end) + " · " +
-      (d.scope === "public" ? "Public" : "All incl. Redpill"));
+      (d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + through +
+      " (last full UTC day)" +
+      (d.days === "all" ? "" : " · vs " + d.previous_window.start + " to " + d.previous_window.end) +
+      " · " + (d.scope === "public" ? "Public" : "All incl. Redpill"));
+    $("relay-note").hidden = d.scope !== "public";
     $("empty").hidden = !d.empty;
     renderArchive(a);
     renderKpis(d);
@@ -184,6 +187,13 @@
   function windowWords(d) { return "vs prior " + num(d.window.days) + " days"; }
 
   function deltaOf(k) {
+    if (k.key === "fleet_mau") {
+      // Monthly actives come from calendar-month buckets: the comparable change is the
+      // average daily active installs over the two equal windows.
+      if (k.dau_avg_previous === 0 && isNum(k.dau_avg) && k.dau_avg > 0) return { text: "+" + num(k.dau_avg) + " (new)", dir: "up", what: "avg daily " };
+      if (!isNum(k.dau_avg_delta_pct)) return null;
+      return { text: signed(k.dau_avg_delta_pct, 1, "%"), dir: k.dau_avg_delta_pct > 0 ? "up" : k.dau_avg_delta_pct < 0 ? "down" : "flat", what: "avg daily " };
+    }
     if (k.kind === "pct") {
       if (!isNum(k.delta_pp)) return null;
       return { text: signed(k.delta_pp, 1, " pp"), dir: k.delta_pp > 0 ? "up" : k.delta_pp < 0 ? "down" : "flat" };
@@ -196,12 +206,12 @@
   function kpiSub(k) {
     switch (k.key) {
       case "visitor_days": return "Daily unique visitors, summed";
-      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " conversion";
-      case "downloads": return num(k.releases_new) + " releases · " + num(k.github) + " GitHub. Not counted: " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
-      case "fleet_mau": return "Avg daily " + num(k.dau_avg);
-      case "stars": return num(k.gained) + " gained";
-      case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : "Devices per hub " + DASH;
-      case "hub_d30": return num(k.eligible) + " hubs old enough, exact day 30";
+      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate";
+      case "downloads": return num(k.releases_new) + " releases · " + num(k.github) + " GitHub · excludes " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
+      case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
+      case "stars": return num(k.gained) + " new";
+      case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;
+      case "hub_d30": return num(k.eligible) + " hubs eligible";
       default: return null;
     }
   }
@@ -212,11 +222,15 @@
       var delta = deltaOf(k);
       var value = k.kind === "pct" ? pct(k.current) : num(k.current);
       var sub = kpiSub(k);
+      var line = null;
+      if (d.days !== "all") { // "All" has no earlier period to compare with
+        line = delta ? el("span", { class: "kpi-delta", "data-dir": delta.dir }, el("b", null, delta.text), " " + (delta.what || "") + windowWords(d))
+          : el("span", { class: "kpi-delta" }, DASH + " ", el("span", { class: "sr" }, "nothing to compare "), windowWords(d));
+      }
       box.appendChild(el("div", { class: "kpi" },
         el("span", { class: "kpi-label" }, k.label),
         el("span", { class: "kpi-value" }, value),
-        delta ? el("span", { class: "kpi-delta", "data-dir": delta.dir }, el("b", null, delta.text), " " + windowWords(d))
-          : el("span", { class: "kpi-delta" }, DASH + " ", el("span", { class: "sr" }, "nothing to compare "), windowWords(d)),
+        line,
         sub ? el("span", { class: "kpi-sub" }, sub) : null));
     });
   }
@@ -429,7 +443,7 @@
 
   function renderRelay(r) {
     var facts = [
-      ["Hubs today", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)],
+      ["Last full day", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)],
       ["Avg daily", num(r.hubs_dau_avg)], ["New hubs", num(r.new_hubs)], ["Tunnels opened", num(r.tunnels_opened)],
       ["Pair to tunnel", pct(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
     ];
@@ -505,8 +519,10 @@
     var parts = [];
     var r = a.last_run;
     if (r) {
+      var skipped = sourceNames(r.sources, "skipped"), failed = sourceNames(r.sources, "error");
       parts.push("Last snapshot " + stamp(r.finished_at || r.started_at) + (r.finished ? "" : " (did not finish)") +
-        ": " + num(r.sources_ok) + " ok, " + num(r.sources_skipped) + " skipped, " + num(r.sources_error) + " failed");
+        ": " + num(r.sources_ok) + " ok" + (skipped.length ? " · skipped: " + skipped.join(", ") : "") +
+        (failed.length ? " · failed: " + failed.join(", ") : ""));
     } else {
       parts.push("No snapshot yet");
     }
@@ -516,19 +532,20 @@
     parts.forEach(function (p) { f.appendChild(el("span", null, p)); });
   }
 
+  function sourceNames(list, status) {
+    return (list || []).filter(function (x) { return x.status === status; }).map(function (x) { return x.name; });
+  }
+
   // --- sync ---------------------------------------------------------------------------------
   function sync() {
     var b = $("sync");
     b.disabled = true; b.textContent = "Syncing…";
-    notice("Taking a snapshot. This can take a few minutes.");
+    notice("");
     getJSON("/api/sync", { method: "POST", headers: { "X-Pill-Growth": "1" } }).then(function (res) {
-      var bits = num(res.sources_ok) + " ok, " + num(res.sources_skipped) + " skipped";
-      if (res.sources_error) {
-        var failed = res.sources.filter(function (s) { return s.status === "error"; }).map(function (s) { return s.name; });
-        notice("Synced with errors (" + bits + "). Failed: " + failed.join(", ") + ".", "error");
-      } else {
-        notice("Synced: " + bits + ".");
-      }
+      var skipped = sourceNames(res.sources, "skipped"), failed = sourceNames(res.sources, "error");
+      var tail = skipped.length ? " Skipped: " + skipped.join(", ") + "." : "";
+      if (failed.length) notice("Synced with errors. Failed: " + failed.join(", ") + "." + tail, "error");
+      else notice("Synced." + tail);
       return load();
     }).catch(function (e) {
       notice(e.status === 409 ? "A sync is already running." : "Sync failed: " + e.message, "error");
@@ -554,11 +571,14 @@
 
   // --- investor report drawer -----------------------------------------------------------------
   var reportTimer = null, reportSeq = 0;
+  var md = { key: null, text: null, pending: null }; // Markdown for the current report
 
   function today() { return (state.data && state.data.today) || dayStr(Date.now()); }
+  // Quick ranges end on the last complete UTC day; dates can still be picked up to today.
+  function lastFull() { return (state.data && state.data.through_day) || addDays(today(), -1); }
 
   function preset(kind) {
-    var t = today(), y = +t.slice(0, 4), mo = +t.slice(5, 7) - 1;
+    var t = lastFull(), c = today(), y = +c.slice(0, 4), mo = +c.slice(5, 7) - 1;
     if (kind === "30") return [addDays(t, -29), t];
     if (kind === "90") return [addDays(t, -89), t];
     if (kind === "mtd") return [t.slice(0, 8) + "01", t]; // taste-skill-ignore: first day of the month
@@ -609,19 +629,23 @@
     if (bad) { box.setAttribute("data-error", bad); setReportActions(false); return; }
     var url = reportParams("html", { embed: "1" });
     $("r-status").textContent = "";
+    // One request: the checked HTML goes straight into the frame (srcdoc keeps this
+    // page's CSP, and the export has no scripts).
     fetch(url, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+      return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+    }).then(function (res) {
       if (seq !== reportSeq) return;
-      if (r.ok) {
+      if (res.ok) {
         box.removeAttribute("data-error");
-        $("r-frame").src = url;
+        $("r-frame").srcdoc = res.text;
         setReportActions(true);
+        prefetchMarkdown();
         return;
       }
-      return r.json().catch(function () { return {}; }).then(function (b) {
-        if (seq !== reportSeq) return;
-        box.setAttribute("data-error", (b && b.error) || "The report could not be built.");
-        setReportActions(false);
-      });
+      var b = null;
+      try { b = JSON.parse(res.text); } catch (e) { b = null; }
+      box.setAttribute("data-error", (b && b.error) || "The report could not be built.");
+      setReportActions(false);
     }).catch(function () {
       if (seq === reportSeq) { box.setAttribute("data-error", "The report could not be built."); setReportActions(false); }
     });
@@ -632,25 +656,57 @@
     reportTimer = setTimeout(refreshReport, 350);
   }
 
-  function copyMarkdown() {
-    var b = $("r-copy");
-    fetch(reportParams("md"), { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+  function prefetchMarkdown() {
+    var key = reportParams("md");
+    if (md.key === key) return md.pending;
+    md = { key: key, text: null, pending: null };
+    md.pending = fetch(key, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
       return r.text().then(function (t) { if (!r.ok) throw new Error("not ok"); return t; });
-    }).then(function (text) {
-      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-      var ta = el("textarea", { readonly: "", style: { position: "fixed", left: "-9999px" } });
-      ta.value = text;
-      $("report").appendChild(ta); ta.select();
-      var ok = document.execCommand("copy");
-      ta.parentNode.removeChild(ta);
-      if (!ok) throw new Error("copy failed");
-    }).then(function () {
-      b.textContent = "Copied";
-      $("r-status").textContent = "Markdown copied to the clipboard.";
-      setTimeout(function () { b.textContent = "Copy Markdown"; }, 2000);
-    }).catch(function () {
-      $("r-status").textContent = "Could not copy the Markdown.";
-    });
+    }).then(function (t) { if (md.key === key) md.text = t; return t; });
+    md.pending.catch(function () { if (md.key === key) md.key = null; });
+    return md.pending;
+  }
+
+  function copiedOk() {
+    var b = $("r-copy");
+    b.textContent = "Copied";
+    $("r-status").textContent = "Markdown copied.";
+    setTimeout(function () { b.textContent = "Copy Markdown"; }, 2000);
+  }
+  function copyFailed() { $("r-status").textContent = "Could not copy the Markdown."; }
+
+  function textareaCopy(text) {
+    var ta = el("textarea", { readonly: "", style: { position: "fixed", left: "-9999px" } });
+    ta.value = text;
+    $("report").appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } finally { ta.parentNode.removeChild(ta); }
+    if (!ok) throw new Error("copy failed");
+  }
+
+  function copyNow(text) {
+    // Called inside the click: Safari and iPadOS only allow clipboard writes there.
+    function fallback() { try { textareaCopy(text); copiedOk(); } catch (e) { copyFailed(); } }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(copiedOk, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function copyMarkdown() {
+    var key = reportParams("md");
+    if (md.key === key && md.text !== null) { copyNow(md.text); return; }
+    var pending = prefetchMarkdown();
+    if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem && window.isSecureContext) {
+      // Not loaded yet: hand the clipboard a promise now, inside the gesture.
+      var item = new ClipboardItem({ "text/plain": pending.then(function (t) { return new Blob([t], { type: "text/plain" }); }) });
+      navigator.clipboard.write([item]).then(copiedOk, function () {
+        pending.then(function (t) { textareaCopy(t); }).then(copiedOk, copyFailed);
+      });
+      return;
+    }
+    pending.then(function (t) { textareaCopy(t); }).then(copiedOk, copyFailed);
   }
 
   function printReport() {
@@ -663,7 +719,7 @@
     if (!$("r-from").value || !$("r-to").value) {
       var r = preset("30"); $("r-from").value = r[0]; $("r-to").value = r[1];
     }
-    $("r-from").max = today(); $("r-to").max = today();
+    $("r-from").max = today(); $("r-to").max = today(); // manual picks may include today
     $("report").showModal();
     refreshReport();
   }
@@ -691,9 +747,9 @@
     $("theme").addEventListener("click", toggleTheme);
     applyThemeButton();
     $("open-report").addEventListener("click", openReport);
-    $("report-form").addEventListener("submit", function (ev) {
-      if (!ev.submitter || ev.submitter.id !== "close-report") ev.preventDefault();
-    });
+    // Enter in a field must never close the drawer: only the Close button and Esc do.
+    $("report-form").addEventListener("submit", function (ev) { ev.preventDefault(); });
+    $("close-report").addEventListener("click", function () { $("report").close(); });
     ["r-from", "r-to", "r-title", "r-note"].forEach(function (id) { $(id).addEventListener("input", scheduleReport); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
       b.addEventListener("click", function () {

@@ -7,27 +7,52 @@ step, no CDN, no cookies, no client telemetry. Every number comes from `ops/grow
 beyond the period windows and period-over-period deltas.
 
 ```
-python3 -I ops/growth-dashboard/server.py                       # http://127.0.0.1:8499
-python3 -I ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
+python3 -I -B ops/growth-dashboard/server.py                       # http://127.0.0.1:8499
+python3 -I -B ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
 ```
 
 | Flag | Env | Default |
 |---|---|---|
-| `--host` | `PILL_GROWTH_DASHBOARD_HOST` | `127.0.0.1` |
+| `--host` | `PILL_GROWTH_DASHBOARD_HOST` | `127.0.0.1`. Only loopback or a Tailscale address (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`); `0.0.0.0`, `::` and anything else are refused. |
 | `--port` | `PILL_GROWTH_DASHBOARD_PORT` | `8499` |
 | `--db` | `PILL_GROWTH_DB` | `~/.local/state/pill-growth/growth.sqlite3` |
 | `--no-r2` | | Sync now skips the R2 archive upload |
 | `--allow-host HOST` (repeatable) | `PILL_GROWTH_DASHBOARD_HOSTS` (comma list) | `analytics.example.tail`, `127.0.0.1`, `localhost`, `::1` and `--host` are always allowed |
+
+`-B` keeps Python from writing `__pycache__` into the repo.
+
+## Environment
+
+The dashboard reads the store; **Sync now** and the daily snapshot run `growth.py snapshot`,
+which needs the source tokens. Full details: `ops/growth/README.md`.
+
+| Variable | Mac (LaunchAgent) | Linux (systemd `~/.config/pill-growth/env`, chmod 600) |
+|---|---|---|
+| `PILL_GROWTH_DB` | set in the plist | set in the unit |
+| `PILL_GROWTH_CF_ACCOUNT` | plist placeholder | required |
+| `PILL_GROWTH_CF_TOKEN` (Account Analytics: Read) | optional: `cf --profile main` OAuth is used when unset (needs `~/.local/bin` on `PATH`) | required |
+| `R2_GROWTH_ENDPOINT`, `R2_GROWTH_ACCESS_KEY_ID`, `R2_GROWTH_SECRET_ACCESS_KEY` | optional: Keychain items of service `pill-growth-r2` | required for the R2 archive |
+| `R2_GROWTH_BUCKET` | optional (`pill-growth-archive`) | optional |
+| `GITHUB_TOKEN` (push access for Traffic) | optional: `gh auth token` | required |
+| `GSC_*`, `BING_WEBMASTER_API_KEY`, `PILL_GROWTH_STORE_EXPORT` | optional | optional |
+
+The dashboard only checks whether R2 credentials exist (env names set, or the Keychain
+items present, looked up without `-w`); it never reads a secret value.
 
 ## What it shows
 
 - Header: R2 archive state (`Backed up to R2 · N days archived`, or `Local store · N days`),
   period (`7d`, `30d`, `90d`, `12m`, `All`), scope (`Public` or `All incl. Redpill`),
   Sync now, theme, and Investor report.
+- Every window ends on the last complete UTC day (yesterday): today is still being
+  collected, and a half-empty day would drag every change down. Manual investor-report
+  dates may still include today.
 - Eight headline figures with the change against the period of equal length just before
-  (rates in percentage points): visitor-days, pageviews, install copies and `/dl` clicks,
-  new downloads, monthly active installs, GitHub stars, monthly remote hubs, hub D30
-  retention.
+  (rates in percentage points; no change on `All`): visitor-days, pageviews, install
+  copies and `/dl` clicks, new downloads, monthly active installs, GitHub stars, monthly
+  remote hubs, hub D30 retention. Monthly active installs come from calendar-month
+  buckets, so they show their month and the change shown is for average daily active
+  installs.
 - Daily trends (pageviews or remote hubs; new downloads or new stars), the
   Discovery-to-Remote funnel, website scroll depth, referrers, CTAs and UTM sources,
   downloads by OS / architecture / format, active installs by channel, version adoption
@@ -44,8 +69,8 @@ python3 -I ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
 | `GET /`, `GET /static/*` | The dashboard. Only files that exist under `static/` are served, by exact path; `..`, `%`-encoded, `//` and backslash paths get 400. |
 | `GET /healthz` | `{ok, db_exists, db_days, earliest_day, latest_day, last_run_at, last_run_ok, r2_last_sync, r2_configured}` |
 | `GET /api/overview?days=7\|30\|90\|365\|all&scope=public\|all` | KPIs with deltas, the funnel, `report.metrics()` for the period, archive status. Default `30`, `public`; anything else is 400. |
-| `POST /api/sync` | Runs `growth.py snapshot --json` (plus the R2 archive unless `--no-r2`). Needs `X-Pill-Growth: 1`; one at a time (409 while one runs). |
-| `GET` / `POST /api/investor-report` | `from`, `to` (YYYY-MM-DD, at most 366 days), `format=html\|md\|json\|csv`, `title`, `note`, `download=1`, `embed=1`. Always `scope=public`; `scope=all` is 400. |
+| `POST /api/sync` | Runs `growth.py snapshot --json` (plus the R2 archive unless `--no-r2`). Needs `X-Pill-Growth: 1`; one at a time (409 while one runs, or while another `growth.py` holds the store's lock). |
+| `GET` / `POST /api/investor-report` | `from`, `to` (YYYY-MM-DD, at most 366 days), `format=html\|md\|json\|csv`, `title`, `note`, `download=1`, `embed=1`. Always `scope=public`; `scope=all` is 400. A refused export is 422; a store error is 500. |
 
 ## Security model
 
@@ -88,7 +113,7 @@ python3 -I ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
 ### Locally
 
 ```
-python3 -I ops/growth-dashboard/server.py
+python3 -I -B ops/growth-dashboard/server.py
 tailscale serve --bg 8499 --note "pill.dev growth dashboard"    # https://analytics.example.tail
 ```
 
@@ -98,12 +123,17 @@ tailscale serve --bg 8499 --note "pill.dev growth dashboard"    # https://analyt
 mkdir -p ~/.config/systemd/user ~/.config/pill-growth ~/.local/state/pill-growth
 cp ops/growth-dashboard/pill-growth-*.service ops/growth-dashboard/pill-growth-snapshot.timer \
    ~/.config/systemd/user/
-# Edit pill-growth-dashboard.service: REPO and --host <this machine's tailnet IP>.
+# Edit pill-growth-dashboard.service: REPO and --host <this machine's tailnet IP>
+# (the 100.64.0.10 in the template is a placeholder).
 # Tokens and R2 credentials as KEY=value lines in ~/.config/pill-growth/env (chmod 600).
 systemctl --user daemon-reload
 systemctl --user enable --now pill-growth-dashboard pill-growth-snapshot.timer
 loginctl enable-linger "$USER"
 ```
+
+The units' sandboxing (`ProtectSystem`, `PrivateTmp`...) needs unprivileged user
+namespaces; on Ubuntu 24.04+ AppArmor may refuse them for user units. If a unit fails
+with `218/CAPABILITIES` or an AppArmor userns denial, see the note in the unit file.
 
 Then on the Mac that runs your Tailnet proxy:
 
@@ -117,29 +147,47 @@ Run the collector on one machine per R2 bucket (see `ops/growth/README.md`).
 ### macOS (LaunchAgents)
 
 `com.pill.growth-dashboard.plist` and `com.pill.growth-snapshot.plist` are templates:
-replace `/Users/YOU` and the repo path, copy them to `~/Library/LaunchAgents/`, and
-`launchctl bootstrap gui/$UID <plist>`. launchd schedules in local time: the snapshot
+replace `/Users/YOU`, the repo path and `YOUR_CLOUDFLARE_ACCOUNT_ID`, then
+
+```
+mkdir -p ~/.local/state/pill-growth && chmod 700 ~/.local/state/pill-growth   # log folder first
+cp ops/growth-dashboard/com.pill.growth-*.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-dashboard.plist
+launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-snapshot.plist
+```
+
+Both put `~/.local/bin` on `PATH` for the `cf` and `gh` token helpers; add your node or
+nvm `bin` folder if `cf` is installed there. launchd schedules in local time: the snapshot
 template's 07:15 is 03:15 UTC in UTC. R2 credentials come from the
 `pill-growth-r2` Keychain items.
 
 ## Investor reports
 
-Open **Investor report**, pick a range (Last 30 days, Last 90 days, Previous quarter,
-Month to date, or any dates), and edit the title and founder note. The preview is the
-exact HTML export. **Print / Save PDF** prints it (A4), **Copy Markdown** copies the
-Markdown, and the JSON and CSV buttons download `pill-growth-<from>-to-<to>.<ext>`.
+Open **Investor report**, pick a range (Last 30 days, Last 90 days and Month to date end
+on the last complete UTC day; Previous quarter; or any dates up to today), and edit the
+title and founder note. The preview is the exact HTML export, fetched once. **Print /
+Save PDF** prints it (A4), **Copy Markdown** copies the Markdown (fetched with the
+preview, so the copy happens inside the click, as Safari and iPadOS require), and the JSON and CSV buttons download `pill-growth-<from>-to-<to>.<ext>`.
 Exports are always public scope: internal Redpill builds are left out of downloads and
 active installs, and nothing hash-like or secret is ever exported. The same report from
 the command line:
 
 ```
-python3 -I ops/growth/growth.py investor-report --from 2026-10-01 --to 2026-12-31 --format html --out q4.html
+python3 -I -B ops/growth/growth.py investor-report --from 2026-10-01 --to 2026-12-31 --format html --out q4.html
 ```
 
 ## Tests
 
 ```
-python3 -I -m unittest discover -s ops/growth-dashboard -p 'test_*.py' -v
+python3 -I -B -m unittest discover -s ops/growth-dashboard -p 'test_*.py' -v
 ```
 
 Offline: temporary SQLite stores, a stub sync runner, a real server on `127.0.0.1:0`.
+
+Browser end-to-end (on a Linux sandbox, not the Mac): `e2e/serve_fixture.py` serves a
+seeded or empty temporary store with a fixed clock and a stub sync, and
+`e2e/browser_e2e.mjs` drives headless Chromium through Puppeteer (installed on the
+sandbox with `npm i --no-save puppeteer`; nothing is added to the repo). It checks Dark
+and Light at 1440, 834 and 390 px for console errors, failed or external requests and
+overflow, then the controls, XSS rendering, scope exclusion and the investor drawer.
+See the header of `e2e/browser_e2e.mjs` for the commands.

@@ -22,9 +22,11 @@ import datetime as _dt
 import http.server
 import importlib
 import importlib.util
+import ipaddress
 import json
 import os
 import re
+import socket
 import socketserver
 import subprocess
 import sys
@@ -68,6 +70,7 @@ MAX_NOTE = 2000
 MAX_BODY = 64 * 1024
 SYNC_TIMEOUT = 1800
 HUB_UNKNOWN = "hub (version unknown)"
+LOCK_BUSY = "another growth.py run is using"   # db.write_lock's message
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
@@ -103,7 +106,7 @@ class Config:
 
     def __init__(self, db_path=None, no_r2=False, env=None, today=None, sync_runner=None,
                  r2_probe=None, allowed_hosts=(), port=DEFAULT_PORT, static_dir=STATIC_DIR):
-        self.env = dict(os.environ) if env is None else env
+        self.env = os.environ if env is None else env  # read live, never copied
         self.db_path = os.path.expanduser(db_path) if db_path else db.default_path(self.env)
         self.no_r2 = no_r2
         self._today = today
@@ -132,11 +135,7 @@ class Config:
             if self._r2_probe is not None:
                 self._r2_configured = bool(self._r2_probe())
             else:
-                try:
-                    r2.config(net.Ctx(env=self.env))
-                    self._r2_configured = True
-                except GrowthError:
-                    self._r2_configured = False
+                self._r2_configured = r2_present(self.env)
         return self._r2_configured
 
     def host_allowed(self, host):
@@ -155,6 +154,35 @@ class Config:
         if name in self.allowed_hosts:
             return True
         return name in ("127.0.0.1", "localhost", "::1") and port in (None, self.port)
+
+
+R2_ENVS = ("R2_GROWTH_ENDPOINT", "R2_GROWTH_ACCESS_KEY_ID", "R2_GROWTH_SECRET_ACCESS_KEY")
+R2_KEYCHAIN_ACCOUNTS = ("endpoint", "access_key_id", "secret_access_key")
+
+
+def r2_present(env, run=None, platform=None):
+    """Whether R2 credentials exist, without reading any secret value.
+
+    Env: only that the variables are set. Keychain (macOS): `security
+    find-generic-password` without `-w`, so the password is never fetched or printed.
+    """
+    if all((env.get(k) or "").strip() for k in R2_ENVS):
+        return True
+    if (platform or sys.platform) != "darwin":
+        return False
+    run = run or subprocess.run
+    for name, account in zip(R2_ENVS, R2_KEYCHAIN_ACCOUNTS):
+        if (env.get(name) or "").strip():
+            continue
+        try:
+            p = run(["security", "find-generic-password", "-s", r2.KEYCHAIN_SERVICE,
+                     "-a", account], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if p.returncode != 0:
+            return False
+    return True
 
 
 def _index_static(root):
@@ -178,7 +206,7 @@ def _index_static(root):
 
 def default_sync_runner(db_path, no_r2, env):
     """Run `growth.py snapshot --json` (+ the R2 archive). Returns (code, stdout, stderr)."""
-    argv = [sys.executable, "-I", GROWTH_ENTRY, "snapshot", "--json", "--db", db_path]
+    argv = [sys.executable, "-I", "-B", GROWTH_ENTRY, "snapshot", "--json", "--db", db_path]
     if no_r2:
         argv.append("--no-r2")
     try:
@@ -201,7 +229,8 @@ def scrub_text(s, secrets=()):
 def scrub(obj, secrets=(), key=None):
     """A copy of obj with every hash-like string, IP address and secret removed."""
     if isinstance(obj, dict):
-        return {k: scrub(v, secrets, k) for k, v in obj.items()}
+        return {(scrub_text(k, secrets) if isinstance(k, str) else k): scrub(v, secrets, k)
+                for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [scrub(v, secrets, key) for v in obj]
     if isinstance(obj, str):
@@ -299,22 +328,44 @@ def _one_param(q, name, default=None):
     return v[0]
 
 
+def last_full_day(today):
+    """The last complete UTC day. Windows end here: today is still being collected, and a
+    half-empty today would pull every period-over-period change down."""
+    return today - _dt.timedelta(days=1)
+
+
 def window_for(conn, days_key, today):
-    """(start, end, days) for a dashboard window ending today."""
+    """(start, end, days) for a dashboard window ending on the last complete UTC day."""
+    end = last_full_day(today)
     if days_key == "all":
         _n, earliest, _latest = store_span(conn)
-        start = today - _dt.timedelta(days=29)
+        start = end - _dt.timedelta(days=29)
         if earliest:
-            e = _dt.date.fromisoformat(earliest)
-            start = min(e, today)
-        return start, today, (today - start).days + 1
+            start = min(_dt.date.fromisoformat(earliest), end)
+        return start, end, (end - start).days + 1
     n = WINDOWS[days_key]
-    return today - _dt.timedelta(days=n - 1), today, n
+    return end - _dt.timedelta(days=n - 1), end, n
 
 
 def _kpi(key, label, cur, prev, kind="int", **extra):
     k = investor._kpi(key, label, cur, prev, kind)  # same delta rules as investor exports
     k.update(extra)
+    return k
+
+
+def fleet_kpi(cur, prev):
+    """Monthly active installs come from calendar-month buckets, so a 7-day window would
+    compare a month with itself and a 30-day one this month-to-date with a whole month.
+    The figure is shown with its month and no change; the comparable change is the
+    average daily active installs over the two equal windows."""
+    f, pf = cur["fleet"], prev["fleet"]
+    periods = sorted({v.get("period") for v in f["mau"].values() if v.get("period")})
+    k = _kpi("fleet_mau", "Monthly active installs", f["mau_total"], None,
+             mau_period=periods[-1] if periods else None,
+             dau_avg=f["dau_avg_total"], dau_avg_previous=pf["dau_avg_total"],
+             dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pf["dau_avg_total"]))
+    k["previous"] = None
+    k["delta_pct"] = None
     return k
 
 
@@ -337,8 +388,7 @@ def overview_kpis(cur, prev):
              releases_new=dl["releases_new_downloads"], github=dl["github_release_downloads"],
              hub_updates=dl["releases_hub_updates"],
              install_script_fetches=dl["install_script_fetches"]),
-        _kpi("fleet_mau", "Active installs, monthly", *both(lambda m: m["fleet"]["mau_total"]),
-             dau_avg=f["dau_avg_total"]),
+        fleet_kpi(cur, prev),
         _kpi("stars", "GitHub stars", *both(lambda m: m["discovery"]["stars_total"]),
              gained=cur["discovery"]["new_stars"]),
         _kpi("remote_mau", "Remote hubs, monthly", *both(lambda m: m["relay"]["hubs_mau"]),
@@ -385,7 +435,8 @@ def overview(cfg, days_key, scope):
             v["version"] = HUB_UNKNOWN
     out = {
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "today": today.isoformat(), "days": days_key, "scope": scope,
+        "today": today.isoformat(), "through_day": end.isoformat(),
+        "days": days_key, "scope": scope,
         "window": {"start": start.isoformat(), "end": end.isoformat(), "days": span},
         "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(), "days": span},
         "empty": status["db_days"] == 0,
@@ -431,14 +482,23 @@ def report_params(params):
             "embed": flag["embed"] and fmt == "html"}
 
 
+class ExportRefused(Exception):
+    """S4's assert_clean refused the rendered export (hash-like text, secret, channel)."""
+
+
 def investor_report(cfg, p):
+    """The rendered report. Store problems raise GrowthError (500); a refused export
+    raises ExportRefused (422)."""
     conn = db.open_memory_copy(cfg.db_path)
     try:
         data = investor.build(conn, p["start"], p["end"], scope="public", title=p["title"],
                               note=p["note"])
     finally:
         conn.close()
-    return investor.render(data, p["format"], cfg.secrets())
+    try:
+        return investor.render(data, p["format"], cfg.secrets())
+    except GrowthError as e:
+        raise ExportRefused(str(e))
 
 
 # --- sync ------------------------------------------------------------------------------------
@@ -463,6 +523,8 @@ def run_sync(cfg):
         if not isinstance(res, dict) or not isinstance(res.get("sources"), dict):
             raise ValueError
     except ValueError:
+        if LOCK_BUSY in (err or ""):
+            return 409, {"ok": False, "error": "a snapshot is already running"}
         return 500, {"ok": False, "error": _clean_line(err, secrets)}
     sources = []
     for name, v in sorted(res["sources"].items()):
@@ -490,9 +552,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
     cfg = None  # set by make_server
 
     def log_message(self, fmt, *args):  # no query strings (titles, notes) in logs
-        path = self.path.split("?")[0] if isinstance(self.path, str) else "-"
-        sys.stderr.write(f"{self.log_date_time_string()} {self.command} {path} "
+        path = getattr(self, "path", None)
+        path = path.split("?")[0][:200] if isinstance(path, str) else "-"
+        command = getattr(self, "command", None) or "-"
+        sys.stderr.write(f"{self.log_date_time_string()} {command} {path} "
                          f"{args[1] if len(args) > 1 else ''}\n")
+
+    def send_error(self, code, message=None, explain=None):
+        """Malformed request lines, oversized URIs and bad headers: a short plain answer
+        with the usual security headers, and the connection closed."""
+        self.close_connection = True
+        try:
+            short = self.responses.get(code, ("error",))[0]
+        except AttributeError:
+            short = "error"
+        if not getattr(self, "command", None):
+            self.command = "GET"
+        if getattr(self, "request_version", "") in ("", "HTTP/0.9"):
+            self.request_version = "HTTP/1.1"  # always a status line and headers
+        self._send(code, f"{code} {short}\n", "text/plain; charset=utf-8", no_store=True)
 
     # -- responses
     def _send(self, status, body, ctype, extra=None, frame_same_origin=False, no_store=False):
@@ -519,7 +597,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.close_connection:
             self.send_header("Connection", "close")
         self.end_headers()
-        if self.command != "HEAD":
+        if getattr(self, "command", None) != "HEAD":
             self.wfile.write(body)
 
     def _json(self, status, obj):
@@ -533,7 +611,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(status, message + "\n", "text/plain; charset=utf-8", no_store=True)
 
     def _path(self):
-        return urllib.parse.urlsplit(self.path).path if isinstance(self.path, str) else ""
+        path = getattr(self, "path", None)
+        return urllib.parse.urlsplit(path).path if isinstance(path, str) else ""
 
     # -- request guards
     def _host_ok(self):
@@ -602,6 +681,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_GET(self):
+        if self.headers.get("Content-Length") or self.headers.get("Transfer-Encoding"):
+            self.close_connection = True  # an unread body would desync keep-alive
         if not self._host_ok():
             return
         path = self._path()
@@ -683,7 +764,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         p = report_params(params)
         try:
             text = investor_report(self.cfg, p)
-        except GrowthError as e:
+        except ExportRefused as e:
             return self._json(422, {"ok": False,
                                     "error": scrub_text(str(e), self.cfg.secrets())})
         ctype, ext = REPORT_FORMATS[p["format"]]
@@ -715,9 +796,35 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
+class Server6(Server):
+    address_family = socket.AF_INET6
+
+
+BIND_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "::1/128",
+    "100.64.0.0/10",           # Tailscale IPv4 (CGNAT range)
+    "fd7a:115c:a1e0::/48"))    # Tailscale IPv6 (ULA)
+
+
+def check_bind_host(host):
+    """Refuse any address reachable beyond this machine or the tailnet (0.0.0.0, ::, LAN
+    and public addresses, other hostnames)."""
+    if host == "localhost":
+        return "127.0.0.1"
+    try:
+        ip = ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        raise ValueError(f"--host must be an IP address (loopback or tailnet), got {host!r}")
+    if not any(ip in n for n in BIND_NETS):
+        raise ValueError(f"--host {host} is not loopback or a Tailscale address; the "
+                         f"dashboard is Tailnet-only")
+    return str(ip)
+
+
 def make_server(cfg, host=DEFAULT_HOST, port=DEFAULT_PORT):
+    host = check_bind_host(host)
     handler = type("BoundHandler", (Handler,), {"cfg": cfg})
-    return Server((host, port), handler)
+    return (Server6 if ":" in host else Server)((host, port), handler)
 
 
 def main(argv=None):
@@ -735,9 +842,13 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if not 1 <= a.port <= 65535:
         ap.error("--port must be 1..65535")
+    try:
+        a.host = check_bind_host(a.host)
+    except ValueError as e:
+        ap.error(str(e))
     hosts = a.allow_host + [h.strip() for h in (env.get("PILL_GROWTH_DASHBOARD_HOSTS") or "")
                             .split(",") if h.strip()]
-    if a.host not in ("127.0.0.1", "localhost", "::1"):
+    if a.host not in ("127.0.0.1", "::1"):
         hosts += [a.host, f"{a.host}:{a.port}"]
     cfg = Config(db_path=a.db, no_r2=a.no_r2, allowed_hosts=hosts, port=a.port)
     srv = make_server(cfg, a.host, a.port)

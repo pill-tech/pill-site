@@ -12,8 +12,9 @@ Environment=REPO=%h/pill-site
 Environment=PILL_GROWTH_DB=%h/.local/state/pill-growth/growth.sqlite3
 # Source tokens and R2 credentials (KEY=value lines, chmod 600).
 EnvironmentFile=-%h/.config/pill-growth/env
-ExecStart=/usr/bin/python3 -I ${REPO}/ops/growth/growth.py snapshot --json
+ExecStart=/usr/bin/python3 -I -B ${REPO}/ops/growth/growth.py snapshot --json
 TimeoutStartSec=1800
+# Sandboxing needs unprivileged user namespaces (see pill-growth-dashboard.service).
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict

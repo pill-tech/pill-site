@@ -124,6 +124,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <dl class="facts" id="relay-facts"></dl>
       <h3>Heartbeat intensity</h3>
       <ol class="bars" id="intensity"></ol>
+      <p class="caption" id="relay-note" hidden>pill.link has no release channel, so these figures include internal hubs.</p>
     </article>
   </section>
 
@@ -158,10 +159,10 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
 </main>
 
 <dialog class="drawer" id="report" aria-labelledby="report-h">
-  <form method="dialog" class="drawer-in" id="report-form" novalidate>
+  <form class="drawer-in" id="report-form" novalidate>
     <header class="drawer-h">
       <h2 id="report-h">Investor report</h2>
-      <button type="submit" class="btn" value="close" id="close-report">Close</button>
+      <button type="button" class="btn" id="close-report">Close</button>
     </header>
     <div class="drawer-body">
       <div class="drawer-form">
@@ -179,15 +180,15 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         <label>Founder note<textarea name="note" id="r-note" rows="4" maxlength="2000"></textarea></label>
         <p class="caption">Public figures only. Internal Redpill builds are left out, and the export holds no hashes or secrets.</p>
         <div class="actions">
-          <button type="button" class="btn btn-primary" id="r-print">Print / Save PDF</button>
-          <button type="button" class="btn" id="r-copy">Copy Markdown</button>
-          <a class="btn" id="r-json" href="#" download>Download JSON</a>
-          <a class="btn" id="r-csv" href="#" download>Download CSV</a>
+          <button type="button" class="btn btn-primary" id="r-print" disabled>Print / Save PDF</button>
+          <button type="button" class="btn" id="r-copy" disabled>Copy Markdown</button>
+          <a class="btn" id="r-json" aria-disabled="true" download>Download JSON</a>
+          <a class="btn" id="r-csv" aria-disabled="true" download>Download CSV</a>
         </div>
         <p class="caption" id="r-status" role="status" aria-live="polite"></p>
       </div>
       <div class="preview">
-        <iframe id="r-frame" title="Report preview" src="about:blank"></iframe>
+        <iframe id="r-frame" title="Report preview"></iframe>
       </div>
     </div>
   </form>

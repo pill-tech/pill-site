@@ -12,9 +12,11 @@ import json
 import os
 import re
 import shutil
+import socket
 import tempfile
 import threading
 import unittest
+import unittest.mock as mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("growth_dashboard_server",
@@ -23,7 +25,7 @@ server = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(server)
 db, report, investor = server.db, server.report, server.investor
 
-TODAY = dt.date(2026, 12, 9)
+TODAY = dt.date(2026, 12, 9)      # windows end on the last full UTC day, 2026-12-08
 SECRET = "ghp_SECRETTOKEN1234567890"
 HUB_HASHES = ("a1b2c3d4e5f60718", "0123456789abcdef", "fedcba9876543210", "1111222233334444")
 STAR_HASH = "f" * 32
@@ -34,9 +36,9 @@ XSS = "<script>alert(1)</script>"
 
 
 def seed(path):
-    """A store with two comparable 30-day periods ending TODAY (2026-11-10..12-09 vs
-    2026-10-11..11-09), internal-channel rows, hubs for retention, and planted strings
-    that must never leave the server."""
+    """A store with two comparable 30-day periods ending on the last full day
+    (2026-11-09..12-08 vs 2026-10-10..11-08), internal-channel rows, hubs for retention,
+    and planted strings that must never leave the server."""
     c = db.open_db(path)
     up = lambda t, r: db.upsert(c, t, r)  # noqa: E731
     for day, pv, sess in (("2026-12-01", 150, 60), ("2026-11-01", 100, 40)):
@@ -74,6 +76,11 @@ def seed(path):
             ("2026-12-08", "channel_check", "redpill", "0.3.1-redpill.2", "0.3.1-redpill.2", 3)):
         up("wae_releases_daily", dict(rel, day=day, kind=kind, channel=chan, version=ver,
                                       ua_version=ua, events_count=n, unique_day_hashes=n))
+    for day, n in (("2026-12-02", 6), ("2026-11-02", 3)):      # avg daily 0.2 vs 0.1
+        up("wae_releases_fleet_periods", {"period_kind": "day", "period_key": day,
+                                          "channel": "stable", "unique_hubs": n,
+                                          "period_start": day, "period_end": day,
+                                          "updated_at": "2026-12-09T03:15:00Z"})
     for key, start, end, chan, n in (("2026-12", "2026-12-01", "2026-12-31", "stable", 12),
                                      ("2026-12", "2026-12-01", "2026-12-31", "redpill", 5),
                                      ("2026-11", "2026-11-01", "2026-11-30", "stable", 10)):
@@ -86,7 +93,7 @@ def seed(path):
     db.record_relay_activity(c, [("2026-08-01", h0), ("2026-09-01", h1), ("2026-10-01", h1),
                                  ("2026-09-15", h2), ("2026-09-16", h2), ("2026-10-20", h3),
                                  ("2026-11-19", h3), ("2026-12-05", h3)])
-    for day, stars in (("2026-11-01", 10), ("2026-12-09", 25)):
+    for day, stars in (("2026-11-01", 10), ("2026-12-08", 25)):
         up("gh_repo_daily", {"day": day, "repo": "pill-tech/pill", "stars": stars, "forks": 1,
                              "watchers": stars, "open_issues": 0, "subscribers": 2})
     up("gh_stargazers", {"repo": "pill-tech/pill", "login_hash": STAR_HASH,
@@ -260,7 +267,7 @@ class TestHealthz(Base):
         seed(self.path)
         body = server.healthz(self.cfg())
         self.assertEqual(body["earliest_day"], "2026-08-01")
-        self.assertEqual(body["latest_day"], "2026-12-09")
+        self.assertEqual(body["latest_day"], "2026-12-08")
         self.assertGreater(body["db_days"], 5)
         self.assertEqual(body["last_run_at"], "2026-12-08T03:16:00+00:00")
         self.assertFalse(body["last_run_ok"])            # gsc failed in that run
@@ -281,10 +288,11 @@ class TestOverview(Base):
 
     def test_windows_scopes_and_deltas(self):
         cfg = self.cfg()
-        for days, span in (("7", 7), ("30", 30), ("90", 90), ("365", 365), ("all", 131)):
+        for days, span in (("7", 7), ("30", 30), ("90", 90), ("365", 365), ("all", 130)):
             for scope in ("public", "all"):
                 o = server.overview(cfg, days, scope)
-                self.assertEqual(o["window"]["end"], "2026-12-09")
+                self.assertEqual(o["window"]["end"], "2026-12-08")
+                self.assertEqual((o["through_day"], o["today"]), ("2026-12-08", "2026-12-09"))
                 self.assertEqual(o["window"]["days"], span, days)
                 self.assertEqual(o["previous_window"]["days"], span)
                 start = dt.date.fromisoformat(o["window"]["start"])
@@ -302,7 +310,11 @@ class TestOverview(Base):
         self.assertEqual(k["visitor_days"]["delta_pct"], 50.0)
         self.assertEqual((k["downloads"]["current"], k["downloads"]["delta_pct"]), (30, 50.0))
         self.assertEqual(k["intent"]["current"], 5 + 12)
-        self.assertEqual(k["fleet_mau"]["current"], 12)
+        f = k["fleet_mau"]
+        self.assertEqual((f["current"], f["previous"], f["delta_pct"], f["mau_period"]),
+                         (12, None, None, "2026-12"))
+        self.assertEqual((f["dau_avg"], f["dau_avg_previous"], f["dau_avg_delta_pct"]),
+                         (0.2, 0.1, 100.0))
         self.assertEqual((k["stars"]["current"], k["stars"]["gained"]), (25, 1))
         d30 = k["hub_d30"]
         self.assertEqual((d30["kind"], d30["current"], d30["previous"]), ("pct", 0.6667, 0.5))
@@ -546,7 +558,7 @@ class TestSync(Base):
         finally:
             server.subprocess.run = orig
         self.assertEqual(code, 0)
-        self.assertEqual(seen["argv"][1:], ["-I", server.GROWTH_ENTRY, "snapshot", "--json",
+        self.assertEqual(seen["argv"][1:], ["-I", "-B", server.GROWTH_ENTRY, "snapshot", "--json",
                                             "--db", "/tmp/g.sqlite3", "--no-r2"])
         self.assertEqual(seen["kw"]["env"], {"A": "1"})
 
@@ -673,6 +685,147 @@ class TestInvestorReport(Base):
         self.assertEqual((p["format"], p["title"], p["download"]), ("html", None, False))
         with self.assertRaises(server.BadRequest):
             server.report_params({"from": "2026-01-01", "to": "2026-12-31", "title": "a\x07b"})
+
+
+class TestLastFullDay(Base):
+    def test_flat_series_with_an_empty_today_is_flat(self):
+        """P1-1: today is still being collected; it must not pull the change down."""
+        c = db.open_db(self.path)
+        for i in range(1, 201):
+            day = (TODAY - dt.timedelta(days=i)).isoformat()
+            for ev in ("pageview", "*"):
+                db.upsert(c, "wae_site_totals_daily", {"day": day, "event": ev,
+                                                       "events_count": 100,
+                                                       "unique_sessions": 10})
+        c.commit()
+        c.close()
+        for days in ("7", "30", "90"):
+            o = server.overview(self.cfg(), days, "public")
+            k = {x["key"]: x for x in o["kpis"]}
+            self.assertEqual(o["window"]["end"], "2026-12-08")
+            self.assertEqual(k["pageviews"]["current"], 100 * int(days))
+            self.assertEqual(k["pageviews"]["delta_pct"], 0.0, days)
+            self.assertEqual(k["visitor_days"]["delta_pct"], 0.0, days)
+            self.assertNotIn(TODAY.isoformat(), [d for d, _v in o["metrics"]["series"]["pageviews"]])
+
+
+class TestHardening(Base):
+    def test_scrub_keys(self):
+        out = server.scrub({PLANTED_IP: 1, "deadbeef" * 3: {SECRET: 2}, "ok": 3}, [SECRET])
+        self.assertEqual(out, {"[redacted]": {"***": 2}, "ok": 3})
+
+    def test_r2_presence_never_reads_a_secret(self):
+        full = dict.fromkeys(server.R2_ENVS, "x")
+        self.assertTrue(server.r2_present(full, run=lambda *a, **k: self.fail("ran")))
+        self.assertFalse(server.r2_present({}, platform="linux"))
+        calls = []
+
+        def run(argv, **kw):
+            calls.append(argv)
+
+            class P:
+                returncode = 0
+            return P()
+
+        self.assertTrue(server.r2_present({"R2_GROWTH_ENDPOINT": "x"}, run=run, platform="darwin"))
+        self.assertEqual([c[-1] for c in calls], ["access_key_id", "secret_access_key"])
+        for argv in calls:
+            self.assertNotIn("-w", argv)
+            self.assertNotIn("-g", argv)
+        missing = lambda argv, **kw: type("P", (), {"returncode": 44})()  # noqa: E731
+        self.assertFalse(server.r2_present({}, run=missing, platform="darwin"))
+        cfg = server.Config(db_path=self.path, env=full)
+        self.assertTrue(cfg.r2_configured())
+        self.assertFalse(hasattr(cfg, "_r2_secret"))
+
+    def test_bind_host_must_be_loopback_or_tailnet(self):
+        for ok in ("127.0.0.1", "127.8.0.1", "::1", "[::1]", "100.64.0.1", "100.127.255.254",
+                   "fd7a:115c:a1e0::1", "localhost"):
+            server.check_bind_host(ok)
+        for bad in ("0.0.0.0", "::", "192.168.1.5", "10.0.0.2", "8.8.8.8", "100.128.0.1",
+                    "fd00::1", "example.com", "analytics.example.tail", ""):
+            with self.assertRaises(ValueError, msg=bad):
+                server.check_bind_host(bad)
+        with self.assertRaises(SystemExit):
+            with mock.patch("sys.stderr"):
+                server.main(["--host", "0.0.0.0", "--port", "8499"])
+        with self.assertRaises(ValueError):
+            server.make_server(self.cfg(), "0.0.0.0", 0)
+
+    def test_ipv6_loopback_server(self):
+        try:
+            probe = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+            probe.bind(("::1", 0))
+            probe.close()
+        except OSError:
+            self.skipTest("no IPv6 loopback here")
+        cfg = self.cfg()
+        srv = server.make_server(cfg, "::1", 0)
+        cfg.port = srv.server_address[1]
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            conn = http.client.HTTPConnection("::1", cfg.port, timeout=10)
+            conn.request("GET", "/healthz")
+            r = conn.getresponse()
+            self.assertEqual(r.status, 200)
+            r.read()
+            conn.close()
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def raw(self, port, data):
+        with socket.create_connection(("127.0.0.1", port), timeout=10) as sock:
+            sock.sendall(data)
+            out = b""
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                out += chunk
+        return out
+
+    def test_malformed_and_oversized_request_lines(self):
+        with self.serve() as (_cfg, port):
+            for data, code in ((b"GARBAGE\r\n\r\n", b"400"),
+                               # exactly one byte over the limit, so nothing is left unread (no RST)
+                               (b"GET /" + b"a" * (65537 - 5), b"414"),
+                               (b"GET / HTTP/9.9\r\nHost: 127.0.0.1\r\n\r\n", b"505")):
+                out = self.raw(port, data)
+                head = out.split(b"\r\n\r\n")[0].lower()
+                self.assertTrue(out.startswith(b"HTTP/1.1 " + code), out[:80])
+                self.assertIn(b"x-content-type-options: nosniff", head)
+                self.assertIn(b"connection: close", head)
+                self.assertNotIn(b"traceback", out.lower())
+            status, _h, _b = self.req(port, "GET", "/healthz")     # still serving
+            self.assertEqual(status, 200)
+
+    def test_get_with_a_body_closes_the_connection(self):
+        with self.serve() as (_cfg, port):
+            _s, h, _b = self.req(port, "GET", "/healthz", body=b"x",
+                                 headers={"Content-Length": "1"})
+            self.assertEqual(h.get("connection"), "close")
+            _s, h, _b = self.req(port, "GET", "/healthz")
+            self.assertNotEqual(h.get("connection"), "close")
+
+    def test_sync_lock_busy_is_409(self):
+        busy = (1, "", "growth: another growth.py run is using /x/g.sqlite3; try again when it ends")
+        with self.serve(self.cfg(sync_runner=lambda *a: busy)) as (_cfg, port):
+            status, _h, body = self.req(port, "POST", "/api/sync", body=b"",
+                                        headers={"X-Pill-Growth": "1"})
+        self.assertEqual(status, 409)
+        self.assertEqual(json.loads(body), {"ok": False, "error": "a snapshot is already running"})
+
+    def test_store_error_is_500_and_refusal_is_422(self):
+        seed(self.path)
+        q = "/api/investor-report?from=2026-11-09&to=2026-12-08&format=md"
+        with self.serve() as (_cfg, port):
+            with mock.patch.object(server.investor, "build",
+                                   side_effect=server.GrowthError("database is locked")):
+                status, _h, body = self.get_json(port, q)
+            self.assertEqual((status, body["ok"]), (500, False))
+            status, _h, body = self.get_json(port, q + "&note=redpill")
+            self.assertEqual(status, 422)
 
 
 class TestScrub(unittest.TestCase):
