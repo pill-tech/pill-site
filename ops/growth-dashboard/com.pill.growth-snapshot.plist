@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Daily pill.dev growth snapshot + R2 archive (macOS LaunchAgent template).
+     launchd's StartCalendarInterval uses local time: set Hour/Minute to 03:15 UTC in your
+     zone (07:15 in UTC, UTC+4). Replace /Users/YOU and the repo path, then:
+       launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-snapshot.plist
+     Tokens: Keychain (pill-growth-r2), `gh auth token`, `cf` OAuth; see ops/growth/README.md. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.pill.growth-snapshot</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-I</string>
+    <string>/Users/YOU/pill-site/ops/growth/growth.py</string>
+    <string>snapshot</string>
+    <string>--json</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PILL_GROWTH_DB</key><string>/Users/YOU/.local/state/pill-growth/growth.sqlite3</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>15</integer></dict>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardErrorPath</key><string>/Users/YOU/.local/state/pill-growth/snapshot.log</string>
+  <key>StandardOutPath</key><string>/Users/YOU/.local/state/pill-growth/snapshot.log</string>
+</dict>
+</plist>

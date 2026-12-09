@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Growth · pill.dev</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/theme.js"></script>
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <div class="wrap bar-in">
+    <div class="brand">
+      <img class="mark mark-dark" src="/static/img/pill-dev-wordmark-on-dark.svg" alt="pill.dev" width="86" height="32">
+      <img class="mark mark-light" src="/static/img/pill-dev-wordmark-on-light.svg" alt="pill.dev" width="86" height="32">
+      <span class="brand-label">Growth</span>
+      <span class="archive" id="archive" role="status">Loading</span>
+    </div>
+    <div class="tools">
+      <div class="seg" role="radiogroup" aria-label="Period" id="period">
+        <button type="button" role="radio" data-days="7" aria-checked="false">7d</button>
+        <button type="button" role="radio" data-days="30" aria-checked="true">30d</button>
+        <button type="button" role="radio" data-days="90" aria-checked="false">90d</button>
+        <button type="button" role="radio" data-days="365" aria-checked="false">12m</button>
+        <button type="button" role="radio" data-days="all" aria-checked="false">All</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Scope" id="scope">
+        <button type="button" role="radio" data-scope="public" aria-checked="true">Public</button>
+        <button type="button" role="radio" data-scope="all" aria-checked="false">All incl. Redpill</button>
+      </div>
+      <button type="button" class="btn" id="sync">Sync now</button>
+      <button type="button" class="btn" id="theme" aria-label="Switch to light theme">Light</button>
+      <button type="button" class="btn btn-primary" id="open-report" aria-haspopup="dialog">Investor report</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap" aria-busy="true">
+  <div class="title-row">
+    <h1 id="title">Last 30 days</h1>
+    <p class="meta" id="window-meta"></p>
+  </div>
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="empty" id="empty" hidden aria-labelledby="empty-h">
+    <h2 id="empty-h">No growth data yet</h2>
+    <p>Take the first snapshot, or restore the archive from R2:</p>
+    <pre><code>python3 -I ops/growth/growth.py snapshot
+python3 -I ops/growth/growth.py sync-from-r2</code></pre>
+  </section>
+
+  <section aria-label="Headlines">
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="grid2" aria-label="Daily trends">
+    <article class="card chart-card" id="trend-a">
+      <header class="card-h">
+        <div class="seg seg-sm" role="radiogroup" aria-label="Left chart">
+          <button type="button" role="radio" data-series="pageviews" aria-checked="true">Pageviews</button>
+          <button type="button" role="radio" data-series="hubs" aria-checked="false">Remote hubs</button>
+        </div>
+        <span class="card-total" data-total></span>
+      </header>
+      <div class="chart" data-chart></div>
+    </article>
+    <article class="card chart-card" id="trend-b">
+      <header class="card-h">
+        <div class="seg seg-sm" role="radiogroup" aria-label="Right chart">
+          <button type="button" role="radio" data-series="downloads" aria-checked="true">New downloads</button>
+          <button type="button" role="radio" data-series="stars" aria-checked="false">New stars</button>
+        </div>
+        <span class="card-total" data-total></span>
+      </header>
+      <div class="chart" data-chart></div>
+    </article>
+  </section>
+
+  <section class="card" aria-labelledby="funnel-h">
+    <header class="card-h"><h2 id="funnel-h">Funnel</h2></header>
+    <ol class="funnel" id="funnel"></ol>
+  </section>
+
+  <section class="grid2">
+    <article class="card" aria-labelledby="site-h">
+      <header class="card-h"><h2 id="site-h">Website</h2><span class="card-total" id="engaged"></span></header>
+      <h3>Scroll depth</h3>
+      <ol class="bars" id="scroll"></ol>
+      <div class="split">
+        <div><h3>Top referrers</h3><table class="tbl" id="referrers"></table></div>
+        <div><h3>Top CTAs</h3><table class="tbl" id="ctas"></table></div>
+      </div>
+      <h3>UTM sources</h3>
+      <table class="tbl" id="utm"></table>
+    </article>
+    <article class="card" aria-labelledby="dl-h">
+      <header class="card-h"><h2 id="dl-h">Downloads</h2><span class="card-total" id="tarball"></span></header>
+      <div class="split">
+        <div><h3>OS</h3><ol class="bars" id="by-os"></ol></div>
+        <div><h3>Architecture</h3><ol class="bars" id="by-arch"></ol></div>
+      </div>
+      <h3>Format</h3>
+      <ol class="bars" id="by-format"></ol>
+      <div id="brew-wrap" hidden><h3>Homebrew</h3><table class="tbl" id="brew"></table></div>
+      <div id="stores-wrap" hidden><h3>Stores</h3><table class="tbl" id="stores"></table></div>
+    </article>
+  </section>
+
+  <section class="grid2">
+    <article class="card" aria-labelledby="fleet-h">
+      <header class="card-h"><h2 id="fleet-h">Active installs</h2></header>
+      <table class="tbl" id="fleet"></table>
+      <h3 id="adoption-h">Version adoption</h3>
+      <table class="tbl" id="adoption"></table>
+    </article>
+    <article class="card" aria-labelledby="relay-h">
+      <header class="card-h"><h2 id="relay-h">pill.link remote</h2></header>
+      <dl class="facts" id="relay-facts"></dl>
+      <h3>Heartbeat intensity</h3>
+      <ol class="bars" id="intensity"></ol>
+    </article>
+  </section>
+
+  <section class="card" aria-labelledby="ret-h">
+    <header class="card-h">
+      <h2 id="ret-h">Hub retention</h2>
+      <div class="seg seg-sm" role="radiogroup" aria-label="Retention rule" id="ret-mode">
+        <button type="button" role="radio" data-mode="rate" aria-checked="true">Exact day N</button>
+        <button type="button" role="radio" data-mode="rate_on_or_after" aria-checked="false">On or after day N</button>
+      </div>
+    </header>
+    <div class="scroll-x"><table class="heat" id="retention"></table></div>
+    <p class="caption" id="ret-caption"></p>
+  </section>
+
+  <section class="grid2">
+    <article class="card" aria-labelledby="gh-h">
+      <header class="card-h"><h2 id="gh-h">GitHub</h2><span class="card-total" id="star-rate"></span></header>
+      <div class="scroll-x"><table class="tbl" id="repos"></table></div>
+      <h3>Referrers, last 14 days</h3>
+      <table class="tbl" id="gh-refs"></table>
+    </article>
+    <article class="card" aria-labelledby="search-h">
+      <header class="card-h"><h2 id="search-h">Search</h2></header>
+      <table class="tbl" id="engines"></table>
+      <h3>Top queries</h3>
+      <table class="tbl" id="queries"></table>
+    </article>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</main>
+
+<dialog class="drawer" id="report" aria-labelledby="report-h">
+  <form method="dialog" class="drawer-in" id="report-form" novalidate>
+    <header class="drawer-h">
+      <h2 id="report-h">Investor report</h2>
+      <button type="submit" class="btn" value="close" id="close-report">Close</button>
+    </header>
+    <div class="drawer-body">
+      <div class="drawer-form">
+        <div class="presets" role="group" aria-label="Quick ranges">
+          <button type="button" class="chip" data-preset="30">Last 30 days</button>
+          <button type="button" class="chip" data-preset="90">Last 90 days</button>
+          <button type="button" class="chip" data-preset="quarter">Previous quarter</button>
+          <button type="button" class="chip" data-preset="mtd">Month to date</button>
+        </div>
+        <div class="row2">
+          <label>From<input type="date" name="from" id="r-from" required></label>
+          <label>To<input type="date" name="to" id="r-to" required></label>
+        </div>
+        <label>Title<input type="text" name="title" id="r-title" maxlength="120" value="pill.dev growth update"></label>
+        <label>Founder note<textarea name="note" id="r-note" rows="4" maxlength="2000"></textarea></label>
+        <p class="caption">Public figures only. Internal Redpill builds are left out, and the export holds no hashes or secrets.</p>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="r-print">Print / Save PDF</button>
+          <button type="button" class="btn" id="r-copy">Copy Markdown</button>
+          <a class="btn" id="r-json" href="#" download>Download JSON</a>
+          <a class="btn" id="r-csv" href="#" download>Download CSV</a>
+        </div>
+        <p class="caption" id="r-status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="preview">
+        <iframe id="r-frame" title="Report preview" src="about:blank"></iframe>
+      </div>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

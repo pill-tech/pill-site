@@ -1,0 +1,699 @@
+"""Offline tests for the growth dashboard: temp SQLite stores, a stub sync runner, a real
+server on 127.0.0.1:0. No network, no live R2, no subprocesses.
+
+Run: python3 -I -m unittest discover -s ops/growth-dashboard -p 'test_*.py' -v
+"""
+import contextlib
+import datetime as dt
+import hashlib
+import http.client
+import importlib.util
+import json
+import os
+import re
+import shutil
+import tempfile
+import threading
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("growth_dashboard_server",
+                                               os.path.join(HERE, "server.py"))
+server = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(server)
+db, report, investor = server.db, server.report, server.investor
+
+TODAY = dt.date(2026, 12, 9)
+SECRET = "ghp_SECRETTOKEN1234567890"
+HUB_HASHES = ("a1b2c3d4e5f60718", "0123456789abcdef", "fedcba9876543210", "1111222233334444")
+STAR_HASH = "f" * 32
+PLANTED_HEX = "deadbeefdeadbeefdeadbeef"
+PLANTED_IP = "203.0.113.7"
+PLANTED_IP6 = "2001:db8:85a3:0:0:8a2e:370:7334"
+XSS = "<script>alert(1)</script>"
+
+
+def seed(path):
+    """A store with two comparable 30-day periods ending TODAY (2026-11-10..12-09 vs
+    2026-10-11..11-09), internal-channel rows, hubs for retention, and planted strings
+    that must never leave the server."""
+    c = db.open_db(path)
+    up = lambda t, r: db.upsert(c, t, r)  # noqa: E731
+    for day, pv, sess in (("2026-12-01", 150, 60), ("2026-11-01", 100, 40)):
+        up("wae_site_totals_daily", {"day": day, "event": "pageview", "events_count": pv,
+                                     "unique_sessions": sess, "engaged_ms_sum": 0})
+        up("wae_site_totals_daily", {"day": day, "event": "*", "events_count": pv,
+                                     "unique_sessions": sess, "engaged_ms_sum": 0})
+    up("wae_site_totals_daily", {"day": "2026-12-01", "event": "download", "events_count": 12,
+                                 "unique_sessions": 12, "engaged_ms_sum": 0})
+    base = {"path": "/", "target": "", "referrer_host": "", "utm_source": "",
+            "utm_campaign": "", "os": "macos", "country": "US", "engaged_ms_sum": 0}
+    up("wae_site_daily", dict(base, day="2026-12-01", event="pageview",
+                              referrer_host="news.ycombinator.com", events_count=90,
+                              unique_sessions=40))
+    up("wae_site_daily", dict(base, day="2026-12-01", event="pageview",
+                              referrer_host=PLANTED_IP, events_count=5, unique_sessions=5))
+    up("wae_site_daily", dict(base, day="2026-12-01", event="pageview",
+                              referrer_host=PLANTED_IP6, events_count=4, unique_sessions=4))
+    up("wae_site_daily", dict(base, day="2026-12-01", event="pageview", utm_source=SECRET,
+                              events_count=3, unique_sessions=3))
+    up("wae_site_daily", dict(base, day="2026-12-01", event="click",
+                              target="cta-" + PLANTED_HEX, events_count=7, unique_sessions=7))
+    up("wae_site_daily", dict(base, day="2026-12-01", event="copy", target="install-command",
+                              events_count=5, unique_sessions=5))
+    for q, clicks in ((XSS, 3), ("pill dev", 9)):
+        up("search_daily", {"day": "2026-12-02", "engine": "gsc", "query": q, "clicks": clicks,
+                            "impressions": 20})
+    rel = {"os": "macos", "arch": "arm64", "format": "dmg", "country": "US", "bytes_sum": 0}
+    for day, kind, chan, ver, ua, n in (
+            ("2026-12-01", "artifact_download", "stable", "0.3.0", "browser", 30),
+            ("2026-12-01", "artifact_download", "redpill", "0.3.1-redpill.2", "curl", 20),
+            ("2026-11-01", "artifact_download", "stable", "0.2.0", "brew", 20),
+            ("2026-12-08", "channel_check", "stable", "0.3.0", "0.3.0", 40),
+            ("2026-12-08", "channel_check", "stable", "0.3.0", "hub", 5),
+            ("2026-12-08", "channel_check", "redpill", "0.3.1-redpill.2", "0.3.1-redpill.2", 3)):
+        up("wae_releases_daily", dict(rel, day=day, kind=kind, channel=chan, version=ver,
+                                      ua_version=ua, events_count=n, unique_day_hashes=n))
+    for key, start, end, chan, n in (("2026-12", "2026-12-01", "2026-12-31", "stable", 12),
+                                     ("2026-12", "2026-12-01", "2026-12-31", "redpill", 5),
+                                     ("2026-11", "2026-11-01", "2026-11-30", "stable", 10)):
+        up("wae_releases_fleet_periods", {"period_kind": "month", "period_key": key,
+                                          "channel": chan, "unique_hubs": n,
+                                          "period_start": start, "period_end": end,
+                                          "updated_at": "2026-12-09T03:15:00Z"})
+    h0, h1, h2, h3 = HUB_HASHES
+    # h0 is the left-censored first relay day; h1 kept at D30, h2 not, h3 kept (late).
+    db.record_relay_activity(c, [("2026-08-01", h0), ("2026-09-01", h1), ("2026-10-01", h1),
+                                 ("2026-09-15", h2), ("2026-09-16", h2), ("2026-10-20", h3),
+                                 ("2026-11-19", h3), ("2026-12-05", h3)])
+    for day, stars in (("2026-11-01", 10), ("2026-12-09", 25)):
+        up("gh_repo_daily", {"day": day, "repo": "pill-tech/pill", "stars": stars, "forks": 1,
+                             "watchers": stars, "open_issues": 0, "subscribers": 2})
+    up("gh_stargazers", {"repo": "pill-tech/pill", "login_hash": STAR_HASH,
+                         "starred_at": "2026-12-05T00:00:00Z", "day": "2026-12-05"})
+    db.start_run(c, "20261208T031500Z-aaaaaa", "2026-12-08T03:15:00+00:00")
+    db.finish_run(c, "20261208T031500Z-aaaaaa", "2026-12-08T03:16:00+00:00",
+                  ["github", "wae", "r2_archive"], {"bing": "not configured"},
+                  {"gsc": f"HTTP 401 token {SECRET} from {PLANTED_IP}"})
+    c.commit()
+    c.close()
+
+
+def file_state(path):
+    with open(path, "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    st = os.stat(path)
+    return digest, st.st_size, st.st_mtime_ns
+
+
+def wal_frames(path):
+    """Bytes in the store's -wal. A mode=ro reader of a WAL store may create empty -wal and
+    -shm files (it cannot remove them on close), but it never writes a frame."""
+    return os.path.getsize(path + "-wal") if os.path.exists(path + "-wal") else 0
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.path = os.path.join(self.tmp, "growth.sqlite3")
+
+    def cfg(self, **kw):
+        kw.setdefault("db_path", self.path)
+        kw.setdefault("env", {"GITHUB_TOKEN": SECRET})
+        kw.setdefault("today", TODAY)
+        kw.setdefault("r2_probe", lambda: True)
+        return server.Config(**kw)
+
+    @contextlib.contextmanager
+    def serve(self, cfg=None):
+        cfg = cfg or self.cfg()
+        srv = server.make_server(cfg, "127.0.0.1", 0)
+        cfg.port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            yield cfg, srv.server_address[1]
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def req(self, port, method, path, body=None, headers=None):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            r = conn.getresponse()
+            data = r.read()
+            return r.status, {k.lower(): v for k, v in r.getheaders()}, data
+        finally:
+            conn.close()
+
+    def get_json(self, port, path, headers=None):
+        status, h, body = self.req(port, "GET", path, headers=headers)
+        return status, h, json.loads(body.decode())
+
+
+# --- static files & headers ------------------------------------------------------------------
+
+class TestStatic(Base):
+    def test_index_and_assets_with_security_headers(self):
+        with self.serve() as (_cfg, port):
+            status, h, body = self.req(port, "GET", "/")
+            self.assertEqual(status, 200)
+            self.assertEqual(h["content-type"], "text/html; charset=utf-8")
+            self.assertIn(b"Investor report", body)
+            self.assertEqual(h["x-content-type-options"], "nosniff")
+            self.assertEqual(h["x-frame-options"], "DENY")
+            self.assertEqual(h["referrer-policy"], "no-referrer")
+            csp = h["content-security-policy"]
+            for part in ("default-src 'self'", "script-src 'self'",
+                         "style-src 'self' 'unsafe-inline'", "img-src 'self' data:",
+                         "connect-src 'self'", "frame-ancestors 'none'"):
+                self.assertIn(part, csp)
+            self.assertNotIn("set-cookie", h)
+            for path, ctype in (("/static/app.css", "text/css; charset=utf-8"),
+                                ("/static/app.js", "text/javascript; charset=utf-8"),
+                                ("/static/theme.js", "text/javascript; charset=utf-8"),
+                                ("/static/fonts/InstrumentSans-latin.woff2", "font/woff2"),
+                                ("/static/fonts/JetBrainsMono-latin.woff2", "font/woff2"),
+                                ("/static/img/pill-dev-wordmark-on-dark.svg", "image/svg+xml"),
+                                ("/favicon.ico", "image/svg+xml")):
+                status, h, _ = self.req(port, "GET", path)
+                self.assertEqual((status, h["content-type"]), (200, ctype), path)
+                self.assertEqual(h["x-content-type-options"], "nosniff")
+            status, h, body = self.req(port, "HEAD", "/")
+            self.assertEqual((status, body), (200, b""))
+
+    def test_path_traversal_is_rejected(self):
+        with self.serve() as (_cfg, port):
+            for path in ("/static/../server.py", "/static/%2e%2e/server.py",
+                         "/static/..%2fserver.py", "/static/./app.js", "/static//app.js",
+                         "/static/fonts/..%5c..%5cserver.py", "/static/app.js%00.css",
+                         "/../server.py", "/static/", "/static/nope.js", "/server.py",
+                         "/static/test_dashboard.py", "/%2e%2e/%2e%2e/etc/passwd"):
+                status, _h, body = self.req(port, "GET", path)
+                self.assertIn(status, (400, 404), path)
+                self.assertNotIn(b"ThreadingMixIn", body, path)
+                self.assertNotIn(b"root:", body, path)
+
+    def test_no_external_requests_or_html_sinks_in_the_spa(self):
+        static = os.path.join(HERE, "static")
+        for name in ("index.html", "app.css", "app.js", "theme.js"):
+            with open(os.path.join(static, name), encoding="utf-8") as f:
+                text = f.read()
+            # Only the SVG namespace URI, which is an identifier, not a fetch.
+            text = text.replace("http://www.w3.org/2000/svg", "")
+            self.assertNotRegex(text, r"https?://", name)
+            self.assertNotIn("googleapis", text)
+            self.assertNotIn("@import", text)
+            self.assertNotIn("document.cookie", text)
+        with open(os.path.join(static, "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(",
+                     "new Function"):
+            self.assertNotIn(sink, js)
+        with open(os.path.join(static, "index.html"), encoding="utf-8") as f:
+            html_doc = f.read()
+        self.assertNotRegex(html_doc, r"<script>(?!\s*</script>)")  # no inline script (CSP)
+        self.assertNotRegex(html_doc, r"\son[a-z]+=")                 # no inline handlers
+
+    def test_host_header_allowlist_blocks_dns_rebinding(self):
+        with self.serve() as (_cfg, port):
+            for host, want in (("evil.example", 421), (f"evil.example:{port}", 421),
+                               ("127.0.0.1:1", 421), ("analytics.example.tail", 200),
+                               (f"localhost:{port}", 200), (f"127.0.0.1:{port}", 200),
+                               (f"[::1]:{port}", 200), ("user@analytics.example.tail", 421)):
+                status, _h, _b = self.req(port, "GET", "/healthz", headers={"Host": host})
+                self.assertEqual(status, want, host)
+
+    def test_other_methods_refused(self):
+        with self.serve() as (_cfg, port):
+            for m in ("PUT", "DELETE", "PATCH", "OPTIONS"):
+                status, _h, _b = self.req(port, m, "/api/sync")
+                self.assertEqual(status, 405, m)
+            status, h, _b = self.req(port, "GET", "/api/sync")
+            self.assertEqual((status, h["allow"]), (405, "POST"))
+
+
+# --- healthz -----------------------------------------------------------------------------------
+
+class TestHealthz(Base):
+    def test_missing_db_is_not_created(self):
+        with self.serve() as (_cfg, port):
+            status, h, body = self.get_json(port, "/healthz")
+        self.assertEqual(status, 200)
+        self.assertEqual(h["cache-control"], "no-store")
+        self.assertEqual(body, {"ok": True, "db_exists": False, "db_days": 0,
+                                "earliest_day": None, "latest_day": None, "last_run_at": None,
+                                "last_run_ok": None, "r2_last_sync": None,
+                                "r2_configured": True})
+        self.assertFalse(os.path.exists(self.path))
+
+    def test_empty_db(self):
+        db.open_db(self.path).close()
+        body = server.healthz(self.cfg(r2_probe=lambda: False))
+        self.assertTrue(body["db_exists"])
+        self.assertEqual((body["db_days"], body["last_run_ok"], body["r2_configured"]),
+                         (0, None, False))
+
+    def test_populated_db(self):
+        seed(self.path)
+        body = server.healthz(self.cfg())
+        self.assertEqual(body["earliest_day"], "2026-08-01")
+        self.assertEqual(body["latest_day"], "2026-12-09")
+        self.assertGreater(body["db_days"], 5)
+        self.assertEqual(body["last_run_at"], "2026-12-08T03:16:00+00:00")
+        self.assertFalse(body["last_run_ok"])            # gsc failed in that run
+        self.assertEqual(body["r2_last_sync"], "2026-12-08T03:16:00+00:00")
+        self.assertNotIn(SECRET, json.dumps(body))
+
+    def test_no_r2_flag(self):
+        cfg = self.cfg(no_r2=True, r2_probe=lambda: self.fail("probed"))
+        self.assertFalse(cfg.r2_configured())
+
+
+# --- overview -----------------------------------------------------------------------------------
+
+class TestOverview(Base):
+    def setUp(self):
+        super().setUp()
+        seed(self.path)
+
+    def test_windows_scopes_and_deltas(self):
+        cfg = self.cfg()
+        for days, span in (("7", 7), ("30", 30), ("90", 90), ("365", 365), ("all", 131)):
+            for scope in ("public", "all"):
+                o = server.overview(cfg, days, scope)
+                self.assertEqual(o["window"]["end"], "2026-12-09")
+                self.assertEqual(o["window"]["days"], span, days)
+                self.assertEqual(o["previous_window"]["days"], span)
+                start = dt.date.fromisoformat(o["window"]["start"])
+                pend = dt.date.fromisoformat(o["previous_window"]["end"])
+                self.assertEqual(pend, start - dt.timedelta(days=1))
+                self.assertEqual(len(o["kpis"]), 8)
+                self.assertEqual([f["stage"] for f in o["funnel"]],
+                                 ["Discovery", "Website", "Intent", "Downloads", "Active fleet",
+                                  "Remote"])
+        self.assertEqual(server.overview(cfg, "all", "public")["window"]["start"], "2026-08-01")
+        o = server.overview(cfg, "30", "public")
+        k = {x["key"]: x for x in o["kpis"]}
+        self.assertEqual((k["pageviews"]["current"], k["pageviews"]["previous"],
+                          k["pageviews"]["delta_pct"]), (150, 100, 50.0))
+        self.assertEqual(k["visitor_days"]["delta_pct"], 50.0)
+        self.assertEqual((k["downloads"]["current"], k["downloads"]["delta_pct"]), (30, 50.0))
+        self.assertEqual(k["intent"]["current"], 5 + 12)
+        self.assertEqual(k["fleet_mau"]["current"], 12)
+        self.assertEqual((k["stars"]["current"], k["stars"]["gained"]), (25, 1))
+        d30 = k["hub_d30"]
+        self.assertEqual((d30["kind"], d30["current"], d30["previous"]), ("pct", 0.6667, 0.5))
+        self.assertEqual((d30["delta_pp"], d30["delta_pct"]), (16.7, None))
+        self.assertEqual(o["metrics"]["relay"]["retention"]["excluded_initial_day"], "2026-08-01")
+        every = {x["key"]: x for x in server.overview(cfg, "30", "all")["kpis"]}
+        self.assertEqual(every["downloads"]["current"], 50)   # redpill curl download counted
+        self.assertEqual(every["fleet_mau"]["current"], 17)
+
+    def test_public_scope_hides_internal_channel(self):
+        o = server.overview(self.cfg(), "30", "public")
+        self.assertNotIn("redpill", json.dumps(o["metrics"]["fleet"]))
+        self.assertNotIn("redpill", json.dumps(o["metrics"]["downloads"]))
+        o = server.overview(self.cfg(), "30", "all")
+        self.assertIn("redpill", json.dumps(o["metrics"]["fleet"]))
+
+    def test_hub_ua_label(self):
+        for scope in ("public", "all"):
+            v = server.overview(self.cfg(), "30", scope)["metrics"]["fleet"]["version_adoption"]
+            versions = [x["version"] for x in v]
+            self.assertIn("hub (version unknown)", versions)
+            self.assertNotIn("hub", versions)
+
+    def test_no_hashes_secrets_or_ips_leave(self):
+        for days in ("30", "all"):
+            for scope in ("public", "all"):
+                text = json.dumps(server.overview(self.cfg(), days, scope))
+                for bad in HUB_HASHES + (STAR_HASH, PLANTED_HEX, SECRET, PLANTED_IP,
+                                         PLANTED_IP6, "star_salt"):
+                    self.assertNotIn(bad, text)
+                self.assertIsNone(investor.HEX_RE.search(text))
+                self.assertIsNone(server.IPV4_RE.search(text))
+                self.assertIn("news.ycombinator.com", text)
+                self.assertIn("[redacted]", text)
+        a = server.overview(self.cfg(), "30", "public")["archive_status"]
+        self.assertEqual([s["name"] for s in a["last_run"]["sources"] if s["status"] == "error"],
+                         ["gsc"])
+        self.assertTrue(all(set(s) == {"name", "status"} for s in a["last_run"]["sources"]))
+        self.assertEqual(a["r2_last_sync"], "2026-12-08T03:16:00+00:00")
+        self.assertGreater(a["r2_archived_days"], 0)
+
+    def test_hostile_query_is_returned_as_data_only(self):
+        with self.serve() as (_cfg, port):
+            status, h, body = self.req(port, "GET", "/api/overview?days=30")
+        self.assertEqual(status, 200)
+        self.assertEqual(h["content-type"], "application/json; charset=utf-8")
+        self.assertEqual(h["x-content-type-options"], "nosniff")
+        self.assertEqual(h["cache-control"], "no-store")
+        queries = json.loads(body)["metrics"]["discovery"]["search"]["gsc"]["top_queries"]
+        self.assertIn(XSS, [q["query"] for q in queries])
+
+    def test_invalid_params(self):
+        with self.serve() as (_cfg, port):
+            for q in ("days=14", "days=", "scope=everything", "days=30&days=7", "scope=Public",
+                      "days=all;drop"):
+                status, h, body = self.get_json(port, "/api/overview?" + q)
+                self.assertEqual(status, 400, q)
+                self.assertFalse(body["ok"])
+                self.assertEqual(h["cache-control"], "no-store")
+            status, _h, body = self.get_json(port, "/api/overview")
+            self.assertEqual((status, body["days"], body["scope"]), (200, "30", "public"))
+
+    def test_empty_and_missing_store_render_zeros(self):
+        missing = self.cfg(db_path=os.path.join(self.tmp, "none.sqlite3"))
+        o = server.overview(missing, "all", "public")
+        self.assertTrue(o["empty"])
+        self.assertEqual(o["window"]["days"], 30)
+        self.assertTrue(all(k["current"] in (0, 0.0, None) for k in o["kpis"]))
+        self.assertTrue(all(k["delta_pct"] is None and k["delta_pp"] is None for k in o["kpis"]))
+        self.assertEqual(len(o["metrics"]["series"]["pageviews"]), 30)
+        self.assertFalse(os.path.exists(missing.db_path))
+        empty_path = os.path.join(self.tmp, "empty.sqlite3")
+        db.open_db(empty_path).close()
+        o = server.overview(self.cfg(db_path=empty_path), "7", "all")
+        self.assertTrue(o["empty"])
+        self.assertIsNone(o["archive_status"]["last_run"])
+
+    def test_reads_never_touch_the_store_file(self):
+        before = file_state(self.path)
+        with self.serve() as (_cfg, port):
+            for path in ("/healthz", "/api/overview?days=all&scope=all", "/api/overview",
+                         "/api/investor-report?from=2026-11-10&to=2026-12-09&format=json"):
+                status, _h, _b = self.req(port, "GET", path)
+                self.assertEqual(status, 200, path)
+        self.assertEqual(file_state(self.path), before)
+        self.assertEqual(wal_frames(self.path), 0)
+
+    def test_r2_restore_between_reads(self):
+        cfg = self.cfg()
+        pv = lambda: {k["key"]: k for k in  # noqa: E731
+                      server.overview(cfg, "30", "public")["kpis"]}["pageviews"]["current"]
+        self.assertEqual(pv(), 150)
+        # S4's own restore path: checkpoint, keep the old file, rename the new one in,
+        # drop the old side files. The dashboard holds no connection that could interfere.
+        new = os.path.join(self.tmp, "restored.sqlite3")
+        c = db.open_db(new)
+        db.upsert(c, "wae_site_totals_daily", {"day": "2026-12-03", "event": "pageview",
+                                               "events_count": 999, "unique_sessions": 1})
+        c.commit()
+        c.close()
+        with db.write_lock(self.path):
+            kept = server.r2.install_db_file(new, self.path, "20261209T120000Z")
+        self.assertTrue(os.path.exists(kept))
+        restored = file_state(self.path)
+        self.assertEqual(pv(), 999)
+        self.assertEqual(server.healthz(cfg)["latest_day"], "2026-12-03")
+        self.assertEqual(file_state(self.path), restored)
+        self.assertEqual(wal_frames(self.path), 0)
+        # And the restored file still opens read-write for the next snapshot.
+        c = db.open_db(self.path)
+        self.assertEqual(c.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        c.close()
+
+
+# --- sync -----------------------------------------------------------------------------------------
+
+SYNC_OK = json.dumps({"run_id": "r", "day": "2026-12-09", "db": "/x", "sources": {
+    "github": {"status": "ok", "summary": {"repos": 2}},
+    "bing": {"status": "skipped", "reason": "set BING_WEBMASTER_API_KEY"},
+    "r2_archive": {"status": "ok", "summary": {"snapshot": "v1/x"}}}})
+
+
+class TestSync(Base):
+    def post_sync(self, port, headers):
+        status, h, body = self.req(port, "POST", "/api/sync", body=b"", headers=headers)
+        return status, h, json.loads(body.decode())
+
+    def same_origin(self, port, **extra):
+        return dict({"X-Pill-Growth": "1", "Origin": f"http://127.0.0.1:{port}",
+                     "Sec-Fetch-Site": "same-origin"}, **extra)
+
+    def test_csrf_guards(self):
+        calls = []
+        cfg = self.cfg(sync_runner=lambda *a: calls.append(a) or (0, SYNC_OK, ""))
+        with self.serve(cfg) as (_cfg, port):
+            for headers in ({}, {"X-Pill-Growth": "0"},
+                            {"Origin": f"http://127.0.0.1:{port}"},
+                            self.same_origin(port, Origin="https://evil.example"),
+                            self.same_origin(port, Origin=f"https://127.0.0.1:{port}.evil"),
+                            self.same_origin(port, Origin="null"),
+                            self.same_origin(port, **{"Sec-Fetch-Site": "cross-site"}),
+                            self.same_origin(port, **{"Sec-Fetch-Site": "same-site"})):
+                status, h, body = self.post_sync(port, headers)
+                self.assertEqual(status, 403, headers)
+                self.assertFalse(body["ok"])
+                self.assertEqual(h["cache-control"], "no-store")
+            self.assertEqual(calls, [])
+            # Header only (curl on the box: no Origin, no Sec-Fetch-Site) is allowed.
+            status, _h, body = self.post_sync(port, {"X-Pill-Growth": "1"})
+            self.assertEqual(status, 200)
+            status, _h, body = self.post_sync(port, self.same_origin(port))
+            self.assertEqual(status, 200)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0][0], self.path)
+        self.assertTrue(body["ok"])
+        self.assertFalse(body["partial"])
+        self.assertEqual((body["sources_ok"], body["sources_skipped"], body["sources_error"]),
+                         (2, 1, 0))
+        self.assertNotIn("summary", json.dumps(body))
+        self.assertNotIn("/x", json.dumps(body))
+
+    def test_behind_growth_tail_origin(self):
+        cfg = self.cfg(sync_runner=lambda *a: (0, SYNC_OK, ""))
+        with self.serve(cfg) as (_cfg, port):
+            status, _h, _b = self.post_sync(port, {"Host": "analytics.example.tail", "X-Pill-Growth": "1",
+                                                   "Origin": "https://analytics.example.tail",
+                                                   "Sec-Fetch-Site": "same-origin"})
+            self.assertEqual(status, 200)
+
+    def test_single_flight(self):
+        entered, release = threading.Event(), threading.Event()
+
+        def slow(*_a):
+            entered.set()
+            release.wait(10)
+            return 0, SYNC_OK, ""
+
+        cfg = self.cfg(sync_runner=slow)
+        with self.serve(cfg) as (_cfg, port):
+            first = {}
+            t = threading.Thread(target=lambda: first.update(
+                r=self.post_sync(port, self.same_origin(port))))
+            t.start()
+            self.assertTrue(entered.wait(10))
+            status, _h, body = self.post_sync(port, self.same_origin(port))
+            self.assertEqual((status, body), (409, {"ok": False,
+                                                    "error": "sync already in progress"}))
+            release.set()
+            t.join(10)
+            self.assertEqual(first["r"][0], 200)
+            status, _h, _b = self.post_sync(port, self.same_origin(port))
+            self.assertEqual(status, 200)               # the lock was released
+
+    def test_errors_are_redacted(self):
+        bad = (1, "", f"Traceback (most recent call last):\ngrowth: GitHub 401 for {SECRET} at "
+                      f"{PLANTED_IP} hash {PLANTED_HEX}")
+        cfg = self.cfg(sync_runner=lambda *a: bad)
+        with self.serve(cfg) as (_cfg, port):
+            status, _h, body = self.post_sync(port, self.same_origin(port))
+        self.assertEqual(status, 500)
+        self.assertFalse(body["ok"])
+        text = json.dumps(body)
+        for s in (SECRET, PLANTED_IP, PLANTED_HEX, "Traceback"):
+            self.assertNotIn(s, text)
+        self.assertIn("GitHub 401", text)
+
+    def test_partial_failure_and_runner_crash(self):
+        partial = json.dumps({"day": "2026-12-09", "sources": {
+            "github": {"status": "error", "error": f"401 {SECRET} via {PLANTED_IP}"},
+            "wae": {"status": "ok"}}})
+        cfg = self.cfg(sync_runner=lambda *a: (1, partial, ""))
+        with self.serve(cfg) as (_cfg, port):
+            status, _h, body = self.post_sync(port, self.same_origin(port))
+        self.assertEqual(status, 200)
+        self.assertEqual((body["ok"], body["partial"], body["sources_error"]), (False, True, 1))
+        self.assertNotIn(SECRET, json.dumps(body))
+        self.assertNotIn(PLANTED_IP, json.dumps(body))
+
+        def boom(*_a):
+            raise RuntimeError(f"secret {SECRET}")
+
+        with self.serve(self.cfg(sync_runner=boom)) as (_cfg, port):
+            status, _h, body = self.post_sync(port, self.same_origin(port))
+        self.assertEqual(status, 500)
+        self.assertEqual(body, {"ok": False, "error": "snapshot could not start (RuntimeError)"})
+
+    def test_default_runner_command(self):
+        seen = {}
+
+        def fake_run(argv, **kw):
+            seen.update(argv=argv, kw=kw)
+
+            class P:
+                returncode, stdout, stderr = 0, SYNC_OK, ""
+            return P()
+
+        orig = server.subprocess.run
+        server.subprocess.run = fake_run
+        try:
+            code, out, _err = server.default_sync_runner("/tmp/g.sqlite3", True, {"A": "1"})
+        finally:
+            server.subprocess.run = orig
+        self.assertEqual(code, 0)
+        self.assertEqual(seen["argv"][1:], ["-I", server.GROWTH_ENTRY, "snapshot", "--json",
+                                            "--db", "/tmp/g.sqlite3", "--no-r2"])
+        self.assertEqual(seen["kw"]["env"], {"A": "1"})
+
+
+# --- investor report ---------------------------------------------------------------------------------
+
+class TestInvestorReport(Base):
+    def setUp(self):
+        super().setUp()
+        seed(self.path)
+
+    Q = "/api/investor-report?from=2026-11-10&to=2026-12-09"
+
+    def test_formats_headers_and_downloads(self):
+        with self.serve() as (_cfg, port):
+            for fmt, ctype in (("html", "text/html; charset=utf-8"),
+                               ("md", "text/markdown; charset=utf-8"),
+                               ("json", "application/json; charset=utf-8"),
+                               ("csv", "text/csv; charset=utf-8")):
+                status, h, body = self.req(port, "GET", f"{self.Q}&format={fmt}")
+                self.assertEqual((status, h["content-type"]), (200, ctype), fmt)
+                self.assertNotIn("content-disposition", h)
+                self.assertEqual(h["x-frame-options"], "DENY")
+                self.assertEqual(h["cache-control"], "no-store")
+                text = body.decode()
+                self.assertNotIn("redpill", text.lower())
+                for bad in HUB_HASHES + (STAR_HASH, SECRET):
+                    self.assertNotIn(bad, text)
+                self.assertIsNone(investor.HEX_RE.search(text))
+                status, h, _ = self.req(port, "GET", f"{self.Q}&format={fmt}&download=1")
+                self.assertEqual(h["content-disposition"],
+                                 f'attachment; filename="pill-growth-2026-11-10-to-2026-12-09.'
+                                 f'{fmt}"')
+            status, h, body = self.req(port, "GET", self.Q)   # html by default
+            self.assertEqual(h["content-type"], "text/html; charset=utf-8")
+            data = json.loads(self.req(port, "GET", self.Q + "&format=json")[2])
+            self.assertEqual(data["scope"], "public")
+            k = {x["key"]: x for x in data["kpis"]}
+            self.assertEqual(k["downloads"]["current"], 30)    # redpill download left out
+
+    def test_embed_allows_same_origin_framing_only(self):
+        with self.serve() as (_cfg, port):
+            _s, h, _b = self.req(port, "GET", self.Q + "&format=html&embed=1")
+            self.assertEqual(h["x-frame-options"], "SAMEORIGIN")
+            self.assertIn("frame-ancestors 'self'", h["content-security-policy"])
+            _s, h, _b = self.req(port, "GET", self.Q + "&format=json&embed=1")
+            self.assertEqual(h["x-frame-options"], "DENY")
+            self.assertIn("frame-ancestors 'none'", h["content-security-policy"])
+
+    def test_scope_all_and_bad_params_refused(self):
+        with self.serve() as (_cfg, port):
+            for q in ("&scope=all", "&scope=everything", "&format=pdf", "&title=" + "x" * 121):
+                status, _h, body = self.get_json(port, self.Q + q)
+                self.assertEqual(status, 400, q)
+                self.assertFalse(body["ok"])
+            for q in ("from=2026-12-09&to=2026-11-10", "from=2026-13-01&to=2026-12-01",
+                      "from=2025-01-01&to=2026-12-09", "to=2026-12-09", "from=x&to=y",
+                      "from=2026-11-10&from=2026-11-11&to=2026-12-09"):
+                status, _h, _b = self.req(port, "GET", "/api/investor-report?" + q)
+                self.assertEqual(status, 400, q)
+            status, _h, _b = self.req(port, "GET", self.Q + "&scope=public&format=md")
+            self.assertEqual(status, 200)
+
+    def test_title_and_note_are_escaped(self):
+        title, note = XSS, '<img src=x onerror="alert(1)"> & "quoted"'
+        with self.serve() as (_cfg, port):
+            path = (self.Q + "&format=html&title=" + _q(title) + "&note=" + _q(note))
+            status, _h, body = self.req(port, "GET", path)
+        self.assertEqual(status, 200)
+        text = body.decode()
+        self.assertNotIn("<script>alert", text)
+        self.assertNotIn("<img src=x", text)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", text)
+        self.assertIn("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;", text)
+        self.assertNotIn("<script", text)
+
+    def test_post_json_and_form(self):
+        with self.serve() as (_cfg, port):
+            body = json.dumps({"from": "2026-11-10", "to": "2026-12-09", "format": "md",
+                               "title": "Q4", "note": "Hi", "download": True}).encode()
+            status, h, out = self.req(port, "POST", "/api/investor-report", body=body,
+                                      headers={"Content-Type": "application/json",
+                                               "Origin": f"http://127.0.0.1:{port}"})
+            self.assertEqual((status, h["content-type"]), (200, "text/markdown; charset=utf-8"))
+            self.assertIn("attachment", h["content-disposition"])
+            self.assertTrue(out.decode().startswith("# Q4"))
+            form = b"from=2026-11-10&to=2026-12-09&format=csv"
+            status, h, _ = self.req(port, "POST", "/api/investor-report", body=form,
+                                    headers={"Content-Type":
+                                             "application/x-www-form-urlencoded"})
+            self.assertEqual((status, h["content-type"]), (200, "text/csv; charset=utf-8"))
+            for headers, want in (({"Content-Type": "application/json",
+                                    "Origin": "https://evil.example"}, 403),
+                                  ({"Content-Type": "application/json",
+                                    "Sec-Fetch-Site": "cross-site"}, 403),
+                                  ({"Content-Type": "text/xml"}, 415)):
+                status, _h, _ = self.req(port, "POST", "/api/investor-report", body=body,
+                                         headers=headers)
+                self.assertEqual(status, want, headers)
+            status, _h, _ = self.req(port, "POST", "/api/investor-report",
+                                     body=json.dumps({"from": "2026-11-10", "to": "2026-12-09",
+                                                      "scope": "all"}).encode(),
+                                     headers={"Content-Type": "application/json"})
+            self.assertEqual(status, 400)
+            status, _h, _ = self.req(port, "POST", "/api/investor-report", body=b"[1]",
+                                     headers={"Content-Type": "application/json"})
+            self.assertEqual(status, 400)
+
+    def test_fail_closed_guard_is_inherited(self):
+        with self.serve() as (_cfg, port):
+            for q in ("&title=" + PLANTED_HEX, "&note=" + _q(SECRET), "&note=redpill+build"):
+                status, h, body = self.get_json(port, self.Q + "&format=md" + q)
+                self.assertEqual(status, 422, q)
+                self.assertFalse(body["ok"])
+                self.assertIn("refusing", body["error"])
+                self.assertNotIn(SECRET, json.dumps(body))
+                self.assertEqual(h["content-type"], "application/json; charset=utf-8")
+
+    def test_report_params_unit(self):
+        p = server.report_params({"from": "2026-11-10", "to": "2026-12-09", "embed": "1",
+                                  "format": "md"})
+        self.assertFalse(p["embed"])                    # only html is ever framed
+        p = server.report_params({"from": "2026-01-01", "to": "2026-12-31"})
+        self.assertEqual((p["format"], p["title"], p["download"]), ("html", None, False))
+        with self.assertRaises(server.BadRequest):
+            server.report_params({"from": "2026-01-01", "to": "2026-12-31", "title": "a\x07b"})
+
+
+class TestScrub(unittest.TestCase):
+    def test_scrub(self):
+        obj = {"referrer": "10.1.2.3", "v6": "fe80::1ff:fe23:4567:890a", "version": "1.2.3.4",
+               "when": "2026-12-09T12:00:00+00:00", "h": "x" + "ab" * 10,
+               "list": [f"token {SECRET}", "fine"], "n": 5}
+        out = server.scrub(obj, [SECRET])
+        self.assertEqual(out["referrer"], "[redacted]")
+        self.assertEqual(out["v6"], "[redacted]")
+        self.assertEqual(out["version"], "1.2.3.4")
+        self.assertEqual(out["when"], "2026-12-09T12:00:00+00:00")
+        self.assertEqual(out["list"], ["token ***", "fine"])
+        self.assertEqual(out["n"], 5)
+        self.assertEqual(server.scrub_text("hash " + "0" * 16), "hash [redacted]")
+
+
+def _q(s):
+    import urllib.parse
+    return urllib.parse.quote(s, safe="")
+
+
+if __name__ == "__main__":
+    unittest.main()

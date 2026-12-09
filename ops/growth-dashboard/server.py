@@ -1,0 +1,755 @@
+#!/usr/bin/env python3
+"""pill.dev founder growth dashboard: a private, Tailnet-only web UI over ops/growth.
+
+Standard library only (Python 3.9+). Every number comes from ops/growth (report.metrics,
+investor.build/render); this file adds no metric math of its own beyond period windows
+and period-over-period deltas.
+
+    python3 -I ops/growth-dashboard/server.py                 # http://127.0.0.1:8499
+    python3 -I ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
+
+Security model (see README.md):
+- binds 127.0.0.1 by default and answers only allowlisted Host headers (DNS rebinding);
+- every read opens a fresh in-memory copy of the store (db.open_memory_copy): no
+  connection to the SQLite file outlives a request, and GET never writes;
+- POST /api/sync needs `X-Pill-Growth: 1` and a same-origin Origin / Sec-Fetch-Site, and
+  runs one snapshot at a time;
+- strict CSP, no cookies, no external requests, no client telemetry;
+- investor exports are always scope=public and pass S4's fail-closed assert_clean.
+"""
+import argparse
+import datetime as _dt
+import http.server
+import importlib
+import importlib.util
+import json
+import os
+import re
+import socketserver
+import subprocess
+import sys
+import threading
+import urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(HERE, "static")
+GROWTH_DIR = os.path.normpath(os.path.join(HERE, "..", "growth"))
+GROWTH_ENTRY = os.path.join(GROWTH_DIR, "growth.py")
+
+
+def _load_growth():
+    """Load ops/growth as the `pill_growth` package (works under `python3 -I`)."""
+    spec = importlib.util.spec_from_file_location("pill_growth_entry", GROWTH_ENTRY)
+    entry = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(entry)
+    entry.load()
+    p = entry.PACKAGE
+    return tuple(importlib.import_module(f"{p}.{m}")
+                 for m in ("net", "db", "report", "investor", "r2", "cli"))
+
+
+net, db, report, investor, r2, cli = _load_growth()
+GrowthError = net.GrowthError
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8499
+DEFAULT_ALLOWED_HOSTS = ("analytics.example.tail",)
+WINDOWS = {"7": 7, "30": 30, "90": 90, "365": 365, "all": None}
+SCOPES = ("public", "all")
+REPORT_FORMATS = {
+    "html": ("text/html; charset=utf-8", "html"),
+    "md": ("text/markdown; charset=utf-8", "md"),
+    "json": ("application/json; charset=utf-8", "json"),
+    "csv": ("text/csv; charset=utf-8", "csv"),
+}
+MAX_REPORT_DAYS = 366
+MAX_TITLE = 120
+MAX_NOTE = 2000
+MAX_BODY = 64 * 1024
+SYNC_TIMEOUT = 1800
+HUB_UNKNOWN = "hub (version unknown)"
+
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
+       "base-uri 'none'; form-action 'self'; frame-src 'self'; frame-ancestors {fa}")
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml",
+    ".woff2": "font/woff2", ".png": "image/png", ".ico": "image/x-icon",
+    ".txt": "text/plain; charset=utf-8",
+}
+
+# Strings that must never leave the server: hash-like hex, IP addresses.
+HEX_RE = investor.HEX_RE
+IPV4_RE = re.compile(r"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
+                     r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])")
+IPV6_RE = re.compile(r"(?<![0-9A-Za-z:])(?:(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}|"
+                     r"(?:[0-9A-Fa-f]{1,4}:){1,6}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?|"
+                     r"::(?:[0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})(?![0-9A-Za-z:])")
+SCRUB_SKIP_KEYS = frozenset({"version"})  # semver like 1.2.3.4 is not an address
+
+
+class BadRequest(Exception):
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+# --- configuration ------------------------------------------------------------------
+
+class Config:
+    """What the server reads and runs. Tests build one with a temp db, a fixed clock and a
+    stub sync runner; nothing here touches the network."""
+
+    def __init__(self, db_path=None, no_r2=False, env=None, today=None, sync_runner=None,
+                 r2_probe=None, allowed_hosts=(), port=DEFAULT_PORT, static_dir=STATIC_DIR):
+        self.env = dict(os.environ) if env is None else env
+        self.db_path = os.path.expanduser(db_path) if db_path else db.default_path(self.env)
+        self.no_r2 = no_r2
+        self._today = today
+        self.sync_runner = sync_runner or default_sync_runner
+        self._r2_probe = r2_probe
+        self._r2_configured = None
+        self.port = port
+        self.allowed_hosts = {h.lower() for h in tuple(DEFAULT_ALLOWED_HOSTS) + tuple(allowed_hosts)
+                              if h}
+        self.static = _index_static(static_dir)
+        self.sync_lock = threading.Lock()
+
+    def today(self):
+        if self._today is not None:
+            return self._today() if callable(self._today) else self._today
+        return _dt.datetime.now(_dt.timezone.utc).date()
+
+    def secrets(self):
+        return [v.strip() for k in cli.SECRET_ENVS for v in [self.env.get(k)] if v and v.strip()]
+
+    def r2_configured(self):
+        """Whether R2 credentials are set (cached; probed once, never prints a value)."""
+        if self.no_r2:
+            return False
+        if self._r2_configured is None:
+            if self._r2_probe is not None:
+                self._r2_configured = bool(self._r2_probe())
+            else:
+                try:
+                    r2.config(net.Ctx(env=self.env))
+                    self._r2_configured = True
+                except GrowthError:
+                    self._r2_configured = False
+        return self._r2_configured
+
+    def host_allowed(self, host):
+        if not host:
+            return False
+        host = host.strip().lower()
+        if host in self.allowed_hosts:
+            return True
+        try:
+            u = urllib.parse.urlsplit("//" + host)
+            name, port = u.hostname, u.port
+        except ValueError:
+            return False
+        if not name or u.path or u.query or u.fragment or "@" in host:
+            return False
+        if name in self.allowed_hosts:
+            return True
+        return name in ("127.0.0.1", "localhost", "::1") and port in (None, self.port)
+
+
+def _index_static(root):
+    """Every file under static/, by URL path. Only these exact paths are ever served."""
+    out = {}
+    if not os.path.isdir(root):
+        return out
+    root = os.path.realpath(root)
+    for d, _dirs, files in os.walk(root):
+        for f in files:
+            full = os.path.realpath(os.path.join(d, f))
+            if not full.startswith(root + os.sep):
+                continue
+            ext = os.path.splitext(f)[1].lower()
+            if ext not in STATIC_TYPES or f.startswith("."):
+                continue
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            out["/static/" + rel] = (full, STATIC_TYPES[ext])
+    return out
+
+
+def default_sync_runner(db_path, no_r2, env):
+    """Run `growth.py snapshot --json` (+ the R2 archive). Returns (code, stdout, stderr)."""
+    argv = [sys.executable, "-I", GROWTH_ENTRY, "snapshot", "--json", "--db", db_path]
+    if no_r2:
+        argv.append("--no-r2")
+    try:
+        p = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                           timeout=SYNC_TIMEOUT, env=env, cwd=HERE)
+    except subprocess.TimeoutExpired:
+        return 124, "", "growth: snapshot timed out"
+    return p.returncode, p.stdout, p.stderr
+
+
+# --- scrubbing -----------------------------------------------------------------------------
+
+def scrub_text(s, secrets=()):
+    s = net.redact(s, secrets)
+    s = HEX_RE.sub("[redacted]", s)
+    s = IPV4_RE.sub("[redacted]", s)
+    return IPV6_RE.sub("[redacted]", s)
+
+
+def scrub(obj, secrets=(), key=None):
+    """A copy of obj with every hash-like string, IP address and secret removed."""
+    if isinstance(obj, dict):
+        return {k: scrub(v, secrets, k) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [scrub(v, secrets, key) for v in obj]
+    if isinstance(obj, str):
+        if key in SCRUB_SKIP_KEYS:
+            return HEX_RE.sub("[redacted]", net.redact(obj, secrets))
+        return scrub_text(obj, secrets)
+    return obj
+
+
+# --- reads -----------------------------------------------------------------------------
+
+DAY_TABLES = ("wae_site_totals_daily", "wae_releases_daily", "wae_relay_daily",
+              "relay_active_days", "gh_repo_daily", "gh_traffic_daily", "search_daily",
+              "homebrew_daily", "store_daily", "gh_release_assets_daily")
+
+
+def _days_sql():
+    return " UNION ".join(f"SELECT day FROM {t}" for t in DAY_TABLES)
+
+
+def store_span(conn):
+    """(distinct days held, earliest day, latest day) across the data tables."""
+    row = conn.execute(f"SELECT COUNT(*), MIN(day), MAX(day) FROM ({_days_sql()})").fetchone()
+    return (row[0] or 0), row[1], row[2]
+
+
+def days_through(conn, day):
+    return conn.execute(f"SELECT COUNT(*) FROM ({_days_sql()}) WHERE day <= ?",
+                        (day,)).fetchone()[0] or 0
+
+
+def _json_list(s, default):
+    try:
+        v = json.loads(s)
+    except (TypeError, ValueError):
+        return default
+    return v if isinstance(v, type(default)) else default
+
+
+def archive_status(conn, cfg):
+    """The last collector run and the last R2 archive, from the `runs` table.
+
+    Only source names and states leave here: run errors can hold API details, so they are
+    never returned (the sync endpoint returns its own redacted messages).
+    """
+    last = conn.execute("SELECT started_at, finished_at, sources_ok, sources_skipped, "
+                        "errors_json FROM runs ORDER BY started_at DESC LIMIT 1").fetchone()
+    run = None
+    if last:
+        ok = _json_list(last["sources_ok"], [])
+        skipped = _json_list(last["sources_skipped"], {})
+        errors = _json_list(last["errors_json"], {})
+        sources = [{"name": str(n), "status": "ok"} for n in ok] + \
+                  [{"name": str(n), "status": "skipped"} for n in sorted(skipped)] + \
+                  [{"name": str(n), "status": "error"} for n in sorted(errors)]
+        run = {"started_at": last["started_at"], "finished_at": last["finished_at"],
+               "ok": bool(last["finished_at"]) and not errors,
+               "finished": bool(last["finished_at"]),
+               "sources_ok": len(ok), "sources_skipped": len(skipped),
+               "sources_error": len(errors), "sources": sources}
+    r2_last, archived = None, 0
+    for started, finished, ok in conn.execute(
+            "SELECT started_at, finished_at, sources_ok FROM runs WHERE finished_at IS NOT NULL "
+            "ORDER BY started_at DESC"):
+        if "r2_archive" in _json_list(ok, []):
+            r2_last = finished
+            archived = days_through(conn, str(started)[:10])
+            break
+    days, earliest, latest = store_span(conn)
+    return {"last_run": run, "r2_last_sync": r2_last, "r2_archived_days": archived,
+            "r2_configured": cfg.r2_configured(), "db_exists": os.path.exists(cfg.db_path),
+            "db_days": days, "earliest_day": earliest, "latest_day": latest}
+
+
+def healthz(cfg):
+    conn = db.open_memory_copy(cfg.db_path)
+    try:
+        a = archive_status(conn, cfg)
+    finally:
+        conn.close()
+    run = a["last_run"] or {}
+    return {"ok": True, "db_exists": a["db_exists"], "db_days": a["db_days"],
+            "earliest_day": a["earliest_day"], "latest_day": a["latest_day"],
+            "last_run_at": run.get("finished_at") or run.get("started_at"),
+            "last_run_ok": run.get("ok") if run else None,
+            "r2_last_sync": a["r2_last_sync"], "r2_configured": a["r2_configured"]}
+
+
+def _one_param(q, name, default=None):
+    v = q.get(name)
+    if v is None:
+        return default
+    if len(v) != 1:
+        raise BadRequest(f"{name} must be given once")
+    return v[0]
+
+
+def window_for(conn, days_key, today):
+    """(start, end, days) for a dashboard window ending today."""
+    if days_key == "all":
+        _n, earliest, _latest = store_span(conn)
+        start = today - _dt.timedelta(days=29)
+        if earliest:
+            e = _dt.date.fromisoformat(earliest)
+            start = min(e, today)
+        return start, today, (today - start).days + 1
+    n = WINDOWS[days_key]
+    return today - _dt.timedelta(days=n - 1), today, n
+
+
+def _kpi(key, label, cur, prev, kind="int", **extra):
+    k = investor._kpi(key, label, cur, prev, kind)  # same delta rules as investor exports
+    k.update(extra)
+    return k
+
+
+def overview_kpis(cur, prev):
+    def both(fn):
+        return fn(cur), fn(prev)
+
+    w, pw = cur["website"], prev["website"]
+    dl, f, r = cur["downloads"], cur["fleet"], cur["relay"]
+    d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
+    return [
+        _kpi("visitor_days", "Visitor-days", *both(lambda m: m["website"]["visitor_days"])),
+        _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
+        _kpi("intent", "Install copies and /dl clicks",
+             w["install_command_copies"] + w["download_clicks"],
+             pw["install_command_copies"] + pw["download_clicks"],
+             install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
+             download_conversion=w["download_conversion"]),
+        _kpi("downloads", "New downloads", *both(lambda m: m["downloads"]["total_downloads"]),
+             releases_new=dl["releases_new_downloads"], github=dl["github_release_downloads"],
+             hub_updates=dl["releases_hub_updates"],
+             install_script_fetches=dl["install_script_fetches"]),
+        _kpi("fleet_mau", "Active installs, monthly", *both(lambda m: m["fleet"]["mau_total"]),
+             dau_avg=f["dau_avg_total"]),
+        _kpi("stars", "GitHub stars", *both(lambda m: m["discovery"]["stars_total"]),
+             gained=cur["discovery"]["new_stars"]),
+        _kpi("remote_mau", "Remote hubs, monthly", *both(lambda m: m["relay"]["hubs_mau"]),
+             devices_per_hub=r["devices_per_hub"]),
+        _kpi("hub_d30", "Hub D30 retention", d30[0], d30[1], "pct",
+             eligible=r["retention"]["all"]["d30"]["eligible"]),
+    ]
+
+
+def overview_funnel(m):
+    """The acquisition-to-remote funnel, composed exactly as investor.build composes it."""
+    w, dl = m["website"], m["downloads"]
+    return [
+        {"stage": "Discovery", "detail": "Search clicks and GitHub views",
+         "value": investor._search_clicks(m) + investor._gh_views(m)},
+        {"stage": "Website", "detail": "Visitor-days", "value": w["visitor_days"]},
+        {"stage": "Intent", "detail": "Install copies and /dl clicks",
+         "value": w["install_command_copies"] + w["download_clicks"]},
+        {"stage": "Downloads", "detail": "New downloads", "value": dl["total_downloads"]},
+        {"stage": "Active fleet", "detail": "Monthly active installs",
+         "value": m["fleet"]["mau_total"]},
+        {"stage": "Remote", "detail": "Monthly active pill.link hubs",
+         "value": m["relay"]["hubs_mau"]},
+    ]
+
+
+def overview(cfg, days_key, scope):
+    if days_key not in WINDOWS:
+        raise BadRequest("days must be one of 7, 30, 90, 365, all")
+    if scope not in SCOPES:
+        raise BadRequest("scope must be public or all")
+    today = cfg.today()
+    conn = db.open_memory_copy(cfg.db_path)
+    try:
+        start, end, span = window_for(conn, days_key, today)
+        pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
+        cur = report.metrics(conn, start, end, scope)
+        prev = report.metrics(conn, pstart, pend, scope)
+        status = archive_status(conn, cfg)
+    finally:
+        conn.close()
+    for v in cur["fleet"]["version_adoption"]:
+        if v["version"] == "hub":
+            v["version"] = HUB_UNKNOWN
+    out = {
+        "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "today": today.isoformat(), "days": days_key, "scope": scope,
+        "window": {"start": start.isoformat(), "end": end.isoformat(), "days": span},
+        "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(), "days": span},
+        "empty": status["db_days"] == 0,
+        "kpis": overview_kpis(cur, prev),
+        "funnel": overview_funnel(cur),
+        "metrics": cur,
+        "archive_status": status,
+    }
+    return scrub(out, cfg.secrets())
+
+
+# --- investor report ---------------------------------------------------------------------
+
+def report_params(params):
+    """Validate investor-report params (dict name -> str). Raises BadRequest."""
+    scope = params.get("scope")
+    if scope not in (None, "", "public"):
+        raise BadRequest("investor reports from the dashboard are always scope=public")
+    fmt = params.get("format") or "html"
+    if fmt not in REPORT_FORMATS:
+        raise BadRequest("format must be one of html, md, json, csv")
+    try:
+        start = net.parse_day(params.get("from") or "", "from")
+        end = net.parse_day(params.get("to") or "", "to")
+    except GrowthError as e:
+        raise BadRequest(str(e))
+    if end < start:
+        raise BadRequest("to is before from")
+    if (end - start).days + 1 > MAX_REPORT_DAYS:
+        raise BadRequest(f"a report period is at most {MAX_REPORT_DAYS} days")
+    title = (params.get("title") or "").strip()
+    note = (params.get("note") or "").strip()
+    if len(title) > MAX_TITLE:
+        raise BadRequest(f"title is at most {MAX_TITLE} characters")
+    if len(note) > MAX_NOTE:
+        raise BadRequest(f"note is at most {MAX_NOTE} characters")
+    for name, v in (("title", title), ("note", note)):
+        if any(ord(c) < 32 and c not in "\n\t" for c in v):
+            raise BadRequest(f"{name} holds control characters")
+    flag = {k: params.get(k) in ("1", "true") for k in ("download", "embed")}
+    return {"start": start, "end": end, "format": fmt, "title": title or None,
+            "note": note or None, "download": flag["download"],
+            "embed": flag["embed"] and fmt == "html"}
+
+
+def investor_report(cfg, p):
+    conn = db.open_memory_copy(cfg.db_path)
+    try:
+        data = investor.build(conn, p["start"], p["end"], scope="public", title=p["title"],
+                              note=p["note"])
+    finally:
+        conn.close()
+    return investor.render(data, p["format"], cfg.secrets())
+
+
+# --- sync ------------------------------------------------------------------------------------
+
+def _clean_line(text, secrets):
+    lines = [x.strip() for x in (text or "").splitlines() if x.strip()]
+    msg = lines[-1] if lines else "snapshot failed"
+    if msg.startswith("Traceback") or "File \"" in msg:
+        msg = "snapshot failed"
+    return scrub_text(msg, secrets)[:300]
+
+
+def run_sync(cfg):
+    """Run one snapshot. Returns (status, body). The caller holds the single-flight lock."""
+    secrets = cfg.secrets()
+    try:
+        code, out, err = cfg.sync_runner(cfg.db_path, cfg.no_r2, cfg.env)
+    except Exception as e:  # noqa: BLE001 - never a stack trace to the client
+        return 500, {"ok": False, "error": f"snapshot could not start ({type(e).__name__})"}
+    try:
+        res = json.loads(out or "")
+        if not isinstance(res, dict) or not isinstance(res.get("sources"), dict):
+            raise ValueError
+    except ValueError:
+        return 500, {"ok": False, "error": _clean_line(err, secrets)}
+    sources = []
+    for name, v in sorted(res["sources"].items()):
+        v = v if isinstance(v, dict) else {}
+        item = {"name": str(name), "status": str(v.get("status") or "unknown")}
+        msg = v.get("reason") or v.get("error")
+        if msg:
+            item["message"] = scrub_text(str(msg), secrets)[:300]
+        sources.append(item)
+    errors = [s["name"] for s in sources if s["status"] == "error"]
+    body = {"ok": code == 0 and not errors, "partial": bool(errors), "day": res.get("day"),
+            "sources": sources,
+            "sources_ok": sum(1 for s in sources if s["status"] == "ok"),
+            "sources_skipped": sum(1 for s in sources if s["status"] == "skipped"),
+            "sources_error": len(errors)}
+    return 200, scrub(body, secrets)
+
+
+# --- HTTP -----------------------------------------------------------------------------------
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "pill-growth-dashboard"
+    sys_version = ""
+    protocol_version = "HTTP/1.1"
+    cfg = None  # set by make_server
+
+    def log_message(self, fmt, *args):  # no query strings (titles, notes) in logs
+        path = self.path.split("?")[0] if isinstance(self.path, str) else "-"
+        sys.stderr.write(f"{self.log_date_time_string()} {self.command} {path} "
+                         f"{args[1] if len(args) > 1 else ''}\n")
+
+    # -- responses
+    def _send(self, status, body, ctype, extra=None, frame_same_origin=False, no_store=False):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN" if frame_same_origin else "DENY")
+        self.send_header("Content-Security-Policy",
+                         CSP.format(fa="'self'" if frame_same_origin else "'none'"))
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), "
+                                               "interest-cohort=()")
+        if no_store:
+            self.send_header("Cache-Control", "no-store")
+        else:
+            self.send_header("Cache-Control", "no-cache")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, status, obj):
+        self._send(status, json.dumps(obj, sort_keys=True), "application/json; charset=utf-8",
+                   no_store=True)
+
+    def _error(self, status, message):
+        if self._path().startswith("/api/") or self._path() == "/healthz":
+            self._json(status, {"ok": False, "error": message})
+        else:
+            self._send(status, message + "\n", "text/plain; charset=utf-8", no_store=True)
+
+    def _path(self):
+        return urllib.parse.urlsplit(self.path).path if isinstance(self.path, str) else ""
+
+    # -- request guards
+    def _host_ok(self):
+        if self.cfg.host_allowed(self.headers.get("Host")):
+            return True
+        self._send(421, "unknown host\n", "text/plain; charset=utf-8", no_store=True)
+        return False
+
+    def _same_origin(self, require_header):
+        """CSRF guard for state-changing requests. Returns an error message or None."""
+        if require_header and self.headers.get("X-Pill-Growth") != "1":
+            return "missing X-Pill-Growth header"
+        site = self.headers.get("Sec-Fetch-Site")
+        if site is not None and site not in ("same-origin", "none"):
+            return "cross-site request refused"
+        origin = self.headers.get("Origin")
+        if origin is not None:
+            o = urllib.parse.urlsplit(origin)
+            host = (self.headers.get("Host") or "").strip().lower()
+            if origin == "null" or o.scheme not in ("http", "https") or \
+                    (o.netloc or "").lower() != host:
+                return "cross-origin request refused"
+        return None
+
+    def _query(self):
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query, keep_blank_values=True)
+        return q
+
+    def _body_params(self):
+        try:
+            n = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            raise BadRequest("bad Content-Length")
+        if n < 0 or n > MAX_BODY:
+            raise BadRequest("request body too large", 413)
+        raw = self.rfile.read(n) if n else b""
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            raise BadRequest("body is not UTF-8")
+        if ctype == "application/json":
+            try:
+                obj = json.loads(text or "{}")
+            except ValueError:
+                raise BadRequest("body is not JSON")
+            if not isinstance(obj, dict):
+                raise BadRequest("body must be a JSON object")
+            out = {}
+            for k, v in obj.items():
+                if v is None:
+                    continue
+                if isinstance(v, bool):
+                    v = "1" if v else "0"
+                if not isinstance(v, (str, int)):
+                    raise BadRequest(f"{k} must be a string")
+                out[str(k)] = str(v)
+            return out
+        if ctype in ("application/x-www-form-urlencoded", ""):
+            q = urllib.parse.parse_qs(text, keep_blank_values=True)
+            return {k: _one_param(q, k) for k in q}
+        raise BadRequest("unsupported Content-Type", 415)
+
+    # -- verbs
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        if not self._host_ok():
+            return
+        path = self._path()
+        try:
+            if path in ("/", "/index.html"):
+                return self._static("/static/index.html")
+            if path.startswith("/static/"):
+                return self._static(path)
+            if path == "/favicon.ico" or path == "/favicon.svg":
+                return self._static("/static/favicon.svg")
+            if path == "/healthz":
+                return self._json(200, healthz(self.cfg))
+            if path == "/api/overview":
+                q = self._query()
+                return self._json(200, overview(self.cfg, _one_param(q, "days", "30"),
+                                                _one_param(q, "scope", "public")))
+            if path == "/api/investor-report":
+                q = self._query()
+                return self._report({k: _one_param(q, k) for k in q})
+            if path == "/api/sync":
+                return self._send(405, "use POST\n", "text/plain; charset=utf-8",
+                                  {"Allow": "POST"}, no_store=True)
+            return self._error(404, "not found")
+        except BadRequest as e:
+            return self._error(e.status, str(e))
+        except GrowthError as e:
+            return self._error(500, scrub_text(str(e), self.cfg.secrets()))
+        except Exception as e:  # noqa: BLE001 - no stack traces to clients
+            sys.stderr.write(f"growth-dashboard: {type(e).__name__} on {path}\n")
+            return self._error(500, "internal error")
+
+    def do_POST(self):
+        # A refused request may leave its body unread: never reuse the connection.
+        self.close_connection = True
+        if not self._host_ok():
+            return
+        path = self._path()
+        try:
+            if path == "/api/sync":
+                return self._sync()
+            if path == "/api/investor-report":
+                bad = self._same_origin(require_header=False)
+                if bad:
+                    return self._json(403, {"ok": False, "error": bad})
+                params = self._body_params()
+                params.update({k: _one_param(self._query(), k) for k in self._query()
+                               if k not in params})
+                return self._report(params)
+            return self._error(404, "not found")
+        except BadRequest as e:
+            return self._error(e.status, str(e))
+        except GrowthError as e:
+            return self._error(500, scrub_text(str(e), self.cfg.secrets()))
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write(f"growth-dashboard: {type(e).__name__} on {path}\n")
+            return self._error(500, "internal error")
+
+    def _not_allowed(self):
+        if not self._host_ok():
+            return
+        self._send(405, "method not allowed\n", "text/plain; charset=utf-8", no_store=True)
+
+    do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _not_allowed
+
+    # -- endpoints
+    def _static(self, path):
+        if "\\" in path or "\x00" in path or "/../" in path + "/" or "/./" in path + "/" or \
+                "//" in path or "%" in self.path.split("?")[0]:
+            return self._error(400, "bad path")
+        hit = self.cfg.static.get(path)
+        if not hit:
+            return self._error(404, "not found")
+        full, ctype = hit
+        with open(full, "rb") as f:
+            body = f.read()
+        return self._send(200, body, ctype)
+
+    def _report(self, params):
+        p = report_params(params)
+        try:
+            text = investor_report(self.cfg, p)
+        except GrowthError as e:
+            return self._json(422, {"ok": False,
+                                    "error": scrub_text(str(e), self.cfg.secrets())})
+        ctype, ext = REPORT_FORMATS[p["format"]]
+        extra = {}
+        if p["download"]:
+            extra["Content-Disposition"] = (f'attachment; filename="pill-growth-'
+                                            f'{p["start"].isoformat()}-to-{p["end"].isoformat()}'
+                                            f'.{ext}"')
+        self._send(200, text, ctype, extra, frame_same_origin=p["embed"], no_store=True)
+
+    def _sync(self):
+        bad = self._same_origin(require_header=True)
+        if bad:
+            return self._json(403, {"ok": False, "error": bad})
+        n = self.headers.get("Content-Length")
+        if n and n.isdigit() and 0 < int(n) <= MAX_BODY:
+            self.rfile.read(int(n))  # drain; the sync takes no parameters
+        if not self.cfg.sync_lock.acquire(blocking=False):
+            return self._json(409, {"ok": False, "error": "sync already in progress"})
+        try:
+            status, body = run_sync(self.cfg)
+        finally:
+            self.cfg.sync_lock.release()
+        return self._json(status, body)
+
+
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def make_server(cfg, host=DEFAULT_HOST, port=DEFAULT_PORT):
+    handler = type("BoundHandler", (Handler,), {"cfg": cfg})
+    return Server((host, port), handler)
+
+
+def main(argv=None):
+    env = os.environ
+    ap = argparse.ArgumentParser(prog="server.py", description="pill.dev growth dashboard")
+    ap.add_argument("--host", default=env.get("PILL_GROWTH_DASHBOARD_HOST") or DEFAULT_HOST)
+    ap.add_argument("--port", type=int,
+                    default=int(env.get("PILL_GROWTH_DASHBOARD_PORT") or DEFAULT_PORT))
+    ap.add_argument("--db", metavar="PATH", help="store (default $PILL_GROWTH_DB or "
+                    "~/.local/state/pill-growth/growth.sqlite3)")
+    ap.add_argument("--no-r2", action="store_true", help="Sync now skips the R2 archive")
+    ap.add_argument("--allow-host", action="append", default=[], metavar="HOST",
+                    help="extra Host header to answer (analytics.example.tail, 127.0.0.1 and localhost "
+                         "are always allowed); also $PILL_GROWTH_DASHBOARD_HOSTS, comma list")
+    a = ap.parse_args(argv)
+    if not 1 <= a.port <= 65535:
+        ap.error("--port must be 1..65535")
+    hosts = a.allow_host + [h.strip() for h in (env.get("PILL_GROWTH_DASHBOARD_HOSTS") or "")
+                            .split(",") if h.strip()]
+    if a.host not in ("127.0.0.1", "localhost", "::1"):
+        hosts += [a.host, f"{a.host}:{a.port}"]
+    cfg = Config(db_path=a.db, no_r2=a.no_r2, allowed_hosts=hosts, port=a.port)
+    srv = make_server(cfg, a.host, a.port)
+    print(f"growth dashboard on http://{a.host}:{a.port} (db {cfg.db_path})", file=sys.stderr)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

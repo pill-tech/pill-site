@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- pill.dev growth dashboard (macOS LaunchAgent template).
+     Replace /Users/YOU and the repo path, copy to ~/Library/LaunchAgents/, then:
+       launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-dashboard.plist
+       tailscale serve --bg 8499 --note "pill.dev growth dashboard"   # https://analytics.example.tail
+     R2 credentials come from the pill-growth-r2 Keychain items, so none live here. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.pill.growth-dashboard</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-I</string>
+    <string>/Users/YOU/pill-site/ops/growth-dashboard/server.py</string>
+    <string>--host</string><string>127.0.0.1</string>
+    <string>--port</string><string>8499</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PILL_GROWTH_DB</key><string>/Users/YOU/.local/state/pill-growth/growth.sqlite3</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardErrorPath</key><string>/Users/YOU/.local/state/pill-growth/dashboard.log</string>
+  <key>StandardOutPath</key><string>/Users/YOU/.local/state/pill-growth/dashboard.log</string>
+</dict>
+</plist>

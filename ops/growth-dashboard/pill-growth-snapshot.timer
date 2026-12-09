@@ -1,0 +1,12 @@
+# Daily at 03:15 UTC, after the previous UTC day is complete. Persistent=true runs a
+# missed snapshot at the next boot.
+[Unit]
+Description=Daily pill.dev growth snapshot (03:15 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target
