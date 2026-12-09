@@ -145,8 +145,23 @@ test("link previewers are crawlers; CUBOT phones are not", () => {
   assert.ok(!isInstallCrawler(req(cubot)));
 });
 
+test("Fediverse and Bluesky link fetchers are crawlers, for pages, /dl/* and /install.sh", () => {
+  for (const ua of [
+    "http.rb/5.1.1 (Mastodon/4.2.0; +https://mastodon.social/)",
+    "Bluesky Cardyb/1.1",
+    "Iframely/1.3.1 (+https://iframely.com/docs/about)",
+    "Misskey/2024.10.1 (https://misskey.io)",
+    "Pleroma 2.6.2; https://pleroma.example <admin@pleroma.example>",
+    "Akkoma 3.13.2; https://akkoma.example <admin@akkoma.example>",
+  ]) {
+    assert.ok(isBot(req(ua)), ua);
+    assert.ok(isInstallCrawler(req(ua)), ua);
+  }
+});
+
 test("prefetch and prerender requests are recognised", () => {
   assert.ok(isPrefetch(req(UA.macChrome, { "Sec-Purpose": "prefetch" })));
+  assert.ok(isPrefetch(req(UA.linuxFirefox, { "X-Moz": "prefetch" })));
   assert.ok(isPrefetch(req(UA.macChrome, { "Sec-Purpose": "prefetch;prerender" })));
   assert.ok(isPrefetch(req(UA.macSafari, { Purpose: "prefetch" })));
   assert.ok(!isPrefetch(req(UA.macChrome)));

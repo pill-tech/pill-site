@@ -352,11 +352,11 @@ test("/dl/*: overrides, unknown targets, HEAD, bots", async () => {
   const head = await h.run(dl("/dl/mac", {}, "HEAD"));
   assert.equal(head.status, 302);
   assert.equal((await h.run(dl("/dl/mac", {}, "POST"))).status, 405);
-  for (const ua of [UA.googlebot, UA.curl, UA.headless, "WhatsApp/2.23.20.0 A"]) {
+  for (const ua of [UA.googlebot, UA.curl, UA.headless, "WhatsApp/2.23.20.0 A", "http.rb/5.1.1 (Mastodon/4.2.0; +https://mastodon.social/)", "Bluesky Cardyb/1.1"]) {
     assert.equal((await h.run(dl("/dl/mac", { "User-Agent": ua }))).status, 302);
   }
   // Prefetches and prerenders still get the redirect, but are not counted.
-  const prefetches: Record<string, string>[] = [{ "Sec-Purpose": "prefetch" }, { "Sec-Purpose": "prefetch;prerender" }, { Purpose: "prefetch" }];
+  const prefetches: Record<string, string>[] = [{ "Sec-Purpose": "prefetch" }, { "Sec-Purpose": "prefetch;prerender" }, { Purpose: "prefetch" }, { "X-Moz": "prefetch" }];
   for (const headers of prefetches) {
     const r = await h.run(dl("/dl/mac", headers));
     assert.equal(r.status, 302);
@@ -441,6 +441,9 @@ test("/install.sh: wget and a low bot score still count; crawlers, HEAD and non-
   await h.run(sh({ "User-Agent": UA.googlebot }));
   await h.run(sh({ "User-Agent": UA.bingbot }));
   await h.run(sh({ "User-Agent": "WhatsApp/2.23.20.0 A" }));
+  await h.run(sh({ "User-Agent": "Iframely/1.3.1 (+https://iframely.com/docs/about)" }));
+  await h.run(sh({ "User-Agent": "Misskey/2024.10.1 (https://misskey.io)" }));
+  await h.run(sh({ "X-Moz": "prefetch" }));
   const pre = await h.run(sh({ "Sec-Purpose": "prefetch" }));
   assert.equal(pre.status, 200);
   assert.equal(createHash("sha256").update(new Uint8Array(await pre.arrayBuffer())).digest("hex"), createHash("sha256").update(SCRIPT).digest("hex"));

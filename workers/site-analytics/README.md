@@ -85,8 +85,9 @@ and `/terms/`, all with the same content-hash `?v=` (stamped and checked by `ops
 | `github` | the repository | `outbound` |
 | `ios`, `android` | `DL_IOS_URL` / `DL_ANDROID_URL`, else `https://pill.dev/#get` ("Coming soon") | `download` once the override is set, else `outbound` |
 
-Bots, link-preview fetchers (WhatsApp, Telegram, Slack, Discord, X, LinkedIn, Apple), HEAD
-requests and prefetches (`Sec-Purpose`/`Purpose: prefetch|prerender`) still get the `302` but
+Bots, link-preview fetchers (WhatsApp, Telegram, Slack, Discord, X, LinkedIn, Apple, Mastodon,
+Pleroma, Akkoma, Misskey, Bluesky's Cardyb, Iframely), HEAD requests and prefetches
+(`Sec-Purpose`/`Purpose: prefetch|prerender`, `X-Moz: prefetch`) still get the `302` but
 are not counted.
 
 Each event is one `navigator.sendBeacon('/a/e')` (`text/plain`, so no preflight), with a

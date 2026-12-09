@@ -41,10 +41,11 @@ export function familyOf(request: Request): string {
 }
 
 // Search engines, link unfurlers (chat apps fetch a shared link with a plain GET to
-// draw its preview), monitors and headless browsers. Page events and downloads drop
+// draw its preview, and so does every Fediverse or Bluesky server that sees a post with
+// it), monitors and headless browsers. Page events and downloads drop
 // all of these, plus scripted HTTP clients. `(?<!cu)bot\b` spares CUBOT phones.
 const CRAWLER =
-  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor/i;
+  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|mastodon|pleroma|akkoma|misskey|cardyb|iframely|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor/i;
 const SCRIPTED = /^(curl|wget)\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|okhttp|java\/|libwww|node-fetch|undici|axios|httpie|postman/i;
 
 /** Bots for page events and /dl/*: a low bot score, a verified bot, a crawler, a script or no UA. */
@@ -69,7 +70,8 @@ export function isInstallCrawler(request: Request): boolean {
 
 /** A speculative fetch (link prefetch or prerender) that nobody may ever open. */
 export function isPrefetch(request: Request): boolean {
-  const purpose = `${request.headers.get("Sec-Purpose") ?? ""} ${request.headers.get("Purpose") ?? ""}`;
+  const h = request.headers;
+  const purpose = `${h.get("Sec-Purpose") ?? ""} ${h.get("Purpose") ?? ""} ${h.get("X-Moz") ?? ""}`;
   return /prefetch|prerender/i.test(purpose);
 }
 
