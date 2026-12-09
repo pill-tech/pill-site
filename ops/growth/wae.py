@@ -1,0 +1,489 @@
+"""Cloudflare Workers Analytics Engine (WAE) SQL API client and the funnel queries.
+
+Column layouts are locked with the writers (S1 site worker, S2a releases worker, S3
+pill.link relay) and must not drift:
+
+pill_site_analytics      index1=event
+    blob1 event  blob2 path  blob3 target  blob4 referrer_host  blob5 utm_source
+    blob6 utm_medium  blob7 utm_campaign  blob8 country  blob9 os  blob10 theme
+    blob11 viewport_bucket  blob12 session_hash      double1 value  double2 engaged_ms
+pill_releases_analytics  index1=kind
+    blob1 kind  blob2 channel  blob3 version  blob4 os  blob5 arch  blob6 format
+    blob7 ua_version  blob8 country  blob9 day_hash  blob10 week_hash  blob11 month_hash
+    blob12 artifact_name                             double1 bytes  double2 status_code
+pill_relay_analytics     index1=event
+    blob1 event  blob2 hub_cohort_hash  blob3 intensity_bucket  blob4 country
+    double1 duration_ms  double2 active_clients  double3 frames_bucket  double4 bytes_bucket
+
+WAE samples rows: every count is weighted by SUM(_sample_interval). Distinct counts
+(COUNT(DISTINCT ...)) are over the stored (possibly sampled) rows. Session counts leave
+out unsalted rows (session_hash '' or 'none').
+
+`ua_version` (blob7) follows S2a's taxonomy: a hub's semver (`pill-hub/<ver>`), `hub`
+(a hub with no valid version), or a non-hub client: browser, curl, wget, brew, other
+(or ''). Only hubs count toward the active fleet; non-hub artifact fetches are new
+downloads, hub fetches are auto-updates.
+
+Rollups are read one UTC day at a time, paged with a deterministic ORDER BY and
+LIMIT/OFFSET. A day whose last allowed page is still full is never written: the stored
+day stays as it was and the run reports a PartialFailure.
+
+Every SQL string is built only from the constants here, allowlisted dataset names,
+validated YYYY-MM-DD days and integers: no caller text reaches the SQL.
+"""
+import datetime as _dt
+import json
+import os
+import re
+
+from . import db
+from .net import DAY_RE, GrowthError, NotConfigured, PartialFailure, clean_token
+
+API = "https://api.cloudflare.com/client/v4"
+SITE = "pill_site_analytics"
+RELEASES = "pill_releases_analytics"
+RELAY = "pill_relay_analytics"
+DATASETS = (SITE, RELEASES, RELAY)
+_DATASET_RE = re.compile(r"^pill_[a-z]+_analytics$")
+WAE_RETENTION_DAYS = 90
+# Re-roll only days WAE certainly still holds in full: a day at the edge of its
+# three-month retention may be partly expired and must not replace a fuller stored day.
+WAE_SAFE_DAYS = WAE_RETENTION_DAYS - 3
+PAGE = 10000                 # rows per query
+MAX_PAGES = 20               # per day and query: past this, the day is truncated
+FLEET_KINDS = ("channel_check", "whats_new_check")
+RELAY_ACTIVE_EVENTS = ("hub_online", "hub_heartbeat", "tunnel_open")
+NON_HUB_UAS = ("", "browser", "curl", "wget", "brew", "other")
+PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
+SALTED = "blob12 NOT IN ('', 'none')"
+_MISSING_RE = re.compile(r"(?i)(unknown[ _]table|table\b.{0,120}?(does ?n[o']t exist|not found)|"
+                         r"dataset\b.{0,120}?(does ?n[o']t exist|not found))")
+
+
+class DatasetMissing(GrowthError):
+    """WAE says the dataset does not exist yet (its writer is not deployed)."""
+
+
+def dataset(name):
+    if not isinstance(name, str) or not _DATASET_RE.match(name) or name not in DATASETS:
+        raise GrowthError(f"dataset {name!r} is not allowlisted")
+    return name
+
+
+def check_days(days):
+    if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 365:
+        raise GrowthError(f"days must be an integer from 1 to 365, got {days!r}")
+    return days
+
+
+def _day(s):
+    if not isinstance(s, str) or not DAY_RE.match(s):
+        raise GrowthError(f"bad day {s!r}")
+    try:
+        _dt.date.fromisoformat(s)
+    except ValueError:
+        raise GrowthError(f"bad day {s!r}")
+    return s
+
+
+def _next(day):
+    return (_dt.date.fromisoformat(_day(day)) + _dt.timedelta(days=1)).isoformat()
+
+
+def time_range(since, until_exclusive):
+    """WHERE clause for [since 00:00, until_exclusive 00:00) UTC."""
+    return (f"timestamp >= toDateTime('{_day(since)} 00:00:00') AND "
+            f"timestamp < toDateTime('{_day(until_exclusive)} 00:00:00')")
+
+
+def one_day(day):
+    return time_range(day, _next(day))
+
+
+def _in(values):
+    for v in values:
+        if not re.match(r"^[a-z_]*$", v):
+            raise GrowthError(f"bad literal {v!r}")
+    return "(" + ", ".join(f"'{v}'" for v in values) + ")"
+
+
+def _page(limit, offset):
+    for v in (limit, offset):
+        if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+            raise GrowthError(f"bad LIMIT/OFFSET {v!r}")
+    return f" LIMIT {limit} OFFSET {offset}"
+
+
+# --- the SQL (one UTC day each) -----------------------------------------------------------
+
+SITE_DIMS = (("blob1", "event"), ("blob2", "path"), ("blob3", "target"),
+             ("blob4", "referrer_host"), ("blob5", "utm_source"), ("blob7", "utm_campaign"),
+             ("blob9", "os"), ("blob8", "country"))
+RELEASE_DIMS = (("blob1", "kind"), ("blob2", "channel"), ("blob3", "version"), ("blob4", "os"),
+                ("blob5", "arch"), ("blob6", "format"), ("blob7", "ua_version"),
+                ("blob8", "country"))
+RELAY_DIMS = (("blob1", "event"), ("blob3", "intensity_bucket"), ("blob4", "country"))
+
+
+def _dims(dims):
+    sel = ", ".join(f"{col} AS {name}" for col, name in dims)
+    names = ", ".join(name for _c, name in dims)
+    return sel, names
+
+
+def site_rollup_sql(day, limit=PAGE, offset=0):
+    sel, names = _dims(SITE_DIMS)
+    return (f"SELECT {sel}, SUM(_sample_interval) AS events_count, "
+            f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
+            f"WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+
+
+def site_sessions_sql(day, limit=PAGE, offset=0):
+    sel, names = _dims(SITE_DIMS)
+    return (f"SELECT {sel}, COUNT(DISTINCT blob12) AS unique_sessions FROM {dataset(SITE)} "
+            f"WHERE {SALTED} AND {one_day(day)} GROUP BY {names} ORDER BY {names}"
+            + _page(limit, offset))
+
+
+def site_totals_sql(day, by_event=True, limit=PAGE, offset=0):
+    if by_event:
+        return (f"SELECT blob1 AS event, SUM(_sample_interval) AS events_count, "
+                f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
+                f"WHERE {one_day(day)} GROUP BY event ORDER BY event" + _page(limit, offset))
+    return (f"SELECT SUM(_sample_interval) AS events_count, "
+            f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
+            f"WHERE {one_day(day)}" + _page(limit, offset))
+
+
+def site_total_sessions_sql(day, by_event=True, limit=PAGE, offset=0):
+    if by_event:
+        return (f"SELECT blob1 AS event, COUNT(DISTINCT blob12) AS unique_sessions "
+                f"FROM {dataset(SITE)} WHERE {SALTED} AND {one_day(day)} GROUP BY event "
+                f"ORDER BY event" + _page(limit, offset))
+    return (f"SELECT COUNT(DISTINCT blob12) AS unique_sessions FROM {dataset(SITE)} "
+            f"WHERE {SALTED} AND {one_day(day)}" + _page(limit, offset))
+
+
+def site_scroll_sql(day, limit=PAGE, offset=0):
+    return (f"SELECT double1 AS depth, SUM(_sample_interval) AS events_count, "
+            f"COUNT(DISTINCT blob12) AS unique_sessions FROM {dataset(SITE)} "
+            f"WHERE blob1 = 'scroll' AND {SALTED} AND {one_day(day)} GROUP BY depth "
+            f"ORDER BY depth" + _page(limit, offset))
+
+
+def site_engaged_median_sql(since, until_ex):
+    return (f"SELECT quantileWeighted(0.5, double2, _sample_interval) AS median_ms, "
+            f"SUM(_sample_interval) AS events_count FROM {dataset(SITE)} "
+            f"WHERE blob1 = 'engaged' AND {time_range(since, until_ex)}")
+
+
+def releases_rollup_sql(day, limit=PAGE, offset=0):
+    sel, names = _dims(RELEASE_DIMS)
+    return (f"SELECT {sel}, SUM(_sample_interval) AS events_count, "
+            f"COUNT(DISTINCT blob9) AS unique_day_hashes, "
+            f"SUM(_sample_interval * double1) AS bytes_sum FROM {dataset(RELEASES)} "
+            f"WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+
+
+def _fleet_where(col):
+    return (f"blob1 IN {_in(FLEET_KINDS)} AND {col} != '' AND "
+            f"blob7 NOT IN {_in(NON_HUB_UAS)}")
+
+
+def fleet_daily_sql(day, limit=PAGE, offset=0):
+    return (f"SELECT blob2 AS channel, COUNT(DISTINCT blob9) AS unique_hubs "
+            f"FROM {dataset(RELEASES)} WHERE {_fleet_where('blob9')} AND {one_day(day)} "
+            f"GROUP BY channel ORDER BY channel" + _page(limit, offset))
+
+
+def fleet_period_sql(period_kind, start, end_ex, limit=PAGE, offset=0):
+    col = PERIOD_HASH.get(period_kind)
+    if col is None:
+        raise GrowthError(f"bad period {period_kind!r}")
+    return (f"SELECT blob2 AS channel, COUNT(DISTINCT {col}) AS unique_hubs "
+            f"FROM {dataset(RELEASES)} WHERE {_fleet_where(col)} AND "
+            f"{time_range(start, end_ex)} GROUP BY channel ORDER BY channel"
+            + _page(limit, offset))
+
+
+def relay_rollup_sql(day, limit=PAGE, offset=0):
+    sel, names = _dims(RELAY_DIMS)
+    return (f"SELECT {sel}, SUM(_sample_interval) AS events_count, "
+            f"COUNT(DISTINCT blob2) AS unique_hubs, "
+            f"SUM(_sample_interval * double2) AS active_clients_sum, "
+            f"SUM(_sample_interval * double1) AS duration_ms_sum "
+            f"FROM {dataset(RELAY)} WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}"
+            + _page(limit, offset))
+
+
+def relay_pairs_sql(day, limit=PAGE, offset=0):
+    return (f"SELECT blob2 AS hub FROM {dataset(RELAY)} "
+            f"WHERE blob1 IN {_in(RELAY_ACTIVE_EVENTS)} AND blob2 != '' AND {one_day(day)} "
+            f"GROUP BY hub ORDER BY hub" + _page(limit, offset))
+
+
+# --- client ------------------------------------------------------------------------
+
+def num(v):
+    """WAE returns 64-bit numbers as strings: turn either into a float (None stays 0)."""
+    if v is None or v == "":
+        return 0.0
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        raise GrowthError(f"WAE returned a non-number {str(v)[:40]!r}")
+
+
+def day_of(v):
+    s = str(v or "")[:10]
+    if not DAY_RE.match(s):
+        raise GrowthError(f"WAE returned a bad day {s[:20]!r}")
+    return s
+
+
+class WaeClient:
+    def __init__(self, ctx, account, token):
+        if not re.match(r"^[0-9a-f]{32}$", account or ""):
+            raise GrowthError("Cloudflare account id must be 32 hex characters")
+        self.ctx, self.account, self.token = ctx, account, ctx.secret(token)
+
+    def query(self, sql):
+        url = f"{API}/accounts/{self.account}/analytics_engine/sql"
+        what = "WAE SQL"
+        r = self.ctx.request("POST", url, {"Authorization": f"Bearer {self.token}",
+                                           "Content-Type": "text/plain"},
+                             sql.encode(), timeout=60, what=what)
+        if r.status in (401, 403):
+            raise self.ctx.fail(f"{what} (check the token has Account Analytics read)", r)
+        if r.status != 200:
+            if _MISSING_RE.search(r.text(2000)):
+                raise DatasetMissing(f"{what}: dataset does not exist yet")
+            raise self.ctx.fail(what, r)
+        out = r.json(what)
+        if not isinstance(out, dict) or not isinstance(out.get("data"), list):
+            raise GrowthError(f"{what}: answer has no data list")
+        return [r for r in out["data"] if isinstance(r, dict)]
+
+
+def paged(client, build):
+    """Every row of a paged query: (rows, truncated). `build(limit, offset)` gives the SQL."""
+    rows = []
+    for page in range(MAX_PAGES):
+        got = client.query(build(PAGE, page * PAGE))
+        rows += got
+        if len(got) < PAGE:
+            return rows, False
+    return rows, True
+
+
+def cf_profile_token(ctx, profile, refresh=True):
+    """The OAuth token of `cf --profile <profile>`, as ops/pages-deploy.py reads it."""
+    if not re.match(r"^[A-Za-z0-9_.-]{1,64}$", profile):
+        raise GrowthError("bad cf profile name")
+    if refresh and ctx.cli_output(["cf", "--profile", profile, "auth", "whoami"]) is None:
+        raise NotConfigured(f"`cf --profile {profile} auth whoami` failed or cf is missing")
+    path = os.path.join(ctx.home, "Library/Preferences/cloudflare/config", f"{profile}.json")
+    try:
+        with open(path) as f:
+            cfg = json.load(f)
+    except (OSError, ValueError):
+        raise NotConfigured(f"no readable cf profile config for {profile}")
+    tok = cfg.get("oauth_token") if isinstance(cfg, dict) else None
+    if not tok:
+        raise NotConfigured(f"no oauth_token in the cf profile {profile}")
+    return clean_token(tok, f"oauth_token of cf profile {profile}",
+                       f"sign in again with `cf auth create {profile}`")
+
+
+def config(ctx, refresh=True):
+    """(account, token, token source) or raise NotConfigured."""
+    account = ctx.getenv("PILL_GROWTH_CF_ACCOUNT", "CLOUDFLARE_ACCOUNT_ID")
+    if not account:
+        raise NotConfigured("set PILL_GROWTH_CF_ACCOUNT (or CLOUDFLARE_ACCOUNT_ID)")
+    account = clean_token(account, "Cloudflare account id")
+    env_tok = ctx.getenv("PILL_GROWTH_CF_TOKEN", "CLOUDFLARE_API_TOKEN")
+    if env_tok:
+        return account, clean_token(env_tok, "PILL_GROWTH_CF_TOKEN/CLOUDFLARE_API_TOKEN"), "env"
+    profile = ctx.getenv("PILL_GROWTH_CF_PROFILE") or "main"
+    return account, cf_profile_token(ctx, profile, refresh), f"cf profile {profile}"
+
+
+def from_env(ctx):
+    account, tok, _ = config(ctx)
+    return WaeClient(ctx, account, tok)
+
+
+# --- rollup sync into SQLite -------------------------------------------------------------
+
+def _week_bounds(d):
+    start = d - _dt.timedelta(days=d.weekday())
+    y, w, _ = d.isocalendar()
+    return f"{y}-W{w:02d}", start, start + _dt.timedelta(days=7)
+
+
+def _month_bounds(d):
+    start = d.replace(day=1)
+    nxt = (start + _dt.timedelta(days=32)).replace(day=1)
+    return start.strftime("%Y-%m"), start, nxt
+
+
+def _s(v):
+    return "" if v is None else str(v)[:200]
+
+
+def _key(r, names):
+    return tuple(_s(r.get(n)) for n in names)
+
+
+def _sync_site(conn, client, span, floor, now_iso):
+    names = [n for _c, n in SITE_DIMS]
+    truncated = []
+    for d in span:
+        rows, t1 = paged(client, lambda lim, off: site_rollup_sql(d, lim, off))
+        sess, t2 = paged(client, lambda lim, off: site_sessions_sql(d, lim, off))
+        tot, t3 = paged(client, lambda lim, off: site_totals_sql(d, True, lim, off))
+        tot_sess, _ = paged(client, lambda lim, off: site_total_sessions_sql(d, True, lim, off))
+        alls, _ = paged(client, lambda lim, off: site_totals_sql(d, False, lim, off))
+        all_sess, _ = paged(client, lambda lim, off: site_total_sessions_sql(d, False, lim, off))
+        scroll, _ = paged(client, lambda lim, off: site_scroll_sql(d, lim, off))
+        if t1 or t2 or t3:
+            truncated.append(d)
+            continue
+        by_key = {_key(r, names): int(num(r.get("unique_sessions"))) for r in sess}
+        db.replace_day(conn, "wae_site_daily", d, [
+            dict(zip(names, _key(r, names)), events_count=num(r.get("events_count")),
+                 unique_sessions=by_key.get(_key(r, names), 0),
+                 engaged_ms_sum=num(r.get("engaged_ms_sum"))) for r in rows])
+        ev_sess = {_s(r.get("event")): int(num(r.get("unique_sessions"))) for r in tot_sess}
+        out = [{"event": _s(r.get("event")), "events_count": num(r.get("events_count")),
+                "unique_sessions": ev_sess.get(_s(r.get("event")), 0),
+                "engaged_ms_sum": num(r.get("engaged_ms_sum"))} for r in tot]
+        n_all = sum(num(r.get("events_count")) for r in alls)
+        if n_all:
+            out.append({"event": "*", "events_count": n_all,
+                        "unique_sessions": sum(int(num(r.get("unique_sessions")))
+                                               for r in all_sess),
+                        "engaged_ms_sum": sum(num(r.get("engaged_ms_sum")) for r in alls)})
+        db.replace_day(conn, "wae_site_totals_daily", d, out)
+        db.replace_day(conn, "wae_site_scroll_daily", d, [{
+            "depth": int(num(r.get("depth"))), "events_count": num(r.get("events_count")),
+            "unique_sessions": int(num(r.get("unique_sessions")))} for r in scroll])
+    return {"days": len(span) - len(truncated), "truncated_days": truncated}
+
+
+def _sync_releases(conn, client, span, floor, now_iso):
+    names = [n for _c, n in RELEASE_DIMS]
+    truncated = []
+    for d in span:
+        rows, t = paged(client, lambda lim, off: releases_rollup_sql(d, lim, off))
+        fleet, _ = paged(client, lambda lim, off: fleet_daily_sql(d, lim, off))
+        if t:
+            truncated.append(d)
+            continue
+        db.replace_day(conn, "wae_releases_daily", d, [
+            dict(zip(names, _key(r, names)), events_count=num(r.get("events_count")),
+                 unique_day_hashes=int(num(r.get("unique_day_hashes"))),
+                 bytes_sum=num(r.get("bytes_sum"))) for r in rows])
+        conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = 'day' AND "
+                     "period_key = ?", (d,))
+        for r in fleet:
+            db.upsert(conn, "wae_releases_fleet_periods", {
+                "period_kind": "day", "period_key": d, "channel": _s(r.get("channel")),
+                "unique_hubs": int(num(r.get("unique_hubs"))), "period_start": d,
+                "period_end": d, "updated_at": now_iso})
+    periods = 0
+    for kind, bounds in (("week", _week_bounds), ("month", _month_bounds)):
+        seen = set()
+        for d in span:
+            key, ps, pe = bounds(_dt.date.fromisoformat(d))
+            if key in seen or ps < floor:
+                continue  # a period reaching past the safe window would be partly counted
+            seen.add(key)
+            rows, _ = paged(client, lambda lim, off: fleet_period_sql(
+                kind, ps.isoformat(), pe.isoformat(), lim, off))
+            conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = ? AND "
+                         "period_key = ?", (kind, key))
+            for r in rows:
+                db.upsert(conn, "wae_releases_fleet_periods", {
+                    "period_kind": kind, "period_key": key, "channel": _s(r.get("channel")),
+                    "unique_hubs": int(num(r.get("unique_hubs"))),
+                    "period_start": ps.isoformat(),
+                    "period_end": (pe - _dt.timedelta(days=1)).isoformat(),
+                    "updated_at": now_iso})
+                periods += 1
+    return {"days": len(span) - len(truncated), "truncated_days": truncated,
+            "fleet_periods": periods}
+
+
+def _sync_relay(conn, client, span, floor, now_iso):
+    names = [n for _c, n in RELAY_DIMS]
+    truncated, pairs_n = [], 0
+    for d in span:
+        rows, t1 = paged(client, lambda lim, off: relay_rollup_sql(d, lim, off))
+        hubs, t2 = paged(client, lambda lim, off: relay_pairs_sql(d, lim, off))
+        if t1 or t2:
+            truncated.append(d)
+            continue
+        out = []
+        for r in rows:
+            n = num(r.get("events_count"))
+            out.append(dict(zip(names, _key(r, names)), events_count=n,
+                            unique_hubs=int(num(r.get("unique_hubs"))),
+                            avg_active_clients=num(r.get("active_clients_sum")) / n if n else 0.0,
+                            avg_duration_ms=num(r.get("duration_ms_sum")) / n if n else 0.0))
+        db.replace_day(conn, "wae_relay_daily", d, out)
+        pairs = [(d, _s(r.get("hub"))) for r in hubs if r.get("hub")]
+        db.record_relay_activity(conn, pairs)
+        pairs_n += len(pairs)
+    return {"days": len(span) - len(truncated), "truncated_days": truncated,
+            "relay_pairs": pairs_n}
+
+
+def sync_rollups(conn, client, today, days=3, now_iso=None):
+    """Re-roll up the last `days` UTC days (today included) of all three datasets.
+
+    Days are clamped to WAE_SAFE_DAYS, so a day WAE may have partly dropped is never
+    rewritten and archived history survives. Each dataset runs in its own savepoint: a
+    dataset WAE does not have yet is skipped, a failing one is rolled back alone, a
+    truncated day is left as stored. Raises PartialFailure (with the per-dataset status)
+    when anything failed or was truncated, NotConfigured when no dataset exists yet.
+    """
+    check_days(days)
+    floor = today - _dt.timedelta(days=WAE_SAFE_DAYS - 1)
+    start = max(today - _dt.timedelta(days=days - 1), floor)
+    span = db.day_list(start, today)
+    now_iso = now_iso or today.isoformat()
+    status, problems = {"since": start.isoformat(), "until": today.isoformat()}, []
+    for name, fn in (("site", _sync_site), ("releases", _sync_releases),
+                     ("relay", _sync_relay)):
+        sp = f"wae_{name}"
+        conn.execute(f"SAVEPOINT {sp}")
+        try:
+            res = fn(conn, client, span, floor, now_iso)
+            conn.execute(f"RELEASE {sp}")
+            if res["truncated_days"]:
+                problems.append(f"{name}: {len(res['truncated_days'])} day(s) over "
+                                f"{PAGE * MAX_PAGES} rows left as stored")
+            status[name] = dict(res, status="partial" if res["truncated_days"] else "ok")
+        except DatasetMissing:
+            conn.execute(f"ROLLBACK TO {sp}")
+            conn.execute(f"RELEASE {sp}")
+            status[name] = {"status": "skipped", "reason": "dataset does not exist yet"}
+        except Exception as e:  # noqa: BLE001 - one dataset must not sink the others
+            conn.execute(f"ROLLBACK TO {sp}")
+            conn.execute(f"RELEASE {sp}")
+            msg = str(e) if isinstance(e, GrowthError) else type(e).__name__
+            status[name] = {"status": "error", "error": msg}
+            problems.append(f"{name}: {msg}")
+    if all(status[n]["status"] == "skipped" for n in ("site", "releases", "relay")):
+        raise NotConfigured("no WAE dataset exists yet")
+    if problems:
+        raise PartialFailure("WAE " + "; ".join(problems), status)
+    return status
+
+
+def engaged_median_ms(client, since, until_ex):
+    rows = client.query(site_engaged_median_sql(since, until_ex))
+    if not rows or not num(rows[0].get("events_count")):
+        return None
+    return num(rows[0].get("median_ms"))

@@ -1,0 +1,361 @@
+"""growth.py subcommands. See README.md for usage."""
+import argparse
+import datetime as _dt
+import json
+import os
+import secrets
+import sqlite3
+import sys
+
+from . import db, investor, r2, report, sources, wae
+from .net import Ctx, GrowthError, NotConfigured, PartialFailure, parse_day, redact
+
+SOURCE_NAMES = ("github", "homebrew", "gsc", "bing", "stores", "wae")
+ALIASES = {"all": SOURCE_NAMES, "search": ("gsc", "bing"), "wae_cohorts": ("wae",)}
+BUNDLE_LOOKBACK = 14        # GitHub traffic keeps 14 days: every bundle covers them
+GSC_LOOKBACK = 10
+SECRET_ENVS = ("GITHUB_TOKEN", "GH_TOKEN", "PILL_GROWTH_GITHUB_TOKEN", "CLOUDFLARE_API_TOKEN",
+               "PILL_GROWTH_CF_TOKEN", "GSC_ACCESS_TOKEN", "GSC_CLIENT_SECRET",
+               "GSC_REFRESH_TOKEN", "BING_WEBMASTER_API_KEY", "R2_GROWTH_ACCESS_KEY_ID",
+               "R2_GROWTH_SECRET_ACCESS_KEY")
+
+
+def parse_sources(text):
+    out = []
+    for part in (text or "all").split(","):
+        part = part.strip()
+        names = ALIASES.get(part, (part,))
+        for n in names:
+            if n not in SOURCE_NAMES:
+                raise GrowthError(f"unknown source {part!r}; use all or "
+                                  f"{','.join(SOURCE_NAMES + ('search', 'wae_cohorts'))}")
+            if n not in out:
+                out.append(n)
+    return out
+
+
+def _env_secrets(ctx):
+    return [v.strip() for k in SECRET_ENVS for v in [ctx.env.get(k)] if v and v.strip()]
+
+
+def _say(ctx, msg):
+    print(redact(msg, ctx.secrets + _env_secrets(ctx)), file=sys.stderr)
+
+
+def _path(ctx, a):
+    return os.path.expanduser(a.db) if a.db else db.default_path(ctx.env)
+
+
+def _oldest(obj):
+    """Earliest `oldest_day` anywhere in a nested summary."""
+    found = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "oldest_day" and isinstance(v, str):
+                found.append(v)
+            else:
+                found += [x for x in [_oldest(v)] if x]
+    return min(found) if found else None
+
+
+# --- snapshot -------------------------------------------------------------------------
+
+def _err(e):
+    """What to record for a failure: our own messages, else only the exception's type."""
+    if isinstance(e, (GrowthError, sqlite3.Error)):
+        return str(e)
+    return type(e).__name__
+
+
+def cmd_snapshot(ctx, a):
+    names = parse_sources(a.sources)
+    repos = sources.parse_repos(a.repos or ctx.getenv("PILL_GROWTH_REPOS")
+                                or ",".join(sources.DEFAULT_REPOS))
+    casks = sources.parse_casks(a.casks or ctx.getenv("PILL_GROWTH_CASKS")
+                                or ",".join(sources.DEFAULT_CASKS))
+    wae.check_days(a.wae_days)
+    if a.wae_days > wae.WAE_RETENTION_DAYS:
+        raise GrowthError(f"--wae-days is at most {wae.WAE_RETENTION_DAYS} (WAE retention)")
+    path = _path(ctx, a)
+    if a.dry_run:
+        return _snapshot(ctx, a, names, repos, casks, path)
+    with db.write_lock(path):
+        return _snapshot(ctx, a, names, repos, casks, path)
+
+
+def _snapshot(ctx, a, names, repos, casks, path):
+    conn = db.open_memory_copy(path) if a.dry_run else db.open_db(path)
+    today = ctx.today()
+    now = ctx.now().astimezone(_dt.timezone.utc)
+    run_id = f"{now:%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
+    db.start_run(conn, run_id, now.isoformat())
+    runners = {
+        "github": lambda: sources.pull_github(ctx, conn, today, repos),
+        "homebrew": lambda: sources.pull_homebrew(ctx, conn, today, casks),
+        "gsc": lambda: sources.pull_gsc(ctx, conn, today, GSC_LOOKBACK),
+        "bing": lambda: sources.pull_bing(ctx, conn, today),
+        "stores": lambda: sources.pull_stores(ctx, conn, today),
+        "wae": lambda: wae.sync_rollups(conn, wae.from_env(ctx), today, a.wae_days,
+                                        now.isoformat()),
+    }
+    results = {}
+    for name in names:
+        conn.execute("SAVEPOINT src")
+        try:
+            out = runners[name]()
+            conn.execute("RELEASE src")
+            conn.commit()
+            results[name] = {"status": "ok", "summary": out}
+        except PartialFailure as e:
+            conn.execute("RELEASE src")      # keep what succeeded
+            conn.commit()
+            results[name] = {"status": "error", "error": str(e), "summary": e.summary}
+        except NotConfigured as e:
+            conn.execute("ROLLBACK TO src")
+            conn.execute("RELEASE src")
+            results[name] = {"status": "skipped", "reason": str(e)}
+        except Exception as e:  # noqa: BLE001 - one source must never sink the run
+            conn.execute("ROLLBACK TO src")
+            conn.execute("RELEASE src")
+            results[name] = {"status": "error", "error": _err(e)}
+
+    lookback = max(BUNDLE_LOOKBACK, GSC_LOOKBACK, min(a.wae_days, wae.WAE_SAFE_DAYS) - 1)
+    since = (today - _dt.timedelta(days=lookback)).isoformat()
+    oldest = _oldest(results)
+    if oldest and oldest < since:
+        since = oldest
+    if a.dry_run:
+        results["r2_archive"] = {"status": "skipped", "reason": "dry run"}
+    elif a.no_r2:
+        results["r2_archive"] = {"status": "skipped", "reason": "--no-r2"}
+    else:
+        try:
+            results["r2_archive"] = {"status": "ok",
+                                     "summary": r2.archive_run(ctx, conn, today, since, run_id)}
+        except NotConfigured as e:
+            results["r2_archive"] = {"status": "skipped", "reason": str(e)}
+        except Exception as e:  # noqa: BLE001
+            results["r2_archive"] = {"status": "error", "error": _err(e)}
+
+    ok = [k for k, v in results.items() if v["status"] == "ok"]
+    skipped = {k: v["reason"] for k, v in results.items() if v["status"] == "skipped"}
+    errors = {k: v["error"] for k, v in results.items() if v["status"] == "error"}
+    db.finish_run(conn, run_id, ctx.now().astimezone(_dt.timezone.utc).isoformat(), ok,
+                  skipped, errors)
+    conn.close()
+    out = {"run_id": run_id, "day": today.isoformat(), "db": ":memory: (dry run)"
+           if a.dry_run else path, "sources": results}
+    text = (json.dumps(out, indent=2, sort_keys=True) if a.json else "\n".join(
+        [f"snapshot {run_id} ({today.isoformat()})" + (" [dry run]" if a.dry_run else "")] +
+        [f"  {k:<11} {v['status']:<8} " + (v.get("reason") or v.get("error") or
+                                            json.dumps(v.get("summary"), sort_keys=True)[:160])
+         for k, v in results.items()]))
+    print(redact(text, ctx.secrets + _env_secrets(ctx)))
+    return 1 if errors else 0
+
+
+def _cohort_start(ctx):
+    v = ctx.getenv("PILL_GROWTH_COHORT_START")
+    return parse_day(v.strip(), "PILL_GROWTH_COHORT_START") if v else None
+
+
+# --- report --------------------------------------------------------------------------
+
+def cmd_report(ctx, a):
+    path = _path(ctx, a)
+    conn = db.open_memory_copy(path)
+    today = ctx.today()
+    start = today - _dt.timedelta(days=a.days - 1)
+    live = {"wae": "off (--no-wae)"} if a.no_wae else None
+    if live is None:
+        try:
+            client = wae.from_env(ctx)
+            try:
+                wae.sync_rollups(conn, client, today, min(a.wae_days, a.days))
+                live = {"wae": "live"}
+            except PartialFailure as e:
+                live = {"wae": "partly live"}
+                _say(ctx, f"growth report: {e}; those parts use stored rollups")
+            live["engaged_median_ms"] = wae.engaged_median_ms(
+                client, max(start, today - _dt.timedelta(days=wae.WAE_SAFE_DAYS - 1))
+                .isoformat(), (today + _dt.timedelta(days=1)).isoformat())
+        except NotConfigured as e:
+            live = {"wae": "not configured"}
+            _say(ctx, f"growth report: WAE not configured ({e}); using stored rollups")
+        except GrowthError as e:
+            live = {"wae": "error"}
+            _say(ctx, f"growth report: live WAE failed ({e}); using stored rollups")
+    m = report.build(conn, today, a.days, a.scope, live, cohort_start=_cohort_start(ctx))
+    print(report.render_json(m) if a.format == "json" else report.render_md(m), end="")
+    return 0
+
+
+# --- investor report ---------------------------------------------------------------------
+
+def cmd_investor(ctx, a):
+    start, end = parse_day(a.from_, "--from"), parse_day(a.to, "--to")
+    if (end - start).days > 366:
+        raise GrowthError("an investor period is at most 366 days")
+    conn = db.open_memory_copy(_path(ctx, a))
+    data = investor.build(conn, start, end, a.scope, a.title, a.note,
+                          cohort_start=_cohort_start(ctx))
+    text = investor.render(data, a.format, ctx.secrets + _env_secrets(ctx))
+    if a.out:
+        out = os.path.expanduser(a.out)
+        tmp = out + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, out)
+        print(f"wrote {out} ({a.format}, scope {a.scope}, {len(text.encode())} bytes)")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+# --- check-config ------------------------------------------------------------------------
+
+def cmd_check_config(ctx, a):
+    checks = {}
+
+    def probe(name, fn, optional=False):
+        try:
+            checks[name] = {"status": "ready", "detail": fn()}
+        except NotConfigured as e:
+            checks[name] = {"status": "optional" if optional else "pending", "detail": str(e)}
+        except GrowthError as e:
+            checks[name] = {"status": "invalid", "detail": str(e)}
+
+    probe("github", lambda: "token from " + sources.github_token(ctx)[1])
+    casks = ctx.getenv("PILL_GROWTH_CASKS") or ",".join(sources.DEFAULT_CASKS)
+    probe("homebrew", lambda: f"public API, casks {','.join(sources.parse_casks(casks))}")
+    probe("gsc", lambda: "{} via {}".format(*sources.gsc_config(ctx)))
+    probe("bing", lambda: f"site {sources.bing_config(ctx)}")
+    probe("stores", lambda: "export file " + ("present" if os.path.isfile(
+        sources.stores_config(ctx)) else "missing"), optional=True)
+    probe("wae", lambda: "account set, token from {}".format(wae.config(ctx, refresh=False)[2]))
+    probe("r2_archive", lambda: "bucket {}, credentials from {}".format(
+        *(lambda c: (c.bucket, c.source))(r2.config(ctx))))
+    path = _path(ctx, a)
+    checks["db"] = {"status": "ready" if os.path.exists(path) else "pending",
+                    "detail": path if os.path.exists(path) else f"{path} (made on first snapshot)"}
+    if a.json:
+        text = json.dumps(checks, indent=2, sort_keys=True)
+    else:
+        text = "\n".join(f"  {k:<11} {v['status']:<8} {v['detail']}" for k, v in checks.items())
+    print(redact(text, ctx.secrets + _env_secrets(ctx)))
+    return 0
+
+
+# --- R2 ------------------------------------------------------------------------------
+
+def cmd_sync_to_r2(ctx, a):
+    path = _path(ctx, a)
+    if not os.path.exists(path):
+        raise GrowthError(f"no database at {path}; run `growth.py snapshot` first")
+    with db.write_lock(path):
+        conn = db.open_db(path)
+        try:
+            today = ctx.today()
+            since = (today - _dt.timedelta(days=a.since_days)).isoformat()
+            out = r2.archive_run(ctx, conn, today, since, "sync-to-r2")
+        finally:
+            conn.close()
+    print(json.dumps(out, indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_sync_from_r2(ctx, a):
+    print(json.dumps(r2.sync_from_r2(ctx, _path(ctx, a)), indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_rebuild_from_r2(ctx, a):
+    print(json.dumps(r2.rebuild_from_r2(ctx, _path(ctx, a)), indent=2, sort_keys=True))
+    return 0
+
+
+# --- argument parsing ----------------------------------------------------------------
+
+def _days(v):
+    try:
+        n = int(v)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be an integer")
+    if not 1 <= n <= 365:
+        raise argparse.ArgumentTypeError("must be 1..365")
+    return n
+
+
+def parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--db", metavar="PATH",
+                        help="SQLite store (default $PILL_GROWTH_DB or "
+                             "~/.local/state/pill-growth/growth.sqlite3)")
+    ap = argparse.ArgumentParser(prog="growth.py",
+                                 description="pill.dev growth snapshots and reports")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("snapshot", parents=[common], help="pull every source into the store")
+    s.add_argument("--repos", help="comma-separated owner/name (default $PILL_GROWTH_REPOS or "
+                                   + ",".join(sources.DEFAULT_REPOS) + ")")
+    s.add_argument("--casks", help="comma-separated Homebrew casks (default $PILL_GROWTH_CASKS)")
+    s.add_argument("--sources", default="all",
+                   help="all, or a comma list of github,homebrew,search,gsc,bing,stores,wae,"
+                        "wae_cohorts")
+    s.add_argument("--wae-days", type=_days, default=3,
+                   help="UTC days of WAE to re-roll up, today included (1..90, default 3)")
+    s.add_argument("--dry-run", action="store_true",
+                   help="pull and compute in memory; write nothing to disk or R2")
+    s.add_argument("--no-r2", action="store_true", help="skip the R2 archive upload")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_snapshot)
+
+    r = sub.add_parser("report", parents=[common], help="founder growth funnel")
+    r.add_argument("--days", type=_days, default=7, help="window in days (7, 30, 90...)")
+    r.add_argument("--format", choices=("md", "json"), default="md")
+    r.add_argument("--scope", choices=report.SCOPES, default="all")
+    r.add_argument("--no-wae", action="store_true", help="stored rollups only, no live WAE")
+    r.add_argument("--wae-days", type=_days, default=3,
+                   help="UTC days re-read from live WAE before reporting (default 3; older "
+                        "days come from stored snapshots)")
+    r.set_defaults(fn=cmd_report)
+
+    i = sub.add_parser("investor-report", parents=[common], help="shareable investor report")
+    i.add_argument("--from", dest="from_", required=True, metavar="YYYY-MM-DD")
+    i.add_argument("--to", required=True, metavar="YYYY-MM-DD")
+    i.add_argument("--title")
+    i.add_argument("--note")
+    i.add_argument("--format", choices=investor.FORMATS, default="html")
+    i.add_argument("--scope", choices=report.SCOPES, default="public")
+    i.add_argument("--out", metavar="PATH")
+    i.set_defaults(fn=cmd_investor)
+
+    c = sub.add_parser("check-config", parents=[common], help="which sources are ready")
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(fn=cmd_check_config)
+
+    t = sub.add_parser("sync-to-r2", parents=[common], help="archive today's bundle + backup")
+    t.add_argument("--since-days", type=_days, default=BUNDLE_LOOKBACK)
+    t.set_defaults(fn=cmd_sync_to_r2)
+    f = sub.add_parser("sync-from-r2", parents=[common], help="restore the latest R2 backup")
+    f.set_defaults(fn=cmd_sync_from_r2)
+    b = sub.add_parser("rebuild-from-r2", parents=[common],
+                       help="rebuild the store by replaying every R2 bundle")
+    b.set_defaults(fn=cmd_rebuild_from_r2)
+    return ap
+
+
+def main(argv=None, ctx=None):
+    ctx = ctx or Ctx()
+    a = parser().parse_args(argv)
+    try:
+        return a.fn(ctx, a)
+    except GrowthError as e:
+        _say(ctx, f"growth: {e}")
+        return 1
+    except (sqlite3.Error, OSError) as e:
+        _say(ctx, f"growth: {type(e).__name__}: {e}")
+        return 1
+    except KeyboardInterrupt:
+        _say(ctx, "growth: interrupted")
+        return 130
