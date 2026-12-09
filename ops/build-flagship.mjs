@@ -33,6 +33,8 @@ for (const f of [...CSS, ...JS, 'index.html']) if (!has(f)) throw new Error(`src
 const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}';
 const css = face + '\n' + CSS.map(src).join('\n');
 const js = "(function(){'use strict';\n" + JS.map(f => `// ${f}\n` + src(f)).join('\n') + '\n})();\n';
+// The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
+const analyticsJs = rd(join(pub, 'assets/analytics.js'), 'utf8');
 
 let body = src('index.html')
   .replace('<!--BELOW-->', () => ['below.html', 'get.html'].filter(has).map(src).join('\n'))
@@ -76,6 +78,7 @@ const head = [
   '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
   `<link rel="stylesheet" href="/assets/flagship.css?v=${v(css)}">`,
   `<script defer src="/assets/flagship.js?v=${v(js)}"></script>`,
+  `<script defer src="/assets/analytics.js?v=${v(analyticsJs)}"></script>`,
   '<link rel="icon" href="/favicon.ico" sizes="48x48">',
   '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
   '<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">',

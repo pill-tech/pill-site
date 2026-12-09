@@ -1,0 +1,381 @@
+// public/assets/analytics.js, run in a vm against a small fake DOM: what it sends, and what it never touches.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import vm from "node:vm";
+
+const CODE = readFileSync(new URL("../../../public/assets/analytics.js", import.meta.url), "utf8");
+
+type Sent = Record<string, unknown>;
+
+// A matcher for the selector forms analytics.js uses: tag, #id, [attr], a[href^="/x"], comma lists.
+function matchOne(el: El, sel: string): boolean {
+  const m = /^([a-z]*)(?:#([\w-]+))?(?:\[([\w-]+)(?:\^="([^"]*)")?\])?$/.exec(sel.trim());
+  if (!m) throw new Error(`fake DOM cannot match ${sel}`);
+  const [, tag, id, attr, prefix] = m;
+  if (tag && el.tag !== tag) return false;
+  if (id && el.id !== id) return false;
+  if (attr) {
+    const v = el.getAttribute(attr);
+    if (v === null) return false;
+    if (prefix !== undefined && !v.startsWith(prefix)) return false;
+  }
+  return true;
+}
+
+class El {
+  nodeType = 1;
+  tag: string;
+  id: string;
+  attrs: Record<string, string>;
+  textContent: string;
+  parent: El | null;
+  constructor(tag: string, attrs: Record<string, string> = {}, textContent = "", parent: El | null = null) {
+    this.tag = tag;
+    this.id = attrs.id ?? "";
+    this.attrs = attrs;
+    this.textContent = textContent;
+    this.parent = parent;
+  }
+  get parentElement() {
+    return this.parent;
+  }
+  getAttribute(n: string) {
+    return this.attrs[n] ?? null;
+  }
+  matches(sel: string) {
+    return sel.split(",").some((s) => matchOne(this, s));
+  }
+  closest(sel: string): El | null {
+    for (let e: El | null = this; e; e = e.parent) if (e.matches(sel)) return e;
+    return null;
+  }
+  get href() {
+    return new URL(this.attrs.href ?? "", "https://pill.dev/").href;
+  }
+  set href(v: string) {
+    this.attrs.href = v;
+  }
+}
+
+interface Opts {
+  protocol?: string;
+  hostname?: string;
+  pathname?: string;
+  search?: string;
+  referrer?: string;
+  platform?: string;
+  userAgent?: string;
+  maxTouchPoints?: number;
+  dark?: boolean;
+  dataTheme?: string | null;
+  width?: number;
+  debug?: boolean;
+  beacon?: boolean;
+  store?: Map<string, string>;
+  visibility?: "visible" | "hidden";
+}
+
+function boot(o: Opts = {}) {
+  const sent: Sent[] = [];
+  const beacons: { url: string; type: string }[] = [];
+  const fetches: { url: string; init: Record<string, unknown> }[] = [];
+  const docL: Record<string, ((e: unknown) => void)[]> = {};
+  const winL: Record<string, ((e: unknown) => void)[]> = {};
+  const store = o.store ?? new Map<string, string>();
+  const clock = { now: 1_000_000 };
+  let selection: { text: string; anchorNode: unknown } = { text: "", anchorNode: null };
+  const protocol = o.protocol ?? "https:";
+  const hostname = o.hostname ?? "pill.dev";
+  const host = hostname;
+  const origin = `${protocol}//${host}`;
+  const pathname = o.pathname ?? "/";
+  const search = o.search ?? "";
+  const documentElement = {
+    getAttribute: (n: string) => (n === "data-theme" ? (o.dataTheme ?? null) : null),
+    scrollHeight: 3000,
+    scrollTop: 0,
+  };
+  const document = {
+    referrer: o.referrer ?? "",
+    visibilityState: o.visibility ?? "visible",
+    documentElement,
+    addEventListener: (t: string, f: (e: unknown) => void) => void (docL[t] ??= []).push(f),
+    get cookie(): string {
+      throw new Error("analytics.js read document.cookie");
+    },
+    set cookie(_v: string) {
+      throw new Error("analytics.js wrote document.cookie");
+    },
+  };
+  const ctx: Record<string, unknown> = {
+    URL,
+    URLSearchParams,
+    JSON,
+    setTimeout,
+    console: { debug: () => {} },
+    Date: { now: () => clock.now },
+    Blob: class {
+      text: string;
+      type: string;
+      constructor(parts: string[], opt: { type: string }) {
+        this.text = parts.join("");
+        this.type = opt.type;
+      }
+    },
+    location: { protocol, hostname, host, origin, pathname, search, href: `${origin}${pathname}${search}` },
+    navigator: {
+      userAgent: o.userAgent ?? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+      platform: o.platform ?? "MacIntel",
+      maxTouchPoints: o.maxTouchPoints ?? 0,
+      sendBeacon: (url: string, blob: { text: string; type: string }) => {
+        if (o.beacon === false) return false;
+        beacons.push({ url, type: blob.type });
+        sent.push(JSON.parse(blob.text) as Sent);
+        return true;
+      },
+    },
+    fetch: (url: string, init: Record<string, unknown>) => {
+      fetches.push({ url, init });
+      sent.push(JSON.parse(String(init.body)) as Sent);
+      return Promise.resolve({});
+    },
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, String(v)) },
+    document,
+    innerWidth: o.width ?? 1440,
+    innerHeight: 1000,
+    scrollY: 0,
+    addEventListener: (t: string, f: (e: unknown) => void) => void (winL[t] ??= []).push(f),
+    matchMedia: (q: string) => ({ matches: q.includes("dark") && !!o.dark }),
+    requestAnimationFrame: (f: () => void) => f(),
+    getSelection: () => ({ toString: () => selection.text, anchorNode: selection.anchorNode }),
+  };
+  Object.defineProperty(ctx, "localStorage", {
+    get() {
+      throw new Error("analytics.js touched localStorage");
+    },
+  });
+  if (o.debug) ctx.__PILL_ANALYTICS_DEBUG__ = true;
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  const run = () => vm.runInContext(CODE, ctx);
+  run();
+  return {
+    sent,
+    beacons,
+    fetches,
+    store,
+    clock,
+    ctx,
+    document,
+    documentElement,
+    run,
+    doc: (t: string, e: unknown = {}) => (docL[t] ?? []).forEach((f) => f(e)),
+    win: (t: string, e: unknown = {}) => (winL[t] ?? []).forEach((f) => f(e)),
+    click: (el: El) => (docL.click ?? []).forEach((f) => f({ target: el })),
+    select: (text: string, anchorNode: unknown = null) => {
+      selection = { text, anchorNode };
+    },
+    last: () => sent[sent.length - 1],
+  };
+}
+
+test("no-op on http, localhost and file:// unless debugging", () => {
+  for (const o of [{ protocol: "http:", hostname: "pill.dev" }, { hostname: "localhost" }, { hostname: "127.0.0.1" }, { protocol: "file:", hostname: "" }]) {
+    const b = boot(o);
+    assert.equal(b.sent.length, 0, JSON.stringify(o));
+    b.click(new El("a", { id: "dl", href: "#get" }, "Download"));
+    assert.equal(b.sent.length, 0);
+  }
+  const dbg = boot({ protocol: "http:", hostname: "localhost", debug: true });
+  assert.equal(dbg.sent[0]?.event, "pageview");
+});
+
+test("pageview with first-touch attribution, theme, viewport and OS, by sendBeacon to /a/e", () => {
+  const b = boot({
+    pathname: "/demo/",
+    search: "?utm_source=HN&utm_medium=social&utm_campaign=launch",
+    referrer: "https://news.ycombinator.com/item?id=1",
+    dark: true,
+  });
+  assert.deepEqual(b.sent, [
+    {
+      event: "pageview",
+      path: "/demo/",
+      theme: "dark",
+      viewport: "desktop",
+      os: "mac",
+      utm_source: "HN",
+      utm_medium: "social",
+      utm_campaign: "launch",
+      ref: "news.ycombinator.com",
+    },
+  ]);
+  assert.deepEqual(b.beacons, [{ url: "/a/e", type: "text/plain;charset=UTF-8" }]);
+  assert.deepEqual(JSON.parse(b.store.get("pill_attr") ?? ""), {
+    utm_source: "HN",
+    utm_medium: "social",
+    utm_campaign: "launch",
+    ref: "news.ycombinator.com",
+  });
+});
+
+test("first touch wins for the tab; same-origin referrers are not stored", () => {
+  const store = new Map<string, string>();
+  boot({ search: "?utm_source=x", referrer: "https://x.com/", store });
+  const next = boot({ pathname: "/privacy/", search: "?utm_source=other", referrer: "https://pill.dev/", store });
+  assert.equal(next.sent[0]?.utm_source, "x");
+  assert.equal(next.sent[0]?.ref, "x.com");
+  const own = boot({ referrer: "https://pill.dev/privacy/" });
+  assert.equal(own.sent[0]?.ref, undefined);
+  assert.equal(boot({ search: "?ref=readme" }).sent[0]?.utm_source, "readme");
+});
+
+test("data-theme beats the media query; iPad, phones and Linux", () => {
+  assert.equal(boot({ dark: true, dataTheme: "light" }).sent[0]?.theme, "light");
+  assert.equal(boot({ dark: false }).sent[0]?.theme, "light");
+  const ipad = boot({ platform: "MacIntel", maxTouchPoints: 5, width: 820 }).sent[0];
+  assert.equal(ipad?.os, "ios");
+  assert.equal(ipad?.viewport, "tablet");
+  const phone = boot({ userAgent: "Mozilla/5.0 (Linux; Android 15)", platform: "Linux armv8l", width: 390 }).sent[0];
+  assert.equal(phone?.os, "android");
+  assert.equal(phone?.viewport, "phone");
+  assert.equal(boot({ platform: "Linux x86_64" }).sent[0]?.os, "linux");
+  assert.equal(boot({ platform: "Win32" }).sent[0]?.os, "windows");
+});
+
+test("scroll milestones fire once each", () => {
+  const b = boot();
+  b.ctx.scrollY = 1000;
+  b.win("scroll");
+  b.ctx.scrollY = 1200;
+  b.win("scroll");
+  b.ctx.scrollY = 2000;
+  b.win("scroll");
+  b.win("scroll");
+  const scrolls = b.sent.filter((s) => s.event === "scroll").map((s) => s.value);
+  assert.deepEqual(scrolls, [25, 50, 75, 100]);
+});
+
+test("engaged time per visible stretch of at least a second, never twice", () => {
+  const b = boot();
+  b.clock.now += 5000;
+  b.document.visibilityState = "hidden";
+  b.doc("visibilitychange");
+  b.win("pagehide");
+  b.document.visibilityState = "visible";
+  b.doc("visibilitychange");
+  b.clock.now += 500;
+  b.win("pagehide");
+  b.document.visibilityState = "visible";
+  b.doc("visibilitychange");
+  b.clock.now += 2500;
+  b.win("pagehide");
+  const engaged = b.sent.filter((s) => s.event === "engaged").map((s) => s.engaged_ms);
+  assert.deepEqual(engaged, [5000, 2500]);
+});
+
+test("download CTAs, demo controls, data-track and outbound links", () => {
+  const b = boot();
+  const cases: [El, Sent | undefined][] = [
+    [new El("a", { id: "dl", href: "#get" }, "Download"), { event: "click", target: "dl:get" }],
+    [new El("a", { id: "dl2", href: "https://github.com/pill-tech/pill/releases/latest" }, "Download for Mac"), { event: "click", target: "dl2:mac" }],
+    [new El("a", { id: "dl3", href: "https://github.com/pill-tech/pill/releases/latest" }, "Download for Linux"), { event: "click", target: "dl3:linux" }],
+    [new El("button", { id: "pause" }, "Pause"), { event: "demo", target: "pause" }],
+    [new El("input", { id: "g-rel" }), { event: "demo", target: "g-rel" }],
+    [new El("button", { "data-demo-track": "ask-answer" }), { event: "demo", target: "ask-answer" }],
+    [new El("button", { "data-track": "hero-cta" }), { event: "click", target: "hero-cta" }],
+    [new El("a", { href: "https://github.com/pill-tech/pill/issues/12" }, "GitHub"), { event: "outbound", target: "github.com/pill-tech/pill" }],
+    [new El("a", { href: "https://www.x.com/pilldotdev" }), { event: "outbound", target: "x.com/pilldotdev" }],
+    [new El("a", { href: "https://apps.apple.com/" }), { event: "outbound", target: "apps.apple.com" }],
+    [new El("a", { href: "mailto:support@pill.dev" }), { event: "outbound", target: "mailto" }],
+    [new El("a", { href: "/privacy/" }), undefined],
+    [new El("a", { href: "#get" }), undefined],
+    [new El("div"), undefined],
+  ];
+  for (const [el, want] of cases) {
+    const before = b.sent.length;
+    b.click(el);
+    if (!want) {
+      assert.equal(b.sent.length, before, JSON.stringify(el.attrs));
+      continue;
+    }
+    assert.equal(b.sent.length, before + 1, JSON.stringify(el.attrs));
+    assert.equal(b.last()?.event, want.event);
+    assert.equal(b.last()?.target, want.target);
+  }
+  // A click inside a CTA counts for the CTA.
+  const dl2 = new El("a", { id: "dl2", href: "https://github.com/pill-tech/pill/releases/latest" }, "Download for Mac");
+  b.click(new El("span", {}, "Mac", dl2));
+  assert.equal(b.last()?.target, "dl2:mac");
+});
+
+test("/dl/* links carry first-touch attribution to the Worker", () => {
+  const b = boot({ search: "?utm_source=hn&utm_campaign=launch", referrer: "https://news.ycombinator.com/" });
+  const a = new El("a", { href: "/dl/mac" }, "Download for Mac");
+  b.click(a);
+  assert.equal(b.last()?.event, "click");
+  assert.equal(b.last()?.target, "dl:mac");
+  const u = new URL(a.attrs.href ?? "", "https://pill.dev/");
+  assert.equal(u.pathname, "/dl/mac");
+  assert.equal(u.searchParams.get("ref"), "news.ycombinator.com");
+  assert.equal(u.searchParams.get("utm_source"), "hn");
+  assert.equal(u.searchParams.get("utm_campaign"), "launch");
+  assert.equal(u.searchParams.has("utm_medium"), false);
+  // Existing params are kept, and a second click does not duplicate them.
+  const keep = new El("a", { href: "/dl/linux?utm_source=readme" });
+  b.click(keep);
+  b.click(keep);
+  const k = new URL(keep.attrs.href ?? "", "https://pill.dev/");
+  assert.deepEqual(k.searchParams.getAll("utm_source"), ["readme"]);
+  assert.deepEqual(k.searchParams.getAll("ref"), ["news.ycombinator.com"]);
+  // Off-site links are never rewritten.
+  const off = new El("a", { id: "dl2", href: "https://github.com/pill-tech/pill/releases/latest" }, "Download for Mac");
+  b.click(off);
+  assert.equal(off.attrs.href, "https://github.com/pill-tech/pill/releases/latest");
+});
+
+test("copies send a fixed label, never the copied text", () => {
+  const b = boot();
+  b.click(new El("button", { "data-track-copy": "install_sh" }));
+  assert.equal(b.last()?.target, "install_sh");
+  b.click(new El("button", { "data-copy": "curl -fsSL https://pill.dev/install.sh | bash" }));
+  assert.equal(b.last()?.target, "install_sh");
+  b.click(new El("button", { "data-copy": "brew install pill-tech/tap/pill" }));
+  assert.equal(b.last()?.target, "brew");
+  b.select("$ pill hub start");
+  b.doc("copy");
+  assert.equal(b.last()?.target, "pill_cli");
+  const code = new El("code");
+  b.select("const secretToken = 'hunter2'", { nodeType: 3, parentElement: new El("span", {}, "", code) });
+  b.doc("copy");
+  assert.equal(b.last()?.target, "code_snippet");
+  b.select("my private notes hunter2");
+  b.doc("copy");
+  assert.equal(b.last()?.event, "copy");
+  assert.equal(b.last()?.target, "text");
+  assert.ok(!JSON.stringify(b.sent).includes("hunter2"));
+  assert.ok(!JSON.stringify(b.sent).includes("private"));
+});
+
+test("fetch keepalive fallback when sendBeacon refuses", () => {
+  const b = boot({ beacon: false });
+  assert.equal(b.fetches.length, 1);
+  assert.equal(b.fetches[0]?.url, "/a/e");
+  assert.equal(b.fetches[0]?.init.method, "POST");
+  assert.equal(b.fetches[0]?.init.keepalive, true);
+  assert.equal(b.fetches[0]?.init.credentials, "omit");
+});
+
+test("loading twice sends one pageview", () => {
+  const b = boot();
+  b.run();
+  assert.equal(b.sent.filter((s) => s.event === "pageview").length, 1);
+});
+
+test("small, and no cookies, localStorage, third parties or eval", () => {
+  assert.ok(Buffer.byteLength(CODE) < 6 * 1024, `${Buffer.byteLength(CODE)} bytes`);
+  const code = CODE.replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(code, /cookie|localStorage|indexedDB|eval\(|new Function|https?:\/\//i);
+});

@@ -1,0 +1,12 @@
+// workerd reads every named export of the main module as an entrypoint and refuses
+// to start on a constant or a plain function (found by `wrangler dev`): keep it default-only.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import * as entry from "../src/index.ts";
+
+test("src/index.ts exports only the default handler", () => {
+  assert.deepEqual(Object.keys(entry), ["default"]);
+  assert.equal(typeof entry.default.fetch, "function");
+});

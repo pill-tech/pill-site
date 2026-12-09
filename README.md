@@ -7,6 +7,10 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `node ops/build-flagship.mjs` builds it into `public/index.html`, `public/assets/flagship.css` and
   `public/assets/flagship.js` (Node 18+, no dependencies); commit the output with the source.
   `node ops/build-flagship.mjs --check` exits non-zero when that output is out of date.
+- `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
+  `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
+  from Pages). `public/assets/analytics.js` is its browser side, loaded on every page; see that
+  folder's README.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
   `/assets/*` (1 h) and `/fonts/*` (1 year, immutable) cache headers. HTML gets the Pages default
   `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds
