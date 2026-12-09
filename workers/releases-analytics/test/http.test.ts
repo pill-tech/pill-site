@@ -53,9 +53,9 @@ test("If-Range", () => {
   assert.equal(ifRangeMatches("Mon, 30 Nov 2026 10:00:00 GMT", etag, modified), false);
 });
 
-test("default Cache-Control", () => {
-  assert.equal(fallbackCacheControl("v0.2.0/Pill-v0.2.0-macos-universal.dmg"), "public, max-age=31536000, immutable");
-  assert.equal(fallbackCacheControl("v0.1.1-redpill.2/SHA256SUMS"), "public, max-age=31536000, immutable");
-  assert.equal(fallbackCacheControl("channels/stable.json"), "public, max-age=60");
-  assert.equal(fallbackCacheControl("install.sh"), "public, max-age=60");
+test("default Cache-Control: immutable only for release binaries", () => {
+  assert.equal(fallbackCacheControl("artifact_download"), "public, max-age=31536000, immutable");
+  for (const kind of ["channel_check", "whats_new_check", "install_script", null]) {
+    assert.equal(fallbackCacheControl(kind), "public, max-age=60", String(kind));
+  }
 });

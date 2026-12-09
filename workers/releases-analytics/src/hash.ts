@@ -92,16 +92,28 @@ function expandIpv6(value: string): number[] | null {
 }
 
 const encoder = new TextEncoder();
+
+/** A salt shorter than this (after trimming) is treated as unset. */
+export const MIN_SALT_LENGTH = 32;
+
+/** The salt to key with, trimmed, or null when it is unset or too short to keep hashes unguessable. */
+export function usableSalt(salt: string | undefined): string | null {
+  const trimmed = (salt ?? "").trim();
+  return trimmed.length >= MIN_SALT_LENGTH ? trimmed : null;
+}
+
 let cachedKey: { salt: string; key: Promise<CryptoKey> } | null = null;
 
+/** The imported HMAC key, kept per salt; a failed import is never kept, so the next request tries again. */
 function hmacKey(salt: string): Promise<CryptoKey> {
-  if (cachedKey === null || cachedKey.salt !== salt) {
-    cachedKey = {
-      salt,
-      key: crypto.subtle.importKey("raw", encoder.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]),
-    };
-  }
-  return cachedKey.key;
+  if (cachedKey !== null && cachedKey.salt === salt) return cachedKey.key;
+  const key = crypto.subtle.importKey("raw", encoder.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const entry = { salt, key };
+  cachedKey = entry;
+  key.catch(() => {
+    if (cachedKey === entry) cachedKey = null;
+  });
+  return key;
 }
 
 async function hmac16(key: CryptoKey, message: string): Promise<string> {
@@ -113,13 +125,20 @@ async function hmac16(key: CryptoKey, message: string): Promise<string> {
 
 /**
  * The day, week and month hashes of a request's address. Empty strings when
- * the salt is unset or the address unknown: nothing about the address is
- * kept rather than a hash anyone could reverse.
+ * the salt is unset or shorter than 32 characters (trimmed), the address
+ * unknown, or the key cannot be made: nothing about the address is kept
+ * rather than a hash anyone could reverse.
  */
 export async function periodHashes(salt: string | undefined, ip: string | null, now: Date): Promise<PeriodHashes> {
   const address = addressForHash(ip);
-  if (!salt || address === null) return EMPTY_HASHES;
-  const key = await hmacKey(salt);
+  const usable = usableSalt(salt);
+  if (usable === null || address === null) return EMPTY_HASHES;
+  let key: CryptoKey;
+  try {
+    key = await hmacKey(usable);
+  } catch {
+    return EMPTY_HASHES;
+  }
   const [day, week, month] = await Promise.all([
     hmac16(key, `d:${dayKey(now)}|${address}`),
     hmac16(key, `w:${isoWeekKey(now)}|${address}`),

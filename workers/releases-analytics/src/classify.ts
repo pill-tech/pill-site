@@ -6,7 +6,7 @@ export type Kind = "channel_check" | "whats_new_check" | "artifact_download" | "
 export type Channel = "stable" | "redpill" | "unknown";
 export type Os = "macos" | "linux" | "windows" | "unknown";
 export type Arch = "aarch64" | "x86_64" | "universal" | "unknown";
-export type Format = "dmg" | "deb" | "rpm" | "appimage" | "tar.gz" | "zip" | "sh" | "ps1" | "json" | "other";
+export type Format = "dmg" | "deb" | "rpm" | "appimage" | "tar.gz" | "zip" | "sh" | "ps1" | "json" | "tar" | "msi" | "exe" | "other";
 
 export interface Classified {
   /** The event to count, or null for a file served but never counted. */
@@ -48,6 +48,9 @@ export function objectKey(pathname: string): string | null {
 // A release version as the release tooling writes it (semver, optional
 // pre-release and build parts).
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+
+// A hub's version once its `+build` part is cut.
+const HUB_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 export function channelOfVersion(version: string): Channel {
   if (version === "") return "unknown";
@@ -140,6 +143,9 @@ export function formatOf(name: string): Format {
   if (lower.endsWith(".sh")) return "sh";
   if (lower.endsWith(".ps1")) return "ps1";
   if (lower.endsWith(".json")) return "json";
+  if (lower.endsWith(".tar")) return "tar";
+  if (lower.endsWith(".msi")) return "msi";
+  if (lower.endsWith(".exe")) return "exe";
   return "other";
 }
 
@@ -173,19 +179,21 @@ export function parseArtifact(name: string): { os: Os; arch: Arch; format: Forma
 }
 
 /**
- * Who fetched: the hub's version from `pill-hub/<ver>` (any `+build` part
- * cut, at most 48 characters), else `curl`, `brew`, `browser` or `other`.
+ * Who fetched: the hub's semver version from `pill-hub/<ver>` (any `+build`
+ * part cut, at most 48 characters); `hub` for a hub that sent no valid
+ * version (plain `pill-hub`, `pill-hub/`, or junk after the slash); else
+ * `curl`, `wget`, `brew`, `browser` or `other`.
  */
 export function parseUserAgent(userAgent: string | null): string {
   const ua = (userAgent ?? "").trim();
   if (ua === "") return "other";
-  const hub = /^pill-hub\/(\S+)/.exec(ua);
-  if (hub && hub[1] !== undefined) {
-    const version = (hub[1].split("+")[0] ?? "").slice(0, MAX_UA_VERSION);
-    return /^[0-9A-Za-z][0-9A-Za-z.-]*$/.test(version) ? version : "other";
+  if (/^pill-hub(?:$|[\s/])/.test(ua)) {
+    const version = (/^pill-hub\/(\S+)/.exec(ua)?.[1] ?? "").split("+")[0] ?? "";
+    return HUB_VERSION.test(version) && version.length <= MAX_UA_VERSION ? version : "hub";
   }
   if (/^Homebrew\//i.test(ua)) return "brew";
   if (/^curl\//i.test(ua)) return "curl";
+  if (/^Wget\//i.test(ua)) return "wget";
   if (/bot|crawl|spider|slurp|PowerShell/i.test(ua)) return "other";
   if (/^Mozilla\/\d/.test(ua)) return "browser";
   return "other";

@@ -5,7 +5,12 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
-import { addressForHash, dayKey, isoWeekKey, monthKey, periodHashes } from "../src/hash.ts";
+import { addressForHash, dayKey, isoWeekKey, monthKey, periodHashes, usableSalt } from "../src/hash.ts";
+
+// Salts must be at least 32 characters once trimmed.
+const PEPPER = "pepper-0123456789abcdef0123456789";
+const S = "s-0123456789abcdef0123456789abcdef";
+const T = "t-0123456789abcdef0123456789abcdef";
 
 const at = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
@@ -59,24 +64,24 @@ const reference = (salt: string, message: string) => createHmac("sha256", salt).
 
 test("hashes are HMAC-SHA256(salt, period|address), cut to 16 hex characters", async () => {
   const now = new Date("2026-12-31T08:00:00Z");
-  const hashes = await periodHashes("pepper", "203.0.113.9", now);
+  const hashes = await periodHashes(PEPPER, "203.0.113.9", now);
   assert.deepEqual(hashes, {
-    day: reference("pepper", "d:2026-12-31|203.0.113.9"),
-    week: reference("pepper", "w:2026-W53|203.0.113.9"),
-    month: reference("pepper", "m:2026-12|203.0.113.9"),
+    day: reference(PEPPER, "d:2026-12-31|203.0.113.9"),
+    week: reference(PEPPER, "w:2026-W53|203.0.113.9"),
+    month: reference(PEPPER, "m:2026-12|203.0.113.9"),
   });
   for (const value of Object.values(hashes)) assert.match(value, /^[0-9a-f]{16}$/);
-  const v6 = await periodHashes("pepper", "2001:db8:1:2:aaaa::1", now);
-  assert.equal(v6.day, reference("pepper", "d:2026-12-31|2001:db8:1:2::/64"));
+  const v6 = await periodHashes(PEPPER, "2001:db8:1:2:aaaa::1", now);
+  assert.equal(v6.day, reference(PEPPER, "d:2026-12-31|2001:db8:1:2::/64"));
 });
 
 test("deterministic within a period, rotating across periods and salts", async () => {
   const ip = "198.51.100.23";
-  const monday = await periodHashes("s", ip, new Date("2026-12-07T01:00:00Z"));
-  const mondayLater = await periodHashes("s", ip, new Date("2026-12-07T22:00:00Z"));
-  const tuesday = await periodHashes("s", ip, new Date("2026-12-08T01:00:00Z"));
-  const nextWeek = await periodHashes("s", ip, new Date("2026-12-14T01:00:00Z"));
-  const nextMonth = await periodHashes("s", ip, new Date("2027-01-04T01:00:00Z"));
+  const monday = await periodHashes(S, ip, new Date("2026-12-07T01:00:00Z"));
+  const mondayLater = await periodHashes(S, ip, new Date("2026-12-07T22:00:00Z"));
+  const tuesday = await periodHashes(S, ip, new Date("2026-12-08T01:00:00Z"));
+  const nextWeek = await periodHashes(S, ip, new Date("2026-12-14T01:00:00Z"));
+  const nextMonth = await periodHashes(S, ip, new Date("2027-01-04T01:00:00Z"));
   assert.deepEqual(monday, mondayLater);
   assert.notEqual(tuesday.day, monday.day);
   assert.equal(tuesday.week, monday.week);
@@ -86,19 +91,56 @@ test("deterministic within a period, rotating across periods and salts", async (
   assert.notEqual(nextMonth.month, monday.month);
   // The three periods never share a hash, even on one day.
   assert.equal(new Set([monday.day, monday.week, monday.month]).size, 3);
-  const otherSalt = await periodHashes("t", ip, new Date("2026-12-07T01:00:00Z"));
+  const otherSalt = await periodHashes(T, ip, new Date("2026-12-07T01:00:00Z"));
   assert.notEqual(otherSalt.day, monday.day);
-  const otherIp = await periodHashes("s", "198.51.100.24", new Date("2026-12-07T01:00:00Z"));
+  const otherIp = await periodHashes(S, "198.51.100.24", new Date("2026-12-07T01:00:00Z"));
   assert.notEqual(otherIp.day, monday.day);
+});
+
+test("a salt counts only when 32+ characters once trimmed", async () => {
+  const now = new Date("2026-12-09T00:00:00Z");
+  const empty = { day: "", week: "", month: "" };
+  for (const salt of [undefined, "", " ", "\n\t ", "a", "a".repeat(31), `  ${"a".repeat(31)}  `, `\t${"b".repeat(31)}\n`]) {
+    assert.equal(usableSalt(salt), null, JSON.stringify(salt));
+    assert.deepEqual(await periodHashes(salt, "203.0.113.9", now), empty, JSON.stringify(salt));
+  }
+  const salt = "c".repeat(32);
+  assert.equal(usableSalt(salt), salt);
+  assert.equal(usableSalt(`  ${salt}\n`), salt);
+  // A padded salt keys exactly like the trimmed one.
+  const padded = await periodHashes(`  ${salt}\n`, "203.0.113.9", now);
+  assert.equal(padded.day, createHmac("sha256", salt).update("d:2026-12-09|203.0.113.9").digest("hex").slice(0, 16));
+  assert.deepEqual(padded, await periodHashes(salt, "203.0.113.9", now));
+});
+
+test("a failed key import gives empty hashes and is not kept", async () => {
+  const now = new Date("2026-12-09T00:00:00Z");
+  const salt = "fresh-salt-never-used-elsewhere-0123456789";
+  const subtle = crypto.subtle as unknown as { importKey: (...args: unknown[]) => Promise<unknown> };
+  const original = subtle.importKey;
+  let calls = 0;
+  subtle.importKey = () => {
+    calls++;
+    return Promise.reject(new Error("no key"));
+  };
+  try {
+    assert.deepEqual(await periodHashes(salt, "203.0.113.9", now), { day: "", week: "", month: "" });
+  } finally {
+    subtle.importKey = original;
+  }
+  assert.equal(calls, 1);
+  // The rejection was not cached: the next request imports again and hashes.
+  const hashes = await periodHashes(salt, "203.0.113.9", now);
+  assert.equal(hashes.day, createHmac("sha256", salt).update("d:2026-12-09|203.0.113.9").digest("hex").slice(0, 16));
 });
 
 test("no salt or no address: empty hashes, never the address", async () => {
   const now = new Date("2026-12-09T00:00:00Z");
   assert.deepEqual(await periodHashes(undefined, "203.0.113.9", now), { day: "", week: "", month: "" });
   assert.deepEqual(await periodHashes("", "203.0.113.9", now), { day: "", week: "", month: "" });
-  assert.deepEqual(await periodHashes("s", null, now), { day: "", week: "", month: "" });
-  assert.deepEqual(await periodHashes("s", "not an address", now), { day: "", week: "", month: "" });
-  const hashes = await periodHashes("s", "203.0.113.9", now);
+  assert.deepEqual(await periodHashes(S, null, now), { day: "", week: "", month: "" });
+  assert.deepEqual(await periodHashes(S, "not an address", now), { day: "", week: "", month: "" });
+  const hashes = await periodHashes(S, "203.0.113.9", now);
   // Only 16 hex characters each: no dots, no colons, no address.
   for (const value of Object.values(hashes)) assert.match(value, /^[0-9a-f]{16}$/);
   assert.ok(!JSON.stringify(hashes).includes("203.0.113.9"));

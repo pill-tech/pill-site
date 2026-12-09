@@ -104,7 +104,10 @@ test("artifact names: every naming the release tooling uses", () => {
     ["pill-vm-image-v0.2.0-linux-aarch64.tar.gz", "linux", "aarch64", "tar.gz"],
     ["pill-vm-source-v0.2.0-linux-x86_64.json", "linux", "x86_64", "json"],
     ["pill-v0.2.0-windows-x86_64.zip", "windows", "x86_64", "zip"],
-    ["Pill_0.2.0_x64-setup.exe", "windows", "x86_64", "other"],
+    ["Pill_0.2.0_x64-setup.exe", "windows", "x86_64", "exe"],
+    ["Pill_0.2.0_x64_en-US.msi", "windows", "x86_64", "msi"],
+    ["pill-vm-gpl-sources-v0.2.0.tar", "unknown", "unknown", "tar"],
+    ["pill-v0.2.0-linux-x86_64.tgz", "linux", "x86_64", "tar.gz"],
     ["README.txt", "unknown", "unknown", "other"],
   ];
   for (const [name, os, arch, format] of cases) {
@@ -112,19 +115,23 @@ test("artifact names: every naming the release tooling uses", () => {
   }
 });
 
-test("User-Agent: the hub's version without its build, else who fetched", () => {
+test("User-Agent: the hub's semver version without its build, else who fetched", () => {
   assert.equal(parseUserAgent("pill-hub/0.1.1-redpill.2+3f9c2ab"), "0.1.1-redpill.2");
   assert.equal(parseUserAgent("pill-hub/0.2.0"), "0.2.0");
   assert.equal(parseUserAgent("pill-hub/0.2.0+abc.def (linux)"), "0.2.0");
-  assert.equal(parseUserAgent(`pill-hub/${"1".repeat(80)}`), "1".repeat(48));
-  assert.equal(parseUserAgent("pill-hub/+abc"), "other");
-  assert.equal(parseUserAgent("pill-hub/<script>"), "other");
+  assert.equal(parseUserAgent("pill-hub/1.20.300-rc.1"), "1.20.300-rc.1");
+  // A hub with no valid version is still a hub.
+  for (const ua of ["pill-hub", "pill-hub/", "pill-hub (linux)", "pill-hub/+abc", "pill-hub/<script>", "pill-hub/not-a-version-at-all", "pill-hub/1.2", "pill-hub/v1.2.3", `pill-hub/1.2.3-${"a".repeat(60)}`]) {
+    assert.equal(parseUserAgent(ua), "hub", ua);
+  }
+  assert.equal(parseUserAgent("pill-hubby/1.0.0"), "other");
   assert.equal(parseUserAgent("curl/8.7.1"), "curl");
+  assert.equal(parseUserAgent("Wget/1.21.4"), "wget");
   assert.equal(parseUserAgent("Homebrew/4.4.0 (Macintosh; arm64 Mac OS X 15.1) curl/8.7.1"), "brew");
   assert.equal(parseUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15"), "browser");
   assert.equal(parseUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"), "other");
   assert.equal(parseUserAgent("Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.22631; en-US) PowerShell/7.4.6"), "other");
-  assert.equal(parseUserAgent("Wget/1.21"), "other");
+  assert.equal(parseUserAgent("ureq/2.12.1"), "other");
   assert.equal(parseUserAgent(""), "other");
   assert.equal(parseUserAgent(null), "other");
 });

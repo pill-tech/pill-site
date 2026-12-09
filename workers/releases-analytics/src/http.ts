@@ -105,10 +105,11 @@ export const CHANNEL_CACHE_CONTROL = "public, max-age=60";
 export const RELEASE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 /**
- * The Cache-Control for an object stored without one, as the release mirror
- * sets them: a year, immutable, under `v<ver>/`; a minute for channel files
- * and anything else.
+ * The Cache-Control for an object stored without one: a year, immutable,
+ * only for a release binary (`classify` gives `artifact_download` only under
+ * a real `v<semver>/` directory, never for a manifest, signature or
+ * checksum, which re-signs rewrite in place); a minute for everything else.
  */
-export function fallbackCacheControl(key: string): string {
-  return /^v[^/]+\//.test(key) ? RELEASE_CACHE_CONTROL : CHANNEL_CACHE_CONTROL;
+export function fallbackCacheControl(kind: string | null): string {
+  return kind === "artifact_download" ? RELEASE_CACHE_CONTROL : CHANNEL_CACHE_CONTROL;
 }

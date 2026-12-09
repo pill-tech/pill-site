@@ -16,6 +16,8 @@ import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange
 
 export interface StoredObject {
   size: number;
+  /** The bare ETag, for `onlyIf.etagMatches`. */
+  etag: string;
   httpEtag: string;
   uploaded: Date;
   writeHttpMetadata(headers: Headers): void;
@@ -29,7 +31,7 @@ export interface Bucket {
   head(key: string): Promise<StoredObject | null>;
   get(
     key: string,
-    options?: { range?: { offset: number; length?: number }; onlyIf?: Headers },
+    options?: { range?: { offset: number; length?: number }; onlyIf?: { etagMatches: string } },
   ): Promise<StoredObject | StoredObjectBody | null>;
 }
 
@@ -50,6 +52,7 @@ export interface EdgeCache {
 
 export interface Context {
   waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException?(): void;
 }
 
 export interface Env {
@@ -61,12 +64,17 @@ export interface Env {
 /** The Cache API stores up to 512 MiB per object. */
 export const MAX_CACHED_BYTES = 512 * 1024 * 1024;
 
+/** A 206 from byte 0 counts as a download only when at least this long (or the whole object). */
+export const MIN_COUNTED_RANGE = 64 * 1024;
+
 interface Served {
   response: Response;
   /** The whole object's size, 0 when no body went out. */
   size: number;
   /** The first byte of a 206, else null. */
   rangeStart: number | null;
+  /** How many bytes a 206 carries, else null. */
+  rangeLength: number | null;
 }
 
 export async function handle(request: Request, env: Env, ctx: Context, cache: EdgeCache | null, now: () => Date = () => new Date()): Promise<Response> {
@@ -77,20 +85,20 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ed
   const key = objectKey(url.pathname);
   if (key === null) return plain(404, "Not Found");
 
-  const bucket = env.RELEASES_BUCKET;
+  const target: Target = { bucket: env.RELEASES_BUCKET, key, info: classify(key), origin: url.origin };
   let served: Served;
   if (request.method === "HEAD") {
-    served = await serveHead(bucket, key, request);
+    served = await serveHead(target, request);
   } else {
     const range = request.headers.get("range");
     served =
       range !== null && /^\s*bytes\s*=/i.test(range)
-        ? await serveRange(bucket, key, request, range, cache, url, ctx)
-        : await serveWhole(bucket, key, request, cache, url, ctx);
+        ? await serveRange(target, request, range, cache, ctx)
+        : await serveWhole(target, request, cache, ctx);
   }
 
   if (request.method === "GET") {
-    const info = classify(key);
+    const info = target.info;
     if (info.kind !== null && counts(info.kind, served)) {
       ctx.waitUntil(record(env, request, info, info.kind, served, now()).catch(() => undefined));
     }
@@ -98,15 +106,27 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ed
   return served.response;
 }
 
+/** What a request reads: the bucket, the key and what the key is. */
+interface Target {
+  bucket: Bucket;
+  key: string;
+  info: Classified;
+  origin: string;
+}
+
 /**
  * Whether a GET counts: a download only for a 200 or for a 206 from byte 0
- * (so a resumable or parallel downloader's later chunks are not counted
- * again); a check or install script for a 200 or a 304 (a hub told its copy
- * is current is still a live hub).
+ * at least 64 KiB long (or the whole object), so neither a resumable or
+ * parallel downloader's later chunks nor a 1-byte probe count again; a check
+ * or install script for a 200 or a 304 (a hub told its copy is current is
+ * still a live hub).
  */
 function counts(kind: Kind, served: Served): boolean {
   const status = served.response.status;
-  if (status === 200 || (status === 206 && served.rangeStart === 0)) return true;
+  if (status === 200) return true;
+  if (status === 206) {
+    return served.rangeStart === 0 && (served.rangeLength ?? 0) >= Math.min(served.size, MIN_COUNTED_RANGE);
+  }
   return status === 304 && kind !== "artifact_download";
 }
 
@@ -142,10 +162,10 @@ function hasBody(object: StoredObject | StoredObjectBody): object is StoredObjec
 }
 
 /** The object's stored HTTP metadata, plus validators and a default Cache-Control. */
-function objectHeaders(object: StoredObject, key: string): Headers {
+function objectHeaders(object: StoredObject, info: Classified): Headers {
   const headers = new Headers();
   object.writeHttpMetadata(headers);
-  if (!headers.has("cache-control")) headers.set("cache-control", fallbackCacheControl(key));
+  if (!headers.has("cache-control")) headers.set("cache-control", fallbackCacheControl(info.kind));
   headers.set("etag", object.httpEtag);
   headers.set("last-modified", object.uploaded.toUTCString());
   headers.set("accept-ranges", "bytes");
@@ -171,30 +191,44 @@ function plain(status: number, text: string, extra: Record<string, string> = {})
 
 /** A 304 carries the validators and cache lifetime; a 412 nothing. */
 function preconditionFailed(status: 304 | 412, headers: Headers): Served {
-  if (status === 412) return { response: plain(412, "Precondition Failed"), size: 0, rangeStart: null };
+  if (status === 412) return { response: plain(412, "Precondition Failed"), size: 0, rangeStart: null, rangeLength: null };
   const out = new Headers();
   for (const name of ["etag", "last-modified", "cache-control", "expires"]) {
     const value = headers.get(name);
     if (value !== null) out.set(name, value);
   }
-  return { response: new Response(null, { status: 304, headers: out }), size: 0, rangeStart: null };
+  return { response: new Response(null, { status: 304, headers: out }), size: 0, rangeStart: null, rangeLength: null };
 }
 
-const notFound = (): Served => ({ response: plain(404, "Not Found"), size: 0, rangeStart: null });
+const notFound = (): Served => ({ response: plain(404, "Not Found"), size: 0, rangeStart: null, rangeLength: null });
 
-async function serveHead(bucket: Bucket, key: string, request: Request): Promise<Served> {
+async function serveHead({ bucket, key, info }: Target, request: Request): Promise<Served> {
   const object = await bucket.head(key);
   if (object === null) return notFound();
-  const headers = objectHeaders(object, key);
+  const headers = objectHeaders(object, info);
   const pre = evaluatePreconditions(request.headers, object.httpEtag, object.uploaded);
   if (pre !== null) return preconditionFailed(pre, headers);
   headers.set("content-length", String(object.size));
-  return { response: bodyResponse(null, 200, headers), size: 0, rangeStart: null };
+  return { response: bodyResponse(null, 200, headers), size: 0, rangeStart: null, rangeLength: null };
 }
 
-/** The edge cache key: the path alone, so a query string cannot force an R2 read. */
-function cacheKey(url: URL): Request {
-  return new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+/**
+ * The edge cache key: the decoded key, re-encoded segment by segment, so
+ * neither a query string nor another spelling of the same path (`%2D`,
+ * `%76`) can force another R2 read.
+ */
+function cacheKey({ origin, key }: Target): Request {
+  return new Request(`${origin}/${key.split("/").map(encodeURIComponent).join("/")}`, { method: "GET" });
+}
+
+/**
+ * Only release binaries go in the edge cache: they never change once
+ * published. Manifests, signatures, checksums and channel files are
+ * rewritten in place (re-signs, publishes) and must always be read fresh,
+ * so a `.json` and its `.sig` are never served from two different moments.
+ */
+function edgeCacheable({ info }: Target): boolean {
+  return info.kind === "artifact_download";
 }
 
 function cacheable(object: StoredObject, headers: Headers): boolean {
@@ -206,8 +240,10 @@ function cacheable(object: StoredObject, headers: Headers): boolean {
   );
 }
 
-async function serveWhole(bucket: Bucket, key: string, request: Request, cache: EdgeCache | null, url: URL, ctx: Context): Promise<Served> {
-  const edgeKey = cacheKey(url);
+async function serveWhole(target: Target, request: Request, edge: EdgeCache | null, ctx: Context): Promise<Served> {
+  const { bucket, key, info } = target;
+  const cache = edgeCacheable(target) ? edge : null;
+  const edgeKey = cacheKey(target);
   if (cache !== null) {
     const hit = await cache.match(edgeKey).catch(() => undefined);
     if (hit !== undefined && hit.status === 200) {
@@ -219,19 +255,20 @@ async function serveWhole(bucket: Bucket, key: string, request: Request, cache: 
         await hit.body?.cancel().catch(() => undefined);
         return preconditionFailed(pre, hit.headers);
       }
-      return { response: hit, size: Number.isFinite(size) ? size : 0, rangeStart: null };
+      return { response: hit, size: Number.isFinite(size) ? size : 0, rangeStart: null, rangeLength: null };
     }
     if (hit !== undefined) await hit.body?.cancel().catch(() => undefined);
   }
 
-  const object = await bucket.get(key, { onlyIf: request.headers });
+  // Preconditions are checked here, not by R2: R2's own header parser throws
+  // on a malformed If-None-Match and misreads a malformed date.
+  const object = await bucket.get(key);
   if (object === null) return notFound();
-  const headers = objectHeaders(object, key);
-  if (!hasBody(object)) {
-    // R2 found a precondition false. Which one decides 304 or 412.
-    const pre =
-      evaluatePreconditions(request.headers, object.httpEtag, object.uploaded) ??
-      (request.headers.has("if-none-match") || request.headers.has("if-modified-since") ? 304 : 412);
+  const headers = objectHeaders(object, info);
+  if (!hasBody(object)) return notFound();
+  const pre = evaluatePreconditions(request.headers, object.httpEtag, object.uploaded);
+  if (pre !== null) {
+    await object.body.cancel().catch(() => undefined);
     return preconditionFailed(pre, headers);
   }
   headers.set("content-length", String(object.size));
@@ -239,43 +276,46 @@ async function serveWhole(bucket: Bucket, key: string, request: Request, cache: 
   if (cache !== null && cacheable(object, headers)) {
     ctx.waitUntil(cache.put(edgeKey, response.clone()).catch(() => undefined));
   }
-  return { response, size: object.size, rangeStart: null };
+  return { response, size: object.size, rangeStart: null, rangeLength: null };
 }
 
-async function serveRange(
-  bucket: Bucket,
-  key: string,
-  request: Request,
-  rangeHeader: string,
-  cache: EdgeCache | null,
-  url: URL,
-  ctx: Context,
-): Promise<Served> {
-  const meta = await bucket.head(key);
-  if (meta === null) return notFound();
-  const headers = objectHeaders(meta, key);
-  const pre = evaluatePreconditions(request.headers, meta.httpEtag, meta.uploaded);
-  if (pre !== null) return preconditionFailed(pre, headers);
+/** Tries at a range before giving up on an object that keeps changing under it. */
+const RANGE_ATTEMPTS = 2;
 
-  // A range of a representation the client no longer holds: send it whole.
-  const ifRange = request.headers.get("if-range");
-  if (ifRange !== null && !ifRangeMatches(ifRange, meta.httpEtag, meta.uploaded)) {
-    return serveWhole(bucket, key, request, cache, url, ctx);
-  }
-  const range = parseRange(rangeHeader, meta.size);
-  if (range === "ignore") return serveWhole(bucket, key, request, cache, url, ctx);
-  if (range === "unsatisfiable") {
-    return {
-      response: plain(416, "Range Not Satisfiable", { "content-range": `bytes */${meta.size}` }),
-      size: 0,
-      rangeStart: null,
-    };
-  }
+async function serveRange(target: Target, request: Request, rangeHeader: string, cache: EdgeCache | null, ctx: Context): Promise<Served> {
+  const { bucket, key, info } = target;
+  for (let attempt = 0; attempt < RANGE_ATTEMPTS; attempt++) {
+    const meta = await bucket.head(key);
+    if (meta === null) return notFound();
+    const headers = objectHeaders(meta, info);
+    const pre = evaluatePreconditions(request.headers, meta.httpEtag, meta.uploaded);
+    if (pre !== null) return preconditionFailed(pre, headers);
 
-  const length = range.end - range.start + 1;
-  const object = await bucket.get(key, { range: { offset: range.start, length } });
-  if (object === null || !hasBody(object)) return notFound();
-  headers.set("content-range", `bytes ${range.start}-${range.end}/${meta.size}`);
-  headers.set("content-length", String(length));
-  return { response: bodyResponse(object.body, 206, headers), size: meta.size, rangeStart: range.start };
+    // A range of a representation the client no longer holds: send it whole.
+    const ifRange = request.headers.get("if-range");
+    if (ifRange !== null && !ifRangeMatches(ifRange, meta.httpEtag, meta.uploaded)) {
+      return serveWhole(target, request, cache, ctx);
+    }
+    const range = parseRange(rangeHeader, meta.size);
+    if (range === "ignore") return serveWhole(target, request, cache, ctx);
+    if (range === "unsatisfiable") {
+      return {
+        response: plain(416, "Range Not Satisfiable", { "content-range": `bytes */${meta.size}` }),
+        size: 0,
+        rangeStart: null,
+        rangeLength: null,
+      };
+    }
+
+    // Pinned to the ETag just read: an object replaced in between gives no
+    // body rather than bytes from another version under these headers.
+    const length = range.end - range.start + 1;
+    const object = await bucket.get(key, { range: { offset: range.start, length }, onlyIf: { etagMatches: meta.etag } });
+    if (object === null) return notFound();
+    if (!hasBody(object)) continue;
+    headers.set("content-range", `bytes ${range.start}-${range.end}/${meta.size}`);
+    headers.set("content-length", String(length));
+    return { response: bodyResponse(object.body, 206, headers), size: meta.size, rangeStart: range.start, rangeLength: length };
+  }
+  return { response: plain(412, "Precondition Failed"), size: 0, rangeStart: null, rangeLength: null };
 }

@@ -1,6 +1,7 @@
 // The whole Worker against an in-memory bucket, edge cache and Analytics
-// Engine: bytes and headers served as stored, cache hits that still count,
-// ranges counted once, noise files never counted, and the exact data point.
+// Engine: bytes and headers served as stored, only release binaries in the
+// edge cache, cache hits that still count, ranges counted once, noise files
+// never counted, and the exact data point.
 
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -10,7 +11,7 @@ import { handle, MAX_CACHED_BYTES, type Bucket, type DataPoint, type EdgeCache, 
 
 const UPLOADED = new Date("2026-12-01T10:00:00Z");
 const NOW = new Date("2026-12-09T08:30:00Z");
-const SALT = "test-salt";
+const SALT = "test-salt-0123456789abcdef0123456789";
 const IP = "203.0.113.9";
 
 interface Stored {
@@ -20,44 +21,58 @@ interface Stored {
   contentEncoding?: string;
   /** Pretend size, for objects too large to build. */
   size?: number;
+  /** Bumped on every replace: a new ETag. */
+  rev?: number;
 }
 
-function randomBytes(n: number): Uint8Array {
+function randomBytes(n: number, seed = 1): Uint8Array {
   const out = new Uint8Array(n);
-  for (let i = 0; i < n; i++) out[i] = (i * 2654435761) >>> 24;
+  for (let i = 0; i < n; i++) out[i] = ((i + seed) * 2654435761) >>> 24;
   return out;
 }
 
+const text = (value: string) => new TextEncoder().encode(value);
+
 const DMG = "v0.2.0/Pill-v0.2.0-macos-universal.dmg";
 const DMG_BYTES = randomBytes(4096);
+const TARBALL = "v0.2.0/pill-v0.2.0-linux-x86_64.tar.gz";
+const TARBALL_BYTES = randomBytes(200_000, 7);
+const CHANNEL_BYTES = text('{"channel":"stable","manifest_seq":7}\n');
 
 function fixtures(): Record<string, Stored> {
   return {
     [DMG]: { bytes: DMG_BYTES, contentType: "application/x-apple-diskimage" },
-    "v0.2.0/manifest.json": { bytes: new TextEncoder().encode('{"version":"0.2.0"}\n'), contentType: "application/json", cacheControl: "public, max-age=31536000, immutable" },
-    "v0.2.0/manifest.json.sig": { bytes: randomBytes(300) },
-    "v0.2.0/SHA256SUMS": { bytes: new TextEncoder().encode("abc  Pill-v0.2.0-macos-universal.dmg\n") },
-    "v0.2.0/SHA256SUMS.sig": { bytes: randomBytes(300) },
-    "v0.2.0/Pill-v0.2.0-macos-universal.dmg.sha256": { bytes: randomBytes(64) },
-    "v0.2.0/pill-v0.2.0-linux-x86_64.tar.gz.sig": { bytes: randomBytes(300) },
-    "v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-aarch64.tar.gz": { bytes: randomBytes(2048), contentType: "application/gzip" },
+    [TARBALL]: { bytes: TARBALL_BYTES, contentType: "application/x-tar", cacheControl: "public, max-age=31536000, immutable" },
+    "v0.2.0/manifest.json": { bytes: text('{"version":"0.2.0"}\n'), contentType: "application/json", cacheControl: "public, max-age=31536000, immutable" },
+    "v0.2.0/manifest.json.sig": { bytes: randomBytes(300, 2), cacheControl: "public, max-age=31536000, immutable" },
+    "v0.2.0/SHA256SUMS": { bytes: text("abc  Pill-v0.2.0-macos-universal.dmg\n") },
+    "v0.2.0/SHA256SUMS.sig": { bytes: randomBytes(300, 3) },
+    "v0.2.0/Pill-v0.2.0-macos-universal.dmg.sha256": { bytes: randomBytes(64, 4) },
+    "v0.2.0/pill-v0.2.0-linux-x86_64.tar.gz.sig": { bytes: randomBytes(300, 5) },
+    "v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-aarch64.tar.gz": { bytes: randomBytes(2048, 6), contentType: "application/gzip" },
     "v0.2.0/big.tar.gz": { bytes: randomBytes(16), size: MAX_CACHED_BYTES + 1 },
-    "v0.2.0/notes.json.gz": { bytes: randomBytes(64), contentType: "application/json", contentEncoding: "gzip" },
-    "channels/stable.json": { bytes: new TextEncoder().encode('{"channel":"stable","manifest_seq":7}\n'), contentType: "application/json", cacheControl: "public, max-age=60" },
-    "channels/stable.json.sig": { bytes: randomBytes(300) },
-    "channels/redpill-whats-new.json": { bytes: new TextEncoder().encode('{"releases":[]}\n') },
-    "install.sh": { bytes: new TextEncoder().encode("#!/bin/sh\necho pill\n"), contentType: "text/x-shellscript" },
+    "v0.2.0/notes.json.gz": { bytes: randomBytes(64, 8), contentType: "application/json", contentEncoding: "gzip" },
+    "channels/stable.json": { bytes: CHANNEL_BYTES, contentType: "application/json", cacheControl: "public, max-age=60" },
+    "channels/stable.json.sig": { bytes: randomBytes(300, 9), cacheControl: "public, max-age=60" },
+    "channels/redpill-whats-new.json": { bytes: text('{"releases":[]}\n') },
+    "install.sh": { bytes: text("#!/bin/sh\necho pill\n"), contentType: "text/x-shellscript" },
   };
 }
 
+const bareEtag = (key: string, rev = 1) => `${key.length.toString(16)}r${rev}`;
+const etagOf = (key: string, rev = 1) => `"${bareEtag(key, rev)}"`;
+
 function makeBucket(objects: Record<string, Stored>) {
   const calls: string[] = [];
+  const counters = { canceled: 0 };
+  let beforeRangedGet: ((key: string) => void) | null = null;
   const meta = (key: string): StoredObject | null => {
     const stored = objects[key];
     if (stored === undefined) return null;
     return {
       size: stored.size ?? stored.bytes.length,
-      httpEtag: `"etag-${key.length}"`,
+      etag: bareEtag(key, stored.rev),
+      httpEtag: etagOf(key, stored.rev),
       uploaded: UPLOADED,
       writeHttpMetadata(headers: Headers) {
         if (stored.contentType) headers.set("content-type", stored.contentType);
@@ -72,24 +87,42 @@ function makeBucket(objects: Record<string, Stored>) {
       return meta(key);
     },
     async get(key, options) {
+      // workerd parses request headers strictly and throws on a malformed
+      // If-None-Match; the Worker must never hand them to R2.
+      if ((options?.onlyIf as unknown) instanceof Headers) throw new Error("Invalid ETag in if-none-match header");
       const range = options?.range;
+      if (range && beforeRangedGet) beforeRangedGet(key);
       calls.push(range ? `get ${key} ${range.offset}+${range.length}` : `get ${key}`);
       const object = meta(key);
       const stored = objects[key];
       if (object === null || stored === undefined) return null;
-      // R2's own precondition check, enough of it for these tests.
-      const ifNoneMatch = options?.onlyIf?.get("if-none-match");
-      if (ifNoneMatch && ifNoneMatch.split(",").map((t) => t.trim().replace(/^W\//, "")).includes(object.httpEtag)) return object;
-      const ifMatch = options?.onlyIf?.get("if-match");
-      if (ifMatch && !ifMatch.split(",").map((t) => t.trim()).includes(object.httpEtag)) return object;
+      const pin = options?.onlyIf?.etagMatches;
+      if (pin !== undefined && pin !== object.etag) return object;
       const bytes = range ? stored.bytes.slice(range.offset, range.offset + (range.length ?? stored.bytes.length)) : stored.bytes;
-      const body = new Response(new Uint8Array(bytes)).body;
-      assert.ok(body);
+      const body = new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            controller.enqueue(new Uint8Array(bytes));
+            controller.close();
+          },
+          cancel() {
+            counters.canceled++;
+          },
+        },
+        { highWaterMark: 0 },
+      );
       const withBody: StoredObjectBody = { ...object, body };
       return withBody;
     },
   };
-  return { bucket, calls };
+  return {
+    bucket,
+    calls,
+    counters,
+    onRangedGet(hook: ((key: string) => void) | null) {
+      beforeRangedGet = hook;
+    },
+  };
 }
 
 function makeCache() {
@@ -110,7 +143,8 @@ function makeCache() {
 }
 
 function harness(options: { salt?: string | undefined; analytics?: boolean; cache?: boolean } = {}) {
-  const { bucket, calls } = makeBucket(fixtures());
+  const objects = fixtures();
+  const { bucket, calls, counters, onRangedGet } = makeBucket(objects);
   const { cache, store, log } = makeCache();
   const points: DataPoint[] = [];
   const pending: Promise<unknown>[] = [];
@@ -133,7 +167,14 @@ function harness(options: { salt?: string | undefined; analytics?: boolean; cach
     while (pending.length > 0) await Promise.all(pending.splice(0));
     return { response, body };
   }
-  return { fetch, points, calls, store, log };
+  /** Rewrite an object in place, as a re-sign or publish does: new bytes, new ETag. */
+  function replace(key: string, bytes: Uint8Array) {
+    const stored = objects[key];
+    assert.ok(stored, key);
+    stored.bytes = bytes;
+    stored.rev = (stored.rev ?? 1) + 1;
+  }
+  return { fetch, replace, points, calls, counters, store, log, onRangedGet };
 }
 
 const hmac16 = (message: string) => createHmac("sha256", SALT).update(message).digest("hex").slice(0, 16);
@@ -147,7 +188,7 @@ test("a download: bytes and headers as stored, and one exact data point", async 
   assert.equal(response.headers.get("content-length"), "4096");
   assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.equal(response.headers.get("accept-ranges"), "bytes");
-  assert.equal(response.headers.get("etag"), `"etag-${DMG.length}"`);
+  assert.equal(response.headers.get("etag"), etagOf(DMG));
   assert.equal(response.headers.get("last-modified"), UPLOADED.toUTCString());
   assert.deepEqual(h.points, [
     {
@@ -173,24 +214,61 @@ test("a download: bytes and headers as stored, and one exact data point", async 
   assert.ok(!JSON.stringify(h.points).includes(IP), "no raw address in the data point");
 });
 
-test("an edge cache hit serves without R2 and still counts", async () => {
+test("a release binary: one R2 read, then edge cache hits under any spelling of its path, each still counted", async () => {
   const h = harness();
   await h.fetch(`/${DMG}`);
   assert.deepEqual(h.calls, [`get ${DMG}`]);
-  assert.ok(h.store.has(`https://releases.pill.dev/${DMG}`));
-  const hit = await h.fetch(`/${DMG}`);
-  // A query string cannot force a read either.
-  const busted = await h.fetch(`/${DMG}?cb=123`);
-  assert.deepEqual(h.calls, [`get ${DMG}`], "no further R2 reads");
-  for (const { response, body } of [hit, busted]) {
-    assert.equal(response.status, 200);
-    assert.deepEqual(body, DMG_BYTES);
-    assert.equal(response.headers.get("etag"), `"etag-${DMG.length}"`);
+  assert.deepEqual([...h.store.keys()], [`https://releases.pill.dev/${DMG}`]);
+  // Binaries are immutable: even rewritten in the bucket, the edge keeps serving the cached copy.
+  h.replace(DMG, randomBytes(4096, 99));
+  const spellings = [
+    `/${DMG}`,
+    `/${DMG}?cb=123`,
+    "/v0.2.0/Pill%2Dv0.2.0-macos-universal.dmg",
+    "/%76%30.2.0/Pill-v0.2.0-macos-universal.dmg",
+    "/v0.2.0/Pill-v0.2.0-macos-universal%2Edmg?x=1",
+  ];
+  for (const path of spellings) {
+    const { response, body } = await h.fetch(path);
+    assert.equal(response.status, 200, path);
+    assert.deepEqual(body, DMG_BYTES, path);
+    assert.equal(response.headers.get("etag"), etagOf(DMG), path);
   }
-  assert.equal(h.points.length, 3);
+  assert.deepEqual(h.calls, [`get ${DMG}`], "no further R2 reads");
+  assert.equal(h.store.size, 1);
+  assert.equal(h.points.length, 1 + spellings.length);
   for (const point of h.points) {
     assert.deepEqual(point.indexes, ["artifact_download"]);
     assert.deepEqual(point.doubles, [4096, 200]);
+  }
+});
+
+test("manifests, signatures, checksums, channel files and install scripts never touch the edge cache", async () => {
+  const keys = [
+    "v0.2.0/manifest.json",
+    "v0.2.0/manifest.json.sig",
+    "v0.2.0/SHA256SUMS",
+    "v0.2.0/SHA256SUMS.sig",
+    "v0.2.0/Pill-v0.2.0-macos-universal.dmg.sha256",
+    "channels/stable.json",
+    "channels/stable.json.sig",
+    "channels/redpill-whats-new.json",
+    "install.sh",
+  ];
+  for (const key of keys) {
+    const h = harness();
+    const first = await h.fetch(`/${key}`);
+    assert.equal(first.response.status, 200, key);
+    // Re-signed or republished in place: the next read must see it at once.
+    const fresh = text(`re-signed ${key}\n`);
+    h.replace(key, fresh);
+    const second = await h.fetch(`/${key}`);
+    assert.equal(second.response.status, 200, key);
+    assert.deepEqual(second.body, fresh, key);
+    assert.equal(second.response.headers.get("etag"), etagOf(key, 2), key);
+    assert.deepEqual(h.calls, [`get ${key}`, `get ${key}`], key);
+    assert.equal(h.store.size, 0, key);
+    assert.deepEqual(h.log, [], key);
   }
 });
 
@@ -228,75 +306,144 @@ test("only GET and HEAD; bad paths and missing objects are 404s, never counted",
   assert.equal(h.points.length, 0);
 });
 
-test("channel checks count on 200 and on 304, from R2 and from the cache", async () => {
+test("channel checks count on 200 and on 304; a 304 cancels the unread body", async () => {
   const h = harness();
   const first = await h.fetch("/channels/stable.json");
   assert.equal(first.response.status, 200);
-  assert.equal(new TextDecoder().decode(first.body), '{"channel":"stable","manifest_seq":7}\n');
+  assert.deepEqual(first.body, CHANNEL_BYTES);
   assert.equal(first.response.headers.get("cache-control"), "public, max-age=60");
   const etag = first.response.headers.get("etag");
-  assert.ok(etag);
+  assert.equal(etag, etagOf("channels/stable.json"));
 
-  // From the edge cache.
-  const cached = await h.fetch("/channels/stable.json", { headers: { "if-none-match": etag } });
-  assert.equal(cached.response.status, 304);
-  assert.equal(cached.body.length, 0);
-  assert.equal(cached.response.headers.get("etag"), etag);
-  assert.equal(cached.response.headers.get("cache-control"), "public, max-age=60");
+  const again = await h.fetch("/channels/stable.json", { headers: { "if-none-match": etag ?? "" } });
+  assert.equal(again.response.status, 304);
+  assert.equal(again.body.length, 0);
+  assert.equal(again.response.headers.get("etag"), etag);
+  assert.equal(again.response.headers.get("cache-control"), "public, max-age=60");
+  assert.equal(h.counters.canceled, 1, "the R2 body of a 304 is cancelled, not leaked");
 
-  // From R2 (no cache): R2's own precondition answers.
-  const r2 = harness({ cache: false });
-  const fromR2 = await r2.fetch("/channels/stable.json", { headers: { "if-none-match": etag } });
-  assert.equal(fromR2.response.status, 304);
-  assert.equal(fromR2.response.headers.get("etag"), etag);
+  const since = await h.fetch("/channels/stable.json", { headers: { "if-modified-since": UPLOADED.toUTCString() } });
+  assert.equal(since.response.status, 304);
 
   assert.deepEqual(h.points.map((p) => [p.blobs[0], p.blobs[1], p.doubles]), [
-    ["channel_check", "stable", [first.body.length, 200]],
+    ["channel_check", "stable", [CHANNEL_BYTES.length, 200]],
+    ["channel_check", "stable", [0, 304]],
     ["channel_check", "stable", [0, 304]],
   ]);
-  assert.deepEqual(r2.points.map((p) => [p.blobs[0], p.doubles]), [["channel_check", [0, 304]]]);
   assert.equal(h.points[0]?.blobs[11], "stable.json");
   assert.equal(h.points[0]?.blobs[5], "json");
 });
 
-test("a 304 for an artifact is not a download", async () => {
+test("a 304 for an artifact is not a download, from the cache or from R2", async () => {
   const h = harness();
-  const { response } = await h.fetch(`/${DMG}`);
-  const etag = response.headers.get("etag") ?? "";
-  const again = await h.fetch(`/${DMG}`, { headers: { "if-none-match": etag } });
-  assert.equal(again.response.status, 304);
+  await h.fetch(`/${DMG}`);
+  const cached = await h.fetch(`/${DMG}`, { headers: { "if-none-match": etagOf(DMG) } });
+  assert.equal(cached.response.status, 304);
   const r2 = harness({ cache: false });
-  const fromR2 = await r2.fetch(`/${DMG}`, { headers: { "if-none-match": etag } });
+  const fromR2 = await r2.fetch(`/${DMG}`, { headers: { "if-none-match": `W/${etagOf(DMG)}` } });
   assert.equal(fromR2.response.status, 304);
+  assert.equal(r2.counters.canceled, 1);
   assert.equal(h.points.length, 1);
   assert.equal(r2.points.length, 0);
 });
 
-test("ranges: served exactly, counted only from byte 0", async () => {
+test("malformed preconditions are ignored, never a 500, on a miss as on a hit", async () => {
+  const malformed: Record<string, string>[] = [
+    { "if-none-match": "abc123" },
+    { "if-none-match": "W/abc, \"" },
+    { "if-modified-since": "garbage" },
+    { "if-unmodified-since": "garbage" },
+    { "if-match": "*" },
+  ];
+  for (const path of ["/channels/stable.json", `/${DMG}`]) {
+    for (const cache of [false, true]) {
+      const h = harness({ cache });
+      if (cache) await h.fetch(path);
+      for (const headers of malformed) {
+        const { response } = await h.fetch(path, { headers });
+        assert.equal(response.status, 200, `${path} cache=${cache} ${JSON.stringify(headers)}`);
+      }
+    }
+  }
+});
+
+test("If-Match failing is a 412, never counted, on every path", async () => {
+  for (const cache of [true, false]) {
+    for (const path of ["/channels/stable.json", `/${DMG}`]) {
+      const h = harness({ cache });
+      await h.fetch(path);
+      const whole = await h.fetch(path, { headers: { "if-match": '"other"' } });
+      assert.equal(whole.response.status, 412);
+      const ranged = await h.fetch(path, { headers: { "if-match": '"other"', range: "bytes=0-1" } });
+      assert.equal(ranged.response.status, 412);
+      const head = await h.fetch(path, { method: "HEAD", headers: { "if-match": '"other"' } });
+      assert.equal(head.response.status, 412);
+      assert.deepEqual(h.points.map((p) => p.doubles[1]), [200]);
+    }
+  }
+});
+
+test("ranges: served exactly; a download counts once, from byte 0 and at least 64 KiB", async () => {
   const h = harness();
-  const first = await h.fetch(`/${DMG}`, { headers: { range: "bytes=0-1023" } });
-  assert.equal(first.response.status, 206);
-  assert.equal(first.response.headers.get("content-range"), "bytes 0-1023/4096");
-  assert.equal(first.response.headers.get("content-length"), "1024");
-  assert.equal(first.response.headers.get("accept-ranges"), "bytes");
-  assert.deepEqual(first.body, DMG_BYTES.slice(0, 1024));
-
-  const second = await h.fetch(`/${DMG}`, { headers: { range: "bytes=1024-2047" } });
-  assert.equal(second.response.status, 206);
-  assert.equal(second.response.headers.get("content-range"), "bytes 1024-2047/4096");
-  assert.deepEqual(second.body, DMG_BYTES.slice(1024, 2048));
-
-  const tail = await h.fetch(`/${DMG}`, { headers: { range: "bytes=4000-" } });
-  assert.deepEqual(tail.body, DMG_BYTES.slice(4000));
-  const suffix = await h.fetch(`/${DMG}`, { headers: { range: "bytes=-96" } });
-  assert.equal(suffix.response.headers.get("content-range"), "bytes 4000-4095/4096");
-  assert.deepEqual(suffix.body, DMG_BYTES.slice(4000));
-
-  assert.equal(h.points.length, 1, "only the chunk from byte 0 counts");
-  assert.deepEqual(h.points[0]?.doubles, [4096, 206]);
-  assert.deepEqual(h.points[0]?.indexes, ["artifact_download"]);
-  assert.ok(h.calls.includes(`get ${DMG} 1024+1024`));
+  const size = TARBALL_BYTES.length;
+  const cases: [string, number, number, boolean][] = [
+    ["bytes=0-0", 0, 0, false],
+    ["bytes=0-1023", 0, 1023, false],
+    ["bytes=0-65534", 0, 65534, false],
+    ["bytes=0-65535", 0, 65535, true],
+    ["bytes=65536-131071", 65536, 131071, false],
+    ["bytes=131072-", 131072, size - 1, false],
+    ["bytes=-1000", size - 1000, size - 1, false],
+    ["bytes=0-", 0, size - 1, true],
+  ];
+  let expected = 0;
+  for (const [range, start, end, counted] of cases) {
+    const before = h.points.length;
+    const { response, body } = await h.fetch(`/${TARBALL}`, { headers: { range } });
+    assert.equal(response.status, 206, range);
+    assert.equal(response.headers.get("content-range"), `bytes ${start}-${end}/${size}`, range);
+    assert.equal(response.headers.get("content-length"), String(end - start + 1), range);
+    assert.equal(response.headers.get("accept-ranges"), "bytes", range);
+    assert.deepEqual(body, TARBALL_BYTES.slice(start, end + 1), range);
+    assert.equal(h.points.length - before, counted ? 1 : 0, range);
+    if (counted) expected++;
+  }
+  assert.equal(h.points.length, expected);
+  for (const point of h.points) assert.deepEqual(point.doubles, [size, 206]);
+  assert.ok(h.calls.includes(`get ${TARBALL} 65536+65536`));
   assert.deepEqual(h.log, [], "ranges do not touch the edge cache");
+
+  // A file smaller than 64 KiB counts only when the range covers all of it.
+  const small = harness();
+  await small.fetch(`/${DMG}`, { headers: { range: "bytes=0-1023" } });
+  assert.equal(small.points.length, 0);
+  await small.fetch(`/${DMG}`, { headers: { range: "bytes=0-4095" } });
+  await small.fetch(`/${DMG}`, { headers: { range: "bytes=0-" } });
+  assert.deepEqual(small.points.map((p) => p.doubles), [
+    [4096, 206],
+    [4096, 206],
+  ]);
+});
+
+test("a range is pinned to one version: replaced mid-read, it is served fresh, never mixed", async () => {
+  const h = harness();
+  const fresh = randomBytes(TARBALL_BYTES.length, 42);
+  let swaps = 0;
+  h.onRangedGet((key) => {
+    if (swaps++ === 0) h.replace(key, fresh);
+  });
+  const { response, body } = await h.fetch(`/${TARBALL}`, { headers: { range: "bytes=1000-1999" } });
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("etag"), etagOf(TARBALL, 2), "headers of the version served");
+  assert.deepEqual(body, fresh.slice(1000, 2000), "bytes of that same version");
+  assert.deepEqual(h.calls, [`head ${TARBALL}`, `get ${TARBALL} 1000+1000`, `head ${TARBALL}`, `get ${TARBALL} 1000+1000`]);
+
+  // An object that keeps changing under every attempt: a clean 412.
+  const churn = harness();
+  churn.onRangedGet((key) => churn.replace(key, randomBytes(TARBALL_BYTES.length, Math.random() * 1000)));
+  const gaveUp = await churn.fetch(`/${TARBALL}`, { headers: { range: "bytes=0-65535" } });
+  assert.equal(gaveUp.response.status, 412);
+  assert.equal(churn.points.length, 0);
 });
 
 test("ranges: 416 when unsatisfiable, whole when several or stale", async () => {
@@ -316,7 +463,7 @@ test("ranges: 416 when unsatisfiable, whole when several or stale", async () => 
   assert.equal(stale.response.status, 200);
   assert.deepEqual(stale.body, DMG_BYTES);
 
-  const fresh = await h.fetch(`/${DMG}`, { headers: { range: "bytes=1024-2047", "if-range": `"etag-${DMG.length}"` } });
+  const fresh = await h.fetch(`/${DMG}`, { headers: { range: "bytes=1024-2047", "if-range": etagOf(DMG) } });
   assert.equal(fresh.response.status, 206);
 
   const other = await h.fetch(`/${DMG}`, { headers: { range: "items=0-5" } });
@@ -336,28 +483,43 @@ test("signatures, manifests and checksums are served but never counted", async (
   assert.equal(h.points.length, 0);
 });
 
-test("What's New checks, install scripts and Redpill downloads", async () => {
+test("What's New checks, install scripts, Redpill downloads and hubs without a version", async () => {
   const h = harness();
   await h.fetch("/channels/redpill-whats-new.json", { headers: { "user-agent": "pill-hub/0.1.1-redpill.2+deadbee" } });
   await h.fetch("/install.sh", { headers: { "user-agent": "curl/8.7.1" }, country: "DE" });
   await h.fetch("/v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-aarch64.tar.gz", { headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64)" } });
+  await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub" } });
+  await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub/" } });
+  await h.fetch("/install.sh", { headers: { "user-agent": "Wget/1.21.4" } });
   assert.deepEqual(
     h.points.map((p) => [p.indexes[0], ...p.blobs.slice(0, 8), p.blobs[11]]),
     [
       ["whats_new_check", "whats_new_check", "redpill", "", "unknown", "unknown", "json", "0.1.1-redpill.2", "AE", "redpill-whats-new.json"],
       ["install_script", "install_script", "unknown", "", "unknown", "unknown", "sh", "curl", "DE", "install.sh"],
       ["artifact_download", "artifact_download", "redpill", "0.1.1-redpill.2", "linux", "aarch64", "tar.gz", "browser", "AE", "pill-v0.1.1-redpill.2-linux-aarch64.tar.gz"],
+      ["channel_check", "channel_check", "stable", "", "unknown", "unknown", "json", "hub", "AE", "stable.json"],
+      ["channel_check", "channel_check", "stable", "", "unknown", "unknown", "json", "hub", "AE", "stable.json"],
+      ["install_script", "install_script", "unknown", "", "unknown", "unknown", "sh", "wget", "AE", "install.sh"],
     ],
   );
   // A What's New feed stored without a Cache-Control gets a minute.
   const feed = await h.fetch("/channels/redpill-whats-new.json");
   assert.equal(feed.response.headers.get("cache-control"), "public, max-age=60");
+  // So does a manifest stored without one: only binaries are immutable.
+  const r2 = harness({ cache: false });
+  const sums = await r2.fetch("/v0.2.0/SHA256SUMS");
+  assert.equal(sums.response.headers.get("cache-control"), "public, max-age=60");
 });
 
-test("without a salt or an address, hashes are empty; without the dataset, nothing breaks", async () => {
-  const unsalted = harness({ salt: undefined });
-  await unsalted.fetch(`/${DMG}`);
-  assert.deepEqual(unsalted.points[0]?.blobs.slice(8, 11), ["", "", ""]);
+test("without a usable salt or an address, hashes are empty; without the dataset, nothing breaks", async () => {
+  for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31), `  ${"x".repeat(31)}\n`]) {
+    const unsalted = harness({ salt });
+    await unsalted.fetch(`/${DMG}`);
+    assert.deepEqual(unsalted.points[0]?.blobs.slice(8, 11), ["", "", ""], JSON.stringify(salt));
+  }
+  const padded = harness({ salt: `  ${SALT}\n` });
+  await padded.fetch(`/${DMG}`);
+  assert.equal(padded.points[0]?.blobs[8], hmac16(`d:2026-12-09|${IP}`), "a padded salt keys like the trimmed one");
 
   const noAddress = harness();
   await noAddress.fetch(`/${DMG}`, { headers: { "cf-connecting-ip": "" } });
@@ -373,7 +535,7 @@ test("without a salt or an address, hashes are empty; without the dataset, nothi
   assert.deepEqual(body, DMG_BYTES);
 });
 
-test("too large or already encoded objects are not put in the edge cache", async () => {
+test("too large or already encoded binaries are not put in the edge cache", async () => {
   const h = harness();
   const big = await h.fetch("/v0.2.0/big.tar.gz");
   assert.equal(big.response.status, 200);
@@ -384,22 +546,28 @@ test("too large or already encoded objects are not put in the edge cache", async
   assert.ok(!h.log.some((line) => line.startsWith("put ")));
 });
 
-test("If-Match failing is a 412, never counted", async () => {
-  for (const cache of [true, false]) {
-    const h = harness({ cache });
-    await h.fetch("/channels/stable.json");
-    const whole = await h.fetch("/channels/stable.json", { headers: { "if-match": '"other"' } });
-    assert.equal(whole.response.status, 412);
-    const ranged = await h.fetch("/channels/stable.json", { headers: { "if-match": '"other"', range: "bytes=0-1" } });
-    assert.equal(ranged.response.status, 412);
-    const head = await h.fetch("/channels/stable.json", { method: "HEAD", headers: { "if-match": '"other"' } });
-    assert.equal(head.response.status, 412);
-    assert.deepEqual(h.points.map((p) => p.doubles[1]), [200]);
-  }
-});
-
-test("the entry module exports only its handler (workerd refuses anything else)", async () => {
+test("the entry module exports only its handler, falls through on exceptions and uses the edge cache", async () => {
   const entry = await import("../src/index.ts");
   assert.deepEqual(Object.keys(entry), ["default"]);
   assert.equal(typeof entry.default.fetch, "function");
+
+  const { bucket } = makeBucket(fixtures());
+  const { cache, log } = makeCache();
+  const global = globalThis as unknown as { caches?: unknown };
+  const before = global.caches;
+  global.caches = { default: cache };
+  let passThrough = 0;
+  const pending: Promise<unknown>[] = [];
+  try {
+    const response = await entry.default.fetch(new Request(`https://releases.pill.dev/${DMG}`), { RELEASES_BUCKET: bucket }, {
+      waitUntil: (p: Promise<unknown>) => void pending.push(p),
+      passThroughOnException: () => void passThrough++,
+    });
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), DMG_BYTES);
+    await Promise.all(pending);
+  } finally {
+    global.caches = before;
+  }
+  assert.equal(passThrough, 1);
+  assert.deepEqual(log, [`match https://releases.pill.dev/${DMG}`, `put https://releases.pill.dev/${DMG}`]);
 });
