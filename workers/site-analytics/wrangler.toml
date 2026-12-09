@@ -1,0 +1,50 @@
+# pill.dev first-party, cookieless analytics (see README.md).
+# Step 1: verified with `wrangler deploy --dry-run` only. Deploying needs the
+# owner's yes (wiki `rules`); see README.md, "Deploying".
+name = "pill-site-analytics"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+workers_dev = false
+preview_urls = false
+
+# Only these paths reach the Worker; everything else on pill.dev stays plain
+# Cloudflare Pages (project pill-site).
+routes = [
+  { pattern = "pill.dev/a/*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/dl/*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/install.sh", zone_name = "pill.dev" },
+]
+
+# Growth S4's SQL reads this dataset's columns by position (src/schema.ts).
+[[analytics_engine_datasets]]
+binding = "SITE_ANALYTICS"
+dataset = "pill_site_analytics"
+
+# Per-client cap on /a/e and /dl/* rows (an IPv4 address or IPv6 /64), a minute's
+# allowance as pill-link's limiters. Over it, the row is dropped and the answer is
+# still 204 / 302: a download is never blocked. Optional: the code runs without it.
+# /install.sh is not limited (CI fleets behind one address are real installs).
+[[ratelimits]]
+name = "ANALYTICS_LIMITER"
+namespace_id = "7201"
+simple = { limit = 120, period = 60 }
+
+# Optional download overrides, set once a direct file or store URL is live:
+# [vars]
+# DL_MAC_URL = "https://releases.pill.dev/..."
+# DL_LINUX_URL = "https://releases.pill.dev/..."
+# DL_IOS_URL = "https://apps.apple.com/app/..."
+# DL_ANDROID_URL = "https://play.google.com/store/apps/details?id=..."
+# INSTALL_SH_ORIGIN = "https://pill-site.pages.dev"
+#
+# Secret, required in production, 32+ characters (else session_hash is "none"):
+#   wrangler secret put ANALYTICS_SALT
+
+# Zero request logs: invocation logs would keep every visitor's URL, and
+# Workers Logs whatever the code printed, at Cloudflare for days.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false

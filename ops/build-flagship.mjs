@@ -2,6 +2,7 @@
 // Builds the flagship landing page from src/flagship/ into public/.
 //   node ops/build-flagship.mjs           write public/index.html, public/assets/flagship.{css,js}
 //   node ops/build-flagship.mjs --check   exit 0 iff those files already match src/flagship/
+// Both also stamp (or check) /assets/analytics.js?v=<hash> in the hand-written subpages.
 // src/flagship/ is the Creative Master's approved source, copied verbatim; do not edit it here.
 // Transforms mirror the approved flagship/build.mjs, with the font and script served as files
 // (CSP script-src 'self') instead of inlined. SVGs come from public/assets/ (same bytes as the brand kit).
@@ -33,6 +34,8 @@ for (const f of [...CSS, ...JS, 'index.html']) if (!has(f)) throw new Error(`src
 const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:block}';
 const css = face + '\n' + CSS.map(src).join('\n');
 const js = "(function(){'use strict';\n" + JS.map(f => `// ${f}\n` + src(f)).join('\n') + '\n})();\n';
+// The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
+const analyticsJs = rd(join(pub, 'assets/analytics.js'), 'utf8');
 
 let body = src('index.html')
   .replace('<!--BELOW-->', () => ['below.html', 'get.html'].filter(has).map(src).join('\n'))
@@ -76,6 +79,7 @@ const head = [
   '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
   `<link rel="stylesheet" href="/assets/flagship.css?v=${v(css)}">`,
   `<script defer src="/assets/flagship.js?v=${v(js)}"></script>`,
+  `<script defer src="/assets/analytics.js?v=${v(analyticsJs)}"></script>`,
   '<link rel="icon" href="/favicon.ico" sizes="48x48">',
   '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
   '<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">',
@@ -88,7 +92,18 @@ const head = [
 ].join('\n');
 const html = `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body>${body}</body>\n</html>\n`;
 
-const out = {'index.html': html, 'assets/flagship.css': css, 'assets/flagship.js': js};
+// The hand-written subpages load the same analytics.js, with the same ?v=, so they never
+// get a stale copy from the 1 h /assets/* cache. Each must already have the tag.
+const analyticsTag = `<script defer src="/assets/analytics.js?v=${v(analyticsJs)}"></script>`;
+const stamped = {};
+for (const p of ['privacy/index.html', 'terms/index.html']) {
+  const page = rd(join(pub, p), 'utf8');
+  const re = /<script defer src="\/assets\/analytics\.js(\?v=[0-9a-f]{8})?"><\/script>/g;
+  if ((page.match(re) || []).length !== 1) throw new Error(`public/${p} needs exactly one /assets/analytics.js script tag`);
+  stamped[p] = page.replace(re, analyticsTag);
+}
+
+const out = {'index.html': html, 'assets/flagship.css': css, 'assets/flagship.js': js, ...stamped};
 if (process.argv.includes('--check')) {
   const stale = Object.entries(out).filter(([p, s]) => !existsSync(join(pub, p)) || rd(join(pub, p), 'utf8') !== s).map(([p]) => p);
   if (stale.length) {

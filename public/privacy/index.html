@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://pill.dev/privacy/">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+<script defer src="/assets/analytics.js?v=6eb0b333"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -27,7 +28,7 @@
 <main class="wrap doc">
   <header>
     <h1>Privacy policy</h1>
-    <p class="updated">Updated 1 December 2026</p>
+    <p class="updated">Updated 9 December 2026</p>
     <p class="doc-lede">What we collect, why, and what you can ask of us.</p>
     <dl class="facts">
       <dt>Company</dt><dd>Pill Technologies OÜ</dd>
@@ -41,14 +42,26 @@
     <p>Pill Technologies OÜ (registry code 17658519), Ahtri tn 12, 15551 Tallinn, Estonia, makes pill.dev and runs this website. We are the controller of the personal data described here. Reach us at <a href="mailto:support@pill.dev">support@pill.dev</a>.</p>
 
     <h2>This website</h2>
-    <p>pill.dev sets no cookies and runs no analytics, advertising or tracking scripts. Cloudflare, which delivers the site, processes technical request data such as your IP address and browser type to serve pages and block abuse.</p>
+    <p>pill.dev sets no cookies and runs no third-party analytics, advertising or tracking scripts. We count visits ourselves, in aggregate, so we know which pages and links people use. A small script from pill.dev records page views, how far you scroll, how long the page is in view, which buttons and links you click, a fixed category label when you copy text on the page (such as an install command, a code snippet or plain text, never the copied text itself), and which site or campaign brought you here. Downloads through pill.dev and fetches of our install script are counted the same way; for the install script we also record which kind of program fetched it (such as curl or a browser).</p>
+    <p>Each count carries only the event, the page, the button, link or copy label, the referring site's name, the campaign tags in the link you followed (utm_source, utm_medium and utm_campaign), scroll depth, time in view, the country (worked out from your IP address), your operating system, light or dark mode, screen size, and a scrambled visitor value. To count unique visitors without cookies, that value is made from your IP address (for IPv6, only the network part) and your browser and operating system family, together with the day's date and a secret key. We never store your IP address. The scrambled value changes every day and is made with a secret key used only by our counting service, so the stored counts alone cannot be traced back to your IP address or linked across days, and we do not use the key to try. We never record what you type. The script remembers where you came from only for as long as your browser tab is open.</p>
+    <p>Individual counts are kept in Cloudflare Analytics Engine for about 90 days (three months). After that we keep only daily totals, with no scrambled visitor values, in our private Cloudflare R2 archive, with no end date. We do this on the basis of our legitimate interest in knowing how the site is used.</p>
+    <p>Cloudflare, which delivers the site, processes technical request data such as your IP address and browser type to serve pages and block abuse. We have turned off Cloudflare's request logs for the counting service.</p>
+
+    <h2>Downloads and update checks</h2>
+    <p>Our download and update server, releases.pill.dev, counts downloads, update checks and install-script fetches so we know how many installations are in use each day, week and month. Each count carries the release track and version, the file asked for, the country (worked out from your IP address), and three scrambled values. We never store your IP address, only scrambled values made from it with a secret key: one changes every day, one every week, and one every month.</p>
+    <p>When the Hub checks for updates, its request names only its release version (for example pill-hub/1.2.0), with no account, device or installation identifier. The address it asks for names the release track and, for a download, the file for your platform. The desktop app checks for updates once a day, and its request names only the software library making it (ureq) and that library's version, with no account, device or installation identifier. If releases.pill.dev cannot be reached, a Hub on the stable track fetches the same update information from GitHub instead, under GitHub's own privacy policy.</p>
+    <p>Individual counts, with their scrambled values, are kept for about 90 days. After that we keep only daily totals of downloads, update checks and active installations, with no scrambled values, in our private Cloudflare R2 archive, with no end date. We do this on the basis of our legitimate interest in knowing how pill.dev is used.</p>
+
+    <h2>The optional pill.link relay</h2>
+    <p>pill.link lets your phone reach your Hub when you are away from home. It is off by default. If you turn it on, traffic passes through the relay end-to-end encrypted: the relay keeps no logs of what you send, your keys or any readable content. It records only connection events (your Hub or a screen connecting or leaving, a pairing link being opened, and a periodic heartbeat while connected), each with how long the connection lasted, how many devices were connected, a coarse traffic size and the country it came from, under a one-way scrambled identifier made from your Hub's relay ID that stays the same for your Hub, so we can see in aggregate how many Hubs keep using it. It never stores Hub IDs, IP addresses, keys or readable content.</p>
+    <p>Individual events are kept for about 90 days. After that we keep daily totals, plus which scrambled identifiers were active on each day (never Hub IDs or IP addresses), in our private Cloudflare R2 archive, with no end date, to measure how many Hubs keep using the relay over time. We do this on the basis of our legitimate interest in knowing how the relay is used.</p>
 
     <h2>When you email us</h2>
     <p>We use your email address and what you write to answer you. We keep that correspondence as long as we need it to handle your request or as the law requires, then delete it.</p>
 
     <h2>The pill.dev apps and software</h2>
     <p>pill.dev runs on a Hub that you host. Your workspaces, transcripts, files and keys stay on your Hub and the machines you connect to it; they are not sent to us. The web, mobile and desktop apps connect to the Hub you choose. Requests to AI model providers go from your Hub to the providers you set up, under their own terms and privacy policies.</p>
-    <p>If a pill.dev app ever sends data to us, such as crash reports, we will say so here before it does.</p>
+    <p>The pill.dev apps and software contain no telemetry, analytics or crash reporting. That covers the Hub, nodes, the command line, the desktop and mobile apps, and app.pill.link. Apart from the update checks and the optional relay described above, if a pill.dev app ever sends data to us, we will say so here before it does.</p>
 
     <h2>Your rights</h2>
     <p>Under the GDPR you can ask us for a copy of your personal data, have it corrected or deleted, restrict or object to its use, and take it elsewhere. Email <a href="mailto:support@pill.dev">support@pill.dev</a>. You can also complain to the Estonian Data Protection Inspectorate (Andmekaitse Inspektsioon, <a href="https://www.aki.ee/en">aki.ee</a>).</p>

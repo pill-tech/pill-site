@@ -1,0 +1,543 @@
+// The Worker end to end: /a/e, /dl/<target> and /install.sh.
+// (test/entry.test.ts checks src/index.ts exports nothing workerd would refuse.)
+
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { afterEach, test } from "node:test";
+
+import worker from "../src/index.ts";
+import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY, type RateLimit } from "../src/worker.ts";
+import type { DataPoint } from "../src/schema.ts";
+import { UA } from "./fixtures.ts";
+
+const NOW = new Date("2026-12-09T12:00:00Z");
+const SALT = "test-salt-0123456789-abcdefghijklmnop";
+
+function harness(extra: Partial<Env> = {}) {
+  const points: DataPoint[] = [];
+  const pending: Promise<unknown>[] = [];
+  const env: Env = { SITE_ANALYTICS: { writeDataPoint: (p) => void points.push(p) }, ANALYTICS_SALT: SALT, ...extra };
+  const ctx: Ctx = { waitUntil: (p) => void pending.push(p) };
+  const run = async (request: Request, now = NOW) => {
+    const response = await handle(request, env, ctx, now);
+    await Promise.all(pending);
+    return response;
+  };
+  return { points, env, ctx, run };
+}
+
+function withCf(r: Request, cf: object): Request {
+  Object.defineProperty(r, "cf", { value: cf });
+  return r;
+}
+
+const post = (body: unknown, headers: Record<string, string> = {}, url = "https://pill.dev/a/e"): Request =>
+  withCf(
+    new Request(url, {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+      headers: {
+        Origin: "https://pill.dev",
+        "User-Agent": UA.macSafari,
+        "CF-Connecting-IP": "203.0.113.9",
+        "Content-Type": "text/plain;charset=UTF-8",
+        ...headers,
+      },
+    }),
+    { country: "EE" },
+  );
+
+const blob = (p: DataPoint | undefined, n: number) => p?.blobs[n - 1];
+const double = (p: DataPoint | undefined, n: number) => p?.doubles[n - 1];
+
+// ---- POST /a/e ----
+
+test("a pageview is written with the locked columns and answered 204 no-store", async () => {
+  const h = harness();
+  const r = await h.run(
+    post({
+      event: "pageview",
+      path: "/?utm_source=x",
+      ref: "www.news.ycombinator.com",
+      utm_source: "HN",
+      utm_medium: "Social",
+      utm_campaign: "Launch Week",
+      theme: "dark",
+      viewport: "desktop",
+      os: "mac",
+    }),
+  );
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal(r.headers.get("set-cookie"), null);
+  assert.equal(h.points.length, 1);
+  const p = h.points[0];
+  assert.deepEqual(p?.indexes, ["pageview"]);
+  assert.deepEqual(p?.blobs.slice(0, 11), [
+    "pageview",
+    "/",
+    "",
+    "news.ycombinator.com",
+    "hn",
+    "social",
+    "launch_week",
+    "EE",
+    "mac",
+    "dark",
+    "desktop",
+  ]);
+  assert.match(blob(p, 12) ?? "", /^[0-9a-f]{16}$/);
+  assert.deepEqual(p?.doubles, [1, 0]);
+  // No raw IP or full user agent anywhere in the row.
+  const all = JSON.stringify(p);
+  assert.ok(!all.includes("203.0.113.9"));
+  assert.ok(!all.includes("Macintosh"));
+});
+
+test("scroll milestones, engaged time and clicks", async () => {
+  const h = harness();
+  assert.equal((await h.run(post({ event: "scroll", path: "/", value: 75 }))).status, 204);
+  assert.equal((await h.run(post({ event: "engaged", path: "/", engaged_ms: 12_345 }))).status, 204);
+  assert.equal((await h.run(post({ event: "engaged", path: "/", engaged_ms: 99_999_999 }))).status, 204);
+  assert.equal((await h.run(post({ event: "click", path: "/", target: "DL2:Mac" }))).status, 204);
+  assert.equal((await h.run(post({ event: "demo", path: "/", target: "pause" }))).status, 204);
+  assert.equal((await h.run(post({ event: "copy", path: "/", target: "install_sh" }))).status, 204);
+  assert.equal((await h.run(post({ event: "outbound", path: "/", target: "github.com/pill-tech/pill" }))).status, 204);
+  const [scroll, engaged, capped, click, demo, copy, outbound] = h.points;
+  assert.deepEqual(scroll?.doubles, [75, 0]);
+  assert.deepEqual(engaged?.doubles, [1, 12_345]);
+  assert.deepEqual(capped?.doubles, [1, 3_600_000]);
+  assert.equal(blob(click, 3), "dl2:mac");
+  assert.equal(blob(demo, 1), "demo");
+  assert.equal(blob(copy, 3), "install_sh");
+  assert.equal(blob(outbound, 3), "github.com/pill-tech/pill");
+  assert.equal(double(click, 2), 0);
+});
+
+test("an engaged event with no time is answered 204 and not written", async () => {
+  const h = harness();
+  for (const ms of [0, -10, undefined, "5000", Number.NaN]) {
+    assert.equal((await h.run(post({ event: "engaged", path: "/", engaged_ms: ms }))).status, 204, String(ms));
+  }
+  assert.equal(h.points.length, 0);
+  await h.run(post({ event: "engaged", path: "/", engaged_ms: 1 }));
+  assert.deepEqual(h.points[0]?.doubles, [1, 1]);
+});
+
+test("referrers that are bare IP addresses are dropped", async () => {
+  const h = harness();
+  await h.run(post({ event: "pageview", ref: "203.0.113.50" }));
+  await h.run(post({ event: "pageview", ref: "http://[2001:db8::1]/x" }));
+  assert.equal(blob(h.points[0], 4), "");
+  assert.equal(blob(h.points[1], 4), "");
+});
+
+test("invalid events are refused with 400 and write nothing", async () => {
+  const h = harness();
+  for (const body of [
+    "not json",
+    "[]",
+    "null",
+    "42",
+    { event: "purchase" },
+    { event: "PAGEVIEW" },
+    { path: "/" },
+    { event: "scroll", value: 33 },
+    { event: "scroll" },
+    // Only the Worker writes downloads and installs.
+    { event: "download", target: "mac" },
+    { event: "install_sh" },
+  ]) {
+    assert.equal((await h.run(post(body))).status, 400, JSON.stringify(body));
+  }
+  assert.equal(h.points.length, 0);
+});
+
+test("same-origin only: other origins get 403", async () => {
+  const h = harness();
+  for (const origin of ["https://evil.example", "null", "http://pill.dev", "https://pill.dev.evil.example", "https://app.pill.dev", "https://x.pill-site.pages.dev.evil.example"]) {
+    assert.equal((await h.run(post({ event: "pageview" }, { Origin: origin }))).status, 403, origin);
+  }
+  const noOrigin = (site?: string) => {
+    const r = post({ event: "pageview" });
+    r.headers.delete("Origin");
+    if (site) r.headers.set("Sec-Fetch-Site", site);
+    return r;
+  };
+  assert.equal((await h.run(noOrigin())).status, 403);
+  assert.equal((await h.run(noOrigin("cross-site"))).status, 403);
+  assert.equal((await h.run(noOrigin("same-site"))).status, 403);
+  assert.equal(h.points.length, 0);
+  assert.equal((await h.run(noOrigin("same-origin"))).status, 204);
+  assert.equal((await h.run(post({ event: "pageview" }, { Origin: "https://pill-site.pages.dev" }))).status, 204);
+  assert.equal((await h.run(post({ event: "pageview" }, { Origin: "https://abc123.pill-site.pages.dev" }))).status, 204);
+  // wrangler dev: the Worker's own origin.
+  assert.equal((await h.run(post({ event: "pageview" }, { Origin: "http://localhost:8787" }, "http://localhost:8787/a/e"))).status, 204);
+  assert.equal(h.points.length, 4);
+});
+
+test("allowedOrigin", () => {
+  assert.ok(allowedOrigin("https://pill.dev", "https://pill.dev"));
+  assert.ok(allowedOrigin("https://preview.pill-site.pages.dev", "https://pill.dev"));
+  assert.ok(!allowedOrigin("https://pill-site.pages.dev:8443", "https://pill.dev"));
+  assert.ok(!allowedOrigin("https://a.b.pill-site.pages.dev", "https://pill.dev"));
+  assert.ok(!allowedOrigin("https://pill.dev/", "https://x.example"));
+});
+
+test("bodies over 4 KiB get 413", async () => {
+  const h = harness();
+  const big = JSON.stringify({ event: "pageview", path: "/" + "a".repeat(MAX_BODY) });
+  assert.equal((await h.run(post(big))).status, 413);
+  const r = post(big);
+  r.headers.delete("Content-Length");
+  assert.equal((await h.run(r)).status, 413);
+  assert.equal((await h.run(post({ event: "pageview" }, { "Content-Length": "99999" }))).status, 413);
+  assert.equal(h.points.length, 0);
+});
+
+test("bots get a silent 204 and nothing is written", async () => {
+  const h = harness();
+  for (const ua of [UA.googlebot, UA.headless, UA.lighthouse, UA.curl, UA.python, ""]) {
+    const r = await h.run(post({ event: "pageview" }, { "User-Agent": ua }));
+    assert.equal(r.status, 204, ua);
+  }
+  const scored = post({ event: "pageview" });
+  const low = withCf(new Request(scored), { country: "EE", botManagement: { score: 2 } });
+  assert.equal((await h.run(low)).status, 204);
+  assert.equal(h.points.length, 0);
+});
+
+test("only POST", async () => {
+  const h = harness();
+  const r = await h.run(new Request("https://pill.dev/a/e"));
+  assert.equal(r.status, 405);
+  assert.equal(r.headers.get("allow"), "POST");
+  assert.equal((await h.run(new Request("https://pill.dev/a/other", { method: "POST" }))).status, 404);
+});
+
+test("no dataset binding: still 204, nothing thrown", async () => {
+  const pending: Promise<unknown>[] = [];
+  const r = await handle(post({ event: "pageview" }), {}, { waitUntil: (p) => void pending.push(p) }, NOW);
+  assert.equal(r.status, 204);
+  assert.equal(pending.length, 0);
+});
+
+test("no salt, or a salt under 32 characters: session_hash is 'none'", async () => {
+  for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31)]) {
+    const h = harness({ ANALYTICS_SALT: salt });
+    await h.run(post({ event: "pageview" }));
+    assert.equal(blob(h.points[0], 12), "none", JSON.stringify(salt));
+  }
+});
+
+test("a dataset that throws never breaks the response", async () => {
+  const pending: Promise<unknown>[] = [];
+  const env: Env = { SITE_ANALYTICS: { writeDataPoint: () => { throw new Error("boom"); } }, ANALYTICS_SALT: SALT };
+  const r = await handle(post({ event: "pageview" }), env, { waitUntil: (p) => void pending.push(p) }, NOW);
+  assert.equal(r.status, 204);
+  await Promise.all(pending);
+});
+
+test("the session hash rotates at midnight UTC and is stable within a day", async () => {
+  const h = harness();
+  await h.run(post({ event: "pageview" }), new Date("2026-12-09T00:00:01Z"));
+  await h.run(post({ event: "click", target: "x" }), new Date("2026-12-09T23:59:59Z"));
+  await h.run(post({ event: "pageview" }), new Date("2026-12-10T00:00:00Z"));
+  assert.equal(blob(h.points[0], 12), blob(h.points[1], 12));
+  assert.notEqual(blob(h.points[1], 12), blob(h.points[2], 12));
+});
+
+test("country falls back to XX", async () => {
+  const h = harness();
+  const r = post({ event: "pageview" });
+  const bare = new Request(r);
+  await h.run(bare);
+  assert.equal(blob(h.points[0], 8), "XX");
+});
+
+// ---- GET /dl/<target> ----
+
+const dl = (path: string, headers: Record<string, string> = {}, method = "GET"): Request =>
+  withCf(
+    new Request(`https://pill.dev${path}`, {
+      method,
+      headers: { "User-Agent": UA.macChrome, "CF-Connecting-IP": "198.51.100.4", ...headers },
+    }),
+    { country: "AE" },
+  );
+
+test("/dl/mac: 302 to the release, counted with full attribution", async () => {
+  const h = harness();
+  const r = await h.run(
+    dl("/dl/mac?ref=news.ycombinator.com&utm_source=HN&utm_medium=social&utm_campaign=launch", {
+      Referer: "https://pill.dev/demo/",
+    }),
+  );
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), "https://github.com/pill-tech/pill/releases/latest");
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(h.points.length, 1);
+  assert.deepEqual(h.points[0]?.indexes, ["download"]);
+  assert.deepEqual(h.points[0]?.blobs.slice(0, 11), [
+    "download",
+    "/demo/",
+    "mac",
+    "news.ycombinator.com",
+    "hn",
+    "social",
+    "launch",
+    "AE",
+    "mac",
+    "unknown",
+    "unknown",
+  ]);
+  assert.deepEqual(h.points[0]?.doubles, [1, 0]);
+});
+
+test("/dl/*: external Referer, src as a utm_source fallback, path without a Referer", async () => {
+  const h = harness();
+  await h.run(dl("/dl/linux?src=readme", { Referer: "https://github.com/pill-tech/pill" }));
+  await h.run(dl("/dl/Github/"));
+  assert.equal(blob(h.points[0], 1), "download");
+  assert.equal(blob(h.points[0], 2), "/dl/linux");
+  assert.equal(blob(h.points[0], 4), "github.com");
+  assert.equal(blob(h.points[0], 5), "readme");
+  // The repository page is not a download.
+  assert.deepEqual(h.points[1]?.indexes, ["outbound"]);
+  assert.equal(blob(h.points[1], 1), "outbound");
+  assert.equal(blob(h.points[1], 3), "github");
+  assert.equal(blob(h.points[1], 4), "");
+});
+
+test("/dl/ios and /dl/android: outbound until their store override is set", async () => {
+  const plain = harness();
+  await plain.run(dl("/dl/ios"));
+  await plain.run(dl("/dl/android"));
+  assert.deepEqual(plain.points.map((p) => p.indexes[0]), ["outbound", "outbound"]);
+  const live = harness({ DL_IOS_URL: "https://apps.apple.com/app/id1", DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill" });
+  const r = await live.run(dl("/dl/ios"));
+  assert.equal(r.headers.get("location"), "https://apps.apple.com/app/id1");
+  await live.run(dl("/dl/android"));
+  assert.deepEqual(live.points.map((p) => p.indexes[0]), ["download", "download"]);
+});
+
+test("/dl/*: a ?ref= that is no hostname becomes utm_source, unless utm_source or src is set", async () => {
+  const h = harness();
+  await h.run(dl("/dl/mac?ref=Twitter"));
+  await h.run(dl("/dl/mac?ref=twitter&utm_source=newsletter"));
+  await h.run(dl("/dl/mac?ref=twitter&src=readme"));
+  await h.run(dl("/dl/mac?ref=news.ycombinator.com"));
+  await h.run(dl("/dl/mac?ref=pill.dev"));
+  assert.deepEqual(
+    h.points.map((p) => [blob(p, 4), blob(p, 5)]),
+    [
+      ["", "twitter"],
+      ["", "newsletter"],
+      ["", "readme"],
+      ["news.ycombinator.com", ""],
+      ["", ""],
+    ],
+  );
+});
+
+test("/dl/*: overrides, unknown targets, HEAD, bots", async () => {
+  const h = harness({ DL_MAC_URL: "https://releases.pill.dev/pill-mac.dmg" });
+  assert.equal((await h.run(dl("/dl/mac"))).headers.get("location"), "https://releases.pill.dev/pill-mac.dmg");
+  assert.equal((await h.run(dl("/dl/ios"))).headers.get("location"), "https://pill.dev/#get");
+  for (const p of ["/dl/windows", "/dl/", "/dl/mac/extra", "/dl/__proto__", "/dl/constructor"]) {
+    assert.equal((await h.run(dl(p))).status, 404, p);
+  }
+  assert.equal(h.points.length, 2);
+  const head = await h.run(dl("/dl/mac", {}, "HEAD"));
+  assert.equal(head.status, 302);
+  assert.equal((await h.run(dl("/dl/mac", {}, "POST"))).status, 405);
+  for (const ua of [UA.googlebot, UA.curl, UA.headless, "WhatsApp/2.23.20.0 A", "http.rb/5.1.1 (Mastodon/4.2.0; +https://mastodon.social/)", "Bluesky Cardyb/1.1"]) {
+    assert.equal((await h.run(dl("/dl/mac", { "User-Agent": ua }))).status, 302);
+  }
+  // Prefetches and prerenders still get the redirect, but are not counted.
+  const prefetches: Record<string, string>[] = [{ "Sec-Purpose": "prefetch" }, { "Sec-Purpose": "prefetch;prerender" }, { Purpose: "prefetch" }, { "X-Moz": "prefetch" }];
+  for (const headers of prefetches) {
+    const r = await h.run(dl("/dl/mac", headers));
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), "https://releases.pill.dev/pill-mac.dmg");
+  }
+  assert.equal(h.points.length, 2);
+});
+
+// ---- /install.sh ----
+
+const SCRIPT = new TextEncoder().encode("#!/bin/sh\nset -eu\necho 'pill' é\r\n");
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+function origin(status = 200): Request[] {
+  const seen: Request[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const r = input instanceof Request ? input : new Request(input, init);
+    seen.push(r);
+    const body = r.method === "HEAD" || status !== 200 ? null : SCRIPT;
+    return new Response(body, {
+      status,
+      headers: {
+        "Content-Type": "application/x-sh",
+        ETag: '"abc123"',
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "X-Custom": "kept",
+      },
+    });
+  }) as typeof fetch;
+  return seen;
+}
+
+const sh = (headers: Record<string, string> = {}, method = "GET"): Request =>
+  withCf(
+    new Request("https://pill.dev/install.sh", {
+      method,
+      headers: { "User-Agent": UA.curl, "CF-Connecting-IP": "192.0.2.7", ...headers },
+    }),
+    { country: "DE" },
+  );
+
+test("/install.sh: exact bytes and headers from the origin, and a curl GET is counted", async () => {
+  const seen = origin();
+  const h = harness();
+  const r = await h.run(sh());
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0]?.url, "https://pill.dev/install.sh");
+  assert.equal(r.status, 200);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), createHash("sha256").update(SCRIPT).digest("hex"));
+  assert.equal(r.headers.get("content-type"), "application/x-sh");
+  assert.equal(r.headers.get("etag"), '"abc123"');
+  assert.equal(r.headers.get("x-custom"), "kept");
+  assert.equal(r.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  assert.equal(h.points.length, 1);
+  assert.deepEqual(h.points[0]?.blobs.slice(0, 11), [
+    "install_sh",
+    "/install.sh",
+    "curl",
+    "",
+    "",
+    "",
+    "",
+    "DE",
+    "other",
+    "unknown",
+    "unknown",
+  ]);
+  assert.match(blob(h.points[0], 12) ?? "", /^[0-9a-f]{16}$/);
+});
+
+test("/install.sh: wget and a low bot score still count; crawlers, HEAD and non-200 do not", async () => {
+  origin();
+  const h = harness();
+  await h.run(sh({ "User-Agent": UA.wget }));
+  await h.run(withCf(new Request("https://pill.dev/install.sh", { headers: { "User-Agent": UA.curl } }), { botManagement: { score: 1 } }));
+  assert.equal(h.points.length, 2);
+  assert.equal(blob(h.points[0], 3), "wget");
+  await h.run(sh({ "User-Agent": UA.googlebot }));
+  await h.run(sh({ "User-Agent": UA.bingbot }));
+  await h.run(sh({ "User-Agent": "WhatsApp/2.23.20.0 A" }));
+  await h.run(sh({ "User-Agent": "Iframely/1.3.1 (+https://iframely.com/docs/about)" }));
+  await h.run(sh({ "User-Agent": "Misskey/2024.10.1 (https://misskey.io)" }));
+  await h.run(sh({ "X-Moz": "prefetch" }));
+  const pre = await h.run(sh({ "Sec-Purpose": "prefetch" }));
+  assert.equal(pre.status, 200);
+  assert.equal(createHash("sha256").update(new Uint8Array(await pre.arrayBuffer())).digest("hex"), createHash("sha256").update(SCRIPT).digest("hex"));
+  const head = await h.run(sh({}, "HEAD"));
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("etag"), '"abc123"');
+  origin(404);
+  assert.equal((await h.run(sh())).status, 404);
+  origin(500);
+  assert.equal((await h.run(sh())).status, 500);
+  assert.equal(h.points.length, 2);
+});
+
+test("/install.sh: INSTALL_SH_ORIGIN, and an unreachable origin is a 502", async () => {
+  const seen = origin();
+  const h = harness({ INSTALL_SH_ORIGIN: "https://pill-site.pages.dev/" });
+  await h.run(sh({ "If-None-Match": '"x"' }));
+  assert.equal(seen[0]?.url, "https://pill-site.pages.dev/install.sh");
+  assert.equal(seen[0]?.headers.get("if-none-match"), '"x"');
+  for (const bad of ["ftp://x", "nope", "http://pill-site.pages.dev", "http://127.0.0.1:8799", "https://user:pass@pill-site.pages.dev", "https://user@pill-site.pages.dev", " "]) {
+    assert.equal(installUpstream(sh(), { INSTALL_SH_ORIGIN: bad }).url, "https://pill.dev/install.sh", bad);
+  }
+  assert.equal(installUpstream(sh(), { INSTALL_SH_ORIGIN: " https://pill-site.pages.dev/x?y " }).url, "https://pill-site.pages.dev/install.sh");
+  const plain = origin();
+  await harness({ INSTALL_SH_ORIGIN: "http://pill-site.pages.dev" }).run(sh());
+  assert.equal(plain[0]?.url, "https://pill.dev/install.sh");
+  globalThis.fetch = (async () => {
+    throw new Error("down");
+  }) as typeof fetch;
+  const r = await h.run(sh());
+  assert.equal(r.status, 502);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+});
+
+// ---- ANALYTICS_LIMITER ----
+
+function limiter(allow: number, fail = false) {
+  const keys: string[] = [];
+  const counts = new Map<string, number>();
+  const binding: RateLimit = {
+    limit: async ({ key }) => {
+      keys.push(key);
+      if (fail) throw new Error("limiter down");
+      const n = (counts.get(key) ?? 0) + 1;
+      counts.set(key, n);
+      return { success: n <= allow };
+    },
+  };
+  return { binding, keys };
+}
+
+test("over the limit, /a/e still answers 204 and writes nothing", async () => {
+  const l = limiter(2);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  for (let i = 0; i < 5; i++) assert.equal((await h.run(post({ event: "pageview" }))).status, 204);
+  assert.equal(h.points.length, 2);
+  assert.deepEqual(l.keys, Array(5).fill("203.0.113.9"));
+});
+
+test("over the limit, /dl/mac still redirects and writes nothing", async () => {
+  const l = limiter(1);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  for (let i = 0; i < 3; i++) {
+    const r = await h.run(dl("/dl/mac"));
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get("location"), "https://github.com/pill-tech/pill/releases/latest");
+  }
+  assert.equal(h.points.length, 1);
+});
+
+test("the limiter keys IPv6 clients by /64, and is not consulted for /install.sh", async () => {
+  const l = limiter(1);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  await h.run(post({ event: "pageview" }, { "CF-Connecting-IP": "2001:db8:1:2::a" }));
+  await h.run(post({ event: "pageview" }, { "CF-Connecting-IP": "2001:db8:1:2::b" }));
+  assert.deepEqual(l.keys, ["2001:db8:1:2::/64", "2001:db8:1:2::/64"]);
+  assert.equal(h.points.length, 1);
+  origin();
+  await h.run(sh());
+  await h.run(sh());
+  assert.equal(l.keys.length, 2);
+  assert.equal(h.points.length, 3);
+});
+
+test("a failing limiter fails open: rows are still written", async () => {
+  const l = limiter(0, true);
+  const h = harness({ ANALYTICS_LIMITER: l.binding });
+  assert.equal((await h.run(post({ event: "pageview" }))).status, 204);
+  assert.equal((await h.run(dl("/dl/mac"))).status, 302);
+  assert.equal(h.points.length, 2);
+});
+
+test("everything else is 404, and the default export routes the same", async () => {
+  const pending: Promise<unknown>[] = [];
+  const r = await worker.fetch(new Request("https://pill.dev/"), {}, { waitUntil: (p) => void pending.push(p) });
+  assert.equal(r.status, 404);
+});
