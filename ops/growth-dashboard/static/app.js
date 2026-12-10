@@ -1,0 +1,780 @@
+// pill.dev growth dashboard. No dependencies, no network beyond this origin, no storage
+// beyond the theme choice. Every string from the API is set with textContent or a text
+// node: nothing from the server is ever parsed as HTML.
+"use strict";
+(function () {
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var NF = new Intl.NumberFormat("en-US");
+  var NF1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var DASH = "—";
+  var MINUS = "−";
+  var SERIES = {
+    pageviews: "Pageviews", hubs: "Active remote hubs",
+    downloads: "New downloads", stars: "New GitHub stars"
+  };
+  var WINDOW_TITLES = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
+
+  var state = { days: "30", scope: "public", retMode: "rate", series: { a: "pageviews", b: "downloads" }, data: null, seq: 0 };
+
+  function $(id) { return document.getElementById(id); }
+
+  // --- DOM helpers (text only) -------------------------------------------------------
+  function el(tag, attrs) {
+    var n = document.createElement(tag);
+    setAttrs(n, attrs);
+    for (var i = 2; i < arguments.length; i++) append(n, arguments[i]);
+    return n;
+  }
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVGNS, tag);
+    setAttrs(n, attrs);
+    for (var i = 2; i < arguments.length; i++) append(n, arguments[i]);
+    return n;
+  }
+  function setAttrs(n, attrs) {
+    if (!attrs) return;
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") n.setAttribute("class", v);
+      else if (k === "style") Object.keys(v).forEach(function (p) { n.style.setProperty(p, v[p]); });
+      else n.setAttribute(k, String(v));
+    });
+  }
+  function append(n, kid) {
+    if (kid === null || kid === undefined || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { append(n, k); }); return; }
+    n.appendChild(typeof kid === "object" ? kid : document.createTextNode(String(kid)));
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
+  function fill(id) { var n = clear($(id)); for (var i = 1; i < arguments.length; i++) append(n, arguments[i]); return n; }
+
+  // --- formatting --------------------------------------------------------------------
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  function num(v) {
+    if (!isNum(v)) return DASH;
+    return Number.isInteger(v) ? NF.format(v) : NF1.format(v);
+  }
+  function pct(r) { return isNum(r) ? NF1.format(r * 100) + "%" : DASH; }
+  function secs(ms) { return isNum(ms) ? NF1.format(ms / 1000) + " s" : DASH; }
+  function parseDay(s) { var p = String(s).split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function dayStr(t) { return new Date(t).toISOString().slice(0, 10); }
+  function addDays(s, n) { return dayStr(parseDay(s) + n * 86400000); }
+  function shortDay(s) { var d = new Date(parseDay(s)); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()]; }
+  function longDay(s) { var d = new Date(parseDay(s)); return shortDay(s) + " " + d.getUTCFullYear(); }
+  function stamp(iso) {
+    if (!iso) return DASH;
+    var d = new Date(iso);
+    if (isNaN(d)) return DASH;
+    var hh = String(d.getUTCHours()).padStart(2, "0"), mm = String(d.getUTCMinutes()).padStart(2, "0");
+    return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + ", " + hh + ":" + mm + " UTC";
+  }
+  function signed(v, digits, suffix) {
+    if (v === 0) return NF1.format(0) + suffix;
+    return (v > 0 ? "+" : MINUS) + Math.abs(v).toFixed(digits) + suffix;
+  }
+
+  // --- API -----------------------------------------------------------------------------
+  function getJSON(url, opts) {
+    return fetch(url, Object.assign({ credentials: "same-origin", cache: "no-store" }, opts || {}))
+      .then(function (r) {
+        return r.text().then(function (t) {
+          var body = null;
+          try { body = t ? JSON.parse(t) : null; } catch (e) { body = null; }
+          if (!r.ok) {
+            var err = new Error((body && body.error) || ("HTTP " + r.status));
+            err.status = r.status; err.body = body;
+            throw err;
+          }
+          return body;
+        });
+      });
+  }
+
+  function notice(text, kind) {
+    var n = $("notice");
+    if (!text) { n.hidden = true; n.textContent = ""; return; }
+    n.hidden = false; n.textContent = text;
+    if (kind) n.setAttribute("data-kind", kind); else n.removeAttribute("data-kind");
+  }
+
+  function load() {
+    var seq = ++state.seq;
+    $("main").setAttribute("aria-busy", "true");
+    var q = "?days=" + encodeURIComponent(state.days) + "&scope=" + encodeURIComponent(state.scope);
+    try { history.replaceState(null, "", location.pathname + q); } catch (e) { /* file:// */ }
+    return getJSON("/api/overview" + q).then(function (d) {
+      if (seq !== state.seq) return;
+      state.data = d;
+      render(d);
+    }).catch(function (e) {
+      if (seq !== state.seq) return;
+      notice("Could not load the dashboard: " + e.message, "error");
+      state.loadError = true;
+    }).then(function () {
+      if (seq === state.seq) $("main").setAttribute("aria-busy", "false");
+    });
+  }
+
+  // --- radio groups (roving tabindex, arrow keys) ---------------------------------------
+  function radioGroup(group, onChange) {
+    var buttons = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
+    function select(btn, focus) {
+      buttons.forEach(function (b) {
+        var on = b === btn;
+        b.setAttribute("aria-checked", on ? "true" : "false");
+        b.tabIndex = on ? 0 : -1;
+      });
+      if (focus) btn.focus();
+    }
+    buttons.forEach(function (b) {
+      b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1;
+      b.addEventListener("click", function () {
+        if (b.getAttribute("aria-checked") === "true") return;
+        select(b, false); onChange(b);
+      });
+      b.addEventListener("keydown", function (ev) {
+        var i = buttons.indexOf(b), j = null;
+        if (ev.key === "ArrowRight" || ev.key === "ArrowDown") j = (i + 1) % buttons.length;
+        else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") j = (i - 1 + buttons.length) % buttons.length;
+        else if (ev.key === "Home") j = 0;
+        else if (ev.key === "End") j = buttons.length - 1;
+        if (j === null) return;
+        ev.preventDefault();
+        select(buttons[j], true); onChange(buttons[j]);
+      });
+    });
+    return { set: function (pred) { buttons.forEach(function (b) { if (pred(b)) select(b, false); }); } };
+  }
+
+  // --- rendering ---------------------------------------------------------------------------
+  function render(d) {
+    var m = d.metrics, a = d.archive_status;
+    // Clear only a failed load's message; a sync result must outlive the reload it causes.
+    if (state.loadError) { notice(""); state.loadError = false; }
+    $("title").textContent = WINDOW_TITLES[d.days] || "Growth";
+    var through = d.through_day || d.window.end;
+    fill("window-meta",
+      (d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + through +
+      " (last full UTC day)" +
+      (d.days === "all" ? "" : " · vs " + d.previous_window.start + " to " + d.previous_window.end) +
+      " · " + (d.scope === "public" ? "Public" : "All incl. Redpill"));
+    $("relay-note").hidden = d.scope !== "public";
+    $("empty").hidden = !d.empty;
+    renderArchive(a);
+    renderKpis(d);
+    renderTrend("trend-a", m.series, state.series.a);
+    renderTrend("trend-b", m.series, state.series.b);
+    renderFunnel(d.funnel);
+    renderWebsite(m.website);
+    renderDownloads(m.downloads, m.fleet);
+    renderFleet(m.fleet);
+    renderRelay(m.relay);
+    renderRetention(m.relay.retention);
+    renderDiscovery(m.discovery);
+    renderFoot(d, a);
+  }
+
+  function renderArchive(a) {
+    var t;
+    if (a.r2_last_sync) t = "Backed up to R2 · " + num(a.r2_archived_days) + " days archived";
+    else if (a.db_exists) t = "Local store · " + num(a.db_days) + " days";
+    else t = "No store yet";
+    $("archive").textContent = t;
+    if (a.r2_last_sync) $("archive").title = "Last R2 archive " + stamp(a.r2_last_sync);
+    else $("archive").removeAttribute("title");
+  }
+
+  function windowWords(d) { return "vs prior " + num(d.window.days) + " days"; }
+
+  function deltaOf(k) {
+    if (k.key === "fleet_mau") {
+      // Monthly actives come from calendar-month buckets: the comparable change is the
+      // average daily active installs over the two equal windows.
+      if (k.dau_avg_previous === 0 && isNum(k.dau_avg) && k.dau_avg > 0) return { text: "+" + num(k.dau_avg) + " (new)", dir: "up", what: "avg daily " };
+      if (!isNum(k.dau_avg_delta_pct)) return null;
+      return { text: signed(k.dau_avg_delta_pct, 1, "%"), dir: k.dau_avg_delta_pct > 0 ? "up" : k.dau_avg_delta_pct < 0 ? "down" : "flat", what: "avg daily " };
+    }
+    if (k.kind === "pct") {
+      if (!isNum(k.delta_pp)) return null;
+      return { text: signed(k.delta_pp, 1, " pp"), dir: k.delta_pp > 0 ? "up" : k.delta_pp < 0 ? "down" : "flat" };
+    }
+    if (k.previous === 0 && isNum(k.current) && k.current > 0) return { text: "+" + num(k.current) + " (new)", dir: "up" };
+    if (!isNum(k.delta_pct)) return null;
+    return { text: signed(k.delta_pct, 1, "%"), dir: k.delta_pct > 0 ? "up" : k.delta_pct < 0 ? "down" : "flat" };
+  }
+
+  function kpiSub(k) {
+    switch (k.key) {
+      case "visitor_days": return "Daily unique visitors, summed";
+      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate";
+      case "downloads": return num(k.releases_new) + " releases · " + num(k.github) + " GitHub · excludes " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
+      case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
+      case "stars": return num(k.gained) + " new";
+      case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;
+      case "hub_d30": return num(k.eligible) + " hubs eligible";
+      default: return null;
+    }
+  }
+
+  function renderKpis(d) {
+    var box = clear($("kpis"));
+    d.kpis.forEach(function (k) {
+      var delta = deltaOf(k);
+      var value = k.kind === "pct" ? pct(k.current) : num(k.current);
+      var sub = kpiSub(k);
+      var line = null;
+      if (d.days !== "all") { // "All" has no earlier period to compare with
+        line = delta ? el("span", { class: "kpi-delta", "data-dir": delta.dir }, el("b", null, delta.text), " " + (delta.what || "") + windowWords(d))
+          : el("span", { class: "kpi-delta" }, DASH + " ", el("span", { class: "sr" }, "nothing to compare "), windowWords(d));
+      }
+      box.appendChild(el("div", { class: "kpi" },
+        el("span", { class: "kpi-label" }, k.label),
+        el("span", { class: "kpi-value" }, value),
+        line,
+        sub ? el("span", { class: "kpi-sub" }, sub) : null));
+    });
+  }
+
+  // --- line chart -----------------------------------------------------------------------
+  function niceStep(max, ticks) {
+    var raw = max / ticks, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    var f = raw / mag;
+    var nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    var step = nice * mag;
+    return step < 1 ? 1 : step; // counts: integer ticks
+  }
+
+  function lineChart(host, series, label) {
+    clear(host);
+    var W = Math.max(host.clientWidth || 0, 240), H = Math.max(host.clientHeight || 0, 160);
+    var padL = 44, padR = 12, padT = 10, padB = 26;
+    var iw = W - padL - padR, ih = H - padT - padB;
+    var vals = series.map(function (p) { return isNum(p[1]) ? p[1] : 0; });
+    var max = vals.length ? Math.max.apply(null, vals) : 0;
+    var step = niceStep(max > 0 ? max : 4, 4);
+    var top = Math.max(step * 4, Math.ceil(max / step) * step);
+    if (top <= max) top += step;
+    var total = vals.reduce(function (s, v) { return s + v; }, 0);
+    var summary = label + ", " + (series.length ? shortDay(series[0][0]) + " to " + shortDay(series[series.length - 1][0]) : "no days") +
+      ", total " + num(total) + ", peak " + num(max);
+    var root = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": summary, tabindex: series.length ? 0 : null });
+    var y = function (v) { return padT + ih - (v / top) * ih; };
+    var x = function (i) { return series.length <= 1 ? padL + iw / 2 : padL + (i * iw) / (series.length - 1); };
+    var grid = svg("g", { class: "grid" });
+    for (var t = 0; t <= top + 1e-9; t += step) {
+      var yy = y(t);
+      if (t > 0) grid.appendChild(svg("line", { x1: padL, x2: W - padR, y1: yy, y2: yy }));
+      grid.appendChild(svg("text", { class: "tick", x: padL - 8, y: yy + 4, "text-anchor": "end" }, num(t)));
+    }
+    root.appendChild(grid);
+    root.appendChild(svg("line", { class: "base", x1: padL, x2: W - padR, y1: y(0), y2: y(0) }));
+    if (!series.length) {
+      root.appendChild(svg("text", { class: "empty-note", x: padL + iw / 2, y: padT + ih / 2, "text-anchor": "middle" }, "No days in this window"));
+      host.appendChild(root);
+      return;
+    }
+    // x labels: up to 6, evenly spaced, ends pulled inside
+    var n = series.length, count = Math.min(n, W < 420 ? 4 : 6);
+    var idx = [];
+    for (var k = 0; k < count; k++) {
+      var i = count === 1 ? 0 : Math.round((k * (n - 1)) / (count - 1));
+      if (idx.indexOf(i) < 0) idx.push(i);
+    }
+    idx.forEach(function (i, j) {
+      var anchor = n === 1 ? "middle" : j === 0 ? "start" : j === idx.length - 1 ? "end" : "middle";
+      root.appendChild(svg("text", { class: "tick", x: x(i), y: H - 6, "text-anchor": anchor }, shortDay(series[i][0])));
+    });
+    if (n === 1) {
+      root.appendChild(svg("circle", { class: "dot", cx: x(0), cy: y(vals[0]), r: 4 }));
+    } else {
+      var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
+      root.appendChild(svg("polygon", { class: "area", points: x(0).toFixed(1) + "," + y(0) + " " + pts.join(" ") + " " + x(n - 1).toFixed(1) + "," + y(0) }));
+      root.appendChild(svg("polyline", { class: "line", points: pts.join(" ") }));
+    }
+    var cursor = svg("line", { class: "cursor", y1: padT, y2: padT + ih, visibility: "hidden" });
+    var dot = svg("circle", { class: "dot", r: 4, visibility: "hidden" });
+    root.appendChild(cursor); root.appendChild(dot);
+    var hit = svg("rect", { x: padL, y: padT, width: iw, height: ih, fill: "transparent" });
+    root.appendChild(hit);
+    host.appendChild(root);
+    var tip = el("div", { class: "tip", hidden: true });
+    var live = el("div", { class: "sr", "aria-live": "polite" });
+    host.appendChild(tip); host.appendChild(live);
+    var cur = n - 1;
+    function show(i, announce) {
+      cur = Math.max(0, Math.min(n - 1, i));
+      var cx = x(cur), cy = y(vals[cur]);
+      cursor.setAttribute("x1", cx); cursor.setAttribute("x2", cx); cursor.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("visibility", "visible");
+      clear(tip);
+      append(tip, [el("span", null, shortDay(series[cur][0])), num(vals[cur])]);
+      tip.hidden = false;
+      var sx = host.clientWidth / W, sy = host.clientHeight / H;
+      var left = Math.max(48, Math.min(host.clientWidth - 48, cx * sx));
+      tip.style.left = left + "px"; tip.style.top = Math.max(0, cy * sy - 10) + "px";
+      if (announce) live.textContent = longDay(series[cur][0]) + ": " + num(vals[cur]) + " " + label.toLowerCase();
+    }
+    function hide() {
+      cursor.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true;
+    }
+    root.addEventListener("pointermove", function (ev) {
+      var r = root.getBoundingClientRect();
+      var px = ((ev.clientX - r.left) / r.width) * W;
+      show(n === 1 ? 0 : Math.round(((px - padL) / iw) * (n - 1)), false);
+    });
+    root.addEventListener("pointerleave", function () { if (document.activeElement !== root) hide(); });
+    root.addEventListener("focus", function () { show(cur, true); });
+    root.addEventListener("blur", hide);
+    root.addEventListener("keydown", function (ev) {
+      var j = null;
+      if (ev.key === "ArrowRight") j = cur + 1;
+      else if (ev.key === "ArrowLeft") j = cur - 1;
+      else if (ev.key === "Home") j = 0;
+      else if (ev.key === "End") j = n - 1;
+      else if (ev.key === "PageUp") j = cur - 7;
+      else if (ev.key === "PageDown") j = cur + 7;
+      if (j === null) return;
+      ev.preventDefault();
+      show(j, true);
+    });
+  }
+
+  function renderTrend(cardId, series, key) {
+    var card = $(cardId), data = (series && series[key]) || [];
+    var total = data.reduce(function (s, p) { return s + (isNum(p[1]) ? p[1] : 0); }, 0);
+    var t = clear(card.querySelector("[data-total]"));
+    append(t, [key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(total))]);
+    lineChart(card.querySelector("[data-chart]"), data, SERIES[key]);
+  }
+
+  // --- bar lists -------------------------------------------------------------------------
+  function track(ratio) {
+    var r = isNum(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
+    // Percent widths and no viewBox: the round ends stay round at any width.
+    return svg("svg", { class: "track", "aria-hidden": "true", focusable: "false" },
+      svg("rect", { class: "bg", x: 0, y: 0, width: "100%", height: "100%", rx: 5 }),
+      r > 0 ? svg("rect", { class: "fg", x: 0, y: 0, width: Math.max(1, r * 100).toFixed(2) + "%", height: "100%", rx: 5 }) : null);
+  }
+
+  function bars(id, items, labelKey, valueKey, opts) {
+    opts = opts || {};
+    var list = clear($(id));
+    var rows = (items || []).filter(function (x) { return isNum(x[valueKey]); });
+    if (!rows.length) { list.appendChild(el("li", { class: "dim" }, el("span", { class: "lbl" }, "None in this window"))); return; }
+    var max = opts.max || Math.max.apply(null, rows.map(function (x) { return x[valueKey]; })) || 1;
+    rows.forEach(function (x) {
+      var lbl = x[labelKey] === null || x[labelKey] === undefined || x[labelKey] === "" ? "unknown" : String(x[labelKey]);
+      var ratio = opts.ratioKey ? x[opts.ratioKey] : x[valueKey] / max;
+      list.appendChild(el("li", null,
+        el("span", { class: "lbl", title: lbl }, opts.labels && opts.labels[lbl] ? opts.labels[lbl] : lbl),
+        track(ratio),
+        el("span", { class: "val" }, opts.ratioKey ? pct(x[opts.ratioKey]) : num(x[valueKey]),
+          opts.ratioKey ? el("small", null, num(x[valueKey])) : null)));
+    });
+  }
+
+  function table(id, head, rows, emptyText) {
+    var t = clear($(id));
+    var thead = el("thead", null, el("tr", null, head.map(function (h) { return el("th", { scope: "col" }, h); })));
+    var tbody = el("tbody");
+    if (!rows.length) tbody.appendChild(el("tr", { class: "none" }, el("td", { colspan: head.length }, emptyText || "None in this window")));
+    rows.forEach(function (r) { tbody.appendChild(el("tr", null, r.map(function (c) { return el("td", null, c); }))); });
+    t.appendChild(thead); t.appendChild(tbody);
+  }
+
+  function renderFunnel(steps) {
+    var list = clear($("funnel"));
+    var max = Math.max.apply(null, steps.map(function (s) { return s.value || 0; }).concat([1]));
+    steps.forEach(function (s, i) {
+      var prev = i ? steps[i - 1].value : null;
+      // Stages count different things (clicks, visitor-days, installs), so a step can
+      // exceed the one before: shown as a multiple rather than a share over 100%.
+      var ratio = i && prev ? s.value / prev : null;
+      var conv = i === 0 ? "" : !isNum(ratio) ? DASH : ratio > 1 ? NF1.format(ratio) + "×" : pct(ratio);
+      list.appendChild(el("li", null,
+        el("span", { class: "stage" }, el("b", null, s.stage), el("span", null, s.detail)),
+        track((s.value || 0) / max),
+        el("span", { class: "n" }, num(s.value)),
+        el("span", { class: "conv", title: i ? "Share of the step before" : null },
+          i ? el("span", { class: "sr" }, "of the step before: ") : null, conv)));
+    });
+  }
+
+  function renderWebsite(w) {
+    fill("engaged", "Avg engaged ", el("b", null, secs(w.engaged_avg_ms)));
+    bars("scroll", w.scroll_funnel.map(function (s) { return { depth: s.depth + "%", sessions: s.sessions, rate: s.rate }; }),
+      "depth", "sessions", { ratioKey: "rate" });
+    table("referrers", ["Host", "Pageviews"], w.top_referrers.map(function (x) { return [x.referrer_host, num(x.events)]; }));
+    table("ctas", ["Target", "Clicks"], w.top_ctas.map(function (x) { return [x.target, num(x.events)]; }));
+    table("utm", ["Source", "Pageviews", "Visitor-days"], w.top_utm_sources.map(function (x) { return [x.utm_source, num(x.events), num(x.sessions)]; }));
+  }
+
+  function renderDownloads(dl, f) {
+    var r = f.tarball_macos_linux_ratio;
+    fill("tarball", "macOS : Linux tarballs ", el("b", null, num(f.tarball_macos) + " : " + num(f.tarball_linux)),
+      isNum(r) ? " (" + num(r) + ")" : null);
+    bars("by-os", dl.by_os, "os", "downloads");
+    bars("by-arch", dl.by_arch, "arch", "downloads");
+    bars("by-format", dl.by_format, "format", "downloads");
+    $("brew-wrap").hidden = !dl.homebrew.length;
+    table("brew", ["Cask", "30 days", "90 days", "365 days"], dl.homebrew.map(function (b) {
+      return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)];
+    }));
+    $("stores-wrap").hidden = !dl.stores.length;
+    table("stores", ["Store", "Metric", "Value"], dl.stores.map(function (x) { return [x.store, x.metric, num(x.value)]; }));
+  }
+
+  function renderFleet(f) {
+    var chans = {};
+    ["dau", "wau", "mau"].forEach(function (k) { Object.keys(f[k] || {}).forEach(function (c) { chans[c] = 1; }); });
+    Object.keys(f.dau_avg || {}).forEach(function (c) { chans[c] = 1; });
+    var names = Object.keys(chans).sort();
+    var rows = names.map(function (c) {
+      function g(k) { return f[k] && f[k][c] ? num(f[k][c].installs) : DASH; }
+      return [c, g("dau"), g("wau"), g("mau"), num(f.dau_avg && f.dau_avg[c])];
+    });
+    if (names.length > 1) rows.push([el("b", null, "Total"), num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)]);
+    table("fleet", ["Channel", "Daily", "Weekly", "Monthly", "Avg daily"], rows, "No update checks in this window");
+    $("adoption-h").textContent = f.version_adoption_day ? "Version adoption, " + longDay(f.version_adoption_day) : "Version adoption";
+    table("adoption", ["Version", "Channel", "Installs"], f.version_adoption.map(function (v) {
+      return [v.version, v.channel, num(v.installs)];
+    }), "No update checks in this window");
+  }
+
+  function renderRelay(r) {
+    var facts = [
+      ["Last full day", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)],
+      ["Avg daily", num(r.hubs_dau_avg)], ["New hubs", num(r.new_hubs)], ["Tunnels opened", num(r.tunnels_opened)],
+      ["Pair to tunnel", pct(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
+    ];
+    var dl = clear($("relay-facts"));
+    facts.forEach(function (f) { dl.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, f[1]))); });
+    var total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
+    bars("intensity", (r.intensity || []).map(function (x) {
+      return { bucket: x.bucket, windows: x.windows, share: total ? x.windows / total : 0 };
+    }), "bucket", "windows", { ratioKey: "share" });
+  }
+
+  function renderRetention(ret) {
+    var mode = state.retMode, offs = ret.offsets || [];
+    var t = clear($("retention"));
+    t.appendChild(el("caption", { class: "sr" }, "Share of hubs active " + (mode === "rate" ? "exactly" : "on or after") + " N days after first seen, by month first seen"));
+    t.appendChild(el("thead", null, el("tr", null,
+      el("th", { scope: "col" }, "First seen"), el("th", { scope: "col" }, "Hubs"),
+      offs.map(function (n) { return el("th", { scope: "col" }, "D" + n); }))));
+    var tb = el("tbody");
+    var rows = ret.all && ret.all.size ? (ret.cohorts || []).concat([ret.all]) : [];
+    rows.forEach(function (c) {
+      var isAll = c.cohort === "all";
+      var tr = el("tr", { class: isAll ? "all" : null },
+        el("th", { scope: "row" }, isAll ? "All" : c.cohort), el("td", null, num(c.size)));
+      offs.forEach(function (n) {
+        var cell = c["d" + n] || {};
+        if (!cell.eligible) { tr.appendChild(el("td", { class: "na", title: "No hub is " + n + " days old yet" }, "n/a")); return; }
+        var rate = cell[mode];
+        var kept = mode === "rate" ? cell.retained : cell.retained_on_or_after;
+        // Tints stop at 30% so the figure keeps body-text contrast in both themes.
+        var alpha = isNum(rate) ? 0.03 + 0.27 * Math.max(0, Math.min(1, rate)) : 0;
+        tr.appendChild(el("td", {
+          class: "cell", style: { "--a": alpha.toFixed(3) },
+          title: num(kept) + " of " + num(cell.eligible) + " hubs"
+        }, pct(rate)));
+      });
+      tb.appendChild(tr);
+    });
+    if (!rows.length) {
+      tb.appendChild(el("tr", { class: "none" }, el("td", { colspan: offs.length + 2 }, "No hubs in a cohort yet")));
+    }
+    t.appendChild(tb);
+    var cap = mode === "rate" ? "Active exactly N days after first seen." : "Active on any day from day N on.";
+    if (ret.excluded_initial_day) cap += " Hubs first seen on " + longDay(ret.excluded_initial_day) + ", the first day of relay data, are left out: their real start is unknown.";
+    $("ret-caption").textContent = cap;
+  }
+
+  function renderDiscovery(d) {
+    var spd = d.stars_per_day;
+    fill("star-rate", el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars a day");
+    var repos = Object.keys(d.github_repos || {}).sort();
+    table("repos", ["Repository", "Stars", "Gained", "Views", "Clones", "Cloners"], repos.map(function (name) {
+      var v = d.github_repos[name], tr = (d.github_traffic || {})[name] || {};
+      var views = tr.views || {}, clones = tr.clones || {};
+      return [name, num(v.stars), num(v.stars_gained), num(views.count), num(clones.count), num(clones.daily_uniques)];
+    }), "No repositories tracked yet");
+    table("gh-refs", ["Referrer", "Views", "Uniques"], (d.github_top_referrers || []).map(function (x) {
+      return [x.referrer, num(x.count), num(x.uniques)];
+    }));
+    var s = d.search || {};
+    var engines = [["gsc", "Google"], ["bing", "Bing"]].filter(function (e) { return s[e[0]]; });
+    table("engines", ["Engine", "Clicks", "Impressions", "CTR", "Brand clicks"], engines.map(function (e) {
+      var v = s[e[0]];
+      return [e[1], num(v.clicks), num(v.impressions), pct(v.ctr), num(v.brand_clicks)];
+    }));
+    var q = [];
+    engines.forEach(function (e) { (s[e[0]].top_queries || []).forEach(function (x) { q.push([x.query, e[1], x.clicks, x.impressions]); }); });
+    q.sort(function (a, b) { return (b[2] - a[2]) || (b[3] - a[3]); });
+    table("queries", ["Query", "Engine", "Clicks", "Impressions"], q.slice(0, 10).map(function (r) { return [r[0], r[1], num(r[2]), num(r[3])]; }));
+  }
+
+  function renderFoot(d, a) {
+    var parts = [];
+    var r = a.last_run;
+    if (r) {
+      var skipped = sourceNames(r.sources, "skipped"), failed = sourceNames(r.sources, "error");
+      parts.push("Last snapshot " + stamp(r.finished_at || r.started_at) + (r.finished ? "" : " (did not finish)") +
+        ": " + num(r.sources_ok) + " ok" + (skipped.length ? " · skipped: " + skipped.join(", ") : "") +
+        (failed.length ? " · failed: " + failed.join(", ") : ""));
+    } else {
+      parts.push("No snapshot yet");
+    }
+    if (a.earliest_day) parts.push("Store " + longDay(a.earliest_day) + " to " + longDay(a.latest_day) + ", " + num(a.db_days) + " days");
+    parts.push("Generated " + stamp(d.generated_at));
+    var f = clear($("foot"));
+    parts.forEach(function (p) { f.appendChild(el("span", null, p)); });
+  }
+
+  function sourceNames(list, status) {
+    return (list || []).filter(function (x) { return x.status === status; }).map(function (x) { return x.name; });
+  }
+
+  // --- sync ---------------------------------------------------------------------------------
+  function sync() {
+    var b = $("sync");
+    b.disabled = true; b.textContent = "Syncing…";
+    notice("");
+    getJSON("/api/sync", { method: "POST", headers: { "X-Pill-Growth": "1" } }).then(function (res) {
+      var skipped = sourceNames(res.sources, "skipped"), failed = sourceNames(res.sources, "error");
+      var tail = skipped.length ? " Skipped: " + skipped.join(", ") + "." : "";
+      if (failed.length) notice("Synced with errors. Failed: " + failed.join(", ") + "." + tail, "error");
+      else notice("Synced." + tail);
+      return load();
+    }).catch(function (e) {
+      notice(e.status === 409 ? "A sync is already running." : "Sync failed: " + e.message, "error");
+    }).then(function () {
+      b.disabled = false; b.textContent = "Sync now";
+    });
+  }
+
+  // --- theme ----------------------------------------------------------------------------------
+  function applyThemeButton() {
+    var t = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    var other = t === "light" ? "dark" : "light";
+    var b = $("theme");
+    b.textContent = other === "light" ? "Light" : "Dark";
+    b.setAttribute("aria-label", "Switch to " + other + " theme");
+  }
+  function toggleTheme() {
+    var t = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("pill-growth-theme", t); } catch (e) { /* storage off */ }
+    applyThemeButton();
+  }
+
+  // --- investor report drawer -----------------------------------------------------------------
+  var reportTimer = null, reportSeq = 0;
+  var md = { key: null, text: null, pending: null }; // Markdown for the current report
+
+  function today() { return (state.data && state.data.today) || dayStr(Date.now()); }
+  // Quick ranges end on the last complete UTC day; dates can still be picked up to today.
+  function lastFull() { return (state.data && state.data.through_day) || addDays(today(), -1); }
+
+  function preset(kind) {
+    var t = lastFull(), c = today(), y = +c.slice(0, 4), mo = +c.slice(5, 7) - 1;
+    if (kind === "30") return [addDays(t, -29), t];
+    if (kind === "90") return [addDays(t, -89), t];
+    if (kind === "mtd") return [t.slice(0, 8) + "01", t]; // taste-skill-ignore: first day of the month
+    var q = Math.floor(mo / 3), start = q === 0 ? Date.UTC(y - 1, 9, 1) : Date.UTC(y, (q - 1) * 3, 1);
+    var end = Date.UTC(y, q * 3, 1) - 86400000;
+    return [dayStr(start), dayStr(end)];
+  }
+
+  function reportParams(fmt, extra) {
+    var p = new URLSearchParams();
+    p.set("from", $("r-from").value); p.set("to", $("r-to").value); p.set("format", fmt);
+    var title = $("r-title").value.trim(), note = $("r-note").value.trim();
+    if (title) p.set("title", title);
+    if (note) p.set("note", note);
+    Object.keys(extra || {}).forEach(function (k) { p.set(k, extra[k]); });
+    return "/api/investor-report?" + p.toString();
+  }
+
+  function reportValid() {
+    var f = $("r-from"), t = $("r-to"), ok = /^\d{4}-\d{2}-\d{2}$/.test(f.value) && /^\d{4}-\d{2}-\d{2}$/.test(t.value);
+    var order = ok && f.value <= t.value;
+    var span = ok ? (parseDay(t.value) - parseDay(f.value)) / 86400000 + 1 : 0;
+    f.setAttribute("aria-invalid", ok && order ? "false" : "true");
+    t.setAttribute("aria-invalid", ok && order ? "false" : "true");
+    if (!ok) return "Pick both dates.";
+    if (!order) return "The end date is before the start date.";
+    if (span > 366) return "A report covers at most 366 days.";
+    return null;
+  }
+
+  function setReportActions(enabled) {
+    ["r-json", "r-csv"].forEach(function (id) {
+      var a = $(id);
+      a.setAttribute("aria-disabled", enabled ? "false" : "true");
+      if (enabled) a.href = reportParams(id === "r-json" ? "json" : "csv", { download: "1" });
+      else a.removeAttribute("href");
+    });
+    $("r-print").disabled = !enabled;
+    $("r-copy").disabled = !enabled;
+  }
+
+  function refreshReport() {
+    var seq = ++reportSeq, box = $("r-frame").parentNode, bad = reportValid();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+      var r = preset(b.getAttribute("data-preset"));
+      b.setAttribute("aria-pressed", r[0] === $("r-from").value && r[1] === $("r-to").value ? "true" : "false");
+    });
+    if (bad) { box.setAttribute("data-error", bad); setReportActions(false); return; }
+    var url = reportParams("html", { embed: "1" });
+    $("r-status").textContent = "";
+    // One request: the checked HTML goes straight into the frame (srcdoc keeps this
+    // page's CSP, and the export has no scripts).
+    fetch(url, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+      return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+    }).then(function (res) {
+      if (seq !== reportSeq) return;
+      if (res.ok) {
+        box.removeAttribute("data-error");
+        $("r-frame").srcdoc = res.text;
+        setReportActions(true);
+        prefetchMarkdown();
+        return;
+      }
+      var b = null;
+      try { b = JSON.parse(res.text); } catch (e) { b = null; }
+      box.setAttribute("data-error", (b && b.error) || "The report could not be built.");
+      setReportActions(false);
+    }).catch(function () {
+      if (seq === reportSeq) { box.setAttribute("data-error", "The report could not be built."); setReportActions(false); }
+    });
+  }
+
+  function scheduleReport() {
+    clearTimeout(reportTimer);
+    reportTimer = setTimeout(refreshReport, 350);
+  }
+
+  function prefetchMarkdown() {
+    var key = reportParams("md");
+    if (md.key === key) return md.pending;
+    md = { key: key, text: null, pending: null };
+    md.pending = fetch(key, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+      return r.text().then(function (t) { if (!r.ok) throw new Error("not ok"); return t; });
+    }).then(function (t) { if (md.key === key) md.text = t; return t; });
+    md.pending.catch(function () { if (md.key === key) md.key = null; });
+    return md.pending;
+  }
+
+  function copiedOk() {
+    var b = $("r-copy");
+    b.textContent = "Copied";
+    $("r-status").textContent = "Markdown copied.";
+    setTimeout(function () { b.textContent = "Copy Markdown"; }, 2000);
+  }
+  function copyFailed() { $("r-status").textContent = "Could not copy the Markdown."; }
+
+  function textareaCopy(text) {
+    var ta = el("textarea", { readonly: "", style: { position: "fixed", left: "-9999px" } });
+    ta.value = text;
+    $("report").appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } finally { ta.parentNode.removeChild(ta); }
+    if (!ok) throw new Error("copy failed");
+  }
+
+  function copyNow(text) {
+    // Called inside the click: Safari and iPadOS only allow clipboard writes there.
+    function fallback() { try { textareaCopy(text); copiedOk(); } catch (e) { copyFailed(); } }
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(copiedOk, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function copyMarkdown() {
+    var key = reportParams("md");
+    if (md.key === key && md.text !== null) { copyNow(md.text); return; }
+    var pending = prefetchMarkdown();
+    if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem && window.isSecureContext) {
+      // Not loaded yet: hand the clipboard a promise now, inside the gesture.
+      var item = new ClipboardItem({ "text/plain": pending.then(function (t) { return new Blob([t], { type: "text/plain" }); }) });
+      navigator.clipboard.write([item]).then(copiedOk, function () {
+        pending.then(function (t) { textareaCopy(t); }).then(copiedOk, copyFailed);
+      });
+      return;
+    }
+    pending.then(function (t) { textareaCopy(t); }).then(copiedOk, copyFailed);
+  }
+
+  function printReport() {
+    var f = $("r-frame");
+    try { f.contentWindow.focus(); f.contentWindow.print(); }
+    catch (e) { window.open(reportParams("html"), "_blank", "noopener"); }
+  }
+
+  function openReport() {
+    if (!$("r-from").value || !$("r-to").value) {
+      var r = preset("30"); $("r-from").value = r[0]; $("r-to").value = r[1];
+    }
+    $("r-from").max = today(); $("r-to").max = today(); // manual picks may include today
+    $("report").showModal();
+    refreshReport();
+  }
+
+  // --- wiring ------------------------------------------------------------------------------------
+  function init() {
+    var q = new URLSearchParams(location.search);
+    if (["7", "30", "90", "365", "all"].indexOf(q.get("days")) >= 0) state.days = q.get("days");
+    if (["public", "all"].indexOf(q.get("scope")) >= 0) state.scope = q.get("scope");
+    radioGroup($("period"), function (b) { state.days = b.getAttribute("data-days"); load(); })
+      .set(function (b) { return b.getAttribute("data-days") === state.days; });
+    radioGroup($("scope"), function (b) { state.scope = b.getAttribute("data-scope"); load(); })
+      .set(function (b) { return b.getAttribute("data-scope") === state.scope; });
+    radioGroup($("ret-mode"), function (b) {
+      state.retMode = b.getAttribute("data-mode");
+      if (state.data) renderRetention(state.data.metrics.relay.retention);
+    });
+    [["trend-a", "a"], ["trend-b", "b"]].forEach(function (p) {
+      radioGroup($(p[0]).querySelector(".seg"), function (b) {
+        state.series[p[1]] = b.getAttribute("data-series");
+        if (state.data) renderTrend(p[0], state.data.metrics.series, state.series[p[1]]);
+      });
+    });
+    $("sync").addEventListener("click", sync);
+    $("theme").addEventListener("click", toggleTheme);
+    applyThemeButton();
+    $("open-report").addEventListener("click", openReport);
+    // Enter in a field must never close the drawer: only the Close button and Esc do.
+    $("report-form").addEventListener("submit", function (ev) { ev.preventDefault(); });
+    $("close-report").addEventListener("click", function () { $("report").close(); });
+    ["r-from", "r-to", "r-title", "r-note"].forEach(function (id) { $(id).addEventListener("input", scheduleReport); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
+      b.addEventListener("click", function () {
+        var r = preset(b.getAttribute("data-preset"));
+        $("r-from").value = r[0]; $("r-to").value = r[1];
+        refreshReport();
+      });
+    });
+    $("r-copy").addEventListener("click", copyMarkdown);
+    $("r-print").addEventListener("click", printReport);
+    var lastW = 0;
+    if (window.ResizeObserver) {
+      new ResizeObserver(function (entries) {
+        var w = Math.round(entries[0].contentRect.width);
+        if (w === lastW || !state.data) { lastW = w; return; }
+        lastW = w;
+        renderTrend("trend-a", state.data.metrics.series, state.series.a);
+        renderTrend("trend-b", state.data.metrics.series, state.series.b);
+      }).observe($("main"));
+    }
+    load();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

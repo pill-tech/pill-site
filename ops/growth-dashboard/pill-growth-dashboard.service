@@ -1,0 +1,41 @@
+# pill.dev growth dashboard (Linux). Template: copy to ~/.config/systemd/user/ and adjust
+# REPO and the tailnet IP, then:
+#   systemctl --user daemon-reload && systemctl --user enable --now pill-growth-dashboard
+#   loginctl enable-linger "$USER"      # keep user services running without a login
+# Reach it from the tailnet: on the Mac running your Tailnet proxy,
+#   tailscale serve --bg 8499 --host <linux-tailnet-ip> --note "pill.dev growth dashboard"
+# (or keep --host 127.0.0.1 when the gateway runs on this same machine).
+[Unit]
+Description=pill.dev growth dashboard (Tailnet only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=REPO=%h/pill-site
+Environment=PILL_GROWTH_DB=%h/.local/state/pill-growth/growth.sqlite3
+# PLACEHOLDER: replace 100.64.0.10 with this machine's own tailnet IP (`tailscale ip -4`),
+# or 127.0.0.1 when your Tailnet proxy runs here. server.py refuses 0.0.0.0, :: and any address
+# outside loopback and Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48).
+ExecStart=/usr/bin/python3 -I -B ${REPO}/ops/growth-dashboard/server.py --host 100.64.0.10 --port 8499 --allow-host analytics.example.tail
+# R2 credentials for "Sync now" (KEY=value lines, chmod 600). Optional.
+EnvironmentFile=-%h/.config/pill-growth/env
+Restart=on-failure
+RestartSec=5
+# The sandboxing below needs unprivileged user namespaces in user units. Check on the
+# Linux before rollout (S5): if the unit fails with status 218/CAPABILITIES or an
+# AppArmor userns denial (Ubuntu 24.04+ restricts them), drop these lines or run it as a
+# system unit with User=.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/.local/state/pill-growth
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
