@@ -11,7 +11,7 @@ workers_dev = false
 # Production route. Kept off until the deploy is approved. A route runs in
 # front of the bucket's own custom domain, so the bucket keeps serving if the
 # route is taken away again.
-# routes = [{ pattern = "releases.pill.dev/*", zone_name = "pill.dev" }]
+routes = [{ pattern = "releases.pill.dev/*", zone_name = "pill.dev" }]
 
 [[r2_buckets]]
 binding = "RELEASES_BUCKET"
