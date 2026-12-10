@@ -65,18 +65,19 @@ a { color: inherit; text-underline-offset: 3px; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 16px; top: 8px; z-index: 10; background: var(--surface); padding: 8px 12px; border-radius: 999px; }
 
-.wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+/* Inline padding only: .wrap shares elements with main and .bar-in, whose block padding it must not reset. */
+.wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding-inline: 32px; }
 
 /* Header bar ---------------------------------------------------------------------------- */
 .bar { border-bottom: 1px solid var(--line); /* taste-skill-ignore: sticky app bar separates from scrolled content */
   background: var(--bg); position: sticky; top: 0; z-index: 5; }
-.bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 14px; }
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding-block: 14px; }
+.brand { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; max-width: 100%; }
 .mark { height: 24px; width: auto; display: block; }
 .brand-label { font-weight: 600; font-size: 15px; }
 .archive {
   font-size: 13px; color: var(--muted); background: var(--surface);
-  border-radius: 999px; padding: 4px 12px; white-space: nowrap;
+  border-radius: 999px; padding: 4px 12px; white-space: nowrap; max-width: 100%;
 }
 .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -101,7 +102,7 @@ a { color: inherit; text-underline-offset: 3px; }
 .btn-primary:hover { background: var(--text); color: var(--bg); }
 
 /* Page ---------------------------------------------------------------------------------- */
-main { padding-top: 28px; padding-bottom: 64px; display: flex; flex-direction: column; gap: 20px; }
+main { padding-block: 28px 64px; display: flex; flex-direction: column; gap: 20px; }
 main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; transition: opacity 0.2s; }
 .title-row { display: flex; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
 .meta, .caption, .foot { color: var(--muted); font-size: 13px; }
@@ -119,23 +120,33 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
   background: var(--surface); border-radius: 12px; overflow: hidden;
   gap: 1px; border: 1px solid var(--surface); /* taste-skill-ignore: one KPI container split by hairlines (app-screen default) */
 }
-.kpi { background: var(--bg); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.kpi-label { font-size: 13px; color: var(--muted); font-weight: 500; }
-.kpi-value { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
-.kpi-delta { font-size: 13px; color: var(--muted); }
+.kpi {
+  background: var(--bg); padding: 18px 20px; min-width: 0;
+  /* Each KPI spans shared rows (label, value, change, detail), so when one label
+     wraps every value in that row still starts on the same line. */
+  display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 4px;
+}
+.kpi-label { grid-row: 1; font-size: 13px; color: var(--muted); font-weight: 500; }
+.kpi-value { grid-row: 2; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.kpi-delta { grid-row: 3; font-size: 13px; color: var(--muted); }
 .kpi-delta b { font-weight: 600; color: var(--text); }
 .kpi-delta[data-dir="down"] b { color: var(--muted); }
-.kpi-sub { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.kpi-sub { grid-row: 4; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+/* "All" has no earlier period, so no change line: three rows, no empty trailing track. */
+.kpis.kpis-no-delta .kpi { grid-row: span 3; }
+.kpis.kpis-no-delta .kpi-sub { grid-row: 3; }
 
 /* Cards ---------------------------------------------------------------------------------- */
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
 .card { background: var(--surface); border-radius: 12px; padding: 18px 20px 20px; min-width: 0; }
-.card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-height: 28px; margin-bottom: 14px; }
 .card-total { font-size: 13px; color: var(--muted); }
 .card-total b { color: var(--text); font-weight: 600; font-size: 15px; }
-.card h3:first-of-type { margin-top: 4px; }
-.card .card-h + h3 { margin-top: 0; }
-.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+/* Subheadings keep h3's 20px above them; only one that opens the card body sits flush under .card-h. */
+.card > .card-h + h3 { margin-top: 0; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin-top: 20px; }
+.card > .card-h + .split { margin-top: 0; }
+.split > div > h3:first-child { margin-top: 0; }
 .scroll-x { overflow-x: auto; }
 
 /* Charts --------------------------------------------------------------------------------- */
@@ -161,15 +172,25 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
 
 /* Bar lists and funnel ---------------------------------------------------------------------- */
 .bars, .funnel { list-style: none; margin: 0; padding: 0; }
-.bars li { display: grid; grid-template-columns: minmax(64px, 30%) 1fr auto; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; }
+/* One grid per list; rows share its columns, so every track starts and ends on the same lines. */
+.bars { display: grid; grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) minmax(3ch, auto); column-gap: 10px; }
+.bars.bars-ratio { grid-template-columns: minmax(64px, 30%) minmax(0, 1fr) minmax(84px, auto); }
+.bars li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 4px 0; font-size: 14px; }
+.bars li.dim { display: block; color: var(--muted); padding: 6px 0; }
 .bars .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bars .val { text-align: right; min-width: 3ch; }
-.bars .val small { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.bars .val { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: 6px; text-align: right; white-space: nowrap; }
+.bars .val small { color: var(--muted); font-size: 12px; }
 .track { display: block; width: 100%; height: 10px; overflow: visible; }
 .track rect.bg { fill: rgba(var(--ink-rgb), 0.06); }
 .track rect.fg { fill: var(--text); }
-.funnel li { display: grid; grid-template-columns: minmax(120px, 200px) 1fr 80px 72px; align-items: center; gap: 14px; padding: 7px 0; }
-.funnel .stage b { display: block; font-weight: 600; font-size: 14px; }
+.funnel li {
+  display: grid; grid-template-columns: minmax(120px, 200px) 1fr 80px 72px; align-items: center; gap: 14px;
+  padding: 10px 0; border-bottom: 1px solid var(--line);
+}
+.funnel li:first-child { padding-top: 0; }
+.funnel li:last-child { border-bottom: 0; padding-bottom: 0; }
+.funnel .stage { display: flex; flex-direction: column; gap: 2px; line-height: 1.35; min-width: 0; }
+.funnel .stage b { font-weight: 600; font-size: 14px; }
 .funnel .stage span { color: var(--muted); font-size: 12px; }
 .funnel .track { height: 14px; }
 .funnel .n { text-align: right; font-weight: 600; }
@@ -184,15 +205,19 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
 .tbl .none td { color: var(--muted); text-align: left; }
 .tbl .dim { color: var(--muted); }
 
-.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
-.facts div { min-width: 0; }
-.facts dt { font-size: 12px; color: var(--muted); }
-.facts dd { margin: 0; font-size: 18px; font-weight: 500; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; margin: 0; }
+.facts div { min-width: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 2px; } /* a wrapped label never pushes its value below the row */
+.facts dt { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.facts dd { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 500; }
 
 /* Retention heatmap ------------------------------------------------------------------------- */
+/* The wrapper reaches 3px into the card padding on each side so border-spacing doesn't
+   indent the table; the label column has no tint, so its text sits flush with the heading. */
+.heat-wrap { margin-inline: -3px; }
 .heat { border-collapse: separate; border-spacing: 3px; font-size: 13px; min-width: 560px; width: 100%; }
 .heat th { font-weight: 500; color: var(--muted); font-size: 12px; text-align: right; padding: 4px 8px; }
 .heat th:first-child, .heat td:first-child { text-align: left; }
+.heat th:first-child, .heat tr.none td { padding-left: 0; }
 .heat td { padding: 7px 8px; text-align: right; border-radius: 4px; }
 .heat td.cell { background: rgba(var(--ink-rgb), var(--a, 0)); }
 .heat td.na { color: var(--muted); }
@@ -208,7 +233,7 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
 }
 .drawer::backdrop { background: rgba(0, 0, 0, 0.45); }
 .drawer-in { display: flex; flex-direction: column; height: 100%; }
-.drawer-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; }
+.drawer-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
 .drawer-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px 1fr; }
 .drawer-form { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .drawer-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
@@ -232,13 +257,12 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
 
 /* Responsive ---------------------------------------------------------------------------------- */
 @media (max-width: 1100px) {
-  .wrap { padding: 0 24px; }
+  .wrap { padding-inline: 24px; }
   .funnel li { grid-template-columns: minmax(110px, 160px) 1fr 70px 64px; }
   .drawer-body { grid-template-columns: 300px 1fr; }
 }
 @media (max-width: 900px) {
   .grid2 { grid-template-columns: 1fr; }
-  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .drawer-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(480px, 1fr); overflow-y: auto; }
   .drawer-form { overflow: visible; }
 }
@@ -247,9 +271,14 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
   .kpi-value { font-size: 22px; }
 }
 @media (max-width: 600px) {
-  .wrap { padding: 0 16px; }
+  .wrap { padding-inline: 16px; }
+  main { padding-block: 20px 48px; }
   .bar { position: static; }
+  .bar-in { padding-block: 12px; row-gap: 12px; }
+  .brand { width: 100%; }
+  .archive { white-space: normal; }
   .tools { width: 100%; }
+  .kpi { padding: 14px 16px; }
   .tools .seg { max-width: 100%; overflow-x: auto; }
   .split { grid-template-columns: 1fr; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -49,6 +49,21 @@ def main():
             "referrer_host": XSS_REFERRER, "utm_source": "", "utm_campaign": "",
             "os": "linux", "country": "DE", "events_count": 6, "unique_sessions": 6,
             "engaged_ms_sum": 0})
+        # Multi-row bar lists whose values differ in width (30 / 1,234 / 9), so the
+        # layout checks compare rows instead of measuring a single one.
+        for os_, arch, fmt, n in (("linux", "x86_64", "tar.gz", 1234),
+                                  ("windows", "x86_64", "zip", 9)):
+            t.db.upsert(c, "wae_releases_daily", {
+                "day": "2026-12-03", "kind": "artifact_download", "channel": "stable",
+                "version": "0.3.0", "os": os_, "arch": arch, "format": fmt,
+                "ua_version": "browser", "country": "DE", "events_count": n,
+                "unique_day_hashes": n, "bytes_sum": 0})
+        # Heartbeat intensity: a ratio list with shares and counts of different widths.
+        for bucket, n in (("idle", 1234), ("light", 9), ("heavy", 1)):
+            t.db.upsert(c, "wae_relay_daily", {
+                "day": "2026-12-03", "event": "hub_heartbeat", "intensity_bucket": bucket,
+                "country": "DE", "events_count": n, "unique_hubs": 1,
+                "avg_active_clients": 1, "avg_duration_ms": 0})
         c.commit()
         c.close()
     cfg = t.server.Config(db_path=path, env={}, today=dt.date(2026, 12, 9),

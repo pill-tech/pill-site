@@ -2,7 +2,8 @@
 // Run on a Linux sandbox, never on the a local workstation:
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602 &
-//   npm i --no-save puppeteer && node ops/growth-dashboard/e2e/browser_e2e.mjs
+//   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
+// (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo).
 import fs from "node:fs";
@@ -13,7 +14,8 @@ import puppeteer from "puppeteer";
 const SEEDED = process.env.SEEDED || "http://127.0.0.1:8601";
 const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
-const VIEWPORTS = [[1440, 900], [834, 1194], [390, 844]];
+// 1024 and 920 are the narrow two-column band, where cards and the pill.link facts are tightest.
+const VIEWPORTS = [[1440, 900], [1024, 900], [920, 900], [834, 1194], [390, 844]];
 fs.mkdirSync(OUT, { recursive: true });
 
 let passed = 0, failed = 0;
@@ -69,6 +71,158 @@ async function overview(page, days) {
   await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false");
 }
 
+// Layout and spacing measurements, in CSS pixels, taken at the top of the page.
+async function layout(page) {
+  return page.evaluate(() => {
+    const px = (v) => parseFloat(v) || 0;
+    const cs = (n) => getComputedStyle(n);
+    const box = (n) => n.getBoundingClientRect();
+    const shown = (n) => n.getClientRects().length > 0;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const spread = (a) => (a.length ? r1(Math.max(...a) - Math.min(...a)) : 0);
+    const textBox = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
+    const main = document.getElementById("main");
+    const bar = document.querySelector(".bar");
+    const barIn = document.querySelector(".bar-in");
+    const wrapRight = box(barIn).right - px(cs(barIn).paddingRight);
+
+    const pairs = [...document.querySelectorAll(".grid2")].map((g) => {
+      const cards = [...g.children].filter((c) => c.classList.contains("card"));
+      const [a, b] = cards.map(box);
+      const [ha, hb] = cards.map((c) => box(c.querySelector(".card-h")).height);
+      return {
+        cards: cards.map((c) => c.id || c.getAttribute("aria-labelledby")).join("+"),
+        sameRow: Math.abs(a.top - b.top) < 1, dh: r1(Math.abs(a.height - b.height)), dHead: r1(Math.abs(ha - hb)),
+      };
+    });
+
+    // The visible block right before a heading, stepping out of wrappers it opens.
+    // Columns of a .split side by side are never "before" each other; once the split
+    // stacks to one column, the column above is.
+    function before(n) {
+      const card = n.closest(".card");
+      for (let cur = n; cur && cur !== card; cur = cur.parentElement) {
+        if (cur.parentElement && cur.parentElement.classList.contains("split")) {
+          const top = box(cur).top;
+          const above = [...cur.parentElement.children].filter((c) => c !== cur && shown(c) && box(c).bottom <= top + 0.5);
+          if (above.length) return above.reduce((a, b) => (box(b).bottom > box(a).bottom ? b : a));
+          continue;
+        }
+        let p = cur.previousElementSibling;
+        while (p && !shown(p)) p = p.previousElementSibling;
+        if (p) return p;
+      }
+      return null;
+    }
+    const h3 = [...document.querySelectorAll(".card h3")].filter(shown).map((h) => {
+      const p = before(h);
+      return { text: h.textContent.slice(0, 32), lead: !!p && p.classList.contains("card-h"),
+        gap: p ? r1(box(h).top - box(p).bottom) : null, marginTop: px(cs(h).marginTop) };
+    });
+
+    // Per visual KPI row: value and detail tops, and the space under the lowest content
+    // minus the tile's bottom padding (0 means no empty trailing track).
+    const kpiRows = {};
+    document.querySelectorAll(".kpi").forEach((k) => {
+      const key = Math.round(box(k).top);
+      const r = (kpiRows[key] = kpiRows[key] || { v: [], s: [], kids: [], bottom: box(k).bottom, pad: px(cs(k).paddingBottom) });
+      r.v.push(box(k.querySelector(".kpi-value")).top);
+      const sub = k.querySelector(".kpi-sub");
+      if (sub) r.s.push(box(sub).top);
+      [...k.children].filter(shown).forEach((c) => r.kids.push(box(c).bottom));
+    });
+    const kpi = Object.values(kpiRows).map((r) => ({ value: spread(r.v), sub: spread(r.s), padOff: r1(r.bottom - Math.max(...r.kids) - r.pad) }));
+
+    const bars = [...document.querySelectorAll("ol.bars")].filter(shown).map((ol) => {
+      const dimLbl = ol.querySelector("li.dim .lbl");
+      const tracks = [...ol.querySelectorAll("li:not(.dim) .track")].map(box);
+      const vals = [...ol.querySelectorAll("li:not(.dim) .val")];
+      const gaps = vals.filter((v) => v.querySelector("small")).map((v) => {
+        const t = v.firstChild.nodeType === 3 ? v.firstChild : v.firstElementChild;
+        const r = document.createRange(); r.selectNodeContents(t);
+        return r1(box(v.querySelector("small")).left - r.getBoundingClientRect().right);
+      });
+      // The empty note is clipped when its text is wider than its box (old 30% column),
+      // or when it scrolls inside a block box.
+      const dim = dimLbl ? { clip: r1(textBox(dimLbl).width - box(dimLbl).width),
+        scroll: dimLbl.clientWidth > 0 && dimLbl.scrollWidth > dimLbl.clientWidth } : null;
+      return { id: ol.id, rows: tracks.length, dim,
+        trackL: spread(tracks.map((t) => t.left)), trackR: spread(tracks.map((t) => t.right)),
+        valR: spread(vals.map((v) => textBox(v).right)), minValGap: gaps.length ? Math.min(...gaps) : null };
+    });
+
+    const charts = [...document.querySelectorAll(".chart")].map((c) => {
+      const ticks = [...c.querySelectorAll('text.tick[text-anchor="end"]')].map(box);
+      return ticks.length ? r1(Math.min(...ticks.map((t) => t.left)) - box(c).left) : null;
+    });
+
+    // Vertical centers of header items that share a row, per row.
+    const centerSpread = (sel) => {
+      const rows = [];
+      [...document.querySelectorAll(sel)].filter(shown).map(box).sort((a, b) => a.top - b.top).forEach((b) => {
+        const row = rows.find((r) => b.top < r.bottom - 1);
+        if (row) { row.c.push(b.top + b.height / 2); row.bottom = Math.max(row.bottom, b.bottom); }
+        else rows.push({ bottom: b.bottom, c: [b.top + b.height / 2] });
+      });
+      return rows.map((r) => spread(r.c));
+    };
+
+    const heatTh = document.querySelector("#retention thead th");
+    const facts = [...document.querySelectorAll("#relay-facts > div")].map(box);
+    const factCols = new Set(facts.map((f) => Math.round(f.left))).size;
+    const factRows = {};
+    document.querySelectorAll("#relay-facts > div").forEach((d) => {
+      const key = Math.round(box(d).top);
+      (factRows[key] = factRows[key] || []).push(box(d.querySelector("dd")).top);
+    });
+
+    return {
+      mainPad: [px(cs(main).paddingTop), px(cs(main).paddingBottom)],
+      barPad: [px(cs(barIn).paddingTop), px(cs(barIn).paddingBottom)],
+      h1Gap: r1(box(document.getElementById("title")).top - box(bar).bottom),
+      wrapRight: r1(wrapRight),
+      barCenters: centerSpread(".brand > *").concat(centerSpread(".tools > *")),
+      brand: [...document.querySelectorAll(".brand > *")].filter(shown).map((n) => ({ cls: n.className, right: r1(box(n).right) })),
+      pairs, h3,
+      kpi,
+      bars, charts,
+      heatInset: heatTh ? r1(textBox(heatTh).left - box(document.getElementById("ret-h")).left) : null,
+      factCols, factCount: facts.length, factDd: Object.values(factRows).map(spread),
+    };
+  });
+}
+
+function checkLayout(name, [width], L, label, opts = {}) {
+  check(`${name}: main keeps its vertical padding`, L.mainPad[0] >= 18 && L.mainPad[1] >= 40 && L.h1Gap >= 18, { mainPad: L.mainPad, h1Gap: L.h1Gap });
+  check(`${name}: header bar keeps its vertical padding`, L.barPad[0] >= 10 && L.barPad[1] >= 10, L.barPad);
+  check(`${name}: brand stays inside the page padding`,
+    L.brand.every((b) => b.right <= L.wrapRight + 0.5 && b.right <= width - 14), { wrapRight: L.wrapRight, brand: L.brand });
+  check(`${name}: header items share a vertical center per row`, L.barCenters.every((s) => s <= 1), L.barCenters);
+  if (width > 900) check(`${name}: paired cards sit side by side`, L.pairs.every((p) => p.sameRow), L.pairs);
+  const rows = L.pairs.filter((p) => p.sameRow);
+  check(`${name}: paired cards share height and header height`, rows.every((p) => p.dh <= 1 && p.dHead <= 1), rows);
+  const lead = L.h3.filter((h) => h.lead), rest = L.h3.filter((h) => !h.lead);
+  check(`${name}: lead subheadings sit evenly under the card header`, lead.length > 0 && lead.every((h) => h.gap >= 10 && h.gap <= 18) && Math.max(...lead.map((h) => h.gap)) - Math.min(...lead.map((h) => h.gap)) <= 1, lead);
+  check(`${name}: later subheadings keep >=16px above them`, rest.length > 0 && rest.every((h) => h.gap >= 16), rest);
+  check(`${name}: KPI values in a row share one baseline`, L.kpi.every((r) => r.value <= 2), L.kpi);
+  check(`${name}: KPI details in a row share one line`, L.kpi.every((r) => r.sub <= 1), L.kpi);
+  // "All" must leave no empty trailing track; with a change line, a row whose tiles all lack
+  // a detail keeps at most the 4px row gap.
+  check(`${name}: KPI tiles keep their bottom padding`,
+    L.kpi.every((r) => (opts.all ? Math.abs(r.padOff) <= 1 : r.padOff >= -1 && r.padOff <= 5)), L.kpi);
+  const dims = L.bars.filter((b) => b.dim !== null);
+  if (label === "empty") check(`${name}: empty bar lists show their note`, dims.length > 0, L.bars);
+  check(`${name}: empty bar-list note is not clipped`, dims.every((b) => b.dim.clip <= 0.5 && !b.dim.scroll), dims);
+  if (label === "seeded") check(`${name}: bar lists compare several rows`,
+    ["by-os", "by-format", "intensity"].every((id) => ((L.bars.find((b) => b.id === id) || {}).rows || 0) >= 2), L.bars);
+  check(`${name}: bar tracks and values line up in each list`, L.bars.every((b) => b.trackL <= 1 && b.trackR <= 1 && b.valR <= 1), L.bars);
+  check(`${name}: share and count are spaced apart`, L.bars.every((b) => b.minValGap === null || b.minValGap >= 4), L.bars);
+  check(`${name}: chart y ticks start at the card text edge`, L.charts.every((c) => c !== null && c >= -1 && c <= 6), L.charts);
+  check(`${name}: retention table lines up with its heading`, L.heatInset !== null && Math.abs(L.heatInset) <= 1, L.heatInset);
+  check(`${name}: pill.link facts fill whole rows`, L.factCols === (width <= 600 ? 2 : 4) && L.factCount % L.factCols === 0, { cols: L.factCols, n: L.factCount });
+  check(`${name}: pill.link values in a row share one line`, L.factDd.length > 0 && L.factDd.every((s) => s <= 1), L.factDd);
+}
+
 function clean(name, log) {
   check(`${name}: 0 console errors`, log.console.length === 0, log.console);
   check(`${name}: 0 page errors`, log.pageerrors.length === 0, log.pageerrors);
@@ -97,11 +251,27 @@ for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
       check(`${name}: 8 KPIs and 2 charts`, m.kpis === 8 && m.charts === 2, m);
       check(`${name}: window ends on the last full day`, m.meta.includes("Through 2026-12-08"), m.meta);
       check(`${name}: empty state ${label === "empty" ? "shown" : "hidden"}`, m.empty === (label === "empty"), m.empty);
+      const L = await layout(page);
+      console.log("measure " + name + " " + JSON.stringify(L));
+      checkLayout(name, vp, L, label);
       await page.screenshot({ path: path.join(OUT, `${label}-${theme}-${vp[0]}.png`), fullPage: true });
       clean(name, log);
       await page.close();
     }
   }
+}
+
+// --- "All": no change line, so each KPI tile uses three rows ---------------------------------
+for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
+  const name = `seeded all dark ${vp[0]}x${vp[1]}`;
+  const { page, log } = await open(SEEDED, "dark", vp, "?days=all");
+  const a = await page.evaluate(() => ({ title: document.getElementById("title").textContent, deltas: document.querySelectorAll(".kpi-delta").length }));
+  check(`${name}: All loaded without change lines`, a.title === "All time" && a.deltas === 0, a);
+  const L = await layout(page);
+  console.log("measure " + name + " " + JSON.stringify(L));
+  checkLayout(name, vp, L, "seeded", { all: true });
+  clean(name, log);
+  await page.close();
 }
 
 // --- interactions on the seeded store ------------------------------------------------------
@@ -117,6 +287,7 @@ for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
     }));
     check(`period ${days}: selected and loaded`, s.checked === days && s.url.includes("days=" + days), s);
     check(`period ${days}: deltas ${days === "all" ? "hidden" : "shown"}`, days === "all" ? s.deltas === 0 : s.deltas === 8, s.deltas);
+    if (days === "all") checkLayout("period all light 1440x900", [1440, 900], await layout(page), "seeded", { all: true });
   }
   await overview(page, "30");
 
@@ -196,7 +367,9 @@ for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
   check("drawer: preview rendered", d0.frameText.includes("pill.dev growth update"));
 
   const h1 = htmlReqs();
-  await page.click("#r-title", { clickCount: 3 });
+  await page.click("#r-title");
+  // Select the whole value so typing replaces it (`clickCount` is gone in current Puppeteer).
+  await page.$eval("#r-title", (n) => n.select());
   await page.type("#r-title", "Q4 update");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.getElementById("r-frame").contentDocument && document.getElementById("r-frame").contentDocument.title.startsWith("Q4 update"));

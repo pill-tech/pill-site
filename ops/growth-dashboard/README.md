@@ -190,7 +190,7 @@ Offline: temporary SQLite stores, a stub sync runner, a real server on `127.0.0.
 Browser end-to-end (on a Linux sandbox, not the Mac): `e2e/serve_fixture.py` serves a
 seeded or empty temporary store with a fixed clock and a stub sync, and
 `e2e/browser_e2e.mjs` drives headless Chromium through Puppeteer (installed on the
-sandbox with `npm i --no-save puppeteer`; nothing is added to the repo). It checks Dark
+sandbox with `npm i --no-save puppeteer@26.0.0`; nothing is added to the repo). It checks Dark
 and Light at 1440, 834 and 390 px for console errors, failed or external requests and
 overflow, then the controls, XSS rendering, scope exclusion and the investor drawer.
 See the header of `e2e/browser_e2e.mjs` for the commands.
