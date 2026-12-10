@@ -246,16 +246,33 @@
     return step < 1 ? 1 : step; // counts: integer ticks
   }
 
+  // Width of the widest y tick label, measured in the chart's own tick style.
+  var TICK_GAP = 8;
+  function tickWidth(host, labels) {
+    var widest = labels.reduce(function (a, b) { return b.length > a.length ? b : a; }, "");
+    var probe = svg("svg", { width: 0, height: 0, "aria-hidden": "true", style: { position: "absolute" } },
+      svg("text", { class: "tick" }, widest));
+    host.appendChild(probe);
+    var w = 0;
+    try { w = probe.firstChild.getComputedTextLength(); } catch (e) { w = 0; }
+    host.removeChild(probe);
+    return w > 0 ? w : widest.length * 7; // not laid out yet: estimate 11px digits
+  }
+
   function lineChart(host, series, label) {
     clear(host);
     var W = Math.max(host.clientWidth || 0, 240), H = Math.max(host.clientHeight || 0, 160);
-    var padL = 44, padR = 12, padT = 10, padB = 26;
-    var iw = W - padL - padR, ih = H - padT - padB;
     var vals = series.map(function (p) { return isNum(p[1]) ? p[1] : 0; });
     var max = vals.length ? Math.max.apply(null, vals) : 0;
     var step = niceStep(max > 0 ? max : 4, 4);
     var top = Math.max(step * 4, Math.ceil(max / step) * step);
     if (top <= max) top += step;
+    var ticks = [];
+    for (var tv = 0; tv <= top + 1e-9; tv += step) ticks.push(tv);
+    // The left pad fits the widest tick, so the labels start at the card's text edge
+    // whether the axis reads 4 or 100,000.
+    var padL = Math.ceil(tickWidth(host, ticks.map(num))) + TICK_GAP, padR = 12, padT = 10, padB = 26;
+    var iw = W - padL - padR, ih = H - padT - padB;
     var total = vals.reduce(function (s, v) { return s + v; }, 0);
     var summary = label + ", " + (series.length ? shortDay(series[0][0]) + " to " + shortDay(series[series.length - 1][0]) : "no days") +
       ", total " + num(total) + ", peak " + num(max);
@@ -263,11 +280,11 @@
     var y = function (v) { return padT + ih - (v / top) * ih; };
     var x = function (i) { return series.length <= 1 ? padL + iw / 2 : padL + (i * iw) / (series.length - 1); };
     var grid = svg("g", { class: "grid" });
-    for (var t = 0; t <= top + 1e-9; t += step) {
+    ticks.forEach(function (t) {
       var yy = y(t);
       if (t > 0) grid.appendChild(svg("line", { x1: padL, x2: W - padR, y1: yy, y2: yy }));
-      grid.appendChild(svg("text", { class: "tick", x: padL - 8, y: yy + 4, "text-anchor": "end" }, num(t)));
-    }
+      grid.appendChild(svg("text", { class: "tick", x: padL - TICK_GAP, y: yy + 4, "text-anchor": "end" }, num(t)));
+    });
     root.appendChild(grid);
     root.appendChild(svg("line", { class: "base", x1: padL, x2: W - padR, y1: y(0), y2: y(0) }));
     if (!series.length) {
@@ -361,6 +378,7 @@
   function bars(id, items, labelKey, valueKey, opts) {
     opts = opts || {};
     var list = clear($(id));
+    list.classList.toggle("bars-ratio", !!opts.ratioKey);
     var rows = (items || []).filter(function (x) { return isNum(x[valueKey]); });
     if (!rows.length) { list.appendChild(el("li", { class: "dim" }, el("span", { class: "lbl" }, "None in this window"))); return; }
     var max = opts.max || Math.max.apply(null, rows.map(function (x) { return x[valueKey]; })) || 1;
@@ -771,6 +789,14 @@
         renderTrend("trend-a", state.data.metrics.series, state.series.a);
         renderTrend("trend-b", state.data.metrics.series, state.series.b);
       }).observe($("main"));
+    }
+    // Tick widths are measured in the web font: redraw once it has loaded.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        if (!state.data) return;
+        renderTrend("trend-a", state.data.metrics.series, state.series.a);
+        renderTrend("trend-b", state.data.metrics.series, state.series.b);
+      });
     }
     load();
   }
