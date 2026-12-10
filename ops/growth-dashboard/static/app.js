@@ -220,6 +220,7 @@
 
   function renderKpis(d) {
     var box = clear($("kpis"));
+    box.classList.toggle("kpis-no-delta", d.days === "all");
     d.kpis.forEach(function (k) {
       var delta = deltaOf(k);
       var value = k.kind === "pct" ? pct(k.current) : num(k.current);
@@ -356,6 +357,12 @@
       ev.preventDefault();
       show(j, true);
     });
+  }
+
+  function redrawTrends() {
+    if (!state.data) return;
+    renderTrend("trend-a", state.data.metrics.series, state.series.a);
+    renderTrend("trend-b", state.data.metrics.series, state.series.b);
   }
 
   function renderTrend(cardId, series, key) {
@@ -784,20 +791,13 @@
     if (window.ResizeObserver) {
       new ResizeObserver(function (entries) {
         var w = Math.round(entries[0].contentRect.width);
-        if (w === lastW || !state.data) { lastW = w; return; }
+        if (w === lastW) return;
         lastW = w;
-        renderTrend("trend-a", state.data.metrics.series, state.series.a);
-        renderTrend("trend-b", state.data.metrics.series, state.series.b);
+        redrawTrends();
       }).observe($("main"));
     }
     // Tick widths are measured in the web font: redraw once it has loaded.
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () {
-        if (!state.data) return;
-        renderTrend("trend-a", state.data.metrics.series, state.series.a);
-        renderTrend("trend-b", state.data.metrics.series, state.series.b);
-      });
-    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawTrends);
     load();
   }
 
