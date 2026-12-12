@@ -12,6 +12,8 @@
 @media (max-width:699px){
   /* Two rows here. The lockup's row (14px above it, 44px tall, 2px under it) scrolls away; the row of sections stays, so the bar keeps --bar, not the whole 105px. */
   .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px;top:-60px}
+  /* While keyboard focus is in the bar, the whole bar shows, so the focused link and its ring are never under the window's edge (WCAG 2.4.11). :focus-visible, not :focus-within: a tap must not grow the bar. */
+  .top:has(:focus-visible){top:0}
   .top .logo{padding-block:3px}
   .top .get{margin-left:auto}
   /* Should a wider fallback face ever make the row too long, it wraps: the page never scrolls sideways. */

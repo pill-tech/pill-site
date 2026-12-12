@@ -147,13 +147,13 @@ if(!RM&&'IntersectionObserver' in window){
   // A phone or a tablet cannot run it, so there the first step is a link to send yourself. The page says the same by width alone, without this.
   document.documentElement.classList.add(phone?'phone':os?'desk':'other');
   // In the download sentence the red name is this machine's. It is written with macOS red, so only Linux moves it.
-  if(os==='Linux')for(const a of $$('.take .os'))a.classList.toggle('dose',a.dataset.os==='linux');
+  if(os==='Linux')for(const a of $$('.take .os[data-os]'))a.classList.toggle('dose',a.dataset.os==='linux');
 }
 
 // send-link.js
 // The phone's first step (.ml-box, in the hero and the download field): email yourself the download link, or share it, or copy it.
 // The address goes once to POST /a/send-link (workers/site-analytics, src/email.ts), which sends it through Resend and keeps nothing of it.
-// Where the visitor came from is read from the tab's first touch (sessionStorage pill_attr, analytics.js), as every other count is.
+// Where the visitor came from is read from the tab's attribution (sessionStorage pill_attr, analytics.js), as every other count is.
 {
   const LINK='https://pill.dev/#download';
   const canShare=typeof navigator.share==='function',shareText=canShare?'Share link':'Copy link';
@@ -167,12 +167,19 @@ if(!RM&&'IntersectionObserver' in window){
   const viewport=()=>{const x=innerWidth||0;return !x?'unknown':x<640?'phone':x<1024?'tablet':'desktop'};
   // A plain check before anything is sent: one @, no spaces, a dot in the domain. The Worker checks it properly.
   const valid=e=>e.length<=254&&/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e);
+  const BAD='Enter a valid email address.',FALLBACK='Could not send right now. Try Copy link instead.';
 
   for(const box of $$('.send-link')){
     const form=$('form[data-send-link]',box),input=$('.ml-in',box),go=$('.ml-go',box),share=$('[data-share-link]',box),msg=$('.ml-msg',box);
     if(!form||!input||!go||!msg)continue;
     const source=form.dataset.sendLink,goText=go.textContent.trim();
-    const say=(t,state)=>{msg.textContent=t;msg.dataset.state=state||'';msg.hidden=!t};
+    // The line is always rendered, so a screen reader hears each change to it; only its words change.
+    const say=(t,state)=>{msg.textContent=t||'';msg.dataset.state=state||''};
+    // A bad address is marked on the field and described by the line, until the field changes or a send works.
+    if(!msg.id)msg.id='ml-msg-'+source;
+    const invalid=on=>{if(on){input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',msg.id)}
+      else{input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby')}};
+    input.addEventListener('input',()=>invalid(false));
 
     // Share where the phone has a share sheet; copy where it does not, or where sharing fails for any reason but the visitor's own cancel.
     if(share){
@@ -198,24 +205,31 @@ if(!RM&&'IntersectionObserver' in window){
       e.preventDefault();
       if(busy)return;
       const email=input.value.trim();
-      if(!valid(email)){say('Enter a valid email address.','err');input.focus();return}
+      if(!valid(email)){say(BAD,'err');invalid(true);input.focus();return}
       busy=true;
       const a=attr();
       const body={email,source,hp:(form.elements.hp&&form.elements.hp.value)||'',path:location.pathname,
         ref:a.ref,utm_source:a.utm_source,utm_medium:a.utm_medium,utm_campaign:a.utm_campaign,os,theme:theme(),viewport:viewport()};
       form.setAttribute('aria-busy','true');input.disabled=go.disabled=true;label(go,'Sending…');say('');
-      let ok=false,error='';
+      let ok=false,error='',status=0;
       try{
         const r=await fetch('/a/send-link',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
           signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
+        status=r.status;
         let j=null;try{j=await r.json()}catch{}
         ok=r.ok&&!!j&&j.ok===true;
         if(!ok&&j&&typeof j.error==='string')error=j.error;
       }catch{}
-      busy=false;form.removeAttribute('aria-busy');input.disabled=go.disabled=false;
-      if(ok){input.value='';label(go,'Send again');say('Sent. Check your inbox for the download link.','ok')}
-      // The Worker's own words are shown as they are, but they name the button this phone shows.
-      else{label(go,goText);say((error||'Could not send right now. Try Copy link instead.').replace('Copy link',shareText),'err')}
+      busy=false;form.removeAttribute('aria-busy');input.disabled=go.disabled=false;label(go,goText);
+      // After a send the focus waits on the button, not the field, so a phone does not raise its keyboard again.
+      if(ok){input.value='';invalid(false);say('Sent. Check your inbox for the download link.','ok');go.focus();return}
+      // Only words the visitor can act on are shown as the Worker wrote them: a bad address, or too many sends.
+      // Anything else (403, 413, another 400, 5xx, no answer) gets the fallback, naming the button this phone shows.
+      const bad=status===400&&error===BAD;
+      if(bad)invalid(true);
+      say((bad||(status===429&&error)?error:FALLBACK).replace('Copy link',shareText),'err');
+      // Disabling the field during the send dropped the focus: it goes back to the field.
+      input.focus();
     });
   }
 

@@ -87,9 +87,13 @@ const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: '
 const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: '\u00a0'};
 const text = h => h.replace(/<[^>]+>/g, '').replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) =>
   e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m).replace(/\s+/g, ' ').trim();
+// An entity text() does not know survives it: the build stops on one (below) rather than ship "&rsquo;" to crawlers.
+const ENT_LEFT = /&(?:#\d+|#x[0-9a-f]+|\w+);/i;
 const FAQ = [...read('pages/home/10-faq.html').matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map(m => ({q: text(m[1]), a: text(m[2])}));
 
+// The version the home page offers ("Download Pill 1.0 for"); --check holds the page to it.
+const VERSION = '1.0';
 const ORG_ID = SITE + '/#organization', SITE_ID = SITE + '/#website';
 const org = {
   '@type': 'Organization', '@id': ORG_ID, name: 'Pill Technologies OÜ', url: SITE,
@@ -102,7 +106,7 @@ function graph(pg, url) {
   if (pg.key === 'home') return [
     org, website,
     {'@type': 'SoftwareApplication', '@id': SITE + '/#software', name: 'Pill', description: pg.desc, url: SITE + '/',
-      applicationCategory: 'ProductivityApplication', operatingSystem: 'macOS, Linux', softwareVersion: '1.0',
+      applicationCategory: 'BusinessApplication', operatingSystem: 'macOS, Linux', softwareVersion: VERSION,
       license: 'https://opensource.org/licenses/MIT', downloadUrl: SITE + '/#download', image: OG.image,
       offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher: {'@id': ORG_ID}},
     {'@type': 'FAQPage', '@id': SITE + '/#faq', url: SITE + '/', isPartOf: {'@id': SITE_ID},
@@ -190,8 +194,9 @@ const LEDGER = join(root, 'ops/lastmod.json');
 const ledger = existsSync(LEDGER) ? JSON.parse(rd(LEDGER, 'utf8')) : {};
 const today = new Date().toISOString().slice(0, 10);
 const lastmod = {};
+// The hash leaves out the assets' ?v= hashes, so a CSS or script change alone does not move a page's date.
 for (const pg of INDEXED) {
-  const h = sha(OUT[pg.file]);
+  const h = sha(OUT[pg.file].toString().replace(/\?v=[0-9a-f]{8}/g, ''));
   lastmod[pg.key] = ledger[pg.key]?.sha === h ? ledger[pg.key] : {sha: h, date: today};
 }
 const LEDGER_OUT = JSON.stringify(lastmod, null, 2) + '\n';
@@ -202,7 +207,9 @@ OUT['sitemap.xml'] = Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<urlse
 const BOTS = ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Google-Extended', 'Applebot', 'Applebot-Extended'];
 OUT['robots.txt'] = Buffer.from(['User-agent: *', 'Allow: /', '', ...BOTS.flatMap(b => [`User-agent: ${b}`, 'Allow: /', '']), `Sitemap: ${SITE}/sitemap.xml`, ''].join('\n'));
 // llms.txt (llmstxt.org): src/landing/llms.md as written, with the FAQ's questions and answers in place of <!--FAQ-->.
-OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', FAQ.map(f => `### ${f.q}\n\n${f.a}`).join('\n\n')));
+// A function replacer, so a "$&" or "$'" in an answer is written as it is.
+const faqMd = FAQ.map(f => `### ${f.q}\n\n${f.a}`).join('\n\n');
+OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', () => faqMd));
 
 // What must hold of what ships, checked before anything is written.
 const problems = [];
@@ -264,6 +271,7 @@ for (const f of FAQ) if (!llms.includes(`### ${f.q}\n\n${f.a}`)) problems.push(`
 for (const pg of INDEXED) if (!llms.includes(`(${pageUrl(pg)})`)) problems.push(`llms.txt: no link to ${pageUrl(pg)}`);
 // JSON-LD: one block on each indexed page, none on the 404, and it parses. The home page's FAQ markup is the FAQ section, question for question.
 const faqCount = (home.match(/<details class="qa\b/g) || []).length;
+FAQ.forEach((f, i) => { if (ENT_LEFT.test(f.q + ' ' + f.a)) problems.push(`FAQ: question ${i + 1} keeps an HTML entity after decoding: ${(f.q + ' ' + f.a).match(ENT_LEFT)[0]}`); });
 if (!faqCount || FAQ.length !== faqCount) problems.push(`FAQ: read ${FAQ.length} questions from 10-faq.html, the page shows ${faqCount}`);
 for (const pg of PAGES) {
   const blocks = [...OUT[pg.file].toString().matchAll(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/g)];
@@ -283,6 +291,7 @@ for (const pg of PAGES) {
     });
     const app = by('SoftwareApplication');
     if (app?.offers?.price !== '0' || app?.operatingSystem !== 'macOS, Linux') problems.push('index.html: SoftwareApplication offer or operating system');
+    if (!home.includes(`Pill ${app?.softwareVersion}`)) problems.push(`index.html: SoftwareApplication says version ${app?.softwareVersion}, the page does not offer "Pill ${app?.softwareVersion}"`);
   } else {
     const items = by('BreadcrumbList')?.itemListElement || [];
     if (items.map(i => i.item).join() !== [SITE + '/', pageUrl(pg)].join() || items[1]?.name !== pg.crumb) problems.push(`${pg.file}: BreadcrumbList is not Home -> ${pg.crumb}`);

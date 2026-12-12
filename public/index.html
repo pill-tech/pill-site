@@ -24,10 +24,10 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=e3c37b9d">
-<script defer src="/assets/top.js?v=83314bb7"></script>
-<script defer src="/assets/site.js?v=5d9efb3e"></script>
-<script defer src="/assets/analytics.js?v=5aedd77a"></script>
+<link rel="stylesheet" href="/assets/site.css?v=6df0e6b9">
+<script defer src="/assets/top.js?v=0e451adf"></script>
+<script defer src="/assets/site.js?v=36ed8b5a"></script>
+<script defer src="/assets/analytics.js?v=c5383886"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -78,7 +78,7 @@
       "name": "Pill",
       "description": "Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.",
       "url": "https://pill.dev/",
-      "applicationCategory": "ProductivityApplication",
+      "applicationCategory": "BusinessApplication",
       "operatingSystem": "macOS, Linux",
       "softwareVersion": "1.0",
       "license": "https://opensource.org/licenses/MIT",
@@ -222,10 +222,10 @@
           <label class="vh" for="ml-email-hero">Email address</label>
           <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
           <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="btn ml-go" type="submit">Email me the link</button>
+          <button class="btn ml-go" type="submit">Email me the download link</button>
         </form>
         <button class="btn ml-share" type="button" data-share-link="hero" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
-        <p class="ml-msg" role="status" aria-live="polite" hidden></p>
+        <p class="ml-msg" id="ml-msg-hero" role="status" aria-live="polite"></p>
       </div>
       <ul class="soon" aria-label="Phone apps">
         <li><b>App Store</b><span>Coming soon</span></li>
@@ -809,7 +809,7 @@
           <button class="btn os dose ml-go" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></svg><span>Email me the link</span></button>
         </form>
         <button class="btn ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
-        <p class="ml-msg" role="status" aria-live="polite" hidden></p>
+        <p class="ml-msg" id="ml-msg-dl" role="status" aria-live="polite"></p>
       </div>
     </div>
     <p class="take-note rise"><b>What you need:</b> a Mac or Linux computer, and your own Claude, ChatGPT or Gemini account.</p>

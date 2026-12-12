@@ -69,6 +69,7 @@ interface Opts {
   hostname?: string;
   pathname?: string;
   search?: string;
+  hash?: string;
   referrer?: string;
   platform?: string;
   userAgent?: string;
@@ -81,12 +82,14 @@ interface Opts {
   store?: Map<string, string>;
   visibility?: "visible" | "hidden";
   prerendering?: boolean;
+  history?: boolean;
 }
 
 function boot(o: Opts = {}) {
   const sent: Sent[] = [];
   const beacons: { url: string; type: string }[] = [];
   const fetches: { url: string; init: Record<string, unknown> }[] = [];
+  const replaced: { state: unknown; url: string }[] = [];
   const docL: Record<string, ((e: unknown) => void)[]> = {};
   const winL: Record<string, ((e: unknown) => void)[]> = {};
   const store = o.store ?? new Map<string, string>();
@@ -98,6 +101,7 @@ function boot(o: Opts = {}) {
   const origin = `${protocol}//${host}`;
   const pathname = o.pathname ?? "/";
   const search = o.search ?? "";
+  const hash = o.hash ?? "";
   const documentElement = {
     getAttribute: (n: string) => (n === "data-theme" ? (o.dataTheme ?? null) : null),
     scrollHeight: 3000,
@@ -131,7 +135,7 @@ function boot(o: Opts = {}) {
         this.type = opt.type;
       }
     },
-    location: { protocol, hostname, host, origin, pathname, search, href: `${origin}${pathname}${search}` },
+    location: { protocol, hostname, host, origin, pathname, search, hash, href: `${origin}${pathname}${search}${hash}` },
     navigator: {
       userAgent: o.userAgent ?? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
       platform: o.platform ?? "MacIntel",
@@ -164,6 +168,7 @@ function boot(o: Opts = {}) {
     },
   });
   if (o.debug) ctx.__PILL_ANALYTICS_DEBUG__ = true;
+  if (o.history) ctx.history = { state: null, replaceState: (state: unknown, _t: string, url: string) => void replaced.push({ state, url }) };
   ctx.window = ctx;
   vm.createContext(ctx);
   const run = () => vm.runInContext(CODE, ctx);
@@ -172,6 +177,7 @@ function boot(o: Opts = {}) {
     sent,
     beacons,
     fetches,
+    replaced,
     store,
     clock,
     ctx,
@@ -200,7 +206,7 @@ test("no-op on http, localhost and file:// unless debugging", () => {
   assert.equal(dbg.sent[0]?.event, "pageview");
 });
 
-test("pageview with first-touch attribution, theme, viewport and OS, by sendBeacon to /a/e", () => {
+test("pageview with attribution, theme, viewport and OS, by sendBeacon to /a/e", () => {
   const b = boot({
     pathname: "/demo/",
     search: "?utm_source=HN&utm_medium=social&utm_campaign=launch",
@@ -229,15 +235,35 @@ test("pageview with first-touch attribution, theme, viewport and OS, by sendBeac
   });
 });
 
-test("first touch wins for the tab; same-origin referrers are not stored", () => {
+test("a tagged load starts the tab's attribution afresh; an untagged load keeps it; same-origin referrers are not stored", () => {
   const store = new Map<string, string>();
-  boot({ search: "?utm_source=x", referrer: "https://x.com/", store });
-  const next = boot({ pathname: "/privacy/", search: "?utm_source=other", referrer: "https://pill.dev/", store });
-  assert.equal(next.sent[0]?.utm_source, "x");
-  assert.equal(next.sent[0]?.ref, "x.com");
+  boot({ search: "?utm_source=hn&utm_medium=social&utm_campaign=launch", referrer: "https://news.ycombinator.com/", store });
+  // Untagged: the tab keeps what it has, whatever the referrer.
+  const kept = boot({ pathname: "/privacy/", referrer: "https://pill.dev/", store }).sent[0];
+  assert.deepEqual([kept?.utm_source, kept?.utm_medium, kept?.utm_campaign, kept?.ref], ["hn", "social", "launch", "news.ycombinator.com"]);
+  // Tagged: a fresh start, so the old ref, utm_medium and utm_campaign are all gone.
+  const fresh = boot({ search: "?utm_source=x", referrer: "https://pill.dev/", store }).sent[0];
+  assert.equal(fresh?.utm_source, "x");
+  for (const k of ["ref", "utm_medium", "utm_campaign"]) assert.equal(fresh?.[k], undefined, k);
+  assert.deepEqual(JSON.parse(store.get("pill_attr") ?? ""), { utm_source: "x" });
+  // And the fresh attribution persists for the next untagged load.
+  assert.equal(boot({ pathname: "/terms/", store }).sent[0]?.utm_source, "x");
+  // ref= and src= are tags too, and clear a stored campaign.
+  const byRef = boot({ search: "?ref=readme", store }).sent[0];
+  assert.deepEqual([byRef?.utm_source, byRef?.utm_campaign], ["readme", undefined]);
+  assert.equal(boot({ search: "?src=card", store }).sent[0]?.utm_source, "card");
   const own = boot({ referrer: "https://pill.dev/privacy/" });
   assert.equal(own.sent[0]?.ref, undefined);
-  assert.equal(boot({ search: "?ref=readme" }).sent[0]?.utm_source, "readme");
+});
+
+test("utm_* leave the address bar once kept; other params and the #part stay", () => {
+  const b = boot({ search: "?a=1&utm_campaign=c&utm_source=x", hash: "#download", history: true });
+  assert.equal(b.replaced.length, 1);
+  assert.equal(b.replaced[0]?.url, "/?a=1#download");
+  assert.equal(b.sent[0]?.utm_source, "x");
+  assert.equal(b.sent[0]?.utm_campaign, "c");
+  assert.equal(boot({ search: "?a=1&ref=readme", history: true }).replaced.length, 0);
+  assert.equal(boot({ history: true }).replaced.length, 0);
 });
 
 test("data-theme beats the media query; iPad, phones and Linux", () => {
@@ -339,7 +365,7 @@ test("download CTAs, demo controls, data-track and outbound links", () => {
   assert.equal(b.last()?.target, "dl2:mac");
 });
 
-test("/dl/* links carry first-touch attribution to the Worker", () => {
+test("/dl/* links carry the tab's attribution to the Worker", () => {
   const b = boot({ search: "?utm_source=hn&utm_campaign=launch", referrer: "https://news.ycombinator.com/" });
   const a = new El("a", { href: "/dl/mac" }, "Download for Mac");
   b.click(a);
@@ -423,15 +449,17 @@ test("Round 5: download capsules are /dl/mac and /dl/linux, counted as dl:<os> w
   assert.equal(resolveTarget("linux", {})?.event, "download");
 });
 
-test("Round 5: named CTAs, mail links, example switcher and FAQ opens", () => {
+test("Round 5: named CTAs, share links, example switcher and FAQ opens", () => {
   const b = boot();
   const cases: [El, string, string][] = [
     [new El("a", { href: "#download", "data-dl": "", "data-track": "cta:hero-download" }, "Download for macOS"), "click", "cta:hero-download"],
     [new El("a", { href: "/#download", "data-track": "cta:header-download" }, "Download"), "click", "cta:header-download"],
     [new El("a", { href: "/#download", "data-track": "cta:footer-download" }, "Download Pill 1.0"), "click", "cta:footer-download"],
-    // A named mail link is a CTA click, not an anonymous mailto outbound.
-    [new El("a", { href: "mailto:?subject=Pill", "data-track": "cta:hero-email-link" }), "click", "cta:hero-email-link"],
-    [new El("a", { href: "mailto:?subject=Pill", "data-track": "cta:download-email-link" }), "click", "cta:download-email-link"],
+    // Where the phone has a share sheet, send-link.js renames the share buttons as CTAs.
+    [new El("button", { "data-share-link": "hero", "data-track": "cta:hero-share-link" }), "click", "cta:hero-share-link"],
+    [new El("button", { "data-share-link": "download", "data-track": "cta:download-share-link" }), "click", "cta:download-share-link"],
+    // Without one they copy, and count as a copy of the download link.
+    [new El("button", { "data-share-link": "hero", "data-track-copy": "download_link" }), "copy", "download_link"],
     [new El("a", { href: "#w-mkt", "data-demo-track": "world:mkt" }, "Marketing"), "demo", "world:mkt"],
     [new El("summary", { "data-track": "faq:stay-on" }, "", new El("details")), "click", "faq:stay-on"],
   ];
@@ -472,12 +500,16 @@ test("Round 5 pages: every tracked name is clean and known, /dl/ wired, analytic
   const track = names("data-track");
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
-    "cta:download-email-link", "cta:footer-download", "cta:header-download", "cta:hero-download", "cta:hero-email-link",
+    "cta:footer-download", "cta:header-download", "cta:hero-download",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:files", "faq:phones", "faq:stay-on", "faq:windows",
   ]);
   assert.deepEqual(demo, ["world:eng", "world:me", "world:mkt", "world:fin", "world:all"]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
-  for (const n of [...track, ...demo, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), "dl:mac", "dl:linux"]) assert.equal(cleanTarget(n), n, n);
+  // Both share/copy buttons copy the download link, and become named CTAs where the phone can share.
+  assert.deepEqual(names("data-share-link"), ["hero", "download"]);
+  assert.equal((home.match(/<button[^>]*data-share-link="(?:hero|download)" data-track-copy="download_link"/g) ?? []).length, 2);
+  const share = ["cta:hero-share-link", "cta:download-share-link"];
+  for (const n of [...track, ...demo, ...share, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), "dl:mac", "dl:linux", "download_link"]) assert.equal(cleanTarget(n), n, n);
   assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" href="\/dl\/linux" data-os="linux"/);
   assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);

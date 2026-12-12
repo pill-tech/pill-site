@@ -7,5 +7,5 @@
   // A phone or a tablet cannot run it, so there the first step is a link to send yourself. The page says the same by width alone, without this.
   document.documentElement.classList.add(phone?'phone':os?'desk':'other');
   // In the download sentence the red name is this machine's. It is written with macOS red, so only Linux moves it.
-  if(os==='Linux')for(const a of $$('.take .os'))a.classList.toggle('dose',a.dataset.os==='linux');
+  if(os==='Linux')for(const a of $$('.take .os[data-os]'))a.classList.toggle('dose',a.dataset.os==='linux');
 }

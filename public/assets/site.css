@@ -102,6 +102,8 @@ pre code{font-size:1em}
 @media (max-width:699px){
   /* Two rows here. The lockup's row (14px above it, 44px tall, 2px under it) scrolls away; the row of sections stays, so the bar keeps --bar, not the whole 105px. */
   .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px;top:-60px}
+  /* While keyboard focus is in the bar, the whole bar shows, so the focused link and its ring are never under the window's edge (WCAG 2.4.11). :focus-visible, not :focus-within: a tap must not grow the bar. */
+  .top:has(:focus-visible){top:0}
   .top .logo{padding-block:3px}
   .top .get{margin-left:auto}
   /* Should a wider fallback face ever make the row too long, it wraps: the page never scrolls sideways. */
@@ -166,7 +168,7 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 /* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
    Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
-   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download at every width. */
+   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download, in its first row: on a phone it scrolls away with the lockup (chrome.css), and the footer's Download tile stays. */
 .ml,.ml-box.ml{display:none}
 @media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .ml-box.ml{display:flex}}
 .phone .p-home .dl{display:none}
@@ -185,7 +187,9 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 .ml-box .btn.ml-share{flex:1 1 auto;gap:8px;padding:0 18px;background:var(--t2);color:var(--fg)}
 .ml-share svg{flex:none;width:18px;height:18px}
 @media (hover:hover) and (pointer:fine){.ml-box .btn.ml-share:hover{background:var(--t3)}}
+/* The answer line is always rendered (role=status is heard only when it already is); empty, it takes back the row gap above it. */
 .ml-msg{flex:1 1 100%;font-size:var(--f-ui2);font-weight:500;line-height:1.4}
+.ml-msg:empty{margin-top:-8px}
 .btn.quiet{background:var(--t2)}
 @media (hover:hover) and (pointer:fine){.btn.quiet:hover{background:var(--t3)}}
 /* A control that takes the focus stops clear of the bottom edge as well as the top, so its ring shows whole. */
@@ -875,7 +879,7 @@ html:not(.js) .grip{display:none}
 .phone .take-line.ml{display:flex}
 /* Its link, on the inverse field: the field and the share button in the field's own raised tone, the send in red as tall as its row. */
 .take .ml-in{height:56px;background:var(--chip);color:var(--inv-fg)}
-.take .ml-in::placeholder{color:color-mix(in srgb,var(--inv-fg) 62%,var(--inv))}
+.take .ml-in::placeholder{color:color-mix(in srgb,var(--inv-fg) 74%,var(--inv))}
 .take .ml-box .btn.ml-share{height:56px;background:var(--chip);color:var(--inv-fg)}
 .take .ml-box .btn.ml-go{height:56px;padding:0 24px 0 20px;font-size:var(--f-lede)}
 .take .ml-go:disabled{background:var(--chip);color:var(--inv-mut)}

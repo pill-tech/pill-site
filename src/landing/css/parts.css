@@ -8,7 +8,7 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 /* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
    Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
-   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download at every width. */
+   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download, in its first row: on a phone it scrolls away with the lockup (chrome.css), and the footer's Download tile stays. */
 .ml,.ml-box.ml{display:none}
 @media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .ml-box.ml{display:flex}}
 .phone .p-home .dl{display:none}
@@ -27,7 +27,9 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 .ml-box .btn.ml-share{flex:1 1 auto;gap:8px;padding:0 18px;background:var(--t2);color:var(--fg)}
 .ml-share svg{flex:none;width:18px;height:18px}
 @media (hover:hover) and (pointer:fine){.ml-box .btn.ml-share:hover{background:var(--t3)}}
+/* The answer line is always rendered (role=status is heard only when it already is); empty, it takes back the row gap above it. */
 .ml-msg{flex:1 1 100%;font-size:var(--f-ui2);font-weight:500;line-height:1.4}
+.ml-msg:empty{margin-top:-8px}
 .btn.quiet{background:var(--t2)}
 @media (hover:hover) and (pointer:fine){.btn.quiet:hover{background:var(--t3)}}
 /* A control that takes the focus stops clear of the bottom edge as well as the top, so its ring shows whole. */

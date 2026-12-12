@@ -28,7 +28,7 @@
 .phone .take-line.ml{display:flex}
 /* Its link, on the inverse field: the field and the share button in the field's own raised tone, the send in red as tall as its row. */
 .take .ml-in{height:56px;background:var(--chip);color:var(--inv-fg)}
-.take .ml-in::placeholder{color:color-mix(in srgb,var(--inv-fg) 62%,var(--inv))}
+.take .ml-in::placeholder{color:color-mix(in srgb,var(--inv-fg) 74%,var(--inv))}
 .take .ml-box .btn.ml-share{height:56px;background:var(--chip);color:var(--inv-fg)}
 .take .ml-box .btn.ml-go{height:56px;padding:0 24px 0 20px;font-size:var(--f-lede)}
 .take .ml-go:disabled{background:var(--chip);color:var(--inv-mut)}
