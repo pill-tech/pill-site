@@ -1,0 +1,25 @@
+/* How it goes: three short sentences across the page, with the product's own capsules set in the line. */
+.intro .say{max-width:min(100%,1180px);font-size:var(--f-state);line-height:1.22}
+/* Under it: whose AI it is, what it works with, and where it runs. */
+.intro .lede{max-width:54ch;margin-top:clamp(20px,2.4vw,32px);text-wrap:pretty}
+.tag{display:inline-flex;align-items:center;gap:.5em;height:2.05em;padding:0 .8em;border-radius:999px;background:var(--tile);font-size:max(13px,.56em);font-weight:600;letter-spacing:0;line-height:1;vertical-align:.2em;white-space:nowrap}
+.tag b{color:var(--mut)}
+.tag .cnt{min-width:1.9em;height:1.55em;padding:0 .5em;color:var(--dose-fg);font-size:1em}
+/* Agents at work: three capsules that take turns. */
+.busy{flex:none;width:1.9em;height:.5em;fill:currentColor}
+@media (prefers-reduced-motion:no-preference){
+  .busy rect{animation:busy 1.5s ease-in-out infinite}
+  .busy rect:nth-child(2){animation-delay:.2s}
+  .busy rect:nth-child(3){animation-delay:.4s}
+  /* Off screen, they rest. */
+  .busy.off rect{animation-play-state:paused}
+}
+/* The sentence rises, then its three capsules land in the order it names them. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .js .intro .rise.arm:not(.is-in) .tag{opacity:0;transform:scale(.9)}
+  .js .intro .rise.arm.is-in .tag{transition:opacity .35s var(--out) var(--d),transform .6s var(--expo) var(--d)}
+  .intro .tag:nth-of-type(1){--d:160ms}
+  .intro .tag:nth-of-type(2){--d:290ms}
+  .intro .tag:nth-of-type(3){--d:420ms}
+}
+@keyframes busy{0%,60%,100%{opacity:.3}30%{opacity:1}}

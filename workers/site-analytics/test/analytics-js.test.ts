@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { cleanTarget } from "../src/schema.ts";
+import { resolveTarget } from "../src/targets.ts";
 
 const CODE = readFileSync(new URL("../../../public/assets/analytics.js", import.meta.url), "utf8");
+const PUBLIC = (p: string) => readFileSync(new URL(`../../../public/${p}`, import.meta.url), "utf8");
 
 type Sent = Record<string, unknown>;
 
@@ -31,6 +34,8 @@ class El {
   attrs: Record<string, string>;
   textContent: string;
   parent: El | null;
+  open = false;
+  value = "";
   constructor(tag: string, attrs: Record<string, string> = {}, textContent = "", parent: El | null = null) {
     this.tag = tag;
     this.id = attrs.id ?? "";
@@ -176,6 +181,7 @@ function boot(o: Opts = {}) {
     doc: (t: string, e: unknown = {}) => (docL[t] ?? []).forEach((f) => f(e)),
     win: (t: string, e: unknown = {}) => (winL[t] ?? []).forEach((f) => f(e)),
     click: (el: El) => (docL.click ?? []).forEach((f) => f({ target: el })),
+    change: (el: El) => (docL.change ?? []).forEach((f) => f({ target: el })),
     select: (text: string, anchorNode: unknown = null) => {
       selection = { text, anchorNode };
     },
@@ -400,4 +406,83 @@ test("small, and no cookies, localStorage, third parties or eval", () => {
   assert.ok(Buffer.byteLength(CODE) < 6 * 1024, `${Buffer.byteLength(CODE)} bytes`);
   const code = CODE.replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(code, /cookie|localStorage|indexedDB|eval\(|new Function|https?:\/\//i);
+});
+
+test("Round 5: download capsules are /dl/mac and /dl/linux, counted as dl:<os> with attribution carried", () => {
+  const b = boot({ search: "?ref=readme" });
+  const mac = new El("a", { class: "btn os dose", href: "/dl/mac", "data-os": "mac" }, "macOS");
+  const linux = new El("a", { class: "btn os", href: "/dl/linux", "data-os": "linux" }, "Linux");
+  b.click(new El("svg", {}, "", mac));
+  assert.deepEqual([b.last()?.event, b.last()?.target], ["click", "dl:mac"]);
+  b.click(linux);
+  assert.deepEqual([b.last()?.event, b.last()?.target], ["click", "dl:linux"]);
+  assert.equal(mac.attrs.href, "/dl/mac?utm_source=readme");
+  assert.equal(linux.attrs.href, "/dl/linux?utm_source=readme");
+  // The Worker knows both targets and counts a visit as a download.
+  assert.equal(resolveTarget("mac", {})?.event, "download");
+  assert.equal(resolveTarget("linux", {})?.event, "download");
+});
+
+test("Round 5: named CTAs, mail links, example switcher and FAQ opens", () => {
+  const b = boot();
+  const cases: [El, string, string][] = [
+    [new El("a", { href: "#download", "data-dl": "", "data-track": "cta:hero-download" }, "Download for macOS"), "click", "cta:hero-download"],
+    [new El("a", { href: "/#download", "data-track": "cta:header-download" }, "Download"), "click", "cta:header-download"],
+    [new El("a", { href: "/#download", "data-track": "cta:footer-download" }, "Download Pill 1.0"), "click", "cta:footer-download"],
+    // A named mail link is a CTA click, not an anonymous mailto outbound.
+    [new El("a", { href: "mailto:?subject=Pill", "data-track": "cta:hero-email-link" }), "click", "cta:hero-email-link"],
+    [new El("a", { href: "mailto:?subject=Pill", "data-track": "cta:download-email-link" }), "click", "cta:download-email-link"],
+    [new El("a", { href: "#w-mkt", "data-demo-track": "world:mkt" }, "Marketing"), "demo", "world:mkt"],
+    [new El("summary", { "data-track": "faq:stay-on" }, "", new El("details")), "click", "faq:stay-on"],
+  ];
+  for (const [el, event, target] of cases) {
+    const before = b.sent.length;
+    b.click(el);
+    assert.equal(b.sent.length, before + 1, JSON.stringify(el.attrs));
+    assert.deepEqual([b.last()?.event, b.last()?.target], [event, target]);
+  }
+  // Closing an open answer is not counted.
+  const open = new El("details");
+  open.open = true;
+  const before = b.sent.length;
+  b.click(new El("summary", { "data-track": "faq:cost" }, "", open));
+  assert.equal(b.sent.length, before);
+});
+
+test("Round 5: the dial sends one demo event per committed setting", () => {
+  const b = boot();
+  const dial = new El("input", { id: "dial-in", "data-demo-change": "dial" });
+  const demos = () => b.sent.filter((s) => s.event === "demo").map((s) => s.target);
+  dial.value = "3";
+  b.change(dial);
+  b.change(dial); // the same setting again is not a second event
+  dial.value = "0";
+  b.change(dial);
+  dial.value = "3";
+  b.change(dial);
+  assert.deepEqual(demos(), ["dial:3", "dial:0", "dial:3"]);
+  // A change anywhere else is ignored.
+  b.change(new El("input", { id: "other" }));
+  assert.equal(demos().length, 3);
+});
+
+test("Round 5 pages: every tracked name is clean and known, /dl/ wired, analytics on three pages only", () => {
+  const home = PUBLIC("index.html");
+  const names = (attr: string) => [...home.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((m) => m[1] ?? "");
+  const track = names("data-track");
+  const demo = names("data-demo-track");
+  assert.deepEqual(track.sort(), [
+    "cta:download-email-link", "cta:footer-download", "cta:header-download", "cta:hero-download", "cta:hero-email-link",
+    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:files", "faq:phones", "faq:stay-on", "faq:windows",
+  ]);
+  assert.deepEqual(demo, ["world:eng", "world:me", "world:mkt", "world:fin", "world:all"]);
+  assert.deepEqual(names("data-demo-change"), ["dial"]);
+  for (const n of [...track, ...demo, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), "dl:mac", "dl:linux"]) assert.equal(cleanTarget(n), n, n);
+  assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);
+  assert.match(home, /<a class="btn os" href="\/dl\/linux" data-os="linux"/);
+  assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);
+  const tag = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
+  for (const [p, n] of [["index.html", 1], ["privacy/index.html", 1], ["terms/index.html", 1], ["404.html", 0]] as const) {
+    assert.equal((PUBLIC(p).match(tag) ?? []).length, n, p);
+  }
 });

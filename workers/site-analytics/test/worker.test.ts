@@ -344,7 +344,7 @@ test("/dl/*: a ?ref= that is no hostname becomes utm_source, unless utm_source o
 test("/dl/*: overrides, unknown targets, HEAD, bots", async () => {
   const h = harness({ DL_MAC_URL: "https://releases.pill.dev/pill-mac.dmg" });
   assert.equal((await h.run(dl("/dl/mac"))).headers.get("location"), "https://releases.pill.dev/pill-mac.dmg");
-  assert.equal((await h.run(dl("/dl/ios"))).headers.get("location"), "https://pill.dev/#get");
+  assert.equal((await h.run(dl("/dl/ios"))).headers.get("location"), "https://pill.dev/#download");
   for (const p of ["/dl/windows", "/dl/", "/dl/mac/extra", "/dl/__proto__", "/dl/constructor"]) {
     assert.equal((await h.run(dl(p))).status, 404, p);
   }

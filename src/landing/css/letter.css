@@ -1,0 +1,13 @@
+/* The letter: one column, the width of a page of writing, in the middle of the screen. It closes the comparison above it, so it stands nearer to it than a new section would. */
+.letter{padding-top:calc(var(--sec)*.7)}
+.note{display:flex;flex-direction:column;gap:18px;width:min(100%,30em);margin-inline:auto;font-size:var(--f-lede);line-height:1.5;letter-spacing:-.01em}
+.face{width:64px;height:64px;margin:0 0 6px}
+.face svg{width:100%;height:100%}
+.note h2{margin-bottom:10px}
+.note h2 span{display:block}
+.note mark{padding:.08em .34em;border-radius:6px;background:var(--t2);color:inherit;font-weight:600}
+/* The mascot leans in a moment after the letter. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .js .note.rise.arm:not(.is-in) .face{transform:scale(.8) rotate(-10deg)}
+  .js .note.rise.arm.is-in .face{transition:transform .9s var(--expo) .15s}
+}

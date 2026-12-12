@@ -1,0 +1,84 @@
+/* The dial: one pill, five kinds of work, in the order people let go of them. The red part runs on its own: the pill fills as you let go. */
+/* --n is how many kinds run on their own, 0 to 5. The red layer covers that many fifths of the pill, and the handle stands where it ends. */
+.dial-top{margin-bottom:clamp(22px,2.6vw,32px)}
+/* Wide enough for the reason to make three lines under its opening line, from a small laptop up. */
+.dial-top .lede{max-width:58ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
+/* What this setting does, in one sentence: directly above the pill, from the pill's own start edge, at the size of the pill's own titles. */
+/* The opening words stay and the rest changes with the dial. On a phone a long setting takes two lines, so two are kept
+   and the sentence stands on the lower one: it stays with the pill, and the pill does not move as the sentence changes. */
+.now{--d:80ms;display:grid;align-content:end;margin-bottom:14px;color:var(--mut);font-size:var(--f-title);font-weight:500;letter-spacing:-.022em;line-height:1.3}
+.now span{text-wrap:balance}
+.now b{color:var(--fg);font-weight:600}
+@media (max-width:599px){.now{min-height:2.6em}}
+/* Both layers move by a share of the pill's own size, and the dial clips them. Stacked, it clips 12px beyond the pill,
+   so the handle can stand half over the top or bottom edge when everything waits or everything runs. */
+.dial{--ic-drag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7 9 3.5 12.5 7M5.5 11 9 14.5 12.5 11'/%3E%3C/svg%3E");--ic-drag-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5.5 3.5 9 7 12.5M11 5.5 14.5 9 11 12.5'/%3E%3C/svg%3E");--n:1;--d:160ms;position:relative;margin-block:-12px;padding-block:12px;overflow:hidden;overflow:clip}
+.js .dial{-webkit-user-select:none;user-select:none}
+.caps{position:relative;overflow:hidden;overflow:clip;border-radius:44px;background:var(--tile)}
+/* The fill is as large as the pill and starts wholly outside it: each kind you let go of brings it a fifth further in, from the first kind's end. */
+.fill{position:absolute;inset:0;background:var(--dose);transform:translateY(calc((var(--n) - 5)*20%));transition:transform .7s var(--expo)}
+.kinds{position:relative;display:grid;grid-auto-rows:1fr}
+/* A kind that waits is written on the empty pill, its sentence in the quiet tone. A kind that runs is written on the red, all of it in ink. */
+.dial .c{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"k" "l";align-content:center;gap:5px;min-height:112px;padding:18px 26px;color:var(--fg);transition:color var(--t-ui) ease}
+.dial .c b{grid-area:k;font-size:var(--f-title);letter-spacing:-.022em;line-height:1.1}
+.dial .c span{grid-area:l;max-width:30ch;color:var(--mut);line-height:1.35;transition:opacity var(--t-ui) ease,color var(--t-ui) ease,visibility 0s}
+.dial .c.run,.dial .c.run span{color:var(--dose-fg)}
+.dial .c.run .w,.dial .c:not(.run) .r{opacity:0;visibility:hidden;transition:opacity var(--t-hover) ease,visibility 0s var(--t-hover)}
+
+/* The handle rides the seam: a capsule with two arrowheads, in a wide target. */
+.grip{position:absolute;inset:12px 0;pointer-events:none;transform:translateY(calc(var(--n)*20%));transition:transform .7s var(--expo)}
+html:not(.js) .grip{display:none}
+.grip i{position:absolute;left:50%;top:-22px;width:132px;height:44px;margin-left:-66px;pointer-events:auto;touch-action:none;cursor:ns-resize;transition:translate var(--t-ui) var(--out)}
+.grip i::before,.grip i::after{content:"";position:absolute;left:50%;top:50%;width:72px;height:24px;margin:-12px 0 0 -36px;border-radius:999px}
+.grip i::before{background:var(--fg);transition:transform var(--t-press) var(--out)}
+.grip i::after{background:var(--bg);-webkit-mask:var(--ic-drag) center/18px no-repeat;mask:var(--ic-drag) center/18px no-repeat}
+.dial.drag .fill,.dial.drag .grip{transition-duration:.32s}
+.dial.drag .grip i::before{transform:scaleX(1.18)}
+/* The ring is for the keyboard. A hand that has just let go of the handle (.ptr, from dial.js) does not get one. */
+.dial:not(.ptr):has(#dial-in:focus-visible) .grip i::before{outline:2px solid var(--fg);outline-offset:4px}
+@supports not selector(:has(*)){.dial:not(.ptr):focus-within .caps{outline:2px solid var(--fg);outline-offset:4px}}
+@media (hover:hover) and (pointer:fine){.js .dial .c{cursor:pointer}}
+
+@media (min-width:600px) and (max-width:1199px){
+  .dial .c{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"k l";align-items:center;column-gap:var(--col);min-height:96px;padding-inline:32px}
+  /* Beside its title a sentence takes the column's width, so each of the five holds one line once the column allows it. */
+  .dial .c span{max-width:none}
+}
+/* The pill lies down only where five titles hold one line each with room to spare: from 1200px. dial.js reads the same width. */
+@media (min-width:1200px){
+  .dial{margin-block:0;padding-block:0}
+  .grip{inset:0}
+  .caps{height:clamp(250px,37svh,360px);border-radius:999px}
+  .js .caps{touch-action:pan-y}
+  .fill{transform:translateX(calc((var(--n) - 5)*20%))}
+  .grip{transform:translateX(calc(var(--n)*20%))}
+  .kinds{grid-template-columns:repeat(5,minmax(0,1fr));height:100%}
+  /* Across, the five titles stand on one line, and what each kind does hangs from it, however many lines that takes. */
+  /* A kind starts clear of the handle on its seam: the handle reaches 12px to either side, and 6px further when it hints. */
+  .dial .c{grid-template-rows:43fr 57fr;gap:10px;min-height:0;padding:0 clamp(14px,1.2vw,18px) 0 clamp(24px,2vw,32px)}
+  .dial .c b{align-self:end}
+  .dial .c span{align-self:start}
+  /* The handle stands on the end seam of the last kind that runs, so what runs stops 6px sooner and keeps 8px clear of it. */
+  .dial .c .r{padding-right:6px}
+  .dial .c:first-child{padding-left:clamp(36px,4vw,64px)}
+  /* When everything runs the handle stands 28px in from the end, so the last kind keeps at least that much clear.
+     Its title starts where the others do, and must hold one line: the padding leaves it about 10px to spare at 1200px. */
+  .dial .c:last-child{padding-right:clamp(28px,2.4vw,40px)}
+  .grip i{left:-22px;top:50%;width:44px;height:132px;margin:-66px 0 0;cursor:ew-resize}
+  .grip i::before,.grip i::after{width:24px;height:72px;margin:-36px 0 0 -12px}
+  .grip i::after{-webkit-mask-image:var(--ic-drag-x);mask-image:var(--ic-drag-x)}
+  /* Across, the handle stays inside the pill's two ends. */
+  .dial[data-n="0"] .grip i{translate:16px 0}
+  .dial[data-n="5"] .grip i{translate:-16px 0}
+  .dial.drag .grip i::before{transform:scaleY(1.18)}
+}
+
+@media (prefers-reduced-motion:no-preference){
+  /* Once the pill has let go on its own (dial.js), the handle moves twice: it is there to be taken. */
+  .js .dial.ready:not(.used) .grip i{animation:nudge 1.5s var(--inout) .3s 2}
+  /* Only the words that changed come in again; the opening words hold still. */
+  .now b.tick{animation:tick .34s var(--out)}
+}
+@keyframes nudge{50%{translate:0 6px}}
+@media (min-width:1200px){@keyframes nudge{50%{translate:6px 0}}}
+@keyframes tick{from{opacity:0}}

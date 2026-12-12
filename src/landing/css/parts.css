@@ -1,0 +1,39 @@
+/* Parts the sections share: the heading, the sentence under it, the small print, a row of actions. */
+h2{font-size:var(--f-head)}
+h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
+.lede{max-width:36ch;font-size:var(--f-lede);line-height:1.4;letter-spacing:-.01em}
+/* It may open with the one sentence that is read first: on its own line, a step larger. The hero and the dial do. */
+.lede strong{display:block;margin-bottom:.5em;font-size:var(--f-title);letter-spacing:-.02em;line-height:1.25}
+.fine{color:var(--mut);font-size:var(--f-small);line-height:1.5}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+/* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
+   Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
+   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download at every width. */
+.ml{display:none}
+@media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .btn.ml{display:inline-flex}}
+.phone .p-home .dl{display:none}
+.phone .p-home .btn.ml{display:inline-flex}
+.btn.quiet{background:var(--t2)}
+@media (hover:hover) and (pointer:fine){.btn.quiet:hover{background:var(--t3)}}
+/* A control that takes the focus stops clear of the bottom edge as well as the top, so its ring shows whole. */
+html{scroll-padding-bottom:24px}
+/* A section starts a full step below the one before it, and a link to it lands with air above. */
+.sec{padding:var(--sec) var(--m) 0;scroll-margin-top:calc(24px - var(--sec)*.55)}
+.say{max-width:24ch;font-size:var(--f-state);font-weight:500;letter-spacing:-.022em;line-height:1.14;text-wrap:balance}
+
+/* Parts arrive once, as they are first seen. Without script, with reduced motion and in print they are simply there. */
+/* A part is set back only while it waits just below the window (.arm, from motion.js), and it moves as it arrives (.is-in). */
+/* Setting back has no transition of its own, so it is never seen; only the arriving state carries one. */
+/* Words rise. A picture settles into place instead (.set). The two largest lines come up from behind their own edge (.lift). */
+/* --d is the wait before a part moves: parts that are seen together arrive in reading order. */
+.lift>span{display:block}
+@media screen and (prefers-reduced-motion:no-preference){
+  .js .rise.arm:not(.is-in){opacity:0;transform:translateY(22px)}
+  .js .rise.set.arm:not(.is-in){transform:scale(.975)}
+  .js .rise.arm.is-in{transition:opacity .7s var(--out) var(--d,0ms),transform .9s var(--expo) var(--d,0ms)}
+  /* The edge is taken away once the line is up, so nothing of it is ever cut. */
+  .js .rise.lift.arm:not(.is-in){opacity:1;transform:none;clip-path:inset(-.1em -.3em -.16em)}
+  .js .rise.lift.arm:not(.is-in)>span{transform:translateY(120%)}
+  .js .rise.lift.arm.is-in{clip-path:inset(-1em);transition:clip-path 0s linear 1.3s}
+  .js .rise.lift.arm.is-in>span{transition:transform .9s var(--expo) var(--d,0ms)}
+}

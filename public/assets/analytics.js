@@ -69,10 +69,18 @@ d.addEventListener('click',function(e){var t=e.target,el;if(!t||!t.closest)retur
     return send('copy',{target:c?c:label(el.getAttribute('data-copy')||el.textContent,el)})}
   if((el=t.closest(DEMO)))return send('demo',{target:el.getAttribute('data-demo-track')||el.id});
   if((el=t.closest(DL))){carry(el);return send('click',{target:dlName(el)})}
-  if((el=t.closest('[data-track]'))){if(el.matches&&el.matches('a[href]'))carry(el);return send('click',{target:el.getAttribute('data-track')})}
+  if((el=t.closest('[data-track]'))){if(el.matches&&el.matches('a[href]'))carry(el);
+    // A FAQ <summary> counts when it opens, not when it closes.
+    if(el.matches&&el.matches('summary')&&el.parentElement&&el.parentElement.open)return;
+    return send('click',{target:el.getAttribute('data-track')})}
   if((el=t.closest('a[href]'))){var u;try{u=new URL(el.href,l.href)}catch(x){return}
     if(u.protocol==='mailto:')return send('outbound',{target:'mailto'});
     if((u.protocol==='https:'||u.protocol==='http:')&&u.host!==l.host)
       send('outbound',{target:u.hostname.replace(/^www\./,'')+u.pathname.split('/').slice(0,3).join('/').replace(/\/$/,'')})}
 },true);
+
+// A control that commits a value (the dial's range input) sends data-demo-change:value once per new value.
+var was={};
+d.addEventListener('change',function(e){var t=e.target,el=t&&t.closest&&t.closest('[data-demo-change]');if(!el)return;
+  var k=el.getAttribute('data-demo-change'),v=k+':'+el.value;if(was[k]===v)return;was[k]=v;send('demo',{target:v})},true);
 })();

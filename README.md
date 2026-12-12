@@ -2,22 +2,31 @@
 
 The public site for pill.dev and Pill Technologies OÜ (registry code 17658519), hosted on Cloudflare Pages.
 
-- `public/` is the site (static HTML/CSS/JS; brand assets copied from the `pill-dev-brand` skill).
-- `src/flagship/` is the landing page source (the Creative Master's approved files, kept verbatim).
-  `node ops/build-flagship.mjs` builds it into `public/index.html`, `public/assets/flagship.css` and
-  `public/assets/flagship.js` (Node 18+, no dependencies); commit the output with the source.
-  `node ops/build-flagship.mjs --check` exits non-zero when that output is out of date.
+- `public/` is the site (static HTML/CSS/JS). `public/assets/pill-dev-*.svg` and `pill-dev-mascot@*.png` are
+  brand files from the `pill-dev-brand` skill, kept at their public addresses; the pages inline their SVGs from
+  `src/landing/brand/` instead.
+- `src/landing/` is the site source: the Creative Master's approved Round 5 build (`c23d9cbf`), one
+  home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/terms.html`,
+  `pages/404.html`, the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
+  `static/` (favicons, icons, manifest, font, `og.png`, copied as they are).
+  `node ops/build-flagship.mjs` builds all of it into `public/`: the four pages, `public/assets/site.css`,
+  `public/assets/site.js` and the static files (Node 18+, no dependencies); commit the output with the
+  source. Every local address is root-relative (`/assets/...`), so `404.html` works on any path.
+  `node ops/build-flagship.mjs --check` exits non-zero when any of that output is out of date, a page
+  has an inline script, a relative or missing local address, or the analytics tag is not exactly once
+  on the home, privacy and terms pages and absent from `404.html`.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy and
   terms pages (not `404.html`); `ops/build-flagship.mjs` stamps its `?v=` into all three, and
-  `--check` fails if one drifts. See that folder's README.
+  `--check` fails if one drifts. The landing page's names for it (`data-track`, `data-demo-track`,
+  `data-demo-change`) are listed in that folder's README.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
   `/assets/*` (1 h) and `/fonts/*` (1 year, immutable) cache headers. HTML gets the Pages default
   `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds
   by default, and marks the `*.pages.dev` alias `noindex`. The CSP allows only same-origin scripts
-  (`script-src 'self'`, no inline scripts) and inline styles (`style-src 'self' 'unsafe-inline'`, for the
-  landing page's animated `style=` attributes).
+  (`script-src 'self'`, no inline scripts) and inline styles (`style-src 'self' 'unsafe-inline'`; kept,
+  though Round 5 has no `style=` attributes and sets its styles through the CSSOM).
 - Pages serves `public/404.html` with status 404 for unknown paths. A folder URL without its trailing
   slash (`/privacy`) gets a 308 to `/privacy/`.
 - Cloudflare Pages project `pill-site` (account `main`), production branch `main`,
@@ -30,6 +39,9 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 
 ## Deploy
 
+0. `node ops/build-flagship.mjs --check` must pass (rebuild with `node ops/build-flagship.mjs` and commit
+   `public/` if not). `ops/deploy.zsh` runs it itself before every deploy, preview or dry run, and stops
+   if it fails.
 1. Preview first: `PILL_SITE_BRANCH=preview zsh -f ops/deploy.zsh`, then check
    `taste lint public/` and
    `taste inspect https://preview.pill-site.pages.dev/ --allow few-pictures,still-page,no-footage`.
@@ -39,7 +51,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
    otherwise hidden local changes never reach pill.dev. `PILL_SITE_FORCE=1` skips both and deploys
    the working tree as it is; previews always deploy the working tree.
 
-`PILL_SITE_DRY_RUN=1` checks `public/` and prints the manifest without uploading.
+`PILL_SITE_DRY_RUN=1` runs the same `--check`, checks `public/` and prints the manifest without uploading.
 The deploy waits until Pages reports the deployment live and exits non-zero if a stage fails.
 
 Auth comes from `cf --profile main` (sign in with `cf auth create main`). If `CLOUDFLARE_API_TOKEN` is

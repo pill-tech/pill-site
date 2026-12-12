@@ -10,7 +10,7 @@ export interface TargetEnv {
 }
 
 const RELEASES = "https://github.com/pill-tech/pill/releases/latest";
-const GET = "https://pill.dev/#get";
+const GET = "https://pill.dev/#download";
 
 interface Target {
   url: string;

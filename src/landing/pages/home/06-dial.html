@@ -1,0 +1,30 @@
+<!-- The dial. One pill, five kinds of work, in the order people let go of them. The red part runs on its own: the pill fills as you let go. -->
+<!-- Under the heading: the brand's second sentence as its own line, then why you can let go. No sentence tells you to drag it (Round 5): the handle moves twice to say so. -->
+<!-- Directly above the pill: one sentence that says what this setting does. The fill needs no key, so there is none. -->
+<!-- A range input is the control; the script lets you drag the seam or tap a kind of work. Without script the pill is a still picture at the setting the page is written with. -->
+<!-- As it is first seen, the pill starts empty, with everything waiting, and takes the first kind of work: the sentence above it, acted out. -->
+<!-- It opens at the setting the rest of the page is drawn at: routine tasks are done without asking, and visuals, going live, messages and money wait. -->
+<!-- Each kind has two sentences about the same shop: what happens when it runs on its own, and the same thing waiting for you. -->
+<section class="sec dialsec" id="dial" aria-labelledby="dial-h">
+  <div class="dial-top rise">
+    <h2 id="dial-h">Take the pill.</h2>
+    <p class="lede"><strong>Let go of control.</strong> The agents are smart enough to earn it: they know your rules, remember your decisions and check each other’s work. Start with everything waiting for your yes, and let go as you trust them.</p>
+  </div>
+
+  <p class="now rise" id="dial-say"><span>At this setting, <b>routine tasks run on their own.</b></span></p>
+
+  <div class="dial rise set" data-n="1">
+    <input class="vh" type="range" id="dial-in" data-demo-change="dial" min="0" max="5" step="1" value="1" autocomplete="off" aria-label="How many kinds of work run on their own" aria-valuetext="Routine tasks run on their own." hidden>
+    <div class="caps">
+      <span class="fill" aria-hidden="true"></span>
+      <ol class="kinds">
+        <li class="c run"><b>Routine tasks</b><span class="r">212 receipts filed and dinner booked before breakfast.</span><span class="w">“File these 212 receipts?” waits for you.</span></li>
+        <li class="c"><b>Creative visuals</b><span class="r">The whole sale campaign, designed and sized, in your brand.</span><span class="w">Every sale visual waits for your review.</span></li>
+        <li class="c"><b>Going live</b><span class="r">A customer reports a bug at 3&nbsp;a.m. The fix is live by 3:40.</span><span class="w">The fix is ready, and waits for your yes.</span></li>
+        <li class="c"><b>Emails and posts</b><span class="r">Every customer gets an answer in minutes, in your voice.</span><span class="w">Each reply waits as a draft for you to send.</span></li>
+        <li class="c"><b>Spending money</b><span class="r">The $240 invoice is checked against the order, then paid.</span><span class="w">“Pay the $240 invoice?” waits for you.</span></li>
+      </ol>
+    </div>
+    <span class="grip" aria-hidden="true"><i></i></span>
+  </div>
+</section>

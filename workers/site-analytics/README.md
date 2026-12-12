@@ -69,8 +69,14 @@ and `/terms/`, all with the same content-hash `?v=` (stamped and checked by `ops
 - `engaged`: each visible stretch of ≥ 1 s, sent on `visibilitychange` to hidden or `pagehide`
   (the Worker drops an `engaged` with no time).
 - `click`: download CTAs (`#dl`, `#dl2`, `#dl3`, `a[href^="/dl/"]`, target `<id>:<mac|linux|get|…>`)
-  and `[data-track]` elements.
-- `demo`: `#pause`, `#reset`, `#jump`, `#g-rel`, `#g-post`, `[data-demo-track]`.
+  and `[data-track]` elements. A `<summary data-track>` counts when its answer opens, not when it closes.
+- `demo`: `#pause`, `#reset`, `#jump`, `#g-rel`, `#g-post`, `[data-demo-track]`; and a `change` on a
+  `[data-demo-change="name"]` control as `name:<value>`, once per new value (the dial: `dial:0`..`dial:5`).
+
+Names on the landing page (`src/landing/`): `cta:header-download`, `cta:hero-download`,
+`cta:hero-email-link`, `cta:download-email-link`, `cta:footer-download`; `faq:<slug>` on each question;
+`world:eng|me|mkt|fin|all` on the hero's examples; `dial:<0-5>` from the dial. The two download
+capsules are `/dl/mac` and `/dl/linux` (`click` `dl:mac`/`dl:linux`, then the Worker's `download`).
 - `outbound`: off-site links (`github.com/pill-tech/pill`, `x.com/pilldotdev`, `mailto`).
 - `copy`: `[data-track-copy="label"]`, `[data-copy]`, or any copy on the page, as a label.
 - Clicking a same-origin `/dl/*` link appends the tab's first-touch `ref` and `utm_*`, so the
@@ -83,7 +89,7 @@ and `/terms/`, all with the same content-hash `?v=` (stamped and checked by `ops
 | `mac`, `linux` | `DL_MAC_URL` / `DL_LINUX_URL`, else the latest GitHub release | `download` |
 | `releases` | the latest GitHub release | `download` |
 | `github` | the repository | `outbound` |
-| `ios`, `android` | `DL_IOS_URL` / `DL_ANDROID_URL`, else `https://pill.dev/#get` ("Coming soon") | `download` once the override is set, else `outbound` |
+| `ios`, `android` | `DL_IOS_URL` / `DL_ANDROID_URL`, else `https://pill.dev/#download` ("Coming soon") | `download` once the override is set, else `outbound` |
 
 Bots, link-preview fetchers (WhatsApp, Telegram, Slack, Discord, X, LinkedIn, Apple, Mastodon,
 Pleroma, Akkoma, Misskey, Bluesky's Cardyb, Iframely), HEAD requests and prefetches

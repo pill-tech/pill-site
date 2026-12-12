@@ -1,12 +1,303 @@
-# DESIGN.md
+---
+name: pill.dev site
+description: One flat, calm page in two tones, where a single red capsule marks what reaches you.
+colors:
+  ink: "#121311"
+  ink-2: "#1D1E1B"
+  ink-3: "#2A2B27"
+  ink-4: "#383933"
+  ash: "#9FA197"
+  graphite: "#5A5C54"
+  paper: "#F4F4F1"
+  paper-2: "#E7E7E2"
+  paper-3: "#D9D9D2"
+  signal: "#FF4019"
+typography:
+  display:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(40px, 3.9vw, 72px)"
+    fontWeight: 600
+    lineHeight: 1.02
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(30px, 3.3vw, 46px)"
+    fontWeight: 600
+    lineHeight: 1.02
+    letterSpacing: "-0.03em"
+  statement:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(22px, calc(10px + 1.9vw), 36px)"
+    fontWeight: 500
+    lineHeight: 1.14
+    letterSpacing: "-0.022em"
+  title:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(20px, 1.8vw, 26px)"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.022em"
+  lede:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "clamp(18px, 1.4vw, 21px)"
+    fontWeight: 400
+    lineHeight: 1.4
+  body:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.55
+  label:
+    fontFamily: "Instrument Sans, -apple-system, BlinkMacSystemFont, Segoe UI, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1
+  code:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "0.875em"
+    fontWeight: 400
+rounded:
+  capsule: "999px"
+  stacked-pill: "44px"
+  frame: "20px"
+  bubble: "18px"
+  tile: "16px"
+  card: "12px"
+  row: "10px"
+  inset: "8px"
+  detail: "6px"
+  focus: "4px"
+spacing:
+  gap: "8px"
+  pad: "20px"
+  column: "clamp(12px, 1.4vw, 20px)"
+  margin: "clamp(16px, 2.3vw, 32px)"
+  section: "clamp(88px, 10vw, 152px)"
+components:
+  button-primary:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.capsule}"
+    height: "48px"
+    padding: "0 22px"
+  button-quiet:
+    backgroundColor: "{colors.ink-3}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.capsule}"
+    height: "48px"
+    padding: "0 22px"
+  button-download:
+    backgroundColor: "{colors.signal}"
+    textColor: "{colors.ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.capsule}"
+    height: "clamp(56px, 4.6vw, 68px)"
+  count:
+    backgroundColor: "{colors.signal}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.capsule}"
+    height: "22px"
+    padding: "0 8px"
+  chip:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.capsule}"
+    height: "32px"
+    padding: "0 14px"
+  frame:
+    backgroundColor: "{colors.ink-2}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.frame}"
+  card:
+    backgroundColor: "{colors.ink-3}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+---
 
-The visual system is the pill.dev brand kit (`pill-dev-brand` skill: its `DESIGN.md`, `BRAND.md` and `tokens/`).
-This site uses it unchanged:
+# Design System: pill.dev site
 
-- Dark ground (Ink `#121311`), Paper `#F4F4F1` text, Ash `#9FA197` secondary, Ink 2 `#1D1E1B` for the one tone-step band and panels.
-- Signal `#FF4019` only on the one primary action (Ink text on it) and inside the logo files.
-- Instrument Sans for all text, self-hosted. Headings 600, tight tracking; body 17px / 1.55.
-- Lockup (`pill-dev-lockup-on-dark.svg`) in the header; Glossy Buddy stands in for the word "pill" in the headline.
-- Full-pill button, 12px panels, flat surfaces: no shadows, gradients, rules or glass.
-- One entrance (rise + buddy settling), off under `prefers-reduced-motion`.
-- 12-column grid; statement left, proof right; phone stacks to one column.
+Component colours above are the dark-mode values. Every role flips in light mode; the table in Colors gives both.
+
+## Overview
+
+**Creative North Star: "One dose"**
+
+The product's promise is that it does the work and brings back only what needs your yes. The page is built the same way. Almost everything on it is quiet: two warm neutrals, flat tiles one tone apart, one typeface. Then one small red capsule says "this one is yours". Red is never decoration, so wherever it appears, a visitor has learned what it means by the second screen.
+
+The pill is the only shape with a meaning. Buttons, counts, chips, the dial and the download are all capsules, the same form as the red descender in the logo. Everything else is a plain rounded rectangle that holds a picture of the product. Those pictures are the argument: each one shows what a person asked, what the product did, and the calm thing it handed back. No abstract diagrams.
+
+The page follows the reader's system setting, dark or light, with the same roles in both.
+
+**Key Characteristics:**
+- Flat. No shadows, no gradients, no glass, no thin rules. Depth is one tone step.
+- One accent, used only for what reaches you.
+- Capsules for anything you can press or count; rounded rectangles for anything you look at.
+- Pictures of the real product doing real work, in plain words.
+- Sentence case, plain English, no jargon before the lower half of the page.
+
+## Colors
+
+Warm near-black and warm near-white, with one orange-red.
+
+### Primary
+- **Signal** (#FF4019): the dose. It marks what waits for you: the Needs you count, the strips of the two text tiles that reach your phone or wait for your yes, and the one download capsule for the computer you are on. On the dial it is the dose taken: the red fills the pill as you let go, so there it marks what runs on its own. Text on Signal is always Ink.
+
+### Neutral
+- **Ink** (#121311), **Ink 2** (#1D1E1B), **Ink 3** (#2A2B27), **Ink 4** (#383933): the dark ground and its three steps up.
+- **Paper** (#F4F4F1), **Paper 2** (#E7E7E2), **Paper 3** (#D9D9D2): the light ground and its two steps down.
+- **Ash** (#9FA197): secondary text on dark. **Graphite** (#5A5C54): secondary text on light.
+
+### Roles
+
+| Role | Token | Dark | Light |
+|---|---|---|---|
+| Page | `--bg` | Ink | Paper |
+| Frame, tile | `--tile` | Ink 2 | Paper 2 |
+| Card on a tile | `--raise` | Ink 3 | #F9F9F7 |
+| Raised again | `--raise2` | Ink 4 | #FFFFFF |
+| Panel inside a frame | `--well` | Ink | Paper 3 |
+| Text | `--fg` | Paper | Ink |
+| Secondary text | `--mut` | Ash | Graphite |
+| Primary action, "you" | `--inv` / `--inv-fg` | Paper / Ink | Ink / Paper |
+| Reaches you | `--dose` / `--dose-fg` | Signal / Ink | Signal / Ink |
+
+### Named Rules
+**The One Dose Rule.** Red means "this reaches you". If a new element is not something waiting for the person, it is not red. The dial is the one exception, since Round 5 and by the owner's word: there the red is the pill being taken, and it grows over the kinds of work that run on their own.
+
+**The Dark Text Rule.** Text on Signal is Ink, never white. Signal is never used as text on Paper; the brand's text-safe red is Signal Deep (#C42B08), and this site sets no red text at all.
+
+**The Inverse Rule.** The inverse fill (light on dark, dark on light) is for the primary action and for things that are "you". The download section is the one whole field in the inverse colours.
+
+## Typography
+
+**Display and Body Font:** Instrument Sans (with -apple-system, BlinkMacSystemFont, Segoe UI, system-ui)
+**Code Font:** the system's monospace (`ui-monospace, SFMono-Regular, Menlo`), on `code`, `pre` and `kbd` only. No page has any of the three, so no code face is shipped. The brand's code face is JetBrains Mono. It comes back with the first code block, and its file is kept in `out/unused/fonts/`.
+
+**Character:** One friendly, slightly condensed sans at two weights, set tight and large for headings and open for reading. Numbers are tabular so counts and amounts line up.
+
+### Hierarchy
+- **Display** (600, `clamp(40px, 3.9vw, 72px)` from 900px, `clamp(34px, 9.6vw, 64px)` below, line height 1.02, tracking -0.035em): the first words of each page and the last heading of the home page. On the home page the first words say what the product is, in two lines of about 18 characters each ("AI does the work." / "You say yes."). Between 900 and 1199px, where they share the row with the pictures, they are set at `clamp(30px, 3.5vw, 40px)` so the two lines hold.
+- **Headline** (600, `clamp(30px, 3.3vw, 46px)`, 1.02, -0.03em): one per section.
+- **Statement** (500, `clamp(22px, calc(10px + 1.9vw), 36px)`, 1.14, -0.022em): a sentence that carries a section, set as a paragraph.
+- **Title** (600, `clamp(20px, 1.8vw, 26px)`, 1.1, -0.022em): names inside tiles and on the two-places and outcome buttons. The sentence above the dial is this size too, at weight 500 and line height 1.3 because it is read as a sentence and takes two lines on a phone.
+- **Lede** (400, `clamp(18px, 1.4vw, 21px)`, 1.4): the sentence under a headline, and small headings. Its measure is 36ch unless a section sets its own so the sentences break cleanly: 34ch in the hero, 40ch over the outcomes, 44ch over the text messages, 54ch under the statement, 58ch over the dial. Where a lede opens with the sentence that matters most, that sentence stands as its own line at title size and weight 600 (`.lede strong`): "Pill is a hive mind for your work and your life." in the hero, "Let go of control." over the dial. In the hero the two words "hive mind" stand on a neutral ground (`mark`, 6px corners), the way the letter marks "no managers", and do not break.
+- **Body** (400, 16px, 1.55): running text, always in the full text colour.
+- **Label** (600 or 400, 13 to 15px): inside pictures of the product, and for the one word that names the hero's list of pictures ("Examples").
+
+### Named Rules
+**The Two Lines Rule.** A headline holds two lines or fewer at every width. Write it shorter before setting it smaller.
+
+**The Six Steps Rule.** The page reads in six sizes: small, text, lede, title, statement, head. A new size needs a reason a visitor would notice.
+
+## Layout
+
+One page of sections, each a full-width band with the same outer margin on both sides (`--m`, 16 to 32px) and the same step between sections (`--sec`, 88 to 152px). Inside a section the content sits on a 12-column grid with one column gap (`--col`, 12 to 20px). Tiles in a group are 8px apart (`--gap`).
+
+Each section is one heading, a short paragraph under it (three plain sentences at most), and one picture or control that does the explaining. Neighbouring sections do not share a layout: the hero is words beside a scrolling column of pictures, the next is one sentence across the page with a short paragraph under it that says what you bring and where it runs, then one comparison of three statements, each over its own picture, a letter, a switchable app view, the dial, a table, a wall of text messages, six cells, a list of questions, and the download.
+
+The page is ordered by what a newcomer asks. The first screen says what it is and shows four jobs, one for each kind of work (engineering, personal, marketing, finance), and then all four at once. Then how it goes, why it is built this way, where you live in it, how much it may do alone, whole jobs, the assistant, and only then where it runs and what it needs. Technical depth sits in the lower half.
+
+Controls line up by their outer start edge with the heading or label above them. Nothing hangs out to the left of its heading.
+
+The main change of layout is at 1000px: below it sections stack into one column and switchable pictures become full-width. The dial lies down as one horizontal pill only from 1200px, where its five titles hold one line each; below that it stands upright, each kind's title beside its sentence from 600px and above it on a phone. 600px and 900px adjust columns inside sections. The hero puts its words beside the pictures from 900px, sets the headline at full size in a wider column from 1200px, and adds the list of pictures as a third column from 1320px, the first width at which the pictures keep the room they need beside it. The text tiles go two across from 560px and four across from 1100px. The top bar wraps its links onto a second row under 700px. Under 480px that row is spread over the measure, from the start margin to the end margin; under 420px the row is the four section links, and GitHub stays in the footer. On the home page a phone's bar has no Download capsule, because the first step stands right under the bar, and a narrow window on a computer keeps it. The three plain pages keep Download in the bar at every width: the rule that puts it away names the home page (`.p-home`). Nothing scrolls sideways at any width.
+
+The comparison is read across. From 900px its three statements share one line and their three pictures the next, so the pictures start level whatever the statements run to. From 600 to 899px each statement stands beside its picture. On a phone the three statements are text and only the last, Pill's, keeps its picture: the two ways it is done today are said, and the one on offer is shown. In that picture each job's state stands beside its sub-line where the list is wider than 340px, and under it where it is not. The rule reads the list's own width (a container query), so the four rows always change together.
+
+On a phone the first step and the two store tiles fill the measure as one block with one start edge, and the first frame begins under them. Its ask and its buttons are further down than a phone's first screen, so under 600px each frame's head carries the job's state at its free end ("Needs you 1", "Done", "Needs you 2"), in place of the kind of work. The Needs you column's own head is put away there, so the state is said once.
+
+## Elevation & Depth
+
+Flat. There are no shadows, at rest or on hover, and no blurs. Depth is said with tone: page, then a frame one step off the page, then a panel, then a card, each a single step from the one it sits on. In dark mode steps go lighter; in light mode a card on a tile goes lighter too, so cards read as paper on a desk in both.
+
+### Named Rules
+**The One Step Rule.** A surface is one tone step from what it sits on. If two surfaces need telling apart, change the tone, never add an outline or a shadow.
+
+## Shapes
+
+Two shapes. The capsule (`border-radius: 999px`) is for anything you press or count: buttons, counts, chips, tags, the dial, the handle on the dial. Below 1200px the dial stands upright and is too tall for a capsule, so there it takes 44px corners. The rounded rectangle is for anything you look at: frames at 20px; question rows, the two place rows and message tiles at 16px; cards and cells at 12px; rows inside a picture at 10px; a picture inside a card at 8px; and the smallest pieces (a line in a ledger, a marked word, inline code) at 6px. A corner inside a corner is always the smaller of the two, so nested shapes stay concentric. Chat bubbles are 18px with one tight corner on the speaker's side. Yours is on the right, in the inverse tone. What comes in, from a person or from Pill itself, is on the left, in the card's tone. The ten chats in the comparison are that same bubble with its tight corner on your side, each the message you opened it with.
+
+No borders. The only lines on the page are the focus ring (2px, the text colour, 2px off the element) and the underline on text links.
+
+## Motion
+
+Movement says one of three things: this has arrived, this answered your touch, this is working. Nothing moves for decoration.
+
+- **Arrival.** Each part arrives once, as it is first seen. Words rise 22px, a picture settles from 97.5% of its size, and the two largest lines come up from behind their own lower edge. Opacity takes 0.7s on `cubic-bezier(.22,1,.36,1)`, transform 0.9s on `cubic-bezier(.16,1,.3,1)`. Parts seen together arrive in reading order, no more than four steps apart.
+- **The first screen** arrives in four beats inside 1.2 seconds, in plain CSS: the two lines, the sentence, the first step with its two store tiles and the line under them, the picture. The picture's arrival is named at every width and only given its time by width, so a change of width never plays it again. For the same reason the column of asks in a phone's first frame is put away, not taken out.
+- **The comparison** arrives as one: three statements with their pictures, 90ms apart. It is not pinned and nothing in it follows the scroll.
+- **A frame plays once.** Its steps tick in, then the finished work lands in Needs you and the count appears.
+- **The dial (signature).** It starts at "everything waits" and lets go one kind of work at a time, up to the setting the page is written with. Then the handle moves twice, to say it can be taken. A hand on the dial ends that at once. Each time the setting changes, only the words that changed in the sentence above the pill come in again; its opening words hold still, and so does the pill.
+- **Touch.** A press scales to 0.97 (a wide row to 0.985) over 140ms. Hover changes tone over 180ms. A panel changes over 240ms; the seam of the dial travels over 700ms.
+- **Working.** The three-dot mark pulses while its row says "Working", and rests while it is off screen.
+
+### Named Rules
+**The Waiting Rule.** A part is out of sight only while it waits within one screen below the window. Anything already on screen when it is first met, anything further down the page, and everything in print, without script or with reduced motion, is simply there. So a jump, a capture of the whole page or an observer that never fires cannot leave a blank stretch.
+
+**The Plain Movement Rule.** Only position, size and opacity move. No bounce, no blur, no parallax, nothing that loops for its own sake.
+
+## Components
+
+### Buttons
+- **Shape:** capsule, 48px tall, 22px side padding; a small size at 38px.
+- **Primary:** the inverse fill with the inverse text colour, weight 600 at 16px.
+- **Quiet:** a neutral tone two steps off the page, text colour unchanged.
+- **Download:** the same capsule at 56 to 68px with title-size text and a download arrow. Red for the computer you are on, the page's own colours for the other.
+- **The first step, in two wordings:** "Download" on a computer (`.dl`) and "Email me the download link" on a phone (`.ml`), never both. The second is a `mailto:` with no recipient: it opens the visitor's own mail with the address of the download in it, and sends nothing to us. Its label names the link where nothing beside it does (the hero); in the download field, where the sentence before it has just named the computer, it is the short "Email me the link". There is no first step under the outcomes since Round 5. Under 600px the home page chooses by width, so it holds without script; the script then names the machine, so a phone on its side keeps the link and a narrow window on a computer keeps the download.
+- **Store tile:** where a phone app will be. A tile at the card radius (12px), as tall as the button it stands beside (48px), with the store's name over "Coming soon". A tile, not a capsule, because nothing there can be pressed yet.
+- **Hover / Focus / Press:** hover mixes 14% of the ground into the fill (the red lightens instead, so its dark text gains contrast). Focus shows the 2px ring. Press scales to 0.97 over 140ms.
+
+### Counts and chips
+- **Count:** a 22px red capsule with a dark number, only beside "Needs you" and on rows that wait for you.
+- **Chip:** a 32px capsule naming an action inside a picture. Inverse for the one to press ("Go live", "Approve"), neutral for the second choice ("Comment", "Send back") and for "Coming soon". The second choice takes `--t3`, the one neutral that differs from both surfaces a chip sits on (the card, `--raise`, and the Needs you panel, `--well`) in both themes; `--t2` equals one of them in each theme and the capsule disappears.
+- **Tag:** a capsule set inside a sentence, holding a piece of the product ("Discussions 4", "12 agents", "Needs you 2").
+
+### Frames and cards
+- **Frame:** a 20px-radius tile holding a picture of the product. Inside it, a darker panel holds lists and a lighter card holds the thing that waits for you.
+- **A frame's head** names the job, and at its free end the kind of work. Under 600px the free end carries the job's state instead: "Needs you" with the red count, or "Done".
+- **Where a job came from.** A job opens with the message that started it. When that message was not typed in the app, one small line under the bubble, on the bubble's own side, says where it came from: "Sent from iMessage" under yours, "Maya in #support, on Slack" or "Suggested by Pill, from your shop's analytics" under one that came in.
+- **Cell:** a 12px-radius tile with a small heading, one sentence, and a small real example under it.
+- **Internal padding:** 20px, growing with the viewport on the large frames.
+
+### Navigation
+- **Top bar:** the logo at the left, four section links in the secondary colour that turn to the text colour on hover, then GitHub and one Download capsule (on the home page a phone's bar leaves the capsule out). It scrolls away with the page. Under 700px the links sit on a second row. Under 480px that row is spread from the start margin to the end margin, and under 420px GitHub leaves it (it is in the footer).
+- **Footer:** tiles. What the product is, every section and document, how to reach us, and the name at full width.
+
+### The dial (signature)
+One pill divided into five kinds of work, in the order people let go of them: routine tasks, creative visuals, going live, emails and posts, spending money. From 1200px it lies across the page as one wide capsule; narrower than that it stands upright, one kind to a row. The red is the dose taken. It is one layer the size of the pill, moved by the setting: it covers the kinds that run on their own and comes a fifth further in with each kind you let go of, from the first kind's end. With everything waiting, the pill is neutral from end to end, and with everything let go it is all red. Words that lie on the red are Ink. There is no key above the pill: the sentence above it says the setting, and each kind says its own state. The handle on the seam is a capsule with two arrowheads that point the way it moves, inside a 44px target. Drag it, tap a kind of work, or use the arrow keys, and the sentence directly above the pill says the setting in plain words ("At this setting, routine tasks run on their own."). It opens at the setting every other picture on the page is drawn at: routine tasks run, and visuals, going live, messages and money wait. Underneath it is a range input, so it works with a keyboard and a screen reader, and without script it is a still picture of that setting.
+
+### The outcome table
+One sentence at the top, as a chat bubble, then what came of it: five rows of when, what happens and which AI did it. In three plans the sentence is yours. In the sale's it is Pill's own suggestion, on the incoming side and at most 34em wide, with where it came from under it. Four tabs choose the outcome, one for each kind of visitor. Beside the picture (from 1000px) they read as an index. Above it, under 1000px, they are a grid of tiles that could pass for more content, so each carries the mark of a choice: a ring at its foot, filled on the one that is shown, drawn as the radio button each tile is. The row that waits for you carries the red count. From 600px the three columns stand under a header row ("When", "What happens", "Done by"). On a phone each row puts the time and the name on one line with the step under them, and the header keeps "When" and "Done by" over those two ends.
+
+### Text tiles
+Eight tiles in the assistant section. Each starts with a strip of two lines, what the exchange is about and the app it was sent from, and the exchange sits under it, read from the top. Two strips are red, and their second line says why: "It texts you first" and "Waits for your yes". A label always comes before the thing it names.
+
+### The download field (signature)
+The last section is the one field in the inverse colours. A sentence with a blank, "Download Pill 1.0 for", and two capsules that fill it: macOS and Linux. Under it, one line says what you need (a Mac or Linux computer and your own AI account) and one that it is free and open source. Beside them, two cells for the App Store and Google Play, each marked "Coming soon". The field ends with what happens after the download, three counted cells: "Install it", "Sign in", "Ask". On a phone the sentence reads "Pill 1.0 runs on a Mac or Linux computer." and its one red capsule is "Email me the link".
+
+### The share card
+`assets/og.png`, 1200 by 630, on Ink: the lockup, the page's first heading in its two lines ("AI does the work. You say yes."), one line under it in Ash ("Pill is a hive mind for your work and your life.") and five quiet lanes running off the right edge. It is a picture, drawn once in a browser from `check/og/card.html`: `check/og.mjs` puts the brand kit's own on-dark lockup file into it, unchanged, and the site's typeface beside it. If the heading or that line changes on the page, the card is drawn again.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** show the product doing something a visitor recognises: an ask in plain words, what happened, and what came back.
+- **Do** keep red for what reaches the person, on a capsule, with Ink text.
+- **Do** separate surfaces by one tone step.
+- **Do** keep every headline to two lines at every width, and every heading in sentence case.
+- **Do** line controls up with the start edge of the heading above them.
+- **Do** write "Pill" for the product in prose (the owner's rule of 11 December 2026). `pill.dev` stays for the drawn logo, the domain, addresses and `support@pill.dev`, always in lowercase, and the command is `pill`.
+- **Do** give every moving thing a still state for people who ask for reduced motion, and every scripted thing a whole state without script. A sentence that tells you to use a control needs a second wording for when the control is a still picture. Since Round 5 the page has no such sentence: the dial's paragraph is one wording, with script and without.
+
+### Don't:
+- **Don't** use shadows, gradients, glass, blurs, 1px outlined boxes or thin rules.
+- **Don't** use red as text, as a background wash, as a status dot, or on anything that does not wait for the person. The dial's fill is the one exception (the One Dose Rule).
+- **Don't** put white text on red.
+- **Don't** use monospace outside code, small uppercase tracked labels, a label above a headline, or numbered section markers.
+- **Don't** draw abstract diagrams of the product. If a picture needs a caption to be understood, replace the picture.
+- **Don't** use developer terms in the top half of the page, or the words "pre-1.0", "build from source" or "web app" anywhere.
+- **Don't** open with the slogan. The first heading says what the product is; "Take the pill." heads the dial, where a visitor can do it, with "Let go of control." as the first words under it, and "Now take the pill." closes the page.
+- **Don't** mix vocabularies. It is "go live" (not ship), "AI" (not AI model), "brand guide" (not brand kit), "the company that runs it" (not provider), "ChatGPT" (not GPT), and "Needs you" for the place things wait (not "the app").
+- **Don't** invent customers, quotes, logos or numbers about the business.

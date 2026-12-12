@@ -632,6 +632,49 @@ class DeployGuard(RepoCase):
         self.assertIn("/new.html", out["manifest"])
 
 
+# A stand-in for ops/build-flagship.mjs: --check fails while public/stale.html exists.
+STUB_BUILD = """import {existsSync} from 'node:fs';
+if (!process.argv.includes('--check')) process.exit(2);
+if (existsSync(new URL('../public/stale.html', import.meta.url))) {
+  console.error('build-flagship: out of date: public/stale.html');
+  process.exit(1);
+}
+console.log('build-flagship: public/ matches src/landing/');
+"""
+
+
+@unittest.skipUnless(ZSH and GIT and shutil.which("node"), "zsh, git or node not installed")
+class DeployBuildCheck(RepoCase):
+    """deploy.zsh runs ops/build-flagship.mjs --check before any upload, when that script exists."""
+
+    deploy = DeployGuard.deploy
+    assertDeploys = DeployGuard.assertDeploys
+    assertGuarded = DeployGuard.assertGuarded
+
+    def setUp(self):
+        super().setUp()
+        write(os.path.join(self.repo, "ops", "build-flagship.mjs"), STUB_BUILD)
+        self.commit("build script")
+
+    def test_check_passes_and_stdout_stays_json(self):
+        r = self.deploy()
+        self.assertDeploys(r)
+        self.assertIn("build-flagship: public/ matches", r.stderr)
+
+    def test_stale_build_refused_on_clean_main(self):
+        write(os.path.join(self.public, "stale.html"), "old")
+        self.commit("stale")
+        r = self.deploy()
+        self.assertGuarded(r, "build-flagship.mjs --check failed")
+        self.assertIn("out of date: public/stale.html", r.stderr)
+
+    def test_stale_build_refused_for_preview_and_force(self):
+        write(os.path.join(self.public, "stale.html"), "old")
+        for extra in ({"PILL_SITE_BRANCH": "preview"}, {"PILL_SITE_FORCE": "1"}):
+            with self.subTest(**extra):
+                self.assertGuarded(self.deploy(**extra), "build-flagship.mjs --check failed")
+
+
 @unittest.skipUnless(GIT, "git not installed")
 class GitExport(RepoCase):
     """pages-deploy.py --git-rev, called directly (no deploy.zsh guard)."""

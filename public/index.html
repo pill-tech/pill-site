@@ -3,20 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>pill.dev: an open-source hive mind for your projects</title>
-<meta name="description" content="An open-source hive mind that builds, ships, markets, and runs your projects end to end.">
+<meta name="color-scheme" content="light dark">
+<title>Pill: a hive mind for your work and your life</title>
+<meta name="description" content="Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.">
 <link rel="canonical" href="https://pill.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/">
-<meta property="og:title" content="pill.dev">
-<meta property="og:description" content="An open-source hive mind that builds, ships, markets, and runs your projects end to end.">
+<meta property="og:title" content="Pill">
+<meta property="og:description" content="Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/flagship.css?v=3efd043d">
-<script defer src="/assets/flagship.js?v=bf6a5660"></script>
-<script defer src="/assets/analytics.js?v=6eb0b333"></script>
+<link rel="stylesheet" href="/assets/site.css?v=f412776a">
+<script defer src="/assets/site.js?v=ddaae702"></script>
+<script defer src="/assets/analytics.js?v=0e62b659"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -49,195 +50,654 @@
 }
 </script>
 </head>
-<body><a class="skip" href="#get">Skip to downloads</a>
-<main id="top">
-<div class="board" id="board">
+<body class="p-home">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="/" aria-label="pill.dev home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -24 1011.07 331.4" role="img" aria-label="pill.dev"><title>pill.dev</title><g transform="translate(-26.32 -7.17) scale(0.59)"><defs><radialGradient id="lkdc" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#FF7A55"/><stop offset=".55" stop-color="#FF4019"/><stop offset="1" stop-color="#D2300B"/></radialGradient><radialGradient id="lkdb" cx=".34" cy=".22" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F7F6F1"/><stop offset="1" stop-color="#DAD5C8"/></radialGradient></defs><g transform="translate(256 258) rotate(12)"><path d="M-135.0 -88.0A135.0 135.0 0 0 1 135.0 -88.0V88.0A135.0 135.0 0 0 1 -135.0 88.0Z" fill="#121311" stroke="#121311" stroke-width="20" stroke-linejoin="round"/><path d="M-135.0 0V-88.0A135.0 135.0 0 0 1 135.0 -88.0V0Z" fill="url(#lkdc)"/><path d="M135.0 0V88.0A135.0 135.0 0 0 1 -135.0 88.0V0Z" fill="url(#lkdb)"/><path d="M-135 0H135" stroke="#121311" stroke-width="9"/><path d="M-100-118A104 104 0 0 1-40-186" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="22" stroke-linecap="round"/><circle cx="-4" cy="-196" r="9" fill="#fff" fill-opacity=".9"/><path d="M-108 22V92" stroke="#fff" stroke-opacity=".95" stroke-width="16" stroke-linecap="round"/><ellipse cx="-54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="-61" cy="60" r="10.5" fill="#fff"/><circle cx="-45" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/><ellipse cx="54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="47" cy="60" r="10.5" fill="#fff"/><circle cx="63" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/><path d="M-17 99Q0 103 17 99Q15 121 0 122Q-15 121-17 99Z" fill="#1A1613"/><path d="M-9 116Q0 109 9 116Q6 121.5 0 122Q-6 121.5-9 116Z" fill="#FF6A55"/></g></g><g transform="translate(303.36 0)"><circle cx="56" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="14" y1="102" x2="14" y2="200" stroke="currentColor" stroke-width="28"/><circle cx="14" cy="102" r="14" fill="currentColor"/><line x1="14" y1="200" x2="14" y2="242" stroke="#FF4019" stroke-width="28"/><circle cx="14" cy="242" r="14" fill="#FF4019"/><line x1="140.01" y1="102" x2="140.01" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="140.01" cy="56.64" r="14" fill="currentColor"/><line x1="185.97" y1="18" x2="185.97" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="231.93" y1="18" x2="231.93" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="279.33" cy="186" r="14" fill="currentColor"/><circle cx="371.78" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="413.78" y1="18" x2="413.78" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><path d="M541.58 144 A42 42 0 1 0 524.27 177.98" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="457.58" y1="144" x2="541.58" y2="144" stroke="currentColor" stroke-width="28" stroke-linecap="butt"/><polyline points="583.95,102 624.83,186 665.71,102" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></a>
+  <nav class="nav" aria-label="Main">
+    <a href="#why">Why</a>
+    <a href="#places">How it works</a>
+    <a href="#uses">Uses</a>
+    <a href="#faq">Questions</a>
+    <a class="gh" href="https://github.com/pill-tech/pill">GitHub</a>
+  </nav>
+  <a class="btn sm get dl" href="#download" data-track="cta:header-download">Download</a>
+</header>
 
-  <section class="t name">
-    <a class="logo" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -24 1011.07 331.4" role="img" aria-label="pill.dev"><title>pill.dev</title><g transform="translate(-26.32 -7.17) scale(0.59)"><defs><radialGradient id="lkdc" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#FF7A55"/><stop offset=".55" stop-color="#FF4019"/><stop offset="1" stop-color="#D2300B"/></radialGradient><radialGradient id="lkdb" cx=".34" cy=".22" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F7F6F1"/><stop offset="1" stop-color="#DAD5C8"/></radialGradient></defs><g transform="translate(256 258) rotate(12)"><path d="M-135.0 -88.0A135.0 135.0 0 0 1 135.0 -88.0V88.0A135.0 135.0 0 0 1 -135.0 88.0Z" fill="#121311" stroke="#121311" stroke-width="20" stroke-linejoin="round"/><path d="M-135.0 0V-88.0A135.0 135.0 0 0 1 135.0 -88.0V0Z" fill="url(#lkdc)"/><path d="M135.0 0V88.0A135.0 135.0 0 0 1 -135.0 88.0V0Z" fill="url(#lkdb)"/><path d="M-135 0H135" stroke="#121311" stroke-width="9"/><path d="M-100-118A104 104 0 0 1-40-186" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="22" stroke-linecap="round"/><circle cx="-4" cy="-196" r="9" fill="#fff" fill-opacity=".9"/><path d="M-108 22V92" stroke="#fff" stroke-opacity=".95" stroke-width="16" stroke-linecap="round"/><ellipse cx="-54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="-61" cy="60" r="10.5" fill="#fff"/><circle cx="-45" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/><ellipse cx="54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="47" cy="60" r="10.5" fill="#fff"/><circle cx="63" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/><path d="M-17 99Q0 103 17 99Q15 121 0 122Q-15 121-17 99Z" fill="#1A1613"/><path d="M-9 116Q0 109 9 116Q6 121.5 0 122Q-6 121.5-9 116Z" fill="#FF6A55"/></g></g><g transform="translate(303.36 0)"><circle cx="56" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="14" y1="102" x2="14" y2="200" stroke="currentColor" stroke-width="28"/><circle cx="14" cy="102" r="14" fill="currentColor"/><line x1="14" y1="200" x2="14" y2="242" stroke="#FF4019" stroke-width="28"/><circle cx="14" cy="242" r="14" fill="#FF4019"/><line x1="140.01" y1="102" x2="140.01" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="140.01" cy="56.64" r="14" fill="currentColor"/><line x1="185.97" y1="18" x2="185.97" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="231.93" y1="18" x2="231.93" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="279.33" cy="186" r="14" fill="currentColor"/><circle cx="371.78" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="413.78" y1="18" x2="413.78" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><path d="M541.58 144 A42 42 0 1 0 524.27 177.98" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="457.58" y1="144" x2="541.58" y2="144" stroke="currentColor" stroke-width="28" stroke-linecap="butt"/><polyline points="583.95,102 624.83,186 665.71,102" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></a>
-    <div class="say">
-      <h1>Take the pill.<br>Let go of control.</h1>
-      <p class="lede">An open-source hive mind that builds, ships, markets, and runs your projects end to end.</p>
-    </div>
-    <nav class="acts" aria-label="Get pill.dev">
-      <a class="btn" id="dl" href="#get">Download</a>
-      <a class="btn quiet" href="https://github.com/pill-tech/pill">GitHub</a>
-    </nav>
-  </section>
+<main id="main">
 
-  <section class="t disc" id="disc" data-ui aria-labelledby="disc-h">
-    <h2 id="disc-h">Discussion</h2>
-    <ol class="log" id="log">
-      <li class="me"><span class="vh">You: </span>Critical fixes right away, the rest every 48 hours.</li>
-      <li class="hive"><b>Hive</b>Noted. That is the release policy.</li>
-    </ol>
-    <form class="composer" id="composer">
-      <p class="draft" id="draft">Let's integrate end-to-end encryption.</p>
-      <button class="ic swap" id="swap" type="button" aria-label="Another idea" title="Another idea"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6 6 0 0 1 10.6-3.2L16 6.4M16 3v3.4h-3.4M16 12a6 6 0 0 1-10.6 3.2L4 13.6M4 17v-3.4h3.4"/></svg></button>
-      <button class="ic send" id="send" type="submit" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></button>
-    </form>
-  </section>
-
-  <section class="t work" id="work" data-ui aria-labelledby="work-h">
-    <h2 id="work-h">In progress <span class="n" id="work-n"></span></h2>
-    <ul class="lanes" id="lanes"></ul>
-    <p class="more" id="more" hidden></p>
-  </section>
-
-  <section class="t post" id="post" data-ui aria-labelledby="post-h">
-    <article class="card" id="card" aria-label="Post">
-      <header class="who">
-        <i class="av"><i class="mk"></i></i>
-        <p class="id"><b>Chiffchaff</b><span>@chiffchaff.example</span></p>
-        <p class="st" id="post-st">Posted</p>
-      </header>
-      <p class="txt" id="post-txt"></p>
-      <div class="shot" id="shot"></div>
-    </article>
-    <div class="bench">
-      <h2 id="post-h">Marketing <span class="n" id="post-n"></span></h2>
-      <dl class="slots">
-        <div class="slot"><dt>From</dt><dd id="from"></dd></div>
-        <div class="slot"><dt>Brand notes</dt><dd class="brand"><span class="kit" role="img" aria-label="Three colours and a typeface"><span class="pal3"><i class="sw leaf"></i><i class="sw cpaper"></i><i class="sw song"></i></span><b class="aa">Aa</b></span><span class="voice" id="voice">Short and plain.</span></dd></div>
-        <div class="slot"><dt class="vh">Sizes</dt><dd class="sizes"><span class="size wide" id="size-x"><i></i><span>X</span></span><span class="size tall" id="size-ig"><i></i><span>Instagram</span></span></dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <section class="t need" id="need" data-ui aria-labelledby="need-h">
-    <h2 id="need-h">Needs you <span class="n" id="need-n"></span></h2>
-    <div class="asks" id="asks"><p class="empty" id="empty">Nothing needs you.</p><div class="pal" id="pal" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><defs><radialGradient id="gbc" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#FF7A55"/><stop offset=".55" stop-color="#FF4019"/><stop offset="1" stop-color="#D2300B"/></radialGradient><radialGradient id="gbb" cx=".34" cy=".22" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F7F6F1"/><stop offset="1" stop-color="#DAD5C8"/></radialGradient></defs><g transform="translate(256 258) rotate(12)"><path d="M-135.0 -88.0A135.0 135.0 0 0 1 135.0 -88.0V88.0A135.0 135.0 0 0 1 -135.0 88.0Z" fill="#121311" stroke="#121311" stroke-width="20" stroke-linejoin="round"/><path d="M-135.0 0V-88.0A135.0 135.0 0 0 1 135.0 -88.0V0Z" fill="url(#gbc)"/><path d="M135.0 0V88.0A135.0 135.0 0 0 1 -135.0 88.0V0Z" fill="url(#gbb)"/><path d="M-135 0H135" stroke="#121311" stroke-width="9"/><path d="M-100-118A104 104 0 0 1-40-186" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="22" stroke-linecap="round"/><circle cx="-4" cy="-196" r="9" fill="#fff" fill-opacity=".9"/><path d="M-108 22V92" stroke="#fff" stroke-opacity=".95" stroke-width="16" stroke-linecap="round"/><g class="eye"><ellipse cx="-54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="-61" cy="60" r="10.5" fill="#fff"/><circle cx="-45" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/></g><g class="eye"><ellipse cx="54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="47" cy="60" r="10.5" fill="#fff"/><circle cx="63" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/></g><path d="M-17 99Q0 103 17 99Q15 121 0 122Q-15 121-17 99Z" fill="#1A1613"/><path d="M-9 116Q0 109 9 116Q6 121.5 0 122Q-6 121.5-9 116Z" fill="#FF6A55"/></g></svg></div></div>
-    <fieldset class="gates">
-      <legend>Ask before</legend>
-      <label class="gate"><input type="checkbox" id="g-rel" checked><span>Releases</span><i></i></label>
-      <label class="gate"><input type="checkbox" id="g-post" checked><span>Posts</span><i></i></label>
-    </fieldset>
-  </section>
-
-  <section class="t clock" id="clock" data-ui aria-labelledby="clock-h">
-    <h2 id="clock-h">Next release</h2>
-    <p class="count"><span class="roll" id="hrs" aria-hidden="true">24</span><span class="unit" aria-hidden="true">hours</span><span class="vh" id="hrs-sr"></span></p>
-    <p class="sub" id="rel-sub"></p>
-  </section>
-
-  <section class="t chg" id="chg" data-ui aria-labelledby="chg-h">
-    <h2 id="chg-h">What changed</h2>
-    <ol class="rows" id="rows"></ol>
-  </section>
-
-  <div class="strip" id="strip">
-    <p class="proj"><i class="av sm"><i class="mk"></i></i><b>Chiffchaff</b><span>an example project</span></p>
-    <p class="cap"><span class="when" id="when"></span><span class="said" id="cap"></span></p>
-    <p class="ctl">
-      <button class="btn sm" id="jump" type="button" hidden>Needs you</button>
-      <button class="btn sm quiet" id="pause" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-play" d="M5 2.6v10.8L13.4 8z"/></svg><span>Pause</span></button>
-      <button class="btn sm quiet" id="reset" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-line" d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3.2 2.4v3h3"/></svg><span>Start over</span></button>
-    </p>
-  </div>
-  <p class="vh" id="live" aria-live="polite"></p>
-  <p class="vh" id="live-you" aria-live="polite"></p>
-
-</div>
-<div class="low" id="why">
-  <section class="t mind" id="mind">
-    <h2>No managers.</h2>
-    <p>People need managers because people want things besides the work. Agents don't. Say it once and every agent has the full picture.</p>
-    <div class="fan" data-ui>
-      <p class="fan-say"><span class="vh">You said: </span><span id="fan-say">Let's integrate <span class="nb">end-to-end</span> encryption.</span></p>
-      <ul class="fan-rows" id="fan">
-        <li><b>Builds</b><span><span class="nb">end-to-end</span> encryption</span></li>
-        <li><b>Tests</b><span><span class="nb">end-to-end</span> encryption</span></li>
-        <li><b>Announces</b><span><span class="nb">end-to-end</span> encryption</span></li>
-        <li><b>Attacks</b><span><span class="nb">end-to-end</span> encryption</span></li>
+<section class="hero" aria-labelledby="hero-h">
+  <div class="hero-l">
+    <h1 id="hero-h"><span class="h-a"><span>AI does the work.</span></span> <span class="h-b"><span>You say yes.</span></span></h1>
+    <p class="lede"><strong><span class="nm" translate="no">Pill</span> is a <mark>hive mind</mark> for your work and your life.</strong> Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.</p>
+    <div class="acts avail">
+      <a class="btn dl" href="#download" data-dl data-track="cta:hero-download">Download</a>
+      <a class="btn ml" data-track="cta:hero-email-link" href="mailto:?subject=Pill%20for%20my%20computer&amp;body=Download%20Pill%201.0%20for%20Mac%20or%20Linux%3A%20https%3A%2F%2Fpill.dev%2F%23download">Email me the download link</a>
+      <ul class="soon" aria-label="Phone apps">
+        <li><b>App Store</b><span>Coming soon</span></li>
+        <li><b>Google Play</b><span>Coming soon</span></li>
       </ul>
     </div>
-  </section>
+    <p class="fine">Free. For Mac and Linux now, iPhone and Android soon.</p>
+  </div>
 
-  <section class="t rank" id="rank">
-    <h2>Outcomes, not cards.</h2>
-    <p>Work is ranked by the outcome it serves, so your usage goes to what matters most.</p>
-    <ol class="oc" id="oc" data-ui>
-      <li><button type="button"><i class="bar"></i><span class="oc-r">1</span><b>Chats are private</b><span class="oc-p"><span class="oc-n">60</span>%</span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5v-9M3 6.5l4-4 4 4"/></svg></button></li>
-      <li><button type="button"><i class="bar"></i><span class="oc-r">2</span><b>Nothing crashes</b><span class="oc-p"><span class="oc-n">28</span>%</span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5v-9M3 6.5l4-4 4 4"/></svg></button></li>
-      <li><button type="button"><i class="bar"></i><span class="oc-r">3</span><b>New people stay</b><span class="oc-p"><span class="oc-n">12</span>%</span><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 11.5v-9M3 6.5l4-4 4 4"/></svg></button></li>
-    </ol>
-  </section>
+  <ol class="reel" aria-label="What it does, and what comes back to you">
+    <li class="fr fr-1 ui io" id="w-eng" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Password reset bug <span>Engineering</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="bub">Three more customers say the password reset link doesn’t work.</p>
+        <p class="via in">Maya in #support, on Slack</p>
+        <ul class="steps">
+          <li>Pulled 5 customer reports from Slack and email</li>
+          <li>Triaged them: 5 reports, one bug</li>
+          <li>Fixed it, then a second AI reviewed and tested it</li>
+          <li class="next">Replies to Maya and the 5 customers go out once it’s live</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-fix"><p class="to">Reset link expires after</p><p class="f-was"><span>Before</span><s>60 seconds</s></p><p class="f-now"><span>Now</span><b>60 minutes</b></p></div>
+          <p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p>
+          <p class="do"><span class="chip">Go live</span><span class="chip q">See the fix</span></p>
+        </div>
+      </div>
+    </li>
 
-  <section class="t recall" id="recall">
-    <h2>It remembers what was said.</h2>
-    <p>Recall searches every past conversation and decision for the actual words, never a summary.</p>
-    <div class="rc" data-ui>
-      <p class="rc-q"><span class="vh">Search: </span><span id="rc-q">why 48 hours</span></p>
-      <figure class="rc-hit" id="rc-hit">
-        <blockquote>Critical fixes right away, the rest every <mark class="sel">48 hours</mark>.</blockquote>
-        <figcaption>You, Day 12</figcaption>
+    <li class="fr ui io" id="w-me" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Dinner with Dana <span>Personal</span><b class="ny">Done</b></p>
+        <p class="bub me">Book dinner with Dana, Thursday at 8.</p>
+        <p class="via">Sent from iMessage</p>
+        <ul class="steps">
+          <li>Checked your calendar: free after 7</li>
+          <li>Booked The Corner Table, two at 8:00</li>
+          <li>Added it to your calendar</li>
+          <li class="next">Reminds you an hour before</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Done <span>Nothing needs you</span></p>
+        <div class="ask">
+          <div class="pic p-note"><p class="to">Reply on iMessage</p><p class="bub">Booked. The Corner Table, Thursday at 8:00, table for two. It’s in your calendar.</p></div>
+          <p><b>Dinner is booked</b><small>A routine task, so it didn’t ask</small></p>
+        </div>
+      </div>
+    </li>
+
+    <li class="fr ui io" id="w-mkt" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Spring sale launch <span>Marketing</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="bub">Orders are down 14% in three weeks. Last spring, a 20% sale turned the same dip around. I’ve prepared one for Friday.</p>
+        <p class="via in">Suggested by <span class="nm" translate="no">Pill</span>, from your shop’s analytics</p>
+        <ul class="steps">
+          <li>Set the offer: 20% off everything, Friday to Sunday</li>
+          <li>Wrote the email and 4 posts from your brand guide</li>
+          <li>Made the visuals in 6 sizes</li>
+          <li class="next">Posts go out Friday at 9:00, once you approve</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-ads"><p class="to">3 of the 6 visuals</p><p class="ad a1"><b>Spring sale</b><span>20% off everything</span></p><p class="ad a2"><b>Spring sale</b><span>20% off</span></p><p class="ad a3"><b>20% off</b><span>Ends Sunday</span></p></div>
+          <p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p>
+          <p class="do"><span class="chip">Approve</span><span class="chip q">Comment</span></p>
+        </div>
+      </div>
+    </li>
+
+    <li class="fr ui io" id="w-fin" data-ui>
+      <div class="col talk">
+        <p class="ui-h">November books <span>Finance</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="bub me">Close the books for November.</p>
+        <ul class="steps">
+          <li>Collected receipts from your inbox and folders</li>
+          <li>Matched 212 receipts to the bank statement</li>
+          <li>Found 2 that don’t match</li>
+          <li class="lock">Kept on your computer, not ours</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-books"><p class="sum"><span>Receipts matched</span><b>212</b></p><ul><li><span>Taxi, 14 Nov</span><span>$38.50</span><i>No bank entry</i></li><li><span>Hotel, 21 Nov</span><span>$412.00</span><i>Off by $12.00</i></li></ul></div>
+          <p><b>November is ready to sign off</b><small>2 receipts need a look</small></p>
+          <p class="do"><span class="chip">Review 2</span><span class="chip q">Sign off</span></p>
+        </div>
+      </div>
+    </li>
+
+    <li class="fr fr-all ui io" id="w-all" data-ui>
+      <div class="col">
+        <p class="ui-h">Discussions <span>Where you ask</span><b class="ny">Needs you <b class="cnt">2</b></b></p>
+        <ul class="dlist">
+          <li><b>Password reset bug</b><p><span>Fixed, reviewed and tested</span><i class="s-you">Ready for you</i><span class="chip yes">Go live</span></p></li>
+          <li><b>Dinner with Dana</b><p><span>Table booked for two</span><i>Done</i></p></li>
+          <li><b>Spring sale launch</b><p><span>Email, posts and visuals made</span><i class="s-you">Ready for you</i><span class="chip yes">Review</span></p></li>
+          <li><b>November books</b><p><span>Matching 212 receipts</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+        </ul>
+        <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Needs you <b class="cnt">2</b></p>
+        <ul class="asks">
+          <li class="ask"><p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p><p class="do"><span class="chip">Go live</span></p></li>
+          <li class="ask"><p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p><p class="do"><span class="chip">Review</span></p></li>
+        </ul>
+        <p class="calm">Everything else is handled.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="hero-r">
+    <nav class="worlds" aria-labelledby="worlds-h">
+      <p id="worlds-h">Examples</p>
+      <a href="#w-eng" class="on" data-demo-track="world:eng">Engineering</a>
+      <a href="#w-me" data-demo-track="world:me">Personal</a>
+      <a href="#w-mkt" data-demo-track="world:mkt">Marketing</a>
+      <a href="#w-fin" data-demo-track="world:fin">Finance</a>
+      <a href="#w-all" data-demo-track="world:all">All at once</a>
+    </nav>
+  </div>
+</section>
+
+<section class="sec intro" aria-labelledby="intro-h">
+  <h2 class="vh" id="intro-h">What <span class="nm" translate="no">Pill</span> does</h2>
+  <p class="say rise">You ask in <span class="tag" data-ui>Discussions <b>4</b></span>. <span class="tag" data-ui><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>12 agents</span> do the work, sharing one memory. What needs your yes waits in <span class="tag" data-ui>Needs you <b class="cnt">2</b></span>.</p>
+  <p class="lede rise">You bring your AI subscription. We make them work with what you connect: your files, your calendar, your code, your accounts. It all runs on your computer, so none of that is sent to us.</p>
+</section>
+
+<section class="sec minds" id="why" aria-labelledby="why-h">
+  <h2 id="why-h" class="rise">One mind, not ten chats.</h2>
+  <ol class="mrow">
+    <li class="rise">
+      <p class="say"><b>Today, ten AI chats that know nothing of each other.</b> <span>You start every one and carry everything between them: each file, each invoice, what was decided.</span></p>
+      <figure class="mfig m-ten ui" data-ui aria-label="Ten separate chats about one shop. You start each one by pasting in what it needs.">
+        <p class="ui-h">Ten chats <span><b class="cnt">10</b> waiting on you</span></p>
+        <ul class="tens">
+          <li>Here’s our analytics. Which sale should we run?</li>
+          <li>Spring sale backend. Here’s the plan again.</li>
+          <li>Deploy the sale. Here’s the backend code.</li>
+          <li>Here’s the invoice from the courier.</li>
+          <li>Here’s the invoice from the printer.</li>
+          <li>Here’s November’s bank statement.</li>
+          <li>Apple Pay backend. Here’s our code.</li>
+          <li>Apple Pay frontend. Here’s the backend.</li>
+          <li>Apple Pay button. Here’s our brand guide.</li>
+          <li>A customer found a bug. Here’s their email.</li>
+        </ul>
       </figure>
-    </div>
-  </section>
+    </li>
+    <li class="rise">
+      <p class="say"><b>Other tools copy a company: a boss bot and a bot for each team.</b> <span>So your work waits in line for the boss, and the bots wait on each other.</span></p>
+      <figure class="mfig m-boss ui" data-ui aria-label="How other tools work: a boss bot with seven jobs waiting in line, and three team bots waiting on each other">
+        <p class="ui-h">Other tools <span>Work waits on the boss</span></p>
+        <div class="boss">
+          <p><b>Boss bot</b><small>Everything goes through it</small></p>
+          <p class="queue"><b>7</b><small>jobs in line</small></p>
+        </div>
+        <ul class="depts">
+          <li><b>Engineering bot</b><small>Waiting for the boss</small></li>
+          <li><b>Marketing bot</b><small>Waiting for engineering’s notes</small></li>
+          <li><b>Finance bot</b><small>Can’t see what marketing spent</small></li>
+        </ul>
+      </figure>
+    </li>
+    <li class="rise">
+      <p class="say"><b>With <span class="nm" translate="no">Pill</span>, one hive mind that every agent shares.</b> <span>Connect your email and Slack, and it pulls in the invoices and the bug reports on its own. Each agent sees what is taken and takes the next job itself.</span></p>
+      <figure class="mfig m-one ui" data-ui aria-label="One hive mind: the same four jobs on one board, over what all twelve agents share. Two things wait on you.">
+        <p class="ui-h">One hive mind <span><b class="cnt">2</b> waiting on you</span></p>
+        <ul class="dlist">
+          <li><b>Spring sale launch</b><p><span>Proposed from your shop’s analytics</span><i class="s-you">Ready for you</i></p></li>
+          <li><b>November books</b><p><span>Invoices pulled from your email</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+          <li><b>Apple Pay checkout</b><p><span>Backend, frontend, design together</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+          <li><b>Password reset bug</b><p><span>Pulled from Slack, triaged and fixed</span><i class="s-you">Ready for you</i></p></li>
+        </ul>
+        <p class="sh-h" id="sh-h">Shared by all 12 agents</p>
+        <ul class="shared" aria-labelledby="sh-h">
+          <li><b>Memory</b><span>Everything said, done and decided</span></li>
+          <li><b>Wiki</b><span>Architecture, brand and UX guidelines</span></li>
+          <li><b>Files</b><span>The same live working files</span></li>
+        </ul>
+      </figure>
+    </li>
+  </ol>
+</section>
 
-  <section class="t asst" id="asst">
-    <h2>The same mind, a text away.</h2>
-    <p>Connect your favorite messaging apps and add as many contacts as you want. Check in on your projects or book a restaurant, all&nbsp;from&nbsp;a&nbsp;text.</p>
-    <div class="as" data-ui>
-      <ol class="log as-log" id="as-log" aria-label="Texts">
-        <li class="me"><b>You</b>Book&nbsp;dinner for two on Friday at&nbsp;8.</li>
-        <li class="hive"><span class="vh">Reply: </span><span class="tx">Booked. Nonna's, Friday at&nbsp;8.</span></li>
+<section class="sec letter" aria-labelledby="letter-h">
+  <div class="note rise">
+    <span class="face"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true"><defs><radialGradient id="gbc" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#FF7A55"/><stop offset=".55" stop-color="#FF4019"/><stop offset="1" stop-color="#D2300B"/></radialGradient><radialGradient id="gbb" cx=".34" cy=".22" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F7F6F1"/><stop offset="1" stop-color="#DAD5C8"/></radialGradient></defs><g transform="translate(256 258) rotate(12)"><path d="M-135.0 -88.0A135.0 135.0 0 0 1 135.0 -88.0V88.0A135.0 135.0 0 0 1 -135.0 88.0Z" fill="#121311" stroke="#121311" stroke-width="20" stroke-linejoin="round"/><path d="M-135.0 0V-88.0A135.0 135.0 0 0 1 135.0 -88.0V0Z" fill="url(#gbc)"/><path d="M135.0 0V88.0A135.0 135.0 0 0 1 -135.0 88.0V0Z" fill="url(#gbb)"/><path d="M-135 0H135" stroke="#121311" stroke-width="9"/><path d="M-100-118A104 104 0 0 1-40-186" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="22" stroke-linecap="round"/><circle cx="-4" cy="-196" r="9" fill="#fff" fill-opacity=".9"/><path d="M-108 22V92" stroke="#fff" stroke-opacity=".95" stroke-width="16" stroke-linecap="round"/><g class="eye"><ellipse cx="-54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="-61" cy="60" r="10.5" fill="#fff"/><circle cx="-45" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/></g><g class="eye"><ellipse cx="54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="47" cy="60" r="10.5" fill="#fff"/><circle cx="63" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/></g><path d="M-17 99Q0 103 17 99Q15 121 0 122Q-15 121-17 99Z" fill="#1A1613"/><path d="M-9 116Q0 109 9 116Q6 121.5 0 122Q-6 121.5-9 116Z" fill="#FF6A55"/></g></svg></span>
+    <h2 id="letter-h"><span>People need managers.</span> <span>Agents don’t.</span></h2>
+    <p>A company needs managers because people want different things. Agents want nothing. Give one a task and it does the task.</p>
+    <p>So <span class="nm" translate="no">Pill</span> has <mark>no managers</mark>. Every agent reads the same board and shares the same memory. Looking at the same picture, they agree on what to do next.</p>
+    <p>That leaves you two jobs: say what you want, and decide what is yours to decide. The rest you can let go.</p>
+  </div>
+</section>
+
+<section class="sec places" id="places" aria-labelledby="places-h">
+  <div class="pl-say">
+    <div class="rise">
+      <h2 id="places-h">You live in two places.</h2>
+      <p class="lede">Everything else runs without you watching.</p>
+    </div>
+    <fieldset class="pl-tabs rise">
+      <legend class="vh">Show one of the two places</legend>
+      <label><input type="radio" name="place" id="pl-d" checked><span class="row"><b>Discussions</b><i>Ask, steer, check in</i><small>Open as many as you like. They are all the same mind, so you never repeat yourself.</small></span></label>
+      <label><input type="radio" name="place" id="pl-n"><span class="row"><b>Needs you</b><i>Approve, review, decide</i><small>One inbox for everything that needs your yes. Point at what to change, or just say it.</small></span></label>
+    </fieldset>
+  </div>
+
+  <div class="pl-pic rise set">
+    <div class="app app-d ui" data-ui>
+      <ul class="side">
+        <li class="cur">Discussions <span>4</span></li>
+        <li>Needs you <b class="cnt">2</b></li>
+        <li class="rest">Board</li>
+        <li>Wiki</li>
+        <li>Files</li>
+      </ul>
+      <div class="col">
+        <p class="ui-h">Discussions <span>4 open</span></p>
+        <ul class="dlist flat">
+          <li class="cur"><b>New pricing page</b><p><span>Checking it on phones</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+          <li><b>Spring sale launch</b><p><span>Email, posts and visuals made</span><i class="s-you">Ready for you</i></p></li>
+          <li><b>November books</b><p><span>Matching 212 receipts</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+          <li><b>Apple Pay checkout</b><p><span>Built, reviewed and tested</span><i class="s-you">Ready for you</i></p></li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">New pricing page <span><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</span></p>
+        <p class="bub me">How is the pricing page going?</p>
+        <p class="bub">Written and designed. Checking it on phones now. You’ll find it in Needs you when it’s ready.</p>
+        <p class="bub me">Use the spring sale prices.</p>
+        <p class="bub">Done. Taken from the sale launch: 20% off until Sunday.</p>
+        <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
+      </div>
+    </div>
+
+    <div class="app app-n ui" data-ui>
+      <ul class="side">
+        <li>Discussions <span>4</span></li>
+        <li class="cur">Needs you <b class="cnt">2</b></li>
+        <li class="rest">Board</li>
+        <li>Wiki</li>
+        <li>Files</li>
+      </ul>
+      <div class="col">
+        <p class="ui-h">Needs you <b class="cnt">2</b></p>
+        <ul class="dlist flat">
+          <li class="cur"><b>Spring sale is ready to review</b><p><span>1 email, 4 posts, 6 visuals</span><i class="s-you">Review</i></p></li>
+          <li><b>Apple Pay is ready to go live</b><p><span>Reviewed and tested</span><i class="s-you">Go live</i></p></li>
+        </ul>
+        <p class="calm">Everything else is handled.</p>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Spring sale visuals <span>1 of 6</span></p>
+        <div class="art">
+          <p class="art-logo">Your shop</p>
+          <p class="art-h">Spring sale starts Friday</p>
+          <p class="art-s">20% off everything</p>
+          <i class="pin">1</i>
+        </div>
+        <ul class="marks">
+          <li><i class="pin">1</i><span>Make the logo bigger</span></li>
+          <li><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="wave" viewBox="0 0 96 20" aria-hidden="true"><path d="M2 8v4M8 5v10M14 7v6M20 3v14M26 6v8M32 8v4M38 4v12M44 7v6M50 2v16M56 6v8M62 8v4M68 5v10M74 7v6M80 4v12M86 8v4M92 6v8"/></svg><span>0:08</span><span class="heard">“Lead with the 20% off.”</span></li>
+        </ul>
+        <p class="do"><span class="chip">Approve</span><span class="chip q">Send back</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dialsec" id="dial" aria-labelledby="dial-h">
+  <div class="dial-top rise">
+    <h2 id="dial-h">Take the pill.</h2>
+    <p class="lede"><strong>Let go of control.</strong> The agents are smart enough to earn it: they know your rules, remember your decisions and check each other’s work. Start with everything waiting for your yes, and let go as you trust them.</p>
+  </div>
+
+  <p class="now rise" id="dial-say"><span>At this setting, <b>routine tasks run on their own.</b></span></p>
+
+  <div class="dial rise set" data-n="1">
+    <input class="vh" type="range" id="dial-in" data-demo-change="dial" min="0" max="5" step="1" value="1" autocomplete="off" aria-label="How many kinds of work run on their own" aria-valuetext="Routine tasks run on their own." hidden>
+    <div class="caps">
+      <span class="fill" aria-hidden="true"></span>
+      <ol class="kinds">
+        <li class="c run"><b>Routine tasks</b><span class="r">212 receipts filed and dinner booked before breakfast.</span><span class="w">“File these 212 receipts?” waits for you.</span></li>
+        <li class="c"><b>Creative visuals</b><span class="r">The whole sale campaign, designed and sized, in your brand.</span><span class="w">Every sale visual waits for your review.</span></li>
+        <li class="c"><b>Going live</b><span class="r">A customer reports a bug at 3&nbsp;a.m. The fix is live by 3:40.</span><span class="w">The fix is ready, and waits for your yes.</span></li>
+        <li class="c"><b>Emails and posts</b><span class="r">Every customer gets an answer in minutes, in your voice.</span><span class="w">Each reply waits as a draft for you to send.</span></li>
+        <li class="c"><b>Spending money</b><span class="r">The $240 invoice is checked against the order, then paid.</span><span class="w">“Pay the $240 invoice?” waits for you.</span></li>
       </ol>
     </div>
-  </section>
+    <span class="grip" aria-hidden="true"><i></i></span>
+  </div>
+</section>
 
-  <section class="t own" id="own">
-    <h2>Yours to run. Nothing is sent home.</h2>
-    <dl class="facts">
-      <div><dt>No telemetry</dt><dd>No analytics and no crash reporting.</dd></div>
-      <div><dt>Self-hosted</dt><dd>Your record and transcripts stay on your hub.</dd></div>
-      <div><dt>No public port</dt><dd>Integrations connect outward, never in.</dd></div>
-      <div><dt>No self-approval</dt><dd>Text an agent reads can't approve anything.</dd></div>
-    </dl>
-  </section>
-</div>
+<section class="sec uses" id="uses" aria-labelledby="uses-h">
+  <div class="u-say rise">
+    <h2 id="uses-h"><span>You name the outcome.</span> It works out the rest.</h2>
+    <p class="lede">Each step goes to the AI that does it best, and a different one checks the work.</p>
+  </div>
+  <fieldset class="pl-tabs u-tabs rise">
+    <legend class="vh">Show one outcome</legend>
+    <label><input type="radio" name="use" id="u-eng" checked><span class="row"><b>Add Apple Pay</b><i>Engineering and product</i></span></label>
+    <label><input type="radio" name="use" id="u-mkt"><span class="row"><b>Launch the sale</b><i>Marketing and brand</i></span></label>
+    <label><input type="radio" name="use" id="u-fin"><span class="row"><b>Close November</b><i>Accounting and finance</i></span></label>
+    <label><input type="radio" name="use" id="u-me"><span class="row"><b>Run my week</b><i>Personal assistant</i></span></label>
+  </fieldset>
 
-<div class="low get" id="get" tabindex="-1">
-  <section class="t g-dl">
-    <h2>Run it yourself.</h2>
-    <p>It drives the agent CLIs you already use: Claude Code, Codex, Antigravity, OpenCode, Pi and others.</p>
-    <div class="g-acts">
-      <a class="btn" id="dl2" href="https://github.com/pill-tech/pill/releases/latest">Download for Mac</a>
-      <a class="btn quiet" id="dl3" href="https://github.com/pill-tech/pill/releases/latest">Download for Linux</a>
-      <span class="g-st">Pre-1.0</span>
+  <div class="u-pic rise">
+    <div class="plan plan-eng ui" data-ui>
+      <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
+      <p class="bub me">Add Apple Pay to our checkout.</p>
+      <p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
+      <ol class="rows">
+        <li><span class="at">9:10</span><p><b>Designs and builds the checkout</b><small>The Apple Pay button and the payment flow, in your app’s own style.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">9:25</span><p><b>Writes every word the customer reads</b><small>The button, the error messages, the receipt.</small></p><span class="by"><span class="vh">Done by </span>Muse</span></li>
+        <li><span class="at">9:40</span><p><b>Tests it as a customer would</b><small>Checks out on iPhone, Android and web, with screenshots.</small></p><span class="by"><span class="vh">Done by </span>Codex Computer Use</span></li>
+        <li class="you"><span class="at">10:05</span><p><b>Ready to go live</b><small>Waits in Needs you for your yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li><span class="at">After</span><p><b>Watches for bugs</b><small>A customer’s bug report becomes a fix.</small></p><span class="by"><span class="vh">Done by </span>Codex</span></li>
+      </ol>
     </div>
-  </section>
 
-  <section class="t g-src">
-    <h2>Read every line.</h2>
-    <p>Open source under the MIT License.</p>
-    <div class="g-acts"><a class="btn quiet" href="https://github.com/pill-tech/pill">GitHub</a></div>
-  </section>
+    <div class="plan plan-mkt ui" data-ui>
+      <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
+      <p class="bub">Orders are down 14% in three weeks. Last spring, a 20% sale turned the same dip around. I’m preparing one for Friday.</p>
+      <p class="via in">Suggested by <span class="nm" translate="no">Pill</span>, from your shop’s analytics</p>
+      <p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
+      <ol class="rows">
+        <li><span class="at">Wed 9:00</span><p><b>Reads your brand guide and last spring’s sale</b><small>It already has both, so nobody has to brief it.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
+        <li><span class="at">Wed 9:40</span><p><b>Writes the email and 4 posts</b><small>One for each channel.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">Wed 11:15</span><p><b>Makes the visuals</b><small>6 sizes, from your colours and photos.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
+        <li class="you"><span class="at">Wed 15:00</span><p><b>Ready to review</b><small>Pin a comment on a visual, or say what to change.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li><span class="at">Fri 9:00</span><p><b>Posts go out</b><small>On schedule, once you have approved them.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+      </ol>
+    </div>
 
-  <section class="t g-ph">
-    <h2>On your phone</h2>
-    <p>Today it runs in your phone's browser.</p>
-    <ul class="stores">
-      <li><b>App Store</b><span>Coming soon</span></li>
-      <li><b>Google Play</b><span>Coming soon</span></li>
-    </ul>
-  </section>
-</div>
+    <div class="plan plan-fin ui" data-ui>
+      <p class="ui-h">November books <span>Accounting and finance</span></p>
+      <p class="bub me">Close the books for November.</p>
+      <p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
+      <ol class="rows">
+        <li><span class="at">1 Dec 8:00</span><p><b>Collects receipts, statements and invoices</b><small>From your inbox and your folders.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
+        <li><span class="at">1 Dec 8:20</span><p><b>Matches 212 receipts to the bank statement</b><small>Line by line.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">1 Dec 9:05</span><p><b>A different AI checks it and flags 2</b><small>With the reason for each.</small></p><span class="by"><span class="vh">Done by </span>ChatGPT</span></li>
+        <li class="you"><span class="at">1 Dec 9:30</span><p><b>Ready to sign off</b><small>Summary, open questions, every document attached.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li class="kept"><span class="at">Always</span><p><b>Kept on your own computer</b><small>Your books are never sent to us.</small></p></li>
+      </ol>
+    </div>
 
+    <div class="plan plan-me ui" data-ui>
+      <p class="ui-h">My week <span>Personal assistant</span></p>
+      <p class="bub me">Sort out my week.</p>
+      <p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
+      <ol class="rows">
+        <li><span class="at">Mon 8:30</span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your inbox.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">Tue 12:10</span><p><b>Books dinner for two, Thursday at 8</b><small>It checked your calendar first.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">Wed 9:00</span><p><b>Moves your haircut to Saturday</b><small>It clashed with your flight.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li class="you"><span class="at">Thu 17:00</span><p><b>Message to Dana waits as a draft</b><small>It is sent when you say yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li><span class="at">Any time</span><p><b>Texts you only when it is urgent</b><small>Everything else waits in Needs you.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sec texts" id="assistant" aria-labelledby="texts-h">
+  <div class="tx-say rise">
+    <h2 id="texts-h">Just text it.</h2>
+    <p class="lede">The same mind is your personal assistant, in the apps you already have: iMessage, WhatsApp or Telegram. It texts you when something is urgent. The rest waits in Needs you.</p>
+  </div>
+  <ul class="tx-grid">
+    <li class="tx rise">
+      <p class="tx-cap"><b>Dinner</b><span>iMessage</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub me">Book dinner for two, Thursday at 8.</p>
+        <p class="bub">Booked. The Corner Table, 8:00. It’s in your calendar.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap"><b>Rides</b><span>WhatsApp</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub me">Get me a ride to the airport at 6.</p>
+        <p class="bub">A ride at 6:00 is $34. Book it?</p>
+        <p class="bub me">Yes.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap cr"><b>Urgent news</b><span>It texts you first</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub">Checkout is failing for some customers. A fix is ready. Should it go live now?</p>
+        <p class="bub me">Yes.</p>
+        <p class="bub">It’s live. Checkout is working again.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap"><b>Calendar</b><span>Telegram</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub me">Move my haircut to Saturday.</p>
+        <p class="bub">Moved to Saturday at 11:00.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap"><b>Your work</b><span>Telegram</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub me">How is Apple Pay going?</p>
+        <p class="bub">Reviewed and tested. It’s waiting for your yes.</p>
+        <p class="bub me">Go live.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap cr"><b>Messages to others</b><span>Waits for your yes</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub me">Dana asked for the deck.</p>
+        <p class="bub">Drafted a reply with the deck attached. It waits in Needs you until you send it.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap"><b>Receipts</b><span>iMessage</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="rcpt"><b>City Cabs</b><span>14 Nov</span><span>Total $38.50</span></p>
+        <p class="bub me">File this.</p>
+        <p class="bub">Filed under Travel in November’s books.</p>
+      </div>
+    </li>
+    <li class="tx rise">
+      <p class="tx-cap"><b>Your day</b><span>Telegram</span></p>
+      <div class="tx-pic ui" data-ui>
+        <p class="bub me">What’s on tomorrow?</p>
+        <p class="bub">3 meetings and a dinner. The first is at 9:30.</p>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section class="sec yours" id="yours" aria-labelledby="yours-h">
+  <h2 class="y-say rise" id="yours-h">It runs on your computer, not ours.</h2>
+  <ul class="y-grid">
+    <li class="y rise">
+      <h3>Your work stays with you.</h3>
+      <p>A request to an AI goes straight from your computer to the company that runs it, never through us.</p>
+      <div class="y-pic ui" data-ui>
+        <ul class="kv">
+          <li><span>Conversations</span><b>Your computer</b></li>
+          <li><span>Files</span><b>Your computer</b></li>
+          <li><span>Passwords and keys</span><b>Your computer</b></li>
+          <li class="not"><span>Sent to us</span><b>Nothing</b></li>
+        </ul>
+      </div>
+    </li>
+    <li class="y rise">
+      <h3>Open source.</h3>
+      <p>Read the code, change it, keep it.</p>
+      <div class="y-pic ui" data-ui>
+        <ul class="kv">
+          <li><span>The code</span><b>Public on GitHub</b></li>
+          <li><span>Licence</span><b>MIT</b></li>
+          <li><span>Price</span><b>Free</b></li>
+        </ul>
+      </div>
+    </li>
+    <li class="y rise">
+      <h3>Bring the AI you already pay for.</h3>
+      <p>Sign in with a subscription, or add an API key. One AI is enough to start. With more, a different one checks the work.</p>
+      <div class="y-pic ui" data-ui>
+        <ul class="kv">
+          <li class="ok"><span>Claude</span><b>Subscription</b></li>
+          <li class="ok"><span>ChatGPT</span><b>Subscription</b></li>
+          <li class="ok"><span>Gemini</span><b>API key</b></li>
+        </ul>
+      </div>
+    </li>
+    <li class="y rise">
+      <h3>Add computers as you grow.</h3>
+      <p>Each computer or cloud server you connect adds agents, so more gets done at once.</p>
+      <div class="y-pic ui" data-ui>
+        <ul class="kv">
+          <li><span>MacBook Pro</span><b>4 agents</b></li>
+          <li><span>Mac mini</span><b>6 agents</b></li>
+          <li><span>Cloud server</span><b>2 agents</b></li>
+        </ul>
+      </div>
+    </li>
+    <li class="y rise">
+      <h3>Connect anything, on the spot.</h3>
+      <p>Ask for a tool it doesn’t have, and it builds the connection.</p>
+      <div class="y-pic y-chat ui" data-ui>
+        <p class="bub me">Connect our Slack.</p>
+        <p class="bub">Built and tested. Sign in to Slack once and it can read your support channel.</p>
+      </div>
+    </li>
+    <li class="y rise">
+      <h3>The apps don’t track you.</h3>
+      <p>The only thing they ask us for is the next version.</p>
+      <div class="y-pic ui" data-ui>
+        <ul class="kv">
+          <li><span>Analytics</span><b>None</b></li>
+          <li><span>Crash reports</span><b>None</b></li>
+          <li><span>Update check</span><b>Every 6 hours</b></li>
+        </ul>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section class="sec faq" id="faq" aria-labelledby="faq-h">
+  <div class="faq-say rise">
+    <h2 id="faq-h">Questions</h2>
+    <p class="lede">Anything else, write to <a href="mailto:support@pill.dev">support@pill.dev</a>.</p>
+  </div>
+  <div class="faq-list">
+    <details class="qa rise" name="faq" open>
+      <summary data-track="faq:chatbot">Is this another chatbot?</summary>
+      <p>No. A chatbot answers and waits for you. <span class="nm" translate="no">Pill</span> does the work: many agents at once, sharing one memory, until it is finished. You come back to a result, not a reply.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:cost">What does it cost?</summary>
+      <p><span class="nm" translate="no">Pill</span> itself is free, and open source under the MIT License. You pay only for the AI you run it on: a Claude, ChatGPT or Gemini subscription you may already have.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:code">Do I need to know how to code?</summary>
+      <p>No. You ask in plain words and approve results. If you do code, you can go as deep as you like.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:ask">What can I ask it to do?</summary>
+      <p>Build and release software, run a launch, close the month’s books, book dinner. If it needs a tool it doesn’t have, it builds the connection.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:files">How does it reach my files and accounts?</summary>
+      <p>It runs on your computer, so it works with the files and folders there. For the rest, such as your calendar, your email or Slack, ask it to connect them.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:ai">Which AI does it use?</summary>
+      <p>The ones you already pay for. Sign in with your Claude, ChatGPT or Gemini subscription, or add an API key. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:autonomy">Can it act without asking me?</summary>
+      <p>Only as far as you allow. The dial sets what runs on its own and what waits for your yes, for each project.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:data">Where does my data live?</summary>
+      <p>On your own computer. Your conversations, files, passwords and keys are never sent to us. A request to an AI goes straight from your computer to the company that runs it.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:stay-on">Does my computer have to stay on?</summary>
+      <p>Agents work while the computer they run on is on. For work that should carry on overnight, use one that stays on, such as a Mac mini or a cloud server.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:windows">Does it run on Windows?</summary>
+      <p>Not yet. Version 1.0 is for macOS and Linux.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:phones">When are the phone apps coming?</summary>
+      <p>The iPhone and Android apps are on their way to the App Store and Google Play. Until then, text it from iMessage, WhatsApp or Telegram.</p>
+    </details>
+  </div>
+</section>
+
+<section class="sec take" id="download" aria-labelledby="take-h">
+  <div class="take-main">
+    <h2 class="rise lift" id="take-h"><span>Now take the pill.</span></h2>
+    <p class="take-line dl rise">
+      <span class="say">Download <span class="nm" translate="no">Pill</span> 1.0 for</span>
+      <span class="take-os">
+        <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>macOS</a>
+        <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>Linux</a>
+      </span>
+    </p>
+    <p class="take-line ml rise">
+      <span class="say"><span class="nm" translate="no">Pill</span> 1.0 runs on a Mac or Linux computer.</span>
+      <span class="take-os">
+        <a class="btn os dose" data-track="cta:download-email-link" href="mailto:?subject=Pill%20for%20my%20computer&amp;body=Download%20Pill%201.0%20for%20Mac%20or%20Linux%3A%20https%3A%2F%2Fpill.dev%2F%23download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></svg>Email me the link</a>
+      </span>
+    </p>
+    <p class="take-note rise"><b>What you need:</b> a Mac or Linux computer, and your own Claude, ChatGPT or Gemini account.</p>
+    <p class="take-note two rise">Free and open source. <a href="https://github.com/pill-tech/pill">Read the code on GitHub</a>.</p>
+  </div>
+  <ul class="stores">
+    <li class="rise"><b>App Store</b><i class="chip q">Coming soon</i><span>For iPhone and iPad</span></li>
+    <li class="rise"><b>Google Play</b><i class="chip q">Coming soon</i><span>For Android</span></li>
+  </ul>
+  <ol class="start" aria-label="Get started">
+    <li class="rise"><b>Install it</b><span>One download. Setup walks you through the rest.</span></li>
+    <li class="rise"><b>Sign in</b><span>With the AI account you already have.</span></li>
+    <li class="rise"><b>Ask</b><span>In Discussions, or text it from iMessage, WhatsApp or Telegram.</span></li>
+  </ol>
+</section>
 </main>
+
 <footer class="foot">
-  <div class="foot-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -24 1011.07 331.4" aria-hidden="true"><g transform="translate(-26.32 -7.17) scale(0.59)"><defs><radialGradient id="lkfc" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#FF7A55"/><stop offset=".55" stop-color="#FF4019"/><stop offset="1" stop-color="#D2300B"/></radialGradient><radialGradient id="lkfb" cx=".34" cy=".22" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F7F6F1"/><stop offset="1" stop-color="#DAD5C8"/></radialGradient></defs><g transform="translate(256 258) rotate(12)"><path d="M-135.0 -88.0A135.0 135.0 0 0 1 135.0 -88.0V88.0A135.0 135.0 0 0 1 -135.0 88.0Z" fill="#121311" stroke="#121311" stroke-width="20" stroke-linejoin="round"/><path d="M-135.0 0V-88.0A135.0 135.0 0 0 1 135.0 -88.0V0Z" fill="url(#lkfc)"/><path d="M135.0 0V88.0A135.0 135.0 0 0 1 -135.0 88.0V0Z" fill="url(#lkfb)"/><path d="M-135 0H135" stroke="#121311" stroke-width="9"/><path d="M-100-118A104 104 0 0 1-40-186" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="22" stroke-linecap="round"/><circle cx="-4" cy="-196" r="9" fill="#fff" fill-opacity=".9"/><path d="M-108 22V92" stroke="#fff" stroke-opacity=".95" stroke-width="16" stroke-linecap="round"/><g class="eye"><ellipse cx="-54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="-61" cy="60" r="10.5" fill="#fff"/><circle cx="-45" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/></g><g class="eye"><ellipse cx="54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="47" cy="60" r="10.5" fill="#fff"/><circle cx="63" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/></g><path d="M-17 99Q0 103 17 99Q15 121 0 122Q-15 121-17 99Z" fill="#1A1613"/><path d="M-9 116Q0 109 9 116Q6 121.5 0 122Q-6 121.5-9 116Z" fill="#FF6A55"/></g></g><g transform="translate(303.36 0)"><circle cx="56" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="14" y1="102" x2="14" y2="200" stroke="currentColor" stroke-width="28"/><circle cx="14" cy="102" r="14" fill="currentColor"/><line x1="14" y1="200" x2="14" y2="242" stroke="#FF4019" stroke-width="28"/><circle cx="14" cy="242" r="14" fill="#FF4019"/><line x1="140.01" y1="102" x2="140.01" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="140.01" cy="56.64" r="14" fill="currentColor"/><line x1="185.97" y1="18" x2="185.97" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="231.93" y1="18" x2="231.93" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="279.33" cy="186" r="14" fill="currentColor"/><circle cx="371.78" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="413.78" y1="18" x2="413.78" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><path d="M541.58 144 A42 42 0 1 0 524.27 177.98" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="457.58" y1="144" x2="541.58" y2="144" stroke="currentColor" stroke-width="28" stroke-linecap="butt"/><polyline points="583.95,102 624.83,186 665.71,102" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
-  <div class="foot-side">
-    <ul class="foot-links">
+  <div class="ft ft-say">
+    <p class="ft-line">One hive mind for your projects and your life.</p>
+    <p class="ft-legal"><span>© 2026 Pill Technologies OÜ</span><span>Registry code 17658519</span><span>Ahtri tn 12, 15551 Tallinn, Estonia</span></p>
+  </div>
+  <nav class="ft ft-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#why">Why</a></li>
+      <li><a href="#places">How it works</a></li>
+      <li><a href="#dial">The dial</a></li>
+      <li><a href="#uses">Uses</a></li>
+      <li><a href="#assistant">Your assistant</a></li>
+      <li><a href="#faq">Questions</a></li>
+    </ul>
+  </nav>
+  <nav class="ft ft-nav" aria-label="Open source and legal">
+    <ul>
       <li><a href="https://github.com/pill-tech/pill">GitHub</a></li>
+      <li><a href="https://github.com/pill-tech/pill/tree/main/pill/docs">Docs</a></li>
+      <li><a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md">Security</a></li>
+      <li><a href="https://github.com/pill-tech/pill/blob/main/LICENSE">MIT License</a></li>
       <li><a href="/privacy/">Privacy</a></li>
       <li><a href="/terms/">Terms</a></li>
-      <li><a href="mailto:support@pill.dev">support@pill.dev</a></li>
     </ul>
-    <p class="foot-co">© 2026 Pill Technologies OÜ<br>Registry code 17658519<br>Ahtri tn 12, 15551 Tallinn, Estonia</p>
+  </nav>
+  <div class="ft ft-mail">
+    <a class="ft-at" href="mailto:support@pill.dev">support@pill.dev</a>
+    <a href="https://x.com/pilldotdev" aria-label="@pilldotdev on X">@pilldotdev</a>
   </div>
+  <a class="ft ft-mark" href="/" aria-label="pill.dev home"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 4 679.71 252"><g transform="translate(0 0)"><circle cx="56" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="14" y1="102" x2="14" y2="200" stroke="currentColor" stroke-width="28"/><circle cx="14" cy="102" r="14" fill="currentColor"/><line x1="14" y1="200" x2="14" y2="242" stroke="#FF4019" stroke-width="28"/><circle cx="14" cy="242" r="14" fill="#FF4019"/><line x1="140.01" y1="102" x2="140.01" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="140.01" cy="56.64" r="14" fill="currentColor"/><line x1="185.97" y1="18" x2="185.97" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="231.93" y1="18" x2="231.93" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="279.33" cy="186" r="14" fill="currentColor"/><circle cx="371.78" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="413.78" y1="18" x2="413.78" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><path d="M541.58 144 A42 42 0 1 0 524.27 177.98" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="457.58" y1="144" x2="541.58" y2="144" stroke="currentColor" stroke-width="28" stroke-linecap="butt"/><polyline points="583.95,102 624.83,186 665.71,102" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></a>
+  <a class="ft ft-get" href="#download" data-track="cta:footer-download"><span>Download <span class="nm" translate="no">Pill</span> 1.0</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 </footer>
 
-<div class="air" id="air" aria-hidden="true"></div>
 </body>
 </html>

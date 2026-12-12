@@ -12,8 +12,8 @@ test("defaults: release targets are downloads; github and Coming-soon stores are
   assert.deepEqual(resolveTarget("linux", {}), { url: RELEASES, event: "download" });
   assert.deepEqual(resolveTarget("releases", {}), { url: RELEASES, event: "download" });
   assert.deepEqual(resolveTarget("github", {}), { url: "https://github.com/pill-tech/pill", event: "outbound" });
-  assert.deepEqual(resolveTarget("ios", {}), { url: "https://pill.dev/#get", event: "outbound" });
-  assert.deepEqual(resolveTarget("android", {}), { url: "https://pill.dev/#get", event: "outbound" });
+  assert.deepEqual(resolveTarget("ios", {}), { url: "https://pill.dev/#download", event: "outbound" });
+  assert.deepEqual(resolveTarget("android", {}), { url: "https://pill.dev/#download", event: "outbound" });
   assert.deepEqual(Object.keys(TARGETS).sort(), ["android", "github", "ios", "linux", "mac", "releases"]);
 });
 
@@ -39,7 +39,7 @@ test("https overrides win, and make the stores downloads; malformed or non-https
   });
   for (const bad of ["http://releases.pill.dev/pill.dmg", "javascript:alert(1)", "not a url", "https://u:p@evil.example/", "https://u@evil.example/", " "]) {
     assert.deepEqual(resolveTarget("mac", { DL_MAC_URL: bad }), { url: RELEASES, event: "download" }, bad);
-    assert.deepEqual(resolveTarget("ios", { DL_IOS_URL: bad }), { url: "https://pill.dev/#get", event: "outbound" }, bad);
+    assert.deepEqual(resolveTarget("ios", { DL_IOS_URL: bad }), { url: "https://pill.dev/#download", event: "outbound" }, bad);
   }
   // github and releases take no override.
   assert.deepEqual(resolveTarget("github", { DL_MAC_URL: "https://x.example/" }), { url: "https://github.com/pill-tech/pill", event: "outbound" });

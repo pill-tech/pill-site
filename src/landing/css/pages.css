@@ -1,0 +1,40 @@
+/* The pages beside the home page: privacy, terms, and the one for an address that is not there. */
+.doc h1,.lost h1{font-size:var(--f-display);letter-spacing:-.035em}
+:is(.lede,.doc-b) :not(pre)>code{padding:.1em .4em;border-radius:6px;background:var(--t2)}
+
+/* Legal pages. The company's facts stay beside the text as it scrolls, and the text runs to the right-hand margin. */
+.doc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);align-items:start;padding:clamp(36px,6.5vw,96px) var(--m) 0}
+.doc-h{grid-column:1/6;position:sticky;top:24px}
+.doc .updated{margin-top:14px;color:var(--mut)}
+.doc .lede{margin-top:clamp(18px,2vw,28px)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 24px;margin-top:clamp(28px,3.4vw,48px)}
+.facts dt{color:var(--mut)}
+/* The first heading of the text sits on the title's baseline. */
+.doc-b{grid-column:7/13;padding-top:calc(var(--f-display)*.87 - var(--f-lede)*.96)}
+.doc-b h2{margin-top:clamp(36px,3.6vw,52px);font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
+.doc-b h2:first-child{margin-top:0}
+.doc-b p{margin-top:10px}
+@media (min-width:1200px){.doc-b{grid-column:8/13}}
+
+/* A page that is not there: its name and the way back, and the pill keeping you company. */
+.lost{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(24px,5vw,64px) var(--col);min-height:min(60svh,520px);padding:clamp(36px,6.5vw,96px) var(--m) 0}
+.lost .acts{margin-top:clamp(24px,2.6vw,36px)}
+.lost-pal{width:clamp(128px,22vw,300px)}
+.lost-pal svg{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion:no-preference){
+  .lost-say{animation:arrive .8s var(--expo) both}
+  .lost-pal{animation:arrive .9s var(--expo) .12s both}
+}
+@keyframes arrive{from{opacity:0;transform:translateY(22px)}}
+
+@media (max-width:899px){
+  /* One column of reading, in the middle of the screen. */
+  .doc{display:block}
+  .doc-h,.doc-b{max-width:34rem;margin-inline:auto}
+  .doc-h{position:static}
+  .doc-b{padding-top:0;margin-top:clamp(40px,8vw,64px)}
+}
+@media (max-width:599px){
+  .lost{grid-template-columns:minmax(0,1fr);align-content:center}
+  .lost-pal{order:-1}
+}

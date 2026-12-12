@@ -1,0 +1,75 @@
+<!-- The two places. Two radio rows choose which one the large picture shows; without :has() both pictures are shown. -->
+<section class="sec places" id="places" aria-labelledby="places-h">
+  <div class="pl-say">
+    <div class="rise">
+      <h2 id="places-h">You live in two places.</h2>
+      <p class="lede">Everything else runs without you watching.</p>
+    </div>
+    <fieldset class="pl-tabs rise">
+      <legend class="vh">Show one of the two places</legend>
+      <label><input type="radio" name="place" id="pl-d" checked><span class="row"><b>Discussions</b><i>Ask, steer, check in</i><small>Open as many as you like. They are all the same mind, so you never repeat yourself.</small></span></label>
+      <label><input type="radio" name="place" id="pl-n"><span class="row"><b>Needs you</b><i>Approve, review, decide</i><small>One inbox for everything that needs your yes. Point at what to change, or just say it.</small></span></label>
+    </fieldset>
+  </div>
+
+  <div class="pl-pic rise set">
+    <div class="app app-d ui" data-ui>
+      <ul class="side">
+        <li class="cur">Discussions <span>4</span></li>
+        <li>Needs you <b class="cnt">2</b></li>
+        <li class="rest">Board</li>
+        <li>Wiki</li>
+        <li>Files</li>
+      </ul>
+      <div class="col">
+        <p class="ui-h">Discussions <span>4 open</span></p>
+        <ul class="dlist flat">
+          <li class="cur"><b>New pricing page</b><p><span>Checking it on phones</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+          <li><b>Spring sale launch</b><p><span>Email, posts and visuals made</span><i class="s-you">Ready for you</i></p></li>
+          <li><b>November books</b><p><span>Matching 212 receipts</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+          <li><b>Apple Pay checkout</b><p><span>Built, reviewed and tested</span><i class="s-you">Ready for you</i></p></li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">New pricing page <span><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</span></p>
+        <p class="bub me">How is the pricing page going?</p>
+        <p class="bub">Written and designed. Checking it on phones now. You’ll find it in Needs you when it’s ready.</p>
+        <p class="bub me">Use the spring sale prices.</p>
+        <p class="bub">Done. Taken from the sale launch: 20% off until Sunday.</p>
+        <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
+      </div>
+    </div>
+
+    <div class="app app-n ui" data-ui>
+      <ul class="side">
+        <li>Discussions <span>4</span></li>
+        <li class="cur">Needs you <b class="cnt">2</b></li>
+        <li class="rest">Board</li>
+        <li>Wiki</li>
+        <li>Files</li>
+      </ul>
+      <div class="col">
+        <p class="ui-h">Needs you <b class="cnt">2</b></p>
+        <ul class="dlist flat">
+          <li class="cur"><b>Spring sale is ready to review</b><p><span>1 email, 4 posts, 6 visuals</span><i class="s-you">Review</i></p></li>
+          <li><b>Apple Pay is ready to go live</b><p><span>Reviewed and tested</span><i class="s-you">Go live</i></p></li>
+        </ul>
+        <p class="calm">Everything else is handled.</p>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Spring sale visuals <span>1 of 6</span></p>
+        <div class="art">
+          <p class="art-logo">Your shop</p>
+          <p class="art-h">Spring sale starts Friday</p>
+          <p class="art-s">20% off everything</p>
+          <i class="pin">1</i>
+        </div>
+        <ul class="marks">
+          <li><i class="pin">1</i><span>Make the logo bigger</span></li>
+          <li><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="wave" viewBox="0 0 96 20" aria-hidden="true"><path d="M2 8v4M8 5v10M14 7v6M20 3v14M26 6v8M32 8v4M38 4v12M44 7v6M50 2v16M56 6v8M62 8v4M68 5v10M74 7v6M80 4v12M86 8v4M92 6v8"/></svg><span>0:08</span><span class="heard">“Lead with the 20% off.”</span></li>
+        </ul>
+        <p class="do"><span class="chip">Approve</span><span class="chip q">Send back</span></p>
+      </div>
+    </div>
+  </div>
+</section>

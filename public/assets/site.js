@@ -1,0 +1,153 @@
+(function(){'use strict';
+// base.js
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const seen=(el,fn,th=.35)=>{const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){o.disconnect();fn()}},{threshold:th});o.observe(el)};
+
+// motion.js
+// Parts arrive once, as they are first seen. A part is only ever out of sight while it waits just below the window (.arm);
+// everything further down the page stays as written. So a page that is jumped through, captured whole, printed, or whose
+// observers never fire is never left with a blank stretch. Arriving (.is-in) is what plays the movement.
+document.documentElement.classList.add('js');
+if(!RM&&'IntersectionObserver' in window){
+  const tell=(el,t)=>el.dispatchEvent(new Event(t));
+  const arrive=el=>{if(el.classList.contains('is-in'))return;el.classList.add('is-in');near.unobserve(el);far.unobserve(el);inn.unobserve(el)};
+  // Within one screen below the window: set back, out of sight. Already in the window when first met: simply there, so nothing blinks.
+  const near=new IntersectionObserver(es=>{for(const e of es){
+    const el=e.target;
+    if(!e.isIntersecting||el.classList.contains('arm')||el.classList.contains('is-in'))continue;
+    if(e.boundingClientRect.top<innerHeight)arrive(el);else{el.classList.add('arm');tell(el,'arm')}
+  }},{rootMargin:'0px 0px 100% 0px'});
+  // Further off again: put back as written. The gap between the two edges keeps a part that was set back from flickering at the first.
+  const far=new IntersectionObserver(es=>{for(const e of es){
+    const el=e.target;
+    if(e.isIntersecting||el.classList.contains('is-in')||!el.classList.contains('arm'))continue;
+    el.classList.remove('arm');tell(el,'disarm');
+  }},{rootMargin:'0px 0px 150% 0px'});
+  const inn=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)arrive(e.target)},{rootMargin:'0px 0px -6% 0px'});
+  for(const el of $$('.rise,.io')){near.observe(el);far.observe(el);inn.observe(el)}
+  // Whatever takes the focus has arrived, wherever the browser stopped scrolling to bring it in.
+  addEventListener('focusin',e=>{for(let n=e.target;n instanceof Element;n=n.parentElement)if(n.matches('.rise,.io'))arrive(n)});
+}
+// The small marks that say "working" rest while they are off screen.
+if(!RM&&'IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));
+  $$('.busy').forEach(b=>io.observe(b));
+}
+
+// hero.js
+// The example on screen is the one named in full ink beside it. Without this the list is still five working links.
+// It is the last frame whose top has passed the top 28% of the screen (just below the header band, var(--top)), read from where the frames are,
+// so a jump names the right one too, even when the frame jumped to is shorter than the space left below it.
+{
+  const links=$$('.worlds a'),frames=$$('.reel .fr');
+  if(links.length&&frames.length){
+    const past=new Set;
+    const mark=id=>{for(const a of links){const on=a.hash==='#'+id;a.classList.toggle('on',on);on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current')}};
+    const io=new IntersectionObserver(es=>{
+      for(const e of es)e.isIntersecting?past.add(e.target):past.delete(e.target);
+      let cur=frames[0];for(const f of frames)if(past.has(f))cur=f;
+      mark(cur.id);
+    },{rootMargin:'1000000px 0px -72% 0px'});
+    for(const f of frames)io.observe(f);
+  }
+}
+
+// dial.js
+// The dial. The range input is the control and the pill follows it: drag the seam, or tap a kind of work to flip it.
+// The pill fills with red as kinds of work are let go (--n, dial.css): empty when everything waits, full when everything runs.
+{
+  const dial=$('.dial'),inp=$('#dial-in'),say=$('#dial-say b');
+  if(dial&&inp&&say){
+    const caps=$('.caps',dial),cells=$$('.c',dial),wide=matchMedia('(min-width:1200px)');
+    const SAY=['Everything waits for your yes.','Routine tasks run on their own.','Routine tasks and visuals run on their own.','Only messages and money wait for you.','Only money waits for you.','Everything runs on its own.'];
+    let n=+dial.dataset.n||0,down=null,demo=null;
+    // The picture and the control change together, so what is read out is always what is shown.
+    // The sentence above the pill opens with "At this setting," and carries on with the same words the control reads out.
+    const show=v=>{
+      n=v;dial.dataset.n=v;dial.style.setProperty('--n',v);
+      cells.forEach((c,i)=>c.classList.toggle('run',i<v));
+      inp.value=v;inp.setAttribute('aria-valuetext',SAY[v]);
+      say.textContent=SAY[v][0].toLowerCase()+SAY[v].slice(1);say.classList.remove('tick');void say.offsetWidth;say.classList.add('tick');
+    };
+    const set=v=>{
+      v=clamp(Math.round(v),0,cells.length);
+      inp.value=v;
+      if(v===n)return;
+      show(v);dial.classList.add('used');
+    };
+
+    // As the pill is first seen it does what the sentence above it says: it is empty at first, with everything waiting,
+    // then it fills, one kind of work at a time, up to the setting the page is written with. A hand on the dial ends that at once
+    // and keeps what is showing. With reduced motion, or when the page opens on the dial, it is simply at that setting.
+    // It is only set back to "everything waits" while it waits just out of sight (motion.js says when), so a page
+    // that is captured whole, or jumped to, shows the setting it is written with.
+    const home=n;
+    const stop=()=>{if(demo===null)return;clearTimeout(demo);demo=null;dial.classList.add('ready')};
+    if(!RM&&home>0&&'IntersectionObserver' in window&&dial.getBoundingClientRect().top>innerHeight){
+      demo=0;
+      dial.addEventListener('arm',()=>{if(demo===0)show(0)});
+      dial.addEventListener('disarm',()=>{if(demo===0)show(home)});
+      const step=()=>{if(n<home){show(n+1);demo=setTimeout(step,600)}else stop()};
+      seen(caps,()=>{if(demo!==null)demo=setTimeout(step,300)},Math.min(.6,.7*innerHeight/caps.offsetHeight));
+    }else dial.classList.add('ready');
+
+    inp.hidden=false;
+    inp.addEventListener('input',()=>{stop();set(+inp.value)});
+    // Reached by keyboard while it still waits out of sight, it is at the setting the page is written with, not set back.
+    inp.addEventListener('focus',()=>{const held=demo===0;stop();if(held&&n!==home)show(home)});
+
+    // Where along the pill the pointer is, 0 to 1: across it on a wide screen, down it on a narrow one.
+    const along=e=>{const r=caps.getBoundingClientRect();return wide.matches?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height};
+    dial.addEventListener('pointerdown',e=>{
+      if(e.button||e.target===inp)return;
+      stop();
+      const grip=!!e.target.closest('.grip');
+      down={id:e.pointerId,x:e.clientX,y:e.clientY,drag:grip,cell:cells.indexOf(e.target.closest('.c')),from:n};
+      if(grip)dial.classList.add('drag');
+      try{dial.setPointerCapture(e.pointerId)}catch(_){}
+    });
+    dial.addEventListener('pointermove',e=>{
+      if(!down||e.pointerId!==down.id)return;
+      if(!down.drag){
+        // On a narrow touch screen a finger moving down the pill is scrolling the page: only the handle drags there.
+        if(e.pointerType==='touch'&&!wide.matches)return;
+        if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<8)return;
+        down.drag=true;dial.classList.add('drag');
+      }
+      set(along(e)*cells.length);
+    });
+    const end=e=>{
+      if(!down||e.pointerId!==down.id)return;
+      // A tap flips that kind of work, and takes with it whatever the order says must follow.
+      if(e.type==='pointerup'&&!down.drag&&down.cell>=0)set(down.cell<n?down.cell:down.cell+1);
+      // A hand that moved the setting commits it, as a keyboard does: one change event, which is what the page's counter reads (data-demo-change).
+      if(n!==down.from)inp.dispatchEvent(new Event('change',{bubbles:true}));
+      // The control keeps the focus, so the arrow keys carry on from where the hand left it. No ring for a hand: that is for the keyboard.
+      if(e.type==='pointerup'){dial.classList.add('ptr');inp.focus({preventScroll:true})}
+      down=null;dial.classList.remove('drag');
+    };
+    dial.addEventListener('pointerup',end);
+    dial.addEventListener('pointercancel',end);
+    const keys=()=>dial.classList.remove('ptr');
+    inp.addEventListener('keydown',keys);
+    inp.addEventListener('blur',keys);
+  }
+}
+
+// dl.js
+// The download you are offered is named for the machine you are on. Anywhere else the label stays as written.
+{
+  const ua=navigator.userAgent,pf=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+  const phone=/iPhone|iPad|iPod|Android/i.test(ua)||(/Mac/i.test(pf)&&navigator.maxTouchPoints>1);
+  const os=phone?'':/Mac/i.test(pf)?'macOS':/Linux|X11/i.test(pf)?'Linux':'';
+  if(os)for(const n of $$('[data-dl]'))n.textContent='Download for '+os;
+  // A phone or a tablet cannot run it, so there the first step is a link to send yourself. The page says the same by width alone, without this.
+  document.documentElement.classList.add(phone?'phone':os?'desk':'other');
+  // In the download sentence the red name is this machine's. It is written with macOS red, so only Linux moves it.
+  if(os==='Linux')for(const a of $$('.take .os'))a.classList.toggle('dose',a.dataset.os==='linux');
+}
+
+})();
