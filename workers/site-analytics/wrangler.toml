@@ -9,10 +9,20 @@ preview_urls = false
 
 # Only these paths reach the Worker; everything else on pill.dev stays plain
 # Cloudflare Pages (project pill-site).
+# /a/* also carries POST /a/send-link (src/email.ts).
+#
+# Inbound short links (src/inbound.ts) get two exact routes each, never "pill.dev/x*"
+# (that would also catch /xml, /xyz...). A new channel is one INBOUND_LINKS entry plus:
+#   { pattern = "pill.dev/hn", zone_name = "pill.dev" },
+#   { pattern = "pill.dev/hn/*", zone_name = "pill.dev" },
 routes = [
   { pattern = "pill.dev/a/*", zone_name = "pill.dev" },
   { pattern = "pill.dev/dl/*", zone_name = "pill.dev" },
   { pattern = "pill.dev/install.sh", zone_name = "pill.dev" },
+  { pattern = "pill.dev/x", zone_name = "pill.dev" },
+  { pattern = "pill.dev/x/*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/github", zone_name = "pill.dev" },
+  { pattern = "pill.dev/github/*", zone_name = "pill.dev" },
 ]
 
 # Growth S4's SQL reads this dataset's columns by position (src/schema.ts).
@@ -29,6 +39,14 @@ name = "ANALYTICS_LIMITER"
 namespace_id = "7201"
 simple = { limit = 120, period = 60 }
 
+# /a/send-link: 3 emails a minute per client (IPv4 / IPv6 /64) and, separately, per
+# recipient (a salted 24-hex hash of the address; the address is never stored). Over
+# either, 429; a failing limiter also refuses (503), so an outage is no spam relay.
+[[ratelimits]]
+name = "EMAIL_LIMITER"
+namespace_id = "7202"
+simple = { limit = 3, period = 60 }
+
 # Optional download overrides, set once a direct file or store URL is live:
 # [vars]
 # DL_MAC_URL = "https://releases.pill.dev/..."
@@ -37,8 +55,12 @@ simple = { limit = 120, period = 60 }
 # DL_ANDROID_URL = "https://play.google.com/store/apps/details?id=..."
 # INSTALL_SH_ORIGIN = "https://pill-site.pages.dev"
 #
+# RESEND_FROM = "Pill <noreply@pill.dev>"   # a sender on a domain verified in Resend
+#
 # Secret, required in production, 32+ characters (else session_hash is "none"):
 #   wrangler secret put ANALYTICS_SALT
+# Secret for /a/send-link (unset: it answers 503 and the page offers Copy link):
+#   wrangler secret put RESEND_API_KEY
 
 # Zero request logs: invocation logs would keep every visitor's URL, and
 # Workers Logs whatever the code printed, at Cloudflare for days.

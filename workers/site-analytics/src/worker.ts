@@ -2,10 +2,14 @@
 // the main module as an entrypoint, so only the default handler may live there.
 //
 //   POST /a/e             one event from /assets/analytics.js → 204
+//   POST /a/send-link     email the download link via Resend (src/email.ts) → 200 JSON
 //   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
 //   GET  /install.sh      the Pages file, byte for byte; a 200 GET is counted
+//   GET  /<slug>[/<c>]    an inbound short link (/x, /github): counted, 302 with utm_* (src/inbound.ts)
 
-import { cfOf, clientAddress, familyOf, isBot, isInstallCrawler, isPrefetch, osOf, sessionHash } from "./client.ts";
+import { cfOf, clientAddress, familyOf, isBot, isInstallCrawler, isPrefetch, osOf, sessionHash, usableSalt } from "./client.ts";
+import { cleanSource, deliver, type EmailEnv, type Fetch, MAX_EMAIL_BODY, recipientKey, validEmail } from "./email.ts";
+import { resolveInbound } from "./inbound.ts";
 import {
   asOs,
   asTheme,
@@ -30,7 +34,7 @@ export interface RateLimit {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface Env extends TargetEnv {
+export interface Env extends TargetEnv, EmailEnv {
   /** Optional so `wrangler dev` and tests run without it; nothing is written then. */
   SITE_ANALYTICS?: Dataset;
   /** Optional per-client cap on /a/e and /dl/* rows (wrangler.toml [[ratelimits]]); over it, the row is dropped. */
@@ -39,6 +43,12 @@ export interface Env extends TargetEnv {
   ANALYTICS_SALT?: string;
   /** Where /install.sh is fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
   INSTALL_SH_ORIGIN?: string;
+  /**
+   * Per-client and per-recipient cap on /a/send-link (wrangler.toml [[ratelimits]]).
+   * Unlike ANALYTICS_LIMITER it refuses (429) over the limit, and a failing limiter
+   * refuses too (503). Optional so `wrangler dev` and tests run without it.
+   */
+  EMAIL_LIMITER?: RateLimit;
 }
 export interface Ctx {
   waitUntil(promise: Promise<unknown>): void;
@@ -47,12 +57,19 @@ export interface Ctx {
 export const MAX_BODY = 4096;
 const OWN_HOSTS = ["pill.dev", "pill-site.pages.dev"];
 // Events only the Worker writes: a page cannot claim a download or an install.
-const SERVER_EVENTS: readonly Event[] = ["download", "install_sh"];
+const SERVER_EVENTS: readonly Event[] = ["download", "install_sh", "inbound", "email_link"];
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const text = (body: string, status: number, headers: Record<string, string> = {}): Response =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE, ...headers } });
 const noContent = (): Response => new Response(null, { status: 204, headers: NO_STORE });
+const json = (body: Record<string, unknown>, status: number, headers: Record<string, string> = {}): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...NO_STORE, ...headers },
+  });
+const fail = (status: number, error: string, headers: Record<string, string> = {}): Response =>
+  json({ ok: false, error }, status, headers);
 
 /** pill.dev, its Pages previews, or the Worker's own origin (wrangler dev). */
 export function allowedOrigin(origin: string, self: string): boolean {
@@ -243,6 +260,130 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
   });
 }
 
+// Salt for the per-recipient limiter key when ANALYTICS_SALT is unset (dev, tests).
+const RECIPIENT_SALT_FALLBACK = "pill-site-analytics/send-link";
+const UNAVAILABLE = "Email delivery is temporarily unavailable. Use Copy link instead.";
+const RATE_LIMITED = "Too many requests. Try again in a minute.";
+
+/**
+ * Under EMAIL_LIMITER's allowance for this key? No binding: yes. A limiter that throws:
+ * undefined, and the caller refuses (an outage must not open a spam relay).
+ */
+async function emailAllowance(env: Env, key: string): Promise<boolean | undefined> {
+  if (!env.EMAIL_LIMITER) return true;
+  try {
+    return (await env.EMAIL_LIMITER.limit({ key })).success;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * POST /a/send-link: { email, source?, hp?, path?, ref?, utm_*?, os?, theme?, viewport? }.
+ * 200 { ok: true } once Resend accepted it (and a honeypot hit gets the same answer);
+ * otherwise { ok: false, error } with a message the page can show as is.
+ */
+async function sendLink(request: Request, env: Env, ctx: Ctx, now: Date, fetchImpl?: Fetch): Promise<Response> {
+  if (request.method !== "POST") return fail(405, "Method not allowed.", { Allow: "POST" });
+  if (!isSameSite(request)) return fail(403, "Forbidden.");
+  const raw = await readCapped(request, MAX_EMAIL_BODY);
+  if (raw === undefined) return fail(413, "Request too large.");
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return fail(400, "Bad request.");
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return fail(400, "Bad request.");
+  }
+  // A filled hidden field is a form-filling bot: it is told it worked, and nothing happens.
+  if (typeof body.hp === "string" && body.hp.trim().length > 0) return json({ ok: true }, 200);
+  if (isBot(request)) return fail(403, "Forbidden.");
+  const email = validEmail(body.email);
+  if (email === undefined) return fail(400, "Enter a valid email address.");
+
+  const tooMany = () => fail(429, RATE_LIMITED, { "Retry-After": "60" });
+  const byClient = await emailAllowance(env, `ip:${clientAddress(request)}`);
+  if (byClient === undefined) return fail(503, UNAVAILABLE);
+  if (!byClient) return tooMany();
+  const salt = usableSalt(env.ANALYTICS_SALT) ?? RECIPIENT_SALT_FALLBACK;
+  const byRecipient = await emailAllowance(env, `rcpt:${await recipientKey(email, salt)}`);
+  if (byRecipient === undefined) return fail(503, UNAVAILABLE);
+  if (!byRecipient) return tooMany();
+
+  if (!env.RESEND_API_KEY?.trim()) return fail(503, UNAVAILABLE);
+  if (!(await deliver(env, email, fetchImpl))) return fail(502, "Could not send right now. Try Copy link instead.");
+
+  const own = [...OWN_HOSTS, new URL(request.url).hostname];
+  // No address, and no part of one, goes into the row.
+  record(
+    env,
+    ctx,
+    request,
+    {
+      event: "email_link",
+      path: cleanPath(body.path),
+      target: cleanSource(body.source),
+      referrerHost: cleanReferrerHost(body.ref, own),
+      utmSource: cleanUtm(body.utm_source),
+      utmMedium: cleanUtm(body.utm_medium),
+      utmCampaign: cleanUtm(body.utm_campaign),
+      os: asOs(body.os) ?? osOf(request),
+      theme: asTheme(body.theme),
+      viewport: asViewport(body.viewport),
+      value: 1,
+      engagedMs: 0,
+    },
+    now,
+    false,
+  );
+  return json({ ok: true }, 200);
+}
+
+/** GET /<slug>[/<campaign>]: an inbound short link, or undefined when the path is none. */
+function inbound(request: Request, env: Env, ctx: Ctx, now: Date): Response | undefined {
+  const url = new URL(request.url);
+  const resolved = resolveInbound(url.pathname, url.searchParams);
+  if (!resolved) return undefined;
+  if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
+  // Unfurlers fetch a shared link to draw its preview, and prefetches may never be
+  // opened: both get the redirect, neither is counted.
+  if (request.method === "GET" && !isBot(request) && !isPrefetch(request)) {
+    const own = [...OWN_HOSTS, url.hostname];
+    record(
+      env,
+      ctx,
+      request,
+      {
+        event: "inbound",
+        path: cleanPath(resolved.path),
+        // The canonical slug, so rollups group /x, /X/ and /x/launch together.
+        target: resolved.link.slug,
+        referrerHost: cleanReferrerHost(request.headers.get("Referer"), own),
+        utmSource: resolved.link.utmSource,
+        utmMedium: resolved.link.utmMedium,
+        utmCampaign: resolved.campaign,
+        os: osOf(request),
+        theme: "unknown",
+        viewport: "unknown",
+        value: 1,
+        engagedMs: 0,
+      },
+      now,
+      true,
+    );
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: resolved.location,
+      ...NO_STORE,
+      "X-Robots-Tag": "noindex, nofollow",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+    },
+  });
+}
+
 /**
  * The upstream request for /install.sh: INSTALL_SH_ORIGIN when it is an https URL with
  * no userinfo, else the request itself. Its bytes are piped into a shell, so plain
@@ -292,10 +433,18 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
   return upstream;
 }
 
-export async function handle(request: Request, env: Env, ctx: Ctx, now: Date = new Date()): Promise<Response> {
+/** `fetchImpl` is for tests: what /a/send-link calls Resend with (default: global fetch). */
+export async function handle(
+  request: Request,
+  env: Env,
+  ctx: Ctx,
+  now: Date = new Date(),
+  fetchImpl?: Fetch,
+): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === "/a/e") return event(request, env, ctx, now);
+  if (pathname === "/a/send-link") return sendLink(request, env, ctx, now, fetchImpl);
   if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4));
   if (pathname === "/install.sh") return install(request, env, ctx, now);
-  return text("not found", 404);
+  return inbound(request, env, ctx, now) ?? text("not found", 404);
 }

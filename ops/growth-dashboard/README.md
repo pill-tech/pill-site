@@ -57,7 +57,10 @@ items present, looked up without `-w`); it never reads a secret value.
   buckets, so they show their month and the change shown is for average daily active
   installs.
 - Daily trends (pageviews or remote hubs; new downloads or new stars), the
-  Discovery-to-Remote funnel, website scroll depth, referrers, CTAs and UTM sources,
+  Discovery-to-Remote funnel, website scroll depth, referrers, CTAs, UTM sources and
+  inbound short links (`pill.dev/x`, `/github`: clicks, then the pageviews, downloads
+  and emailed download links attributed to them; links emailed also show under the
+  intent KPI when there are any),
   downloads by OS / architecture / format, active installs by channel, version adoption
   (`hub (version unknown)` for hubs that send no version), pill.link usage and
   heartbeat intensity, the D1-D365 cohort retention heatmap (exact day N, or on or after

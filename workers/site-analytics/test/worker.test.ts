@@ -147,6 +147,9 @@ test("invalid events are refused with 400 and write nothing", async () => {
     // Only the Worker writes downloads and installs.
     { event: "download", target: "mac" },
     { event: "install_sh" },
+    // Nor inbound short-link clicks or sent email links.
+    { event: "inbound", target: "x", utm_source: "x" },
+    { event: "email_link", target: "hero" },
   ]) {
     assert.equal((await h.run(post(body))).status, 400, JSON.stringify(body));
   }

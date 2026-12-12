@@ -876,6 +876,95 @@ class TestReport(TmpDir):
         with self.assertRaises(net.GrowthError):
             report.check_scope("everything")
 
+    def test_inbound_links_and_email_links(self):
+        c = self.conn()
+        empty = report.metrics(c, "2026-12-03", "2026-12-09")["website"]
+        self.assertEqual((empty["inbound_clicks"], empty["inbound_sessions"],
+                          empty["email_links_sent"], empty["email_link_sessions"],
+                          empty["inbound_links"]), (0, 0, 0, 0, []))
+        md = report.render_md(report.build(c, dt.date(2026, 12, 9), 7))
+        self.assertNotIn("Inbound links", md)
+        self.assertNotIn("Email links sent", md)
+
+        base = {"path": "/", "target": "", "referrer_host": "", "utm_source": "",
+                "utm_campaign": "", "os": "ios", "country": "AE", "engaged_ms_sum": 0}
+
+        def site(day, event, n, u, **kw):
+            db.upsert(c, "wae_site_daily", dict(base, day=day, event=event, events_count=n,
+                                                unique_sessions=u, **kw))
+
+        # Short-link clicks: target is the canonical slug, utm_source the registry's.
+        site("2026-12-05", "inbound", 7, 6, path="/x", target="x", utm_source="x",
+             referrer_host="t.co")
+        site("2026-12-06", "inbound", 3, 2, path="/x/launch", target="x", utm_source="x",
+             utm_campaign="launch")
+        site("2026-12-05", "inbound", 3, 3, path="/github", target="github",
+             utm_source="github", referrer_host="github.com")
+        # A future link whose utm_source differs from its slug: both are listed.
+        site("2026-12-05", "inbound", 1, 1, path="/nl", target="nl", utm_source="newsletter")
+        # What those visitors did next, attributed by utm_source.
+        site("2026-12-05", "pageview", 20, 16, utm_source="x")
+        site("2026-12-06", "pageview", 5, 4, utm_source="x", utm_campaign="launch")
+        site("2026-12-05", "pageview", 4, 4, utm_source="github")
+        site("2026-12-05", "pageview", 6, 5, utm_source="newsletter")
+        site("2026-12-05", "pageview", 9, 9, utm_source="hn")          # no inbound link: not listed
+        site("2026-12-05", "download", 5, 5, utm_source="x", target="mac")
+        site("2026-12-05", "download", 1, 1, utm_source="github", target="linux")
+        site("2026-12-05", "email_link", 2, 2, utm_source="x", target="hero")
+        site("2026-12-05", "email_link", 1, 1, target="download")       # direct, no source
+        site("2026-12-05", "click", 50, 40, utm_source="x", target="dl:mac")  # not counted
+        site("2026-11-01", "inbound", 100, 90, path="/x", target="x", utm_source="x")  # outside
+        site("2026-11-01", "pageview", 100, 90, utm_source="github")                    # outside
+        for day, ev, n, u in (("2026-12-05", "inbound", 11, 10), ("2026-12-06", "inbound", 3, 2),
+                              ("2026-12-05", "email_link", 3, 3),
+                              ("2026-11-01", "inbound", 100, 90)):
+            db.upsert(c, "wae_site_totals_daily", {"day": day, "event": ev, "events_count": n,
+                                                   "unique_sessions": u, "engaged_ms_sum": 0})
+        c.commit()
+
+        m = report.build(c, dt.date(2026, 12, 9), 7)
+        self.assertEqual(m["window"], {"start": "2026-12-03", "end": "2026-12-09", "days": 7})
+        w = m["website"]
+        self.assertEqual((w["inbound_clicks"], w["inbound_sessions"]), (14, 12))
+        self.assertEqual((w["email_links_sent"], w["email_link_sessions"]), (3, 3))
+        self.assertEqual(w["inbound_links"], [
+            {"slug": "x", "clicks": 10, "click_sessions": 8, "pageviews": 25,
+             "visitor_days": 20, "downloads": 5, "email_links": 2},
+            {"slug": "github", "clicks": 3, "click_sessions": 3, "pageviews": 4,
+             "visitor_days": 4, "downloads": 1, "email_links": 0},
+            {"slug": "nl", "clicks": 1, "click_sessions": 1, "pageviews": 0,
+             "visitor_days": 0, "downloads": 0, "email_links": 0},
+            {"slug": "newsletter", "clicks": 0, "click_sessions": 0, "pageviews": 6,
+             "visitor_days": 5, "downloads": 0, "email_links": 0},
+        ])
+        # The existing UTM table is unchanged (pageviews only, same keys).
+        self.assertEqual(w["top_utm_sources"][0], {"utm_source": "x", "events": 25,
+                                                   "sessions": 20})
+        self.assertEqual(set(w["top_utm_sources"][0]), {"utm_source", "events", "sessions"})
+        # Limit and order: clicks, then pageviews, then slug.
+        self.assertEqual([r["slug"] for r in report.inbound_links(c, "2026-12-03", "2026-12-09",
+                                                                  limit=2)], ["x", "github"])
+        older = report.metrics(c, "2026-10-26", "2026-11-01")["website"]
+        self.assertEqual(older["inbound_links"], [
+            {"slug": "x", "clicks": 100, "click_sessions": 90, "pageviews": 0,
+             "visitor_days": 0, "downloads": 0, "email_links": 0}])
+
+        md = report.render_md(m)
+        self.assertIn("Inbound links:", md)
+        self.assertIn("| Link | Clicks | Pageviews | Visitor-days | Downloads | Email links |", md)
+        self.assertIn("| /x | 10 | 25 | 20 | 5 | 2 |", md)
+        self.assertIn("| /github | 3 | 4 | 4 | 1 | 0 |", md)
+        self.assertIn("Email links sent: **3** (3 visitor-days)", md)
+        self.assertEqual(json.loads(report.render_json(m))["website"]["inbound_links"][0]["slug"],
+                         "x")
+
+    def test_wae_site_rollup_keeps_every_event(self):
+        # The S4 rollup is event-agnostic: inbound and email_link rows flow through it.
+        for sql in (wae.site_rollup_sql("2026-12-08"), wae.site_sessions_sql("2026-12-08"),
+                    wae.site_totals_sql("2026-12-08")):
+            self.assertNotIn("blob1 IN", sql)
+            self.assertNotIn("blob1 =", sql)
+
     def test_pct_delta(self):
         self.assertEqual(report.pct_delta(150, 100), 50.0)
         self.assertEqual(report.pct_delta(1, 3), -66.7)

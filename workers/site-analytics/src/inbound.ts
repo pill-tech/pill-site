@@ -1,0 +1,75 @@
+// Inbound short links: pill.dev/<slug> (and pill.dev/<slug>/<campaign>) count an
+// "inbound" row and 302 to pill.dev with utm_* set, so the landing page's own pageview,
+// download and email_link rows carry the channel too.
+//
+// Adding a channel takes two lines:
+//   1. an entry here, e.g.
+//        hn: { slug: "hn", label: "Hacker News", utmSource: "hn", utmMedium: "social", destination: SITE },
+//   2. its two routes in wrangler.toml:
+//        { pattern = "pill.dev/hn", zone_name = "pill.dev" },
+//        { pattern = "pill.dev/hn/*", zone_name = "pill.dev" },
+// (reddit, youtube, linkedin, ph, newsletter... the same way). Keep the slug equal to
+// utmSource so the growth report attributes the channel's pageviews to its clicks.
+
+import { cleanUtm } from "./schema.ts";
+
+export interface InboundLink {
+  /** The path segment, lowercase: pill.dev/<slug>. Also the row's target. */
+  readonly slug: string;
+  /** For people: the growth dashboard's label. */
+  readonly label: string;
+  readonly utmSource: string;
+  readonly utmMedium: string;
+  /** Where the link lands (https, ours). */
+  readonly destination: string;
+}
+
+const SITE = "https://pill.dev/";
+
+export const INBOUND_LINKS: Readonly<Record<string, InboundLink>> = Object.freeze({
+  x: Object.freeze({ slug: "x", label: "X", utmSource: "x", utmMedium: "social", destination: SITE }),
+  github: Object.freeze({ slug: "github", label: "GitHub", utmSource: "github", utmMedium: "repo", destination: SITE }),
+});
+
+export interface ResolvedInbound {
+  link: InboundLink;
+  /** Lowercase utm_campaign, or "" when there is none. */
+  campaign: string;
+  /** The canonical path counted: /<slug> or /<slug>/<campaign>. */
+  path: string;
+  /** The redirect: the destination with utm_source, utm_medium and utm_campaign set. */
+  location: string;
+}
+
+const CAMPAIGN = /^[a-z0-9._-]{1,48}$/i;
+
+/**
+ * /<slug>, /<slug>/, /<slug>/<campaign> and /<slug>/<campaign>/ resolve; anything deeper,
+ * an unknown slug or a malformed campaign is undefined (404). A path campaign wins over
+ * ?utm_campaign=.
+ */
+export function resolveInbound(pathname: string, searchParams: URLSearchParams): ResolvedInbound | undefined {
+  const parts = pathname.split("/");
+  // "/x" → ["", "x"]; "/x/" → ["", "x", ""]; "/x/launch/" → ["", "x", "launch", ""].
+  if (parts[0] !== "") return undefined;
+  if (parts.length > 2 && parts[parts.length - 1] === "") parts.pop(); // one trailing slash
+  if (parts.length < 2 || parts.length > 3) return undefined;
+  const slug = (parts[1] ?? "").toLowerCase();
+  if (!Object.hasOwn(INBOUND_LINKS, slug)) return undefined;
+  const link = INBOUND_LINKS[slug];
+  if (!link) return undefined;
+  let campaign = "";
+  if (parts.length === 3) {
+    const segment = parts[2] ?? "";
+    if (!CAMPAIGN.test(segment)) return undefined;
+    campaign = cleanUtm(segment);
+  } else {
+    campaign = cleanUtm(searchParams.get("utm_campaign"));
+  }
+  const url = new URL(link.destination);
+  url.searchParams.set("utm_source", link.utmSource);
+  url.searchParams.set("utm_medium", link.utmMedium);
+  if (campaign) url.searchParams.set("utm_campaign", campaign);
+  const path = parts.length === 3 && campaign ? `/${link.slug}/${campaign}` : `/${link.slug}`;
+  return { link, campaign, path, location: url.href };
+}

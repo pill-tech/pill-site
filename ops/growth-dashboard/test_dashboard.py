@@ -332,6 +332,60 @@ class TestOverview(Base):
         o = server.overview(self.cfg(), "30", "all")
         self.assertIn("redpill", json.dumps(o["metrics"]["fleet"]))
 
+    def test_inbound_links_and_email_links(self):
+        # Before any inbound or email_link row: the fields are there, zero and empty.
+        w = server.overview(self.cfg(), "30", "public")["metrics"]["website"]
+        self.assertEqual((w["inbound_clicks"], w["email_links_sent"], w["inbound_links"]),
+                         (0, 0, []))
+        c = db.open_db(self.path)
+        base = {"path": "/", "target": "", "referrer_host": "", "utm_source": "",
+                "utm_campaign": "", "os": "ios", "country": "AE", "engaged_ms_sum": 0}
+        for event, n, u, kw in (
+                ("inbound", 8, 7, {"path": "/x", "target": "x", "utm_source": "x",
+                                   "referrer_host": "t.co"}),
+                ("inbound", 2, 2, {"path": "/github", "target": "github",
+                                   "utm_source": "github"}),
+                ("pageview", 6, 5, {"utm_source": "x"}),
+                ("download", 2, 2, {"utm_source": "x", "target": "mac"}),
+                ("email_link", 3, 3, {"utm_source": "x", "target": "hero"}),
+                ("email_link", 1, 1, {"target": "download"})):
+            db.upsert(c, "wae_site_daily", dict(base, day="2026-11-20", event=event,
+                                                events_count=n, unique_sessions=u, **kw))
+        for event, n, u in (("inbound", 10, 9), ("email_link", 4, 4)):
+            db.upsert(c, "wae_site_totals_daily", {"day": "2026-11-20", "event": event,
+                                                   "events_count": n, "unique_sessions": u,
+                                                   "engaged_ms_sum": 0})
+        c.commit()
+        c.close()
+        with self.serve() as (_cfg, port):
+            status, h, body = self.get_json(port, "/api/overview?days=30")
+        self.assertEqual((status, h["cache-control"]), (200, "no-store"))
+        w = body["metrics"]["website"]
+        self.assertEqual((w["inbound_clicks"], w["inbound_sessions"]), (10, 9))
+        self.assertEqual((w["email_links_sent"], w["email_link_sessions"]), (4, 4))
+        self.assertEqual(w["inbound_links"], [
+            {"slug": "x", "clicks": 8, "click_sessions": 7, "pageviews": 6, "visitor_days": 5,
+             "downloads": 2, "email_links": 3},
+            {"slug": "github", "clicks": 2, "click_sessions": 2, "pageviews": 0,
+             "visitor_days": 0, "downloads": 0, "email_links": 0}])
+        intent = {k["key"]: k for k in body["kpis"]}["intent"]
+        self.assertEqual(intent["email_links_sent"], 4)
+        self.assertEqual(intent["current"], 5 + 12)       # emailed links are not counted in
+        # A window without those days: zero and empty again (7 days: 12-02..12-08).
+        self.assertEqual(server.overview(self.cfg(), "7", "all")["metrics"]["website"]
+                         ["inbound_links"], [])
+
+    def test_spa_renders_inbound_links_as_text(self):
+        with open(os.path.join(HERE, "static", "index.html"), encoding="utf-8") as f:
+            html_doc = f.read()
+        self.assertIn('<table class="tbl" id="inbound"></table>', html_doc)
+        self.assertLess(html_doc.index('id="utm"'), html_doc.index('id="inbound"'))
+        with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('table("inbound", ["Link", "Clicks", "Pageviews", "Downloads", '
+                      '"Email links"]', js)
+        self.assertIn("k.email_links_sent", js)
+
     def test_hub_ua_label(self):
         for scope in ("public", "all"):
             v = server.overview(self.cfg(), "30", scope)["metrics"]["fleet"]["version_adoption"]
