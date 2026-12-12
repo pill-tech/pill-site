@@ -1,24 +1,32 @@
 // POST /a/send-link: the email address checks, the limits, Resend, and the row (no PII).
 
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
 import {
   cleanSource,
+  clientKey,
   DEFAULT_FROM,
   deliver,
   DOWNLOAD_URL,
   type Fetch,
   fromAddress,
+  hmacHex,
   HTML,
+  idempotencyKey,
+  normalizeEmail,
   recipientKey,
+  RESEND_API_URL,
   SUBJECT,
   TEXT,
+  USER_AGENT,
   validEmail,
 } from "../src/email.ts";
 import type { DataPoint } from "../src/schema.ts";
 import { type Ctx, type Env, handle, type RateLimit } from "../src/worker.ts";
 import { UA } from "./fixtures.ts";
+import { type QuotaFailure, quotaNamespace } from "./quota-fake.ts";
 
 const NOW = new Date("2026-12-12T09:00:00Z");
 const SALT = "test-salt-0123456789-abcdefghijklmnop";
@@ -40,22 +48,24 @@ function resend(status = 200, answer = '{"id":"49a3999c-0ce1-4ea6-ab68-afcd6dc2e
   return { sent, fetchImpl };
 }
 
-function harness(extra: Partial<Env> = {}, fetchImpl: Fetch = resend().fetchImpl) {
+function harness(extra: Partial<Env> = {}, fetchImpl: Fetch = resend().fetchImpl, failure?: QuotaFailure) {
   const points: DataPoint[] = [];
   const pending: Promise<unknown>[] = [];
+  const quota = quotaNamespace(failure);
   const env: Env = {
     SITE_ANALYTICS: { writeDataPoint: (p) => void points.push(p) },
     ANALYTICS_SALT: SALT,
     RESEND_API_KEY: KEY,
+    EMAIL_QUOTA: quota.ns,
     ...extra,
   };
   const ctx: Ctx = { waitUntil: (p) => void pending.push(p) };
-  const run = async (request: Request) => {
-    const response = await handle(request, env, ctx, NOW, fetchImpl);
+  const run = async (request: Request, now = NOW) => {
+    const response = await handle(request, env, ctx, now, fetchImpl);
     await Promise.all(pending);
     return response;
   };
-  return { points, run };
+  return { points, run, quota };
 }
 
 const send = (body: unknown, headers: Record<string, string> = {}, method = "POST"): Request => {
@@ -160,47 +170,90 @@ test("cleanSource, fromAddress, recipientKey", async () => {
   assert.notEqual(await recipientKey("bob@example.com", SALT), a);
 });
 
+test("normalizeEmail: case, +tags everywhere, Gmail dots and googlemail.com", () => {
+  assert.equal(normalizeEmail("  Ada.Lovelace+pill@Example.co.uk "), "ada.lovelace@example.co.uk");
+  assert.equal(normalizeEmail("alice+1@gmail.com"), "alice@gmail.com");
+  assert.equal(normalizeEmail("a.lice+work@googlemail.com"), "alice@gmail.com");
+  assert.equal(normalizeEmail("ALICE@gmail.com"), "alice@gmail.com");
+  assert.equal(normalizeEmail("bob+tag@example.com"), "bob@example.com");
+  assert.equal(normalizeEmail("b.o.b@example.com"), "b.o.b@example.com", "dots only fold on Gmail");
+  assert.equal(normalizeEmail("+only@example.com"), "+only@example.com", "a bare +tag is the local part");
+});
+
+test("recipientKey: HMAC-SHA256(salt, 'send-link-rcpt|' + normalized), 24 hex; aliases are one key", async () => {
+  const alice = await recipientKey("alice@gmail.com", SALT);
+  assert.match(alice, /^[0-9a-f]{24}$/);
+  for (const alias of ["alice+1@gmail.com", "a.lice+work@googlemail.com", "ALICE@gmail.com"]) {
+    assert.equal(await recipientKey(alias, SALT), alice, alias);
+  }
+  assert.equal(await recipientKey("bob+tag@example.com", SALT), await recipientKey("bob@example.com", SALT));
+  assert.notEqual(await recipientKey("bob@example.com", SALT), alice);
+  // Known-answer: the same construction through node:crypto.
+  const expected = createHmac("sha256", SALT).update("send-link-rcpt|alice@gmail.com").digest("hex").slice(0, 24);
+  assert.equal(alice, expected);
+  assert.equal(await hmacHex(SALT, "send-link-rcpt|alice@gmail.com"), expected);
+  // The client key is its own construction, so the two can never collide by design.
+  const ipk = await clientKey("198.51.100.77", SALT);
+  assert.equal(ipk, createHmac("sha256", SALT).update("send-link-ip|198.51.100.77").digest("hex").slice(0, 24));
+});
+
+test("idempotencyKey: per recipient key and UTC minute", () => {
+  const k = "0123456789abcdef01234567";
+  assert.equal(idempotencyKey(k, NOW), `send-link-${k}-${Math.floor(NOW.getTime() / 60000)}`);
+  assert.equal(idempotencyKey(k, new Date("2026-12-12T09:00:59.999Z")), idempotencyKey(k, NOW));
+  assert.notEqual(idempotencyKey(k, new Date("2026-12-12T09:01:00Z")), idempotencyKey(k, NOW));
+});
+
 test("the message: plain, no tracking, no external resources", () => {
   assert.equal(SUBJECT, "Your Pill download link");
+  assert.equal(DOWNLOAD_URL, "https://pill.dev/?utm_source=email&utm_medium=send_link#download");
+  assert.ok(TEXT.includes(`\n${DOWNLOAD_URL}\n`));
+  // In HTML the "&" is escaped; a browser or mail client decodes it back to DOWNLOAD_URL.
+  assert.ok(HTML.includes("https://pill.dev/?utm_source=email&amp;utm_medium=send_link#download"));
+  assert.ok(!/&(?!amp;)/.test(HTML));
   for (const s of [TEXT, HTML]) {
-    assert.ok(s.includes(DOWNLOAD_URL));
     assert.ok(s.includes("Mac or Linux"));
     assert.ok(s.includes("open source"));
     assert.ok(s.includes("Claude, ChatGPT or Gemini"));
     assert.ok(s.includes("If you didn't request this link, you can ignore this email."));
   }
-  assert.ok(TEXT.includes("Pill 1.0"));
+  assert.ok(TEXT.includes("Here's your link to Pill for Mac or Linux:"));
+  assert.ok(HTML.includes(">Pill for Mac or Linux</td>"));
+  for (const s of [TEXT, HTML]) assert.ok(!s.includes("1.0"), "no hardcoded version");
+  assert.ok(HTML.includes('<meta name="color-scheme" content="light">'));
   assert.ok(!/<img|<script|<link|<iframe|url\(|@import|src=/i.test(HTML));
-  const hrefs = [...HTML.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  const hrefs = [...HTML.matchAll(/href="([^"]+)"/g)].map((m) => m[1]?.replaceAll("&amp;", "&"));
+  assert.equal(hrefs.length, 2);
   assert.deepEqual([...new Set(hrefs)], [DOWNLOAD_URL]);
 });
 
-test("deliver: bearer key, JSON body, timeout signal, RESEND_API_URL", async () => {
+test("deliver: pinned endpoint, bearer key, User-Agent, Idempotency-Key, JSON body, timeout signal", async () => {
+  assert.equal(RESEND_API_URL, "https://api.resend.com/emails");
+  assert.equal(USER_AGENT, "pill-site-analytics/0.1 (+https://pill.dev)");
   const r = resend();
-  assert.equal(await deliver({ RESEND_API_KEY: KEY }, "a@b.co", r.fetchImpl), true);
+  assert.equal(await deliver({ RESEND_API_KEY: KEY }, "a@b.co", "send-link-k-1", r.fetchImpl), true);
   const s = r.sent[0];
   assert.equal(s?.url, "https://api.resend.com/emails");
   assert.equal(s?.init.method, "POST");
   const headers = s?.init.headers as Record<string, string>;
   assert.equal(headers.Authorization, `Bearer ${KEY}`);
   assert.equal(headers["Content-Type"], "application/json");
+  assert.equal(headers["User-Agent"], "pill-site-analytics/0.1 (+https://pill.dev)");
+  assert.equal(headers["Idempotency-Key"], "send-link-k-1");
   assert.ok(s?.init.signal instanceof AbortSignal);
   assert.deepEqual(Object.keys(s?.body ?? {}).sort(), ["from", "html", "subject", "text", "to"]);
   assert.deepEqual(s?.body.to, ["a@b.co"]);
   assert.equal(s?.body.from, DEFAULT_FROM);
 
+  // RESEND_FROM is honoured; there is no endpoint override (the key only goes to Resend).
   const custom = resend();
-  await deliver({ RESEND_API_KEY: KEY, RESEND_API_URL: "https://resend.test/emails", RESEND_FROM: "Pill <hi@pill.dev>" }, "a@b.co", custom.fetchImpl);
-  assert.equal(custom.sent[0]?.url, "https://resend.test/emails");
+  const env = { RESEND_API_KEY: KEY, RESEND_API_URL: "https://resend.test/emails", RESEND_FROM: "Pill <hi@pill.dev>" };
+  await deliver(env, "a@b.co", "k", custom.fetchImpl);
+  assert.equal(custom.sent[0]?.url, "https://api.resend.com/emails");
   assert.equal(custom.sent[0]?.body.from, "Pill <hi@pill.dev>");
-  for (const bad of ["http://resend.test/emails", "https://u:p@resend.test/", "nope"]) {
-    const b = resend();
-    await deliver({ RESEND_API_KEY: KEY, RESEND_API_URL: bad }, "a@b.co", b.fetchImpl);
-    assert.equal(b.sent[0]?.url, "https://api.resend.com/emails", bad);
-  }
-  assert.equal(await deliver({ RESEND_API_KEY: KEY }, "a@b.co", resend(422).fetchImpl), false);
-  assert.equal(await deliver({ RESEND_API_KEY: KEY }, "a@b.co", async () => { throw new Error("timeout"); }), false);
-  assert.equal(await deliver({}, "a@b.co", resend().fetchImpl), false);
+  assert.equal(await deliver({ RESEND_API_KEY: KEY }, "a@b.co", "k", resend(422).fetchImpl), false);
+  assert.equal(await deliver({ RESEND_API_KEY: KEY }, "a@b.co", "k", async () => { throw new Error("timeout"); }), false);
+  assert.equal(await deliver({}, "a@b.co", "k", resend().fetchImpl), false);
 });
 
 // ---- POST /a/send-link ----
@@ -230,6 +283,9 @@ test("sent: 200 { ok: true }, one Resend call, one email_link row with no PII", 
   assert.equal(r.sent.length, 1);
   assert.deepEqual(r.sent[0]?.body.to, [EMAIL]);
   assert.equal(r.sent[0]?.body.subject, "Your Pill download link");
+  const headers = r.sent[0]?.init.headers as Record<string, string>;
+  assert.equal(headers["User-Agent"], "pill-site-analytics/0.1 (+https://pill.dev)");
+  assert.equal(headers["Idempotency-Key"], `send-link-${await recipientKey(EMAIL, SALT)}-${Math.floor(NOW.getTime() / 60000)}`);
   assert.equal(h.points.length, 1);
   const p = h.points[0];
   assert.deepEqual(p?.indexes, ["email_link"]);
@@ -405,11 +461,114 @@ test("the global fetch is used when none is injected", async () => {
   }) as typeof fetch;
   try {
     const pending: Promise<unknown>[] = [];
-    const env: Env = { RESEND_API_KEY: KEY, RESEND_API_URL: "https://resend.test/emails" };
+    const env: Env = { RESEND_API_KEY: KEY, ANALYTICS_SALT: SALT, EMAIL_QUOTA: quotaNamespace().ns };
     const r = await handle(send({ email: EMAIL }), env, { waitUntil: (p) => void pending.push(p) }, NOW);
     assert.equal(r.status, 200);
-    assert.deepEqual(seen, ["https://resend.test/emails"]);
+    assert.deepEqual(seen, ["https://api.resend.com/emails"]);
   } finally {
     globalThis.fetch = real;
   }
+});
+
+// ---- ANALYTICS_SALT and the daily caps (EMAIL_QUOTA) ----
+
+const UNAVAILABLE = "Email delivery is temporarily unavailable. Use Copy link instead.";
+const DAILY = "Too many sends today. Try Copy link instead.";
+
+test("no ANALYTICS_SALT, or one under 32 characters: 503, nothing hashed, asked or sent", async () => {
+  for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31), ` ${"y".repeat(31)} `]) {
+    const r = resend();
+    const l = limiter(() => true);
+    const h = harness({ ANALYTICS_SALT: salt, EMAIL_LIMITER: l.binding }, r.fetchImpl);
+    await expectError(await h.run(send({ email: EMAIL })), 503, UNAVAILABLE);
+    assert.equal(r.sent.length, 0, JSON.stringify(salt));
+    assert.equal(h.quota.asked.length, 0);
+    assert.equal(l.keys.length, 0);
+    assert.equal(h.points.length, 0);
+  }
+  // 32 characters is enough.
+  assert.equal((await harness({ ANALYTICS_SALT: "z".repeat(32) }).run(send({ email: EMAIL }))).status, 200);
+});
+
+test("EMAIL_QUOTA missing, throwing, failing or answering nonsense: 503, no send", async () => {
+  const cases: [Partial<Env>, QuotaFailure | undefined][] = [
+    [{ EMAIL_QUOTA: undefined }, undefined],
+    [{}, "throw"],
+    [{}, "status"],
+    [{}, "garbage"],
+  ];
+  for (const [extra, failure] of cases) {
+    const r = resend();
+    const h = harness(extra, r.fetchImpl, failure);
+    await expectError(await h.run(send({ email: EMAIL })), 503, UNAVAILABLE);
+    assert.equal(r.sent.length, 0, String(failure));
+    assert.equal(h.points.length, 0);
+  }
+});
+
+test("the quota is asked once per send, with the UTC day and two keyed 24-hex HMACs only", async () => {
+  const h = harness();
+  assert.equal((await h.run(send({ email: EMAIL }))).status, 200);
+  assert.deepEqual(h.quota.names, ["global"]);
+  assert.deepEqual(h.quota.asked, [
+    { day: "2026-12-12", ipKey: await clientKey("198.51.100.77", SALT), rcptKey: await recipientKey(EMAIL, SALT) },
+  ]);
+  const raw = h.quota.bodies.join(" ").toLowerCase();
+  for (const pii of ["lovelace", "example", "@", "198.51.100.77"]) assert.ok(!raw.includes(pii), pii);
+  // IPv6 clients are keyed by /64.
+  await h.run(send({ email: "v6@example.com" }, { "CF-Connecting-IP": "2001:db8:1:2::a" }));
+  assert.equal(h.quota.asked[1]?.ipKey, await clientKey("2001:db8:1:2::/64", SALT));
+});
+
+test("daily per-recipient cap: aliases of one inbox share it; the 4th gets 429, Retry-After 3600", async () => {
+  const r = resend();
+  const h = harness({}, r.fetchImpl);
+  const aliases = ["alice+1@gmail.com", "a.lice+work@googlemail.com", "ALICE@gmail.com", "alice@gmail.com"];
+  for (const [i, email] of aliases.slice(0, 3).entries()) {
+    assert.equal((await h.run(send({ email }, { "CF-Connecting-IP": `203.0.113.${i + 1}` }))).status, 200, email);
+  }
+  const res = await h.run(send({ email: aliases[3] }, { "CF-Connecting-IP": "203.0.113.99" }));
+  await expectError(res, 429, DAILY);
+  assert.equal(res.headers.get("retry-after"), "3600");
+  assert.equal(r.sent.length, 3);
+  assert.equal(h.points.length, 3);
+  assert.equal(h.quota.count("2026-12-12", "global"), 3);
+});
+
+test("daily per-client cap: the 11th send from one client gets 429, Retry-After 3600", async () => {
+  const r = resend();
+  const h = harness({}, r.fetchImpl);
+  for (let i = 0; i < 10; i++) assert.equal((await h.run(send({ email: `user${i}@example.com` }))).status, 200);
+  const res = await h.run(send({ email: "user10@example.com" }));
+  await expectError(res, 429, DAILY);
+  assert.equal(res.headers.get("retry-after"), "3600");
+  assert.equal(r.sent.length, 10);
+  // Refused sends never spend the day's global allowance.
+  for (let i = 0; i < 5; i++) await h.run(send({ email: `more${i}@example.com` }));
+  assert.equal(h.quota.count("2026-12-12", "global"), 10);
+  // Another client still can.
+  assert.equal((await h.run(send({ email: "other@example.com" }, { "CF-Connecting-IP": "198.51.100.78" }))).status, 200);
+});
+
+test("daily global cap: the 91st send of the UTC day gets 503; the next day it resets", async () => {
+  const r = resend();
+  const h = harness({}, r.fetchImpl);
+  for (let i = 0; i < 90; i++) {
+    const res = await h.run(send({ email: `u${i}@example.com` }, { "CF-Connecting-IP": `10.0.${Math.floor(i / 9)}.${i % 9}` }));
+    assert.equal(res.status, 200, String(i));
+  }
+  await expectError(await h.run(send({ email: "late@example.com" }, { "CF-Connecting-IP": "10.9.9.9" })), 503, UNAVAILABLE);
+  assert.equal(r.sent.length, 90);
+  const tomorrow = new Date("2026-12-13T00:00:01Z");
+  assert.equal((await h.run(send({ email: "late@example.com" }, { "CF-Connecting-IP": "10.9.9.9" }), tomorrow)).status, 200);
+  const days = h.quota.db.prepare("SELECT DISTINCT day FROM counts").all() as { day: string }[];
+  assert.deepEqual(days.map((d) => d.day), ["2026-12-13"]);
+});
+
+test("EMAIL_LIMITER is the pre-filter: a burst it refuses never reaches the quota", async () => {
+  const l = limiter((key, n) => !key.startsWith("ip:") || n <= 3);
+  const h = harness({ EMAIL_LIMITER: l.binding });
+  for (let i = 0; i < 6; i++) await h.run(send({ email: `burst${i}@example.com` }));
+  assert.equal(h.quota.asked.length, 3);
+  assert.equal(h.quota.count("2026-12-12", "global"), 3);
 });

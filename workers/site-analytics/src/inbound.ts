@@ -5,16 +5,21 @@
 // Adding a channel takes two lines:
 //   1. an entry here, e.g.
 //        hn: { slug: "hn", label: "Hacker News", utmSource: "hn", utmMedium: "social", destination: SITE },
-//   2. its two routes in wrangler.toml:
-//        { pattern = "pill.dev/hn", zone_name = "pill.dev" },
-//        { pattern = "pill.dev/hn/*", zone_name = "pill.dev" },
+//   2. its wildcard route in wrangler.toml:
+//        { pattern = "pill.dev/hn*", zone_name = "pill.dev" },
 // (reddit, youtube, linkedin, ph, newsletter... the same way). Keep the slug equal to
 // utmSource so the growth report attributes the channel's pageviews to its clicks.
+//
+// The wildcard is what lets /hn?utm_campaign=... reach the Worker (a route pattern has no
+// query string, and "pill.dev/hn" alone would miss it), but it also catches every path
+// that starts with the slug (/hnews, /hn/a/b). Those pass through to Pages untouched,
+// yet still run the Worker first: never pick a slug that a real page's path starts with.
+// Routes match the path case-sensitively, so slugs are lowercase and /X never arrives.
 
 import { cleanUtm } from "./schema.ts";
 
 export interface InboundLink {
-  /** The path segment, lowercase: pill.dev/<slug>. Also the row's target. */
+  /** The path segment, lowercase and matched exactly: pill.dev/<slug>. Also the row's target. */
   readonly slug: string;
   /** For people: the growth dashboard's label. */
   readonly label: string;
@@ -54,7 +59,7 @@ export function resolveInbound(pathname: string, searchParams: URLSearchParams):
   if (parts[0] !== "") return undefined;
   if (parts.length > 2 && parts[parts.length - 1] === "") parts.pop(); // one trailing slash
   if (parts.length < 2 || parts.length > 3) return undefined;
-  const slug = (parts[1] ?? "").toLowerCase();
+  const slug = parts[1] ?? "";
   if (!Object.hasOwn(INBOUND_LINKS, slug)) return undefined;
   const link = INBOUND_LINKS[slug];
   if (!link) return undefined;

@@ -1,6 +1,8 @@
-// Inbound short links: src/inbound.ts on its own, then GET /x and /github end to end.
+// Inbound short links: src/inbound.ts on its own, wrangler.toml's routes under
+// Cloudflare's matching rules, then GET /x and /github end to end.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { INBOUND_LINKS, resolveInbound } from "../src/inbound.ts";
@@ -34,7 +36,7 @@ test("the registry: x and github, frozen, slug equal to utm_source", () => {
 });
 
 test("known slugs, with and without a trailing slash", () => {
-  for (const path of ["/x", "/x/", "/X"]) {
+  for (const path of ["/x", "/x/"]) {
     const r = resolveInbound(path, q());
     assert.equal(r?.link.slug, "x", path);
     assert.equal(r?.campaign, "");
@@ -80,10 +82,69 @@ test("unknown slugs, deeper paths and bad campaigns resolve to nothing", () => {
     "/constructor",
     "/toString",
     "/github/launch/more",
+    // Routes match the path case-sensitively, so these never reach the Worker anyway.
+    "/X",
+    "/GitHub",
+    "/X/launch",
   ]) {
     assert.equal(resolveInbound(path, q()), undefined, path);
   }
   assert.equal(resolveInbound("/x/" + "a".repeat(48), q())?.campaign, "a".repeat(48));
+});
+
+// ---- wrangler.toml routes, as Cloudflare matches them ----
+
+const PATTERNS = [...readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8").matchAll(/^\s*\{\s*pattern\s*=\s*"([^"]+)"/gm)].map(
+  (m) => m[1] ?? "",
+);
+
+/**
+ * Cloudflare's Workers route matching: the scheme is ignored; the pattern is matched
+ * against host + path + query, case-sensitively, and `*` matches any run of characters
+ * (a leading `*` on the host, a trailing `*` on the path). Without a wildcard the whole
+ * URL must equal the pattern, so "pill.dev/x" misses "/x?utm_campaign=a".
+ */
+function routeMatches(pattern: string, url: string): boolean {
+  const u = new URL(url);
+  const subject = `${u.hostname}${u.pathname}${u.search}`;
+  const escape = (part: string) => part.replace(/[.+?^$()|[\]{}\\/]/g, "\\$&");
+  const re = new RegExp("^" + pattern.split("*").map(escape).join(".*") + "$");
+  return re.test(subject);
+}
+const routed = (url: string, patterns = PATTERNS) => patterns.some((p) => routeMatches(p, url));
+
+test("wrangler.toml: one wildcard route per inbound slug, no exact or /* inbound routes", () => {
+  assert.deepEqual(PATTERNS, ["pill.dev/a/*", "pill.dev/dl/*", "pill.dev/install.sh", "pill.dev/x*", "pill.dev/github*"]);
+  for (const slug of Object.keys(INBOUND_LINKS)) assert.ok(PATTERNS.includes(`pill.dev/${slug}*`), slug);
+});
+
+test("the routes catch every inbound URL, query strings included", () => {
+  for (const path of [
+    "/x",
+    "/x/",
+    "/x?utm_campaign=a",
+    "/x/?fbclid=1",
+    "/x/launch",
+    "/x/launch?utm_campaign=b",
+    "/github",
+    "/github?fbclid=1",
+    "/github/readme",
+  ]) {
+    assert.ok(routed(`https://pill.dev${path}`), path);
+  }
+  // The exact routes they replace missed tagged links: the reason for the wildcards.
+  const exact = ["pill.dev/x", "pill.dev/x/*", "pill.dev/github", "pill.dev/github/*"];
+  assert.equal(routed("https://pill.dev/x?utm_campaign=launch", exact), false);
+  assert.equal(routed("https://pill.dev/github?fbclid=1", exact), false);
+  // The wildcard also catches other paths sharing the prefix (handled by passing through).
+  for (const path of ["/xml", "/xyz", "/github-stars"]) assert.ok(routed(`https://pill.dev${path}`), path);
+  // Pages paths the Worker must never sit in front of, and case: /X is not caught.
+  for (const path of ["/", "/privacy/", "/terms/", "/assets/site.css", "/sitemap.xml", "/llms.txt", "/X", "/GitHub"]) {
+    assert.equal(routed(`https://pill.dev${path}`), false, path);
+  }
+  assert.ok(routed("https://pill.dev/a/send-link"));
+  assert.ok(routed("https://pill.dev/install.sh"));
+  assert.equal(routed("https://pill.dev/install.sh?x=1"), false);
 });
 
 // ---- GET /x, /github ----
@@ -91,14 +152,19 @@ test("unknown slugs, deeper paths and bad campaigns resolve to nothing", () => {
 function harness(extra: Partial<Env> = {}) {
   const points: DataPoint[] = [];
   const pending: Promise<unknown>[] = [];
+  const passed: Request[] = [];
   const env: Env = { SITE_ANALYTICS: { writeDataPoint: (p) => void points.push(p) }, ANALYTICS_SALT: SALT, ...extra };
   const ctx: Ctx = { waitUntil: (p) => void pending.push(p) };
+  const pages = async (request: Request) => {
+    passed.push(request);
+    return new Response("<!doctype html><title>Not found</title>", { status: 404, headers: { "Content-Type": "text/html", "X-Served-By": "pages" } });
+  };
   const run = async (request: Request) => {
-    const response = await handle(request, env, ctx, NOW);
+    const response = await handle(request, env, ctx, NOW, undefined, pages);
     await Promise.all(pending);
     return response;
   };
-  return { points, run };
+  return { points, run, passed };
 }
 
 const get = (path: string, headers: Record<string, string> = {}, method = "GET"): Request => {
@@ -135,11 +201,11 @@ test("GET /x: 302 with utm_*, one inbound row with the locked columns", async ()
   assert.ok(!all.includes("iPhone"));
 });
 
-test("GET /github/launch and /X/?utm_campaign=: canonical slug and path in the row", async () => {
+test("GET /github/launch and /x/?utm_campaign=: canonical slug and path in the row", async () => {
   const h = harness();
   assertRedirect(await h.run(get("/github/launch", { Referer: "https://github.com/pill-tech/pill" })),
     "https://pill.dev/?utm_source=github&utm_medium=repo&utm_campaign=launch");
-  assertRedirect(await h.run(get("/X/?utm_campaign=Week1")), "https://pill.dev/?utm_source=x&utm_medium=social&utm_campaign=week1");
+  assertRedirect(await h.run(get("/x/?utm_campaign=Week1")), "https://pill.dev/?utm_source=x&utm_medium=social&utm_campaign=week1");
   assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 7)), [
     ["inbound", "/github/launch", "github", "github.com", "github", "repo", "launch"],
     ["inbound", "/x", "x", "", "x", "social", "week1"],
@@ -152,12 +218,20 @@ test("a pill.dev Referer is no referrer host", async () => {
   assert.equal(h.points[0]?.blobs[3], "");
 });
 
-test("unknown slugs and deeper paths are 404 and write nothing", async () => {
+test("other paths the routes catch pass through to Pages untouched and write nothing", async () => {
   const h = harness();
-  for (const path of ["/xml", "/x/a/b", "/hn", "/github/a/b", "/x/bad%20campaign"]) {
-    const r = await h.run(get(path));
+  const paths = ["/xml", "/xyz?a=1", "/x/a/b", "/github-stars", "/github/a/b", "/x/bad%20campaign"];
+  for (const path of paths) {
+    const request = get(path);
+    const r = await h.run(request);
     assert.equal(r.status, 404, path);
+    assert.equal(r.headers.get("x-served-by"), "pages", path);
+    assert.match(await r.text(), /<title>Not found/);
+    assert.equal(h.passed.at(-1), request, path);
   }
+  assert.equal(h.passed.length, paths.length);
+  // POST to a non-link path is Pages' business too, not a Worker 405.
+  assert.equal((await h.run(get("/xml", {}, "POST"))).headers.get("x-served-by"), "pages");
   assert.equal(h.points.length, 0);
 });
 

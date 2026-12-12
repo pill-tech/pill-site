@@ -12,6 +12,7 @@ dataset `pill_site_analytics`.
 | `GET pill.dev/install.sh` | the Pages file, status, headers and bytes untouched; a `200` GET counts an `install_sh` |
 | `POST pill.dev/a/send-link` | emails the download link via Resend (`src/email.ts`); `200 {"ok":true}`, counts an `email_link` |
 | `GET pill.dev/x`, `pill.dev/github` (`/<slug>/<campaign>`) | inbound short links (`src/inbound.ts`): count an `inbound`, `302` to pill.dev with `utm_*` |
+| anything else on `pill.dev/x*` / `pill.dev/github*` (`/xml`, `/x/a/b`) | passed through to Pages untouched (its page, or its own 404) |
 
 | File | What |
 | --- | --- |
@@ -20,14 +21,17 @@ dataset `pill_site_analytics`.
 | `src/schema.ts` | the locked row (column order) and the field sanitizers |
 | `src/client.ts` | OS, browser family, bot filters, the daily session hash |
 | `src/targets.ts` | `/dl/<target>` destinations, their env overrides, and which count as downloads |
-| `src/email.ts` | `/a/send-link`: address validation, the message, the per-recipient limiter key, the Resend call |
+| `src/email.ts` | `/a/send-link`: address validation and normalization, the message, the keyed limiter keys, the Resend call |
+| `src/quota.ts` | `EmailQuota`, the SQLite Durable Object holding `/a/send-link`'s daily caps |
 | `src/inbound.ts` | the inbound short-link registry (`INBOUND_LINKS`) and `resolveInbound()` |
 | `../../public/assets/analytics.js` | the browser side (tested here: `test/analytics-js.test.ts`) |
 
 ## Privacy
 
-- No cookies, no `localStorage`, no fingerprinting, no third-party scripts. First-touch referrer
-  and `utm_*` live in the tab's `sessionStorage` (`pill_attr`) only.
+- No cookies, no `localStorage`, no fingerprinting, no third-party scripts. The referrer and
+  `utm_*` live in the tab's `sessionStorage` (`pill_attr`) only: a load tagged with `utm_source`,
+  `ref` or `src` starts that record afresh (so a stale `ref`, `utm_medium` or `utm_campaign` is
+  dropped), and an untagged load keeps what the tab already has.
 - No raw IP and no full user agent is stored. `session_hash` is the first 16 hex characters of
   `HMAC-SHA256(ANALYTICS_SALT, "YYYY-MM-DD|address|family:os")` (UTC day, so it rotates at midnight
   UTC), where `address` is the IPv4 address or the IPv6 /64. Without the secret salt, a guessed IP
@@ -40,10 +44,17 @@ dataset `pill_site_analytics`.
   (URLs) for this Worker. The code logs nothing.
 - `download`, `install_sh`, `inbound` and `email_link` are written only by the Worker; `/a/e`
   refuses them from pages.
-- `/a/send-link` uses the address for the one Resend call and for the per-recipient limiter key
-  (24 hex characters of `SHA-256(ANALYTICS_SALT + lowercased address)`, kept by Cloudflare's rate
-  limiter for its 60-second window). The address, or its domain, is never written to Analytics
-  Engine, logged, or echoed back; Resend's error bodies are never passed on.
+- `/a/send-link` uses the address for the one Resend call and for the per-recipient key: 24 hex
+  characters of `HMAC-SHA256(ANALYTICS_SALT, "send-link-rcpt|" + normalized address)`, where
+  normalized means lowercased, a `+tag` dropped from the local part, and for `gmail.com` /
+  `googlemail.com` the dots dropped and the domain folded to `gmail.com` (so aliases of one inbox
+  share its limits). The client key is `HMAC-SHA256(ANALYTICS_SALT, "send-link-ip|" + IPv4 or IPv6 /64)`,
+  24 hex. Without a usable salt nothing is hashed and nothing is sent (`503`); there is no
+  fallback salt. Cloudflare's rate limiter keeps the recipient key for its 60-second window, and
+  `EmailQuota` keeps both keys with a count until the next UTC day's first request deletes them
+  (at most about 24 hours). Resend keeps its own record of the email for 30 days. The address,
+  or its domain, is never written to Analytics Engine, logged, or echoed back; Resend's error
+  bodies are never passed on.
 
 ## The row (`pill_site_analytics`)
 
@@ -83,12 +94,16 @@ and `/terms/`, all with the same content-hash `?v=` (stamped and checked by `ops
   `[data-demo-change="name"]` control as `name:<value>`, once per new value (the dial: `dial:0`..`dial:5`).
 
 Names on the landing page (`src/landing/`): `cta:header-download`, `cta:hero-download`,
-`cta:hero-email-link`, `cta:download-email-link`, `cta:footer-download`; `faq:<slug>` on each question;
+`cta:footer-download`; on phones, the "Copy link" button next to each email form
+(`[data-share-link="hero"|"download"]`) counts a `copy` labelled `download_link`, or, where the
+phone has a share sheet and the button becomes "Share link", a `click` on
+`cta:hero-share-link` / `cta:download-share-link` (a sent email is the Worker's `email_link` row);
+`faq:<slug>` on each question;
 `world:eng|me|mkt|fin|all` on the hero's examples; `dial:<0-5>` from the dial. The two download
 capsules are `/dl/mac` and `/dl/linux` (`click` `dl:mac`/`dl:linux`, then the Worker's `download`).
 - `outbound`: off-site links (`github.com/pill-tech/pill`, `x.com/pilldotdev`, `mailto`).
 - `copy`: `[data-track-copy="label"]`, `[data-copy]`, or any copy on the page, as a label.
-- Clicking a same-origin `/dl/*` link appends the tab's first-touch `ref` and `utm_*`, so the
+- Clicking a same-origin `/dl/*` link appends the tab's stored `ref` and `utm_*`, so the
   Worker's `download` row carries the whole funnel.
 
 ## /dl/<target>
@@ -123,14 +138,31 @@ Every answer is JSON, `no-store`; on failure `{ "ok": false, "error": "<a senten
 | `hp` (the hidden honeypot field) not blank | `200 {"ok":true}`; nothing sent or written |
 | a bot (as `/a/e`) | `403` |
 | `email` not an address: empty, > 254, local part > 64, control characters (CR/LF), whitespace, non-ASCII, not `local@domain.tld` | `400` |
-| `EMAIL_LIMITER`: > 3 a minute from one client (IPv4 / IPv6 /64), or > 3 a minute to one address | `429`, `Retry-After: 60` |
-| `EMAIL_LIMITER` errors | `503` (fails closed: an outage is no open relay) |
+| no `ANALYTICS_SALT`, or one under 32 characters after trimming | `503` (nothing is hashed with a public fallback) |
 | no `RESEND_API_KEY` | `503` |
+| `EMAIL_LIMITER` (the fast pre-filter): > 3 a minute from one client (IPv4 / IPv6 /64), or > 3 a minute to one recipient | `429`, `Retry-After: 60`, "Too many requests. Try again in a minute." |
+| `EMAIL_LIMITER` errors | `503` (fails closed: an outage is no open relay) |
+| `EMAIL_QUOTA` (daily, per UTC day): ≥ 10 sent from this client, or ≥ 3 to this recipient (aliases folded) | `429`, `Retry-After: 3600`, "Too many sends today. Try Copy link instead." |
+| `EMAIL_QUOTA`: ≥ 90 sent today in all | `503` |
+| `EMAIL_QUOTA` missing, throwing, or answering anything but a verdict | `503` (fails closed) |
 | Resend answers non-2xx, times out (8 s) or is unreachable | `502` |
 | sent | `200 {"ok":true}`, and an `email_link` row: `target` = `source` (`hero`/`download`, else `unknown`), page `path`, `ref`, `utm_*`, `os`, `theme`, `viewport`; never the address |
 
-The message (subject "Your Pill download link") is plain text plus flat HTML: the
-`https://pill.dev/#download` link, no images, no tracking pixel, nothing external.
+The message (subject "Your Pill download link") is plain text plus flat HTML (`color-scheme: light`):
+the `https://pill.dev/?utm_source=email&utm_medium=send_link#download` link, so the visit from the
+email is attributed to it, no images, no tracking pixel, nothing external. It goes to the pinned
+`https://api.resend.com/emails` with `User-Agent: pill-site-analytics/0.1 (+https://pill.dev)`
+(Resend refuses requests without one) and `Idempotency-Key: send-link-<recipient key>-<UTC minute>`,
+so a retried request inside the same minute is one email.
+
+### Daily caps (`EmailQuota`)
+
+One SQLite-backed Durable Object, always `idFromName("global")`, bound as `EMAIL_QUOTA`. Each send
+that passed `EMAIL_LIMITER` makes one call, `{ day, ipKey, rcptKey }`, which in one synchronous
+transaction deletes every row of an earlier UTC day, reads the three counters in
+`counts (day, bucket, n)`, and raises all three only when all three are under their caps
+(90 in all, 10 per client, 3 per recipient). A refused request raises nothing, so a blocked
+client or recipient never spends the day's global allowance.
 
 ## Inbound short links (/x, /github)
 
@@ -147,15 +179,28 @@ rows then carry `utm_source=<slug>`, so the growth report attributes them to the
 
 - `/<slug>/` works too; `/<slug>/<campaign>` (one segment, `[a-z0-9._-]{1,48}`) sets
   `utm_campaign`, e.g. `pill.dev/x/launch`. Without one, a `?utm_campaign=` is passed on.
-- Anything deeper (`/x/a/b`), a bad campaign or an unknown slug is `404`. Only `GET` and `HEAD`
-  (`405` otherwise).
+- Slugs match exactly and in lowercase, as Cloudflare's routes do: `/X` never reaches the Worker.
+- Only `GET` and `HEAD` (`405` otherwise).
 - Bots, link unfurlers (X's own Twitterbot fetches every shared link), prefetches and `HEAD` get
   the `302` but are not counted. `ANALYTICS_LIMITER` applies as on `/dl/*`.
 
+### Routes: one wildcard per slug
+
+Each slug has one route, `pill.dev/<slug>*`. A route pattern has no query string, and an exact
+`pill.dev/x` misses `pill.dev/x?utm_campaign=launch` or `pill.dev/github?fbclid=...` (the URLs
+people actually share); the trailing `*` catches them, along with `/x/` and `/x/launch`.
+
+**Slug-prefix warning:** the wildcard also catches every other path that starts with the slug
+(`/xml`, `/xyz`, `/x/a/b`, `/github-stars`). The Worker passes anything that is not a link
+straight through to Pages (`fetch(request)`), so those still get their page or Pages' 404, but the
+Worker now runs in front of them. Never pick a slug that a real page's path starts with (a slug
+`p` would put the Worker in front of `/privacy/`); `test/inbound.test.ts` checks the site's own
+paths stay unrouted.
+
 Adding a channel (`hn`, `reddit`, `youtube`, `linkedin`, `ph`, `newsletter`...) is two lines:
-an `INBOUND_LINKS` entry in `src/inbound.ts` (slug equal to `utmSource`) and its two exact routes in
-`wrangler.toml` (`pill.dev/hn` and `pill.dev/hn/*`; never `pill.dev/hn*`, which also catches
-other paths). Then add it to `test/inbound.test.ts`'s registry test.
+an `INBOUND_LINKS` entry in `src/inbound.ts` (slug equal to `utmSource`) and its route
+`{ pattern = "pill.dev/hn*", zone_name = "pill.dev" }` in `wrangler.toml`. Then add it to
+`test/inbound.test.ts` (the registry and route tests).
 
 ## /a/e rules
 
@@ -186,10 +231,10 @@ is the real install, so curl, wget and low bot scores count.
 | `SITE_ANALYTICS` | Analytics Engine binding | dataset `pill_site_analytics`; optional, nothing is written without it |
 | `ANALYTICS_LIMITER` | rate limiting binding | 120 rows / 60 s per client; optional, no limit without it |
 | `EMAIL_LIMITER` | rate limiting binding | 3 / 60 s per client and per recipient on `/a/send-link`; optional (no limit without it), refuses when it errors |
+| `EMAIL_QUOTA` | Durable Object binding | class `EmailQuota` (`src/quota.ts`, migration `v1`, `new_sqlite_classes`): the daily caps; required for `/a/send-link` (`503` without it) |
 | `RESEND_API_KEY` | secret | `wrangler secret put RESEND_API_KEY` (a sending-only Resend key); unset: `/a/send-link` answers `503` |
 | `RESEND_FROM` | var | the From, default `Pill <noreply@pill.dev>`; its domain must be verified in Resend. CR/LF are stripped |
-| `RESEND_API_URL` | var | https only, default `https://api.resend.com/emails` (for tests) |
-| `ANALYTICS_SALT` | secret | `wrangler secret put ANALYTICS_SALT` (32+ characters after trimming, e.g. `openssl rand -hex 32`); required in production, else `session_hash` is `"none"` |
+| `ANALYTICS_SALT` | secret | `wrangler secret put ANALYTICS_SALT` (32+ characters after trimming, e.g. `openssl rand -hex 32`); required in production, else `session_hash` is `"none"` and `/a/send-link` answers `503` |
 | `DL_MAC_URL`, `DL_LINUX_URL`, `DL_IOS_URL`, `DL_ANDROID_URL` | vars | https overrides for `/dl/*` (a direct `.dmg`, a store page); anything else is ignored |
 | `INSTALL_SH_ORIGIN` | var | where `/install.sh` is fetched: an https URL with no userinfo (anything else is ignored, since the bytes go to a shell); unset: the request itself, which reaches Pages |
 
@@ -210,12 +255,22 @@ Needs the owner's yes. Then, with `cf --profile main` credentials:
 
 1. `npx wrangler secret put ANALYTICS_SALT` and `npx wrangler secret put RESEND_API_KEY` (once;
    `pill.dev` verified as a Resend sending domain first).
-2. `npx wrangler deploy`: creates the Worker and the `pill.dev/a/*`, `pill.dev/dl/*`,
-   `pill.dev/install.sh`, `pill.dev/x[/*]` and `pill.dev/github[/*]` routes. The dataset is created on first write.
+2. `npx wrangler deploy`: creates the Worker, the `EmailQuota` Durable Object (migration `v1`)
+   and the `pill.dev/a/*`, `pill.dev/dl/*`, `pill.dev/install.sh`, `pill.dev/x*` and
+   `pill.dev/github*` routes. The dataset is created on first write.
 3. Deploy the site (`ops/deploy.zsh`) so pages load `/assets/analytics.js`.
-4. Check: `curl -sI https://pill.dev/dl/mac` → `302`; `curl -sI https://pill.dev/x` → `302` to
-   `https://pill.dev/?utm_source=x&utm_medium=social`; `curl -fsSL https://pill.dev/install.sh | shasum -a 256`
-   matches the committed file; a page load sends `POST /a/e` → `204`.
+4. Check:
+   - `curl -sI https://pill.dev/dl/mac` → `302`.
+   - `curl -sI 'https://pill.dev/x?utm_campaign=t'` → `302` to
+     `https://pill.dev/?utm_source=x&utm_medium=social&utm_campaign=t` (proves the wildcard route
+     catches query strings); `curl -sI https://pill.dev/x` → `302` without `utm_campaign`.
+   - `curl -sI https://pill.dev/xml` → Pages' own `404` page (the pass-through), not `text/plain`
+     `not found`; `curl -sI https://pill.dev/privacy/` → `200`, no Worker in front.
+   - `curl -fsSL https://pill.dev/install.sh | shasum -a 256` matches the committed file.
+   - A page load sends `POST /a/e` → `204`.
+   - A real send: on a phone, "Email me the download link" to an inbox you own → `200 {"ok":true}`,
+     the email arrives, its link opens `https://pill.dev/?utm_source=email&utm_medium=send_link#download`,
+     and Resend's dashboard shows the request with the `pill-site-analytics/0.1` user agent.
 
 Rollback: `npx wrangler delete` (or remove the routes). pill.dev keeps working as plain Pages:
 `analytics.js` beacons then get Pages' 404 or 405, which the script ignores.

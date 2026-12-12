@@ -11,18 +11,20 @@ preview_urls = false
 # Cloudflare Pages (project pill-site).
 # /a/* also carries POST /a/send-link (src/email.ts).
 #
-# Inbound short links (src/inbound.ts) get two exact routes each, never "pill.dev/x*"
-# (that would also catch /xml, /xyz...). A new channel is one INBOUND_LINKS entry plus:
-#   { pattern = "pill.dev/hn", zone_name = "pill.dev" },
-#   { pattern = "pill.dev/hn/*", zone_name = "pill.dev" },
+# Inbound short links (src/inbound.ts) get one wildcard route each, "pill.dev/<slug>*":
+# a route pattern never contains a query string, so only the wildcard catches
+# /x?utm_campaign=launch and /github?fbclid=... as well as /x, /x/ and /x/launch.
+# It also catches /xml, /x/a/b or any other path starting with the slug: the Worker
+# passes those through to Pages untouched (src/worker.ts), so never pick a slug that
+# a real page's path starts with. Paths match case-sensitively (/X is not caught).
+# A new channel is one INBOUND_LINKS entry plus:
+#   { pattern = "pill.dev/hn*", zone_name = "pill.dev" },
 routes = [
   { pattern = "pill.dev/a/*", zone_name = "pill.dev" },
   { pattern = "pill.dev/dl/*", zone_name = "pill.dev" },
   { pattern = "pill.dev/install.sh", zone_name = "pill.dev" },
-  { pattern = "pill.dev/x", zone_name = "pill.dev" },
-  { pattern = "pill.dev/x/*", zone_name = "pill.dev" },
-  { pattern = "pill.dev/github", zone_name = "pill.dev" },
-  { pattern = "pill.dev/github/*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/x*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/github*", zone_name = "pill.dev" },
 ]
 
 # Growth S4's SQL reads this dataset's columns by position (src/schema.ts).
@@ -40,12 +42,24 @@ namespace_id = "7201"
 simple = { limit = 120, period = 60 }
 
 # /a/send-link: 3 emails a minute per client (IPv4 / IPv6 /64) and, separately, per
-# recipient (a salted 24-hex hash of the address; the address is never stored). Over
-# either, 429; a failing limiter also refuses (503), so an outage is no spam relay.
+# recipient (a keyed 24-hex HMAC of the normalized address; the address is never stored).
+# Over either, 429; a failing limiter also refuses (503), so an outage is no spam relay.
 [[ratelimits]]
 name = "EMAIL_LIMITER"
 namespace_id = "7202"
 simple = { limit = 3, period = 60 }
+
+# /a/send-link's daily caps (src/quota.ts): 90 a UTC day in all (over: 503), 10 per
+# client and 3 per recipient (over: 429, Retry-After 3600). One SQLite-backed object,
+# idFromName("global"); it keeps only keyed HMACs and deletes each day's rows on the
+# next day's first request. Unreachable or failing: /a/send-link refuses (503).
+[[durable_objects.bindings]]
+name = "EMAIL_QUOTA"
+class_name = "EmailQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["EmailQuota"]
 
 # Optional download overrides, set once a direct file or store URL is live:
 # [vars]
@@ -57,7 +71,8 @@ simple = { limit = 3, period = 60 }
 #
 # RESEND_FROM = "Pill <noreply@pill.dev>"   # a sender on a domain verified in Resend
 #
-# Secret, required in production, 32+ characters (else session_hash is "none"):
+# Secret, required in production, 32+ characters (else session_hash is "none" and
+# /a/send-link answers 503):
 #   wrangler secret put ANALYTICS_SALT
 # Secret for /a/send-link (unset: it answers 503 and the page offers Copy link):
 #   wrangler secret put RESEND_API_KEY

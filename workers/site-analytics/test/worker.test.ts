@@ -539,8 +539,24 @@ test("a failing limiter fails open: rows are still written", async () => {
   assert.equal(h.points.length, 2);
 });
 
-test("everything else is 404, and the default export routes the same", async () => {
+test("other /a/ paths are the Worker's 404; everything else passes through to Pages, via the default export too", async () => {
+  const h = harness();
+  const a = await h.run(new Request("https://pill.dev/a/other"));
+  assert.equal(a.status, 404);
+  assert.equal(await a.text(), "not found");
+  const seen: Request[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const r = input instanceof Request ? input : new Request(input, init);
+    seen.push(r);
+    return new Response("pages 404", { status: 404, headers: { "X-From": "pages" } });
+  }) as typeof fetch;
   const pending: Promise<unknown>[] = [];
-  const r = await worker.fetch(new Request("https://pill.dev/"), {}, { waitUntil: (p) => void pending.push(p) });
+  const request = new Request("https://pill.dev/xml?a=1");
+  const r = await worker.fetch(request, {}, { waitUntil: (p) => void pending.push(p) });
   assert.equal(r.status, 404);
+  assert.equal(r.headers.get("x-from"), "pages");
+  assert.equal(await r.text(), "pages 404");
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], request);
+  assert.equal(pending.length, 0);
 });

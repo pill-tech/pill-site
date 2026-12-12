@@ -6,10 +6,13 @@
 //   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
 //   GET  /install.sh      the Pages file, byte for byte; a 200 GET is counted
 //   GET  /<slug>[/<c>]    an inbound short link (/x, /github): counted, 302 with utm_* (src/inbound.ts)
+//   anything else         passed through to Cloudflare Pages untouched (the /x* and
+//                         /github* routes also catch /xml, /github-stars...)
 
 import { cfOf, clientAddress, familyOf, isBot, isInstallCrawler, isPrefetch, osOf, sessionHash, usableSalt } from "./client.ts";
-import { cleanSource, deliver, type EmailEnv, type Fetch, MAX_EMAIL_BODY, recipientKey, validEmail } from "./email.ts";
+import { cleanSource, clientKey, deliver, type EmailEnv, type Fetch, idempotencyKey, MAX_EMAIL_BODY, recipientKey, validEmail } from "./email.ts";
 import { resolveInbound } from "./inbound.ts";
+import { askQuota, type QuotaNamespace } from "./quota.ts";
 import {
   asOs,
   asTheme,
@@ -39,7 +42,10 @@ export interface Env extends TargetEnv, EmailEnv {
   SITE_ANALYTICS?: Dataset;
   /** Optional per-client cap on /a/e and /dl/* rows (wrangler.toml [[ratelimits]]); over it, the row is dropped. */
   ANALYTICS_LIMITER?: RateLimit;
-  /** Secret (wrangler secret put ANALYTICS_SALT), 32+ characters. Unset or shorter: session_hash is "none". */
+  /**
+   * Secret (wrangler secret put ANALYTICS_SALT), 32+ characters. Unset or shorter:
+   * session_hash is "none" and /a/send-link answers 503 (its keys are never made without it).
+   */
   ANALYTICS_SALT?: string;
   /** Where /install.sh is fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
   INSTALL_SH_ORIGIN?: string;
@@ -49,6 +55,11 @@ export interface Env extends TargetEnv, EmailEnv {
    * refuses too (503). Optional so `wrangler dev` and tests run without it.
    */
   EMAIL_LIMITER?: RateLimit;
+  /**
+   * The EmailQuota Durable Object (src/quota.ts): daily caps on /a/send-link. Required
+   * for sending: unset, throwing or answering anything but a verdict, it refuses (503).
+   */
+  EMAIL_QUOTA?: QuotaNamespace;
 }
 export interface Ctx {
   waitUntil(promise: Promise<unknown>): void;
@@ -226,7 +237,7 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
     } catch {
       // no Referer, or not a URL
     }
-    // analytics.js appends the first-touch referrer host as ?ref=. A hand-made link's
+    // analytics.js appends the tab's stored referrer host as ?ref=. A hand-made link's
     // ?ref=twitter is no host: it becomes utm_source unless utm_source or src is set.
     const ref = q.get("ref") ?? "";
     const refHost = cleanReferrerHost(ref, own);
@@ -260,10 +271,9 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
   });
 }
 
-// Salt for the per-recipient limiter key when ANALYTICS_SALT is unset (dev, tests).
-const RECIPIENT_SALT_FALLBACK = "pill-site-analytics/send-link";
 const UNAVAILABLE = "Email delivery is temporarily unavailable. Use Copy link instead.";
 const RATE_LIMITED = "Too many requests. Try again in a minute.";
+const DAILY_LIMITED = "Too many sends today. Try Copy link instead.";
 
 /**
  * Under EMAIL_LIMITER's allowance for this key? No binding: yes. A limiter that throws:
@@ -302,17 +312,35 @@ async function sendLink(request: Request, env: Env, ctx: Ctx, now: Date, fetchIm
   const email = validEmail(body.email);
   if (email === undefined) return fail(400, "Enter a valid email address.");
 
+  // The keys are HMACs under the secret salt; without one (or with a short one) nothing
+  // is hashed and nothing is sent: a public fallback salt would make them reversible.
+  const salt = usableSalt(env.ANALYTICS_SALT);
+  if (salt === undefined) return fail(503, UNAVAILABLE);
+  if (!env.RESEND_API_KEY?.trim()) return fail(503, UNAVAILABLE);
+  const address = clientAddress(request);
+  const rcptKey = await recipientKey(email, salt);
+
+  // EMAIL_LIMITER first: a cheap per-minute pre-filter, so bursts never reach the quota.
   const tooMany = () => fail(429, RATE_LIMITED, { "Retry-After": "60" });
-  const byClient = await emailAllowance(env, `ip:${clientAddress(request)}`);
+  const byClient = await emailAllowance(env, `ip:${address}`);
   if (byClient === undefined) return fail(503, UNAVAILABLE);
   if (!byClient) return tooMany();
-  const salt = usableSalt(env.ANALYTICS_SALT) ?? RECIPIENT_SALT_FALLBACK;
-  const byRecipient = await emailAllowance(env, `rcpt:${await recipientKey(email, salt)}`);
+  const byRecipient = await emailAllowance(env, `rcpt:${rcptKey}`);
   if (byRecipient === undefined) return fail(503, UNAVAILABLE);
   if (!byRecipient) return tooMany();
 
-  if (!env.RESEND_API_KEY?.trim()) return fail(503, UNAVAILABLE);
-  if (!(await deliver(env, email, fetchImpl))) return fail(502, "Could not send right now. Try Copy link instead.");
+  // Then the daily caps, one atomic check-and-count in the EmailQuota object.
+  const verdict = await askQuota(env.EMAIL_QUOTA, {
+    day: now.toISOString().slice(0, 10),
+    ipKey: await clientKey(address, salt),
+    rcptKey,
+  });
+  if (verdict === "ip" || verdict === "rcpt") return fail(429, DAILY_LIMITED, { "Retry-After": "3600" });
+  if (verdict !== "ok") return fail(503, UNAVAILABLE);
+
+  if (!(await deliver(env, email, idempotencyKey(rcptKey, now), fetchImpl))) {
+    return fail(502, "Could not send right now. Try Copy link instead.");
+  }
 
   const own = [...OWN_HOSTS, new URL(request.url).hostname];
   // No address, and no part of one, goes into the row.
@@ -357,7 +385,7 @@ function inbound(request: Request, env: Env, ctx: Ctx, now: Date): Response | un
       {
         event: "inbound",
         path: cleanPath(resolved.path),
-        // The canonical slug, so rollups group /x, /X/ and /x/launch together.
+        // The canonical slug, so rollups group /x, /x/ and /x/launch together.
         target: resolved.link.slug,
         referrerHost: cleanReferrerHost(request.headers.get("Referer"), own),
         utmSource: resolved.link.utmSource,
@@ -433,18 +461,28 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
   return upstream;
 }
 
-/** `fetchImpl` is for tests: what /a/send-link calls Resend with (default: global fetch). */
+/** How a request the Worker does not own reaches Cloudflare Pages. */
+export type PassThrough = (request: Request) => Promise<Response>;
+
+/**
+ * `fetchImpl` and `pages` are for tests: what /a/send-link calls Resend with, and what
+ * a path the Worker does not own is passed to (default: the global fetch, which from a
+ * route goes on to the zone's origin, Pages, without running this Worker again).
+ */
 export async function handle(
   request: Request,
   env: Env,
   ctx: Ctx,
   now: Date = new Date(),
   fetchImpl?: Fetch,
+  pages: PassThrough = (r) => fetch(r),
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === "/a/e") return event(request, env, ctx, now);
   if (pathname === "/a/send-link") return sendLink(request, env, ctx, now, fetchImpl);
+  if (pathname.startsWith("/a/")) return text("not found", 404);
   if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4));
   if (pathname === "/install.sh") return install(request, env, ctx, now);
-  return inbound(request, env, ctx, now) ?? text("not found", 404);
+  // pill.dev/x* also matches /xml and /x/a/b: those get Pages' own answer (or its 404).
+  return inbound(request, env, ctx, now) ?? pages(request);
 }
