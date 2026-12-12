@@ -330,39 +330,40 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
 
 
 def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
-    """Per inbound channel: its short-link clicks, then what visitors who arrived with
-    utm_source = <slug> went on to do (pageviews, /dl downloads, emailed links).
+    """Per inbound short link: its clicks, then what visitors who arrived through it went
+    on to do (pageviews, /dl downloads, emailed links).
 
-    The channels are every `target` (the canonical slug) and `utm_source` seen on an
-    `inbound` row in the window. Attribution is by utm_source, so a pageview from a
-    hand-made ?utm_source=x link counts for x as well.
+    A link is a (target, utm_source) pair seen on an `inbound` row in the window, shown
+    by its slug (the target). Its later activity is attributed by its utm_source, so a
+    link whose slug differs from its utm_source (pill.dev/nl -> utm_source=newsletter) is
+    one row, and a hand-made ?utm_source=x link counts for /x as well.
     """
     w = (s, e)
-    clicks = {r["k"]: r for r in _rows(
-        conn, "SELECT target k, SUM(events_count) n, SUM(unique_sessions) u FROM wae_site_daily "
-        "WHERE event = 'inbound' AND target != '' AND day BETWEEN ? AND ? GROUP BY target", w)}
-    slugs = set(clicks) | {r["k"] for r in _rows(
-        conn, "SELECT DISTINCT utm_source k FROM wae_site_daily WHERE event = 'inbound' AND "
-        "utm_source != '' AND day BETWEEN ? AND ?", w)}
-    if not slugs:
+    links = _rows(
+        conn, "SELECT target slug, utm_source src, SUM(events_count) n, SUM(unique_sessions) u "
+        "FROM wae_site_daily WHERE event = 'inbound' AND target != '' AND day BETWEEN ? AND ? "
+        "GROUP BY target, utm_source", w)
+    if not links:
         return []
-    marks = ", ".join("?" * len(slugs))
-    after = {(r["event"], r["k"]): r for r in _rows(
-        conn, f"SELECT event, utm_source k, SUM(events_count) n, SUM(unique_sessions) u FROM "
-        f"wae_site_daily WHERE event IN ('pageview', 'download', 'email_link') AND utm_source "
-        f"IN ({marks}) AND day BETWEEN ? AND ? GROUP BY event, utm_source",
-        tuple(sorted(slugs)) + w)}
+    srcs = sorted({r["src"] for r in links if r["src"]})
+    after = {}
+    if srcs:
+        marks = ", ".join("?" * len(srcs))
+        after = {(r["event"], r["k"]): r for r in _rows(
+            conn, f"SELECT event, utm_source k, SUM(events_count) n, SUM(unique_sessions) u FROM "
+            f"wae_site_daily WHERE event IN ('pageview', 'download', 'email_link') AND utm_source "
+            f"IN ({marks}) AND day BETWEEN ? AND ? GROUP BY event, utm_source",
+            tuple(srcs) + w)}
 
-    def got(event, slug, field="n"):
-        return _n((after.get((event, slug)) or {}).get(field) or 0)
+    def got(event, src, field="n"):
+        return _n((after.get((event, src)) or {}).get(field) or 0) if src else 0
 
-    rows = [{"slug": slug,
-             "clicks": _n((clicks.get(slug) or {}).get("n") or 0),
-             "click_sessions": _n((clicks.get(slug) or {}).get("u") or 0),
-             "pageviews": got("pageview", slug), "visitor_days": got("pageview", slug, "u"),
-             "downloads": got("download", slug), "email_links": got("email_link", slug)}
-            for slug in slugs]
-    rows.sort(key=lambda r: (-r["clicks"], -r["pageviews"], r["slug"]))
+    rows = [{"slug": r["slug"], "utm_source": r["src"] or "",
+             "clicks": _n(r["n"] or 0), "click_sessions": _n(r["u"] or 0),
+             "pageviews": got("pageview", r["src"]), "visitor_days": got("pageview", r["src"], "u"),
+             "downloads": got("download", r["src"]), "email_links": got("email_link", r["src"])}
+            for r in links]
+    rows.sort(key=lambda r: (-r["clicks"], -r["pageviews"], r["slug"], r["utm_source"]))
     return rows[:int(limit)]
 
 

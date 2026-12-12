@@ -49,6 +49,20 @@ def main():
             "referrer_host": XSS_REFERRER, "utm_source": "", "utm_campaign": "",
             "os": "linux", "country": "DE", "events_count": 6, "unique_sessions": 6,
             "engaged_ms_sum": 0})
+        # Inbound short links: /x (slug = utm_source) and /nl, whose utm_source differs
+        # from its slug, so the #inbound table shows one row per link and no phantom row.
+        site = {"path": "/", "target": "", "referrer_host": "", "utm_source": "",
+                "utm_campaign": "", "os": "ios", "country": "AE", "engaged_ms_sum": 0}
+        for event, n, u, kw in (
+                ("inbound", 1234, 1100, {"path": "/x", "target": "x", "utm_source": "x",
+                                         "referrer_host": "t.co"}),
+                ("inbound", 9, 9, {"path": "/nl", "target": "nl", "utm_source": "newsletter"}),
+                ("pageview", 2048, 1900, {"utm_source": "x"}),
+                ("pageview", 12, 11, {"utm_source": "newsletter"}),
+                ("download", 87, 80, {"utm_source": "x", "target": "mac"}),
+                ("email_link", 5, 5, {"utm_source": "x", "target": "hero"})):
+            t.db.upsert(c, "wae_site_daily", dict(site, day="2026-12-03", event=event,
+                                                  events_count=n, unique_sessions=u, **kw))
         # Multi-row bar lists whose values differ in width (30 / 1,234 / 9), so the
         # layout checks compare rows instead of measuring a single one.
         for os_, arch, fmt, n in (("linux", "x86_64", "tar.gz", 1234),

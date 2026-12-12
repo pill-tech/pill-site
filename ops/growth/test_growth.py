@@ -900,7 +900,8 @@ class TestReport(TmpDir):
              utm_campaign="launch")
         site("2026-12-05", "inbound", 3, 3, path="/github", target="github",
              utm_source="github", referrer_host="github.com")
-        # A future link whose utm_source differs from its slug: both are listed.
+        # A future link whose utm_source differs from its slug: one row, named by its slug,
+        # credited with what utm_source=newsletter visitors did. No phantom "newsletter" row.
         site("2026-12-05", "inbound", 1, 1, path="/nl", target="nl", utm_source="newsletter")
         # What those visitors did next, attributed by utm_source.
         site("2026-12-05", "pageview", 20, 16, utm_source="x")
@@ -928,15 +929,14 @@ class TestReport(TmpDir):
         self.assertEqual((w["inbound_clicks"], w["inbound_sessions"]), (14, 12))
         self.assertEqual((w["email_links_sent"], w["email_link_sessions"]), (3, 3))
         self.assertEqual(w["inbound_links"], [
-            {"slug": "x", "clicks": 10, "click_sessions": 8, "pageviews": 25,
+            {"slug": "x", "utm_source": "x", "clicks": 10, "click_sessions": 8, "pageviews": 25,
              "visitor_days": 20, "downloads": 5, "email_links": 2},
-            {"slug": "github", "clicks": 3, "click_sessions": 3, "pageviews": 4,
-             "visitor_days": 4, "downloads": 1, "email_links": 0},
-            {"slug": "nl", "clicks": 1, "click_sessions": 1, "pageviews": 0,
-             "visitor_days": 0, "downloads": 0, "email_links": 0},
-            {"slug": "newsletter", "clicks": 0, "click_sessions": 0, "pageviews": 6,
-             "visitor_days": 5, "downloads": 0, "email_links": 0},
+            {"slug": "github", "utm_source": "github", "clicks": 3, "click_sessions": 3,
+             "pageviews": 4, "visitor_days": 4, "downloads": 1, "email_links": 0},
+            {"slug": "nl", "utm_source": "newsletter", "clicks": 1, "click_sessions": 1,
+             "pageviews": 6, "visitor_days": 5, "downloads": 0, "email_links": 0},
         ])
+        self.assertNotIn("newsletter", [r["slug"] for r in w["inbound_links"]])
         # The existing UTM table is unchanged (pageviews only, same keys).
         self.assertEqual(w["top_utm_sources"][0], {"utm_source": "x", "events": 25,
                                                    "sessions": 20})
@@ -946,7 +946,7 @@ class TestReport(TmpDir):
                                                                   limit=2)], ["x", "github"])
         older = report.metrics(c, "2026-10-26", "2026-11-01")["website"]
         self.assertEqual(older["inbound_links"], [
-            {"slug": "x", "clicks": 100, "click_sessions": 90, "pageviews": 0,
+            {"slug": "x", "utm_source": "x", "clicks": 100, "click_sessions": 90, "pageviews": 0,
              "visitor_days": 0, "downloads": 0, "email_links": 0}])
 
         md = report.render_md(m)
@@ -954,6 +954,8 @@ class TestReport(TmpDir):
         self.assertIn("| Link | Clicks | Pageviews | Visitor-days | Downloads | Email links |", md)
         self.assertIn("| /x | 10 | 25 | 20 | 5 | 2 |", md)
         self.assertIn("| /github | 3 | 4 | 4 | 1 | 0 |", md)
+        self.assertIn("| /nl | 1 | 6 | 5 | 0 | 0 |", md)
+        self.assertNotIn("| /newsletter |", md)
         self.assertIn("Email links sent: **3** (3 visitor-days)", md)
         self.assertEqual(json.loads(report.render_json(m))["website"]["inbound_links"][0]["slug"],
                          "x")

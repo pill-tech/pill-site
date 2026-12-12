@@ -364,10 +364,10 @@ class TestOverview(Base):
         self.assertEqual((w["inbound_clicks"], w["inbound_sessions"]), (10, 9))
         self.assertEqual((w["email_links_sent"], w["email_link_sessions"]), (4, 4))
         self.assertEqual(w["inbound_links"], [
-            {"slug": "x", "clicks": 8, "click_sessions": 7, "pageviews": 6, "visitor_days": 5,
-             "downloads": 2, "email_links": 3},
-            {"slug": "github", "clicks": 2, "click_sessions": 2, "pageviews": 0,
-             "visitor_days": 0, "downloads": 0, "email_links": 0}])
+            {"slug": "x", "utm_source": "x", "clicks": 8, "click_sessions": 7, "pageviews": 6,
+             "visitor_days": 5, "downloads": 2, "email_links": 3},
+            {"slug": "github", "utm_source": "github", "clicks": 2, "click_sessions": 2,
+             "pageviews": 0, "visitor_days": 0, "downloads": 0, "email_links": 0}])
         intent = {k["key"]: k for k in body["kpis"]}["intent"]
         self.assertEqual(intent["email_links_sent"], 4)
         self.assertEqual(intent["current"], 5 + 12)       # emailed links are not counted in
