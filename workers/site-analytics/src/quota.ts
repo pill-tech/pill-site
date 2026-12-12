@@ -2,12 +2,14 @@
 // (wrangler.toml binds it as EMAIL_QUOTA; the Worker always talks to idFromName("global")).
 //
 // EMAIL_LIMITER (3 a minute) stops bursts; this stops the slow drip a per-minute limiter
-// lets through: at most 90 emails a UTC day in all, 10 per client, 3 per recipient. Only
-// keyed HMACs (24 hex, src/email.ts) are stored, never an address or an IP, and every row
-// is deleted on the first request of the next UTC day, so no key outlives its day.
+// lets through: at most 90 send attempts a UTC day in all, 10 per client, 3 per recipient
+// (counted before Resend is called, so a failed delivery still counts). Only keyed HMACs
+// (24 hex, src/email.ts) are stored, never an address or an IP. They are kept until the
+// end of that day (UTC), cleared by a UTC-midnight Durable Object alarm set on every
+// counted send; any request also prunes earlier days first.
 //
 // Written without `cloudflare:workers` so node --test can load it: a Durable Object
-// class needs only a constructor(state, env) and fetch().
+// class needs only a constructor(state, env), fetch() and alarm().
 
 export const GLOBAL_DAILY_CAP = 90;
 export const IP_DAILY_CAP = 10;
@@ -30,7 +32,12 @@ export interface Sql {
   exec(query: string, ...bindings: unknown[]): { toArray(): Record<string, unknown>[] };
 }
 export interface QuotaState {
-  storage: { sql: Sql; transactionSync?<T>(fn: () => T): T };
+  storage: {
+    sql: Sql;
+    transactionSync?<T>(fn: () => T): T;
+    /** Replaces any earlier alarm (a Durable Object has at most one). */
+    setAlarm(scheduledTime: number): Promise<void>;
+  };
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,6 +57,17 @@ export function createSchema(sql: Sql): void {
   sql.exec("CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, bucket TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, bucket))");
 }
 
+/** The UTC day of a moment, YYYY-MM-DD. */
+export const utcDay = (now: Date): string => now.toISOString().slice(0, 10);
+
+/** Milliseconds since the epoch of the UTC midnight that ends `day`. */
+export const endOfUtcDay = (day: string): number => Date.parse(`${day}T00:00:00Z`) + 86_400_000;
+
+/** Deletes every row of a day before `day`. */
+export function pruneBefore(sql: Sql, day: string): void {
+  sql.exec("DELETE FROM counts WHERE day < ?", day);
+}
+
 /**
  * One check-and-increment, synchronous so nothing interleaves in the object: earlier
  * days are pruned, then the three caps are read, and only when all three pass are all
@@ -57,7 +75,7 @@ export function createSchema(sql: Sql): void {
  * spends the global allowance.
  */
 export function checkAndCount(sql: Sql, { day, ipKey, rcptKey }: QuotaRequest): QuotaVerdict {
-  sql.exec("DELETE FROM counts WHERE day < ?", day);
+  pruneBefore(sql, day);
   const count = (bucket: string): number =>
     Number(sql.exec("SELECT n FROM counts WHERE day = ? AND bucket = ?", day, bucket).toArray()[0]?.n ?? 0);
   const buckets = { global: "global", ip: `ip:${ipKey}`, rcpt: `rcpt:${rcptKey}` };
@@ -75,10 +93,18 @@ const answer = (body: Record<string, unknown>, status = 200): Response =>
 
 export class EmailQuota {
   readonly #state: QuotaState;
+  readonly #now: () => Date;
 
-  constructor(state: QuotaState, _env: unknown) {
+  /** `now` is for tests; the runtime passes only (state, env). */
+  constructor(state: QuotaState, _env: unknown, now: () => Date = () => new Date()) {
     this.#state = state;
+    this.#now = now;
     createSchema(state.storage.sql);
+  }
+
+  /** At UTC midnight: the day that just ended is deleted, even if nothing is sent after it. */
+  async alarm(): Promise<void> {
+    pruneBefore(this.#state.storage.sql, utcDay(this.#now()));
   }
 
   /** POST a QuotaRequest → 200 { verdict }; anything else 400 / 405. */
@@ -95,6 +121,8 @@ export class EmailQuota {
     const { storage } = this.#state;
     const run = () => checkAndCount(storage.sql, valid);
     const verdict = storage.transactionSync ? storage.transactionSync(run) : run();
+    // Counted keys live until the end of their UTC day: the alarm clears them then.
+    if (verdict === "ok") await storage.setAlarm(endOfUtcDay(valid.day));
     return answer({ verdict });
   }
 }

@@ -338,7 +338,7 @@ async function sendLink(request: Request, env: Env, ctx: Ctx, now: Date, fetchIm
   if (verdict === "ip" || verdict === "rcpt") return fail(429, DAILY_LIMITED, { "Retry-After": "3600" });
   if (verdict !== "ok") return fail(503, UNAVAILABLE);
 
-  if (!(await deliver(env, email, idempotencyKey(rcptKey, now), fetchImpl))) {
+  if (!(await deliver(env, email, await idempotencyKey(email, salt, now), fetchImpl))) {
     return fail(502, "Could not send right now. Try Copy link instead.");
   }
 

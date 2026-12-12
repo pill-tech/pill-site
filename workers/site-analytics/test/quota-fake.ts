@@ -5,9 +5,11 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
 import { EmailQuota, type QuotaNamespace, type QuotaRequest, type QuotaState, type Sql } from "../src/quota.ts";
 
-export function memoryState(): { state: QuotaState; db: DatabaseSync; transactions: () => number } {
+export function memoryState(): { state: QuotaState; db: DatabaseSync; transactions: () => number; alarms: number[] } {
   const db = new DatabaseSync(":memory:");
   let transactions = 0;
+  const alarms: number[] = [];
+  const setAlarm = async (t: number): Promise<void> => void alarms.push(t);
   const sql: Sql = {
     exec: (query, ...bindings) => {
       const rows = db.prepare(query).all(...(bindings as SQLInputValue[]));
@@ -26,7 +28,7 @@ export function memoryState(): { state: QuotaState; db: DatabaseSync; transactio
       throw e;
     }
   };
-  return { state: { storage: { sql, transactionSync } }, db, transactions: () => transactions };
+  return { state: { storage: { sql, transactionSync, setAlarm } }, db, transactions: () => transactions, alarms };
 }
 
 export type QuotaFailure = "throw" | "status" | "garbage";

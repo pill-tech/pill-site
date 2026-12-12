@@ -197,11 +197,32 @@ test("recipientKey: HMAC-SHA256(salt, 'send-link-rcpt|' + normalized), 24 hex; a
   assert.equal(ipk, createHmac("sha256", SALT).update("send-link-ip|198.51.100.77").digest("hex").slice(0, 24));
 });
 
-test("idempotencyKey: per recipient key and UTC minute", () => {
-  const k = "0123456789abcdef01234567";
-  assert.equal(idempotencyKey(k, NOW), `send-link-${k}-${Math.floor(NOW.getTime() / 60000)}`);
-  assert.equal(idempotencyKey(k, new Date("2026-12-12T09:00:59.999Z")), idempotencyKey(k, NOW));
-  assert.notEqual(idempotencyKey(k, new Date("2026-12-12T09:01:00Z")), idempotencyKey(k, NOW));
+test("idempotencyKey: per exact address and UTC minute, keyed with the salt", async () => {
+  const k = createHmac("sha256", SALT).update(`send-link-idem|${EMAIL}`).digest("hex").slice(0, 24);
+  assert.equal(await idempotencyKey(EMAIL, SALT, NOW), `send-link-${k}-${Math.floor(NOW.getTime() / 60000)}`);
+  assert.equal(await idempotencyKey(EMAIL, SALT, new Date("2026-12-12T09:00:59.999Z")), await idempotencyKey(EMAIL, SALT, NOW));
+  assert.notEqual(await idempotencyKey(EMAIL, SALT, new Date("2026-12-12T09:01:00Z")), await idempotencyKey(EMAIL, SALT, NOW));
+  // Not the recipient key: aliases of one inbox get their own idempotency keys.
+  assert.notEqual(await idempotencyKey("Alice@gmail.com", SALT, NOW), await idempotencyKey("alice@gmail.com", SALT, NOW));
+  assert.ok(!(await idempotencyKey(EMAIL, SALT, NOW)).includes(await recipientKey(EMAIL, SALT)));
+});
+
+test("aliases in one UTC minute: distinct Idempotency-Keys (no Resend 409), one shared recipient quota", async () => {
+  const r = resend();
+  const h = harness({}, r.fetchImpl);
+  const variants = ["Alice@gmail.com", "alice@gmail.com", "a.lice+work@googlemail.com"];
+  for (const [i, email] of variants.entries()) {
+    const res = await h.run(send({ email, source: "hero" }, { "CF-Connecting-IP": `198.51.100.${10 + i}` }), new Date(NOW.getTime() + i * 1000));
+    assert.equal(res.status, 200, email);
+  }
+  const keys = r.sent.map((s) => (s.init.headers as Record<string, string>)["Idempotency-Key"]);
+  assert.equal(new Set(keys).size, 3);
+  const rcpt = await recipientKey("alice@gmail.com", SALT);
+  assert.deepEqual(new Set(h.quota.asked.map((a) => a.rcptKey)), new Set([rcpt]));
+  assert.equal(h.quota.count("2026-12-12", `rcpt:${rcpt}`), 3);
+  // A fourth alias the same day is over the recipient cap, whatever its case.
+  const fourth = await h.run(send({ email: "ALICE+x@gmail.com", source: "hero" }, { "CF-Connecting-IP": "198.51.100.20" }), new Date(NOW.getTime() + 5000));
+  await expectError(fourth, 429, "Too many sends today. Try Copy link instead.");
 });
 
 test("the message: plain, no tracking, no external resources", () => {
@@ -285,7 +306,7 @@ test("sent: 200 { ok: true }, one Resend call, one email_link row with no PII", 
   assert.equal(r.sent[0]?.body.subject, "Your Pill download link");
   const headers = r.sent[0]?.init.headers as Record<string, string>;
   assert.equal(headers["User-Agent"], "pill-site-analytics/0.1 (+https://pill.dev)");
-  assert.equal(headers["Idempotency-Key"], `send-link-${await recipientKey(EMAIL, SALT)}-${Math.floor(NOW.getTime() / 60000)}`);
+  assert.equal(headers["Idempotency-Key"], await idempotencyKey(EMAIL, SALT, NOW));
   assert.equal(h.points.length, 1);
   const p = h.points[0];
   assert.deepEqual(p?.indexes, ["email_link"]);

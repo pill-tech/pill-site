@@ -51,8 +51,8 @@ dataset `pill_site_analytics`.
   share its limits). The client key is `HMAC-SHA256(ANALYTICS_SALT, "send-link-ip|" + IPv4 or IPv6 /64)`,
   24 hex. Without a usable salt nothing is hashed and nothing is sent (`503`); there is no
   fallback salt. Cloudflare's rate limiter keeps the recipient key for its 60-second window, and
-  `EmailQuota` keeps both keys with a count until the next UTC day's first request deletes them
-  (at most about 24 hours). Resend keeps its own record of the email for 30 days. The address,
+  `EmailQuota` keeps both keys with a count until the end of that day (UTC), cleared by a
+  UTC-midnight Durable Object alarm. Resend keeps its own record of the email for 30 days. The address,
   or its domain, is never written to Analytics Engine, logged, or echoed back; Resend's error
   bodies are never passed on.
 
@@ -142,8 +142,8 @@ Every answer is JSON, `no-store`; on failure `{ "ok": false, "error": "<a senten
 | no `RESEND_API_KEY` | `503` |
 | `EMAIL_LIMITER` (the fast pre-filter): > 3 a minute from one client (IPv4 / IPv6 /64), or > 3 a minute to one recipient | `429`, `Retry-After: 60`, "Too many requests. Try again in a minute." |
 | `EMAIL_LIMITER` errors | `503` (fails closed: an outage is no open relay) |
-| `EMAIL_QUOTA` (daily, per UTC day): ≥ 10 sent from this client, or ≥ 3 to this recipient (aliases folded) | `429`, `Retry-After: 3600`, "Too many sends today. Try Copy link instead." |
-| `EMAIL_QUOTA`: ≥ 90 sent today in all | `503` |
+| `EMAIL_QUOTA` (daily, per UTC day): ≥ 10 send attempts from this client, or ≥ 3 send attempts to this recipient (aliases folded) | `429`, `Retry-After: 3600`, "Too many sends today. Try Copy link instead." |
+| `EMAIL_QUOTA`: ≥ 90 send attempts today in all | `503` |
 | `EMAIL_QUOTA` missing, throwing, or answering anything but a verdict | `503` (fails closed) |
 | Resend answers non-2xx, times out (8 s) or is unreachable | `502` |
 | sent | `200 {"ok":true}`, and an `email_link` row: `target` = `source` (`hero`/`download`, else `unknown`), page `path`, `ref`, `utm_*`, `os`, `theme`, `viewport`; never the address |
@@ -152,8 +152,11 @@ The message (subject "Your Pill download link") is plain text plus flat HTML (`c
 the `https://pill.dev/?utm_source=email&utm_medium=send_link#download` link, so the visit from the
 email is attributed to it, no images, no tracking pixel, nothing external. It goes to the pinned
 `https://api.resend.com/emails` with `User-Agent: pill-site-analytics/0.1 (+https://pill.dev)`
-(Resend refuses requests without one) and `Idempotency-Key: send-link-<recipient key>-<UTC minute>`,
-so a retried request inside the same minute is one email.
+(Resend refuses requests without one) and `Idempotency-Key: send-link-<idem key>-<UTC minute>`,
+where the idem key is 24 hex of `HMAC-SHA256(ANALYTICS_SALT, "send-link-idem|" + the address as typed)`,
+so a retried request inside the same minute is one email. It is keyed on the exact address, not the
+normalized recipient key: Resend answers `409` when one key returns with a different body, and
+`Alice@gmail.com` and `alice@gmail.com` are different recipients to it.
 
 ### Daily caps (`EmailQuota`)
 
@@ -161,8 +164,12 @@ One SQLite-backed Durable Object, always `idFromName("global")`, bound as `EMAIL
 that passed `EMAIL_LIMITER` makes one call, `{ day, ipKey, rcptKey }`, which in one synchronous
 transaction deletes every row of an earlier UTC day, reads the three counters in
 `counts (day, bucket, n)`, and raises all three only when all three are under their caps
-(90 in all, 10 per client, 3 per recipient). A refused request raises nothing, so a blocked
-client or recipient never spends the day's global allowance.
+(90 in all, 10 per client, 3 per recipient). These count send attempts: they are raised before
+Resend is called, so a failed delivery still counts. A refused request raises nothing, so a blocked
+client or recipient never spends the day's global allowance. Each counted send sets the object's
+alarm to the UTC midnight that ends its day (`setAlarm` replaces the earlier one); the alarm deletes
+every earlier day's rows, so the keys are kept until the end of that day (UTC) even when nothing is
+sent after them.
 
 ## Inbound short links (/x, /github)
 
@@ -264,6 +271,8 @@ Needs the owner's yes. Then, with `cf --profile main` credentials:
    - `curl -sI 'https://pill.dev/x?utm_campaign=t'` → `302` to
      `https://pill.dev/?utm_source=x&utm_medium=social&utm_campaign=t` (proves the wildcard route
      catches query strings); `curl -sI https://pill.dev/x` → `302` without `utm_campaign`.
+   - `curl -sI 'https://pill.dev/github?fbclid=1'` → `302` to `https://pill.dev/?utm_source=github&utm_medium=repo`
+     (the `github*` route catches query strings too).
    - `curl -sI https://pill.dev/xml` → Pages' own `404` page (the pass-through), not `text/plain`
      `not found`; `curl -sI https://pill.dev/privacy/` → `200`, no Worker in front.
    - `curl -fsSL https://pill.dev/install.sh | shasum -a 256` matches the committed file.

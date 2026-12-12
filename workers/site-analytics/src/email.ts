@@ -90,8 +90,14 @@ export const recipientKey = (email: string, salt: string): Promise<string> => hm
 /** 24 hex characters of HMAC-SHA256(salt, "send-link-ip|" + IPv4 address or IPv6 /64): the per-client key. */
 export const clientKey = (address: string, salt: string): Promise<string> => hmacHex(salt, `send-link-ip|${address}`);
 
-/** Resend's Idempotency-Key: one send per recipient per UTC minute, however often it is retried. */
-export const idempotencyKey = (rcptKey: string, now: Date): string => `send-link-${rcptKey}-${Math.floor(now.getTime() / 60_000)}`;
+/**
+ * Resend's Idempotency-Key: one send per exact address per UTC minute, however often it
+ * is retried. Keyed on the address as typed, not the normalized recipient key: Resend
+ * answers 409 when one key comes back with a different body, and Alice@gmail.com and
+ * alice@gmail.com are different "to" values. The normalized key is for the limits only.
+ */
+export const idempotencyKey = async (email: string, salt: string, now: Date): Promise<string> =>
+  `send-link-${await hmacHex(salt, `send-link-idem|${email}`)}-${Math.floor(now.getTime() / 60_000)}`;
 
 /** RESEND_FROM with CR/LF removed, or the default when that leaves nothing. */
 export function fromAddress(env: EmailEnv): string {

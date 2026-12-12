@@ -51,8 +51,8 @@ simple = { limit = 3, period = 60 }
 
 # /a/send-link's daily caps (src/quota.ts): 90 a UTC day in all (over: 503), 10 per
 # client and 3 per recipient (over: 429, Retry-After 3600). One SQLite-backed object,
-# idFromName("global"); it keeps only keyed HMACs and deletes each day's rows on the
-# next day's first request. Unreachable or failing: /a/send-link refuses (503).
+# idFromName("global"); it keeps only keyed HMACs, until the end of that day (UTC),
+# cleared by a UTC-midnight alarm. Unreachable or failing: /a/send-link refuses (503).
 [[durable_objects.bindings]]
 name = "EMAIL_QUOTA"
 class_name = "EmailQuota"

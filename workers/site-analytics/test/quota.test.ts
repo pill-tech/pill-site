@@ -9,10 +9,12 @@ import {
   checkAndCount,
   createSchema,
   EmailQuota,
+  endOfUtcDay,
   GLOBAL_DAILY_CAP,
   IP_DAILY_CAP,
   type QuotaNamespace,
   RCPT_DAILY_CAP,
+  utcDay,
 } from "../src/quota.ts";
 import { memoryState, quotaNamespace } from "./quota-fake.ts";
 
@@ -135,6 +137,35 @@ test("EmailQuota.fetch: POST a request, get a verdict, inside a SQLite transacti
   // The table holds only keys and counts.
   const all = JSON.stringify(m.db.prepare("SELECT * FROM counts").all());
   assert.ok(!all.includes("@"));
+});
+
+test("EmailQuota alarm: an ok send schedules the next UTC midnight; the alarm deletes the ended day with no further sends", async () => {
+  const m = memoryState();
+  let now = new Date(`${DAY}T15:30:00Z`);
+  const object = new EmailQuota(m.state, {}, () => now);
+  const post = (body: unknown) => object.fetch(new Request("https://email-quota/check", { method: "POST", body: JSON.stringify(body) }));
+  const midnight = Date.parse("2026-12-13T00:00:00Z");
+  assert.equal(endOfUtcDay(DAY), midnight);
+
+  assert.deepEqual(await (await post({ day: DAY, ipKey: ip(1), rcptKey: rcpt(1) })).json(), { verdict: "ok" });
+  assert.deepEqual(m.alarms, [midnight]);
+  // Another ok send that day sets the same alarm again (setAlarm replaces it); a refused one sets none.
+  await post({ day: DAY, ipKey: ip(2), rcptKey: rcpt(1) });
+  await post({ day: DAY, ipKey: ip(3), rcptKey: rcpt(1) });
+  assert.deepEqual(await (await post({ day: DAY, ipKey: ip(4), rcptKey: rcpt(1) })).json(), { verdict: "rcpt" });
+  assert.deepEqual(m.alarms, [midnight, midnight, midnight]);
+  const days = () => (m.db.prepare("SELECT DISTINCT day FROM counts").all() as { day: string }[]).map((r) => r.day);
+  assert.deepEqual(days(), [DAY]);
+
+  // The alarm fires before midnight (a retry, a clock skew): today's rows stay.
+  now = new Date(`${DAY}T23:59:59Z`);
+  await object.alarm();
+  assert.deepEqual(days(), [DAY]);
+  // At D+1, with no send since, the alarm alone deletes day D.
+  now = new Date(midnight + 1000);
+  await object.alarm();
+  assert.deepEqual(days(), []);
+  assert.equal(utcDay(now), "2026-12-13");
 });
 
 test("askQuota: the global object; any failure is undefined (the Worker refuses)", async () => {

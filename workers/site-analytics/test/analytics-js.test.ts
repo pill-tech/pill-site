@@ -83,6 +83,7 @@ interface Opts {
   visibility?: "visible" | "hidden";
   prerendering?: boolean;
   history?: boolean;
+  historyState?: unknown;
 }
 
 function boot(o: Opts = {}) {
@@ -168,7 +169,7 @@ function boot(o: Opts = {}) {
     },
   });
   if (o.debug) ctx.__PILL_ANALYTICS_DEBUG__ = true;
-  if (o.history) ctx.history = { state: null, replaceState: (state: unknown, _t: string, url: string) => void replaced.push({ state, url }) };
+  if (o.history) ctx.history = { state: o.historyState ?? null, replaceState: (state: unknown, _t: string, url: string) => void replaced.push({ state, url }) };
   ctx.window = ctx;
   vm.createContext(ctx);
   const run = () => vm.runInContext(CODE, ctx);
@@ -264,6 +265,14 @@ test("utm_* leave the address bar once kept; other params and the #part stay", (
   assert.equal(b.sent[0]?.utm_campaign, "c");
   assert.equal(boot({ search: "?a=1&ref=readme", history: true }).replaced.length, 0);
   assert.equal(boot({ history: true }).replaced.length, 0);
+  // Nothing else in the query: no stray "?" is left before the #part.
+  const only = boot({ search: "?utm_source=x", hash: "#download", history: true });
+  assert.deepEqual(only.replaced.map((r) => r.url), ["/#download"]);
+  // The page's history.state is passed through as it was, the same object.
+  const state = { scroll: 120 };
+  const kept = boot({ search: "?utm_source=x", history: true, historyState: state });
+  assert.equal(kept.replaced.length, 1);
+  assert.equal(kept.replaced[0]?.state, state);
 });
 
 test("data-theme beats the media query; iPad, phones and Linux", () => {
