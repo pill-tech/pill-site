@@ -193,7 +193,7 @@ if(!RM&&'IntersectionObserver' in window){
         back=setTimeout(()=>{label(share,shareText);if(msg.dataset.state==='ok'&&/^Link copied/.test(msg.textContent))say('')},2500)};
       share.addEventListener('click',async()=>{
         if(canShare){
-          try{await navigator.share({title:'Pill 1.0 for Mac or Linux',text:'Download Pill 1.0 for Mac or Linux',url:LINK});return}
+          try{await navigator.share({title:'Pill for Mac or Linux',text:'Download Pill for Mac or Linux',url:LINK});return}
           catch(e){if(e&&e.name==='AbortError')return}
         }
         if(await copy(LINK))copied();else say('Could not copy. The link is '+LINK,'err');
