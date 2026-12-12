@@ -150,4 +150,89 @@ if(!RM&&'IntersectionObserver' in window){
   if(os==='Linux')for(const a of $$('.take .os'))a.classList.toggle('dose',a.dataset.os==='linux');
 }
 
+// send-link.js
+// The phone's first step (.ml-box, in the hero and the download field): email yourself the download link, or share it, or copy it.
+// The address goes once to POST /a/send-link (workers/site-analytics, src/email.ts), which sends it through Resend and keeps nothing of it.
+// Where the visitor came from is read from the tab's first touch (sessionStorage pill_attr, analytics.js), as every other count is.
+{
+  const LINK='https://pill.dev/#download';
+  const canShare=typeof navigator.share==='function',shareText=canShare?'Share link':'Copy link';
+  // Set a button's words and leave its icon: the words are its <span> where it has one.
+  const label=(b,t)=>{const s=b.querySelector('span');(s||b).textContent=t};
+  const attr=()=>{try{const a=JSON.parse(sessionStorage.getItem('pill_attr')||'null');return a&&typeof a==='object'?a:{}}catch{return {}}};
+  // The same names analytics.js sends, so the Worker counts a sent link the way it counts the rest.
+  const ua=navigator.userAgent||'',pf=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+  const os=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(pf)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':/Win/.test(pf)?'windows':/Mac/.test(pf)?'mac':/Linux|X11|CrOS|Chrome OS/.test(pf)||/CrOS/.test(ua)?'linux':'other';
+  const theme=()=>{const t=document.documentElement.getAttribute('data-theme');return t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'};
+  const viewport=()=>{const x=innerWidth||0;return !x?'unknown':x<640?'phone':x<1024?'tablet':'desktop'};
+  // A plain check before anything is sent: one @, no spaces, a dot in the domain. The Worker checks it properly.
+  const valid=e=>e.length<=254&&/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e);
+
+  for(const box of $$('.send-link')){
+    const form=$('form[data-send-link]',box),input=$('.ml-in',box),go=$('.ml-go',box),share=$('[data-share-link]',box),msg=$('.ml-msg',box);
+    if(!form||!input||!go||!msg)continue;
+    const source=form.dataset.sendLink,goText=go.textContent.trim();
+    const say=(t,state)=>{msg.textContent=t;msg.dataset.state=state||'';msg.hidden=!t};
+
+    // Share where the phone has a share sheet; copy where it does not, or where sharing fails for any reason but the visitor's own cancel.
+    if(share){
+      if(canShare){
+        label(share,shareText);
+        share.removeAttribute('data-track-copy');
+        share.setAttribute('data-track','cta:'+share.dataset.shareLink+'-share-link');
+      }
+      let back=0;
+      const copied=()=>{label(share,'Link copied');say('Link copied. Paste it on your computer.','ok');clearTimeout(back);
+        back=setTimeout(()=>{label(share,shareText);if(msg.dataset.state==='ok'&&/^Link copied/.test(msg.textContent))say('')},2500)};
+      share.addEventListener('click',async()=>{
+        if(canShare){
+          try{await navigator.share({title:'Pill 1.0 for Mac or Linux',text:'Download Pill 1.0 for Mac or Linux',url:LINK});return}
+          catch(e){if(e&&e.name==='AbortError')return}
+        }
+        if(await copy(LINK))copied();else say('Could not copy. The link is '+LINK,'err');
+      });
+    }
+
+    let busy=false;
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      if(busy)return;
+      const email=input.value.trim();
+      if(!valid(email)){say('Enter a valid email address.','err');input.focus();return}
+      busy=true;
+      const a=attr();
+      const body={email,source,hp:(form.elements.hp&&form.elements.hp.value)||'',path:location.pathname,
+        ref:a.ref,utm_source:a.utm_source,utm_medium:a.utm_medium,utm_campaign:a.utm_campaign,os,theme:theme(),viewport:viewport()};
+      form.setAttribute('aria-busy','true');input.disabled=go.disabled=true;label(go,'Sending…');say('');
+      let ok=false,error='';
+      try{
+        const r=await fetch('/a/send-link',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+          signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
+        let j=null;try{j=await r.json()}catch{}
+        ok=r.ok&&!!j&&j.ok===true;
+        if(!ok&&j&&typeof j.error==='string')error=j.error;
+      }catch{}
+      busy=false;form.removeAttribute('aria-busy');input.disabled=go.disabled=false;
+      if(ok){input.value='';label(go,'Send again');say('Sent. Check your inbox for the download link.','ok')}
+      // The Worker's own words are shown as they are, but they name the button this phone shows.
+      else{label(go,goText);say((error||'Could not send right now. Try Copy link instead.').replace('Copy link',shareText),'err')}
+    });
+  }
+
+  // The clipboard, or where it is refused, a selected field and the browser's copy. That copy is not counted again as text copied from the page.
+  async function copy(t){
+    try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch{}
+    const ta=document.createElement('textarea');
+    ta.value=t;ta.className='vh';ta.setAttribute('readonly','');ta.setAttribute('aria-hidden','true');ta.tabIndex=-1;
+    ta.addEventListener('copy',e=>e.stopPropagation());
+    const was=document.activeElement;
+    document.body.append(ta);
+    let ok=false;
+    try{ta.focus({preventScroll:true});ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy')}catch{}
+    ta.remove();
+    if(was&&was.focus)was.focus({preventScroll:true});
+    return ok;
+  }
+}
+
 })();

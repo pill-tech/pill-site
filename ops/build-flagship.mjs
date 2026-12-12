@@ -40,7 +40,7 @@ const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/Instrument
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
 const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'intro.css', 'minds.css', 'letter.css', 'places.css', 'dial.css', 'uses.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
-const JS = ['base.js', 'motion.js', 'hero.js', 'dial.js', 'dl.js'];
+const JS = ['base.js', 'motion.js', 'hero.js', 'dial.js', 'dl.js', 'send-link.js'];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const BUNDLES = {
@@ -230,6 +230,19 @@ for (const pg of PAGES) {
 const home = OUT['index.html'].toString();
 for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
+// A phone sends itself the link from the page (POST /a/send-link, workers/site-analytics), in the hero and in the download field;
+// no mail program is opened for it. The policy lets a form post to the site itself, and the privacy policy says what happens to the address.
+for (const where of ['hero', 'download']) {
+  const m = home.match(new RegExp(`<form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="${where}">([\\s\\S]*?)</form>`));
+  if (!m) { problems.push(`index.html: no /a/send-link form for ${where}`); continue; }
+  if (!/<input id="ml-email-[a-z]+" class="ml-in" type="email" name="email" autocomplete="email"[^>]* required>/.test(m[1])) problems.push(`index.html: the ${where} form has no email field`);
+  if (!/<input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">/.test(m[1])) problems.push(`index.html: the ${where} form has no hidden hp field`);
+  if (!new RegExp(`data-share-link="${where}" data-track-copy="download_link"`).test(home)) problems.push(`index.html: no share button for ${where}`);
+}
+if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
+if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
+if (!/^\s*Content-Security-Policy: .*\bform-action 'self'(;|$)/m.test(rd(join(pub, '_headers'), 'utf8'))) problems.push("_headers: CSP form-action is not 'self'");
+if (!/\bResend\b/.test(OUT['privacy/index.html'].toString())) problems.push('privacy/index.html: does not say the address goes to Resend');
 if (/url\((?!\/|data:|"data:|'data:)/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a url() that is not root-relative');
 // The bar stays at the top of the window on every page, and every page loads what draws its edge.
 if (!/\.top\{position:sticky;top:0;z-index:20;/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .top is not sticky at the top');

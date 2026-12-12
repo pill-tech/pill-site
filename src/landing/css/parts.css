@@ -9,10 +9,25 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 /* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
    Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
    Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download at every width. */
-.ml{display:none}
-@media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .btn.ml{display:inline-flex}}
+.ml,.ml-box.ml{display:none}
+@media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .ml-box.ml{display:flex}}
 .phone .p-home .dl{display:none}
-.phone .p-home .btn.ml{display:inline-flex}
+.phone .p-home .ml-box.ml{display:flex}
+/* The phone's link (.ml-box, in the hero and the download field): an address and the send, the link to share or copy, and one line that answers.
+   The form draws no box of its own, so its field and its button wrap with the share button as one row of capsules (send-link.js runs them).
+   The field is 16px or more, so iOS does not zoom the page when it takes the focus. */
+.ml-box{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.ml-form{display:contents}
+.ml-in{flex:1 1 100%;min-width:0;height:48px;margin:0;padding:0 20px;border:0;border-radius:999px;background:var(--t2);color:var(--fg);
+  font:inherit;font-size:max(16px,var(--f-text));line-height:1;-webkit-appearance:none;appearance:none}
+.ml-in::placeholder{color:var(--mut);opacity:1}
+.ml-in:focus-visible{border-radius:999px;outline-offset:3px}
+.ml-in:disabled{opacity:.6}
+.ml-box .btn.ml-go{flex:1 1 auto;min-width:0}
+.ml-box .btn.ml-share{flex:1 1 auto;gap:8px;padding:0 18px;background:var(--t2);color:var(--fg)}
+.ml-share svg{flex:none;width:18px;height:18px}
+@media (hover:hover) and (pointer:fine){.ml-box .btn.ml-share:hover{background:var(--t3)}}
+.ml-msg{flex:1 1 100%;font-size:var(--f-ui2);font-weight:500;line-height:1.4}
 .btn.quiet{background:var(--t2)}
 @media (hover:hover) and (pointer:fine){.btn.quiet:hover{background:var(--t3)}}
 /* A control that takes the focus stops clear of the bottom edge as well as the top, so its ring shows whole. */

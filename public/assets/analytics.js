@@ -7,15 +7,23 @@ if(w.__pillAnalytics)return;w.__pillAnalytics=1;
 var dbg=!!w.__PILL_ANALYTICS_DEBUG__;
 if(!dbg&&(l.protocol!=='https:'||/^(localhost|127\.|\[::1\]$)|\.localhost$/.test(l.hostname)))return;
 
-var A=null;
+// A link that names its source (pill.dev/x arrives as ?utm_source=x&utm_medium=social) starts the tab's attribution afresh,
+// even in a tab that already has one; without one, the tab keeps what it first had.
+var A=null,q=new URLSearchParams(l.search),s=q.get('utm_source')||q.get('ref')||q.get('src');
 try{A=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(e){}
-if(!A||typeof A!=='object'){
-  A={};var q=new URLSearchParams(l.search),s=q.get('utm_source')||q.get('ref')||q.get('src');
-  if(s)A.utm_source=s.slice(0,64);
+if(!A||typeof A!=='object'||s){
+  if(!A||typeof A!=='object')A={};
+  if(s){A.utm_source=s.slice(0,64);delete A.utm_medium;delete A.utm_campaign}
   ['utm_medium','utm_campaign'].forEach(function(k){var v=q.get(k);if(v)A[k]=v.slice(0,64)});
   try{var r=d.referrer&&new URL(d.referrer).hostname;if(r&&r!==l.hostname)A.ref=r}catch(e){}
   try{sessionStorage.setItem(KEY,JSON.stringify(A))}catch(e){}
 }
+// Once kept, the campaign tags leave the address bar: the page reads pill.dev/, and a copied or bookmarked address carries no
+// campaign. Any other query and the #part stay as they were.
+if(q.has('utm_source')||q.has('utm_medium')||q.has('utm_campaign'))try{
+  ['utm_source','utm_medium','utm_campaign'].forEach(function(k){q.delete(k)});
+  var qs=q.toString();if(w.history&&history.replaceState)history.replaceState(history.state,'',l.pathname+(qs?'?'+qs:'')+l.hash);
+}catch(e){}
 
 var mm=function(m){return !!(w.matchMedia&&w.matchMedia(m).matches)};
 var pf=(n.userAgentData&&n.userAgentData.platform)||n.platform||'',ua=n.userAgent||'';

@@ -8,10 +8,21 @@
     <p class="lede"><strong>Pill is a <mark>hive mind</mark> for your work and your life.</strong> Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.</p>
     <!-- One first step is shown: the download on a computer, a link to send yourself on a phone. Width decides until the script knows the machine. -->
     <!-- The phone's button names the link, because nothing else beside it says what is sent: the first phone reader of Round 4 could not tell. -->
+    <!-- On a phone the link is sent from here: the address goes once to POST /a/send-link (workers/site-analytics), and send-link.js answers in the line under it. -->
+    <!-- Beside it, the link to share or copy: the phone's share sheet where there is one, the clipboard where there is not. -->
     <!-- The two stores are named beside it as places, not as controls: nothing there can be pressed yet. -->
     <div class="acts avail">
       <a class="btn dl" href="#download" data-dl data-track="cta:hero-download">Download</a>
-      <a class="btn ml" data-track="cta:hero-email-link" href="mailto:?subject=Pill%20for%20my%20computer&amp;body=Download%20Pill%201.0%20for%20Mac%20or%20Linux%3A%20https%3A%2F%2Fpill.dev%2F%23download">Email me the download link</a>
+      <div class="ml ml-box send-link">
+        <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
+          <label class="vh" for="ml-email-hero">Email address</label>
+          <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
+          <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn ml-go" type="submit">Email me the link</button>
+        </form>
+        <button class="btn ml-share" type="button" data-share-link="hero" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
+        <p class="ml-msg" role="status" aria-live="polite" hidden></p>
+      </div>
       <ul class="soon" aria-label="Phone apps">
         <li><b>App Store</b><span>Coming soon</span></li>
         <li><b>Google Play</b><span>Coming soon</span></li>

@@ -24,7 +24,7 @@
   .hero .acts{margin-top:20px}
   /* The first step and the two stores fill the measure: one block, one start edge. */
   .avail{align-self:stretch}
-  .avail .btn,.avail .soon{flex:1 1 100%}
+  .avail .btn,.avail .soon,.avail .ml-box{flex:1 1 100%}
   .soon li{flex:1}
   .fr{grid-template-columns:minmax(0,1fr)}
   .fr .calm{display:none}

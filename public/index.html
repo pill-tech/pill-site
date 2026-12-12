@@ -24,10 +24,10 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=ca50e999">
+<link rel="stylesheet" href="/assets/site.css?v=e3c37b9d">
 <script defer src="/assets/top.js?v=83314bb7"></script>
-<script defer src="/assets/site.js?v=ddaae702"></script>
-<script defer src="/assets/analytics.js?v=0e62b659"></script>
+<script defer src="/assets/site.js?v=5d9efb3e"></script>
+<script defer src="/assets/analytics.js?v=5aedd77a"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -217,7 +217,16 @@
     <p class="lede"><strong><span class="nm" translate="no">Pill</span> is a <mark>hive mind</mark> for your work and your life.</strong> Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.</p>
     <div class="acts avail">
       <a class="btn dl" href="#download" data-dl data-track="cta:hero-download">Download</a>
-      <a class="btn ml" data-track="cta:hero-email-link" href="mailto:?subject=Pill%20for%20my%20computer&amp;body=Download%20Pill%201.0%20for%20Mac%20or%20Linux%3A%20https%3A%2F%2Fpill.dev%2F%23download">Email me the download link</a>
+      <div class="ml ml-box send-link">
+        <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
+          <label class="vh" for="ml-email-hero">Email address</label>
+          <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
+          <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn ml-go" type="submit">Email me the link</button>
+        </form>
+        <button class="btn ml-share" type="button" data-share-link="hero" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
+        <p class="ml-msg" role="status" aria-live="polite" hidden></p>
+      </div>
       <ul class="soon" aria-label="Phone apps">
         <li><b>App Store</b><span>Coming soon</span></li>
         <li><b>Google Play</b><span>Coming soon</span></li>
@@ -790,12 +799,19 @@
         <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>Linux</a>
       </span>
     </p>
-    <p class="take-line ml rise">
+    <div class="take-line ml rise">
       <span class="say"><span class="nm" translate="no">Pill</span> 1.0 runs on a Mac or Linux computer.</span>
-      <span class="take-os">
-        <a class="btn os dose" data-track="cta:download-email-link" href="mailto:?subject=Pill%20for%20my%20computer&amp;body=Download%20Pill%201.0%20for%20Mac%20or%20Linux%3A%20https%3A%2F%2Fpill.dev%2F%23download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></svg>Email me the link</a>
-      </span>
-    </p>
+      <div class="ml-box send-link">
+        <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="download">
+          <label class="vh" for="ml-email-dl">Email address</label>
+          <input id="ml-email-dl" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
+          <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="btn os dose ml-go" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></svg><span>Email me the link</span></button>
+        </form>
+        <button class="btn ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
+        <p class="ml-msg" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
     <p class="take-note rise"><b>What you need:</b> a Mac or Linux computer, and your own Claude, ChatGPT or Gemini account.</p>
     <p class="take-note two rise">Free and open source. <a href="https://github.com/pill-tech/pill">Read the code on GitHub</a>.</p>
   </div>
