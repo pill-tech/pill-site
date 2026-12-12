@@ -18,6 +18,7 @@ from .net import GrowthError
 SCOPES = ("public", "all")
 INTERNAL_CHANNEL = "redpill"
 SCROLL_DEPTHS = (25, 50, 75, 100)
+INBOUND_LIMIT = 20
 # A search query is about pill.dev when "pill" is a word of it: pill.dev, pill-hub,
 # "pill cli"... but not pillow or spilled.
 BRAND_RE = re.compile(r"(?<![a-z0-9])pill(?![a-z0-9])")
@@ -179,6 +180,11 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
         "download_clicks": evn("download"), "download_sessions": evn("download", "sessions"),
         "download_conversion": ratio(evn("download", "sessions"), pv_sessions),
         "install_sh_fetches": evn("install_sh"),
+        # Inbound short links (pill.dev/x, /github...) and emailed download links (S1).
+        "inbound_clicks": evn("inbound"), "inbound_sessions": evn("inbound", "sessions"),
+        "email_links_sent": evn("email_link"),
+        "email_link_sessions": evn("email_link", "sessions"),
+        "inbound_links": inbound_links(conn, s, e),
     }
 
     # 3. Downloads & installs ------------------------------------------------------
@@ -323,6 +329,43 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
             "fleet": fleet, "relay": relay, "series": series}
 
 
+def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
+    """Per inbound channel: its short-link clicks, then what visitors who arrived with
+    utm_source = <slug> went on to do (pageviews, /dl downloads, emailed links).
+
+    The channels are every `target` (the canonical slug) and `utm_source` seen on an
+    `inbound` row in the window. Attribution is by utm_source, so a pageview from a
+    hand-made ?utm_source=x link counts for x as well.
+    """
+    w = (s, e)
+    clicks = {r["k"]: r for r in _rows(
+        conn, "SELECT target k, SUM(events_count) n, SUM(unique_sessions) u FROM wae_site_daily "
+        "WHERE event = 'inbound' AND target != '' AND day BETWEEN ? AND ? GROUP BY target", w)}
+    slugs = set(clicks) | {r["k"] for r in _rows(
+        conn, "SELECT DISTINCT utm_source k FROM wae_site_daily WHERE event = 'inbound' AND "
+        "utm_source != '' AND day BETWEEN ? AND ?", w)}
+    if not slugs:
+        return []
+    marks = ", ".join("?" * len(slugs))
+    after = {(r["event"], r["k"]): r for r in _rows(
+        conn, f"SELECT event, utm_source k, SUM(events_count) n, SUM(unique_sessions) u FROM "
+        f"wae_site_daily WHERE event IN ('pageview', 'download', 'email_link') AND utm_source "
+        f"IN ({marks}) AND day BETWEEN ? AND ? GROUP BY event, utm_source",
+        tuple(sorted(slugs)) + w)}
+
+    def got(event, slug, field="n"):
+        return _n((after.get((event, slug)) or {}).get(field) or 0)
+
+    rows = [{"slug": slug,
+             "clicks": _n((clicks.get(slug) or {}).get("n") or 0),
+             "click_sessions": _n((clicks.get(slug) or {}).get("u") or 0),
+             "pageviews": got("pageview", slug), "visitor_days": got("pageview", slug, "u"),
+             "downloads": got("download", slug), "email_links": got("email_link", slug)}
+            for slug in slugs]
+    rows.sort(key=lambda r: (-r["clicks"], -r["pageviews"], r["slug"]))
+    return rows[:int(limit)]
+
+
 def _series(conn, sql, args, start, end):
     got = {r["day"]: _n(r["v"]) for r in _rows(conn, sql, args)}
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
@@ -418,6 +461,14 @@ def render_md(m):
     if w["top_utm_sources"]:
         out += ["UTM sources:", "", _table(["Source", "Pageviews"], [
             [x["utm_source"], fmt(x["events"])] for x in w["top_utm_sources"]])]
+    if w.get("inbound_links"):
+        out += ["Inbound links:", "", _table(
+            ["Link", "Clicks", "Pageviews", "Visitor-days", "Downloads", "Email links"], [
+                ["/" + x["slug"], fmt(x["clicks"]), fmt(x["pageviews"]), fmt(x["visitor_days"]),
+                 fmt(x["downloads"]), fmt(x["email_links"])] for x in w["inbound_links"]])]
+    if w.get("email_links_sent"):
+        out.append(f"Email links sent: **{fmt(w['email_links_sent'])}** "
+                   f"({fmt(w['email_link_sessions'])} visitor-days)\n")
     if w["top_ctas"]:
         out += ["Top CTAs:", "", _table(["Target", "Clicks"], [
             [x["target"], fmt(x["events"])] for x in w["top_ctas"]])]

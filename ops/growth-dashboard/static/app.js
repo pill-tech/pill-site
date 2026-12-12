@@ -208,7 +208,8 @@
   function kpiSub(k) {
     switch (k.key) {
       case "visitor_days": return "Daily unique visitors, summed";
-      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate";
+      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate" +
+        (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " links emailed" : "");
       case "downloads": return num(k.releases_new) + " releases · " + num(k.github) + " GitHub · excludes " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
       case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
       case "stars": return num(k.gained) + " new";
@@ -434,6 +435,9 @@
     table("referrers", ["Host", "Pageviews"], w.top_referrers.map(function (x) { return [x.referrer_host, num(x.events)]; }));
     table("ctas", ["Target", "Clicks"], w.top_ctas.map(function (x) { return [x.target, num(x.events)]; }));
     table("utm", ["Source", "Pageviews", "Visitor-days"], w.top_utm_sources.map(function (x) { return [x.utm_source, num(x.events), num(x.sessions)]; }));
+    table("inbound", ["Link", "Clicks", "Pageviews", "Downloads", "Email links"], (w.inbound_links || []).map(function (x) {
+      return ["/" + x.slug, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
+    }));
   }
 
   function renderDownloads(dl, f) {

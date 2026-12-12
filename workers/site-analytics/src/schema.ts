@@ -10,7 +10,21 @@
 //   blob6    utm_medium         blob12  session_hash
 //   double1  value              double2 engaged_ms
 
-export const EVENTS = ["pageview", "click", "copy", "scroll", "engaged", "outbound", "demo", "download", "install_sh"] as const;
+// Append only: "inbound" (a pill.dev/<slug> short link, src/inbound.ts) and "email_link"
+// (a download link emailed by POST /a/send-link) are written by the Worker alone.
+export const EVENTS = [
+  "pageview",
+  "click",
+  "copy",
+  "scroll",
+  "engaged",
+  "outbound",
+  "demo",
+  "download",
+  "install_sh",
+  "inbound",
+  "email_link",
+] as const;
 export type Event = (typeof EVENTS)[number];
 
 export const OSES = ["mac", "linux", "windows", "ios", "android", "other"] as const;

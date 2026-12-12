@@ -1,7 +1,7 @@
 {
   "name": "@pill-tech/pill-site-analytics",
   "version": "0.1.0",
-  "description": "pill.dev first-party, cookieless analytics: /a/e, /dl/* and /install.sh on Cloudflare Workers + Analytics Engine.",
+  "description": "pill.dev first-party, cookieless analytics: /a/e, /a/send-link, /dl/*, /install.sh and inbound short links on Cloudflare Workers + Analytics Engine.",
   "license": "MIT",
   "type": "module",
   "private": true,
@@ -9,7 +9,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --no-warnings --test test/schema.test.ts test/client.test.ts test/targets.test.ts test/worker.test.ts test/entry.test.ts test/analytics-js.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --test test/schema.test.ts test/client.test.ts test/targets.test.ts test/worker.test.ts test/inbound.test.ts test/send-link.test.ts test/entry.test.ts test/analytics-js.test.ts",
     "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist"

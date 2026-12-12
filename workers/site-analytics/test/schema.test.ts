@@ -45,8 +45,33 @@ test("the data point has the locked column order", () => {
   });
 });
 
+test("the column order stays locked for the new server events", () => {
+  for (const event of ["inbound", "email_link"] as const) {
+    const p = toDataPoint({ ...row, event, target: "x", utmSource: "x", utmMedium: "social", utmCampaign: "" });
+    assert.deepEqual(p.indexes, [event]);
+    assert.deepEqual(p.blobs, [event, "/", "x", "news.ycombinator.com", "x", "social", "", "EE", "mac", "dark", "desktop", "0123456789abcdef"]);
+    assert.deepEqual(p.doubles, [1, 0]);
+    assert.equal(p.blobs.length, 12);
+  }
+});
+
 test("the event allowlist", () => {
-  assert.deepEqual([...EVENTS], ["pageview", "click", "copy", "scroll", "engaged", "outbound", "demo", "download", "install_sh"]);
+  // Append only: Growth S4 and the rollups read names, but the order is the history.
+  assert.deepEqual([...EVENTS], [
+    "pageview",
+    "click",
+    "copy",
+    "scroll",
+    "engaged",
+    "outbound",
+    "demo",
+    "download",
+    "install_sh",
+    "inbound",
+    "email_link",
+  ]);
+  assert.ok(isEvent("inbound"));
+  assert.ok(isEvent("email_link"));
   for (const e of EVENTS) assert.ok(Buffer.byteLength(e) <= 96);
   assert.ok(isEvent("pageview"));
   assert.ok(!isEvent("PAGEVIEW"));
