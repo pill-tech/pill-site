@@ -1,14 +1,17 @@
 /* The bar: the lockup, the page's sections as plain links, one action. */
 .skip{position:absolute;left:12px;top:-60px;z-index:30;padding:10px 16px;border-radius:999px;background:var(--inv);color:var(--inv-fg);font-weight:600;text-decoration:none}
 .skip:focus{top:12px}
-.top{position:relative;z-index:5;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);height:76px;padding-inline:var(--m)}
+/* It stays at the top of the window, on the page's own ground. Once the page moves under it, a hairline marks its edge (.stuck, top.js). */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);height:var(--bar);padding-inline:var(--m);background:var(--bg);border-bottom:1px solid transparent;transition:border-color var(--t-ui) ease} /* taste-skill-ignore: the bar's edge, the one line besides the focus ring and link underlines (DESIGN.md): transparent at rest, one tone step once content passes under it. */
+.top.stuck{border-bottom-color:var(--t2)}
 .top .logo{flex:none;height:44px;padding-block:2px}
 .nav{display:flex;gap:clamp(16px,2.2vw,30px);margin-left:auto;font-size:var(--f-ui);font-weight:500;line-height:20px}
 .nav a{padding:12px 0;color:var(--mut);text-decoration:none;white-space:nowrap;transition:color var(--t-hover) ease}
 @media (hover:hover) and (pointer:fine){.nav a:hover{color:var(--fg)}}
 .nav a:active{color:var(--fg)}
 @media (max-width:699px){
-  .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px}
+  /* Two rows here. The lockup's row (14px above it, 44px tall, 2px under it) scrolls away; the row of sections stays, so the bar keeps --bar, not the whole 105px. */
+  .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px;top:-60px}
   .top .logo{padding-block:3px}
   .top .get{margin-left:auto}
   /* Should a wider fallback face ever make the row too long, it wraps: the page never scrolls sideways. */

@@ -8,6 +8,10 @@
 // with --root: every local address starts at "/", so 404.html works on any unknown path.
 // Each page also loads the site's cookieless analytics (public/assets/analytics.js, hand-written,
 // workers/site-analytics) with a content-hash ?v=, except 404.html.
+// Every page loads assets/top.js, the bar's hairline once the page moves under it (the bar stays without it).
+// For search engines and AI answer engines it also writes robots.txt, sitemap.xml (its dates kept in
+// ops/lastmod.json), llms.txt (src/landing/llms.md, with the questions taken from the FAQ section) and
+// JSON-LD on each indexed page. The FAQ markup is read from the FAQ section itself, so it never drifts from it.
 import {readFileSync as rd, writeFileSync as wr, mkdirSync, existsSync, readdirSync, statSync} from 'node:fs';
 import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -37,10 +41,12 @@ const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
 const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'intro.css', 'minds.css', 'letter.css', 'places.css', 'dial.css', 'uses.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
 const JS = ['base.js', 'motion.js', 'hero.js', 'dial.js', 'dl.js'];
-for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
+const TOP = ['top.js'];
+for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const BUNDLES = {
   'assets/site.css': face + '\n' + cat('css', CSS),
   'assets/site.js': iife('js', JS),
+  'assets/top.js': iife('js', TOP),
 };
 // The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
 const ANALYTICS = `<script defer src="/assets/analytics.js?v=${sha(rd(join(pub, 'assets/analytics.js'), 'utf8'))}"></script>`;
@@ -65,8 +71,8 @@ const bare = html => html.replace(/[ \t]*<!--(?![A-Z]+-->)[\s\S]*?-->\n?/g, '');
 const DESC = 'Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.';
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: a hive mind for your work and your life', desc: DESC, js: true, analytics: true},
-  {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
-  {key: 'terms', file: 'terms/index.html', title: 'Terms of use: Pill', desc: 'The terms for using the pill.dev website.', analytics: true},
+  {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
+  {key: 'terms', file: 'terms/index.html', title: 'Terms of use: Pill', crumb: 'Terms of use', desc: 'The terms for using the pill.dev website.', analytics: true},
   {key: '404', file: '404.html', title: 'Page not found: Pill', desc: 'This page does not exist.', noindex: true},
 ];
 // The home page is written one section to a file, in the order the page reads.
@@ -74,15 +80,49 @@ const source = key => key === 'home'
   ? readdirSync(join(src, 'pages/home')).filter(f => f.endsWith('.html')).sort().map(f => read('pages/home/' + f)).join('\n')
   : read(`pages/${key}.html`);
 
+const SITE = 'https://pill.dev';
+const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.'};
+
+// The questions, as the FAQ section shows them: each <summary> and the <p> under it, tags taken out.
+const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: '\u00a0'};
+const text = h => h.replace(/<[^>]+>/g, '').replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) =>
+  e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m).replace(/\s+/g, ' ').trim();
+const FAQ = [...read('pages/home/10-faq.html').matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
+  .map(m => ({q: text(m[1]), a: text(m[2])}));
+
+const ORG_ID = SITE + '/#organization', SITE_ID = SITE + '/#website';
 const org = {
-  '@context': 'https://schema.org', '@type': 'Organization', name: 'Pill Technologies OÜ', url: 'https://pill.dev',
-  logo: 'https://pill.dev/icon-512.png', email: 'support@pill.dev', identifier: '17658519',
+  '@type': 'Organization', '@id': ORG_ID, name: 'Pill Technologies OÜ', url: SITE,
+  logo: SITE + '/icon-512.png', email: 'support@pill.dev', identifier: '17658519',
   address: {'@type': 'PostalAddress', streetAddress: 'Ahtri tn 12', postalCode: '15551', addressLocality: 'Tallinn', addressRegion: 'Harju maakond', addressCountry: 'EE'},
   sameAs: ['https://x.com/pilldotdev', 'https://github.com/pill-tech/pill'],
 };
+const website = {'@type': 'WebSite', '@id': SITE_ID, name: 'Pill', alternateName: 'pill.dev', url: SITE + '/', inLanguage: 'en', publisher: {'@id': ORG_ID}};
+function graph(pg, url) {
+  if (pg.key === 'home') return [
+    org, website,
+    {'@type': 'SoftwareApplication', '@id': SITE + '/#software', name: 'Pill', description: pg.desc, url: SITE + '/',
+      applicationCategory: 'ProductivityApplication', operatingSystem: 'macOS, Linux', softwareVersion: '1.0',
+      license: 'https://opensource.org/licenses/MIT', downloadUrl: SITE + '/#download', image: OG.image,
+      offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher: {'@id': ORG_ID}},
+    {'@type': 'FAQPage', '@id': SITE + '/#faq', url: SITE + '/', isPartOf: {'@id': SITE_ID},
+      mainEntity: FAQ.map(f => ({'@type': 'Question', name: f.q, acceptedAnswer: {'@type': 'Answer', text: f.a}}))},
+  ];
+  return [
+    {'@type': 'WebPage', '@id': url, url, name: pg.crumb, description: pg.desc, inLanguage: 'en', isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID}, breadcrumb: {'@id': url + '#breadcrumb'}},
+    {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
+      {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
+      {'@type': 'ListItem', position: 2, name: pg.crumb, item: url},
+    ]},
+  ];
+}
+// JSON in a <script> element: "<" is written as \u003c, so no string in it can close the element.
+const ld = (pg, url) => `<script type="application/ld+json">\n${JSON.stringify({'@context': 'https://schema.org', '@graph': graph(pg, url)}, null, 2).replaceAll('<', '\\u003c')}\n</script>`;
 
+const pageUrl = pg => SITE + '/' + pg.file.replace(/index\.html$/, '');
 function page(pg) {
-  const url = 'https://pill.dev/' + pg.file.replace(/index\.html$/, '');
+  const ogTitle = pg.key === 'home' ? 'Pill' : pg.title;
+  const url = pageUrl(pg);
   const fill = s => {
     let t = s.replaceAll('{{p}}', '/');
     for (const [k, v] of Object.entries(SVG)) t = t.replaceAll(`<!--${k}-->`, v);
@@ -103,13 +143,23 @@ function page(pg) {
     pg.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
     '<meta property="og:type" content="website">',
     `<meta property="og:url" content="${url}">`,
-    `<meta property="og:title" content="${pg.key === 'home' ? 'Pill' : pg.title}">`,
+    '<meta property="og:site_name" content="Pill">',
+    '<meta property="og:locale" content="en_US">',
+    `<meta property="og:title" content="${ogTitle}">`,
     `<meta property="og:description" content="${pg.desc}">`,
-    '<meta property="og:image" content="https://pill.dev/assets/og.png">',
+    `<meta property="og:image" content="${OG.image}">`,
+    `<meta property="og:image:width" content="${OG.width}">`,
+    `<meta property="og:image:height" content="${OG.height}">`,
+    `<meta property="og:image:alt" content="${OG.alt}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:site" content="@pilldotdev">',
+    `<meta name="twitter:title" content="${ogTitle}">`,
+    `<meta name="twitter:description" content="${pg.desc}">`,
+    `<meta name="twitter:image" content="${OG.image}">`,
+    `<meta name="twitter:image:alt" content="${OG.alt}">`,
     '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
     `<link rel="stylesheet" href="/assets/site.css?v=${sha(BUNDLES['assets/site.css'])}">`,
+    `<script defer src="/assets/top.js?v=${sha(BUNDLES['assets/top.js'])}"></script>`,
     pg.js ? `<script defer src="/assets/site.js?v=${sha(BUNDLES['assets/site.js'])}"></script>` : '',
     pg.analytics ? ANALYTICS : '',
     '<link rel="icon" href="/favicon.ico" sizes="48x48">',
@@ -120,7 +170,7 @@ function page(pg) {
     '<link rel="manifest" href="/manifest.webmanifest">',
     '<meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">',
     '<meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)">',
-    pg.key === 'home' ? `<script type="application/ld+json">\n${JSON.stringify(org, null, 2)}\n</script>` : '',
+    pg.noindex ? '' : ld(pg, url),
   ].filter(Boolean).join('\n');
   return `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body class="p-${pg.key}">\n${nav}\n${body}\n${foot}\n</body>\n</html>\n`;
 }
@@ -131,6 +181,28 @@ const OUT = {};
 for (const f of walk(join(src, 'static'))) OUT[relative(join(src, 'static'), f)] = rd(f);
 for (const [f, s] of Object.entries(BUNDLES)) OUT[f] = Buffer.from(s);
 for (const pg of PAGES) OUT[pg.file] = Buffer.from(page(pg));
+
+// For crawlers. The sitemap names every indexed page with the day its built HTML last changed.
+// Those days are kept in ops/lastmod.json beside a hash of the page: a build that changes a page gives it today's
+// date (UTC), and --check fails while the file is behind, so a date is never guessed and never goes stale.
+const INDEXED = PAGES.filter(pg => !pg.noindex);
+const LEDGER = join(root, 'ops/lastmod.json');
+const ledger = existsSync(LEDGER) ? JSON.parse(rd(LEDGER, 'utf8')) : {};
+const today = new Date().toISOString().slice(0, 10);
+const lastmod = {};
+for (const pg of INDEXED) {
+  const h = sha(OUT[pg.file]);
+  lastmod[pg.key] = ledger[pg.key]?.sha === h ? ledger[pg.key] : {sha: h, date: today};
+}
+const LEDGER_OUT = JSON.stringify(lastmod, null, 2) + '\n';
+OUT['sitemap.xml'] = Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  + INDEXED.map(pg => `  <url>\n    <loc>${pageUrl(pg)}</loc>\n    <lastmod>${lastmod[pg.key].date}</lastmod>\n  </url>\n`).join('') + '</urlset>\n');
+// Search engines and AI answer engines are welcome everywhere. The named agents get their own group, so a
+// default added above this file (Cloudflare's managed robots.txt) cannot leave them out by accident.
+const BOTS = ['Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Claude-SearchBot', 'Google-Extended', 'Applebot', 'Applebot-Extended'];
+OUT['robots.txt'] = Buffer.from(['User-agent: *', 'Allow: /', '', ...BOTS.flatMap(b => [`User-agent: ${b}`, 'Allow: /', '']), `Sitemap: ${SITE}/sitemap.xml`, ''].join('\n'));
+// llms.txt (llmstxt.org): src/landing/llms.md as written, with the FAQ's questions and answers in place of <!--FAQ-->.
+OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', FAQ.map(f => `### ${f.q}\n\n${f.a}`).join('\n\n')));
 
 // What must hold of what ships, checked before anything is written.
 const problems = [];
@@ -159,15 +231,67 @@ const home = OUT['index.html'].toString();
 for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
 if (/url\((?!\/|data:|"data:|'data:)/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a url() that is not root-relative');
+// The bar stays at the top of the window on every page, and every page loads what draws its edge.
+if (!/\.top\{position:sticky;top:0;z-index:20;/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .top is not sticky at the top');
+for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<header class="top">')) problems.push(`${pg.file}: no <header class="top">`);
+// Crawlers: robots.txt points at the sitemap; the sitemap names each indexed page once, and not the 404.
+const robots = OUT['robots.txt'].toString(), sitemap = OUT['sitemap.xml'].toString(), llms = OUT['llms.txt'].toString();
+if (!robots.split('\n').includes(`Sitemap: ${SITE}/sitemap.xml`)) problems.push('robots.txt: no Sitemap: line');
+if (/^Disallow:\s*\S/m.test(robots)) problems.push('robots.txt: a Disallow rule');
+for (const b of BOTS) if (!robots.includes(`User-agent: ${b}\nAllow: /\n`)) problems.push(`robots.txt: ${b} is not allowed /`);
+const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+if (!sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') || !sitemap.trimEnd().endsWith('</urlset>')) problems.push('sitemap.xml: not a urlset');
+if (locs.join() !== INDEXED.map(pageUrl).join()) problems.push(`sitemap.xml: names ${locs.join(', ')}`);
+if ((sitemap.match(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g) || []).length !== locs.length) problems.push('sitemap.xml: a page without a <lastmod> date');
+if (/404/.test(sitemap)) problems.push('sitemap.xml: names the 404 page');
+// llms.txt: an H1, the summary, every question with its answer, and nothing left of the template.
+if (!llms.startsWith('# Pill\n\n> ')) problems.push('llms.txt: does not open with "# Pill" and a summary');
+if (/<!--|-->/.test(llms)) problems.push('llms.txt: a comment or placeholder is left in it');
+for (const f of FAQ) if (!llms.includes(`### ${f.q}\n\n${f.a}`)) problems.push(`llms.txt: the question "${f.q}" is missing`);
+for (const pg of INDEXED) if (!llms.includes(`(${pageUrl(pg)})`)) problems.push(`llms.txt: no link to ${pageUrl(pg)}`);
+// JSON-LD: one block on each indexed page, none on the 404, and it parses. The home page's FAQ markup is the FAQ section, question for question.
+const faqCount = (home.match(/<details class="qa\b/g) || []).length;
+if (!faqCount || FAQ.length !== faqCount) problems.push(`FAQ: read ${FAQ.length} questions from 10-faq.html, the page shows ${faqCount}`);
+for (const pg of PAGES) {
+  const blocks = [...OUT[pg.file].toString().matchAll(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/g)];
+  if (blocks.length !== (pg.noindex ? 0 : 1)) { problems.push(`${pg.file}: ${blocks.length} JSON-LD blocks, wants ${pg.noindex ? 0 : 1}`); continue; }
+  if (pg.noindex) continue;
+  let data;
+  try { data = JSON.parse(blocks[0][1]); } catch (e) { problems.push(`${pg.file}: JSON-LD does not parse: ${e.message}`); continue; }
+  const types = (data['@graph'] || []).map(n => n['@type']);
+  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : ['WebPage', 'BreadcrumbList'];
+  if (data['@context'] !== 'https://schema.org' || types.join() !== want.join()) problems.push(`${pg.file}: JSON-LD @graph is ${types.join(', ')}, wants ${want.join(', ')}`);
+  const by = t => data['@graph'].find(n => n['@type'] === t);
+  if (pg.key === 'home') {
+    const qs = by('FAQPage')?.mainEntity || [];
+    if (qs.length !== faqCount) problems.push(`index.html: FAQPage has ${qs.length} questions, the page shows ${faqCount}`);
+    qs.forEach((q, i) => {
+      if (q.name !== FAQ[i]?.q || q.acceptedAnswer?.text !== FAQ[i]?.a || /[<>]/.test(q.name + q.acceptedAnswer?.text)) problems.push(`index.html: FAQPage question ${i + 1} is not the page's`);
+    });
+    const app = by('SoftwareApplication');
+    if (app?.offers?.price !== '0' || app?.operatingSystem !== 'macOS, Linux') problems.push('index.html: SoftwareApplication offer or operating system');
+  } else {
+    const items = by('BreadcrumbList')?.itemListElement || [];
+    if (items.map(i => i.item).join() !== [SITE + '/', pageUrl(pg)].join() || items[1]?.name !== pg.crumb) problems.push(`${pg.file}: BreadcrumbList is not Home -> ${pg.crumb}`);
+  }
+}
+// Social cards: every page names the image with its size and its alt text, for Open Graph and for X.
+for (const pg of PAGES) for (const t of ['og:site_name', 'og:locale', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:image:alt'])
+  if (!OUT[pg.file].toString().includes(`="${t}" content="`)) problems.push(`${pg.file}: no ${t}`);
+const manifest = JSON.parse(OUT['manifest.webmanifest'].toString());
+if (manifest.start_url !== '/' || !manifest.description) problems.push('manifest.webmanifest: start_url or description');
+const headers = rd(join(pub, '_headers'), 'utf8');
+for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt']) if (!headers.includes(`\n/${f}\n  Cache-Control: public, max-age=3600\n`)) problems.push(`_headers: no Cache-Control for /${f}`);
 if (problems.length) {
   console.error('build-flagship:\n  ' + problems.join('\n  '));
   process.exit(1);
 }
 
 if (process.argv.includes('--check')) {
-  const stale = Object.entries(OUT).filter(([p, b]) => !existsSync(join(pub, p)) || !rd(join(pub, p)).equals(b)).map(([p]) => p);
+  const stale = Object.entries(OUT).filter(([p, b]) => !existsSync(join(pub, p)) || !rd(join(pub, p)).equals(b)).map(([p]) => 'public/' + p);
+  if (!existsSync(LEDGER) || rd(LEDGER, 'utf8') !== LEDGER_OUT) stale.push('ops/lastmod.json');
   if (stale.length) {
-    console.error(`build-flagship: out of date: ${stale.map(p => 'public/' + p).join(', ')}; run node ops/build-flagship.mjs`);
+    console.error(`build-flagship: out of date: ${stale.join(', ')}; run node ops/build-flagship.mjs`);
     process.exit(1);
   }
   console.log(`build-flagship: public/ matches src/landing/ (${Object.keys(OUT).length} files)`);
@@ -177,4 +301,6 @@ if (process.argv.includes('--check')) {
     wr(join(pub, p), b);
     console.log(`public/${p}`, (b.length / 1024).toFixed(1) + ' KB');
   }
+  wr(LEDGER, LEDGER_OUT);
+  console.log('ops/lastmod.json');
 }

@@ -9,13 +9,23 @@
 <link rel="canonical" href="https://pill.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="Pill">
 <meta property="og:description" content="Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Pill">
+<meta name="twitter:description" content="Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=f412776a">
+<link rel="stylesheet" href="/assets/site.css?v=ca50e999">
+<script defer src="/assets/top.js?v=83314bb7"></script>
 <script defer src="/assets/site.js?v=ddaae702"></script>
 <script defer src="/assets/analytics.js?v=0e62b659"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -29,23 +39,158 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "Pill Technologies OÜ",
-  "url": "https://pill.dev",
-  "logo": "https://pill.dev/icon-512.png",
-  "email": "support@pill.dev",
-  "identifier": "17658519",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "Ahtri tn 12",
-    "postalCode": "15551",
-    "addressLocality": "Tallinn",
-    "addressRegion": "Harju maakond",
-    "addressCountry": "EE"
-  },
-  "sameAs": [
-    "https://x.com/pilldotdev",
-    "https://github.com/pill-tech/pill"
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://pill.dev/#organization",
+      "name": "Pill Technologies OÜ",
+      "url": "https://pill.dev",
+      "logo": "https://pill.dev/icon-512.png",
+      "email": "support@pill.dev",
+      "identifier": "17658519",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Ahtri tn 12",
+        "postalCode": "15551",
+        "addressLocality": "Tallinn",
+        "addressRegion": "Harju maakond",
+        "addressCountry": "EE"
+      },
+      "sameAs": [
+        "https://x.com/pilldotdev",
+        "https://github.com/pill-tech/pill"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://pill.dev/#website",
+      "name": "Pill",
+      "alternateName": "pill.dev",
+      "url": "https://pill.dev/",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://pill.dev/#software",
+      "name": "Pill",
+      "description": "Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.",
+      "url": "https://pill.dev/",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "macOS, Linux",
+      "softwareVersion": "1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "downloadUrl": "https://pill.dev/#download",
+      "image": "https://pill.dev/assets/og.png",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://pill.dev/#faq",
+      "url": "https://pill.dev/",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this another chatbot?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. A chatbot answers and waits for you. Pill does the work: many agents at once, sharing one memory, until it is finished. You come back to a result, not a reply."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pill itself is free, and open source under the MIT License. You pay only for the AI you run it on: a Claude, ChatGPT or Gemini subscription you may already have."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to know how to code?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You ask in plain words and approve results. If you do code, you can go as deep as you like."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What can I ask it to do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Build and release software, run a launch, close the month’s books, book dinner. If it needs a tool it doesn’t have, it builds the connection."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does it reach my files and accounts?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It runs on your computer, so it works with the files and folders there. For the rest, such as your calendar, your email or Slack, ask it to connect them."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which AI does it use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The ones you already pay for. Sign in with your Claude, ChatGPT or Gemini subscription, or add an API key. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it act without asking me?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Only as far as you allow. The dial sets what runs on its own and what waits for your yes, for each project."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where does my data live?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "On your own computer. Your conversations, files, passwords and keys are never sent to us. A request to an AI goes straight from your computer to the company that runs it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does my computer have to stay on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Agents work while the computer they run on is on. For work that should carry on overnight, use one that stays on, such as a Mac mini or a cloud server."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it run on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not yet. Version 1.0 is for macOS and Linux."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "When are the phone apps coming?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The iPhone and Android apps are on their way to the App Store and Google Play. Until then, text it from iMessage, WhatsApp or Telegram."
+          }
+        }
+      ]
+    }
   ]
 }
 </script>

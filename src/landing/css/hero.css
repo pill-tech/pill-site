@@ -45,11 +45,13 @@
 
 /* From here up the words stand beside the frames and stay while the frames pass. Each frame is as tall as what is in it, so the next one shows. */
 @media (min-width:900px){
-  .hero{--top:clamp(96px,14svh,148px);display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr);column-gap:clamp(20px,2.4vw,40px);align-items:start;padding-top:calc(var(--top) - 76px)}
+  /* --top is where the words hold, just under the bar: never less than 20px below its edge. */
+  .hero{--top:max(clamp(96px,14svh,148px),calc(var(--bar) + 20px));display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr);column-gap:clamp(20px,2.4vw,40px);align-items:start;padding-top:calc(var(--top) - var(--bar))}
   .hero h1{font-size:clamp(30px,3.5vw,40px)}
   .hero-l{position:sticky;top:var(--top)}
   .reel{gap:16px}
-  .fr{scroll-margin-top:var(--top)}
+  /* A jump to a frame lands it 24px under the words' top edge, as it did before the bar stayed (scroll-padding already counts the bar). */
+  .fr{scroll-margin-top:calc(var(--top) - var(--bar))}
 }
 /* A frame is at its narrowest just as it moves beside the words: for those 20px its answers are a little tighter, so two of them hold one row. */
 @media (min-width:900px) and (max-width:919px){

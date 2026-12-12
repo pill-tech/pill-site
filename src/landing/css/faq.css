@@ -21,7 +21,7 @@
 .qa:nth-child(n+5){--d:200ms}
 @media (min-width:1000px){
   .faq{grid-template-columns:repeat(12,minmax(0,1fr))}
-  .faq-say{grid-column:1/5;align-self:start;position:sticky;top:clamp(24px,4vw,48px)}
+  .faq-say{grid-column:1/5;align-self:start;position:sticky;top:calc(var(--bar) + clamp(24px,4vw,48px))}
   .faq-list{grid-column:5/13}
 }
 @media (prefers-reduced-motion:no-preference){.qa[open] p{animation:row .4s var(--out)}}
