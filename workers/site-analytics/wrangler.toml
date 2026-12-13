@@ -1,6 +1,6 @@
 # pill.dev first-party, cookieless analytics (see README.md).
-# Step 1: verified with `wrangler deploy --dry-run` only. Deploying needs the
-# owner's yes (wiki `rules`); see README.md, "Deploying".
+# Check changes with `wrangler deploy --dry-run`; maintainers deploy (see
+# README.md, "Deploying").
 name = "pill-site-analytics"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
@@ -29,7 +29,7 @@ routes = [
   { pattern = "pill.dev/github*", zone_name = "pill.dev" },
 ]
 
-# Growth S4's SQL reads this dataset's columns by position (src/schema.ts).
+# ops/growth reads this dataset's columns by position (src/schema.ts).
 [[analytics_engine_datasets]]
 binding = "SITE_ANALYTICS"
 dataset = "pill_site_analytics"

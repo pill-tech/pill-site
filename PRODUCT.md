@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written from the Round 3 brief (board thread 2691, 2026-12-10), the owner's feedback on Round 2, the brand kit (`pill-dev-brand/MARKETING.md`, `BRAND.md`, `DESIGN.md`), the project wiki page `product-philosophy` and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading.
+Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading.
 
 ## Platform
 

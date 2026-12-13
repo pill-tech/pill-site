@@ -165,7 +165,7 @@ Warm near-black and warm near-white, with one orange-red.
 | Reaches you | `--dose` / `--dose-fg` | Signal / Ink | Signal / Ink |
 
 ### Named Rules
-**The One Dose Rule.** Red means "this reaches you". If a new element is not something waiting for the person, it is not red. The dial is the one exception, since Round 5 and by the owner's word: there the red is the pill being taken, and it grows over the kinds of work that run on their own.
+**The One Dose Rule.** Red means "this reaches you". If a new element is not something waiting for the person, it is not red. The dial is the one exception, by design since Round 5: there the red is the pill being taken, and it grows over the kinds of work that run on their own.
 
 **The Dark Text Rule.** Text on Signal is Ink, never white. Signal is never used as text on Paper; the brand's text-safe red is Signal Deep (#C42B08), and this site sets no red text at all.
 
@@ -288,7 +288,7 @@ The last section is the one field in the inverse colours. A sentence with a blan
 - **Do** separate surfaces by one tone step.
 - **Do** keep every headline to two lines at every width, and every heading in sentence case.
 - **Do** line controls up with the start edge of the heading above them.
-- **Do** write "Pill" for the product in prose (the owner's rule of 11 December 2026). `pill.dev` stays for the drawn logo, the domain, addresses and `support@pill.dev`, always in lowercase, and the command is `pill`.
+- **Do** write "Pill" for the product in prose (house style since 11 December 2026). `pill.dev` stays for the drawn logo, the domain, addresses and `support@pill.dev`, always in lowercase, and the command is `pill`.
 - **Do** give every moving thing a still state for people who ask for reduced motion, and every scripted thing a whole state without script. A sentence that tells you to use a control needs a second wording for when the control is a still picture. Since Round 5 the page has no such sentence: the dial's paragraph is one wording, with script and without.
 
 ### Don't:

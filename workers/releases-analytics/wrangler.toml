@@ -1,8 +1,8 @@
 # releases.pill.dev: serves the releases-pill-dev R2 bucket byte for byte (edge
 # cache, ranges, conditional requests) and counts channel checks, What's New
 # checks, install scripts and downloads in Workers Analytics Engine.
-# Step 1: local verification only. Nothing deploys from here until the owner
-# approves the Slice 5 deploy (see README.md, "Deploying").
+# Check changes with `wrangler deploy --dry-run`; maintainers deploy (see
+# README.md, "Deploying").
 name = "pill-releases"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"

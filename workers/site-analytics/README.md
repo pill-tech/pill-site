@@ -63,7 +63,7 @@ defense in depth beside the zone's HSTS.
 
 ## The row (`pill_site_analytics`)
 
-Growth S4's SQL reads these by position. Never reorder; only append.
+The growth collector (`ops/growth/`) reads these by position. Never reorder; only append.
 
 | Column | Field | Values |
 | --- | --- | --- |
@@ -254,7 +254,7 @@ is the real install, so curl, wget and low bot scores count.
 
 ## Develop
 
-Node ≥ 22.18. Run installs and tests on CI or a sandbox, not on a laptop.
+Node ≥ 22.18.
 
 ```sh
 npm ci
@@ -265,7 +265,7 @@ npx wrangler deploy --dry-run --outdir dist # bundles, deploys nothing
 
 ## Deploying
 
-Needs the owner's yes. Then, with `cf --profile main` credentials:
+Maintainers only, with credentials for the Cloudflare account (`cf --profile main`):
 
 1. `npx wrangler secret put ANALYTICS_SALT` and `npx wrangler secret put RESEND_API_KEY` (once;
    `pill.dev` verified as a Resend sending domain first).

@@ -126,7 +126,7 @@ that Cloudflare's `R2Bucket`, `AnalyticsEngineDataset`, `Cache` and
 
 ## Deploying
 
-Not from here until the owner approves the deploy slice. Then:
+Maintainers only:
 
 1. `wrangler secret put RELEASES_SALT` (a random value of at least 32
    characters, e.g. `openssl rand -hex 32`; rotating it resets unique counts).
