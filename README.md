@@ -46,8 +46,12 @@ The Cloudflare account is never stored in the repo. Set it once in your shell, f
 dashboard's account Overview page (32 hex characters):
 
 ```
-export CLOUDFLARE_ACCOUNT_ID=<cf-account-id>     # or PILL_SITE_CF_ACCOUNT, which wins if both are set
+export PILL_SITE_CF_ACCOUNT=<cf-account-id>
 ```
+
+`CLOUDFLARE_ACCOUNT_ID` works too, as a fallback when `PILL_SITE_CF_ACCOUNT` is unset, but
+wrangler and other Cloudflare tools read it as well, so exporting it shell-wide points them at
+this account.
 
 `ops/deploy.zsh` refuses to upload without one (`set CLOUDFLARE_ACCOUNT_ID or PILL_SITE_CF_ACCOUNT`)
 and refuses anything that is not exactly 32 lowercase hex characters. Dry runs need no account.
@@ -95,4 +99,7 @@ Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main
   commit-identity guard on every push to `main` and every pull request.
 - `scripts/verify-oss-hygiene.sh` checks that no internal hostnames, paths or IDs are tracked
   (`--all-history` checks every commit too).
-- MIT licensed: see `LICENSE`.
+- MIT licensed: see `LICENSE`. The license covers the code and site source, not the pill.dev name
+  or its brand assets (the logo, wordmark and mascot files in `src/landing/brand/`,
+  `public/assets/pill-dev-*`, `ops/growth-dashboard/static/img/` and `og.png`). The bundled fonts
+  keep their own SIL Open Font License 1.1 (the `OFL-*.txt` files beside them).
