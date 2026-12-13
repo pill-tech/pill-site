@@ -34,7 +34,8 @@ Breaking any of these is in scope, even without a working exploit:
 - **Zero telemetry beyond first-party aggregates.** No cookies, no `localStorage`, no
   fingerprinting, no third-party scripts, fonts or requests on any page. No raw IP address
   or full user agent is stored; an address is only ever a keyed HMAC input inside a Worker.
-  Wrangler runs with `WRANGLER_SEND_METRICS=false`.
+  Wrangler never sends usage metrics: both `wrangler.toml` files set `send_metrics = false`,
+  and CI also sets `WRANGLER_SEND_METRICS=false`.
 - **CSP.** Exactly one `Content-Security-Policy` for every path, with `script-src 'self'`
   (no inline scripts), `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'` and
   `form-action 'self'`. `node ops/build-flagship.mjs --check` and `ops/tests/csp.test.mjs`

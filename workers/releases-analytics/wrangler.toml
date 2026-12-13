@@ -6,6 +6,8 @@
 name = "pill-releases"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"
+# Never send wrangler usage metrics to Cloudflare (CI also sets WRANGLER_SEND_METRICS=false).
+send_metrics = false
 workers_dev = false
 
 # Production route. Kept off until the deploy is approved. A route runs in
