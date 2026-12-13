@@ -62,7 +62,7 @@ exclude=()
 if [[ -n "$CUTOFF_SHA" ]]; then
 	is_sha "$CUTOFF_SHA" || die "CUTOFF_SHA is not a full lowercase commit SHA: '$CUTOFF_SHA'"
 	if ! git cat-file -e "${CUTOFF_SHA}^{commit}" 2>/dev/null; then
-		die "cutoff commit $CUTOFF_SHA is not in this clone; check out the full history (actions/checkout with fetch-depth: 0)"
+		die "cutoff commit $CUTOFF_SHA is not in this clone; check out the full history (actions/checkout with fetch-depth: 0), or, if the history was rewritten, set CUTOFF_SHA=\"\" (full-history mode)"
 	fi
 	exclude=("^$CUTOFF_SHA")
 fi
