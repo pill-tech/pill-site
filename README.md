@@ -32,7 +32,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   though Round 5 has no `style=` attributes and sets its styles through the CSSOM).
 - Pages serves `public/404.html` with status 404 for unknown paths. A folder URL without its trailing
   slash (`/privacy`) gets a 308 to `/privacy/`.
-- Cloudflare Pages project `pill-site` (account `main`), production branch `main`,
+- Cloudflare Pages project `pill-site` (`cf` profile `main`), production branch `main`,
   `https://pill-site.pages.dev`. Custom domains `pill.dev` and `www.pill.dev`.
 - DNS (`cf --profile main`, zone `pill.dev`): proxied CNAMEs `pill.dev` and `www.pill.dev` -> `pill-site.pages.dev`.
   Redirect rule (`http_request_dynamic_redirect`): `www.pill.dev/*` -> `301 https://pill.dev/*`, path and
@@ -41,6 +41,16 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   Browser Cache TTL "respect existing headers" (so `_headers` cache values are what browsers get).
 
 ## Deploy
+
+The Cloudflare account is never stored in the repo. Set it once in your shell, from the
+dashboard's account Overview page (32 hex characters):
+
+```
+export CLOUDFLARE_ACCOUNT_ID=<cf-account-id>     # or PILL_SITE_CF_ACCOUNT, which wins if both are set
+```
+
+`ops/deploy.zsh` refuses to upload without one (`set CLOUDFLARE_ACCOUNT_ID or PILL_SITE_CF_ACCOUNT`)
+and refuses anything that is not exactly 32 lowercase hex characters. Dry runs need no account.
 
 0. `node ops/build-flagship.mjs --check` must pass (rebuild with `node ops/build-flagship.mjs` and commit
    `public/` if not). `ops/deploy.zsh` runs it itself before every deploy, preview or dry run, and stops
@@ -54,7 +64,8 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
    otherwise hidden local changes never reach pill.dev. `PILL_SITE_FORCE=1` skips both and deploys
    the working tree as it is; previews always deploy the working tree.
 
-`PILL_SITE_DRY_RUN=1` runs the same `--check`, checks `public/` and prints the manifest without uploading.
+`PILL_SITE_DRY_RUN=1` runs the same `--check`, checks `public/` and prints the manifest (and the
+account it would use, or `null`) without uploading.
 The deploy waits until Pages reports the deployment live and exits non-zero if a stage fails.
 
 Auth comes from `cf --profile main` (sign in with `cf auth create main`). If `CLOUDFLARE_API_TOKEN` is
@@ -62,7 +73,8 @@ set it is used instead, whatever the profile. Surrounding whitespace (a trailing
 stripped from either token; a token with whitespace, control or non-ASCII characters inside is
 refused, and no error message ever shows the token.
 
-`ops/pages-deploy.py` is the Direct Upload client: standard-library Python 3.9+, same API flow as
+`ops/pages-deploy.py` is the Direct Upload client (`--account ID`, default `$CLOUDFLARE_ACCOUNT_ID`;
+only `--dry-run` runs without one): standard-library Python 3.9+, same API flow as
 `wrangler pages deploy`, no wrangler or npm. `--git-rev REV` deploys the folder as committed at
 `REV`, byte for byte from git; before it writes anything it refuses committed symlinks,
 submodules, and paths that clash or differ only in case. It refuses symlinks, dotfiles (only the

@@ -24,6 +24,10 @@ ZSH = shutil.which("zsh")
 GIT = shutil.which("git")
 # Two halves of a fake token: no error message may contain either.
 SECRET_A, SECRET_B = "AAAsecretAAA", "BBBsecretBBB"
+# Fake Cloudflare account IDs (32 lowercase hex characters, the only shape accepted).
+ACCOUNT = "0123456789abcdef0123456789abcdef"
+OTHER_ACCOUNT = "fedcba9876543210fedcba9876543210"
+ACCOUNT_ENVS = ("PILL_SITE_CF_ACCOUNT", "CLOUDFLARE_ACCOUNT_ID")
 # A dead proxy makes the first API call fail with URLError, after the request is built.
 DEAD_PROXY = {"https_proxy": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9"}
 
@@ -67,8 +71,15 @@ def fake_cf(tmp, exit_code=0, stderr_lines=()):
 
 
 def run_script(root, *extra, env=None):
-    return subprocess.run([sys.executable, "-I", SCRIPT, root, "--project", "p",
-                           "--account", "a", *extra],
+    return run_raw(root, "--account", ACCOUNT, *extra, env=env)
+
+
+def run_raw(root, *extra, env=None):
+    """pages-deploy.py with only `--project p` and `extra`; env defaults to ours minus the
+    account variables."""
+    if env is None:
+        env = {k: v for k, v in os.environ.items() if k not in ACCOUNT_ENVS}
+    return subprocess.run([sys.executable, "-I", SCRIPT, root, "--project", "p", *extra],
                           capture_output=True, text=True, env=env)
 
 
@@ -505,7 +516,7 @@ class RepoCase(unittest.TestCase):
 class DeployGuard(RepoCase):
     def deploy(self, **extra):
         env = dict(os.environ, **GIT_ENV, PILL_SITE_DRY_RUN="1")
-        for k in ("PILL_SITE_BRANCH", "PILL_SITE_FORCE"):
+        for k in ("PILL_SITE_BRANCH", "PILL_SITE_FORCE", *ACCOUNT_ENVS):
             env.pop(k, None)
         env.update(extra)
         return subprocess.run([ZSH, "-f", os.path.join(self.repo, "ops", "deploy.zsh")],
@@ -681,7 +692,7 @@ class GitExport(RepoCase):
 
     def run_rev(self, rev="HEAD", folder=None):
         return subprocess.run([sys.executable, "-I", SCRIPT, folder or self.public,
-                               "--project", "p", "--account", "a", "--dry-run",
+                               "--project", "p", "--account", ACCOUNT, "--dry-run",
                                "--git-rev", rev],
                               capture_output=True, text=True, env=dict(os.environ, **GIT_ENV))
 
@@ -864,6 +875,139 @@ class GitExport(RepoCase):
         self.assertEqual(self.run_rev().returncode, 0)
         self.assertEqual(self.exports_left() - before, set())
         self.assertRefusedWithoutLeftovers("no-such-rev", "`git rev-parse")
+
+
+
+class Account(unittest.TestCase):
+    """pages-deploy.py --account: from the flag or $CLOUDFLARE_ACCOUNT_ID; never hardcoded."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.root = os.path.join(self.tmp, "public")
+        site(self.root)
+        self.env = {k: v for k, v in os.environ.items() if k not in ACCOUNT_ENVS}
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def assertUsage(self, r, needle):
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn(needle, r.stderr)
+        self.assertEqual(r.stdout, "")
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_missing_account_refused_before_any_network(self):
+        # No --account, no $CLOUDFLARE_ACCOUNT_ID: refused before auth (no `cf` on PATH).
+        env = dict(self.env, PATH="/nonexistent", HOME=self.tmp)
+        r = run_raw(self.root, env=env)
+        self.assertUsage(r, "no Cloudflare account; pass --account or set CLOUDFLARE_ACCOUNT_ID")
+        self.assertNotIn("`cf` CLI not found", r.stderr)
+
+    def test_empty_env_account_counts_as_missing(self):
+        r = run_raw(self.root, env=dict(self.env, CLOUDFLARE_ACCOUNT_ID=""))
+        self.assertUsage(r, "no Cloudflare account")
+
+    def test_env_account_used(self):
+        r = run_raw(self.root, "--dry-run", env=dict(self.env, CLOUDFLARE_ACCOUNT_ID=ACCOUNT))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["account"], ACCOUNT)
+
+    def test_flag_wins_over_env(self):
+        r = run_raw(self.root, "--dry-run", "--account", OTHER_ACCOUNT,
+                    env=dict(self.env, CLOUDFLARE_ACCOUNT_ID=ACCOUNT))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["account"], OTHER_ACCOUNT)
+
+    def test_dry_run_needs_no_account(self):
+        r = run_raw(self.root, "--dry-run", env=self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIsNone(json.loads(r.stdout)["account"])
+
+    def test_malformed_account_refused(self):
+        for bad in ("a", ACCOUNT.upper(), ACCOUNT[:-1], ACCOUNT + "0", f"{ACCOUNT}/../x",
+                    f" {ACCOUNT}", "../../zones"):
+            for extra in ((), ("--dry-run",)):
+                with self.subTest(bad=bad, extra=extra):
+                    self.assertUsage(run_raw(self.root, "--account", bad, *extra, env=self.env),
+                                     "32 lowercase hex characters")
+        with self.subTest("from env"):
+            self.assertUsage(run_raw(self.root, env=dict(self.env, CLOUDFLARE_ACCOUNT_ID="x")),
+                             "32 lowercase hex characters")
+
+    def test_configured_account_reaches_auth(self):
+        # A valid account passes the check and the run goes on to auth (a failing stub `cf`).
+        env = dict(self.env, PATH=fake_cf(self.tmp, exit_code=1), HOME=self.tmp)
+        env.pop("CLOUDFLARE_API_TOKEN", None)
+        r = run_raw(self.root, "--account", ACCOUNT, env=env)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("auth whoami` failed", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+
+@unittest.skipUnless(ZSH and GIT, "zsh or git not installed")
+class DeployAccount(RepoCase):
+    """ops/deploy.zsh reads the account from PILL_SITE_CF_ACCOUNT or CLOUDFLARE_ACCOUNT_ID."""
+
+    deploy = DeployGuard.deploy
+    assertDeploys = DeployGuard.assertDeploys
+    assertGuarded = DeployGuard.assertGuarded
+
+    def test_script_holds_no_account_id(self):
+        with open(DEPLOY) as f:
+            self.assertNotRegex(f.read(), r"\b[0-9a-f]{32}\b")
+
+    def test_dry_run_without_account(self):
+        r = self.deploy()
+        self.assertDeploys(r)
+        self.assertIsNone(json.loads(r.stdout)["account"])
+
+    def test_cloudflare_account_id_used(self):
+        r = self.deploy(CLOUDFLARE_ACCOUNT_ID=ACCOUNT)
+        self.assertDeploys(r)
+        self.assertEqual(json.loads(r.stdout)["account"], ACCOUNT)
+
+    def test_pill_site_cf_account_used(self):
+        r = self.deploy(PILL_SITE_CF_ACCOUNT=ACCOUNT)
+        self.assertDeploys(r)
+        self.assertEqual(json.loads(r.stdout)["account"], ACCOUNT)
+
+    def test_pill_site_cf_account_wins(self):
+        r = self.deploy(PILL_SITE_CF_ACCOUNT=OTHER_ACCOUNT, CLOUDFLARE_ACCOUNT_ID=ACCOUNT)
+        self.assertDeploys(r)
+        self.assertEqual(json.loads(r.stdout)["account"], OTHER_ACCOUNT)
+
+    def test_empty_pill_site_cf_account_falls_back(self):
+        r = self.deploy(PILL_SITE_CF_ACCOUNT="", CLOUDFLARE_ACCOUNT_ID=ACCOUNT)
+        self.assertDeploys(r)
+        self.assertEqual(json.loads(r.stdout)["account"], ACCOUNT)
+
+    def upload(self, **extra):
+        # A real (not dry) run, with a stub `cf` that fails, so nothing can reach the network.
+        env = {"PATH": fake_cf(self.tmp, exit_code=1) + os.pathsep + os.environ.get("PATH", ""),
+               "HOME": self.tmp}
+        env.update(extra)
+        r = self.deploy(**env)
+        return r
+
+    def test_upload_without_account_refused(self):
+        for extra in ({}, {"PILL_SITE_BRANCH": "preview"}, {"PILL_SITE_FORCE": "1"}):
+            with self.subTest(**extra):
+                r = self.upload(PILL_SITE_DRY_RUN="", **extra)
+                self.assertGuarded(r, "set CLOUDFLARE_ACCOUNT_ID or PILL_SITE_CF_ACCOUNT")
+                self.assertNotIn("auth whoami", r.stderr)
+
+    def test_upload_with_account_reaches_auth(self):
+        r = self.upload(PILL_SITE_DRY_RUN="", CLOUDFLARE_ACCOUNT_ID=ACCOUNT,
+                        CLOUDFLARE_API_TOKEN="")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("Cloudflare account", r.stderr)
+        self.assertIn("auth whoami` failed", r.stderr)
+
+    def test_malformed_account_refused(self):
+        for bad in ("abc", ACCOUNT.upper(), ACCOUNT + "0", f"{ACCOUNT}/../x", f"{ACCOUNT}\n"):
+            for name in ACCOUNT_ENVS:
+                with self.subTest(bad=bad, name=name):
+                    self.assertGuarded(self.deploy(**{name: bad}), "32 lowercase hex characters")
 
 
 if __name__ == "__main__":

@@ -7,10 +7,28 @@
 # Production deploys need a clean public/ at a commit on main (or an older main commit, for
 # rollback), and upload public/ as committed at that commit, not the files on disk.
 # PILL_SITE_FORCE=1 skips both: it deploys the working tree as it is, like a preview.
+# The Cloudflare account comes from PILL_SITE_CF_ACCOUNT, else CLOUDFLARE_ACCOUNT_ID (32 hex
+# characters, as on the dashboard's Overview page). Uploads refuse to start without one;
+# dry runs need none.
 set -e
 src=${0:A:h:h}
 branch=${PILL_SITE_BRANCH:-main}
 rev=()
+account=${PILL_SITE_CF_ACCOUNT:-$CLOUDFLARE_ACCOUNT_ID}
+account_args=()
+
+if [[ -n $account ]]; then
+  if [[ ! $account =~ '^[0-9a-f]{32}$' ]]; then
+    print -u2 "deploy: the Cloudflare account ID in PILL_SITE_CF_ACCOUNT / CLOUDFLARE_ACCOUNT_ID" \
+      "must be 32 lowercase hex characters"
+    exit 1
+  fi
+  account_args=(--account $account)
+elif [[ -z $PILL_SITE_DRY_RUN ]]; then
+  print -u2 "deploy: no Cloudflare account; set CLOUDFLARE_ACCOUNT_ID or PILL_SITE_CF_ACCOUNT" \
+    "(32 hex characters, from the Cloudflare dashboard) and run it again"
+  exit 1
+fi
 
 if [[ $branch == main && $PILL_SITE_FORCE != 1 ]]; then
   if ! dirty=$(git -C $src status --porcelain --untracked-files=all -- public 2>&1); then
@@ -47,7 +65,7 @@ fi
 
 exec /usr/bin/python3 -I $src/ops/pages-deploy.py $src/public \
   --project pill-site \
-  --account <cf-account-id> \
+  $account_args \
   --profile main \
   --branch $branch \
   $rev \

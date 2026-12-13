@@ -14,7 +14,10 @@ working-tree changes never reach the site. ops/deploy.zsh uses it for production
 
 usage: pages-deploy.py <dir> --project NAME --account ID [--branch main] [--profile main]
                        [--git-rev REV]
-       pages-deploy.py <dir> --project NAME --account ID --dry-run   (no network, prints the plan)
+       pages-deploy.py <dir> --project NAME [--account ID] --dry-run   (no network, prints the plan)
+
+--account is the Cloudflare account ID (32 hex characters); it defaults to
+$CLOUDFLARE_ACCOUNT_ID and is required for everything but --dry-run.
 """
 import argparse
 import base64
@@ -22,6 +25,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -32,6 +36,8 @@ import urllib.request
 import uuid
 
 API = "https://api.cloudflare.com/client/v4"
+# A Cloudflare account ID: it becomes part of every API path, so nothing else is accepted.
+ACCOUNT_RE = re.compile(r"[0-9a-f]{32}")
 # Pages config files sent as form fields, not as assets.
 CONFIG_FILES = ("_headers", "_redirects")
 # Pages Functions files this client cannot deploy: refuse instead of dropping them.
@@ -328,7 +334,7 @@ def publish(a, root, shown, commit):
         raise DeployError(f"index.html missing in {shown}; refusing to deploy")
     files, config = collect(root, shown)
     if a.dry_run:
-        print(json.dumps({"project": a.project, "branch": a.branch,
+        print(json.dumps({"project": a.project, "account": a.account, "branch": a.branch,
                           "commit": commit["sha"] if commit else None,
                           "manifest": {p: f["key"] for p, f in sorted(files.items())},
                           "config": sorted(config)}, indent=2))
@@ -382,7 +388,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dir")
     ap.add_argument("--project", required=True)
-    ap.add_argument("--account", required=True)
+    ap.add_argument("--account", default=os.environ.get("CLOUDFLARE_ACCOUNT_ID") or None,
+                    help="Cloudflare account ID, 32 hex characters (default "
+                         "$CLOUDFLARE_ACCOUNT_ID); not needed for --dry-run")
     ap.add_argument("--branch", default="main")
     ap.add_argument("--profile", default="main")
     ap.add_argument("--git-rev", metavar="REV",
@@ -390,6 +398,10 @@ def main():
     ap.add_argument("--dry-run", action="store_true",
                     help="check and print the manifest; no auth, no network")
     a = ap.parse_args()
+    if a.account is None and not a.dry_run:
+        ap.error("no Cloudflare account; pass --account or set CLOUDFLARE_ACCOUNT_ID")
+    if a.account is not None and not ACCOUNT_RE.fullmatch(a.account):
+        ap.error("--account must be a Cloudflare account ID: 32 lowercase hex characters")
     try:
         deploy(a)
     except DeployError as e:
