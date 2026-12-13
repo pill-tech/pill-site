@@ -9,7 +9,7 @@
 
 import { classify, countryOf, objectKey, parseUserAgent, type Classified, type Kind } from "./classify.ts";
 import { periodHashes } from "./hash.ts";
-import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange } from "./http.ts";
+import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange, withSecurityHeaders } from "./http.ts";
 
 // The parts of the bindings this Worker uses, written out so the tests can
 // stand in for them (`bindings-check.ts` proves the real ones fit).
@@ -161,7 +161,10 @@ function hasBody(object: StoredObject | StoredObjectBody): object is StoredObjec
   return "body" in object && object.body !== undefined && object.body !== null;
 }
 
-/** The object's stored HTTP metadata, plus validators and a default Cache-Control. */
+/**
+ * The object's stored HTTP metadata, plus validators, a default
+ * Cache-Control and the security headers (which win over stored metadata).
+ */
 function objectHeaders(object: StoredObject, info: Classified): Headers {
   const headers = new Headers();
   object.writeHttpMetadata(headers);
@@ -169,7 +172,7 @@ function objectHeaders(object: StoredObject, info: Classified): Headers {
   headers.set("etag", object.httpEtag);
   headers.set("last-modified", object.uploaded.toUTCString());
   headers.set("accept-ranges", "bytes");
-  return headers;
+  return withSecurityHeaders(headers);
 }
 
 /**
@@ -183,13 +186,11 @@ function bodyResponse(body: ReadableStream | null, status: number, headers: Head
 }
 
 function plain(status: number, text: string, extra: Record<string, string> = {}): Response {
-  return new Response(`${text}\n`, {
-    status,
-    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...extra },
-  });
+  const headers = new Headers({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...extra });
+  return new Response(`${text}\n`, { status, headers: withSecurityHeaders(headers) });
 }
 
-/** A 304 carries the validators and cache lifetime; a 412 nothing. */
+/** A 304 carries the validators, cache lifetime and security headers; a 412 is `plain`. */
 function preconditionFailed(status: 304 | 412, headers: Headers): Served {
   if (status === 412) return { response: plain(412, "Precondition Failed"), size: 0, rangeStart: null, rangeLength: null };
   const out = new Headers();
@@ -197,7 +198,7 @@ function preconditionFailed(status: 304 | 412, headers: Headers): Served {
     const value = headers.get(name);
     if (value !== null) out.set(name, value);
   }
-  return { response: new Response(null, { status: 304, headers: out }), size: 0, rangeStart: null, rangeLength: null };
+  return { response: new Response(null, { status: 304, headers: withSecurityHeaders(out) }), size: 0, rangeStart: null, rangeLength: null };
 }
 
 const notFound = (): Served => ({ response: plain(404, "Not Found"), size: 0, rangeStart: null, rangeLength: null });
@@ -255,7 +256,10 @@ async function serveWhole(target: Target, request: Request, edge: EdgeCache | nu
         await hit.body?.cancel().catch(() => undefined);
         return preconditionFailed(pre, hit.headers);
       }
-      return { response: hit, size: Number.isFinite(size) ? size : 0, rangeStart: null, rangeLength: null };
+      // Re-headed, not passed through: an entry cached before a security
+      // header changed still goes out with today's set.
+      const response = bodyResponse(hit.body, 200, withSecurityHeaders(new Headers(hit.headers)));
+      return { response, size: Number.isFinite(size) ? size : 0, rangeStart: null, rangeLength: null };
     }
     if (hit !== undefined) await hit.body?.cancel().catch(() => undefined);
   }

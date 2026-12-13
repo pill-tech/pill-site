@@ -42,6 +42,14 @@ since re-signs rewrite them in place.
   cached. Ranges are read from R2 directly.
 - A stored `Content-Encoding` body is sent with `encodeBody: "manual"`, so it
   is never encoded twice.
+- Every response, object or error (`200`, `206`, `304`, `404`, `405`, `412`,
+  `416`), from R2 or the edge cache, carries `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; sandbox`
+  and `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+  (`SECURITY_HEADERS` in `http.ts`). They replace any stored value, and an
+  edge cache hit is re-headed, so an entry cached before a change still goes
+  out with the current set.
 - The entry point calls `ctx.passThroughOnException()`: an unexpected error
   falls through to the bucket's own custom domain instead of a 500.
 

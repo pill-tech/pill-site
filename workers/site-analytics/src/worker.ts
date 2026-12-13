@@ -70,10 +70,38 @@ const OWN_HOSTS = ["pill.dev", "pill-site.pages.dev"];
 // Events only the Worker writes: a page cannot claim a download or an install.
 const SERVER_EVENTS: readonly Event[] = ["download", "install_sh", "inbound", "email_link"];
 
-const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+/**
+ * On every answer the Worker writes itself (Pages pass-throughs keep their own headers;
+ * /install.sh gets only the two in INSTALL_SECURITY). HSTS here is defense in depth beside
+ * the zone's.
+ */
+export const NO_STORE: Readonly<Record<string, string>> = Object.freeze({
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+});
+/** What a proxied /install.sh must carry; the Pages origin's `_headers` already sends both. */
+const INSTALL_SECURITY: readonly (readonly [string, string])[] = [
+  ["Strict-Transport-Security", "max-age=31536000; includeSubDomains"],
+  ["X-Content-Type-Options", "nosniff"],
+];
+
+/**
+ * The origin's /install.sh response with INSTALL_SECURITY on it. When the origin already
+ * sends both exactly (Pages does), it is returned as is, the same object. Otherwise only
+ * the missing or different ones are set on a copy: same status, other headers and body.
+ */
+export function secureInstall(upstream: Response): Response {
+  const missing = INSTALL_SECURITY.filter(([name, value]) => upstream.headers.get(name) !== value);
+  if (missing.length === 0) return upstream;
+  const out = new Response(upstream.body, upstream);
+  for (const [name, value] of missing) out.headers.set(name, value);
+  return out;
+}
+
 const text = (body: string, status: number, headers: Record<string, string> = {}): Response =>
   new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE, ...headers } });
-const noContent = (): Response => new Response(null, { status: 204, headers: NO_STORE });
+const noContent = (): Response => new Response(null, { status: 204, headers: { ...NO_STORE } });
 const json = (body: Record<string, unknown>, status: number, headers: Record<string, string> = {}): Response =>
   new Response(JSON.stringify(body), {
     status,
@@ -454,11 +482,12 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
       now,
     );
   }
-  // Untouched: status, headers and bytes are the origin's, so its SHA-256 still checks out.
+  // Status, headers and bytes are the origin's, so its SHA-256 still checks out; only HSTS
+  // and nosniff are filled in if the origin left them out (see secureInstall).
   // (The runtime asks the origin for br/gzip whatever the client sent, and the Worker
   // only ever sees "Accept-Encoding: br, gzip"; the edge decodes for a client that did
   // not ask for compression, such as `curl -fsSL`. See README.md, "/install.sh".)
-  return upstream;
+  return secureInstall(upstream);
 }
 
 /** How a request the Worker does not own reaches Cloudflare Pages. */

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange } from "../src/http.ts";
+import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange, SECURITY_HEADERS, withSecurityHeaders } from "../src/http.ts";
 
 test("byte ranges", () => {
   assert.deepEqual(parseRange("bytes=0-1023", 4096), { start: 0, end: 1023 });
@@ -58,4 +58,26 @@ test("default Cache-Control: immutable only for release binaries", () => {
   for (const kind of ["channel_check", "whats_new_check", "install_script", null]) {
     assert.equal(fallbackCacheControl(kind), "public, max-age=60", String(kind));
   }
+});
+
+test("security headers: set on any headers, replacing what was there, nothing else touched", () => {
+  const headers = new Headers({
+    "content-type": "image/svg+xml",
+    "x-frame-options": "SAMEORIGIN",
+    "content-security-policy": "default-src *",
+    "referrer-policy": "unsafe-url",
+  });
+  const out = withSecurityHeaders(headers);
+  assert.equal(out, headers, "mutates and returns the same Headers");
+  assert.equal(out.get("content-type"), "image/svg+xml");
+  assert.equal(out.get("x-content-type-options"), "nosniff");
+  assert.equal(out.get("x-frame-options"), "DENY");
+  assert.equal(out.get("referrer-policy"), "no-referrer");
+  assert.equal(out.get("content-security-policy"), "default-src 'none'; frame-ancestors 'none'; sandbox");
+  assert.equal(out.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  assert.deepEqual([...out.keys()].sort(), ["content-security-policy", "content-type", "referrer-policy", "strict-transport-security", "x-content-type-options", "x-frame-options"]);
+  assert.equal(Object.keys(SECURITY_HEADERS).length, 5);
+  assert.throws(() => {
+    (SECURITY_HEADERS as Record<string, string>)["x-frame-options"] = "SAMEORIGIN";
+  }, TypeError);
 });

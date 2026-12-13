@@ -248,7 +248,15 @@ for (const where of ['hero', 'download']) {
 }
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
 if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
-if (!/^\s*Content-Security-Policy: .*\bform-action 'self'(;|$)/m.test(rd(join(pub, '_headers'), 'utf8'))) problems.push("_headers: CSP form-action is not 'self'");
+// The site-wide policy (the one Content-Security-Policy line in _headers), directive by directive: no plugins,
+// no <base> to re-point relative URLs, no framing, and forms only to the site itself.
+{
+  const csps = [...rd(join(pub, '_headers'), 'utf8').matchAll(/^\s*Content-Security-Policy:(.*)$/gm)].map(m => m[1]);
+  if (csps.length !== 1) problems.push(`_headers: ${csps.length} Content-Security-Policy lines, want 1`);
+  const csp = new Map((csps[0] || '').split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0]).map(([k, ...v]) => [k.toLowerCase(), v.join(' ')]));
+  for (const [k, want] of [['form-action', "'self'"], ['object-src', "'none'"], ['base-uri', "'none'"], ['frame-ancestors', "'none'"]])
+    if (csp.get(k) !== want) problems.push(`_headers: CSP ${k} is not ${want}`);
+}
 if (!/\bResend\b/.test(OUT['privacy/index.html'].toString())) problems.push('privacy/index.html: does not say the address goes to Resend');
 if (/url\((?!\/|data:|"data:|'data:)/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a url() that is not root-relative');
 // The bar stays at the top of the window on every page, and every page loads what draws its edge.

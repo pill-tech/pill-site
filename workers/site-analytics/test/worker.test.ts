@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { afterEach, test } from "node:test";
 
 import worker from "../src/index.ts";
-import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY, type RateLimit } from "../src/worker.ts";
+import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY, NO_STORE, type RateLimit, secureInstall } from "../src/worker.ts";
 import type { DataPoint } from "../src/schema.ts";
 import { UA } from "./fixtures.ts";
 
@@ -417,6 +417,9 @@ test("/install.sh: exact bytes and headers from the origin, and a curl GET is co
   assert.equal(r.headers.get("etag"), '"abc123"');
   assert.equal(r.headers.get("x-custom"), "kept");
   assert.equal(r.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+  // This origin sends neither: the Worker fills both in.
+  assert.equal(r.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
   assert.equal(h.points.length, 1);
   assert.deepEqual(h.points[0]?.blobs.slice(0, 11), [
     "install_sh",
@@ -559,4 +562,104 @@ test("other /a/ paths are the Worker's 404; everything else passes through to Pa
   assert.equal(seen.length, 1);
   assert.equal(seen[0], request);
   assert.equal(pending.length, 0);
+});
+
+// ---- Response headers ----
+
+const HSTS = "max-age=31536000; includeSubDomains";
+
+test("NO_STORE: no-store, nosniff and HSTS, frozen", () => {
+  assert.deepEqual({ ...NO_STORE }, {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": HSTS,
+  });
+  assert.ok(Object.isFrozen(NO_STORE));
+});
+
+test("every answer the Worker writes carries HSTS beside no-store and nosniff", async () => {
+  const h = harness();
+  globalThis.fetch = (async () => {
+    throw new Error("down");
+  }) as typeof fetch;
+  const cases: [string, Request, number][] = [
+    ["/a/e pageview", post({ event: "pageview" }), 204],
+    ["/a/e bad json", post("not json"), 400],
+    ["/a/e other origin", post({ event: "pageview" }, { Origin: "https://evil.example" }), 403],
+    ["/a/e too large", post(JSON.stringify({ event: "pageview", path: "/" + "a".repeat(MAX_BODY) })), 413],
+    ["/a/e GET", new Request("https://pill.dev/a/e"), 405],
+    ["/a/other", new Request("https://pill.dev/a/other"), 404],
+    ["/dl/mac", dl("/dl/mac"), 302],
+    ["/dl/mac HEAD", dl("/dl/mac", {}, "HEAD"), 302],
+    ["/dl/windows", dl("/dl/windows"), 404],
+    ["/dl/mac POST", dl("/dl/mac", {}, "POST"), 405],
+    ["/x", new Request("https://pill.dev/x", { headers: { "User-Agent": UA.iphone } }), 302],
+    ["/github/launch", new Request("https://pill.dev/github/launch", { headers: { "User-Agent": UA.iphone } }), 302],
+    ["/x POST", new Request("https://pill.dev/x", { method: "POST" }), 405],
+    ["/install.sh unreachable", sh(), 502],
+  ];
+  for (const [label, request, status] of cases) {
+    const r = await h.run(request);
+    assert.equal(r.status, status, label);
+    assert.equal(r.headers.get("strict-transport-security"), HSTS, label);
+    assert.equal(r.headers.get("cache-control"), "no-store", label);
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff", label);
+  }
+});
+
+test("/install.sh carries HSTS and nosniff: as is from an origin that sends them, filled in otherwise", async () => {
+  const h = harness();
+  // Pages today: both headers already there, so the very same response goes out.
+  const pages = new Response(SCRIPT, {
+    status: 200,
+    headers: { "Content-Type": "application/x-sh", "Strict-Transport-Security": HSTS, "X-Content-Type-Options": "nosniff", ETag: '"p1"' },
+  });
+  globalThis.fetch = (async () => pages) as typeof fetch;
+  const same = await h.run(sh());
+  assert.equal(same, pages, "returned untouched, not copied");
+  assert.equal(same.headers.get("strict-transport-security"), HSTS);
+  assert.equal(same.headers.get("x-content-type-options"), "nosniff");
+
+  // An origin with a weaker HSTS and no nosniff: both set, everything else the origin's.
+  globalThis.fetch = (async () =>
+    new Response(SCRIPT, {
+      status: 200,
+      headers: { "Content-Type": "application/x-sh", "Strict-Transport-Security": "max-age=0", ETag: '"p2"', "X-Custom": "kept", "Set-Cookie": "a=1" },
+    })) as typeof fetch;
+  const fixed = await h.run(sh());
+  assert.equal(fixed.status, 200);
+  assert.equal(fixed.headers.get("strict-transport-security"), HSTS);
+  assert.equal(fixed.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(fixed.headers.get("etag"), '"p2"');
+  assert.equal(fixed.headers.get("x-custom"), "kept");
+  assert.equal(fixed.headers.get("content-type"), "application/x-sh");
+  const bytes = new Uint8Array(await fixed.arrayBuffer());
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), createHash("sha256").update(SCRIPT).digest("hex"), "same bytes");
+
+  // HEAD, 304 and 404 from the origin keep their status and get both too.
+  for (const [status, method] of [[200, "HEAD"], [304, "GET"], [404, "GET"]] as const) {
+    origin(status);
+    const r = await h.run(sh(status === 304 ? { "If-None-Match": '"abc123"' } : {}, method));
+    assert.equal(r.status, status, `${method} ${status}`);
+    assert.equal(r.headers.get("strict-transport-security"), HSTS, `${method} ${status}`);
+    assert.equal(r.headers.get("x-content-type-options"), "nosniff", `${method} ${status}`);
+    assert.equal(r.headers.get("etag"), '"abc123"', `${method} ${status}`);
+  }
+});
+
+test("secureInstall: only missing or different values are set; the status text survives", () => {
+  const partial = new Response("x", { status: 200, statusText: "Fine", headers: { "X-Content-Type-Options": "nosniff" } });
+  const out = secureInstall(partial);
+  assert.notEqual(out, partial);
+  assert.equal(out.statusText, "Fine");
+  assert.equal(out.headers.get("strict-transport-security"), HSTS);
+  assert.equal(out.headers.get("x-content-type-options"), "nosniff");
+  const sniffable = secureInstall(new Response("x", { headers: { "Strict-Transport-Security": HSTS, "X-Content-Type-Options": "sniff-me" } }));
+  assert.equal(sniffable.headers.get("x-content-type-options"), "nosniff");
+});
+
+test("Pages pass-throughs keep their own headers: no HSTS added by the Worker", async () => {
+  const h = harness();
+  const page = await handle(new Request("https://pill.dev/xml"), h.env, h.ctx, NOW, undefined, async () => new Response("pages", { status: 200 }));
+  assert.equal(page.headers.get("strict-transport-security"), null);
 });

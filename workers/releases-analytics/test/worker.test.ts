@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
+import { SECURITY_HEADERS } from "../src/http.ts";
 import { handle, MAX_CACHED_BYTES, type Bucket, type DataPoint, type EdgeCache, type Env, type StoredObject, type StoredObjectBody } from "../src/worker.ts";
 
 const UPLOADED = new Date("2026-12-01T10:00:00Z");
@@ -19,6 +20,8 @@ interface Stored {
   contentType?: string;
   cacheControl?: string;
   contentEncoding?: string;
+  /** Any other headers `writeHttpMetadata` writes (a hostile or mistaken upload). */
+  metadata?: Record<string, string>;
   /** Pretend size, for objects too large to build. */
   size?: number;
   /** Bumped on every replace: a new ETag. */
@@ -78,6 +81,7 @@ function makeBucket(objects: Record<string, Stored>) {
         if (stored.contentType) headers.set("content-type", stored.contentType);
         if (stored.cacheControl) headers.set("cache-control", stored.cacheControl);
         if (stored.contentEncoding) headers.set("content-encoding", stored.contentEncoding);
+        for (const [name, value] of Object.entries(stored.metadata ?? {})) headers.set(name, value);
       },
     };
   };
@@ -174,7 +178,7 @@ function harness(options: { salt?: string | undefined; analytics?: boolean; cach
     stored.bytes = bytes;
     stored.rev = (stored.rev ?? 1) + 1;
   }
-  return { fetch, replace, points, calls, counters, store, log, onRangedGet };
+  return { fetch, replace, points, calls, counters, store, log, onRangedGet, objects };
 }
 
 const hmac16 = (message: string) => createHmac("sha256", SALT).update(message).digest("hex").slice(0, 16);
@@ -570,4 +574,184 @@ test("the entry module exports only its handler, falls through on exceptions and
   }
   assert.equal(passThrough, 1);
   assert.deepEqual(log, [`match https://releases.pill.dev/${DMG}`, `put https://releases.pill.dev/${DMG}`]);
+});
+
+const EXPECTED_SECURITY_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+};
+
+function assertSecure(response: Response, label: string) {
+  for (const [name, value] of Object.entries(EXPECTED_SECURITY_HEADERS)) {
+    assert.equal(response.headers.get(name), value, `${label}: ${name}`);
+  }
+}
+
+test("the security header set is exactly the hardened one", () => {
+  assert.deepEqual({ ...SECURITY_HEADERS }, EXPECTED_SECURITY_HEADERS);
+  assert.ok(Object.isFrozen(SECURITY_HEADERS));
+});
+
+test("every object response carries the security headers: miss, hit, HEAD, range, 304", async () => {
+  const h = harness();
+  const miss = await h.fetch(`/${DMG}`);
+  assert.equal(miss.response.status, 200);
+  assertSecure(miss.response, "artifact 200 from R2");
+  assert.ok(h.log.includes(`put https://releases.pill.dev/${DMG}`));
+
+  const hit = await h.fetch(`/${DMG}`);
+  assert.equal(hit.response.status, 200);
+  assert.deepEqual(hit.body, DMG_BYTES);
+  assert.equal(hit.response.headers.get("content-length"), "4096");
+  assertSecure(hit.response, "artifact 200 from the edge cache");
+
+  const hitNotModified = await h.fetch(`/${DMG}`, { headers: { "if-none-match": etagOf(DMG) } });
+  assert.equal(hitNotModified.response.status, 304);
+  assertSecure(hitNotModified.response, "artifact 304 from the edge cache");
+
+  for (const path of ["/channels/stable.json", "/channels/redpill-whats-new.json", "/install.sh", "/v0.2.0/manifest.json.sig", "/v0.2.0/notes.json.gz"]) {
+    const whole = await h.fetch(path);
+    assert.equal(whole.response.status, 200, path);
+    assertSecure(whole.response, `${path} 200`);
+    const head = await h.fetch(path, { method: "HEAD" });
+    assert.equal(head.response.status, 200, path);
+    assertSecure(head.response, `${path} HEAD`);
+    const notModified = await h.fetch(path, { headers: { "if-none-match": etagOf(path.slice(1)) } });
+    assert.equal(notModified.response.status, 304, path);
+    assertSecure(notModified.response, `${path} 304`);
+    const headNotModified = await h.fetch(path, { method: "HEAD", headers: { "if-none-match": etagOf(path.slice(1)) } });
+    assert.equal(headNotModified.response.status, 304, path);
+    assertSecure(headNotModified.response, `${path} HEAD 304`);
+  }
+
+  const ranged = await h.fetch(`/${TARBALL}`, { headers: { range: "bytes=0-1023" } });
+  assert.equal(ranged.response.status, 206);
+  assertSecure(ranged.response, "206");
+  const rangedNotModified = await h.fetch(`/${TARBALL}`, { headers: { range: "bytes=0-1023", "if-none-match": etagOf(TARBALL) } });
+  assert.equal(rangedNotModified.response.status, 304);
+  assertSecure(rangedNotModified.response, "ranged 304");
+
+  // Stored metadata still comes through beside them.
+  assert.equal(miss.response.headers.get("content-type"), "application/x-apple-diskimage");
+  assert.equal(miss.response.headers.get("etag"), etagOf(DMG));
+});
+
+test("an edge cache entry stored before the security headers is served with them", async () => {
+  const h = harness();
+  h.store.set(`https://releases.pill.dev/${DMG}`, {
+    status: 200,
+    headers: [
+      ["content-type", "application/x-apple-diskimage"],
+      ["content-length", "4096"],
+      ["etag", etagOf(DMG)],
+      ["last-modified", UPLOADED.toUTCString()],
+      ["cache-control", "public, max-age=31536000, immutable"],
+      ["accept-ranges", "bytes"],
+      ["x-frame-options", "SAMEORIGIN"],
+    ],
+    body: DMG_BYTES,
+  });
+  const { response, body } = await h.fetch(`/${DMG}`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(body, DMG_BYTES);
+  assert.deepEqual(h.calls, [], "served from the edge cache, no R2 read");
+  assertSecure(response, "pre-existing cache entry");
+  assert.equal(response.headers.get("etag"), etagOf(DMG));
+  assert.equal(response.headers.get("content-length"), "4096");
+  assert.equal(h.points.length, 1, "still counted");
+
+  const stale = await h.fetch(`/${DMG}`, { headers: { "if-none-match": etagOf(DMG) } });
+  assert.equal(stale.response.status, 304);
+  assertSecure(stale.response, "pre-existing cache entry, 304");
+});
+
+test("every error response carries the security headers: 404, 405, 412, 416", async () => {
+  const h = harness();
+  const cases: [string, { method?: string; headers?: Record<string, string> }, number][] = [
+    ["/v0.2.0/missing.dmg", {}, 404],
+    ["/v0.2.0/missing.dmg", { method: "HEAD" }, 404],
+    ["/v0.2.0/missing.dmg", { headers: { range: "bytes=0-1" } }, 404],
+    ["/", {}, 404],
+    ["/v0.2.0/", {}, 404],
+    ["/v0.2.0/..%2Fsecret", {}, 404],
+    [`/${DMG}`, { method: "POST" }, 405],
+    [`/${DMG}`, { method: "PUT" }, 405],
+    [`/${DMG}`, { headers: { "if-match": '"other"' } }, 412],
+    [`/${DMG}`, { method: "HEAD", headers: { "if-match": '"other"' } }, 412],
+    [`/${TARBALL}`, { headers: { "if-match": '"other"', range: "bytes=0-1" } }, 412],
+    ["/channels/stable.json", { headers: { "if-match": '"other"' } }, 412],
+    [`/${TARBALL}`, { headers: { range: "bytes=999999999-" } }, 416],
+  ];
+  for (const [path, init, status] of cases) {
+    const { response } = await h.fetch(path, init);
+    const label = `${init.method ?? "GET"} ${path} ${JSON.stringify(init.headers ?? {})}`;
+    assert.equal(response.status, status, label);
+    assertSecure(response, label);
+    assert.equal(response.headers.get("cache-control"), "no-store", label);
+  }
+
+  // The 412 after a range read that keeps losing to a replace.
+  const churn = harness();
+  churn.onRangedGet((key) => churn.replace(key, randomBytes(TARBALL_BYTES.length, Math.random() * 1000)));
+  const gaveUp = await churn.fetch(`/${TARBALL}`, { headers: { range: "bytes=0-65535" } });
+  assert.equal(gaveUp.response.status, 412);
+  assertSecure(gaveUp.response, "412 after churn");
+});
+
+test("the entry module's responses carry the security headers", async () => {
+  const entry = await import("../src/index.ts");
+  const { bucket } = makeBucket(fixtures());
+  const { cache } = makeCache();
+  const global = globalThis as unknown as { caches?: unknown };
+  const before = global.caches;
+  global.caches = { default: cache };
+  try {
+    const ctx = { waitUntil: (_: Promise<unknown>) => undefined, passThroughOnException: () => undefined };
+    const ok = await entry.default.fetch(new Request("https://releases.pill.dev/channels/stable.json"), { RELEASES_BUCKET: bucket }, ctx);
+    assert.equal(ok.status, 200);
+    assertSecure(ok, "entry 200");
+    const missing = await entry.default.fetch(new Request("https://releases.pill.dev/nope.json"), { RELEASES_BUCKET: bucket }, ctx);
+    assert.equal(missing.status, 404);
+    assertSecure(missing, "entry 404");
+  } finally {
+    global.caches = before;
+  }
+});
+
+test("R2 object metadata can never weaken or drop the security headers", async () => {
+  const h = harness();
+  const weak = {
+    "x-content-type-options": "sniff",
+    "x-frame-options": "ALLOWALL",
+    "referrer-policy": "unsafe-url",
+    "content-security-policy": "default-src *; script-src 'unsafe-inline'",
+    "strict-transport-security": "max-age=0",
+  };
+  const hostile = { bytes: text("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"), contentType: "image/svg+xml", metadata: weak };
+  const objects = h.objects;
+  objects["channels/evil.svg"] = hostile;
+  objects["v0.2.0/Pill-v0.2.0-macos-universal.zip"] = { ...hostile, bytes: randomBytes(70_000, 11), contentType: "application/zip" };
+
+  const paths: [string, { method?: string; headers?: Record<string, string> }, number][] = [
+    ["/channels/evil.svg", {}, 200],
+    ["/channels/evil.svg", { method: "HEAD" }, 200],
+    ["/channels/evil.svg", { headers: { range: "bytes=0-9" } }, 206],
+    ["/channels/evil.svg", { headers: { "if-none-match": etagOf("channels/evil.svg") } }, 304],
+    ["/v0.2.0/Pill-v0.2.0-macos-universal.zip", {}, 200],
+    ["/v0.2.0/Pill-v0.2.0-macos-universal.zip", {}, 200],
+    ["/v0.2.0/Pill-v0.2.0-macos-universal.zip", { headers: { "if-none-match": etagOf("v0.2.0/Pill-v0.2.0-macos-universal.zip") } }, 304],
+  ];
+  for (const [path, init, status] of paths) {
+    const { response } = await h.fetch(path, init);
+    const label = `${init.method ?? "GET"} ${path} ${JSON.stringify(init.headers ?? {})}`;
+    assert.equal(response.status, status, label);
+    assertSecure(response, label);
+  }
+  assert.equal(h.calls.filter((c) => c === "get v0.2.0/Pill-v0.2.0-macos-universal.zip").length, 1, "later zip GETs came from the edge cache");
+  const cached = h.store.get("https://releases.pill.dev/v0.2.0/Pill-v0.2.0-macos-universal.zip");
+  assert.ok(cached, "the zip was cached");
+  assert.equal(new Headers(cached.headers).get("x-frame-options"), "DENY", "the cached copy holds the hardened set too");
 });

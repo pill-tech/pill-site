@@ -89,6 +89,7 @@ async function expectError(r: Response, status: number, error: string) {
   assert.match(r.headers.get("content-type") ?? "", /^application\/json/);
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(r.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
   assert.deepEqual(await r.json(), { ok: false, error });
 }
 
@@ -300,6 +301,7 @@ test("sent: 200 { ok: true }, one Resend call, one email_link row with no PII", 
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
   assert.deepEqual(await res.json(), { ok: true });
   assert.equal(r.sent.length, 1);
   assert.deepEqual(r.sent[0]?.body.to, [EMAIL]);

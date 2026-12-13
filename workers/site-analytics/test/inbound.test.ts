@@ -181,6 +181,7 @@ function assertRedirect(r: Response, location: string) {
   assert.equal(r.headers.get("location"), location);
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(r.headers.get("strict-transport-security"), "max-age=31536000; includeSubDomains");
   assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow");
   assert.equal(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
   assert.equal(r.headers.get("set-cookie"), null);

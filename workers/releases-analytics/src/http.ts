@@ -113,3 +113,23 @@ export const RELEASE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 export function fallbackCacheControl(kind: string | null): string {
   return kind === "artifact_download" ? RELEASE_CACHE_CONTROL : CHANNEL_CACHE_CONTROL;
 }
+
+/**
+ * Sent on every response, object or error, hit or miss: nothing here is a
+ * page, so nothing may be sniffed into one, framed, run, or leak a referrer.
+ * `sandbox` keeps even a stored HTML or SVG object from running script or
+ * reaching this origin's storage if a browser renders it.
+ */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+});
+
+/** Sets `SECURITY_HEADERS` on `headers`, replacing any stored value, and returns it. */
+export function withSecurityHeaders(headers: Headers): Headers {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  return headers;
+}
