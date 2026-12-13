@@ -92,6 +92,8 @@ add_pattern() {
 	local p=$1
 	[[ -n "$p" ]] || return 0
 	[[ "$p" != *$'\n'* && "$p" != *$'\r'* ]] || die "a pattern spans more than one line"
+	# Masked output is all *s: a *-only pattern would match its own mask.
+	[[ "$p" == *[!*]* ]] || die "a pattern cannot consist only of '*'"
 	printf '%s\n' "$p" >>"$patterns"
 }
 
@@ -115,21 +117,27 @@ count="$(wc -l <"$patterns" | tr -d ' ')"
 
 found=0
 out="$work/out"
-# mask: replaces every case-insensitive occurrence of a pattern with *s.
+# mask: replaces with * every byte that any pattern matches, case-insensitively.
+# Every pattern is searched in the unmodified (lowercased) line and its matches
+# marked in a bitmap, so overlapping patterns (one a prefix of another, or two
+# that share a middle) are masked as their full union and nothing leaks.
 mask() {
 	LC_ALL=C awk -v pf="$patterns" '
 		BEGIN { while ((getline p < pf) > 0) if (p != "") pats[++n] = tolower(p) }
 		{
-			line = $0; low = tolower(line)
+			line = $0; low = tolower(line); size = length(line)
+			split("", hit)
 			for (i = 1; i <= n; i++) {
-				p = pats[i]; len = length(p); stars = ""
-				for (j = 0; j < len; j++) stars = stars "*"
-				while ((k = index(low, p)) > 0) {
-					line = substr(line, 1, k - 1) stars substr(line, k + len)
-					low = substr(low, 1, k - 1) stars substr(low, k + len)
+				p = pats[i]; len = length(p); from = 1
+				while (from <= size && (k = index(substr(low, from), p)) > 0) {
+					at = from + k - 1
+					for (j = 0; j < len; j++) hit[at + j] = 1
+					from = at + 1
 				}
 			}
-			print line
+			masked = ""
+			for (c = 1; c <= size; c++) masked = masked ((c in hit) ? "*" : substr(line, c, 1))
+			print masked
 		}'
 }
 
@@ -195,9 +203,14 @@ if [[ $all_history -eq 1 ]]; then
 	fi
 	report "file contents in history (commit:path:matching lines)"
 
-	# 3. Every path any reachable tree has held.
-	git rev-list --all --objects >"$work/objects" || die "git rev-list --objects failed"
-	sed -n 's/^[0-9a-f]\{40,64\} //p' "$work/objects" | sort -u | grep_lines >"$out"
+	# 3. Every path any reachable commit has added, changed or removed (merges
+	# against each parent, root commits against the empty tree). git rev-list
+	# --objects is not enough: it names each blob once, so a path whose bytes
+	# match another path's would be missed. Git tracks no empty folders, so
+	# every folder name is part of some file path.
+	git log --all -m --root --no-renames --no-show-signature --name-only -z --format= \
+		>"$work/paths" || die "git log failed"
+	tr '\0' '\n' <"$work/paths" | awk 'NF' | sort -u | grep_lines >"$out"
 	report "paths in history"
 
 	# 4. Commit messages and identities (raw, never mailmapped): one line per commit.
@@ -216,7 +229,8 @@ if [[ $all_history -eq 1 ]]; then
 		[[ "$ref" == refs/tags/* ]] || continue
 		git for-each-ref --format='%(contents)%(taggername)%(taggeremail)' "$ref" >"$work/tag" ||
 			die "git for-each-ref failed for $ref"
-		if [[ -n "$(grep_lines <"$work/tag")" ]]; then
+		grep_lines <"$work/tag" >"$work/tag.hits"
+		if [[ -s "$work/tag.hits" ]]; then
 			printf '%s\n' "$ref" >>"$out"
 		fi
 	done <"$work/refs"

@@ -31,11 +31,35 @@ pass() {
 	PASS=$((PASS + 1))
 	printf 'ok   %s\n' "$1"
 }
+# redact: masks every built-in and planted pattern (case-insensitive) with *s,
+# so a failing check can show the verifier's output without leaking the very
+# text it was meant to hide into a public CI log.
+REDACT="$WORK/redact"
+: >"$REDACT"
+redact() {
+	LC_ALL=C awk -v pf="$REDACT" '
+		BEGIN { while ((getline p < pf) > 0) if (p != "") pats[++n] = tolower(p) }
+		{
+			line = $0; low = tolower(line); size = length(line)
+			split("", hit)
+			for (i = 1; i <= n; i++) {
+				p = pats[i]; len = length(p); from = 1
+				while (from <= size && (k = index(substr(low, from), p)) > 0) {
+					at = from + k - 1
+					for (j = 0; j < len; j++) hit[at + j] = 1
+					from = at + 1
+				}
+			}
+			masked = ""
+			for (c = 1; c <= size; c++) masked = masked ((c in hit) ? "*" : substr(line, c, 1))
+			print masked
+		}'
+}
 fail() {
 	FAILED=$((FAILED + 1))
-	printf 'FAIL %s\n' "$1" >&2
+	printf 'FAIL %s\n' "$1" | redact >&2
 	for f in "$OUT" "$ERR"; do
-		[[ -s "$f" ]] && sed "s/^/     | $(basename "$f"): /" "$f" >&2
+		[[ -s "$f" ]] && redact <"$f" | sed "s/^/     | $(basename "$f"): /" >&2
 	done
 	return 0
 }
@@ -56,6 +80,7 @@ SECRET="${BUILTINS[2]}" # any one will do
 UPPER="$(printf '%s' "${BUILTINS[0]}" | tr '[:lower:]' '[:upper:]')"
 STARS="$(printf '%s' "$UPPER" | sed 's/./*/g')" # UPPER, masked as the report shows it
 EXTRA="planted-token-$$"
+printf '%s\n' "${BUILTINS[@]}" "$EXTRA" >"$REDACT"
 
 # check LABEL WANT_STATUS DIR [ARGS...]
 check() {
@@ -100,6 +125,16 @@ for p in "${BUILTINS[@]}"; do
 	if grep -qiF -- "$p" "$VERIFY" "$0"; then hit=1; fi
 done
 if [[ $hit -eq 0 ]]; then pass "$LABEL"; else fail "$LABEL"; fi
+
+LABEL="failure output is redacted"
+printf 'a %s b %s c\n' "$UPPER" "$EXTRA" >"$WORK/leaky"
+if redact <"$WORK/leaky" | grep -qiF -e "${BUILTINS[0]}" -e "$EXTRA"; then
+	fail "$LABEL"
+elif ! redact <"$WORK/leaky" | grep -qF "a ${STARS} b "; then
+	fail "$LABEL: unexpected redaction"
+else
+	pass "$LABEL"
+fi
 
 echo "== 2. clean repo"
 CLEAN="$WORK/clean"
@@ -153,6 +188,26 @@ check "pattern in a tracked path" 1 "$P"
 err_has "tracked file paths"
 err_has "x-${STARS}-y/file.txt"
 
+# Overlapping patterns are masked as their full union, never leaving a tail.
+LONG="${BUILTINS[1]}" # the first built-in is a prefix of it
+LONG_STARS="$(printf '%s' "$LONG" | sed 's/./*/g')"
+if [[ "$LONG" != "${BUILTINS[0]}"* ]]; then
+	fail "test setup: built-in 1 no longer starts with built-in 0"
+fi
+O="$WORK/overlap"
+new_repo "$O"
+printf 'fine\n' >"$O/x-${LONG}-y.txt"
+printf 'fine\n' >"$O/p-alpha-beta-gamma-q.txt"
+git -C "$O" add -A
+git -C "$O" commit -q -m "overlap"
+check "a built-in that is a prefix of another is masked as the longer one" 1 "$O"
+err_has "x-${LONG_STARS}-y.txt"
+check "partly overlapping patterns are masked as their union" 1 "$O" \
+	--pattern alpha-beta --pattern beta-gamma
+err_has "p-****************-q.txt"
+err_lacks "alpha"
+err_lacks "gamma"
+
 echo "== 6. history"
 H="$WORK/history"
 new_repo "$H"
@@ -187,6 +242,19 @@ err_has "$AUTH (message, author or committer)"
 printf 'Test <test@example.com> <me@%s.example>\n' "$SECRET" >"$A/.mailmap"
 check "mailmap does not hide the raw author email" 1 "$A" --all-history
 err_has "$AUTH (message, author or committer)"
+
+# A removed path whose bytes equal a file that stays (README.md) must still be
+# found: git rev-list --objects names each blob only once.
+DUP="$WORK/dup-path-history"
+new_repo "$DUP"
+printf 'hello\n' >"$DUP/${UPPER}.txt"
+git -C "$DUP" add -A
+git -C "$DUP" commit -q -m "add a copy"
+git -C "$DUP" rm -q "${UPPER}.txt"
+git -C "$DUP" commit -q -m "remove the copy"
+check "removed path with the same bytes as a kept file" 1 "$DUP" --all-history
+err_has "paths in history"
+err_has "${STARS}.txt"
 
 PH="$WORK/path-history"
 new_repo "$PH"
@@ -251,6 +319,13 @@ check "missing patterns file" 2 "$CLEAN" --patterns-file "$WORK/nope"
 err_has "cannot read patterns file"
 check "multi-line pattern" 2 "$CLEAN" --pattern $'a\nb'
 err_has "more than one line"
+for stars in '*' '***'; do
+	check "pattern of only *s ($stars)" 2 "$CLEAN" --pattern "$stars"
+	err_has "a pattern cannot consist only of '*'"
+done
+printf '**\n' >"$WORK/star-patterns.txt"
+check "patterns file with a *-only line" 2 "$CLEAN" --patterns-file "$WORK/star-patterns.txt"
+err_has "a pattern cannot consist only of '*'"
 NOT_REPO="$WORK/not-a-repo"
 mkdir "$NOT_REPO"
 LABEL="outside a git repository"
