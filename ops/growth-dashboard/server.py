@@ -55,7 +55,10 @@ GrowthError = net.GrowthError
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8499
-DEFAULT_ALLOWED_HOSTS = ("analytics.example.tail",)
+# Loopback (127.0.0.1, localhost, ::1 on the bound port) is always answered; any other
+# Host header (a Tailnet name like analytics.example.tail) must be configured with
+# --allow-host or $PILL_GROWTH_DASHBOARD_HOSTS.
+DEFAULT_ALLOWED_HOSTS = ()
 WINDOWS = {"7": 7, "30": 30, "90": 90, "365": 365, "all": None}
 SCOPES = ("public", "all")
 REPORT_FORMATS = {
@@ -857,8 +860,9 @@ def main(argv=None):
                     "~/.local/state/pill-growth/growth.sqlite3)")
     ap.add_argument("--no-r2", action="store_true", help="Sync now skips the R2 archive")
     ap.add_argument("--allow-host", action="append", default=[], metavar="HOST",
-                    help="extra Host header to answer (analytics.example.tail, 127.0.0.1 and localhost "
-                         "are always allowed); also $PILL_GROWTH_DASHBOARD_HOSTS, comma list")
+                    help="extra Host header to answer, e.g. analytics.example.tail (127.0.0.1, "
+                         "localhost and ::1 are always allowed); also "
+                         "$PILL_GROWTH_DASHBOARD_HOSTS, comma list")
     a = ap.parse_args(argv)
     if not 1 <= a.port <= 65535:
         ap.error("--port must be 1..65535")

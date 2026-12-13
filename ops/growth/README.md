@@ -39,7 +39,7 @@ Every command takes `--db PATH` (default `$PILL_GROWTH_DB`, else
 | Bing Webmaster | `BING_WEBMASTER_API_KEY`; `BING_SITE_URL` (default `https://pill.dev/`) | The key travels in the URL; it is redacted from every error. |
 | App Store / Google Play | `PILL_GROWTH_STORE_EXPORT` = JSON file `{"rows": [{"day", "store": "app_store"\|"google_play", "metric", "value"}]}` | Pending the mobile launch: the live APIs need ES256/RS256 JWT signing the standard library lacks. |
 | Cloudflare WAE | `PILL_GROWTH_CF_ACCOUNT` (or `CLOUDFLARE_ACCOUNT_ID`) and `PILL_GROWTH_CF_TOKEN` / `CLOUDFLARE_API_TOKEN` (Account Analytics: Read), else the OAuth token of `cf --profile ${PILL_GROWTH_CF_PROFILE:-main}` | Same token hygiene as `ops/pages-deploy.py`. |
-| R2 archive | `R2_GROWTH_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `R2_GROWTH_ACCESS_KEY_ID`, `R2_GROWTH_SECRET_ACCESS_KEY`, `R2_GROWTH_BUCKET` (default `pill-growth-archive`), else Keychain items of service `pill-growth-r2` (accounts `endpoint`, `access_key_id`, `secret_access_key`) | Use an R2 API token scoped to that one bucket, Object Read & Write. |
+| R2 archive | `R2_GROWTH_ENDPOINT` (`https://<account>.r2.cloudflarestorage.com`), `R2_GROWTH_ACCESS_KEY_ID`, `R2_GROWTH_SECRET_ACCESS_KEY`, `R2_GROWTH_BUCKET` (default `pill-growth-archive`), else, on macOS only, optional login-Keychain items of service `pill-growth-r2` (accounts `endpoint`, `access_key_id`, `secret_access_key`; add each with `security add-generic-password -s pill-growth-r2 -a <account> -w`) | Use an R2 API token scoped to that one bucket, Object Read & Write. |
 
 Retention leaves out hubs first seen on the first day of relay data (every hub already
 running when the relay started recording gets that day). Set
@@ -51,10 +51,10 @@ whitespace, control or non-ASCII characters; tokens never appear in output or er
 ## Running it daily
 
 Run `snapshot` once a day, after 00:30 UTC so the previous UTC day is complete, e.g. a
-pill.dev routine or a launchd/cron job on the a local workstation:
+launchd, systemd or cron job on the machine that runs the collector:
 
 ```
-30 1 * * *  cd ~/pill-site && python3 -I ops/growth/growth.py snapshot --json >> ~/.local/state/pill-growth/snapshot.log 2>&1
+30 1 * * *  cd /path/to/pill-site && python3 -I ops/growth/growth.py snapshot --json >> ~/.local/state/pill-growth/snapshot.log 2>&1
 ```
 
 Missing a day loses nothing within 14 days (GitHub) or 90 days (WAE): the next run

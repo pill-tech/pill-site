@@ -27,6 +27,8 @@ db, report, investor = server.db, server.report, server.investor
 
 TODAY = dt.date(2026, 12, 9)      # windows end on the last full UTC day, 2026-12-08
 SECRET = "ghp_SECRETTOKEN1234567890"
+# A Tailnet name the tests configure explicitly; nothing is allowed beyond loopback by default.
+EXTRA_HOST = "analytics.example.tail"
 HUB_HASHES = ("a1b2c3d4e5f60718", "0123456789abcdef", "fedcba9876543210", "1111222233334444")
 STAR_HASH = "f" * 32
 PLANTED_HEX = "deadbeefdeadbeefdeadbeef"
@@ -226,13 +228,56 @@ class TestStatic(Base):
         self.assertNotRegex(html_doc, r"\son[a-z]+=")                 # no inline handlers
 
     def test_host_header_allowlist_blocks_dns_rebinding(self):
-        with self.serve() as (_cfg, port):
+        with self.serve(self.cfg(allowed_hosts=[EXTRA_HOST])) as (_cfg, port):
             for host, want in (("evil.example", 421), (f"evil.example:{port}", 421),
-                               ("127.0.0.1:1", 421), ("analytics.example.tail", 200),
+                               ("127.0.0.1:1", 421), (EXTRA_HOST, 200),
+                               (EXTRA_HOST.upper(), 200), (f"{EXTRA_HOST}:443", 200),
                                (f"localhost:{port}", 200), (f"127.0.0.1:{port}", 200),
-                               (f"[::1]:{port}", 200), ("user@analytics.example.tail", 421)):
+                               (f"[::1]:{port}", 200), (f"user@{EXTRA_HOST}", 421),
+                               ("dashboard.tail", 421)):
                 status, _h, _b = self.req(port, "GET", "/healthz", headers={"Host": host})
                 self.assertEqual(status, want, host)
+
+    def test_no_tailnet_host_allowed_by_default(self):
+        # Out of the box only loopback answers: a Tailnet name must be configured.
+        self.assertEqual(server.DEFAULT_ALLOWED_HOSTS, ())
+        with self.serve() as (_cfg, port):
+            for host, want in ((EXTRA_HOST, 421), ("growth.example.tail", 421), ("dashboard.tail", 421),
+                               (f"localhost:{port}", 200), (f"127.0.0.1:{port}", 200),
+                               (f"[::1]:{port}", 200)):
+                status, _h, _b = self.req(port, "GET", "/healthz", headers={"Host": host})
+                self.assertEqual(status, want, host)
+
+    def test_main_reads_allow_host_flags_and_env(self):
+        seen = {}
+
+        class Stub:
+            def serve_forever(self):
+                raise KeyboardInterrupt
+
+            def server_close(self):
+                pass
+
+        def fake_make_server(cfg, host, port):
+            seen.update(cfg=cfg, host=host, port=port)
+            return Stub()
+
+        env = dict(os.environ, PILL_GROWTH_DASHBOARD_HOSTS=f" {EXTRA_HOST} ,, dashboard.tail ")
+        with mock.patch.object(server, "make_server", fake_make_server), \
+                mock.patch.dict(os.environ, env, clear=True), mock.patch("sys.stderr"):
+            self.assertEqual(server.main(["--db", self.path, "--allow-host", "Other.Example.Tail"]),
+                             0)
+        cfg = seen["cfg"]
+        for host in (EXTRA_HOST, "dashboard.tail", "other.example.tail"):
+            self.assertTrue(cfg.host_allowed(host), host)
+        self.assertFalse(cfg.host_allowed("growth.example.tail"))
+        self.assertFalse(cfg.host_allowed("evil.example"))
+        env.pop("PILL_GROWTH_DASHBOARD_HOSTS")
+        with mock.patch.object(server, "make_server", fake_make_server), \
+                mock.patch.dict(os.environ, env, clear=True), mock.patch("sys.stderr"):
+            server.main(["--db", self.path])
+        self.assertFalse(seen["cfg"].host_allowed(EXTRA_HOST))
+        self.assertTrue(seen["cfg"].host_allowed(f"127.0.0.1:{server.DEFAULT_PORT}"))
 
     def test_other_methods_refused(self):
         with self.serve() as (_cfg, port):
@@ -531,13 +576,24 @@ class TestSync(Base):
         self.assertNotIn("summary", json.dumps(body))
         self.assertNotIn("/x", json.dumps(body))
 
-    def test_behind_growth_tail_origin(self):
-        cfg = self.cfg(sync_runner=lambda *a: (0, SYNC_OK, ""))
+    def test_behind_tailnet_name_origin(self):
+        cfg = self.cfg(sync_runner=lambda *a: (0, SYNC_OK, ""), allowed_hosts=[EXTRA_HOST])
         with self.serve(cfg) as (_cfg, port):
-            status, _h, _b = self.post_sync(port, {"Host": "analytics.example.tail", "X-Pill-Growth": "1",
-                                                   "Origin": "https://analytics.example.tail",
+            status, _h, _b = self.post_sync(port, {"Host": EXTRA_HOST, "X-Pill-Growth": "1",
+                                                   "Origin": f"https://{EXTRA_HOST}",
                                                    "Sec-Fetch-Site": "same-origin"})
             self.assertEqual(status, 200)
+
+    def test_unconfigured_tailnet_name_refused(self):
+        calls = []
+        cfg = self.cfg(sync_runner=lambda *a: calls.append(a) or (0, SYNC_OK, ""))
+        with self.serve(cfg) as (_cfg, port):
+            status, _h, _b = self.req(port, "POST", "/api/sync", body=b"",
+                                      headers={"Host": EXTRA_HOST, "X-Pill-Growth": "1",
+                                               "Origin": f"https://{EXTRA_HOST}",
+                                               "Sec-Fetch-Site": "same-origin"})
+            self.assertEqual(status, 421)
+        self.assertEqual(calls, [])
 
     def test_single_flight(self):
         entered, release = threading.Event(), threading.Event()
@@ -853,7 +909,7 @@ class TestHardening(Base):
                    "fd7a:115c:a1e0::1", "localhost"):
             server.check_bind_host(ok)
         for bad in ("0.0.0.0", "::", "192.168.1.5", "10.0.0.2", "8.8.8.8", "100.128.0.1",
-                    "fd00::1", "example.com", "analytics.example.tail", ""):
+                    "fd00::1", "example.com", EXTRA_HOST, ""):
             with self.assertRaises(ValueError, msg=bad):
                 server.check_bind_host(bad)
         with self.assertRaises(SystemExit):

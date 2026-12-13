@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Daily pill.dev growth snapshot + R2 archive (macOS LaunchAgent template).
      launchd's StartCalendarInterval uses local time: set Hour/Minute to 03:15 UTC in your
-     zone (07:15 in UTC, UTC+4). Replace /Users/YOU, the repo path and the account id, then:
+     zone (07:15 at UTC+4). Replace /Users/YOU, /path/to/pill-site and <cf-account-id>, then:
        mkdir -p ~/.local/state/pill-growth && chmod 700 ~/.local/state/pill-growth
        launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-snapshot.plist
      Tokens: Keychain (pill-growth-r2), `gh auth token`, `cf` OAuth; see ops/growth/README.md. -->
@@ -14,7 +14,7 @@
     <string>/usr/bin/python3</string>
     <string>-I</string>
     <string>-B</string>
-    <string>/Users/YOU/pill-site/ops/growth/growth.py</string>
+    <string>/path/to/pill-site/ops/growth/growth.py</string>
     <string>snapshot</string>
     <string>--json</string>
   </array>
@@ -24,7 +24,7 @@
     <!-- ~/.local/bin for cf and gh (token helpers); add your node/nvm bin if cf lives there. -->
     <key>PATH</key><string>/Users/YOU/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <!-- Cloudflare account for WAE (the token comes from `cf` OAuth or PILL_GROWTH_CF_TOKEN). -->
-    <key>PILL_GROWTH_CF_ACCOUNT</key><string>YOUR_CLOUDFLARE_ACCOUNT_ID</string>
+    <key>PILL_GROWTH_CF_ACCOUNT</key><string>&lt;cf-account-id&gt;</string>
   </dict>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>15</integer></dict>

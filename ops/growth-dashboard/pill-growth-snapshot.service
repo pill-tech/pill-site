@@ -1,4 +1,4 @@
-# Daily growth snapshot + R2 archive (Linux). Started by pill-growth-snapshot.timer.
+# Daily growth snapshot + R2 archive (Linux, systemd user unit). Started by pill-growth-snapshot.timer.
 # Install both files in ~/.config/systemd/user/, then:
 #   systemctl --user daemon-reload && systemctl --user enable --now pill-growth-snapshot.timer
 [Unit]
@@ -8,7 +8,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-Environment=REPO=%h/pill-site
+Environment=REPO=/path/to/pill-site
 Environment=PILL_GROWTH_DB=%h/.local/state/pill-growth/growth.sqlite3
 # Source tokens and R2 credentials (KEY=value lines, chmod 600).
 EnvironmentFile=-%h/.config/pill-growth/env

@@ -1,5 +1,5 @@
 // Browser end-to-end test for the growth dashboard (headless Chromium via Puppeteer).
-// Run on a Linux sandbox, never on the a local workstation:
+// Run in a disposable sandbox or CI VM (it downloads Chromium), not on a workstation:
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs

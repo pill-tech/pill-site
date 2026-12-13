@@ -8,9 +8,12 @@ Layout in the private bucket (default `pill-growth-archive`):
     v1/sqlite/growth-YYYY-MM.sqlite3.gz       monthly checkpoint (last run of the month wins)
     v1/manifest.json                          days archived, SHA-256 of every object
 
-Credentials: R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID, R2_GROWTH_SECRET_ACCESS_KEY
-(R2_GROWTH_BUCKET optional), else the macOS Keychain items of service `pill-growth-r2`
-(accounts `endpoint`, `access_key_id`, `secret_access_key`). Never printed.
+Credentials: the environment first: R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID,
+R2_GROWTH_SECRET_ACCESS_KEY (R2_GROWTH_BUCKET optional). Only on macOS, and only for the
+variables left unset, an optional fallback reads the login Keychain's generic passwords of
+service `pill-growth-r2` with accounts `endpoint`, `access_key_id` and `secret_access_key`
+(add one with `security add-generic-password -s pill-growth-r2 -a endpoint -w`). Never
+printed.
 
 Public API: config(ctx) R2(ctx, cfg) sign(...) archive_run(...) sync_from_r2(...)
 rebuild_from_r2(...)

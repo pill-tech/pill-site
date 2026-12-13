@@ -1,7 +1,7 @@
 # ops/growth-dashboard: private founder growth dashboard
 
-A Tailnet-only web dashboard over the `ops/growth` store, served at `https://analytics.example.tail`,
-with a one-click investor report export. Standard library only (Python 3.9+), no build
+A Tailnet-only web dashboard over the `ops/growth` store, served on loopback or behind a
+Tailscale HTTPS name of your choice (for example `https://analytics.example.tail`), with a one-click investor report export. Standard library only (Python 3.9+), no build
 step, no CDN, no cookies, no client telemetry. Every number comes from `ops/growth`
 (`report.metrics`, `investor.build` / `investor.render`); this folder adds no metric math
 beyond the period windows and period-over-period deltas.
@@ -17,7 +17,7 @@ python3 -I -B ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
 | `--port` | `PILL_GROWTH_DASHBOARD_PORT` | `8499` |
 | `--db` | `PILL_GROWTH_DB` | `~/.local/state/pill-growth/growth.sqlite3` |
 | `--no-r2` | | Sync now skips the R2 archive upload |
-| `--allow-host HOST` (repeatable) | `PILL_GROWTH_DASHBOARD_HOSTS` (comma list) | `analytics.example.tail`, `127.0.0.1`, `localhost`, `::1` and `--host` are always allowed |
+| `--allow-host HOST` (repeatable) | `PILL_GROWTH_DASHBOARD_HOSTS` (comma list) | none. `127.0.0.1`, `localhost`, `::1` (on `--port`) and a non-loopback `--host` are always allowed; any other name, such as `analytics.example.tail`, must be listed here or every request gets 421 |
 
 `-B` keeps Python from writing `__pycache__` into the repo.
 
@@ -26,9 +26,10 @@ python3 -I -B ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
 The dashboard reads the store; **Sync now** and the daily snapshot run `growth.py snapshot`,
 which needs the source tokens. Full details: `ops/growth/README.md`.
 
-| Variable | Mac (LaunchAgent) | Linux (systemd `~/.config/pill-growth/env`, chmod 600) |
+| Variable | macOS (LaunchAgent) | Linux (systemd `~/.config/pill-growth/env`, chmod 600) |
 |---|---|---|
 | `PILL_GROWTH_DB` | set in the plist | set in the unit |
+| `PILL_GROWTH_DASHBOARD_HOSTS` (dashboard only) | set in the plist | `--allow-host` in the unit, or here |
 | `PILL_GROWTH_CF_ACCOUNT` | plist placeholder | required |
 | `PILL_GROWTH_CF_TOKEN` (Account Analytics: Read) | optional: `cf --profile main` OAuth is used when unset (needs `~/.local/bin` on `PATH`) | required |
 | `R2_GROWTH_ENDPOINT`, `R2_GROWTH_ACCESS_KEY_ID`, `R2_GROWTH_SECRET_ACCESS_KEY` | optional: Keychain items of service `pill-growth-r2` | required for the R2 archive |
@@ -81,8 +82,9 @@ items present, looked up without `-w`); it never reads a secret value.
 ## Security model
 
 - **Tailnet only.** The server binds `127.0.0.1` (or the machine's tailnet IP, never
-  `0.0.0.0`) and is reached through your Tailnet proxy's `https://analytics.example.tail`. It answers only
-  allowlisted `Host` headers (421 otherwise), so a web page that rebinds a DNS name to
+  `0.0.0.0`) and is reached through a Tailscale HTTPS proxy (`tailscale serve`, or any
+  reverse proxy on the tailnet). It answers only loopback and the `Host` names you list in
+  `--allow-host` / `PILL_GROWTH_DASHBOARD_HOSTS` (421 otherwise), so a web page that rebinds a DNS name to
   `127.0.0.1` cannot read it.
 - **Read-only store.** Every read (`/healthz`, `/api/overview`, `/api/investor-report`)
   opens a fresh in-memory copy with `db.open_memory_copy` (a `mode=ro` source connection
@@ -119,8 +121,9 @@ items present, looked up without `-w`); it never reads a secret value.
 ### Locally
 
 ```
-python3 -I -B ops/growth-dashboard/server.py
-tailscale serve --bg 8499 --note "pill.dev growth dashboard"    # https://analytics.example.tail
+python3 -I -B ops/growth-dashboard/server.py                              # http://127.0.0.1:8499
+# Behind a tailnet HTTPS name (any proxy that forwards to 127.0.0.1:8499):
+PILL_GROWTH_DASHBOARD_HOSTS=analytics.example.tail python3 -I -B ops/growth-dashboard/server.py
 ```
 
 ### Linux (systemd, user services)
@@ -129,8 +132,8 @@ tailscale serve --bg 8499 --note "pill.dev growth dashboard"    # https://analyt
 mkdir -p ~/.config/systemd/user ~/.config/pill-growth ~/.local/state/pill-growth
 cp ops/growth-dashboard/pill-growth-*.service ops/growth-dashboard/pill-growth-snapshot.timer \
    ~/.config/systemd/user/
-# Edit pill-growth-dashboard.service: REPO and --host <this machine's tailnet IP>
-# (the 100.64.0.10 in the template is a placeholder).
+# Edit pill-growth-dashboard.service: REPO (/path/to/pill-site), --host <tailscale-ip>
+# (the 100.64.0.10 in the template is a placeholder) and --allow-host <your tailnet name>.
 # Tokens and R2 credentials as KEY=value lines in ~/.config/pill-growth/env (chmod 600).
 systemctl --user daemon-reload
 systemctl --user enable --now pill-growth-dashboard pill-growth-snapshot.timer
@@ -141,11 +144,9 @@ The units' sandboxing (`ProtectSystem`, `PrivateTmp`...) needs unprivileged user
 namespaces; on Ubuntu 24.04+ AppArmor may refuse them for user units. If a unit fails
 with `218/CAPABILITIES` or an AppArmor userns denial, see the note in the unit file.
 
-Then on the Mac that runs your Tailnet proxy:
-
-```
-tailscale serve --bg 8499 --host <linux-tailnet-ip> --note "pill.dev growth dashboard"
-```
+Then point your tailnet HTTPS name (for example `analytics.example.tail`) at
+`<tailscale-ip>:8499` with `tailscale serve` or your reverse proxy, and list the same name
+in `--allow-host`.
 
 The snapshot timer runs daily at 03:15 UTC (`Persistent=true` catches up after downtime).
 Run the collector on one machine per R2 bucket (see `ops/growth/README.md`).
@@ -153,7 +154,8 @@ Run the collector on one machine per R2 bucket (see `ops/growth/README.md`).
 ### macOS (LaunchAgents)
 
 `com.pill.growth-dashboard.plist` and `com.pill.growth-snapshot.plist` are templates:
-replace `/Users/YOU`, the repo path and `YOUR_CLOUDFLARE_ACCOUNT_ID`, then
+replace `/Users/YOU`, `/path/to/pill-site`, `<cf-account-id>` and (dashboard only)
+`analytics.example.tail` in `PILL_GROWTH_DASHBOARD_HOSTS`, then
 
 ```
 mkdir -p ~/.local/state/pill-growth && chmod 700 ~/.local/state/pill-growth   # log folder first
@@ -164,7 +166,7 @@ launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-snapshot.pli
 
 Both put `~/.local/bin` on `PATH` for the `cf` and `gh` token helpers; add your node or
 nvm `bin` folder if `cf` is installed there. launchd schedules in local time: the snapshot
-template's 07:15 is 03:15 UTC in UTC. R2 credentials come from the
+template's 07:15 is 03:15 UTC on a UTC+4 machine; adjust it for yours. R2 credentials come from the
 `pill-growth-r2` Keychain items.
 
 ## Investor reports
@@ -190,7 +192,7 @@ python3 -I -B -m unittest discover -s ops/growth-dashboard -p 'test_*.py' -v
 
 Offline: temporary SQLite stores, a stub sync runner, a real server on `127.0.0.1:0`.
 
-Browser end-to-end (on a Linux sandbox, not the Mac): `e2e/serve_fixture.py` serves a
+Browser end-to-end (in a disposable sandbox or CI VM): `e2e/serve_fixture.py` serves a
 seeded or empty temporary store with a fixed clock and a stub sync, and
 `e2e/browser_e2e.mjs` drives headless Chromium through Puppeteer (installed on the
 sandbox with `npm i --no-save puppeteer@26.0.0`; nothing is added to the repo). It checks Dark
