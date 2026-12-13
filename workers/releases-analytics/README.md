@@ -48,8 +48,9 @@ since re-signs rewrite them in place.
   `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; sandbox`
   and `Strict-Transport-Security: max-age=31536000; includeSubDomains`
   (`SECURITY_HEADERS` in `http.ts`). They replace any stored value, and an
-  edge cache hit is re-headed, so an entry cached before a change still goes
-  out with the current set.
+  edge cache hit is re-headed, so an entry cached before one of these headers
+  was added or changed still goes out with the current values (a header
+  dropped from the set would linger on entries cached before the drop).
 - The entry point calls `ctx.passThroughOnException()`: an unexpected error
   falls through to the bucket's own custom domain instead of a 500.
 

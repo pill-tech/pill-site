@@ -14,7 +14,10 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   source. Every local address is root-relative (`/assets/...`), so `404.html` works on any path.
   `node ops/build-flagship.mjs --check` exits non-zero when any of that output is out of date, a page
   has an inline script, a relative or missing local address, or the analytics tag is not exactly once
-  on the home, privacy and terms pages and absent from `404.html`.
+  on the home, privacy and terms pages and absent from `404.html`. It also checks `public/_headers`:
+  exactly one `Content-Security-Policy` line, under `/*`, no `! Content-Security-Policy` line on any
+  path, no directive named twice (browsers enforce the first), and `object-src 'none'`,
+  `base-uri 'none'`, `frame-ancestors 'none'` and `form-action 'self'`.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy and
@@ -66,6 +69,8 @@ submodules, and paths that clash or differ only in case. It refuses symlinks, do
 top-level `.well-known/` folder and the non-dot entries inside it are allowed) and Pages Functions
 files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's
 BLAKE3, so a wrangler deploy would re-upload every file once.
-Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode).
+Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode) and
+`node --test ops/tests/csp.test.mjs` (the `_headers` CSP checks of `--check`, each run on a temporary
+copy of the site; no network).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.

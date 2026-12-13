@@ -257,8 +257,9 @@ async function serveWhole(target: Target, request: Request, edge: EdgeCache | nu
         return preconditionFailed(pre, hit.headers);
       }
       // Re-headed, not passed through: an entry cached before a security
-      // header changed still goes out with today's set.
-      const response = bodyResponse(hit.body, 200, withSecurityHeaders(new Headers(hit.headers)));
+      // header was added or changed still goes out with today's values.
+      // No encodeBody needed: cacheable() never stores a content-encoding.
+      const response = new Response(hit.body, { status: 200, headers: withSecurityHeaders(new Headers(hit.headers)) });
       return { response, size: Number.isFinite(size) ? size : 0, rangeStart: null, rangeLength: null };
     }
     if (hit !== undefined) await hit.body?.cancel().catch(() => undefined);

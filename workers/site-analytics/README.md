@@ -9,7 +9,7 @@ dataset `pill_site_analytics`.
 | --- | --- |
 | `POST pill.dev/a/e` | one event from `public/assets/analytics.js`; `204`, `no-store` |
 | `GET pill.dev/dl/<target>` | counts a `download` (or `outbound`), `302` to the target (`src/targets.ts`) |
-| `GET pill.dev/install.sh` | the Pages file, status, headers and bytes untouched (HSTS and `nosniff` filled in only if the origin omits them); a `200` GET counts an `install_sh` |
+| `GET pill.dev/install.sh` | the Pages file, status, headers and bytes untouched (HSTS and `nosniff` set only if the origin omits them or sends different values); a `200` GET counts an `install_sh` |
 | `POST pill.dev/a/send-link` | emails the download link via Resend (`src/email.ts`); `200 {"ok":true}`, counts an `email_link` |
 | `GET pill.dev/x`, `pill.dev/github` (`/<slug>/<campaign>`) | inbound short links (`src/inbound.ts`): count an `inbound`, `302` to pill.dev with `utm_*` |
 | anything else on `pill.dev/x*` / `pill.dev/github*` (`/xml`, `/x/a/b`) | passed through to Pages untouched (its page, or its own 404) |

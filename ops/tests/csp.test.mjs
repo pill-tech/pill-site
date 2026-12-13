@@ -1,5 +1,5 @@
-// ops/build-flagship.mjs's CSP checks on public/_headers: the shipped policy passes, and
-// each hardened directive taken back (or a second policy line) fails the build.
+// ops/build-flagship.mjs's CSP checks on public/_headers: the shipped policy passes, and each
+// hardened directive taken back, a second, repeated, misplaced or detached policy fails the build.
 // Standard library only. Run: node --test ops/tests/csp.test.mjs
 
 import assert from 'node:assert/strict';
@@ -56,6 +56,17 @@ const loosened = [
   ['form-action anywhere', s => s.replace("form-action 'self'", 'form-action *'), "_headers: CSP form-action is not 'self'"],
   ['a second policy line', s => s.replace('/assets/*\n', "/assets/*\n  Content-Security-Policy: default-src *\n"), '_headers: 2 Content-Security-Policy lines, want 1'],
   ['no policy at all', s => s.replace(/^\s*Content-Security-Policy:.*\n/m, ''), '_headers: 0 Content-Security-Policy lines, want 1'],
+  ['a second policy line in lower case', s => s.replace('/assets/*\n', "/assets/*\n  content-security-policy: default-src *\n"), '_headers: 2 Content-Security-Policy lines, want 1'],
+  // Browsers enforce the first copy of a directive: a later 'none' must not hide an earlier `*`.
+  ['object-src and base-uri repeated, loose first', s => s.replace("default-src 'self';", "default-src 'self'; object-src *; base-uri *;"), '_headers: CSP repeats object-src'],
+  ['base-uri repeated, loose first', s => s.replace("default-src 'self';", "default-src 'self'; base-uri *;"), '_headers: CSP repeats base-uri'],
+  ['a directive repeated in another case', s => s.replace("default-src 'self';", "default-src 'self'; OBJECT-SRC *;"), '_headers: CSP repeats object-src'],
+  ['the policy moved under /assets/*', s => {
+    const line = s.match(/^\s*Content-Security-Policy:.*\n/m)[0];
+    return s.replace(line, '').replace('/assets/*\n', `/assets/*\n${line}`);
+  }, '_headers: the Content-Security-Policy is under /assets/*, not /*'],
+  ['the policy detached for /privacy/*', s => s + '\n/privacy/*\n  ! Content-Security-Policy\n', '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
+  ['the policy detached under /*', s => s.replace('  ! Access-Control-Allow-Origin\n', '  ! Access-Control-Allow-Origin\n  ! content-security-policy\n'), '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
 ];
 
 for (const [name, edit, problem] of loosened) {

@@ -248,12 +248,29 @@ for (const where of ['hero', 'download']) {
 }
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
 if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
-// The site-wide policy (the one Content-Security-Policy line in _headers), directive by directive: no plugins,
-// no <base> to re-point relative URLs, no framing, and forms only to the site itself.
+// The site-wide policy: exactly one Content-Security-Policy line in _headers, under `/*`, never detached
+// (`! Content-Security-Policy`) for any path, checked directive by directive: no plugins, no <base> to
+// re-point relative URLs, no framing, and forms only to the site itself. A directive named twice fails:
+// browsers enforce the first copy (CSP3 2.2.1), so a later 'none' would hide an earlier `*`.
 {
-  const csps = [...rd(join(pub, '_headers'), 'utf8').matchAll(/^\s*Content-Security-Policy:(.*)$/gm)].map(m => m[1]);
+  const csps = [];
+  let block = null, detached = 0;
+  for (const line of rd(join(pub, '_headers'), 'utf8').split('\n')) {
+    if (/^\s*(#|$)/.test(line)) continue;
+    if (!/^\s/.test(line)) { block = line.trim(); continue; }
+    if (/^\s*!\s*Content-Security-Policy\s*$/i.test(line)) detached++;
+    const m = /^\s*Content-Security-Policy\s*:(.*)$/i.exec(line);
+    if (m) csps.push({block, value: m[1]});
+  }
+  if (detached) problems.push(`_headers: ${detached} "! Content-Security-Policy" line(s) strip the policy`);
   if (csps.length !== 1) problems.push(`_headers: ${csps.length} Content-Security-Policy lines, want 1`);
-  const csp = new Map((csps[0] || '').split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0]).map(([k, ...v]) => [k.toLowerCase(), v.join(' ')]));
+  else if (csps[0].block !== '/*') problems.push(`_headers: the Content-Security-Policy is under ${csps[0].block}, not /*`);
+  const csp = new Map();
+  for (const [k, ...v] of (csps[0]?.value || '').split(';').map(d => d.trim().split(/\s+/)).filter(d => d[0])) {
+    const name = k.toLowerCase();
+    if (csp.has(name)) problems.push(`_headers: CSP repeats ${name}`);
+    else csp.set(name, v.join(' '));
+  }
   for (const [k, want] of [['form-action', "'self'"], ['object-src', "'none'"], ['base-uri', "'none'"], ['frame-ancestors', "'none'"]])
     if (csp.get(k) !== want) problems.push(`_headers: CSP ${k} is not ${want}`);
 }
