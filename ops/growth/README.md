@@ -62,8 +62,8 @@ re-reads GitHub's 14-day traffic window, and `--wae-days 90` backfills WAE.
 
 ## Where the numbers come from
 
-Cloudflare Workers Analytics Engine datasets (layouts locked with the writers; S4 reads
-these columns byte for byte):
+Cloudflare Workers Analytics Engine datasets (layouts locked with the writers; the
+growth collector reads these columns byte for byte):
 
 | Dataset | index1 | blobs | doubles |
 |---|---|---|---|
@@ -82,7 +82,7 @@ written (the stored day stays) and the run reports it. Each dataset is synced on
 own: one that WAE does not have yet (its worker is not deployed) is skipped, one that
 fails is rolled back without touching the other two.
 
-`ua_version` (S2a) tells hubs from everything else: a semver or `hub` is a pill hub;
+`ua_version` (releases worker) tells hubs from everything else: a semver or `hub` is a pill hub;
 `browser`, `curl`, `wget`, `brew`, `other` and `''` are not.
 
 - **Active installs:** distinct `day_hash` / `week_hash` / `month_hash` over

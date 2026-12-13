@@ -1,5 +1,5 @@
 // The locked Workers Analytics Engine row for the pill_site_analytics dataset.
-// Growth S4's SQL reads these positions byte for byte: never reorder, only append.
+// The growth collector's SQL reads these positions byte for byte: never reorder, only append.
 //
 //   index1   event
 //   blob1    event              blob7   utm_campaign

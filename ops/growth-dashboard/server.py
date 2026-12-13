@@ -15,7 +15,7 @@ Security model (see README.md):
 - POST /api/sync needs `X-Pill-Growth: 1` and a same-origin Origin / Sec-Fetch-Site, and
   runs one snapshot at a time;
 - strict CSP, no cookies, no external requests, no client telemetry;
-- investor exports are always scope=public and pass S4's fail-closed assert_clean.
+- investor exports are always scope=public and pass ops/growth's fail-closed assert_clean.
 """
 import argparse
 import datetime as _dt
@@ -504,7 +504,7 @@ def report_params(params):
 
 
 class ExportRefused(Exception):
-    """S4's assert_clean refused the rendered export (hash-like text, secret, channel)."""
+    """ops/growth's assert_clean refused the rendered export (hash-like text, secret, channel)."""
 
 
 def investor_report(cfg, p):

@@ -1,7 +1,7 @@
 """Cloudflare Workers Analytics Engine (WAE) SQL API client and the funnel queries.
 
-Column layouts are locked with the writers (S1 site worker, S2a releases worker, S3
-pill.link relay) and must not drift:
+Column layouts are locked with the writers (site worker, releases worker, pill.link
+relay) and must not drift:
 
 pill_site_analytics      index1=event
     blob1 event  blob2 path  blob3 target  blob4 referrer_host  blob5 utm_source
@@ -19,7 +19,7 @@ WAE samples rows: every count is weighted by SUM(_sample_interval). Distinct cou
 (COUNT(DISTINCT ...)) are over the stored (possibly sampled) rows. Session counts leave
 out unsalted rows (session_hash '' or 'none').
 
-`ua_version` (blob7) follows S2a's taxonomy: a hub's semver (`pill-hub/<ver>`), `hub`
+`ua_version` (blob7) follows the releases worker's taxonomy: a hub's semver (`pill-hub/<ver>`), `hub`
 (a hub with no valid version), or a non-hub client: browser, curl, wget, brew, other
 (or ''). Only hubs count toward the active fleet; non-hub artifact fetches are new
 downloads, hub fetches are auto-updates.

@@ -507,7 +507,7 @@ class TestOverview(Base):
         pv = lambda: {k["key"]: k for k in  # noqa: E731
                       server.overview(cfg, "30", "public")["kpis"]}["pageviews"]["current"]
         self.assertEqual(pv(), 150)
-        # S4's own restore path: checkpoint, keep the old file, rename the new one in,
+        # ops/growth's own restore path: checkpoint, keep the old file, rename the new one in,
         # drop the old side files. The dashboard holds no connection that could interfere.
         new = os.path.join(self.tmp, "restored.sqlite3")
         c = db.open_db(new)

@@ -3,9 +3,8 @@
 The public site for pill.dev and Pill Technologies OÜ (registry code 17658519), hosted on Cloudflare Pages.
 
 - `public/` is the site (static HTML/CSS/JS). `public/assets/pill-dev-*.svg` and `pill-dev-mascot@*.png` are
-  brand files from the `pill-dev-brand` skill, kept at their public addresses; the pages inline their SVGs from
-  `src/landing/brand/` instead.
-- `src/landing/` is the site source: the Creative Master's approved Round 5 build (`c23d9cbf`), one
+  brand files kept at their public addresses; the pages inline their SVGs from `src/landing/brand/` instead.
+- `src/landing/` is the site source: one
   home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/terms.html`,
   `pages/404.html`, the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
   `static/` (favicons, icons, manifest, font, `og.png`, copied as they are).
@@ -100,6 +99,7 @@ Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main
 - `scripts/verify-oss-hygiene.sh` checks that no internal hostnames, paths or IDs are tracked
   (`--all-history` checks every commit too).
 - MIT licensed: see `LICENSE`. The license covers the code and site source, not the pill.dev name
-  or its brand assets (the logo, wordmark and mascot files in `src/landing/brand/`,
-  `public/assets/pill-dev-*`, `ops/growth-dashboard/static/img/` and `og.png`). The bundled fonts
-  keep their own SIL Open Font License 1.1 (the `OFL-*.txt` files beside them).
+  or its brand assets (including the logo, wordmark, mascot, and icon files in `src/landing/brand/`,
+  `src/landing/static/{favicon*,apple-touch-icon.png,icon-*.png}`, `public/assets/pill-dev-*`,
+  `ops/growth-dashboard/static/img/`, `ops/growth-dashboard/static/favicon.svg`, and `og.png`). The
+  bundled fonts keep their own SIL Open Font License 1.1 (the `OFL-*.txt` files beside them).

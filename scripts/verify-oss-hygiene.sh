@@ -210,7 +210,7 @@ if [[ $all_history -eq 1 ]]; then
 	# every folder name is part of some file path.
 	git log --all -m --root --no-renames --no-show-signature --name-only -z --format= \
 		>"$work/paths" || die "git log failed"
-	tr '\0' '\n' <"$work/paths" | awk 'NF' | sort -u | grep_lines >"$out"
+	tr '\0' '\n' <"$work/paths" | awk 'NF' | LC_ALL=C sort -u | grep_lines >"$out"
 	report "paths in history"
 
 	# 4. Commit messages and identities (raw, never mailmapped): one line per commit.

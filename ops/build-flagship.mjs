@@ -2,10 +2,9 @@
 // Builds the pill.dev site from src/landing/ into public/.
 //   node ops/build-flagship.mjs           write every generated file in public/ (see OUT below)
 //   node ops/build-flagship.mjs --check   exit 0 iff public/ already matches src/landing/, byte for byte
-// src/landing/ is the Creative Master's approved Round 5 source (build c23d9cbf), with the port's
-// changes on top: /dl/mac and /dl/linux, the analytics hooks (data-track, data-demo-track,
-// data-demo-change) and the update-check wording. The transforms are the approved src/build.mjs
-// with --root: every local address starts at "/", so 404.html works on any unknown path.
+// src/landing/ is the site source with /dl/mac and /dl/linux, the analytics hooks
+// (data-track, data-demo-track, data-demo-change) and the update-check wording.
+// Every local address starts at "/", so 404.html works on any unknown path.
 // Each page also loads the site's cookieless analytics (public/assets/analytics.js, hand-written,
 // workers/site-analytics) with a content-hash ?v=, except 404.html.
 // Every page loads assets/top.js, the bar's hairline once the page moves under it (the bar stays without it).

@@ -10,9 +10,8 @@ compatibility_date = "2026-11-20"
 send_metrics = false
 workers_dev = false
 
-# Production route. Kept off until the deploy is approved. A route runs in
-# front of the bucket's own custom domain, so the bucket keeps serving if the
-# route is taken away again.
+# Production route. A route runs in front of the bucket's own custom domain,
+# so the bucket keeps serving if the route is taken away again.
 routes = [{ pattern = "releases.pill.dev/*", zone_name = "pill.dev" }]
 
 [[r2_buckets]]

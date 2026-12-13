@@ -180,7 +180,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
         "download_clicks": evn("download"), "download_sessions": evn("download", "sessions"),
         "download_conversion": ratio(evn("download", "sessions"), pv_sessions),
         "install_sh_fetches": evn("install_sh"),
-        # Inbound short links (pill.dev/x, /github...) and emailed download links (S1).
+        # Inbound short links (pill.dev/x, /github...) and emailed download links (site worker).
         "inbound_clicks": evn("inbound"), "inbound_sessions": evn("inbound", "sessions"),
         "email_links_sent": evn("email_link"),
         "email_link_sessions": evn("email_link", "sessions"),
@@ -215,7 +215,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
     downloads = {
         "releases_new_downloads": new_downloads, "releases_hub_updates": hub_updates,
         "releases_artifact_downloads": new_downloads + hub_updates,
-        # install.sh on pill.dev (S1) and install scripts on releases.pill.dev (S2a). Not
+        # install.sh on pill.dev (site worker) and install scripts on releases.pill.dev (releases worker). Not
         # added to downloads: the binary each install fetches is already counted there.
         "install_script_fetches": scripts + evn("install_sh"),
         "github_release_downloads": gh_total,

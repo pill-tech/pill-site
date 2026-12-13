@@ -109,7 +109,7 @@ items present, looked up without `-w`); it never reads a secret value.
 - **No leaks.** Responses are scrubbed of hash-like hex strings, IP addresses and loaded
   secrets (the token env names in `ops/growth/cli.py`). Run errors never leave
   `/api/overview` (only source names and states do); sync errors are redacted and never
-  carry stack traces. Investor exports pass S4's fail-closed `assert_clean`: a hash-like
+  carry stack traces. Investor exports pass ops/growth's fail-closed `assert_clean`: a hash-like
   string, a secret, or the internal channel's name anywhere in the output refuses the
   export with 422.
 - **The page.** No inline script (the theme is set by `static/theme.js` before first paint),

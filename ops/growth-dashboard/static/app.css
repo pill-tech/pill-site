@@ -1,4 +1,4 @@
-/* pill.dev growth dashboard. Brand: pill-dev-brand DESIGN.md (Ink / Paper, one Signal). */
+/* pill.dev growth dashboard. Brand: DESIGN.md (Ink / Paper, one Signal). */
 @font-face {
   font-family: "Instrument Sans";
   src: url("/static/fonts/InstrumentSans-latin.woff2") format("woff2");
@@ -7,7 +7,7 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "JetBrains Mono"; /* taste-skill-ignore: code only (the empty-state commands) */
+  font-family: "JetBrains Mono"; /* code only (the empty-state commands) */
   src: url("/static/fonts/JetBrainsMono-latin.woff2") format("woff2"); /* taste-skill-ignore: code only */
   font-weight: 400 700;
   font-style: normal;

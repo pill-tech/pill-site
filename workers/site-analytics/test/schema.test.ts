@@ -56,7 +56,7 @@ test("the column order stays locked for the new server events", () => {
 });
 
 test("the event allowlist", () => {
-  // Append only: Growth S4 and the rollups read names, but the order is the history.
+  // Append only: the growth collector and rollups read names, but the order is the history.
   assert.deepEqual([...EVENTS], [
     "pageview",
     "click",

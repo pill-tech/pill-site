@@ -961,7 +961,7 @@ class TestReport(TmpDir):
                          "x")
 
     def test_wae_site_rollup_keeps_every_event(self):
-        # The S4 rollup is event-agnostic: inbound and email_link rows flow through it.
+        # The site rollup is event-agnostic: inbound and email_link rows flow through it.
         for sql in (wae.site_rollup_sql("2026-12-08"), wae.site_sessions_sql("2026-12-08"),
                     wae.site_totals_sql("2026-12-08")):
             self.assertNotIn("blob1 IN", sql)
