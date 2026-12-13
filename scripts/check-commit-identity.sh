@@ -3,11 +3,8 @@
 # is not exactly ALLOWED_EMAIL. The cutoff commit and its ancestors (history
 # from before this rule existed) are not checked.
 #
-# CUTOFF_SHA: unset, the default below, the last commit made before this rule
-# (it and its three ancestors predate the noreply address). Set to the empty
-# string, every commit is checked (full-history mode). Once the history has been
-# rewritten so every commit carries ALLOWED_EMAIL, the default SHA no longer
-# exists: change the default to "" so the whole history is checked from then on.
+# CUTOFF_SHA: unset or empty checks every commit (full-history mode). Set to a
+# full 40-hex commit SHA to skip that commit and its ancestors.
 #
 # The commits checked depend on GITHUB_EVENT_NAME:
 #   pull_request  PR_HEAD_SHA, minus PR_BASE_SHA and the cutoff. GitHub's
@@ -25,7 +22,7 @@
 set -euo pipefail
 
 ALLOWED_EMAIL="${ALLOWED_EMAIL:-12951142+Abdullah1738@users.noreply.github.com}"
-CUTOFF_SHA="${CUTOFF_SHA-3ab81be640d18062acf385226eb5c778e8bb18d7}"
+CUTOFF_SHA="${CUTOFF_SHA-}"
 ZERO_SHA="0000000000000000000000000000000000000000"
 
 # Never let replace refs rewrite the commits being checked.
