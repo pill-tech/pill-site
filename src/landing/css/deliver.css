@@ -1,0 +1,105 @@
+/* What comes back: a real file, open beside the discussion that made it. */
+/* From 1000px the heading and its paragraph share a row, so the picture takes the page's whole measure under them:
+   the sheet is the largest thing in the section, and it is paper. */
+.dlv{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,4vw,48px)}
+.dlv-say .lede{max-width:54ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
+.dlv-say .fine{max-width:54ch;margin-top:12px}
+.dlv-pic{min-width:0;container-type:inline-size}
+
+/* The picture: the discussion and its files on one side, the file that is open on the other.
+   A file is paper: the lightest tone there is, in dark mode as in light, with its own fixed ink. The picture names the three tones once. */
+.bench{--pp:var(--paper);--pp2:var(--paper2);--pl:#CDCDC5;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
+@supports (color:light-dark(#000,#fff)){.bench{--pp:light-dark(#fff,var(--paper));--pp2:light-dark(var(--paper),var(--paper2));--pl:light-dark(var(--paper3),#CDCDC5)}}
+.bench .file{gap:10px}
+
+/* The files of one job, in the discussion that made them. The one open beside it is marked. The other two show the file itself, cropped. */
+.crop{display:flex;flex-direction:column;gap:5px;margin:9px 0 2px;padding:13px 15px 14px;border-radius:8px;background:var(--pp);color:var(--ink);line-height:1.35}
+.crop b{font-size:var(--f-ui);letter-spacing:-.015em}
+.crop span{font-size:var(--f-small)}
+/* A slide is set as a slide is: whose it is at its head, its title large at its foot. */
+.crop.slide{justify-content:space-between;gap:18px;min-height:92px}
+.crop.slide span{color:var(--graphite)}
+.crop.slide b{font-size:var(--f-title);letter-spacing:-.03em;line-height:1.05}
+
+/* The file's bar: its name, the revision in view, its state as a word, and the notes that wait. */
+.fbar{display:flex;align-items:center;gap:10px;min-height:28px;font-size:var(--f-ui2);letter-spacing:-.005em}
+.fbar>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rev{display:inline-flex;align-items:center;flex:none;height:24px;padding:0 10px;border-radius:999px;background:var(--raise);font-size:var(--f-small);font-weight:600;line-height:1;white-space:nowrap}
+.fbar .st{flex:none;color:var(--mut);font-size:var(--f-small);font-weight:500}
+.fbar .nt{display:inline-flex;align-items:center;flex:none;gap:8px;margin-left:auto;color:var(--mut);font-size:var(--f-small);font-weight:500}
+/* A count that is not of things waiting for you: neutral, where the Inbox's is red. */
+.num{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:var(--t3);color:var(--fg);font-size:var(--f-small);font-weight:600;line-height:1}
+
+/* A revision the agents propose while the file is open: it waits beside the file and writes over nothing. */
+.prop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:9px 10px 9px 14px;border-radius:10px;background:var(--raise)}
+.prop>span:first-child{flex:1 1 12em;min-width:0}
+.prop b,.prop small{display:block}
+.prop small{color:var(--mut)}
+
+/* The sheet. Its lines are the ground showing between the cells: a step in tone, not a rule. */
+.paper{overflow:hidden;border-radius:8px;background:var(--pl);color:var(--ink)}
+.grid{width:calc(100% + 2px);margin:-1px;border-collapse:separate;border-spacing:1px;table-layout:fixed;font-size:var(--f-ui2);line-height:1.2}
+.grid th,.grid td{position:relative;height:32px;padding:0 10px;overflow:hidden;background:var(--pp);font-weight:400;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.grid thead th{font-weight:600}
+.grid .r{text-align:right}
+/* The sheet's own heads, column letters and row numbers: a tone down, in the quiet ink. */
+.grid .ltr td,.grid .n{padding:0;background:var(--pp2);color:var(--graphite);font-size:var(--f-small);text-align:center}
+.grid .ltr td{height:24px}
+.grid .n{width:32px}
+.grid .cb{width:max(64px,12%)}
+.grid .cc{width:max(72px,15%)}
+.grid .cd{width:max(100px,19%)}
+.grid .ce{width:max(92px,19%)}
+/* The cell in hand: the one you changed. */
+.grid .sel{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}
+/* A note's place is its number, on the cell it was pinned to. On paper the number is ink. */
+.paper .pin{position:absolute;left:8px;top:50%;width:22px;height:22px;margin-top:-11px;background:var(--ink);color:var(--paper)}
+
+/* What waits to be sent: the notes by their numbers, and what you changed by its cell. */
+.marks .cell{display:inline-grid;place-items:center;flex:none;min-width:34px;height:24px;padding:0 7px;border-radius:6px;background:var(--t3);color:var(--fg);font-size:var(--f-small);font-weight:600;line-height:1}
+/* A typed note shares the line with its number and wraps beside it, so a narrow phone never leaves the number alone on a line. */
+.bench .marks .pin+span{flex:1;min-width:0}
+.marks s{text-decoration-thickness:1.5px}
+.marks b{font-weight:600}
+/* The one place that sends: everything written for the agents waits here and leaves together. */
+.tray{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:auto;padding:6px 6px 6px 16px;border-radius:999px;background:var(--raise);color:var(--mut);font-size:var(--f-ui2)}
+.tray b{color:var(--fg)}
+
+/* Under 860px of picture the file stands under the discussion, at the picture's full width,
+   and the other two files are named without their crops: the open sheet is the picture. */
+@container (max-width:860px){
+  .bench{grid-template-columns:minmax(0,1fr)}
+  .crop{display:none}
+}
+/* On a phone the sheet keeps what the story needs. Column B is hidden, the way a sheet hides a column:
+   the letters keep their names, so the cell you changed is still E6. The row numbers go with it. */
+@container (max-width:520px){
+  .bench .bub.me,.fbar .st{display:none}
+  .grid{font-size:var(--f-small)}
+  .grid th,.grid td{padding:0 6px}
+  .grid .n,.grid .x{display:none}
+  .grid .cc{width:66px}
+  .grid .cd{width:80px}
+  .grid .ce{width:76px}
+  .paper .pin{left:6px;width:20px;height:20px;margin-top:-10px}
+}
+/* On a narrower phone (under 378px of window) the amounts go too, so the first column keeps its words whole: what the statement says, and the two notes on it, stay.
+   The bar keeps the file's name whole there as well: its count of notes goes, and the notes themselves are just below. */
+@container (max-width:345px){.grid .amt,.fbar .nt{display:none}}
+
+@media (min-width:1000px){
+  .dlv-say{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);align-items:start}
+  .dlv-say h2{grid-column:1/6}
+  /* The paragraph's first line stands on the heading's first baseline. */
+  .dlv-say .lede{grid-column:7/13;margin-top:calc(var(--f-head)*.87 - var(--f-lede)*1.06)}
+  .dlv-say .fine{grid-column:7/13}
+  /* Seen together, they arrive in reading order: the words, then the picture. */
+  .dlv-pic{--d:100ms}
+}
+
+/* The picture settles, then the two notes land on their cells in the order they are numbered. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .js .dlv-pic.arm:not(.is-in) .paper .pin{opacity:0;transform:scale(.6)}
+  .js .dlv-pic.arm.is-in .paper .pin{transition:opacity .3s var(--out) .75s,transform .5s var(--expo) .75s}
+  .js .dlv-pic.arm.is-in .paper tr+tr .pin{transition-delay:.9s}
+}

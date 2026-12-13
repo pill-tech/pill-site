@@ -69,7 +69,7 @@
       }catch{}
       busy=false;form.removeAttribute('aria-busy');input.disabled=go.disabled=false;label(go,goText);
       // After a send the focus waits on the button, not the field, so a phone does not raise its keyboard again.
-      if(ok){input.value='';invalid(false);say('Sent. Check your inbox for the download link.','ok');go.focus();return}
+      if(ok){input.value='';invalid(false);say('Sent. Check your email for the download link.','ok');go.focus();return}
       // Only words the visitor can act on are shown as the Worker wrote them: a bad address, or too many sends.
       // Anything else (403, 413, another 400, 5xx, no answer) gets the fallback, naming the button this phone shows.
       const bad=status===400&&error===BAD;

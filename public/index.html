@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=6df0e6b9">
+<link rel="stylesheet" href="/assets/site.css?v=90a7816a">
 <script defer src="/assets/top.js?v=0e451adf"></script>
-<script defer src="/assets/site.js?v=387cc3f1"></script>
+<script defer src="/assets/site.js?v=859777af"></script>
 <script defer src="/assets/analytics.js?v=c5383886"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -130,7 +130,15 @@
           "name": "What can I ask it to do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Build and release software, run a launch, close the month’s books, book dinner. If it needs a tool it doesn’t have, it builds the connection."
+            "text": "Build and release software, run a launch, close the month’s books, book dinner. It comes with 75+ integrations for the tools you already use, and when a tool is missing it builds the connection."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do I get back?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Real files, which Pill calls deliverables: spreadsheets, documents, slide decks, PDFs, pictures, audio, video, 3D models, data tables and code. Each opens in Pill on your own computer, beside its discussion or full screen. Change it directly, or pin a note on a cell, a slide, a paragraph or a picture, and send it all back at once. Agents never write over your changes: they propose a revision for you to compare. The finished deliverable arrives in your Inbox as a notice."
           }
         },
         {
@@ -138,7 +146,7 @@
           "name": "How does it reach my files and accounts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It runs on your computer, so it works with the files and folders there. For the rest, such as your calendar, your email or Slack, ask it to connect them."
+            "text": "It runs on your computer, so it works with the files and folders there. For everything else, 75+ integrations are built in, such as Email, Calendar, Slack, Google Workspace, Notion, GitHub and Stripe: click one and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to."
           }
         },
         {
@@ -154,7 +162,7 @@
           "name": "Can it act without asking me?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Only as far as you allow. The dial sets what runs on its own and what waits for your yes, for each project."
+            "text": "Only as far as you allow. The dial sets what runs on its own and what waits in your Inbox for your yes, for each project."
           }
         },
         {
@@ -238,7 +246,7 @@
   <ol class="reel" aria-label="What it does, and what comes back to you">
     <li class="fr fr-1 ui io" id="w-eng" data-ui>
       <div class="col talk">
-        <p class="ui-h">Password reset bug <span>Engineering</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="ui-h">Password reset bug <span>Engineering</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
         <p class="bub">Three more customers say the password reset link doesn’t work.</p>
         <p class="via in">Maya in #support, on Slack</p>
         <ul class="steps">
@@ -249,7 +257,7 @@
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
         <div class="ask">
           <div class="pic p-fix"><p class="to">Reset link expires after</p><p class="f-was"><span>Before</span><s>60 seconds</s></p><p class="f-now"><span>Now</span><b>60 minutes</b></p></div>
           <p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p>
@@ -271,7 +279,7 @@
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Done <span>Nothing needs you</span></p>
+        <p class="ui-h">Done <span>Nothing needs your yes</span></p>
         <div class="ask">
           <div class="pic p-note"><p class="to">Reply on iMessage</p><p class="bub">Booked. The Corner Table, Thursday at 8:00, table for two. It’s in your calendar.</p></div>
           <p><b>Dinner is booked</b><small>A routine task, so it didn’t ask</small></p>
@@ -281,7 +289,7 @@
 
     <li class="fr ui io" id="w-mkt" data-ui>
       <div class="col talk">
-        <p class="ui-h">Spring sale launch <span>Marketing</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="ui-h">Spring sale launch <span>Marketing</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
         <p class="bub">Orders are down 14% in three weeks. Last spring, a 20% sale turned the same dip around. I’ve prepared one for Friday.</p>
         <p class="via in">Suggested by <span class="nm" translate="no">Pill</span>, from your shop’s analytics</p>
         <ul class="steps">
@@ -292,7 +300,7 @@
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
         <div class="ask">
           <div class="pic p-ads"><p class="to">3 of the 6 visuals</p><p class="ad a1"><b>Spring sale</b><span>20% off everything</span></p><p class="ad a2"><b>Spring sale</b><span>20% off</span></p><p class="ad a3"><b>20% off</b><span>Ends Sunday</span></p></div>
           <p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p>
@@ -303,19 +311,19 @@
 
     <li class="fr ui io" id="w-fin" data-ui>
       <div class="col talk">
-        <p class="ui-h">November books <span>Finance</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="ui-h">November books <span>Finance</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
         <p class="bub me">Close the books for November.</p>
         <ul class="steps">
-          <li>Collected receipts from your inbox and folders</li>
+          <li>Collected receipts from your email and folders</li>
           <li>Matched 212 receipts to the bank statement</li>
           <li>Found 2 that don’t match</li>
           <li class="lock">Kept on your computer, not ours</li>
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
         <div class="ask">
-          <div class="pic p-books"><p class="sum"><span>Receipts matched</span><b>212</b></p><ul><li><span>Taxi, 14 Nov</span><span>$38.50</span><i>No bank entry</i></li><li><span>Hotel, 21 Nov</span><span>$412.00</span><i>Off by $12.00</i></li></ul></div>
+          <div class="pic p-books"><p class="to">November close.xlsx</p><p class="sum"><span>Receipts matched</span><b>212</b></p><ul><li><span>Taxi, 14 Nov</span><span>$38.50</span><i>No bank entry</i></li><li><span>Hotel, 21 Nov</span><span>$412.00</span><i>Off by $12.00</i></li></ul></div>
           <p><b>November is ready to sign off</b><small>2 receipts need a look</small></p>
           <p class="do"><span class="chip">Review 2</span><span class="chip q">Sign off</span></p>
         </div>
@@ -324,7 +332,7 @@
 
     <li class="fr fr-all ui io" id="w-all" data-ui>
       <div class="col">
-        <p class="ui-h">Discussions <span>Where you ask</span><b class="ny">Needs you <b class="cnt">2</b></b></p>
+        <p class="ui-h">Discussions <span>Where you ask</span><b class="ny">Inbox <b class="cnt">2</b></b></p>
         <ul class="dlist">
           <li><b>Password reset bug</b><p><span>Fixed, reviewed and tested</span><i class="s-you">Ready for you</i><span class="chip yes">Go live</span></p></li>
           <li><b>Dinner with Dana</b><p><span>Table booked for two</span><i>Done</i></p></li>
@@ -334,7 +342,7 @@
         <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">2</b></p>
+        <p class="ui-h">Inbox <b class="cnt">2</b></p>
         <ul class="asks">
           <li class="ask"><p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p><p class="do"><span class="chip">Go live</span></p></li>
           <li class="ask"><p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p><p class="do"><span class="chip">Review</span></p></li>
@@ -358,7 +366,7 @@
 
 <section class="sec intro" aria-labelledby="intro-h">
   <h2 class="vh" id="intro-h">What <span class="nm" translate="no">Pill</span> does</h2>
-  <p class="say rise">You ask in <span class="tag" data-ui>Discussions <b>4</b></span>. <span class="tag" data-ui><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>12 agents</span> do the work, sharing one memory. What needs your yes waits in <span class="tag" data-ui>Needs you <b class="cnt">2</b></span>.</p>
+  <p class="say rise">You ask in <span class="tag" data-ui>Discussions <b>4</b></span>. <span class="tag" data-ui><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>12 agents</span> do the work, sharing one memory. What needs your yes waits in <span class="tag" data-ui>Inbox <b class="cnt">2</b></span>.</p>
   <p class="lede rise">You bring your AI subscription. We make them work with what you connect: your files, your calendar, your code, your accounts. It all runs on your computer, so none of that is sent to us.</p>
 </section>
 
@@ -438,7 +446,7 @@
     <fieldset class="pl-tabs rise">
       <legend class="vh">Show one of the two places</legend>
       <label><input type="radio" name="place" id="pl-d" checked><span class="row"><b>Discussions</b><i>Ask, steer, check in</i><small>Open as many as you like. They are all the same mind, so you never repeat yourself.</small></span></label>
-      <label><input type="radio" name="place" id="pl-n"><span class="row"><b>Needs you</b><i>Approve, review, decide</i><small>One inbox for everything that needs your yes. Point at what to change, or just say it.</small></span></label>
+      <label><input type="radio" name="place" id="pl-n"><span class="row"><b>Inbox</b><i>Approve, decide, catch up</i><small>An ask waits for your yes: point at what to change, or just say it. A notice brings you what is finished.</small></span></label>
     </fieldset>
   </div>
 
@@ -446,7 +454,7 @@
     <div class="app app-d ui" data-ui>
       <ul class="side">
         <li class="cur">Discussions <span>4</span></li>
-        <li>Needs you <b class="cnt">2</b></li>
+        <li>Inbox <b class="cnt">2</b></li>
         <li class="rest">Board</li>
         <li>Wiki</li>
         <li>Files</li>
@@ -463,7 +471,7 @@
       <div class="col need">
         <p class="ui-h">New pricing page <span><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</span></p>
         <p class="bub me">How is the pricing page going?</p>
-        <p class="bub">Written and designed. Checking it on phones now. You’ll find it in Needs you when it’s ready.</p>
+        <p class="bub">Written and designed. Checking it on phones now. You’ll find it in your Inbox when it’s ready.</p>
         <p class="bub me">Use the spring sale prices.</p>
         <p class="bub">Done. Taken from the sale launch: 20% off until Sunday.</p>
         <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
@@ -473,16 +481,22 @@
     <div class="app app-n ui" data-ui>
       <ul class="side">
         <li>Discussions <span>4</span></li>
-        <li class="cur">Needs you <b class="cnt">2</b></li>
+        <li class="cur">Inbox <b class="cnt">2</b></li>
         <li class="rest">Board</li>
         <li>Wiki</li>
         <li>Files</li>
       </ul>
       <div class="col">
-        <p class="ui-h">Needs you <b class="cnt">2</b></p>
-        <ul class="dlist flat">
+        <p class="ui-h">Inbox <b class="cnt">2</b></p>
+        <p class="lab" id="pl-asks">Asks</p>
+        <ul class="dlist flat" aria-labelledby="pl-asks">
           <li class="cur"><b>Spring sale is ready to review</b><p><span>1 email, 4 posts, 6 visuals</span><i class="s-you">Review</i></p></li>
           <li><b>Apple Pay is ready to go live</b><p><span>Reviewed and tested</span><i class="s-you">Go live</i></p></li>
+        </ul>
+        <p class="lab" id="pl-notices">Notices</p>
+        <ul class="dlist flat" aria-labelledby="pl-notices">
+          <li><b>Weekly sales report</b><p><span>PDF, 4 pages</span></p></li>
+          <li><b>Password reset fix is live</b><p><span>Maya and 5 customers answered</span></p></li>
         </ul>
         <p class="calm">Everything else is handled.</p>
       </div>
@@ -499,6 +513,62 @@
           <li><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="wave" viewBox="0 0 96 20" aria-hidden="true"><path d="M2 8v4M8 5v10M14 7v6M20 3v14M26 6v8M32 8v4M38 4v12M44 7v6M50 2v16M56 6v8M62 8v4M68 5v10M74 7v6M80 4v12M86 8v4M92 6v8"/></svg><span>0:08</span><span class="heard">“Lead with the 20% off.”</span></li>
         </ul>
         <p class="do"><span class="chip">Approve</span><span class="chip q">Send back</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec dlv" id="deliverables" aria-labelledby="dlv-h">
+  <div class="dlv-say rise">
+    <h2 id="dlv-h">It hands back the real file.</h2>
+    <p class="lede">What comes back is a deliverable: a real spreadsheet, document, slide deck or PDF that opens right in <span class="nm" translate="no">Pill</span>. Change a number, pin a note on a cell or say it out loud, then send it all back at once. Agents never write over your changes: they propose a revision, and you compare the two.</p>
+    <p class="fine">Pictures, audio, video, 3D models, data tables and code open the same way.</p>
+  </div>
+
+  <div class="dlv-pic rise set">
+    <div class="bench ui" data-ui>
+      <div class="col talk">
+        <p class="ui-h">November books <span>Finance</span></p>
+        <p class="bub me">Close the books for November.</p>
+        <p class="bub">The close pack is ready. Two receipts need a look.</p>
+        <ul class="dlist flat pack" aria-label="The close pack">
+          <li class="cur"><b>November close.xlsx</b><p><span>Spreadsheet, 3 sheets</span><i>Rev 12</i></p></li>
+          <li><b>November report.docx</b><p><span>Document, 4 pages</span><i>Rev 4</i></p>
+            <div class="crop" aria-hidden="true"><b>November report</b><span>All 212 receipts are matched to the bank statement. Two need a look before you sign off.</span></div></li>
+          <li><b>November review.pptx</b><p><span>Deck, 8 slides</span><i>Rev 6</i></p>
+            <div class="crop slide" aria-hidden="true"><span>Your shop</span><b>November review</b></div></li>
+        </ul>
+        <ul class="steps">
+          <li class="lock">Opened and saved on your computer</li>
+        </ul>
+      </div>
+
+      <div class="col need file">
+        <p class="fbar"><b>November close.xlsx</b><span class="rev">Rev 12</span><span class="st">Saved</span><span class="nt">Notes <b class="num">2</b></span></p>
+        <p class="prop"><span><b>Rev 13 is proposed</b><small>Bank fees from the statement: 2 rows added</small></span><span class="chip q">Compare</span></p>
+        <div class="paper">
+          <table class="grid">
+            <caption class="vh">The Receipts sheet of November close.xlsx</caption>
+            <thead>
+              <tr class="ltr" aria-hidden="true"><td class="n"></td><td>A</td><td class="cb x">B</td><td class="cc amt">C</td><td class="cd">D</td><td class="ce">E</td></tr>
+              <tr><td class="n" aria-hidden="true">1</td><th scope="col">Receipt</th><th scope="col" class="x">Date</th><th scope="col" class="r amt">Amount</th><th scope="col" class="r">Statement</th><th scope="col">Category</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="n" aria-hidden="true">2</td><th scope="row">Taxi</th><td class="x">14 Nov</td><td class="r amt">38.50</td><td class="r"><i class="pin"><span class="vh">Note </span>1</i></td><td>Travel</td></tr>
+              <tr><td class="n" aria-hidden="true">3</td><th scope="row">Hotel</th><td class="x">21 Nov</td><td class="r amt">412.00</td><td class="r"><i class="pin"><span class="vh">Note </span>2</i>400.00</td><td>Travel</td></tr>
+              <tr><td class="n" aria-hidden="true">4</td><th scope="row">Hosting</th><td class="x">1 Nov</td><td class="r amt">29.00</td><td class="r">29.00</td><td>Software</td></tr>
+              <tr><td class="n" aria-hidden="true">5</td><th scope="row">Courier</th><td class="x">3 Nov</td><td class="r amt">86.00</td><td class="r">86.00</td><td>Shipping</td></tr>
+              <tr><td class="n" aria-hidden="true">6</td><th scope="row">Printer</th><td class="x">9 Nov</td><td class="r amt">240.00</td><td class="r">240.00</td><td class="sel">Marketing</td></tr>
+              <tr><td class="n" aria-hidden="true">7</td><th scope="row">Boxes</th><td class="x">12 Nov</td><td class="r amt">164.20</td><td class="r">164.20</td><td>Supplies</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="marks" aria-label="Ready to send">
+          <li><i class="pin"><span class="vh">Note </span>1</i><span>Paid in cash. Take it from petty cash.</span></li>
+          <li><i class="pin"><span class="vh">Note </span>2</i><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="wave" viewBox="0 0 96 20" aria-hidden="true"><path d="M2 8v4M8 5v10M14 7v6M20 3v14M26 6v8M32 8v4M38 4v12M44 7v6M50 2v16M56 6v8M62 8v4M68 5v10M74 7v6M80 4v12M86 8v4M92 6v8"/></svg><span>0:04</span><span class="heard">“The twelve dollars is city tax.”</span></li>
+          <li><i class="cell">E6</i><span><s><span class="vh">was </span>Office</s></span><b><span class="vh">now </span>Marketing</b></li>
+        </ul>
+        <p class="tray"><span><b>2 notes, 1 cell edit</b> ready</span><span class="chip">Send</span></p>
       </div>
     </div>
   </div>
@@ -550,7 +620,7 @@
         <li><span class="at">9:10</span><p><b>Designs and builds the checkout</b><small>The Apple Pay button and the payment flow, in your app’s own style.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
         <li><span class="at">9:25</span><p><b>Writes every word the customer reads</b><small>The button, the error messages, the receipt.</small></p><span class="by"><span class="vh">Done by </span>Muse</span></li>
         <li><span class="at">9:40</span><p><b>Tests it as a customer would</b><small>Checks out on iPhone, Android and web, with screenshots.</small></p><span class="by"><span class="vh">Done by </span>Codex Computer Use</span></li>
-        <li class="you"><span class="at">10:05</span><p><b>Ready to go live</b><small>Waits in Needs you for your yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li class="you"><span class="at">10:05</span><p><b>Ready to go live</b><small>Waits in your Inbox for your yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
         <li><span class="at">After</span><p><b>Watches for bugs</b><small>A customer’s bug report becomes a fix.</small></p><span class="by"><span class="vh">Done by </span>Codex</span></li>
       </ol>
     </div>
@@ -564,7 +634,7 @@
         <li><span class="at">Wed 9:00</span><p><b>Reads your brand guide and last spring’s sale</b><small>It already has both, so nobody has to brief it.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
         <li><span class="at">Wed 9:40</span><p><b>Writes the email and 4 posts</b><small>One for each channel.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
         <li><span class="at">Wed 11:15</span><p><b>Makes the visuals</b><small>6 sizes, from your colours and photos.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
-        <li class="you"><span class="at">Wed 15:00</span><p><b>Ready to review</b><small>Pin a comment on a visual, or say what to change.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li class="you"><span class="at">Wed 15:00</span><p><b>Ready to review</b><small>Pin a note on a visual, or say what to change.</small></p><span class="by">You <b class="cnt">1</b></span></li>
         <li><span class="at">Fri 9:00</span><p><b>Posts go out</b><small>On schedule, once you have approved them.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
       </ol>
     </div>
@@ -574,10 +644,10 @@
       <p class="bub me">Close the books for November.</p>
       <p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
       <ol class="rows">
-        <li><span class="at">1 Dec 8:00</span><p><b>Collects receipts, statements and invoices</b><small>From your inbox and your folders.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
+        <li><span class="at">1 Dec 8:00</span><p><b>Collects receipts, statements and invoices</b><small>From your email and your folders.</small></p><span class="by"><span class="vh">Done by </span>Gemini</span></li>
         <li><span class="at">1 Dec 8:20</span><p><b>Matches 212 receipts to the bank statement</b><small>Line by line.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
         <li><span class="at">1 Dec 9:05</span><p><b>A different AI checks it and flags 2</b><small>With the reason for each.</small></p><span class="by"><span class="vh">Done by </span>ChatGPT</span></li>
-        <li class="you"><span class="at">1 Dec 9:30</span><p><b>Ready to sign off</b><small>Summary, open questions, every document attached.</small></p><span class="by">You <b class="cnt">1</b></span></li>
+        <li class="you"><span class="at">1 Dec 9:30</span><p><b>Ready to sign off</b><small>A real spreadsheet: open it, change a number, pin a note.</small></p><span class="by">You <b class="cnt">1</b></span></li>
         <li class="kept"><span class="at">Always</span><p><b>Kept on your own computer</b><small>Your books are never sent to us.</small></p></li>
       </ol>
     </div>
@@ -587,20 +657,81 @@
       <p class="bub me">Sort out my week.</p>
       <p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
       <ol class="rows">
-        <li><span class="at">Mon 8:30</span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your inbox.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">Mon 8:30</span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your email.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
         <li><span class="at">Tue 12:10</span><p><b>Books dinner for two, Thursday at 8</b><small>It checked your calendar first.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
         <li><span class="at">Wed 9:00</span><p><b>Moves your haircut to Saturday</b><small>It clashed with your flight.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
         <li class="you"><span class="at">Thu 17:00</span><p><b>Message to Dana waits as a draft</b><small>It is sent when you say yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li><span class="at">Any time</span><p><b>Texts you only when it is urgent</b><small>Everything else waits in Needs you.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
+        <li><span class="at">Any time</span><p><b>Texts you only when it is urgent</b><small>Everything else waits in your Inbox.</small></p><span class="by"><span class="vh">Done by </span>Claude</span></li>
       </ol>
     </div>
   </div>
 </section>
 
+<section class="sec tools" id="integrations" aria-labelledby="tools-h">
+  <div class="tl-say rise">
+    <h2 id="tools-h">Use our built-in tools, or build your own.</h2>
+    <p class="lede">75+ integrations are built in: click one, sign in, and it is connected. Add work and personal accounts side by side, and choose which project may use which. If a tool is missing, ask, and <span class="nm" translate="no">Pill</span> builds the connection.</p>
+  </div>
+
+  <div class="tl-pic rise set">
+    <div class="cat ui" data-ui>
+      <div class="col">
+        <p class="ui-h">All integrations</p>
+        <dl class="tl">
+          <dt>Everyday</dt>
+          <dd><ul>
+            <li class="on">Email<span class="vh">, connected</span></li>
+            <li class="on">Calendar<span class="vh">, connected</span></li>
+            <li class="on">Slack<span class="vh">, connected</span></li>
+            <li>WhatsApp</li>
+            <li>iMessage</li>
+            <li>Telegram</li>
+            <li>Web Browser</li>
+            <li>Uber</li>
+            <li>WHOOP</li>
+          </ul></dd>
+          <dt>Documents</dt>
+          <dd><ul>
+            <li>Google Workspace</li>
+            <li>Microsoft 365</li>
+            <li>Notion</li>
+            <li>PDFs</li>
+          </ul></dd>
+          <dt>Business</dt>
+          <dd><ul>
+            <li>Stripe</li>
+            <li class="on">Shopify<span class="vh">, connected</span></li>
+            <li>Salesforce</li>
+            <li>Bookkeeping</li>
+          </ul></dd>
+          <dt>Engineering</dt>
+          <dd><ul>
+            <li class="on">GitHub<span class="vh">, connected</span></li>
+            <li>GitLab</li>
+            <li>Linear</li>
+            <li>Jira</li>
+            <li>Figma</li>
+            <li>Cloudflare</li>
+            <li>AWS</li>
+            <li>Vercel</li>
+            <li>Supabase</li>
+          </ul></dd>
+        </dl>
+        <p class="calm">And more, for research, security, media and the cloud.</p>
+      </div>
+    </div>
+  </div>
+
+  <ul class="steps tl-keep rise">
+    <li class="lock">Your sign-ins stay sealed on your computer.</li>
+    <li><span class="nm" translate="no">Pill</span> is fully extensible with your own plugins: anyone can build one, or ask <span class="nm" translate="no">Pill</span> to.</li>
+  </ul>
+</section>
+
 <section class="sec texts" id="assistant" aria-labelledby="texts-h">
   <div class="tx-say rise">
     <h2 id="texts-h">Just text it.</h2>
-    <p class="lede">The same mind is your personal assistant, in the apps you already have: iMessage, WhatsApp or Telegram. It texts you when something is urgent. The rest waits in Needs you.</p>
+    <p class="lede">The same mind is your personal assistant, in the apps you already have: iMessage, WhatsApp or Telegram. It texts you when something is urgent. The rest waits in your Inbox.</p>
   </div>
   <ul class="tx-grid">
     <li class="tx rise">
@@ -645,7 +776,7 @@
       <p class="tx-cap cr"><b>Messages to others</b><span>Waits for your yes</span></p>
       <div class="tx-pic ui" data-ui>
         <p class="bub me">Dana asked for the deck.</p>
-        <p class="bub">Drafted a reply with the deck attached. It waits in Needs you until you send it.</p>
+        <p class="bub">Drafted a reply with the deck attached. It waits in your Inbox until you send it.</p>
       </div>
     </li>
     <li class="tx rise">
@@ -687,7 +818,7 @@
       <div class="y-pic ui" data-ui>
         <ul class="kv">
           <li><span>The code</span><b>Public on GitHub</b></li>
-          <li><span>Licence</span><b>MIT</b></li>
+          <li><span>License</span><b>MIT</b></li>
           <li><span>Price</span><b>Free</b></li>
         </ul>
       </div>
@@ -715,11 +846,11 @@
       </div>
     </li>
     <li class="y rise">
-      <h3>Connect anything, on the spot.</h3>
-      <p>Ask for a tool it doesn’t have, and it builds the connection.</p>
+      <h3>It builds what’s missing.</h3>
+      <p>Ask for a tool that isn’t built in, and <span class="nm" translate="no">Pill</span> builds the connection on the spot.</p>
       <div class="y-pic y-chat ui" data-ui>
-        <p class="bub me">Connect our Slack.</p>
-        <p class="bub">Built and tested. Sign in to Slack once and it can read your support channel.</p>
+        <p class="bub me">Connect our courier.</p>
+        <p class="bub">That one isn’t built in, so I built it. Sign in once and I can track every parcel.</p>
       </div>
     </li>
     <li class="y rise">
@@ -756,11 +887,15 @@
     </details>
     <details class="qa rise" name="faq">
       <summary data-track="faq:ask">What can I ask it to do?</summary>
-      <p>Build and release software, run a launch, close the month’s books, book dinner. If it needs a tool it doesn’t have, it builds the connection.</p>
+      <p>Build and release software, run a launch, close the month’s books, book dinner. It comes with 75+ integrations for the tools you already use, and when a tool is missing it builds the connection.</p>
+    </details>
+    <details class="qa rise" name="faq">
+      <summary data-track="faq:deliverables">What do I get back?</summary>
+      <p>Real files, which <span class="nm" translate="no">Pill</span> calls deliverables: spreadsheets, documents, slide decks, PDFs, pictures, audio, video, 3D models, data tables and code. Each opens in <span class="nm" translate="no">Pill</span> on your own computer, beside its discussion or full screen. Change it directly, or pin a note on a cell, a slide, a paragraph or a picture, and send it all back at once. Agents never write over your changes: they propose a revision for you to compare. The finished deliverable arrives in your Inbox as a notice.</p>
     </details>
     <details class="qa rise" name="faq">
       <summary data-track="faq:files">How does it reach my files and accounts?</summary>
-      <p>It runs on your computer, so it works with the files and folders there. For the rest, such as your calendar, your email or Slack, ask it to connect them.</p>
+      <p>It runs on your computer, so it works with the files and folders there. For everything else, 75+ integrations are built in, such as Email, Calendar, Slack, Google Workspace, Notion, GitHub and Stripe: click one and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. <span class="nm" translate="no">Pill</span> is fully extensible with your own plugins: anyone can build one, or ask <span class="nm" translate="no">Pill</span> to.</p>
     </details>
     <details class="qa rise" name="faq">
       <summary data-track="faq:ai">Which AI does it use?</summary>
@@ -768,7 +903,7 @@
     </details>
     <details class="qa rise" name="faq">
       <summary data-track="faq:autonomy">Can it act without asking me?</summary>
-      <p>Only as far as you allow. The dial sets what runs on its own and what waits for your yes, for each project.</p>
+      <p>Only as far as you allow. The dial sets what runs on its own and what waits in your Inbox for your yes, for each project.</p>
     </details>
     <details class="qa rise" name="faq">
       <summary data-track="faq:data">Where does my data live?</summary>
@@ -836,8 +971,10 @@
     <ul>
       <li><a href="#why">Why</a></li>
       <li><a href="#places">How it works</a></li>
+      <li><a href="#deliverables">Deliverables</a></li>
       <li><a href="#dial">The dial</a></li>
       <li><a href="#uses">Uses</a></li>
+      <li><a href="#integrations">Integrations</a></li>
       <li><a href="#assistant">Your assistant</a></li>
       <li><a href="#faq">Questions</a></li>
     </ul>

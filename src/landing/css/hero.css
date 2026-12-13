@@ -17,7 +17,7 @@
 .soon b{font-size:var(--f-ui2);letter-spacing:-.01em}
 .soon span{color:var(--mut);font-size:var(--f-small)}
 .reel{display:flex;flex-direction:column;gap:12px;min-width:0}
-/* A frame's state in its head (what needs you, counted, or that it is done), and in the last frame the answer on each job that waits: only a phone shows them. */
+/* A frame's state in its head (what waits in Inbox, counted, or that it is done), and in the last frame the answer on each job that waits: only a phone shows them. */
 .fr .ny,.fr-all .dlist .chip{display:none}
 @media (max-width:599px){
   .hero{gap:20px;padding-top:16px}
@@ -82,7 +82,7 @@
 @media (hover:hover) and (pointer:fine){.worlds a:hover{color:var(--fg)}}
 @media (pointer:coarse){.worlds a{min-height:44px}}
 
-/* A frame plays once as it arrives: the steps tick in, then the finished work lands in Needs you. */
+/* A frame plays once as it arrives: the steps tick in, then the finished work lands in Inbox. */
 /* Like every part that arrives, its pieces are set back only while the frame waits just below the window (.arm). */
 @media screen and (prefers-reduced-motion:no-preference){
   .js .fr.arm:not(.is-in) .steps li,.js .fr.arm:not(.is-in) .talk .bub,.js .fr.arm:not(.is-in) .talk .via,.js .fr.arm:not(.is-in) .need .ask,.js .fr.arm:not(.is-in) .dlist li{opacity:0;transform:translateY(12px)}
@@ -106,7 +106,7 @@
   .hero .lede{animation:row .6s var(--out) .36s backwards}
   .hero .acts,.hero .fine{animation:row .6s var(--out) .48s backwards}
 }
-/* Under the words, the picture arrives whole. Beside them it is already there, and what needs you lands in its column.
+/* Under the words, the picture arrives whole. Beside them it is already there, and what waits for you lands in its column.
    Both are named at every width and only given their time where they apply. An animation that is taken away and put back
    plays again: a tablet turned on its side did that, and so did Chrome, which narrows the page for a moment when it
    captures beyond the window and so pictured that column empty.

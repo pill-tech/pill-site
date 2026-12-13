@@ -503,14 +503,14 @@ test("Round 5: the dial sends one demo event per committed setting", () => {
   assert.equal(demos().length, 3);
 });
 
-test("Round 5 pages: every tracked name is clean and known, /dl/ wired, analytics on three pages only", () => {
+test("Landing pages: every tracked name is clean and known, /dl/ wired, analytics on three pages only", () => {
   const home = PUBLIC("index.html");
   const names = (attr: string) => [...home.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((m) => m[1] ?? "");
   const track = names("data-track");
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
     "cta:footer-download", "cta:header-download", "cta:hero-download",
-    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:files", "faq:phones", "faq:stay-on", "faq:windows",
+    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:stay-on", "faq:windows",
   ]);
   assert.deepEqual(demo, ["world:eng", "world:me", "world:mkt", "world:fin", "world:all"]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);

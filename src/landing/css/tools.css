@@ -1,0 +1,57 @@
+/* What it works with: the catalog of integrations, by the names people use. */
+/* The words stand at the start and the picture at the end. At the foot of the words, level with the picture's foot,
+   the two things asked at the moment of signing in: where the sign-in is kept, and what gets a way in. */
+.tools{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,40px) var(--col)}
+.tl-say .lede{max-width:38ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
+.tl-pic{min-width:0;container-type:inline-size}
+.cat{--tk:98px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
+.cat>.col{gap:16px}
+
+/* A kind of tool, then the tools of that kind. On a phone the kind stands over them; from 560px of picture it stands beside them,
+   so the four kinds share one start edge and the tools another. */
+.tl{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 16px}
+.tl dt{color:var(--mut);font-size:var(--f-small);line-height:1.3}
+.tl dd+dt{margin-top:10px}
+/* The tools of a kind are set as a line of words is, so its rows can be balanced: nine make five and four, never eight and one.
+   The row takes no size of its own (the gaps are the capsules' own margins), and a browser that cannot balance simply wraps. */
+.tl ul{margin:0 -6px -6px 0;font-size:0;text-wrap:balance}
+/* A tool is a capsule: one press connects it. The ones that are connected take the inverse tone, as what is yours does, and a tick. */
+.tl li{display:inline-flex;align-items:center;gap:7px;height:36px;margin:0 6px 6px 0;padding:0 14px;border-radius:999px;background:var(--raise);font-size:var(--f-ui);font-weight:500;line-height:1;vertical-align:top;white-space:nowrap}
+.tl .on{padding-right:11px;background:var(--inv);color:var(--inv-fg);font-weight:600}
+.tl .on::after{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--ic-check) center/15px no-repeat;mask:var(--ic-check) center/15px no-repeat}
+.cat .calm{margin-top:0}
+@container (min-width:560px){
+  .tl{grid-template-columns:var(--tk) minmax(0,1fr);row-gap:14px}
+  .tl dt{padding-top:10px}
+  .tl dd+dt{margin-top:0}
+  /* The line that closes the catalog starts where the tools start. */
+  .cat .calm{padding-left:calc(var(--tk) + 16px)}
+}
+
+/* Where a sign-in is kept (a lock) and that plugins of your own fit in (a tick): two lines, both in the full text colour because they are read.
+   .tl-keep .lock is named too, so it outranks .steps .lock (app.css), which would mute the first line. */
+.tl-keep{gap:10px;max-width:36ch}
+.tl-keep li,.tl-keep .lock{color:var(--fg);line-height:1.4}
+.tl-keep li::before{top:2px}
+
+@media (min-width:1000px){
+  .tools{grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-areas:"say pic" "keep pic";grid-template-rows:auto 1fr;row-gap:clamp(28px,3vw,40px)}
+  .tl-say{grid-area:say}
+  .tl-pic{grid-area:pic}
+  /* They stand on the picture's lower edge, so the words and the picture end together. */
+  .tl-keep{grid-area:keep;align-self:end;max-width:none;padding-bottom:6px}
+  /* Seen together, they arrive in reading order: the words, the picture, the two lines. */
+  .tl-pic{--d:100ms}
+  .tl-keep{--d:200ms}
+}
+
+/* The catalog arrives a kind at a time, in the order it is read. Then the five that are connected are ticked. */
+@media screen and (prefers-reduced-motion:no-preference){
+  .js .tl-pic.arm:not(.is-in) .tl dt,.js .tl-pic.arm:not(.is-in) .tl dd{opacity:0;transform:translateY(10px)}
+  .js .tl-pic.arm.is-in .tl dt,.js .tl-pic.arm.is-in .tl dd{transition:opacity .5s var(--out) var(--g,120ms),transform .8s var(--expo) var(--g,120ms)}
+  .tl dt:nth-of-type(2),.tl dd:nth-of-type(2){--g:190ms}
+  .tl dt:nth-of-type(3),.tl dd:nth-of-type(3){--g:260ms}
+  .tl dt:nth-of-type(4),.tl dd:nth-of-type(4){--g:330ms}
+  .js .tl-pic.arm:not(.is-in) .on::after{opacity:0;transform:scale(.5)}
+  .js .tl-pic.arm.is-in .on::after{transition:opacity .3s var(--out) .8s,transform .5s var(--expo) .8s}
+}

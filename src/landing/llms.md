@@ -13,17 +13,23 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ## How it works
 
-- You live in two places. In Discussions you ask, steer and check in; they are all the same mind, so you never repeat yourself. Needs you is one inbox for everything that needs your yes.
+- You live in two places. In Discussions you ask, steer and check in; they are all the same mind, so you never repeat yourself. Inbox holds asks and notices: an ask is a decision, an approval or a sign-off that waits for your yes, and a notice brings you what is finished, such as a deliverable, a report or an update.
+- It hands back real files, which Pill calls deliverables: spreadsheets (.xlsx), documents (.docx), slide decks (.pptx), PDFs, pictures, audio, video, 3D models, data tables and code. Each opens in Pill on your own computer, beside its discussion or full screen.
+- You work on a deliverable together with the agents: change a number or a sentence directly, pin a note on a cell, a slide, a paragraph or a picture, or say it out loud, and send it all back at once. Agents never write over your changes: they propose a revision, and you compare the two. The finished deliverable arrives in your Inbox as a notice.
 - The dial sets what runs on its own and what waits for your yes, for each project: routine tasks, creative visuals, going live, emails and posts, and spending money.
-- Just text it: the same mind is your personal assistant in iMessage, WhatsApp or Telegram. It texts you when something is urgent; the rest waits in Needs you.
+- Just text it: the same mind is your personal assistant in iMessage, WhatsApp or Telegram. It texts you when something is urgent; the rest waits in your Inbox.
 - Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
 - Add computers as you grow: each computer or cloud server you connect adds agents, so more gets done at once.
-- Connect anything: ask for a tool it does not have, and it builds the connection.
+- Use our built-in tools, or build your own: 75+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Telegram, Web Browser, Uber, WHOOP, Google Workspace, Microsoft 365, Notion, PDFs, Stripe, Shopify, Salesforce, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
+- You can add several accounts for one tool, such as work and personal, and choose which project may use which.
+- If a tool is missing, ask, and Pill builds the connection.
+- Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
 
 ## Privacy and architecture
 
 - It runs on your computer, not ours. Conversations, files, passwords and keys stay on your computer and are never sent to us.
 - A request to an AI goes straight from your computer to the company that runs it, never through us.
+- Your sign-ins stay sealed on your computer.
 - The Pill apps contain no telemetry, analytics or crash reporting. The only thing they ask us for is the next version: the update check runs every 6 hours.
 - The pill.dev website sets no cookies and runs no third-party analytics, advertising or tracking scripts. Visits are counted in aggregate by pill.dev itself.
 

@@ -33,11 +33,12 @@
 
   <!-- Five examples, in the owner's order: engineering, personal, marketing, finance, then all four at once. -->
   <!-- Each opens with where the job came from: a teammate in Slack, your text, the shop's own numbers, your ask. Two of the four were never asked for. -->
-  <!-- On a phone a frame is one column, so its state stands in its head (.ny, hero.css) in place of the kind of work: "Needs you 1" is on the first screen there. -->
+  <!-- On a phone a frame is one column, so its state stands in its head (.ny, hero.css) in place of the kind of work: "Inbox 1" is on the first screen there. -->
+  <!-- What reaches you waits in Inbox (its name since Round 6), with its asks and its notices. The red count is the asks: what waits for your yes. -->
   <ol class="reel" aria-label="What it does, and what comes back to you">
     <li class="fr fr-1 ui io" id="w-eng" data-ui>
       <div class="col talk">
-        <p class="ui-h">Password reset bug <span>Engineering</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="ui-h">Password reset bug <span>Engineering</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
         <p class="bub">Three more customers say the password reset link doesn’t work.</p>
         <p class="via in">Maya in #support, on Slack</p>
         <ul class="steps">
@@ -48,7 +49,7 @@
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
         <div class="ask">
           <div class="pic p-fix"><p class="to">Reset link expires after</p><p class="f-was"><span>Before</span><s>60 seconds</s></p><p class="f-now"><span>Now</span><b>60 minutes</b></p></div>
           <p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p>
@@ -70,7 +71,7 @@
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Done <span>Nothing needs you</span></p>
+        <p class="ui-h">Done <span>Nothing needs your yes</span></p>
         <div class="ask">
           <div class="pic p-note"><p class="to">Reply on iMessage</p><p class="bub">Booked. The Corner Table, Thursday at 8:00, table for two. It’s in your calendar.</p></div>
           <p><b>Dinner is booked</b><small>A routine task, so it didn’t ask</small></p>
@@ -81,7 +82,7 @@
     <!-- Nobody asked for the sale. It read the shop's numbers, proposed it, made all of it and brought it for review. -->
     <li class="fr ui io" id="w-mkt" data-ui>
       <div class="col talk">
-        <p class="ui-h">Spring sale launch <span>Marketing</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="ui-h">Spring sale launch <span>Marketing</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
         <p class="bub">Orders are down 14% in three weeks. Last spring, a 20% sale turned the same dip around. I’ve prepared one for Friday.</p>
         <p class="via in">Suggested by Pill, from your shop’s analytics</p>
         <ul class="steps">
@@ -92,7 +93,7 @@
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
         <div class="ask">
           <div class="pic p-ads"><p class="to">3 of the 6 visuals</p><p class="ad a1"><b>Spring sale</b><span>20% off everything</span></p><p class="ad a2"><b>Spring sale</b><span>20% off</span></p><p class="ad a3"><b>20% off</b><span>Ends Sunday</span></p></div>
           <p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p>
@@ -103,19 +104,19 @@
 
     <li class="fr ui io" id="w-fin" data-ui>
       <div class="col talk">
-        <p class="ui-h">November books <span>Finance</span><b class="ny">Needs you <b class="cnt">1</b></b></p>
+        <p class="ui-h">November books <span>Finance</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
         <p class="bub me">Close the books for November.</p>
         <ul class="steps">
-          <li>Collected receipts from your inbox and folders</li>
+          <li>Collected receipts from your email and folders</li>
           <li>Matched 212 receipts to the bank statement</li>
           <li>Found 2 that don’t match</li>
           <li class="lock">Kept on your computer, not ours</li>
         </ul>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">1</b></p>
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
         <div class="ask">
-          <div class="pic p-books"><p class="sum"><span>Receipts matched</span><b>212</b></p><ul><li><span>Taxi, 14 Nov</span><span>$38.50</span><i>No bank entry</i></li><li><span>Hotel, 21 Nov</span><span>$412.00</span><i>Off by $12.00</i></li></ul></div>
+          <div class="pic p-books"><p class="to">November close.xlsx</p><p class="sum"><span>Receipts matched</span><b>212</b></p><ul><li><span>Taxi, 14 Nov</span><span>$38.50</span><i>No bank entry</i></li><li><span>Hotel, 21 Nov</span><span>$412.00</span><i>Off by $12.00</i></li></ul></div>
           <p><b>November is ready to sign off</b><small>2 receipts need a look</small></p>
           <p class="do"><span class="chip">Review 2</span><span class="chip q">Sign off</span></p>
         </div>
@@ -125,8 +126,8 @@
     <!-- The four above, at once, in their order. Two of them wait for you. -->
     <li class="fr fr-all ui io" id="w-all" data-ui>
       <div class="col">
-        <!-- On a phone the frame is one column: what needs you is counted in its head, and each answer sits on the job it belongs to. -->
-        <p class="ui-h">Discussions <span>Where you ask</span><b class="ny">Needs you <b class="cnt">2</b></b></p>
+        <!-- On a phone the frame is one column: what waits in Inbox is counted in its head, and each answer sits on the job it belongs to. -->
+        <p class="ui-h">Discussions <span>Where you ask</span><b class="ny">Inbox <b class="cnt">2</b></b></p>
         <ul class="dlist">
           <li><b>Password reset bug</b><p><span>Fixed, reviewed and tested</span><i class="s-you">Ready for you</i><span class="chip yes">Go live</span></p></li>
           <li><b>Dinner with Dana</b><p><span>Table booked for two</span><i>Done</i></p></li>
@@ -136,7 +137,7 @@
         <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
       </div>
       <div class="col need">
-        <p class="ui-h">Needs you <b class="cnt">2</b></p>
+        <p class="ui-h">Inbox <b class="cnt">2</b></p>
         <ul class="asks">
           <li class="ask"><p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p><p class="do"><span class="chip">Go live</span></p></li>
           <li class="ask"><p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p><p class="do"><span class="chip">Review</span></p></li>
