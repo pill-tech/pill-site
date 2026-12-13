@@ -1,0 +1,19 @@
+# Local tool state
+.taste-skill/
+.wrangler/
+**/node_modules/
+dist/
+
+# OS and editor litter
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Secrets and local data: never commit these
+.env
+.env.*
+.dev.vars
+*.sqlite3*
+*.log

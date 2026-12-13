@@ -86,3 +86,13 @@ Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode) an
 copy of the site; no network).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.
+
+## Contributing, CI and license
+
+- `CONTRIBUTING.md`: local checks, commit conventions and the zero-telemetry invariant.
+- `SECURITY.md`: how to report a vulnerability (`security@pill.dev`).
+- `.github/workflows/ci.yml` runs the build check, the deploy, CSP, Worker and growth tests and the
+  commit-identity guard on every push to `main` and every pull request.
+- `scripts/verify-oss-hygiene.sh` checks that no internal hostnames, paths or IDs are tracked
+  (`--all-history` checks every commit too).
+- MIT licensed: see `LICENSE`.
