@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Wrangler would otherwise send usage metrics to Cloudflare.
+  WRANGLER_SEND_METRICS: "false"
+
+# Free GitHub-hosted runners only. Every action is pinned to a full commit SHA;
+# no job has secrets, and none deploys (the Worker deploys are --dry-run).
+jobs:
+  site:
+    name: Site build check, deploy and CSP tests, repo guards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      # ops/deploy.zsh runs under zsh; without it the deploy guard tests would be skipped.
+      - name: Install zsh
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends zsh
+          zsh --version
+          python3 --version
+      - name: public/ matches src/landing/
+        run: node ops/build-flagship.mjs --check
+      - name: Deploy tests
+        run: python3 -I ops/tests/test_deploy.py
+      - name: CSP tests
+        run: node --test ops/tests/csp.test.mjs
+      - name: Commit identity guard tests
+        run: scripts/test-commit-identity.sh
+      - name: Hygiene verifier tests
+        run: scripts/test-verify-oss-hygiene.sh
+      - name: No internal names, paths or IDs in tracked files
+        run: scripts/verify-oss-hygiene.sh
+
+  workers:
+    name: Worker ${{ matrix.worker }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [site-analytics, releases-analytics]
+    defaults:
+      run:
+        working-directory: workers/${{ matrix.worker }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Bundle without deploying
+        run: npx --no-install wrangler deploy --dry-run --outdir "$RUNNER_TEMP/${{ matrix.worker }}-dist"
+
+  growth:
+    name: Growth collector and dashboard tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: ops/growth
+        run: python3 -I -B -m unittest discover -s ops/growth -p 'test_*.py'
+      - name: ops/growth-dashboard
+        run: python3 -I -B -m unittest discover -s ops/growth-dashboard -p 'test_*.py'
+
+  # Every commit above the cutoff in scripts/check-commit-identity.sh (or every
+  # commit, once its CUTOFF_SHA default is "") must have the maintainer's noreply
+  # address as both author and committer. Pull requests check their own commits,
+  # not GitHub's merge commit; pushes check every commit above the cutoff, not
+  # only the new ones. Needs full history.
+  commit-identity:
+    name: Commit identity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify commit author and committer emails
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_AFTER_SHA: ${{ github.event.after }}
+        run: scripts/check-commit-identity.sh
