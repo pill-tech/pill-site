@@ -1,5 +1,7 @@
 // ops/build-flagship.mjs's CSP checks on public/_headers: the shipped policy passes, and each
 // hardened directive taken back, a second, repeated, misplaced or detached policy fails the build.
+// The file is read as Cloudflare Pages' parseHeaders.ts reads it (trimmed lines, 2,000-character limit),
+// and a file whose indentation reads differently from that, or holds non-ASCII, fails too.
 // Standard library only. Run: node --test ops/tests/csp.test.mjs
 
 import assert from 'node:assert/strict';
@@ -67,7 +69,28 @@ const loosened = [
   }, '_headers: the Content-Security-Policy is under /assets/*, not /*'],
   ['the policy detached for /privacy/*', s => s + '\n/privacy/*\n  ! Content-Security-Policy\n', '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
   ['the policy detached under /*', s => s.replace('  ! Access-Control-Allow-Origin\n', '  ! Access-Control-Allow-Origin\n  ! content-security-policy\n'), '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
+  // Cloudflare trims each line, so indentation never decides whether a line is a path or a header.
+  ['an indented path', s => s.replace('\n/fonts/*\n', '\n  /fonts/*\n'), '_headers: line 14 is an indented path (Cloudflare starts a new rule there)'],
+  ['an unindented header', s => s.replace('  X-Frame-Options: DENY\n', 'X-Frame-Options: DENY\n'), '_headers: line 7 is an unindented header (Cloudflare reads it under /*)'],
+  ['the policy line unindented', s => s.replace('  Content-Security-Policy:', 'Content-Security-Policy:'), '_headers: line 9 is an unindented header (Cloudflare reads it under /*)'],
+  // Read by indentation, the policy would still sit under /*; Cloudflare serves it under /assets/* only.
+  ['the policy moved under an indented /assets/*', s => {
+    const line = s.match(/^\s*Content-Security-Policy:.*\n/m)[0];
+    return s.replace(line, '').replace('/assets/*\n  Cache-Control: public, max-age=3600\n', `  /assets/*\n  Cache-Control: public, max-age=3600\n${line}`);
+  }, ['_headers: line 10 is an indented path', '_headers: the Content-Security-Policy is under /assets/*, not /*']],
+  ['a header before any path', s => 'Content-Security-Policy: default-src *\n' + s, '_headers: line 1 is a header before any path (Cloudflare ignores it)'],
+  // Cloudflare drops a line over 2,000 characters, so a long policy line leaves the site with none.
+  ['a policy line over 2,000 characters', s => s.replace("object-src 'none'", "object-src 'none'; report-uri /" + 'x'.repeat(2000)),
+    ["_headers: line 9 is 2", "characters, over Cloudflare's 2000 (the line is dropped)", '_headers: 0 Content-Security-Policy lines, want 1']],
+  ['a header line of 2,001 characters', s => s.replace('/assets/*\n', `/assets/*\n  ${pad(2001)}\n`), "_headers: line 12 is 2001 characters, over Cloudflare's 2000 (the line is dropped)"],
+  ['a non-ASCII header value', s => s.replace('X-Frame-Options: DENY', 'X-Frame-Options: D\u00c9NY'), '_headers: line 7 has a character outside printable ASCII'],
+  ['a no-break space in the policy', s => s.replace("default-src 'self';", "default-src\u00a0'self';"), '_headers: line 9 has a character outside printable ASCII'],
 ];
+
+/** A header line `X-Pad: aaa...` exactly `n` characters long. */
+function pad(n) {
+  return 'X-Pad: ' + 'a'.repeat(n - 'X-Pad: '.length);
+}
 
 for (const [name, edit, problem] of loosened) {
   test(`build-flagship --check fails: ${name}`, () => {
@@ -75,6 +98,23 @@ for (const [name, edit, problem] of loosened) {
     assert.notEqual(headers, shipped, 'the edit changed something');
     const {status, out} = check(headers);
     assert.equal(status, 1, out);
-    assert.ok(out.includes(problem), `${problem}\n--- got:\n${out}`);
+    for (const p of [problem].flat()) assert.ok(out.includes(p), `${p}\n--- got:\n${out}`);
+  });
+}
+
+// What Cloudflare reads the same way as the shipped file still passes.
+const harmless = [
+  ['a header line of exactly 2,000 characters', s => s.replace('/assets/*\n', `/assets/*\n  ${pad(2000)}\n`)],
+  ['tab-indented headers', s => s.replace('  X-Frame-Options: DENY\n', '\tX-Frame-Options: DENY\n')],
+  ['trailing spaces on a path line', s => s.replace('/assets/*\n', '/assets/*  \n')],
+  ['a non-ASCII comment', s => '# Pill \u2014 caf\u00e9\n' + s],
+];
+
+for (const [name, edit] of harmless) {
+  test(`build-flagship --check passes: ${name}`, () => {
+    const headers = edit(shipped);
+    assert.notEqual(headers, shipped, 'the edit changed something');
+    const {status, out} = check(headers);
+    assert.equal(status, 0, out);
   });
 }

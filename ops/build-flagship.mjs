@@ -251,16 +251,32 @@ if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) prob
 // (`! Content-Security-Policy`) for any path, checked directive by directive: no plugins, no <base> to
 // re-point relative URLs, no framing, and forms only to the site itself. A directive named twice fails:
 // browsers enforce the first copy (CSP3 2.2.1), so a later 'none' would hide an earlier `*`.
+// The file is read the way Cloudflare Pages reads it (workers-sdk parseHeaders.ts): each line trimmed, blank and
+// `#` lines skipped, a line over 2,000 characters dropped, a line starting with `/` or `scheme://` opening a rule,
+// and any other line a header (`name: value`) or an unset (`! name`) of the rule above it. Indentation means
+// nothing to Cloudflare, so an indented path or an unindented header fails here: the file reads one way and
+// is served another. Header names and values are ASCII, so any other character fails too.
 {
+  const MAX_LINE = 2000, PATH = /^([^\s]+:\/\/|\/)/;
   const csps = [];
   let block = null, detached = 0;
-  for (const line of rd(join(pub, '_headers'), 'utf8').split('\n')) {
-    if (/^\s*(#|$)/.test(line)) continue;
-    if (!/^\s/.test(line)) { block = line.trim(); continue; }
-    if (/^\s*!\s*Content-Security-Policy\s*$/i.test(line)) detached++;
-    const m = /^\s*Content-Security-Policy\s*:(.*)$/i.exec(line);
+  rd(join(pub, '_headers'), 'utf8').split('\n').forEach((raw, i) => {
+    const line = raw.trim(), at = `_headers: line ${i + 1}`;
+    if (!line || line.startsWith('#')) return;
+    if (line.length > MAX_LINE) { problems.push(`${at} is ${line.length} characters, over Cloudflare's ${MAX_LINE} (the line is dropped)`); return; }
+    if (/[^\t\x20-\x7e]/.test(line)) problems.push(`${at} has a character outside printable ASCII`);
+    const indented = /^[\t ]/.test(raw);
+    if (PATH.test(line)) {
+      if (indented) problems.push(`${at} is an indented path (Cloudflare starts a new rule there)`);
+      block = line;
+      return;
+    }
+    if (block === null) { problems.push(`${at} is a header before any path (Cloudflare ignores it)`); return; }
+    if (!indented) problems.push(`${at} is an unindented header (Cloudflare reads it under ${block})`);
+    if (/^!\s*Content-Security-Policy$/i.test(line)) detached++;
+    const m = /^Content-Security-Policy\s*:(.*)$/i.exec(line);
     if (m) csps.push({block, value: m[1]});
-  }
+  });
   if (detached) problems.push(`_headers: ${detached} "! Content-Security-Policy" line(s) strip the policy`);
   if (csps.length !== 1) problems.push(`_headers: ${csps.length} Content-Security-Policy lines, want 1`);
   else if (csps[0].block !== '/*') problems.push(`_headers: the Content-Security-Policy is under ${csps[0].block}, not /*`);
