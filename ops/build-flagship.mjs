@@ -253,20 +253,24 @@ if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) prob
 // browsers enforce the first copy (CSP3 2.2.1), so a later 'none' would hide an earlier `*`.
 // The file is read the way Cloudflare Pages reads it (workers-sdk parseHeaders.ts): each line trimmed, blank and
 // `#` lines skipped, a line over 2,000 characters dropped, a line starting with `/` or `scheme://` opening a rule,
-// and any other line a header (`name: value`) or an unset (`! name`) of the rule above it. Indentation means
-// nothing to Cloudflare, so an indented path or an unindented header fails here: the file reads one way and
-// is served another. Header names and values are ASCII, so any other character fails too.
+// and any other line a header (`name: value`) or an unset (`! name`) of the rule above it; past 100 rules the
+// rest of the file is dropped. The length counts the whole line with its indentation, as the Pages docs do, so
+// it holds under the parser's trimmed count too. Indentation means nothing to Cloudflare, so an indented path or
+// an unindented header fails here: the file reads one way and is served another. Every non-comment line is
+// printable ASCII (plus tabs), so any other character fails too.
 {
-  const MAX_LINE = 2000, PATH = /^([^\s]+:\/\/|\/)/;
+  const MAX_LINE = 2000, MAX_RULES = 100, PATH = /^([^\s]+:\/\/|\/)/;
   const csps = [];
-  let block = null, detached = 0;
+  let block = null, detached = 0, rules = 0;
   rd(join(pub, '_headers'), 'utf8').split('\n').forEach((raw, i) => {
-    const line = raw.trim(), at = `_headers: line ${i + 1}`;
+    const rawLine = raw.replace(/\r$/, ''), line = rawLine.trim(), at = `_headers: line ${i + 1}`;
     if (!line || line.startsWith('#')) return;
-    if (line.length > MAX_LINE) { problems.push(`${at} is ${line.length} characters, over Cloudflare's ${MAX_LINE} (the line is dropped)`); return; }
-    if (/[^\t\x20-\x7e]/.test(line)) problems.push(`${at} has a character outside printable ASCII`);
+    if (rawLine.length > MAX_LINE) { problems.push(`${at} is ${rawLine.length} characters, over Cloudflare's ${MAX_LINE} (the line is dropped)`); return; }
+    const odd = /[^\t\x20-\x7e]/u.exec(rawLine);
+    if (odd) problems.push(`${at} has a character outside printable ASCII (U+${odd[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')})`);
     const indented = /^[\t ]/.test(raw);
     if (PATH.test(line)) {
+      rules++;
       if (indented) problems.push(`${at} is an indented path (Cloudflare starts a new rule there)`);
       block = line;
       return;
@@ -277,6 +281,7 @@ if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) prob
     const m = /^Content-Security-Policy\s*:(.*)$/i.exec(line);
     if (m) csps.push({block, value: m[1]});
   });
+  if (rules > MAX_RULES) problems.push(`_headers: ${rules} URL rules, over Cloudflare's ${MAX_RULES}`);
   if (detached) problems.push(`_headers: ${detached} "! Content-Security-Policy" line(s) strip the policy`);
   if (csps.length !== 1) problems.push(`_headers: ${csps.length} Content-Security-Policy lines, want 1`);
   else if (csps[0].block !== '/*') problems.push(`_headers: the Content-Security-Policy is under ${csps[0].block}, not /*`);

@@ -16,7 +16,12 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   on the home, privacy and terms pages and absent from `404.html`. It also checks `public/_headers`:
   exactly one `Content-Security-Policy` line, under `/*`, no `! Content-Security-Policy` line on any
   path, no directive named twice (browsers enforce the first), and `object-src 'none'`,
-  `base-uri 'none'`, `frame-ancestors 'none'` and `form-action 'self'`.
+  `base-uri 'none'`, `frame-ancestors 'none'` and `form-action 'self'`. It reads the file the way
+  Cloudflare Pages does (each line trimmed; a line starting with `/` or `scheme://` opens a rule, any
+  other line is a header of the rule above), and fails where the file reads differently from that:
+  an indented path, an unindented header, a header before any path, a line over 2,000 characters
+  with its indentation (Cloudflare drops it), more than 100 rules (Cloudflare drops the rest), or a
+  character outside printable ASCII on any line that is not a comment.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy and

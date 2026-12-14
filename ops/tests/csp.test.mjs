@@ -68,28 +68,62 @@ const loosened = [
     return s.replace(line, '').replace('/assets/*\n', `/assets/*\n${line}`);
   }, '_headers: the Content-Security-Policy is under /assets/*, not /*'],
   ['the policy detached for /privacy/*', s => s + '\n/privacy/*\n  ! Content-Security-Policy\n', '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
+  // Unindented, the detach still counts: Cloudflare strips the policy from /privacy/* either way.
+  ['the policy detached for /privacy/* without indent', s => s + '\n/privacy/*\n! Content-Security-Policy\n', '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
   ['the policy detached under /*', s => s.replace('  ! Access-Control-Allow-Origin\n', '  ! Access-Control-Allow-Origin\n  ! content-security-policy\n'), '_headers: 1 "! Content-Security-Policy" line(s) strip the policy'],
   // Cloudflare trims each line, so indentation never decides whether a line is a path or a header.
-  ['an indented path', s => s.replace('\n/fonts/*\n', '\n  /fonts/*\n'), '_headers: line 14 is an indented path (Cloudflare starts a new rule there)'],
-  ['an unindented header', s => s.replace('  X-Frame-Options: DENY\n', 'X-Frame-Options: DENY\n'), '_headers: line 7 is an unindented header (Cloudflare reads it under /*)'],
-  ['the policy line unindented', s => s.replace('  Content-Security-Policy:', 'Content-Security-Policy:'), '_headers: line 9 is an unindented header (Cloudflare reads it under /*)'],
+  // Line numbers are read from the edited file, so a header added to the shipped one moves none of these.
+  ['an indented path', s => s.replace('\n/fonts/*\n', '\n  /fonts/*\n'),
+    h => `_headers: line ${lineOf(h, '  /fonts/*')} is an indented path (Cloudflare starts a new rule there)`],
+  ['an unindented header', s => s.replace('  X-Frame-Options: DENY\n', 'X-Frame-Options: DENY\n'),
+    h => `_headers: line ${lineOf(h, 'X-Frame-Options: DENY')} is an unindented header (Cloudflare reads it under /*)`],
+  ['the policy line unindented', s => s.replace('  Content-Security-Policy:', 'Content-Security-Policy:'),
+    h => `_headers: line ${lineOf(h, 'Content-Security-Policy:')} is an unindented header (Cloudflare reads it under /*)`],
   // Read by indentation, the policy would still sit under /*; Cloudflare serves it under /assets/* only.
   ['the policy moved under an indented /assets/*', s => {
     const line = s.match(/^\s*Content-Security-Policy:.*\n/m)[0];
     return s.replace(line, '').replace('/assets/*\n  Cache-Control: public, max-age=3600\n', `  /assets/*\n  Cache-Control: public, max-age=3600\n${line}`);
-  }, ['_headers: line 10 is an indented path', '_headers: the Content-Security-Policy is under /assets/*, not /*']],
-  ['a header before any path', s => 'Content-Security-Policy: default-src *\n' + s, '_headers: line 1 is a header before any path (Cloudflare ignores it)'],
+  }, h => [`_headers: line ${lineOf(h, '  /assets/*')} is an indented path`, '_headers: the Content-Security-Policy is under /assets/*, not /*']],
+  ['a header before any path', s => 'Content-Security-Policy: default-src *\n' + s,
+    h => `_headers: line ${lineOf(h, 'Content-Security-Policy: default-src *')} is a header before any path (Cloudflare ignores it)`],
   // Cloudflare drops a line over 2,000 characters, so a long policy line leaves the site with none.
-  ['a policy line over 2,000 characters', s => s.replace("object-src 'none'", "object-src 'none'; report-uri /" + 'x'.repeat(2000)),
-    ["_headers: line 9 is 2", "characters, over Cloudflare's 2000 (the line is dropped)", '_headers: 0 Content-Security-Policy lines, want 1']],
-  ['a header line of 2,001 characters', s => s.replace('/assets/*\n', `/assets/*\n  ${pad(2001)}\n`), "_headers: line 12 is 2001 characters, over Cloudflare's 2000 (the line is dropped)"],
-  ['a non-ASCII header value', s => s.replace('X-Frame-Options: DENY', 'X-Frame-Options: D\u00c9NY'), '_headers: line 7 has a character outside printable ASCII'],
-  ['a no-break space in the policy', s => s.replace("default-src 'self';", "default-src\u00a0'self';"), '_headers: line 9 has a character outside printable ASCII'],
+  // The count is the whole line, indentation included (the Pages docs), so it also holds for the parser's trimmed count.
+  ['a policy line over 2,000 characters', s => s.replace("object-src 'none'", "object-src 'none'; report-uri /" + 'x'.repeat(2000)), h => {
+    const n = lineOf(h, 'Content-Security-Policy:');
+    return [`_headers: line ${n} is ${h.split('\n')[n - 1].length} characters, over Cloudflare's 2000 (the line is dropped)`, '_headers: 0 Content-Security-Policy lines, want 1'];
+  }],
+  ['a header line of 2,001 characters with its indent', s => s.replace('/assets/*\n', `/assets/*\n  ${pad(1999)}\n`),
+    h => `_headers: line ${lineOf(h, 'X-Pad:')} is 2001 characters, over Cloudflare's 2000 (the line is dropped)`],
+  // Cloudflare keeps at most 100 rules and drops the rest of the file.
+  ['101 rules', s => s + rules(101 - rulesIn(s)), "_headers: 101 URL rules, over Cloudflare's 100"],
+  ['a non-ASCII header value', s => s.replace('X-Frame-Options: DENY', 'X-Frame-Options: D\u00c9NY'),
+    h => `_headers: line ${lineOf(h, 'X-Frame-Options:')} has a character outside printable ASCII (U+00C9)`],
+  ['a no-break space in the policy', s => s.replace("default-src 'self';", "default-src\u00a0'self';"),
+    h => `_headers: line ${lineOf(h, 'Content-Security-Policy:')} has a character outside printable ASCII (U+00A0)`],
+  ['a no-break space indenting a header', s => s.replace('  X-Frame-Options: DENY\n', '\u00a0 X-Frame-Options: DENY\n'),
+    h => `_headers: line ${lineOf(h, 'X-Frame-Options:')} has a character outside printable ASCII (U+00A0)`],
 ];
+
+/** The 1-based number of the first line of `s` that holds `needle`. */
+function lineOf(s, needle) {
+  const i = s.split('\n').findIndex(l => l.includes(needle));
+  assert.notEqual(i, -1, `no line holds ${needle}`);
+  return i + 1;
+}
 
 /** A header line `X-Pad: aaa...` exactly `n` characters long. */
 function pad(n) {
   return 'X-Pad: ' + 'a'.repeat(n - 'X-Pad: '.length);
+}
+
+/** How many lines of `s` open a rule, as Cloudflare tells them. */
+function rulesIn(s) {
+  return s.split('\n').filter(l => /^([^\s]+:\/\/|\/)/.test(l.trim())).length;
+}
+
+/** `n` more rules, each with one header. */
+function rules(n) {
+  return Array.from({length: n}, (_, i) => `\n/extra-${i}/*\n  X-Robots-Tag: noindex\n`).join('');
 }
 
 for (const [name, edit, problem] of loosened) {
@@ -98,14 +132,16 @@ for (const [name, edit, problem] of loosened) {
     assert.notEqual(headers, shipped, 'the edit changed something');
     const {status, out} = check(headers);
     assert.equal(status, 1, out);
-    for (const p of [problem].flat()) assert.ok(out.includes(p), `${p}\n--- got:\n${out}`);
+    for (const p of [typeof problem === 'function' ? problem(headers) : problem].flat()) assert.ok(out.includes(p), `${p}\n--- got:\n${out}`);
   });
 }
 
 // What Cloudflare reads the same way as the shipped file still passes.
 const harmless = [
-  ['a header line of exactly 2,000 characters', s => s.replace('/assets/*\n', `/assets/*\n  ${pad(2000)}\n`)],
+  ['a header line of exactly 2,000 characters with its indent', s => s.replace('/assets/*\n', `/assets/*\n  ${pad(1998)}\n`)],
+  ['100 rules', s => s + rules(100 - rulesIn(s))],
   ['tab-indented headers', s => s.replace('  X-Frame-Options: DENY\n', '\tX-Frame-Options: DENY\n')],
+  ['trailing spaces on the /* path line', s => s.replace('\n/*\n', '\n/*  \n')],
   ['trailing spaces on a path line', s => s.replace('/assets/*\n', '/assets/*  \n')],
   ['a non-ASCII comment', s => '# Pill \u2014 caf\u00e9\n' + s],
 ];
