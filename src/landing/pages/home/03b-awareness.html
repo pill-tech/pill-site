@@ -1,0 +1,111 @@
+<!-- How the threads work together (Round 7). Three things a thread does because it shares a mind with the rest, each shown as the app shows it:
+     where it started, the thread that acted on it, and what reached you. Read left to right. -->
+<!-- Three radio rows choose the picture, as in the two places and the outcomes. Without :has() the rows are hidden and all three pictures are shown. -->
+<!-- Each picture is a different kind of work, so none of them is the hero's: a price that changes mid-launch, a client proposal, a feature built from one ask. -->
+<!-- The thread capsules (.ref) carry the claim: a name in one panel is the head of the panel beside it, or a row in its list. -->
+<!-- The times are in the panels' heads: one minute between the change and the thread that noticed, fourteen between the two that finished. -->
+<section class="sec aware" id="one-mind" aria-labelledby="aware-h">
+  <div class="aw-say rise">
+    <h2 id="aware-h">Every thread knows what the others are doing.</h2>
+    <p class="lede">They share one mind. What changes in one thread reaches the rest without you carrying it, and every job is seen through to the end.</p>
+  </div>
+  <fieldset class="pl-tabs aw-tabs rise">
+    <legend class="vh">Show one of three things threads do together</legend>
+    <label><input type="radio" name="aware" id="aw-n" checked><span class="row"><b>Stale work catches itself</b><i>A price changes</i></span></label>
+    <label><input type="radio" name="aware" id="aw-w"><span class="row"><b>Parallel work folds together</b><i>Two changes, one email</i></span></label>
+    <label><input type="radio" name="aware" id="aw-f"><span class="row"><b>One ask goes all the way</b><i>Built, checked, announced</i></span></label>
+  </fieldset>
+
+  <div class="aw-pic rise set">
+    <!-- You change a price in one thread. The deck, the page and the email are other threads: each sees the change and puts its own file right. -->
+    <div class="scene sc-n ui" data-ui>
+      <div class="col need">
+        <p class="ui-h">Pricing <span>10:18</span></p>
+        <p class="bub me">Make Pro $39 a month, not $29.</p>
+        <div class="pic p-fix"><p class="to">Pro plan, a month</p><p class="f-was"><span>Before</span><s>$29</s></p><p class="f-now"><span>Now</span><b>$39</b></p></div>
+        <p class="bub">Done. Three other threads use this price, and they have it now.</p>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Sales deck <span>10:19</span></p>
+        <ul class="steps">
+          <li>Saw Pro change to $39 in <span class="ref">Pricing</span></li>
+          <li>Stopped its export: slide 5 still said $29</li>
+          <li>Redid slide 5 and the price table</li>
+          <li>Checked the other 13 slides for the old price</li>
+        </ul>
+        <p class="fbar"><b>Sales deck.pptx</b><span class="rev">Rev 9</span><span class="st">Saved 10:31</span></p>
+        <div class="crop slide"><span>Slide 5</span><b>Pro, $39 a month</b></div>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
+        <p class="lab" id="aw-n-asks">Asks</p>
+        <ul class="asks" aria-labelledby="aw-n-asks">
+          <li class="ask"><p><b>Customer email is ready to send</b><small>Rewritten for $39, from 1 March</small></p><p class="do"><span class="chip">Send</span><span class="chip q">Edit</span></p></li>
+        </ul>
+        <p class="lab" id="aw-n-notices">Notices</p>
+        <ul class="dlist flat" aria-labelledby="aw-n-notices">
+          <li><b>Sales deck is up to date</b><p><span>Slide 5 and the price table</span></p></li>
+          <li><b>Pricing page is up to date</b><p><span>$39 in 3 places</span></p></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- A client asks for an earlier date. Two threads each redo their part and finish fourteen minutes apart; the proposal waits for both. One email goes back, not two. -->
+    <div class="scene sc-w ui" data-ui>
+      <div class="col need">
+        <p class="ui-h">Discussions <span>2 finished</span></p>
+        <p class="bub">We need to go live two weeks sooner. Can you send a new proposal today?</p>
+        <p class="via in">From Priya at Marlow, by email</p>
+        <ul class="dlist xr">
+          <li><b>Scope</b><i>Done 2:46</i><p>Cut to 6 features for the new date</p></li>
+          <li><b>Timeline</b><i>Done 3:00</i><p>New plan, live on 3 March</p></li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Marlow proposal <span>3:00</span></p>
+        <ul class="steps">
+          <li>Saw <span class="ref">Scope</span> finish at 2:46</li>
+          <li>Waited 14 minutes: <span class="ref">Timeline</span> was nearly done</li>
+          <li>Put both changes into one proposal</li>
+          <li>Checked the price and the dates agree on every page</li>
+        </ul>
+        <p class="fbar"><b>Marlow proposal.docx</b><span class="rev">Rev 5</span><span class="st">Saved 3:04</span></p>
+        <div class="crop"><b>Proposal for Marlow</b><span>Six features, live on 3 March. $48,000.</span></div>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-note"><p class="to">Draft to Priya</p><p class="bub">Here is the new proposal: six features, live on 3 March.</p></div>
+          <p><b>Proposal for Marlow is ready to send</b><small>One email, with both changes</small></p>
+          <p class="do"><span class="chip">Send</span><span class="chip q">Compare</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- One message from you. Pill opens four threads of its own, each takes what it needs from the others, and one ask comes back at the end. -->
+    <div class="scene sc-f ui" data-ui>
+      <div class="col need">
+        <p class="ui-h">Annual billing <span>1 message from you</span></p>
+        <p class="bub me">Add annual billing, with two months free.</p>
+        <p class="bub">I’ll build it and have it reviewed and tested. Then the pricing page, the help center, the release notes and the announcement. You get one ask, at the end.</p>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Agent Activity <span>4 threads it started itself</span></p>
+        <ul class="dlist xr">
+          <li><b>Billing and checkout</b><i>Done</i><p>Built, reviewed by a second AI, tested on 3 devices</p></li>
+          <li><b>Pricing page and help center</b><i>Done</i><p>Rewritten to match <span class="ref">Billing and checkout</span></p></li>
+          <li><b>Release notes</b><i>Done</i><p>Written from what was built, in plain words</p></li>
+          <li><b>Announcement</b><i>Done</i><p>An email and 3 posts, from <span class="ref">Release notes</span></p></li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-fix"><p class="to">Goes live together</p><p><span>Built</span><b>Annual billing</b></p><p><span>Updated</span><b>Pricing page, 4 help articles</b></p><p><span>Written</span><b>Release notes, email, 3 posts</b></p></div>
+          <p><b>Annual billing is ready to go live</b><small>Everything that goes with it is ready too</small></p>
+          <p class="do"><span class="chip">Go live</span><span class="chip q">See it all</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,26 +1,29 @@
 # Pill
 
-> Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes. Free and open source under the MIT License, for macOS and Linux.
+> Pill is a hive mind for your work and your life. Open five threads or a hundred at once: every one shares the same live mind, coordinates with the rest and brings back only what needs your yes. Free and open source under the MIT License, for macOS and Linux.
 
 Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev. Every statement below is taken from the pages it links to.
 
 ## What Pill is
 
-- One hive mind that every agent shares, not ten AI chats that know nothing of each other, and not a boss bot with a bot for each team.
+- One mind, a hundred threads: you talk to the same mind in as many threads as you like, at the same time. It is not one crowded chat that every job waits its turn in, and not ten separate chats that know nothing of each other.
+- Every thread knows what the others are doing. Threads share the same memory, the same wiki and what every thread is doing right now, so what changes in one thread reaches the rest without you carrying it.
+- Stale work catches itself: when a decision changes in one thread, the threads that depend on it update their own work to match.
+- Parallel work folds together: when two pieces of work finish minutes apart, the thread that needs both waits, so they go out as one release, or one email, and not two.
+- One ask goes all the way: Pill builds, has a different AI check the work, updates what would be out of date, writes the release notes and drafts the announcement, and asks you once, at the end.
 - You ask in plain words and approve results. You do not need to know how to code.
-- Pill has no managers: every agent reads the same board and shares the same memory, and each agent sees what is taken and takes the next job itself.
-- It does the work, many agents at once, until it is finished. You come back to a result, not a reply.
+- Pill has no managers: every agent sees what every thread is doing, shares the same memory and can ask another directly.
 
 ## How it works
 
-- You live in two places. In Discussions you ask, steer and check in; they are all the same mind, so you never repeat yourself. Inbox holds asks and notices: an ask is a decision, an approval or a sign-off that waits for your yes, and a notice brings you what is finished, such as a deliverable, a report or an update.
+- You live in two places. In Discussions you ask, steer and check in: open five or a hundred, they are all the same mind, so each one knows what the rest are doing. Inbox holds asks and notices: an ask is a decision, an approval or a sign-off that waits for your yes, and a notice brings you what is finished, such as a deliverable, a report or an update.
 - It hands back real files, which Pill calls deliverables: spreadsheets (.xlsx), documents (.docx), slide decks (.pptx), PDFs, pictures, audio, video, 3D models, data tables and code. Each opens in Pill on your own computer, beside its discussion or full screen.
 - You work on a deliverable together with the agents: change a number or a sentence directly, pin a note on a cell, a slide, a paragraph or a picture, or say it out loud, and send it all back at once. Agents never write over your changes: they propose a revision, and you compare the two. The finished deliverable arrives in your Inbox as a notice.
 - The dial sets what runs on its own and what waits for your yes, for each project: routine tasks, creative visuals, going live, emails and posts, and spending money.
 - Just text it: the same mind is your personal assistant in iMessage, WhatsApp or Telegram. It texts you when something is urgent; the rest waits in your Inbox.
 - Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
-- Add computers as you grow: each computer or cloud server you connect adds agents, so more gets done at once.
-- Use our built-in tools, or build your own: 75+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Telegram, Web Browser, Uber, WHOOP, Google Workspace, Microsoft 365, Notion, PDFs, Stripe, Shopify, Salesforce, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
+- Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, all in the same mind.
+- Use our built-in tools, or build your own: 80+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Telegram, Web Browser, Uber, WHOOP, Google Workspace, Microsoft 365, Notion, PDFs, Stripe, Shopify, Salesforce, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
 - If a tool is missing, ask, and Pill builds the connection.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
@@ -56,7 +59,11 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ### Is this another chatbot?
 
-No. A chatbot answers and waits for you. Pill does the work: many agents at once, sharing one memory, until it is finished. You come back to a result, not a reply.
+No. A chatbot answers in one thread and waits for you. With Pill you talk to the same mind in as many threads as you like, all at once. Each thread knows what the others are doing, and carries its job through until it is finished. You come back to a result, not a reply.
+
+### How is this different from opening ten AI chat tabs?
+
+Ten tabs know nothing of each other, so you paste the same files into each, notice what has gone out of date and prompt every next step yourself. Pill’s threads share one mind on your computer: the same memory, the same wiki and the same working files. They wait for each other when their work overlaps, and when a decision changes in one thread, the others update their own work to match.
 
 ### What does it cost?
 
@@ -68,7 +75,7 @@ No. You ask in plain words and approve results. If you do code, you can go as de
 
 ### What can I ask it to do?
 
-Build and release software, run a launch, close the month’s books, book dinner. It comes with 75+ integrations for the tools you already use, and when a tool is missing it builds the connection.
+Build and release software, run a launch, close the month’s books, book dinner. It comes with 80+ integrations for the tools you already use, and when a tool is missing it builds the connection.
 
 ### What do I get back?
 
@@ -76,7 +83,7 @@ Real files, which Pill calls deliverables: spreadsheets, documents, slide decks,
 
 ### How does it reach my files and accounts?
 
-It runs on your computer, so it works with the files and folders there. For everything else, 75+ integrations are built in, such as Email, Calendar, Slack, Google Workspace, Notion, GitHub and Stripe: click one and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
+It runs on your computer, so it works with the files and folders there. For everything else, 80+ integrations are built in, such as Email, Calendar, Slack, Google Workspace, Notion, GitHub and Stripe: click one and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
 
 ### Which AI does it use?
 

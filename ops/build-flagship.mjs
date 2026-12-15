@@ -38,7 +38,7 @@ const SVG = {
 const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}';
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
-const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'intro.css', 'minds.css', 'letter.css', 'places.css', 'deliver.css', 'dial.css', 'uses.css', 'tools.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
+const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'intro.css', 'minds.css', 'aware.css', 'letter.css', 'places.css', 'deliver.css', 'dial.css', 'uses.css', 'tools.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
 const JS = ['base.js', 'motion.js', 'hero.js', 'dial.js', 'dl.js', 'send-link.js'];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
@@ -67,7 +67,7 @@ function keep(html) {
 // A note for whoever edits a page stays in the source: every comment but a placeholder is left out of what ships.
 const bare = html => html.replace(/[ \t]*<!--(?![A-Z]+-->)[\s\S]*?-->\n?/g, '');
 
-const DESC = 'Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.';
+const DESC = 'Pill is a hive mind for your work and your life. Open five threads or a hundred at once: each shares one live mind and brings back only what needs your yes.';
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: a hive mind for your work and your life', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
@@ -80,7 +80,7 @@ const source = key => key === 'home'
   : read(`pages/${key}.html`);
 
 const SITE = 'https://pill.dev';
-const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: AI does the work. You say yes. Pill is a hive mind for your work and your life.'};
+const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: One mind. A hundred threads. Pill is a hive mind for your work and your life.'};
 
 // The questions, as the FAQ section shows them: each <summary> and the <p> under it, tags taken out.
 const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: '\u00a0'};

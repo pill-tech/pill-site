@@ -5,7 +5,9 @@ html:root{
   --ic-next:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='5.5'/%3E%3Cpath d='M8 5.4V8l1.8 1.3'/%3E%3C/svg%3E");
   --ic-lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='10' height='6.5' rx='1.6'/%3E%3Cpath d='M5.4 7V5.2a2.6 2.6 0 015.2 0V7'/%3E%3C/svg%3E");
 }
-.ui{font-size:var(--f-ui);line-height:1.35;text-align:left}
+/* A file shown in a picture is paper, in dark mode as in light, with its own fixed ink (the Paper Rule): the page, a tone down for a sheet's own heads, and the line between its cells. */
+.ui{--pp:var(--paper);--pp2:var(--paper2);--pl:#CDCDC5;font-size:var(--f-ui);line-height:1.35;text-align:left}
+@supports (color:light-dark(#000,#fff)){.ui{--pp:light-dark(#fff,var(--paper));--pp2:light-dark(var(--paper),var(--paper2));--pl:light-dark(var(--paper3),#CDCDC5)}}
 .ui b{font-weight:600}
 .ui small{font-size:var(--f-small)}
 .ui-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:24px;font-size:var(--f-ui2);font-weight:600;letter-spacing:-.005em}
@@ -40,6 +42,16 @@ html:root{
 .dlist i{white-space:nowrap}
 .s-work{display:inline-flex;align-items:center;gap:.5em}
 .dlist .s-you{color:var(--fg);font-weight:600}
+/* Threads that know about each other (.xr): a thread's name and where it stands share one line, and what it is doing runs the row's whole width under them,
+   so a line that names another thread has room for that thread's capsule. */
+.dlist.xr li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 12px}
+.dlist.xr i{grid-area:1/2;color:var(--mut);font-size:var(--f-small)}
+.dlist.xr .s-you{color:var(--fg)}
+.dlist.xr .chip{grid-area:1/2}
+.dlist.xr p{grid-column:1/-1;display:block;line-height:1.5;text-wrap:pretty}
+/* A thread named inside another thread's work. A capsule, because pressing it opens that thread, and it is how one thread shows it knows about another:
+   the same name is a row in the list, or the head of the picture beside it. --t3 differs from every surface it sits on (tile, card and panel) in both themes. */
+.ref{display:inline-flex;align-items:center;height:1.54em;padding:0 .62em;border-radius:999px;background:var(--t3);color:var(--fg);font-size:max(12px,.867em);font-weight:600;letter-spacing:0;line-height:1;white-space:nowrap;vertical-align:.04em}
 .compose{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;margin-top:auto;padding:0 6px 0 16px;border-radius:999px;background:var(--raise);color:var(--mut)}
 .compose svg{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--inv);color:var(--inv-fg);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
@@ -73,7 +85,8 @@ html:root{
 .p-books i{grid-column:1/-1;color:var(--mut)}
 /* A fix, as the one line that changed: what it was, struck out, and what it is now. */
 .p-fix p:not(.to){display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 9px;border-radius:6px;background:var(--well);font-size:var(--f-small)}
-.p-fix .f-was,.p-fix .f-now span{color:var(--mut)}
+.p-fix .f-was,.p-fix p:not(.to)>span{flex:none;color:var(--mut)}
+.p-fix b{text-align:right}
 .p-fix s{text-decoration-thickness:1.5px}
 /* A picture may open with one line that says what it is: which link, which app the reply went to. */
 .pic .to{color:var(--mut);font-size:var(--f-small)}

@@ -1,7 +1,9 @@
 /* Whole outcomes: the sentence a job started from, then the timetable it worked out. Here the picture is on the left and the index on the right. */
 .uses{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,30px) var(--col)}
 .uses h2 span{display:block}
-.u-say .lede{max-width:40ch;margin-top:clamp(14px,1.6vw,22px)}
+/* Its two lines hold on the narrowest phones too: under 357px the heading shrinks with the window. */
+.uses h2{font-size:min(var(--f-head),8.4vw)}
+.u-say .lede{max-width:46ch;margin-top:clamp(14px,1.6vw,22px)}
 .u-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .u-tabs label{display:grid}
 .u-tabs .row{grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:14px 16px}
@@ -74,5 +76,6 @@
   .rows li:nth-child(3){animation-delay:230ms}
   .rows li:nth-child(4){animation-delay:300ms}
   .rows li:nth-child(5){animation-delay:370ms}
+  .rows li:nth-child(6){animation-delay:440ms}
 }
 @keyframes row{from{opacity:0;transform:translateY(12px)}}

@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading. Round 6 (2026-12-13) brought it up to date: Inbox with its asks and notices, built-in integrations, and deliverables.
+Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading. Round 6 (2026-12-13) brought it up to date: Inbox with its asks and notices, built-in integrations, and deliverables. Round 7 (2026-12-15) moved the page onto what the product is really for: one mind you talk to in as many threads as you like, at once.
 
 ## Platform
 
@@ -25,11 +25,11 @@ Most are not developers. They know chat assistants; they do not know agent tooli
 
 ## Product Purpose
 
-pill.dev is one shared AI hive mind that runs your projects and your life. You ask in plain words; many agents do the work at once; only the decisions that are yours come back, in one Inbox, beside the finished work. The page must make that click for all four visitors and get them to download version 1.0.
+Pill is one hive mind you talk to in as many threads as you like, at the same time. Every thread shares the same live mind, so each knows what the others are doing: they plan around each other, put their own work right when something changes in another thread, and carry a job through to the end without being prompted for each step. Only the decisions that are yours come back, in one Inbox, beside the finished work. The page must make that click for all four visitors and get them to download version 1.0.
 
 ## Positioning
 
-Not ten chat tabs to babysit, not a boss bot that everything queues behind, not a bot per department. One hive mind with one memory. Two places for you (Discussions and Inbox) and a dial for how much reaches you. Inbox holds asks (what waits for your yes) and notices (what is finished).
+Not one crowded chat that every job waits its turn in (a boss bot over other bots is the same queue), and not ten chat tabs that know nothing of each other (a bot per department is the same silo). One mind in every thread: threads share the same memory, the same wiki and what every thread is doing right now, so what changes in one reaches the rest without the user carrying it. Two places for you (Discussions and Inbox) and a dial for how much reaches you. Inbox holds asks (what waits for your yes) and notices (what is finished).
 
 ## Operating Context
 
@@ -40,7 +40,8 @@ Read once, top to bottom, in dark or light mode. Round 1 mixed pitch and demo; R
 - Presented as the main release, version 1.0, for macOS and Linux. Windows is not offered in 1.0.
 - iPhone and Android apps are "Coming soon" on the App Store and Google Play.
 - Self-hosted and open source (MIT). One sign-in account or API key per AI provider.
-- 75+ integrations are built in and connected with a click and a sign-in, named the way people name them (Email, Calendar, PDFs, Bookkeeping, Web Browser, and services by their brand). Several accounts per tool; which project may use which is the user's choice. Sign-ins stay sealed on the user's computer. A tool that is not built in is built on request, and Pill is fully extensible with the user's own plugins: anyone can build one, or ask Pill to.
+- Threads know about each other. A thread sees what the others are doing, waits for work that belongs with its own so the two go out together, puts its own files right when a decision changes in another thread, and carries a job through checks, release notes, documents and drafts without being asked for each step. Each computer or cloud sandbox the user connects runs more threads at once.
+- 80+ integrations are built in and connected with a click and a sign-in, named the way people name them (Email, Calendar, PDFs, Bookkeeping, Web Browser, and services by their brand). Several accounts per tool; which project may use which is the user's choice. Sign-ins stay sealed on the user's computer. A tool that is not built in is built on request, and Pill is fully extensible with the user's own plugins: anyone can build one, or ask Pill to.
 - Work comes back as deliverables: real files (spreadsheets, documents, slide decks, PDFs, pictures, audio, video, 3D models, data tables, code) that open in the app on the user's computer, beside a discussion or full screen. The user changes a file directly or pins typed or spoken notes on a cell, a slide, a paragraph or a picture, and sends them back in one batch. An agent never writes over a file the user has open: it proposes a revision, and the two are compared. A finished deliverable arrives in Inbox as a notice.
 - The software has no telemetry, analytics or crash reporting; the desktop app's update check (every 6 hours) is disclosed in `/privacy/`. Requests to AI providers go from the user's machine to the providers they set up, so copy never says "nothing leaves your computer".
 - The site sets no cookies and makes no third-party requests. Its one form sends an email address to the site itself (`POST /a/send-link`) so a phone can mail itself the download link; the two downloads are `/dl/mac` and `/dl/linux`.
@@ -63,7 +64,8 @@ Read once, top to bottom, in dark or light mode. Round 1 mixed pitch and demo; R
 
 - Say what it is in everyday words first; technical depth comes lower on the page.
 - Every picture shows the ask, the work and what comes back. What comes back is the real file.
-- One hive mind, no managers.
+- One mind in every thread, no managers. The claim is never how many agents there are.
+- Examples come from the principle, not from one story: each picture of threads working together is a different kind of work (a release, a board pack, a launch, a trip, a rebrand, a price change, a client proposal).
 - You choose how much reaches you.
 - Yours to run: on your own machines, open source, no tracking.
 

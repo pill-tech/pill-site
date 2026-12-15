@@ -7,9 +7,8 @@
 .dlv-pic{min-width:0;container-type:inline-size}
 
 /* The picture: the discussion and its files on one side, the file that is open on the other.
-   A file is paper: the lightest tone there is, in dark mode as in light, with its own fixed ink. The picture names the three tones once. */
-.bench{--pp:var(--paper);--pp2:var(--paper2);--pl:#CDCDC5;display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
-@supports (color:light-dark(#000,#fff)){.bench{--pp:light-dark(#fff,var(--paper));--pp2:light-dark(var(--paper),var(--paper2));--pl:light-dark(var(--paper3),#CDCDC5)}}
+   A file is paper: the lightest tone there is, in dark mode as in light, with its own fixed ink. Its three tones are named once, for every picture (.ui, app.css). */
+.bench{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
 .bench .file{gap:10px}
 
 /* The files of one job, in the discussion that made them. The one open beside it is marked. The other two show the file itself, cropped. */
@@ -69,12 +68,12 @@
    and the other two files are named without their crops: the open sheet is the picture. */
 @container (max-width:860px){
   .bench{grid-template-columns:minmax(0,1fr)}
-  .crop{display:none}
+  .bench .crop{display:none}
 }
 /* On a phone the sheet keeps what the story needs. Column B is hidden, the way a sheet hides a column:
    the letters keep their names, so the cell you changed is still E6. The row numbers go with it. */
 @container (max-width:520px){
-  .bench .bub.me,.fbar .st{display:none}
+  .bench .bub.me,.bench .fbar .st{display:none}
   .grid{font-size:var(--f-small)}
   .grid th,.grid td{padding:0 6px}
   .grid .n,.grid .x{display:none}
@@ -85,7 +84,7 @@
 }
 /* On a narrower phone (under 378px of window) the amounts go too, so the first column keeps its words whole: what the statement says, and the two notes on it, stay.
    The bar keeps the file's name whole there as well: its count of notes goes, and the notes themselves are just below. */
-@container (max-width:345px){.grid .amt,.fbar .nt{display:none}}
+@container (max-width:345px){.grid .amt,.bench .fbar .nt{display:none}}
 
 @media (min-width:1000px){
   .dlv-say{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);align-items:start}

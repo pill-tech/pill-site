@@ -22,6 +22,12 @@ if(!RM&&'IntersectionObserver' in window){
   // Whatever takes the focus has arrived, wherever the browser stopped scrolling to bring it in.
   addEventListener('focusin',e=>{for(let n=e.target;n instanceof Element;n=n.parentElement)if(n.matches('.rise,.io'))arrive(n)});
 }
+// A picture that plays when it is chosen (aware.css) plays only while the page can be seen (.vis).
+// A tab in the background starts no animation until it is next drawn, so a capture of it would show the picture before its first step.
+{
+  const vis=()=>document.documentElement.classList.toggle('vis',document.visibilityState==='visible');
+  vis();document.addEventListener('visibilitychange',vis);
+}
 // The small marks that say "working" rest while they are off screen.
 if(!RM&&'IntersectionObserver' in window){
   const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));

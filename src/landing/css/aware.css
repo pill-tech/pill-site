@@ -1,0 +1,70 @@
+/* How the threads work together: the heading and its sentence at the start, three choices beside them, and one picture of the app at the page's full measure under both.
+   The picture is three panels read left to right: where it started, the thread that acted on it, what reached you. */
+.aware{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,3vw,40px) var(--col)}
+/* The heading holds two lines down to the narrowest phone: under 380px it shrinks with the window, where the heading step would otherwise stop at 30px. */
+.aware h2{font-size:min(var(--f-head),7.9vw)}
+.aw-say .lede{max-width:40ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
+/* The three choices are one line each, so the picture under them never moves as they change: what each is called, then the example that shows it. */
+.aw-tabs .row{align-items:center;gap:4px 16px;padding:16px 20px}
+.aw-tabs .row b{font-size:var(--f-lede);letter-spacing:-.015em;line-height:1.2}
+.aw-tabs .row i{font-size:var(--f-ui);line-height:1.3}
+/* Where the three are too narrow for both on one line (a phone, and beside the heading on a small laptop), the example stands under what it shows,
+   so no row is broken over two lines while another is not. The rule reads the rows' own width, so the three always change together. */
+.aw-tabs{container-type:inline-size}
+@container (max-width:459px){
+  .aw-tabs .row{grid-template-columns:minmax(0,1fr);padding:14px 18px}
+  .aw-tabs .row i{text-align:left}
+}
+
+.aw-pic{min-width:0;container-type:inline-size}
+.aware:has(#aw-n:checked) .scene:not(.sc-n),.aware:has(#aw-w:checked) .scene:not(.sc-w),.aware:has(#aw-f:checked) .scene:not(.sc-f){display:none}
+@supports not selector(:has(*)){
+  .aw-tabs{display:none}
+  .aw-pic{display:grid;gap:var(--gap)}
+}
+/* Three panels on one frame. Each is a window of the app, a tone step into the frame, so two threads side by side stay two. */
+.scene{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
+.scene .col{gap:12px}
+.scene .steps{gap:10px}
+/* A file in a panel stands at its foot, under the work that made it. */
+.scene .fbar{margin-top:auto;padding-top:6px}
+.scene .crop{margin:0}
+.scene .asks+.lab{margin-top:4px}
+/* The panel a job started in is the shortest: on one column it does not hold empty space for the others. */
+@container (min-width:600px){
+  .scene{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scene .col:last-child{grid-column:1/-1}
+}
+@container (min-width:960px){
+  .scene{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr) minmax(0,1fr);min-height:372px}
+  .scene .col:last-child{grid-column:auto}
+}
+
+@media (min-width:1000px){
+  .aware{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:clamp(32px,3.6vw,48px)}
+  .aw-say{grid-column:1/7}
+  .aw-tabs{grid-column:8/13;align-self:end}
+  .aw-pic{grid-column:1/13}
+  /* Seen together, they arrive in reading order: the words, the three choices, the picture. */
+  .aw-tabs{--d:80ms}
+  .aw-pic{--d:160ms}
+}
+
+/* A picture plays once as it is first seen, and each time it is chosen: the first panel is there, the thread beside it does its steps one after another,
+   and then what reached you lands in Inbox and is counted. It is the order things happened in.
+   It plays only while the page can be seen (.vis, motion.js): in a background tab, in a capture of the page and without script, a picture is simply whole. */
+@media (prefers-reduced-motion:no-preference){
+  .vis .scene .col:nth-child(2) .steps li,.vis .scene .col:nth-child(2) .dlist li,.vis .scene .col:nth-child(2) .fbar,.vis .scene .col:nth-child(2) .crop,
+  .vis .scene .col:last-child .ask,.vis .scene .col:last-child .dlist li{animation:row .5s var(--out) backwards}
+  .vis .scene .col:last-child .cnt{animation:pop .4s var(--expo) backwards 1s}
+  /* Held back only while the picture waits just below the window, so they start as it arrives. */
+  .js .aw-pic.arm:not(.is-in) .scene *{animation:none}
+  .vis .scene .col:nth-child(2) li:nth-child(1){animation-delay:120ms}
+  .vis .scene .col:nth-child(2) li:nth-child(2){animation-delay:220ms}
+  .vis .scene .col:nth-child(2) li:nth-child(3){animation-delay:320ms}
+  .vis .scene .col:nth-child(2) li:nth-child(4){animation-delay:420ms}
+  .vis .scene .col:nth-child(2) .fbar,.vis .scene .col:nth-child(2) .crop{animation-delay:540ms}
+  .vis .scene .col:last-child .ask{animation-delay:700ms}
+  .vis .scene .col:last-child .dlist li{animation-delay:800ms}
+  .vis .scene .col:last-child .dlist li+li{animation-delay:870ms}
+}

@@ -1,6 +1,8 @@
 /* Before and after, as one comparison: three ways to work with AI, each a statement over its picture.
    From 900px they stand side by side, statements on one line and pictures on the next, so they are read against each other. */
-.minds h2{margin-bottom:clamp(28px,3.4vw,48px)}
+/* The heading's two lines are its own. Under 357px the heading step stops shrinking with the window (30px), and the longer line would not fit: here it keeps shrinking. */
+.minds h2{margin-bottom:clamp(28px,3.4vw,48px);font-size:min(var(--f-head),8.4vw)}
+.minds h2 span{display:block}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(36px,8vw,48px) var(--col)}
 .mrow>li{display:flex;flex-direction:column;gap:18px;min-width:0}
 .mrow .say{max-width:none;font-size:var(--f-text);font-weight:400;letter-spacing:0;line-height:1.5;text-wrap:pretty}
@@ -8,43 +10,34 @@
 .mrow .say>span{display:block;max-width:42ch}
 .mfig{display:flex;flex-direction:column;flex:1;gap:var(--gap);margin:0;padding:var(--gap);border-radius:20px;background:var(--tile)}
 .mfig .ui-h{padding:8px 8px 6px}
-.mfig li b,.mfig li small,.boss b,.boss small{display:block}
-.mfig small{color:var(--mut)}
 
-/* Ten chats about one shop, each drawn as the message you opened it with: you start every one, and paste in what it needs.
+/* One chat with every job in it: what you asked and what it answered, in the order it happened, and at its foot what a long chat ends up saying.
+   The bubbles are the size of the ten beside them, so the two pictures of today weigh the same. */
+.feed{display:flex;flex:1;flex-direction:column;gap:6px;padding:2px 0}
+.feed .bub{max-width:88%;padding:8px 12px;font-size:var(--f-ui2);line-height:1.3}
+.long{margin-top:auto;padding:10px 12px;border-radius:10px;background:var(--well);color:var(--mut);font-size:var(--f-small)}
+
+/* Ten chats about one rebrand, each drawn as the message you opened it with: you start every one, and paste in what the others already knew.
    The tail is on your side. The tone stays the quiet one, so ten of them do not outweigh the hive beside them. */
 .tens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;flex:1;gap:6px}
 .tens li{display:flex;align-items:center;padding:8px 12px;border-radius:18px;border-bottom-right-radius:5px;background:var(--raise);font-size:var(--f-ui2);line-height:1.3}
 
-/* A boss with a line behind it, and three teams waiting on each other. */
-.boss{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border-radius:var(--r);background:var(--inv);color:var(--inv-fg)}
-.boss p{min-width:0}
-.boss small{color:var(--inv-mut)}
-.queue{flex:none;text-align:right}
-.queue b{font-size:30px;letter-spacing:-.03em;line-height:1}
-.depts{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;flex:1;gap:6px}
-.depts li{display:flex;flex-direction:column;justify-content:center;padding:10px 14px;border-radius:10px;background:var(--raise)}
-
-/* One mind: the board every agent reads, with the same four jobs the ten chats were about, over the memory, wiki and files they share.
-   Its head counts what reaches you, in the words the first picture used: two, where there were ten. */
+/* One mind: the same four jobs as four threads, each naming the thread its work came from, over what every thread shares.
+   Its head counts what reaches you, in the words the second picture used: two, where there were ten. */
 .m-one .dlist{flex:1;gap:6px}
-.m-one .dlist li{display:flex;flex:1;flex-direction:column;justify-content:center;padding-block:8px}
-/* A row says its state beside how the job came in where all four have the room, and under it where any has not:
-   left to wrap one by one, three dropped it and one kept it. So the list is the measure, and the four read alike at every width. */
-.m-one .dlist{container-type:inline-size}
-@container (max-width:340px){.m-one .dlist p>span{flex-basis:100%}}
+.m-one .dlist li{flex:1;align-content:center;padding-block:8px}
 /* What they share: a row each, the name and then what it holds, in full ink so it is read. The names share one start edge and so do the sentences. */
 .sh-h{padding:6px 8px 0;color:var(--mut);font-size:var(--f-small)}
 .shared{display:flex;flex-direction:column;gap:6px}
 .shared li{display:grid;grid-template-columns:4.4em minmax(0,1fr);align-items:baseline;gap:12px;padding:9px 12px;border-radius:10px;background:var(--well);font-size:var(--f-ui2)}
-/* Where what is shared takes two lines, they are two of a length: "files" is not left alone under the rest. */
+/* Where what is shared takes two lines, they are two of a length. */
 .shared li span{text-wrap:balance}
 
 /* On a phone the three are read one under another, so only the last keeps its picture:
    the two ways it is done today are said in words, and Pill is the one that is shown. */
 @media (max-width:599px){
   .mrow{row-gap:28px}
-  .m-ten,.m-boss{display:none}
+  .m-chat,.m-ten{display:none}
 }
 /* On a tablet each statement stands beside its picture. */
 @media (min-width:600px) and (max-width:899px){

@@ -22,6 +22,11 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   an indented path, an unindented header, a header before any path, a line over 2,000 characters
   with its indentation (Cloudflare drops it), more than 100 rules (Cloudflare drops the rest), or a
   character outside printable ASCII on any line that is not a comment.
+- `ops/og/card.html` is the source of the share card (`src/landing/static/assets/og.png`, 1200 by 630).
+  It is drawn once in a browser: serve the repository root, open `/ops/og/card.html` in a window
+  1200 by 630 at a pixel ratio of 1, capture it as a PNG over `og.png` and rebuild. Redraw it when the
+  home page's first heading or the line under it changes; the card's `alt` text is `OG.alt` in
+  `ops/build-flagship.mjs`.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy and

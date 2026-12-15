@@ -1,9 +1,10 @@
-/* The letter: one column, the width of a page of writing, in the middle of the screen. It closes the comparison above it, so it stands nearer to it than a new section would. */
+/* The letter: one column, the width of a page of writing, in the middle of the screen. It closes the argument above it (the comparison, and what threads do together), so it stands nearer to it than a new section would. */
 .letter{padding-top:calc(var(--sec)*.7)}
 .note{display:flex;flex-direction:column;gap:18px;width:min(100%,30em);margin-inline:auto;font-size:var(--f-lede);line-height:1.5;letter-spacing:-.01em}
 .face{width:64px;height:64px;margin:0 0 6px}
 .face svg{width:100%;height:100%}
-.note h2{margin-bottom:10px}
+/* Its two lines hold on the narrowest phones too: under 350px the heading shrinks with the window. */
+.note h2{margin-bottom:10px;font-size:min(var(--f-head),8.6vw)}
 .note h2 span{display:block}
 .note mark{padding:.08em .34em;border-radius:6px;background:var(--t2);color:inherit;font-weight:600}
 /* The mascot leans in a moment after the letter. */

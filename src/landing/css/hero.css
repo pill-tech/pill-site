@@ -3,6 +3,8 @@
 .hero h1{font-size:var(--f-display)}
 .hero-r{display:none}
 .h-a,.h-b,.h-a span,.h-b span{display:block}
+/* Each of the two lines holds one line: the columns below are sized so the longer one, "A hundred threads.", fits at every width. */
+.h-a span,.h-b span{white-space:nowrap}
 .hero-l{display:flex;flex-direction:column;align-items:flex-start}
 .hero .lede{max-width:34ch;margin-top:clamp(18px,2.2vw,26px);font-weight:500}
 /* What it is opens the sentence as its own line (.lede strong, parts.css), with the two words that name it marked the way the letter marks "no managers". */
@@ -17,10 +19,12 @@
 .soon b{font-size:var(--f-ui2);letter-spacing:-.01em}
 .soon span{color:var(--mut);font-size:var(--f-small)}
 .reel{display:flex;flex-direction:column;gap:12px;min-width:0}
-/* A frame's state in its head (what waits in Inbox, counted, or that it is done), and in the last frame the answer on each job that waits: only a phone shows them. */
+/* A frame's state in its head (what waits in Inbox, counted, or that it is done), and in the first frame the answer on each thread that waits: only a phone shows them. */
 .fr .ny,.fr-all .dlist .chip{display:none}
 @media (max-width:599px){
   .hero{gap:20px;padding-top:16px}
+  /* Under 354px the display size stops shrinking with the window (base.css), and the second line would be as wide as the measure: here it keeps shrinking. */
+  .hero h1{font-size:min(var(--f-display),10.4vw)}
   .hero .acts{margin-top:20px}
   /* The first step and the two stores fill the measure: one block, one start edge. */
   .avail{align-self:stretch}
@@ -28,8 +32,8 @@
   .soon li{flex:1}
   .fr{grid-template-columns:minmax(0,1fr)}
   .fr .calm{display:none}
-  /* On a phone the last frame is one list: each job, what was done, and on the two that wait, the yes you can give.
-     The panel it stands for is drawn whole in the four frames above it. The rows keep the order of those frames. */
+  /* On a phone the first frame is one list: each thread, what it is doing, and on the two that wait, the yes you can give.
+     The panel it stands for is drawn whole in the frames under it. The rows keep the order of those frames. */
   .fr-all .compose,.fr-all .dlist .s-you{display:none}
   /* The column of asks is put away, not taken out, so its arrival does not play again when a large phone is turned on its side. */
   .fr-all .need{position:absolute;width:0;height:0;padding:0;overflow:hidden;visibility:hidden}
@@ -39,7 +43,7 @@
   .fr .ny{display:inline-flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}
   .fr .col:not(.need)>.ui-h>span{display:none}
   .fr .need>.ui-h{position:absolute;width:0;height:0;min-height:0;overflow:hidden;visibility:hidden}
-  .fr-all .dlist p{align-items:center}
+  .fr-all .dlist li{align-items:center}
   .fr-all .dlist .chip{display:inline-flex;height:28px;padding:0 12px;font-size:var(--f-small)}
 }
 
@@ -63,13 +67,14 @@
   .hero h1{font-size:var(--f-display)}
 }
 /* A third column: the five examples by name, as a slim rail at the far margin.
-   It waits for 1320px: any sooner and it would take the frames below the width they have on a small laptop (635px at 1024). */
-@media (min-width:1320px){
-  .hero{grid-template-columns:minmax(420px,1.25fr) minmax(0,1.9fr) max-content}
+   It waits for 1380px: any sooner and it would take the frames below the width they have on a small laptop (635px at 1024),
+   or the words' column below the width of the heading's second line. */
+@media (min-width:1380px){
+  .hero{grid-template-columns:minmax(420px,1.4fr) minmax(0,1.9fr) max-content}
   .hero-r{display:block;position:sticky;top:var(--top)}
 }
 
-/* Five examples, one for each kind of visitor, under the one word that says what they are. The one on screen is in full ink. */
+/* Five examples under the one word that says what they are: five threads at once, then one of them for each kind of visitor. The one on screen is in full ink. */
 /* The word and the five names share a start edge. */
 .worlds{display:flex;flex-direction:column;align-items:flex-start;margin-top:6px;font-size:var(--f-lede);font-weight:600;letter-spacing:-.01em;line-height:1.2}
 .worlds p{margin-bottom:4px;color:var(--mut);font-size:var(--f-ui2);font-weight:400;letter-spacing:0}
@@ -90,7 +95,7 @@
   .fr .steps li:nth-child(1),.fr .dlist li:nth-child(2){--d:160ms}
   .fr .steps li:nth-child(2),.fr .dlist li:nth-child(3){--d:320ms}
   .fr .steps li:nth-child(3),.fr .dlist li:nth-child(4){--d:480ms}
-  .fr .steps li:nth-child(4){--d:640ms}
+  .fr .steps li:nth-child(4),.fr .dlist li:nth-child(5){--d:640ms}
   .fr .need .ask{--d:860ms}
   .fr .need .ask+.ask{--d:960ms}
   .js .fr.arm:not(.is-in) .cnt{opacity:0;transform:scale(.8)}
@@ -106,21 +111,26 @@
   .hero .lede{animation:row .6s var(--out) .36s backwards}
   .hero .acts,.hero .fine{animation:row .6s var(--out) .48s backwards}
 }
-/* Under the words, the picture arrives whole. Beside them it is already there, and what waits for you lands in its column.
+/* Under the words, the picture arrives whole. Beside them it is already there: what waits for you lands in its column,
+   and then the names of the other threads land in the lines that mention them, which is the picture's point.
    Both are named at every width and only given their time where they apply. An animation that is taken away and put back
    plays again: a tablet turned on its side did that, and so did Chrome, which narrows the page for a moment when it
    captures beyond the window and so pictured that column empty.
    The count that lands is the column's. The one a phone shows in the frame's head comes with the frame, and has no arrival of its own to play again. */
 @media (prefers-reduced-motion:no-preference){
   .fr-1,.fr-1 .ask{animation:row 0s var(--out) backwards}
-  .fr-1 .need .cnt{animation:pop 0s var(--expo) backwards}
+  .fr-1 .need .cnt,.fr-1 .ref{animation:pop 0s var(--expo) backwards}
 }
 @media (prefers-reduced-motion:no-preference) and (max-width:899px){
   .fr-1{animation-duration:.7s;animation-delay:.45s}
 }
 @media (prefers-reduced-motion:no-preference) and (min-width:900px){
   .fr-1 .ask{animation-duration:.55s;animation-delay:.52s}
-  .fr-1 .need .cnt{animation-duration:.4s;animation-delay:.78s}
+  .fr-1 .ask+.ask{animation-delay:.6s}
+  .fr-1 .need .cnt{animation-duration:.4s;animation-delay:.84s}
+  .fr-1 .ref{animation-duration:.45s;animation-delay:1s}
+  .fr-1 li:nth-child(3) .ref{animation-delay:1.09s}
+  .fr-1 li:nth-child(4) .ref{animation-delay:1.18s}
 }
 @keyframes edge{from,to{clip-path:inset(-.1em -.3em -.16em)}}
 @keyframes line{from{transform:translateY(120%)}}

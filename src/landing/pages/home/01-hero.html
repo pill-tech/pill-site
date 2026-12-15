@@ -3,9 +3,9 @@
 <!-- The hero: the sentence and the download, beside the product at work. The frames scroll; the words hold. -->
 <section class="hero" aria-labelledby="hero-h">
   <div class="hero-l">
-    <h1 id="hero-h"><span class="h-a"><span>AI does the work.</span></span> <span class="h-b"><span>You say yes.</span></span></h1>
+    <h1 id="hero-h"><span class="h-a"><span>One mind.</span></span> <span class="h-b"><span>A hundred threads.</span></span></h1>
     <!-- What it is comes first, as its own line, with the two words that name it marked. -->
-    <p class="lede"><strong>Pill is a <mark>hive mind</mark> for your work and your life.</strong> Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.</p>
+    <p class="lede"><strong>Pill is a <mark>hive mind</mark> for your work and your life.</strong> Open five threads or a hundred at once. Every one shares the same live mind, coordinates with the rest and brings back only what needs your yes.</p>
     <!-- One first step is shown: the download on a computer, a link to send yourself on a phone. Width decides until the script knows the machine. -->
     <!-- The phone's button names the link, because nothing else beside it says what is sent: the first phone reader of Round 4 could not tell. -->
     <!-- On a phone the link is sent from here: the address goes once to POST /a/send-link (workers/site-analytics), and send-link.js answers in the line under it. -->
@@ -31,118 +31,127 @@
     <p class="fine">Free. For Mac and Linux now, iPhone and Android soon.</p>
   </div>
 
-  <!-- Five examples, in the owner's order: engineering, personal, marketing, finance, then all four at once. -->
-  <!-- Each opens with where the job came from: a teammate in Slack, your text, the shop's own numbers, your ask. Two of the four were never asked for. -->
-  <!-- On a phone a frame is one column, so its state stands in its head (.ny, hero.css) in place of the kind of work: "Inbox 1" is on the first screen there. -->
+  <!-- Five frames (Round 7). The first is five threads at once, in one list: what each is doing, with the other threads it knows about named in it. -->
+  <!-- A thread named inside another thread's work is a capsule (.ref, app.css): that capsule is how the page shows one thread knows about another. -->
+  <!-- The four frames under it open four of those threads, one for each kind of visitor: engineering, finance, marketing, personal. -->
+  <!-- Two of them wait for you, and the list's Inbox counts the same two. The other two finished without asking. -->
+  <!-- On a phone a frame is one column, so its state stands in its head (.ny, hero.css) in place of the kind of work: "Inbox 2" is on the first screen there. -->
   <!-- What reaches you waits in Inbox (its name since Round 6), with its asks and its notices. The red count is the asks: what waits for your yes. -->
   <ol class="reel" aria-label="What it does, and what comes back to you">
-    <li class="fr fr-1 ui io" id="w-eng" data-ui>
-      <div class="col talk">
-        <p class="ui-h">Password reset bug <span>Engineering</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
-        <p class="bub">Three more customers say the password reset link doesn’t work.</p>
-        <p class="via in">Maya in #support, on Slack</p>
-        <ul class="steps">
-          <li>Pulled 5 customer reports from Slack and email</li>
-          <li>Triaged them: 5 reports, one bug</li>
-          <li>Fixed it, then a second AI reviewed and tested it</li>
-          <li class="next">Replies to Maya and the 5 customers go out once it’s live</li>
-        </ul>
-      </div>
-      <div class="col need">
-        <p class="ui-h">Inbox <b class="cnt">1</b></p>
-        <div class="ask">
-          <div class="pic p-fix"><p class="to">Reset link expires after</p><p class="f-was"><span>Before</span><s>60 seconds</s></p><p class="f-now"><span>Now</span><b>60 minutes</b></p></div>
-          <p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p>
-          <p class="do"><span class="chip">Go live</span><span class="chip q">See the fix</span></p>
-        </div>
-      </div>
-    </li>
-
-    <li class="fr ui io" id="w-me" data-ui>
-      <div class="col talk">
-        <p class="ui-h">Dinner with Dana <span>Personal</span><b class="ny">Done</b></p>
-        <p class="bub me">Book dinner with Dana, Thursday at 8.</p>
-        <p class="via">Sent from iMessage</p>
-        <ul class="steps">
-          <li>Checked your calendar: free after 7</li>
-          <li>Booked The Corner Table, two at 8:00</li>
-          <li>Added it to your calendar</li>
-          <li class="next">Reminds you an hour before</li>
-        </ul>
-      </div>
-      <div class="col need">
-        <p class="ui-h">Done <span>Nothing needs your yes</span></p>
-        <div class="ask">
-          <div class="pic p-note"><p class="to">Reply on iMessage</p><p class="bub">Booked. The Corner Table, Thursday at 8:00, table for two. It’s in your calendar.</p></div>
-          <p><b>Dinner is booked</b><small>A routine task, so it didn’t ask</small></p>
-        </div>
-      </div>
-    </li>
-
-    <!-- Nobody asked for the sale. It read the shop's numbers, proposed it, made all of it and brought it for review. -->
-    <li class="fr ui io" id="w-mkt" data-ui>
-      <div class="col talk">
-        <p class="ui-h">Spring sale launch <span>Marketing</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
-        <p class="bub">Orders are down 14% in three weeks. Last spring, a 20% sale turned the same dip around. I’ve prepared one for Friday.</p>
-        <p class="via in">Suggested by Pill, from your shop’s analytics</p>
-        <ul class="steps">
-          <li>Set the offer: 20% off everything, Friday to Sunday</li>
-          <li>Wrote the email and 4 posts from your brand guide</li>
-          <li>Made the visuals in 6 sizes</li>
-          <li class="next">Posts go out Friday at 9:00, once you approve</li>
-        </ul>
-      </div>
-      <div class="col need">
-        <p class="ui-h">Inbox <b class="cnt">1</b></p>
-        <div class="ask">
-          <div class="pic p-ads"><p class="to">3 of the 6 visuals</p><p class="ad a1"><b>Spring sale</b><span>20% off everything</span></p><p class="ad a2"><b>Spring sale</b><span>20% off</span></p><p class="ad a3"><b>20% off</b><span>Ends Sunday</span></p></div>
-          <p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p>
-          <p class="do"><span class="chip">Approve</span><span class="chip q">Comment</span></p>
-        </div>
-      </div>
-    </li>
-
-    <li class="fr ui io" id="w-fin" data-ui>
-      <div class="col talk">
-        <p class="ui-h">November books <span>Finance</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
-        <p class="bub me">Close the books for November.</p>
-        <ul class="steps">
-          <li>Collected receipts from your email and folders</li>
-          <li>Matched 212 receipts to the bank statement</li>
-          <li>Found 2 that don’t match</li>
-          <li class="lock">Kept on your computer, not ours</li>
-        </ul>
-      </div>
-      <div class="col need">
-        <p class="ui-h">Inbox <b class="cnt">1</b></p>
-        <div class="ask">
-          <div class="pic p-books"><p class="to">November close.xlsx</p><p class="sum"><span>Receipts matched</span><b>212</b></p><ul><li><span>Taxi, 14 Nov</span><span>$38.50</span><i>No bank entry</i></li><li><span>Hotel, 21 Nov</span><span>$412.00</span><i>Off by $12.00</i></li></ul></div>
-          <p><b>November is ready to sign off</b><small>2 receipts need a look</small></p>
-          <p class="do"><span class="chip">Review 2</span><span class="chip q">Sign off</span></p>
-        </div>
-      </div>
-    </li>
-
-    <!-- The four above, at once, in their order. Two of them wait for you. -->
-    <li class="fr fr-all ui io" id="w-all" data-ui>
+    <li class="fr fr-1 fr-all ui io" id="w-all" data-ui>
       <div class="col">
-        <!-- On a phone the frame is one column: what waits in Inbox is counted in its head, and each answer sits on the job it belongs to. -->
-        <p class="ui-h">Discussions <span>Where you ask</span><b class="ny">Inbox <b class="cnt">2</b></b></p>
-        <ul class="dlist">
-          <li><b>Password reset bug</b><p><span>Fixed, reviewed and tested</span><i class="s-you">Ready for you</i><span class="chip yes">Go live</span></p></li>
-          <li><b>Dinner with Dana</b><p><span>Table booked for two</span><i>Done</i></p></li>
-          <li><b>Spring sale launch</b><p><span>Email, posts and visuals made</span><i class="s-you">Ready for you</i><span class="chip yes">Review</span></p></li>
-          <li><b>November books</b><p><span>Matching 212 receipts</span><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i></p></li>
+        <!-- On a phone the frame is one column: what waits in Inbox is counted in its head, and each answer sits on the thread it belongs to. -->
+        <p class="ui-h">Discussions <span>5 open</span><b class="ny">Inbox <b class="cnt">2</b></b></p>
+        <ul class="dlist xr">
+          <li><b>Friday release</b><i class="s-you">Ready for you</i><span class="chip yes">Go live</span><p>Two changes, tested together, in one release</p></li>
+          <li><b>Help center</b><i class="s-work"><svg class="busy" viewBox="0 0 30 8" aria-hidden="true"><rect width="8" height="8" rx="4"/><rect x="11" width="8" height="8" rx="4"/><rect x="22" width="8" height="8" rx="4"/></svg>Working</i><p>Retaking 3 screenshots to match <span class="ref">Friday release</span></p></li>
+          <li><b>Board pack</b><i>Done</i><p>Slide 4 redone to match <span class="ref">November books</span></p></li>
+          <li><b>Launch kit</b><i class="s-you">Ready for you</i><span class="chip yes">Review</span><p>Email, posts and visuals from <span class="ref">Friday release</span></p></li>
+          <li><b>Lisbon trip</b><i>Done</i><p>Flight delayed. Dinner and hotel moved to match.</p></li>
         </ul>
         <p class="compose"><span>Ask anything</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></p>
       </div>
       <div class="col need">
         <p class="ui-h">Inbox <b class="cnt">2</b></p>
-        <ul class="asks">
-          <li class="ask"><p><b>Password reset fix is ready to go live</b><small>Reviewed, tested, closes 5 reports</small></p><p class="do"><span class="chip">Go live</span></p></li>
-          <li class="ask"><p><b>Spring sale is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p><p class="do"><span class="chip">Review</span></p></li>
+        <!-- The Inbox whole, as the app shows it: the two asks the red count counts, then what finished without one. -->
+        <p class="lab" id="hero-asks">Asks</p>
+        <ul class="asks" aria-labelledby="hero-asks">
+          <li class="ask"><p><b>Friday release is ready to go live</b><small>2 changes, tested together</small></p><p class="do"><span class="chip">Go live</span></p></li>
+          <li class="ask"><p><b>Launch kit is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p><p class="do"><span class="chip">Review</span></p></li>
         </ul>
-        <p class="calm">Everything else is handled.</p>
+        <p class="lab" id="hero-notices">Notices</p>
+        <ul class="dlist flat" aria-labelledby="hero-notices">
+          <li><b>Board pack is ready</b><p><span>12 slides, matched to the closed books</span></p></li>
+          <li><b>Lisbon trip is rearranged</b><p><span>Dinner, hotel and pickup moved</span></p></li>
+        </ul>
+      </div>
+    </li>
+
+    <!-- Nobody asked for the release. Two threads finished minutes apart, and Pill put them in one. -->
+    <li class="fr ui io" id="w-eng" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Friday release <span>Engineering</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
+        <p class="bub">Two changes finished 12 minutes apart. I’m releasing them together, not twice.</p>
+        <p class="via in">Started by Pill, when the first one finished</p>
+        <ul class="steps">
+          <li>One release for <span class="ref">Pay in euros</span> and <span class="ref">Sign-in fix</span></li>
+          <li>Tested both together, then a second AI reviewed them</li>
+          <li>Wrote one set of release notes</li>
+          <li class="next"><span class="ref">Help center</span> and <span class="ref">Launch kit</span> go out with it</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-fix"><p class="to">Release notes</p><p><span>New</span><b>Pay in euros at checkout</b></p><p><span>Fixed</span><b>Sign-in on older phones</b></p></div>
+          <p><b>Friday release is ready to go live</b><small>2 changes, tested together</small></p>
+          <p class="do"><span class="chip">Go live</span><span class="chip q">Read the notes</span></p>
+        </div>
+      </div>
+    </li>
+
+    <!-- The books changed in another thread after the pack was built. The pack saw it, waited, and put itself right. -->
+    <li class="fr ui io" id="w-fin" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Board pack <span>Finance</span><b class="ny">Done</b></p>
+        <p class="bub me">Build the board pack for Thursday.</p>
+        <ul class="steps">
+          <li>Built 12 slides from November’s numbers</li>
+          <li>Saw a late credit land in <span class="ref">November books</span></li>
+          <li>Waited for the books to close, then redid slide 4 and the summary</li>
+          <li class="lock">Kept on your computer, not ours</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Done <span>Nothing needs your yes</span></p>
+        <div class="ask">
+          <div class="pic p-fix"><p class="to">Slide 4, cash at month end</p><p class="f-was"><span>Before</span><s>$184,200</s></p><p class="f-now"><span>Now</span><b>$186,100</b></p></div>
+          <p><b>Board pack is ready</b><small>12 slides, matched to the closed books</small></p>
+        </div>
+      </div>
+    </li>
+
+    <!-- The ask names no feature: "whatever goes out on Friday" is only an answerable ask because this thread can see the release. -->
+    <li class="fr ui io" id="w-mkt" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Launch kit <span>Marketing</span><b class="ny">Inbox <b class="cnt">1</b></b></p>
+        <p class="bub me">Announce whatever goes out on Friday.</p>
+        <ul class="steps">
+          <li>Took what’s new from <span class="ref">Friday release</span></li>
+          <li>Wrote the email and 4 posts from your brand guide</li>
+          <li>Made the visuals in 6 sizes</li>
+          <li class="next">Goes out once <span class="ref">Friday release</span> is live</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Inbox <b class="cnt">1</b></p>
+        <div class="ask">
+          <div class="pic p-ads"><p class="to">3 of the 6 visuals</p><p class="ad a1"><b>Pay in euros</b><span>New at checkout</span></p><p class="ad a2"><b>Pay in euros</b><span>From Friday</span></p><p class="ad a3"><b>Now in euros</b><span>At checkout</span></p></div>
+          <p><b>Launch kit is ready to review</b><small>1 email, 4 posts, 6 visuals</small></p>
+          <p class="do"><span class="chip">Approve</span><span class="chip q">Comment</span></p>
+        </div>
+      </div>
+    </li>
+
+    <!-- Nobody asked here either: an email came in, and everything that hung on the flight moved with it. -->
+    <li class="fr ui io" id="w-me" data-ui>
+      <div class="col talk">
+        <p class="ui-h">Lisbon trip <span>Personal</span><b class="ny">Done</b></p>
+        <p class="bub">Your flight to Lisbon is delayed four hours. It now lands at 6:15.</p>
+        <p class="via in">From the airline, by email</p>
+        <ul class="steps">
+          <li>Moved your dinner booking from 7:00 to 8:30</li>
+          <li>Told the hotel you will check in late</li>
+          <li>Moved the airport pickup to 6:30</li>
+          <li class="next">Texts you if the flight moves again</li>
+        </ul>
+      </div>
+      <div class="col need">
+        <p class="ui-h">Done <span>Nothing needs your yes</span></p>
+        <div class="ask">
+          <div class="pic p-note"><p class="to">Text on iMessage</p><p class="bub">Your flight is four hours late. Dinner is now at 8:30, the hotel knows and your pickup is moved.</p></div>
+          <p><b>Lisbon trip is rearranged</b><small>Routine changes, so it didn’t ask</small></p>
+        </div>
       </div>
     </li>
   </ol>
@@ -150,11 +159,11 @@
   <div class="hero-r">
     <nav class="worlds" aria-labelledby="worlds-h">
       <p id="worlds-h">Examples</p>
-      <a href="#w-eng" class="on" data-demo-track="world:eng">Engineering</a>
-      <a href="#w-me" data-demo-track="world:me">Personal</a>
-      <a href="#w-mkt" data-demo-track="world:mkt">Marketing</a>
+      <a href="#w-all" class="on" data-demo-track="world:all">All at once</a>
+      <a href="#w-eng" data-demo-track="world:eng">Engineering</a>
       <a href="#w-fin" data-demo-track="world:fin">Finance</a>
-      <a href="#w-all" data-demo-track="world:all">All at once</a>
+      <a href="#w-mkt" data-demo-track="world:mkt">Marketing</a>
+      <a href="#w-me" data-demo-track="world:me">Personal</a>
     </nav>
   </div>
 </section>
