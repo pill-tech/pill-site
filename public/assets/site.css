@@ -269,6 +269,15 @@ html:root{
 .ui-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:24px;font-size:var(--f-ui2);font-weight:600;letter-spacing:-.005em}
 .ui-h span{display:inline-flex;align-items:center;gap:8px;flex:none;color:var(--mut);font-size:var(--f-small);font-weight:500;letter-spacing:0}
 .cnt{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;height:22px;padding:0 8px;border-radius:999px;background:var(--dose);color:var(--dose-fg);font-size:var(--f-small);font-weight:600;line-height:1}
+/* A thread at work: three capsules that take turns, beside the word "Working". Off screen, they rest (motion.js). */
+.busy{flex:none;width:1.9em;height:.5em;fill:currentColor}
+@media (prefers-reduced-motion:no-preference){
+  .busy rect{animation:busy 1.5s ease-in-out infinite}
+  .busy rect:nth-child(2){animation-delay:.2s}
+  .busy rect:nth-child(3){animation-delay:.4s}
+  .busy.off rect{animation-play-state:paused}
+}
+@keyframes busy{0%,60%,100%{opacity:.3}30%{opacity:1}}
 
 /* A picture of the app is made of panels: a column each, and the one that holds what comes back to you is a tone step in. */
 .col{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px}
@@ -742,32 +751,6 @@ html:has(dialog.dv[open]){overflow:hidden;padding-right:var(--sbw,0px)}
 .pc-bowl::after{left:40%;top:67%;width:20%;height:5%;border-radius:0 0 4px 4px}
 .pc-vase::before{left:37%;top:30%;width:26%;height:52%;border-radius:999px 999px 12px 12px}
 .pc-vase::after{left:43%;top:17%;width:14%;height:16%;border-radius:4px 4px 0 0}
-
-/* How it goes: three short sentences across the page, with the product's own capsules set in the line. */
-.intro .say{max-width:min(100%,1180px);font-size:var(--f-state);line-height:1.22}
-/* Under it: whose AI it is, what it works with, and where it runs. */
-.intro .lede{max-width:54ch;margin-top:clamp(20px,2.4vw,32px);text-wrap:pretty}
-.tag{display:inline-flex;align-items:center;gap:.5em;height:2.05em;padding:0 .8em;border-radius:999px;background:var(--tile);font-size:max(13px,.56em);font-weight:600;letter-spacing:0;line-height:1;vertical-align:.2em;white-space:nowrap}
-.tag b{color:var(--mut)}
-.tag .cnt{min-width:1.9em;height:1.55em;padding:0 .5em;color:var(--dose-fg);font-size:1em}
-/* Agents at work: three capsules that take turns. */
-.busy{flex:none;width:1.9em;height:.5em;fill:currentColor}
-@media (prefers-reduced-motion:no-preference){
-  .busy rect{animation:busy 1.5s ease-in-out infinite}
-  .busy rect:nth-child(2){animation-delay:.2s}
-  .busy rect:nth-child(3){animation-delay:.4s}
-  /* Off screen, they rest. */
-  .busy.off rect{animation-play-state:paused}
-}
-/* The sentence rises, then its three capsules land in the order it names them. */
-@media screen and (prefers-reduced-motion:no-preference){
-  .js .intro .rise.arm:not(.is-in) .tag{opacity:0;transform:scale(.9)}
-  .js .intro .rise.arm.is-in .tag{transition:opacity .35s var(--out) var(--d),transform .6s var(--expo) var(--d)}
-  .intro .tag:nth-of-type(1){--d:160ms}
-  .intro .tag:nth-of-type(2){--d:290ms}
-  .intro .tag:nth-of-type(3){--d:420ms}
-}
-@keyframes busy{0%,60%,100%{opacity:.3}30%{opacity:1}}
 
 /* Before and after, as one comparison: three ways to work with AI, each a statement over its picture.
    From 900px they stand side by side, statements on one line and pictures on the next, so they are read against each other. */

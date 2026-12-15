@@ -38,7 +38,7 @@ const SVG = {
 const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}';
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
-const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'hero-open.css', 'intro.css', 'minds.css', 'aware.css', 'letter.css', 'places.css', 'deliver.css', 'dial.css', 'uses.css', 'tools.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
+const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'hero-open.css', 'minds.css', 'aware.css', 'letter.css', 'places.css', 'deliver.css', 'dial.css', 'uses.css', 'tools.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
 const JS = ['base.js', 'motion.js', 'sheet.js', 'hero.js', 'dial.js', 'dl.js', 'send-link.js'];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
