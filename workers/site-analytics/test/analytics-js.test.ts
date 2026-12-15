@@ -514,7 +514,8 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // The hero: its six projects, then for each project's two asks the answer (on the ask and in its opened deliverable) and the capsule that opens the deliverable.
-  const worlds = ["software", "fund", "studio", "research", "shop", "home"];
+  // Round 7.4: the fund is the first project, the software product the second.
+  const worlds = ["fund", "software", "studio", "research", "shop", "home"];
   const asks = worlds.flatMap((w) => [1, 2].flatMap((n) => [`ask:${w}:${n}`, `file:${w}:${n}`]));
   assert.deepEqual(demo.slice(0, 6), worlds.map((w) => `world:${w}`));
   assert.deepEqual([...new Set(demo.slice(6))].sort(), [...asks].sort());

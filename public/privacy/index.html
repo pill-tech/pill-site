@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Privacy policy: Pill</title>
 <meta name="description" content="How Pill Technologies OÜ handles personal data on pill.dev.">
@@ -24,8 +24,8 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: One mind. A hundred threads. Every project is its own hive mind.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=98923962">
-<script defer src="/assets/top.js?v=0e451adf"></script>
+<link rel="stylesheet" href="/assets/site.css?v=1f54b8fd">
+<script defer src="/assets/top.js?v=d8c2f23e"></script>
 <script defer src="/assets/analytics.js?v=c5383886"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -82,7 +82,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="/" aria-label="pill.dev home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -24 1011.07 331.4" role="img" aria-label="pill.dev"><title>pill.dev</title><g transform="translate(-26.32 -7.17) scale(0.59)"><defs><radialGradient id="lkdc" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#FF7A55"/><stop offset=".55" stop-color="#FF4019"/><stop offset="1" stop-color="#D2300B"/></radialGradient><radialGradient id="lkdb" cx=".34" cy=".22" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F7F6F1"/><stop offset="1" stop-color="#DAD5C8"/></radialGradient></defs><g transform="translate(256 258) rotate(12)"><path d="M-135.0 -88.0A135.0 135.0 0 0 1 135.0 -88.0V88.0A135.0 135.0 0 0 1 -135.0 88.0Z" fill="#121311" stroke="#121311" stroke-width="20" stroke-linejoin="round"/><path d="M-135.0 0V-88.0A135.0 135.0 0 0 1 135.0 -88.0V0Z" fill="url(#lkdc)"/><path d="M135.0 0V88.0A135.0 135.0 0 0 1 -135.0 88.0V0Z" fill="url(#lkdb)"/><path d="M-135 0H135" stroke="#121311" stroke-width="9"/><path d="M-100-118A104 104 0 0 1-40-186" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="22" stroke-linecap="round"/><circle cx="-4" cy="-196" r="9" fill="#fff" fill-opacity=".9"/><path d="M-108 22V92" stroke="#fff" stroke-opacity=".95" stroke-width="16" stroke-linecap="round"/><ellipse cx="-54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="-61" cy="60" r="10.5" fill="#fff"/><circle cx="-45" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/><ellipse cx="54" cy="72" rx="25" ry="32" fill="#1A1613"/><circle cx="47" cy="60" r="10.5" fill="#fff"/><circle cx="63" cy="85" r="4.5" fill="#fff" fill-opacity=".9"/><path d="M-17 99Q0 103 17 99Q15 121 0 122Q-15 121-17 99Z" fill="#1A1613"/><path d="M-9 116Q0 109 9 116Q6 121.5 0 122Q-6 121.5-9 116Z" fill="#FF6A55"/></g></g><g transform="translate(303.36 0)"><circle cx="56" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="14" y1="102" x2="14" y2="200" stroke="currentColor" stroke-width="28"/><circle cx="14" cy="102" r="14" fill="currentColor"/><line x1="14" y1="200" x2="14" y2="242" stroke="#FF4019" stroke-width="28"/><circle cx="14" cy="242" r="14" fill="#FF4019"/><line x1="140.01" y1="102" x2="140.01" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="140.01" cy="56.64" r="14" fill="currentColor"/><line x1="185.97" y1="18" x2="185.97" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="231.93" y1="18" x2="231.93" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><circle cx="279.33" cy="186" r="14" fill="currentColor"/><circle cx="371.78" cy="144" r="42" fill="none" stroke="currentColor" stroke-width="28"/><line x1="413.78" y1="18" x2="413.78" y2="186" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><path d="M541.58 144 A42 42 0 1 0 524.27 177.98" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round"/><line x1="457.58" y1="144" x2="541.58" y2="144" stroke="currentColor" stroke-width="28" stroke-linecap="butt"/><polyline points="583.95,102 624.83,186 665.71,102" fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></a>
-  <nav class="nav" aria-label="Main">
+  <!-- On a phone the sections are behind one button. The list is a popover, so it opens and closes without script; from a tablet up it is the bar's links. -->
+  <button class="btn sm menu" type="button" popovertarget="nav">Menu</button>
+  <nav class="nav" id="nav" popover aria-label="Main">
     <a href="/#why">Why</a>
     <a href="/#places">How it works</a>
     <a href="/#uses">Uses</a>

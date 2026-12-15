@@ -18,16 +18,27 @@
 .soon li{display:flex;flex-direction:column;justify-content:center;gap:3px;height:48px;padding:0 14px;border-radius:var(--r);background:var(--tile);line-height:1;white-space:nowrap}
 .soon b{font-size:var(--f-ui2);letter-spacing:-.01em}
 .soon span{color:var(--mut);font-size:var(--f-small)}
+/* A phone has its own composition (Round 7.4): most people meet the page there. Its first screen is the two lines, the sentence and the picture,
+   so the product is in sight before anything is asked for. The first step follows the picture, and the bar keeps one in reach (chrome.css).
+   The two wrappers step aside (display:contents), so the picture can stand between the sentence and the first step without changing their order
+   in the page; where a browser can, the keyboard follows the order that is seen (reading-flow). */
 @media (max-width:599px){
-  .hero{row-gap:20px;padding-top:16px}
-  /* Under 354px the display size stops shrinking with the window (base.css), and the second line would be as wide as the measure: here it keeps shrinking. */
-  .hero h1{font-size:min(var(--f-display),10.4vw)}
-  .hero .acts{margin-top:20px}
+  .hero{row-gap:0;padding-top:10px}
+  .hero-t,.hero-w{display:contents}
+  /* The longer line, "A hundred threads.", is set as wide as the measure at every width. It is 8.47 ems wide in the page's face and 8.59 in the
+     widest face that could stand in for it, so 8.65 holds either. */
+  .hero h1{font-size:calc((100vw - 2*var(--m))/8.65)}
+  .hero .lede{max-width:none;margin-top:14px;font-size:var(--f-text)}
+  .hero .lede strong{margin-bottom:.3em;font-size:20px}
+  .hive{order:1;margin-top:22px}
+  .hero .acts{order:2;margin-top:20px}
+  .hero .fine{order:3}
   /* The first step and the two stores fill the measure: one block, one start edge. */
   .avail{align-self:stretch}
   .avail .btn,.avail .soon,.avail .ml-box{flex:1 1 100%}
   .soon li{flex:1}
 }
+@supports (reading-flow:grid-order){@media (max-width:599px){.hero{reading-flow:grid-order}}}
 /* From a tablet up the two lines are the largest thing on the page. */
 @media (min-width:600px){
   .hero h1{font-size:clamp(56px,7.6vw,80px)}
@@ -49,11 +60,17 @@
 .hive .hv-tabs{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}
 .hv-tabs .row{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em;line-height:1;white-space:nowrap}
 @media (pointer:coarse){.hv-tabs .row{height:44px}}
-/* Six of them hold one row on a tablet, a step smaller. On a phone they are three rows of two, each as wide as its column, so the block has straight edges. */
+/* Six of them hold one row on a tablet, a step smaller. */
 @media (max-width:899px){.hv-tabs .row{padding:0 14px;font-size:var(--f-ui2)}}
+/* The row they stand in is only a row on a phone: there the six are one line that is scrolled sideways, out to the edges of the screen,
+   so the picture keeps the height three rows of capsules took. The next name is cut by the edge, which says there is more; hero.js keeps the chosen one in sight. */
+.hv-row{display:contents}
 @media (max-width:599px){
-  .hive .hv-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hv-tabs .row{display:flex;justify-content:center;padding:0 10px}
+  .hv-row{display:block;margin-inline:calc(var(--m)*-1);padding-inline:var(--m);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--m);scroll-snap-type:x proximity;scrollbar-width:none}
+  .hv-row::-webkit-scrollbar{display:none}
+  .hive .hv-tabs{flex-wrap:nowrap;width:max-content;min-width:0}
+  .hv-tabs label{scroll-snap-align:center}
+  .hv-tabs .row{height:44px;padding:0 16px;font-size:var(--f-ui)}
 }
 
 /* The picture: one project, in the app's two places. Only the chosen one is laid out, so it arrives each time it is chosen and never because the
@@ -102,20 +119,23 @@ html:root{--cap:var(--ink4)}
 .fd .ty.lit,.mind:has(.fd input[value="0"]:checked) .fd .ty.lit0{background:var(--dose)}
 .fd li:has(input:checked){background:var(--inv);transform:scale(1.14)}
 .fd li:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:3px}
-/* A capsule's name stays out of sight until the capsule is pointed at, touched or focused: then it stands over it, as the small capsule a thread's name is everywhere on the page.
-   In the first and last columns it keeps to the capsule's own edge, so it never leaves the picture. */
+/* A capsule's name stays out of sight until the capsule is pointed at, focused or under a finger (.tat, hero.js): then it stands over it, as the small
+   capsule a thread's name is everywhere on the page. In the first and last columns it keeps to the capsule's own edge, so it never leaves the picture.
+   Once a finger has been on the threads (.tc) only .tat shows a name: a touch leaves a hover behind on whatever it first landed on. */
 .fd span{position:absolute;left:50%;bottom:calc(100% + 7px);z-index:2;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-.fd li:hover span,.fd li:has(input:focus-visible) span{display:inline-flex;align-items:center;width:auto;height:24px;padding:0 10px;overflow:visible;clip-path:none;transform:translateX(-50%);border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;letter-spacing:0;line-height:1}
-.fd li:nth-child(13n+1):hover span,.fd li:nth-child(13n+2):hover span,.fd li:nth-child(13n+3):hover span,.fd li:nth-child(13n+4):hover span,
-.fd li:nth-child(13n+1):has(input:focus-visible) span,.fd li:nth-child(13n+2):has(input:focus-visible) span,.fd li:nth-child(13n+3):has(input:focus-visible) span,.fd li:nth-child(13n+4):has(input:focus-visible) span{left:0;transform:none}
-.fd li:nth-child(13n):hover span,.fd li:nth-child(13n+12):hover span,.fd li:nth-child(13n+11):hover span,.fd li:nth-child(13n+10):hover span,
-.fd li:nth-child(13n):has(input:focus-visible) span,.fd li:nth-child(13n+12):has(input:focus-visible) span,.fd li:nth-child(13n+11):has(input:focus-visible) span,.fd li:nth-child(13n+10):has(input:focus-visible) span{left:auto;right:0;transform:none}
+.fd li:is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:hover span{display:inline-flex;align-items:center;width:auto;height:24px;padding:0 10px;overflow:visible;clip-path:none;transform:translateX(-50%);border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;letter-spacing:0;line-height:1}
+.fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):hover span{left:0;transform:none}
+.fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):hover span{left:auto;right:0;transform:none}
 /* The capsule that is pointed at takes its name's tone, and a small point under the name joins the two. */
-.fd li:hover span::after,.fd li:has(input:focus-visible) span::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:5px;margin-left:-5px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
-.fd li:nth-child(13n+1):hover span::after,.fd li:nth-child(13n+2):hover span::after,.fd li:nth-child(13n+3):hover span::after,.fd li:nth-child(13n+4):hover span::after{left:14px}
-.fd li:nth-child(13n):hover span::after,.fd li:nth-child(13n+12):hover span::after,.fd li:nth-child(13n+11):hover span::after,.fd li:nth-child(13n+10):hover span::after{left:auto;right:9px}
-@media (hover:hover) and (pointer:fine){.fd li:hover{background:var(--inv);transform:scale(1.14)}}
-
+.fd li:is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:hover span::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:5px;margin-left:-5px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):hover span::after{left:14px}
+.fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):hover span::after{left:auto;right:9px}
+@media (hover:hover) and (pointer:fine){.hive:not(.tc) .fd li:hover{background:var(--inv);transform:scale(1.14)}}
+/* Under a finger the capsule grows half again, so it shows around the fingertip, and its name stands higher, clear of it. The name grows with it,
+   so it is set smaller here to read at the size of the picture's own words. */
+.fd li.tat{z-index:3;background:var(--inv);transform:scale(1.5)}
+.fd li.tat span{bottom:calc(100% + 16px);height:22px;padding:0 9px;font-size:calc(var(--f-text)/1.5)}
+.fd li.tat span::after{display:none}
 /* Inbox: only what waits for your yes. A card each, with the one answer it needs and, beside it, the deliverable that comes with it.
    The two capsules are pictures until hero.js makes them buttons. Answered, an ask is a notice: it lies flat on the picture and says what happened,
    the count goes down, and the one capsule left takes the answer back. */
@@ -130,7 +150,7 @@ html:root{--cap:var(--ink4)}
 .inb .a1 small,.inb .a1 .do{padding-left:24px}
 /* While the picture is measured (.hv-m), an ask and its notice lie on each other: hero.js then makes the card as tall as the taller of the two,
    so it keeps its place when it is answered. */
-.hive.hv-m .ask{display:grid}
+.hive.hv-m .ask{display:grid;grid-template-columns:minmax(0,1fr)}
 .hive.hv-m .ask>div,.hive.hv-m .ask>div[hidden]{display:flex!important;grid-area:1/1}
 .inb .zero{margin-left:auto}
 .hive button.chip{cursor:pointer;transition:transform var(--t-press) var(--out),background-color var(--t-hover) ease}
@@ -141,6 +161,30 @@ html:root{--cap:var(--ink4)}
   .hive button.chip.q:hover{background:var(--fill)}
 }
 @media (pointer:coarse){.hive button.chip{min-height:40px;padding-inline:16px}}
+
+/* The phone's picture (Round 7.4). The threads stand close under their sentence; a capsule is a step taller; an ask's two answers share the card's
+   width and are as tall as a thumb needs. A finger on the threads reads their names (hero.js): the screen still moves up and down under it. */
+@media (max-width:599px){
+  /* The picture is as tall as its tallest project, so nothing under it moves when another is chosen. A smaller project's room is left between
+     its threads and Inbox: Inbox keeps its place at the foot, so its answers stay where the thumb left them. */
+  .mind{grid-template-rows:auto 1fr;gap:20px;padding:16px}
+  .inb{align-self:end}
+  .disc{gap:12px}
+  /* The sentence is sized to the picture's width, so it breaks the same way on every phone: no line of any project runs past two there, and the
+     threads stand right under it. Should one be shorter, its room is left over it, not under. */
+  .lines{align-items:end}
+  .lines li{font-size:clamp(15px,5.587cqw,22px)}
+  .fd{padding-top:2px;--ch:12px;--cg:6px;touch-action:pan-y pinch-zoom}
+  .inb{gap:10px}
+  .inb .ask{padding:14px}
+  .inb .a0,.inb .a1{gap:12px}
+  .hive .do{flex-wrap:nowrap;gap:8px}
+  .hive .do .chip{justify-content:center;height:46px;min-width:0;padding-inline:16px;font-size:var(--f-ui)}
+  .hive .a0 .chip{flex:1 1 auto}
+}
+/* On the narrowest phones a capsule is shorter, so it is still longer than it is tall, and two answers too long for one row take a row each. */
+@media (max-width:339px){.fd{--ch:9px;--cg:5px}}
+@media (max-width:359px){.hive .a0 .do{flex-wrap:wrap}}
 
 /* Without :has() the six capsules are put away and all six projects are shown, each with its eight lines. */
 @supports not selector(:has(*)){

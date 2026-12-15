@@ -8,7 +8,8 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 /* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
    Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
-   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download, in its first row: on a phone it scrolls away with the lockup (chrome.css), and the footer's Download tile stays. */
+   Only the home page has the second wording, so only the home page swaps. The bar's own Download is the exception since Round 7.4: on a phone it stays on every page
+   (chrome.css), and on the home page it leads to the link you send yourself. A browser without popovers has the older bar, where the home page's goes with the rest. */
 .ml,.ml-box.ml{display:none}
 @media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .ml-box.ml{display:flex}}
 .phone .p-home .dl{display:none}

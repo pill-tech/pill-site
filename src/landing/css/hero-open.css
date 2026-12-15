@@ -1,30 +1,45 @@
 /* A deliverable of the hero, opened (Round 7.3). An ask's second capsule opens it as a sheet over the page: a dialog, so the keyboard stays in it,
    Escape closes it and the focus goes back to where it was. Its bar names the file (two files are two capsules), its body is the file on paper,
    and its foot has the same answer the ask has. Nothing of it is on the page until it is asked for, so the first screen stays as quiet as it was. */
-/* The page behind stays where it is: no scroll, and its scrollbar's room is kept, so nothing shifts sideways as a sheet opens.
-   A browser too old to know a dialog must not pour the files into the page. */
-html:has(dialog.dv[open]){overflow:hidden;scrollbar-gutter:stable}
+/* The page behind stays where it is: it does not scroll, and where its scrollbar took room that room is kept (--sbw, measured by hero.js as the
+   sheet opens), so nothing shifts sideways. A browser too old to know a dialog must not pour the files into the page. */
+html:has(dialog.dv[open]){overflow:hidden;padding-right:var(--sbw,0px)}
 .dv:not([open]){display:none}
-.dv{position:fixed;inset:0;width:min(860px,calc(100vw - 16px));height:fit-content;max-width:none;max-height:min(760px,calc(100svh - 16px));margin:auto;padding:var(--gap);overflow:hidden;border:0;border-radius:20px;background:var(--tile);color:var(--fg)}
-.dv[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--gap)}
+.dv{position:fixed;inset:0;width:min(860px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));height:fit-content;max-width:none;max-height:min(760px,calc(100svh - 16px));margin:auto;padding:var(--gap);overflow:hidden;border:0;border-radius:20px;background:var(--tile);color:var(--fg)}
+/* A column that is as tall as what is in it, up to the room there is; past that the file scrolls between its bar and its foot.
+   (A flex column, not a grid with a flexible row: WebKit gave such a grid all the height it was allowed.) */
+.dv[open]{display:flex;flex-direction:column;gap:var(--gap)}
 /* The page behind it is put back a step, flat: no blur. */
 .dv::backdrop{background:color-mix(in srgb,var(--bg) 86%,transparent)}
-.dv-bar,.dv-foot{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px}
+.dv-bar,.dv-foot{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px}
 .dv-n{margin-right:auto;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em}
 .dv-tabs{display:flex;gap:6px}
 .dv-tabs .on{background:var(--inv);color:var(--inv-fg)}
-.dv-body{min-height:0;padding:clamp(8px,2vw,20px);overflow:auto;border-radius:var(--r);background:var(--well)}
+.dv-body{flex:0 1 auto;min-height:0;padding:clamp(8px,2vw,20px);overflow:auto;border-radius:var(--r);background:var(--well)}
 .dv-file{display:flex;flex-direction:column;gap:10px}
 .dv-st{margin-right:auto;color:var(--mut);font-size:var(--f-small)}
 .dv-foot .chip{height:40px;padding:0 20px;font-size:var(--f-ui)}
+/* On a phone a deliverable is a sheet from the foot of the screen (Round 7.4): as wide as the screen, the page's first lines still in sight over it,
+   with a small bar at its head. Pulled down by its head it follows the finger and goes (hero.js); --kb is the height of the keyboard while a cell
+   is being typed in, so the sheet stands on the keyboard, not under it. */
 @media (max-width:599px){
+  /* As wide as the window, the room a desktop's scrollbar keeps included: in a narrow window there the sheet still reaches both edges. */
+  .dv{inset:auto auto var(--kb,0px) 0;width:100vw;max-height:calc(100svh - 44px - var(--kb,0px));margin:0;padding:24px 8px max(8px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+  .dv::before{content:"";position:absolute;left:50%;top:10px;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--t3)}
+  /* A finger on the sheet's head or foot pulls the sheet, so the screen does not take the touch for itself there; inside the file it still scrolls. */
+  .dv{touch-action:none}
   .dv-bar{flex-wrap:wrap;row-gap:6px;padding-block:6px}
   .dv-tabs{order:3;flex-basis:100%}
+  .dv-body{overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+  .dv-bar .chip,.dv-tabs .chip{min-height:40px}
+  /* Going: the page comes back as the sheet leaves. */
+  .dv.out::backdrop{opacity:0;transition:opacity .26s ease}
 }
 @media (prefers-reduced-motion:no-preference){
   .dv[open]{animation:row .32s var(--out)}
   .dv[open]::backdrop{animation:fade .24s ease}
 }
+@media (max-width:599px) and (prefers-reduced-motion:no-preference){.dv[open]{animation:sheet .36s var(--out)}}
 @keyframes fade{from{opacity:0}}
 
 /* A file is paper (the Paper Rule): its own fixed ink, in dark mode as in light. */
@@ -116,6 +131,22 @@ html:has(dialog.dv[open]){overflow:hidden;scrollbar-gutter:stable}
 .kv-c b{left:27%;right:27%;top:34%;aspect-ratio:1;border-radius:50%;background:var(--paper);clip-path:var(--cut)}
 .kv-c p{left:6%;bottom:9%}
 .kv-c small{left:6%;top:9%}
+/* On a phone the three are recomposed for a square sheet, the shape a campaign is first seen in there: the same parts, set larger. */
+@media (max-width:599px){
+  .kv-art>div{aspect-ratio:1}
+  .kv-art p{font-size:13.4cqw}
+  .kv-art small{font-size:clamp(11px,3.6cqw,15px)}
+  .kv-a i{right:7%;top:35%;width:62%}
+  .kv-a p{left:7%;top:7%}
+  .kv-a small{left:7%;bottom:6.5%}
+  .kv-b p{left:5.5%;top:29%;font-size:36.5cqw}
+  .kv-b b{left:7%;bottom:7%;font-size:5.6cqw}
+  .kv-b small{left:7%;top:7.5%}
+  .kv-b small:last-child{right:7%;bottom:7.6%}
+  .kv-c i{right:11%;top:9%;width:31%}
+  .kv-c p{left:7%;bottom:7%}
+  .kv-c small{left:7%;top:7.5%}
+}
 @media (prefers-reduced-motion:no-preference){.kv-art>div{animation:fade .3s ease}}
 
 /* Three pieces of a shop, as its own page will show them: each drawn from two plain shapes. */

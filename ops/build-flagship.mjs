@@ -138,7 +138,7 @@ function page(pg) {
   const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home));
   const head = [
     '<meta charset="utf-8">',
-    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     // Says both modes are drawn before the stylesheet has arrived, so a first load in dark mode does not start on a white page.
     '<meta name="color-scheme" content="light dark">',
     `<title>${pg.title}</title>`,

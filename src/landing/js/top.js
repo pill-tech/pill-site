@@ -8,5 +8,8 @@
     const look=()=>{const v=scrollY>Math.max(0,-parseFloat(getComputedStyle(bar).top)||0);if(v!==on){on=v;bar.classList.toggle('stuck',v)}};
     addEventListener('scroll',look,{passive:true});
     look();
+    // On a phone the sections are a sheet behind "Menu" (a popover, so it opens without this). A section chosen from it puts the sheet away.
+    const nav=bar.querySelector('.nav[popover]');
+    if(nav&&nav.hidePopover)nav.addEventListener('click',e=>{if(e.target.closest('a')&&nav.matches(':popover-open'))nav.hidePopover()});
   }
 }

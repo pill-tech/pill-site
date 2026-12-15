@@ -1,7 +1,9 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="{{p}}" aria-label="pill.dev home"><!--LOCKUP--></a>
-  <nav class="nav" aria-label="Main">
+  <!-- On a phone the sections are behind one button. The list is a popover, so it opens and closes without script; from a tablet up it is the bar's links. -->
+  <button class="btn sm menu" type="button" popovertarget="nav">Menu</button>
+  <nav class="nav" id="nav" popover aria-label="Main">
     <a href="{{h}}#why">Why</a>
     <a href="{{h}}#places">How it works</a>
     <a href="{{h}}#uses">Uses</a>

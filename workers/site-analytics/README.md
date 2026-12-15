@@ -104,7 +104,7 @@ Names on the landing page (`src/landing/`): `cta:header-download`, `cta:hero-dow
 phone has a share sheet and the button becomes "Share link", a `click` on
 `cta:hero-share-link` / `cta:download-share-link` (a sent email is the Worker's `email_link` row);
 `faq:<slug>` on each question;
-`world:software|fund|studio|research|shop|home` on the hero's six projects (a choice made by hand, not the
+`world:fund|software|studio|research|shop|home` on the hero's six projects (a choice made by hand, not the
 picture's own turn-taking), and in each project's Inbox `ask:<project>:<1|2>` on an ask's answer (on the
 ask, or in its opened deliverable) and `file:<project>:<1|2>` on the capsule that opens its deliverable;
 `dial:<0-5>` from the dial. The two download

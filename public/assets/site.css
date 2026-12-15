@@ -22,7 +22,9 @@ html:root{
   /* The bar stays at the top of the window (chrome.css). --bar is how much of the window it keeps: what lands under it is measured from there. */
   --bar:76px;
   /* One pair of outer margins, one column gap, one section step. */
-  --m:clamp(16px,2.3vw,32px);--col:clamp(12px,1.4vw,20px);--sec:clamp(88px,10vw,152px);
+  /* The one pair of margins. On a phone held sideways it is never less than the part of the screen its camera or its corners take (the page is laid
+     out to the screen's edges, viewport-fit=cover, so a sheet at the foot of the screen can keep clear of the bar a phone draws there). */
+  --m:max(clamp(16px,2.3vw,32px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--col:clamp(12px,1.4vw,20px);--sec:clamp(88px,10vw,152px);
   background:var(--bg);
 }
 /* Written as html:root, like the block above, or it would lose to it. */
@@ -95,28 +97,64 @@ pre code{font-size:1em}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);height:var(--bar);padding-inline:var(--m);background:var(--bg);border-bottom:1px solid transparent;transition:border-color var(--t-ui) ease} /* taste-skill-ignore: the bar's edge, the one line besides the focus ring and link underlines (DESIGN.md): transparent at rest, one tone step once content passes under it. */
 .top.stuck{border-bottom-color:var(--t2)}
 .top .logo{flex:none;height:44px;padding-block:2px}
-.nav{display:flex;gap:clamp(16px,2.2vw,30px);margin-left:auto;font-size:var(--f-ui);font-weight:500;line-height:20px}
+/* The sections are one list (.nav). It is a popover: on a phone it waits behind "Menu" and opens as a sheet from the foot of the screen, without script;
+   from a tablet up it is never opened and is simply the bar's links, so what a popover brings of its own is taken off here. */
+.nav{display:flex;gap:clamp(16px,2.2vw,30px);position:static;inset:auto;width:auto;height:auto;margin:0 0 0 auto;padding:0;border:0;overflow:visible;background:none;color:inherit;font-size:var(--f-ui);font-weight:500;line-height:20px}
 .nav a{padding:12px 0;color:var(--mut);text-decoration:none;white-space:nowrap;transition:color var(--t-hover) ease}
 @media (hover:hover) and (pointer:fine){.nav a:hover{color:var(--fg)}}
 .nav a:active{color:var(--fg)}
-@media (max-width:699px){
-  /* Two rows here. The lockup's row (14px above it, 44px tall, 2px under it) scrolls away; the row of sections stays, so the bar keeps --bar, not the whole 105px. */
-  .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px;top:-60px}
-  /* While keyboard focus is in the bar, the whole bar shows, so the focused link and its ring are never under the window's edge (WCAG 2.4.11). :focus-visible, not :focus-within: a tap must not grow the bar. */
-  .top:has(:focus-visible){top:0}
-  .top .logo{padding-block:3px}
-  .top .get{margin-left:auto}
-  /* Should a wider fallback face ever make the row too long, it wraps: the page never scrolls sideways. */
-  .nav{order:3;flex-basis:100%;flex-wrap:wrap;margin-left:0;gap:0 20px}
+.menu{display:none}
+/* A phone's bar (Round 7.4) is one row: the lockup, the sections behind one button, and the way to get it, always in reach. */
+@supports selector(:popover-open){
+  @media (max-width:699px){
+    html:root{--bar:56px}
+    .top{gap:8px}
+    .top .menu{display:inline-flex;margin-left:auto;background:var(--t2);color:var(--fg)}
+    /* The home page puts its other downloads away on a phone (parts.css); the bar's own stays, and leads to the link you send yourself. */
+    html .top a.get.dl{display:inline-flex}
+    .nav{display:none}
+    .nav:popover-open{display:flex;flex-direction:column;gap:4px;position:fixed;inset:auto 0 0;max-height:calc(100svh - 72px);padding:26px 10px max(10px,env(safe-area-inset-bottom));overflow:auto;border-radius:20px 20px 0 0;background:var(--tile);color:var(--fg);font-size:var(--f-lede);font-weight:600;line-height:1.2}
+    /* The small bar at its head says it is a sheet: it goes back down at a press anywhere outside it. */
+    .nav:popover-open::before{content:"";position:absolute;left:50%;top:10px;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--t3)}
+    .nav:popover-open a{display:flex;align-items:center;min-height:56px;padding:0 18px;border-radius:var(--r);color:var(--fg)}
+    .nav:popover-open a:active{background:var(--t2)}
+    .nav::backdrop{background:color-mix(in srgb,var(--bg) 86%,transparent)}
+  }
+  @media (max-width:699px) and (prefers-reduced-motion:no-preference){
+    .nav:popover-open{animation:sheet .34s var(--out)}
+    .nav:popover-open::backdrop{animation:fade .24s ease}
+  }
+  /* On the narrowest phones the two capsules stand closer, so the lockup keeps its size. */
+  @media (max-width:359px){.top{gap:6px}.top .btn.sm{padding:0 11px}}
+  /* Under 340px that is still 9px more than the screen has. The lockup is a tenth smaller there and the capsules a pixel tighter, so the row
+     ends on the page's margin, with 7px to spare for an engine that sets the same words wider (WebKit does, by 4px). */
+  @media (max-width:339px){.top .logo{padding-block:4px}.top .btn.sm{padding:0 10px}}
 }
-/* All five links need 388px of screen. Under 420 the row is the page's four sections; GitHub is in the footer. */
-@media (max-width:419px){.nav .gh{display:none}}
-/* On a phone the row is spread over the measure, from the start margin to the end margin. */
-@media (max-width:479px){.nav{justify-content:space-between}}
-@media (max-width:359px){.nav{column-gap:14px}}
+/* A browser without popovers keeps the two rows it had. */
+@supports not selector(:popover-open){
+  @media (max-width:699px){
+    /* Two rows here. The lockup's row (14px above it, 44px tall, 2px under it) scrolls away; the row of sections stays, so the bar keeps --bar, not the whole 105px. */
+    .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px;top:-60px}
+    /* While keyboard focus is in the bar, the whole bar shows, so the focused link and its ring are never under the window's edge (WCAG 2.4.11). :focus-visible, not :focus-within: a tap must not grow the bar. */
+    .top:has(:focus-visible){top:0}
+    .top .logo{padding-block:3px}
+    .top .get{margin-left:auto}
+    /* Should a wider fallback face ever make the row too long, it wraps: the page never scrolls sideways. */
+    .nav{order:3;flex-basis:100%;flex-wrap:wrap;margin-left:0;gap:0 20px}
+  }
+  /* All five links need 388px of screen. Under 420 the row is the page's four sections; GitHub is in the footer. */
+  @media (max-width:419px){.nav .gh{display:none}}
+  /* On a phone the row is spread over the measure, from the start margin to the end margin. */
+  @media (max-width:479px){.nav{justify-content:space-between}}
+  @media (max-width:359px){.nav{column-gap:14px}}
+}
+/* A phone held sideways is wide and short. From 700px it has the bar's links, in the phone's 56px, and it keeps Download: the first step is under the fold there. */
+@media (min-width:700px) and (max-height:500px){html:root{--bar:56px}}
+@media (max-height:500px){html .top a.get.dl{display:inline-flex}}
+@keyframes sheet{from{transform:translateY(100%)}}
 
 /* The close: tiles. What it is, where everything is, how to reach us, the name, and the way to get it. */
-.foot{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);padding:var(--sec) var(--m) var(--m)}
+.foot{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);padding:var(--sec) var(--m) max(var(--m),env(safe-area-inset-bottom,0px))}
 .ft{display:flex;flex-direction:column;min-width:0;padding:24px;border-radius:var(--r);background:var(--tile)}
 .ft-say{grid-column:span 5;justify-content:space-between;gap:48px;min-height:264px}
 .ft-line{max-width:16ch;font-size:var(--f-title);font-weight:600;letter-spacing:-.02em;line-height:1.15}
@@ -168,7 +206,8 @@ h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 /* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
    Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
-   Only the home page has the second wording, so only the home page swaps. The other pages keep the bar's Download, in its first row: on a phone it scrolls away with the lockup (chrome.css), and the footer's Download tile stays. */
+   Only the home page has the second wording, so only the home page swaps. The bar's own Download is the exception since Round 7.4: on a phone it stays on every page
+   (chrome.css), and on the home page it leads to the link you send yourself. A browser without popovers has the older bar, where the home page's goes with the rest. */
 .ml,.ml-box.ml{display:none}
 @media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .ml-box.ml{display:flex}}
 .phone .p-home .dl{display:none}
@@ -321,16 +360,27 @@ html:root{
 .soon li{display:flex;flex-direction:column;justify-content:center;gap:3px;height:48px;padding:0 14px;border-radius:var(--r);background:var(--tile);line-height:1;white-space:nowrap}
 .soon b{font-size:var(--f-ui2);letter-spacing:-.01em}
 .soon span{color:var(--mut);font-size:var(--f-small)}
+/* A phone has its own composition (Round 7.4): most people meet the page there. Its first screen is the two lines, the sentence and the picture,
+   so the product is in sight before anything is asked for. The first step follows the picture, and the bar keeps one in reach (chrome.css).
+   The two wrappers step aside (display:contents), so the picture can stand between the sentence and the first step without changing their order
+   in the page; where a browser can, the keyboard follows the order that is seen (reading-flow). */
 @media (max-width:599px){
-  .hero{row-gap:20px;padding-top:16px}
-  /* Under 354px the display size stops shrinking with the window (base.css), and the second line would be as wide as the measure: here it keeps shrinking. */
-  .hero h1{font-size:min(var(--f-display),10.4vw)}
-  .hero .acts{margin-top:20px}
+  .hero{row-gap:0;padding-top:10px}
+  .hero-t,.hero-w{display:contents}
+  /* The longer line, "A hundred threads.", is set as wide as the measure at every width. It is 8.47 ems wide in the page's face and 8.59 in the
+     widest face that could stand in for it, so 8.65 holds either. */
+  .hero h1{font-size:calc((100vw - 2*var(--m))/8.65)}
+  .hero .lede{max-width:none;margin-top:14px;font-size:var(--f-text)}
+  .hero .lede strong{margin-bottom:.3em;font-size:20px}
+  .hive{order:1;margin-top:22px}
+  .hero .acts{order:2;margin-top:20px}
+  .hero .fine{order:3}
   /* The first step and the two stores fill the measure: one block, one start edge. */
   .avail{align-self:stretch}
   .avail .btn,.avail .soon,.avail .ml-box{flex:1 1 100%}
   .soon li{flex:1}
 }
+@supports (reading-flow:grid-order){@media (max-width:599px){.hero{reading-flow:grid-order}}}
 /* From a tablet up the two lines are the largest thing on the page. */
 @media (min-width:600px){
   .hero h1{font-size:clamp(56px,7.6vw,80px)}
@@ -352,11 +402,17 @@ html:root{
 .hive .hv-tabs{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}
 .hv-tabs .row{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em;line-height:1;white-space:nowrap}
 @media (pointer:coarse){.hv-tabs .row{height:44px}}
-/* Six of them hold one row on a tablet, a step smaller. On a phone they are three rows of two, each as wide as its column, so the block has straight edges. */
+/* Six of them hold one row on a tablet, a step smaller. */
 @media (max-width:899px){.hv-tabs .row{padding:0 14px;font-size:var(--f-ui2)}}
+/* The row they stand in is only a row on a phone: there the six are one line that is scrolled sideways, out to the edges of the screen,
+   so the picture keeps the height three rows of capsules took. The next name is cut by the edge, which says there is more; hero.js keeps the chosen one in sight. */
+.hv-row{display:contents}
 @media (max-width:599px){
-  .hive .hv-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .hv-tabs .row{display:flex;justify-content:center;padding:0 10px}
+  .hv-row{display:block;margin-inline:calc(var(--m)*-1);padding-inline:var(--m);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--m);scroll-snap-type:x proximity;scrollbar-width:none}
+  .hv-row::-webkit-scrollbar{display:none}
+  .hive .hv-tabs{flex-wrap:nowrap;width:max-content;min-width:0}
+  .hv-tabs label{scroll-snap-align:center}
+  .hv-tabs .row{height:44px;padding:0 16px;font-size:var(--f-ui)}
 }
 
 /* The picture: one project, in the app's two places. Only the chosen one is laid out, so it arrives each time it is chosen and never because the
@@ -405,20 +461,23 @@ html:root{--cap:var(--ink4)}
 .fd .ty.lit,.mind:has(.fd input[value="0"]:checked) .fd .ty.lit0{background:var(--dose)}
 .fd li:has(input:checked){background:var(--inv);transform:scale(1.14)}
 .fd li:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:3px}
-/* A capsule's name stays out of sight until the capsule is pointed at, touched or focused: then it stands over it, as the small capsule a thread's name is everywhere on the page.
-   In the first and last columns it keeps to the capsule's own edge, so it never leaves the picture. */
+/* A capsule's name stays out of sight until the capsule is pointed at, focused or under a finger (.tat, hero.js): then it stands over it, as the small
+   capsule a thread's name is everywhere on the page. In the first and last columns it keeps to the capsule's own edge, so it never leaves the picture.
+   Once a finger has been on the threads (.tc) only .tat shows a name: a touch leaves a hover behind on whatever it first landed on. */
 .fd span{position:absolute;left:50%;bottom:calc(100% + 7px);z-index:2;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-.fd li:hover span,.fd li:has(input:focus-visible) span{display:inline-flex;align-items:center;width:auto;height:24px;padding:0 10px;overflow:visible;clip-path:none;transform:translateX(-50%);border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;letter-spacing:0;line-height:1}
-.fd li:nth-child(13n+1):hover span,.fd li:nth-child(13n+2):hover span,.fd li:nth-child(13n+3):hover span,.fd li:nth-child(13n+4):hover span,
-.fd li:nth-child(13n+1):has(input:focus-visible) span,.fd li:nth-child(13n+2):has(input:focus-visible) span,.fd li:nth-child(13n+3):has(input:focus-visible) span,.fd li:nth-child(13n+4):has(input:focus-visible) span{left:0;transform:none}
-.fd li:nth-child(13n):hover span,.fd li:nth-child(13n+12):hover span,.fd li:nth-child(13n+11):hover span,.fd li:nth-child(13n+10):hover span,
-.fd li:nth-child(13n):has(input:focus-visible) span,.fd li:nth-child(13n+12):has(input:focus-visible) span,.fd li:nth-child(13n+11):has(input:focus-visible) span,.fd li:nth-child(13n+10):has(input:focus-visible) span{left:auto;right:0;transform:none}
+.fd li:is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:hover span{display:inline-flex;align-items:center;width:auto;height:24px;padding:0 10px;overflow:visible;clip-path:none;transform:translateX(-50%);border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;letter-spacing:0;line-height:1}
+.fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):hover span{left:0;transform:none}
+.fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):hover span{left:auto;right:0;transform:none}
 /* The capsule that is pointed at takes its name's tone, and a small point under the name joins the two. */
-.fd li:hover span::after,.fd li:has(input:focus-visible) span::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:5px;margin-left:-5px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
-.fd li:nth-child(13n+1):hover span::after,.fd li:nth-child(13n+2):hover span::after,.fd li:nth-child(13n+3):hover span::after,.fd li:nth-child(13n+4):hover span::after{left:14px}
-.fd li:nth-child(13n):hover span::after,.fd li:nth-child(13n+12):hover span::after,.fd li:nth-child(13n+11):hover span::after,.fd li:nth-child(13n+10):hover span::after{left:auto;right:9px}
-@media (hover:hover) and (pointer:fine){.fd li:hover{background:var(--inv);transform:scale(1.14)}}
-
+.fd li:is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:hover span::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:5px;margin-left:-5px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):hover span::after{left:14px}
+.fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):hover span::after{left:auto;right:9px}
+@media (hover:hover) and (pointer:fine){.hive:not(.tc) .fd li:hover{background:var(--inv);transform:scale(1.14)}}
+/* Under a finger the capsule grows half again, so it shows around the fingertip, and its name stands higher, clear of it. The name grows with it,
+   so it is set smaller here to read at the size of the picture's own words. */
+.fd li.tat{z-index:3;background:var(--inv);transform:scale(1.5)}
+.fd li.tat span{bottom:calc(100% + 16px);height:22px;padding:0 9px;font-size:calc(var(--f-text)/1.5)}
+.fd li.tat span::after{display:none}
 /* Inbox: only what waits for your yes. A card each, with the one answer it needs and, beside it, the deliverable that comes with it.
    The two capsules are pictures until hero.js makes them buttons. Answered, an ask is a notice: it lies flat on the picture and says what happened,
    the count goes down, and the one capsule left takes the answer back. */
@@ -433,7 +492,7 @@ html:root{--cap:var(--ink4)}
 .inb .a1 small,.inb .a1 .do{padding-left:24px}
 /* While the picture is measured (.hv-m), an ask and its notice lie on each other: hero.js then makes the card as tall as the taller of the two,
    so it keeps its place when it is answered. */
-.hive.hv-m .ask{display:grid}
+.hive.hv-m .ask{display:grid;grid-template-columns:minmax(0,1fr)}
 .hive.hv-m .ask>div,.hive.hv-m .ask>div[hidden]{display:flex!important;grid-area:1/1}
 .inb .zero{margin-left:auto}
 .hive button.chip{cursor:pointer;transition:transform var(--t-press) var(--out),background-color var(--t-hover) ease}
@@ -444,6 +503,30 @@ html:root{--cap:var(--ink4)}
   .hive button.chip.q:hover{background:var(--fill)}
 }
 @media (pointer:coarse){.hive button.chip{min-height:40px;padding-inline:16px}}
+
+/* The phone's picture (Round 7.4). The threads stand close under their sentence; a capsule is a step taller; an ask's two answers share the card's
+   width and are as tall as a thumb needs. A finger on the threads reads their names (hero.js): the screen still moves up and down under it. */
+@media (max-width:599px){
+  /* The picture is as tall as its tallest project, so nothing under it moves when another is chosen. A smaller project's room is left between
+     its threads and Inbox: Inbox keeps its place at the foot, so its answers stay where the thumb left them. */
+  .mind{grid-template-rows:auto 1fr;gap:20px;padding:16px}
+  .inb{align-self:end}
+  .disc{gap:12px}
+  /* The sentence is sized to the picture's width, so it breaks the same way on every phone: no line of any project runs past two there, and the
+     threads stand right under it. Should one be shorter, its room is left over it, not under. */
+  .lines{align-items:end}
+  .lines li{font-size:clamp(15px,5.587cqw,22px)}
+  .fd{padding-top:2px;--ch:12px;--cg:6px;touch-action:pan-y pinch-zoom}
+  .inb{gap:10px}
+  .inb .ask{padding:14px}
+  .inb .a0,.inb .a1{gap:12px}
+  .hive .do{flex-wrap:nowrap;gap:8px}
+  .hive .do .chip{justify-content:center;height:46px;min-width:0;padding-inline:16px;font-size:var(--f-ui)}
+  .hive .a0 .chip{flex:1 1 auto}
+}
+/* On the narrowest phones a capsule is shorter, so it is still longer than it is tall, and two answers too long for one row take a row each. */
+@media (max-width:339px){.fd{--ch:9px;--cg:5px}}
+@media (max-width:359px){.hive .a0 .do{flex-wrap:wrap}}
 
 /* Without :has() the six capsules are put away and all six projects are shown, each with its eight lines. */
 @supports not selector(:has(*)){
@@ -499,30 +582,45 @@ html:root{--cap:var(--ink4)}
 /* A deliverable of the hero, opened (Round 7.3). An ask's second capsule opens it as a sheet over the page: a dialog, so the keyboard stays in it,
    Escape closes it and the focus goes back to where it was. Its bar names the file (two files are two capsules), its body is the file on paper,
    and its foot has the same answer the ask has. Nothing of it is on the page until it is asked for, so the first screen stays as quiet as it was. */
-/* The page behind stays where it is: no scroll, and its scrollbar's room is kept, so nothing shifts sideways as a sheet opens.
-   A browser too old to know a dialog must not pour the files into the page. */
-html:has(dialog.dv[open]){overflow:hidden;scrollbar-gutter:stable}
+/* The page behind stays where it is: it does not scroll, and where its scrollbar took room that room is kept (--sbw, measured by hero.js as the
+   sheet opens), so nothing shifts sideways. A browser too old to know a dialog must not pour the files into the page. */
+html:has(dialog.dv[open]){overflow:hidden;padding-right:var(--sbw,0px)}
 .dv:not([open]){display:none}
-.dv{position:fixed;inset:0;width:min(860px,calc(100vw - 16px));height:fit-content;max-width:none;max-height:min(760px,calc(100svh - 16px));margin:auto;padding:var(--gap);overflow:hidden;border:0;border-radius:20px;background:var(--tile);color:var(--fg)}
-.dv[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--gap)}
+.dv{position:fixed;inset:0;width:min(860px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));height:fit-content;max-width:none;max-height:min(760px,calc(100svh - 16px));margin:auto;padding:var(--gap);overflow:hidden;border:0;border-radius:20px;background:var(--tile);color:var(--fg)}
+/* A column that is as tall as what is in it, up to the room there is; past that the file scrolls between its bar and its foot.
+   (A flex column, not a grid with a flexible row: WebKit gave such a grid all the height it was allowed.) */
+.dv[open]{display:flex;flex-direction:column;gap:var(--gap)}
 /* The page behind it is put back a step, flat: no blur. */
 .dv::backdrop{background:color-mix(in srgb,var(--bg) 86%,transparent)}
-.dv-bar,.dv-foot{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px}
+.dv-bar,.dv-foot{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px}
 .dv-n{margin-right:auto;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em}
 .dv-tabs{display:flex;gap:6px}
 .dv-tabs .on{background:var(--inv);color:var(--inv-fg)}
-.dv-body{min-height:0;padding:clamp(8px,2vw,20px);overflow:auto;border-radius:var(--r);background:var(--well)}
+.dv-body{flex:0 1 auto;min-height:0;padding:clamp(8px,2vw,20px);overflow:auto;border-radius:var(--r);background:var(--well)}
 .dv-file{display:flex;flex-direction:column;gap:10px}
 .dv-st{margin-right:auto;color:var(--mut);font-size:var(--f-small)}
 .dv-foot .chip{height:40px;padding:0 20px;font-size:var(--f-ui)}
+/* On a phone a deliverable is a sheet from the foot of the screen (Round 7.4): as wide as the screen, the page's first lines still in sight over it,
+   with a small bar at its head. Pulled down by its head it follows the finger and goes (hero.js); --kb is the height of the keyboard while a cell
+   is being typed in, so the sheet stands on the keyboard, not under it. */
 @media (max-width:599px){
+  /* As wide as the window, the room a desktop's scrollbar keeps included: in a narrow window there the sheet still reaches both edges. */
+  .dv{inset:auto auto var(--kb,0px) 0;width:100vw;max-height:calc(100svh - 44px - var(--kb,0px));margin:0;padding:24px 8px max(8px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+  .dv::before{content:"";position:absolute;left:50%;top:10px;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--t3)}
+  /* A finger on the sheet's head or foot pulls the sheet, so the screen does not take the touch for itself there; inside the file it still scrolls. */
+  .dv{touch-action:none}
   .dv-bar{flex-wrap:wrap;row-gap:6px;padding-block:6px}
   .dv-tabs{order:3;flex-basis:100%}
+  .dv-body{overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
+  .dv-bar .chip,.dv-tabs .chip{min-height:40px}
+  /* Going: the page comes back as the sheet leaves. */
+  .dv.out::backdrop{opacity:0;transition:opacity .26s ease}
 }
 @media (prefers-reduced-motion:no-preference){
   .dv[open]{animation:row .32s var(--out)}
   .dv[open]::backdrop{animation:fade .24s ease}
 }
+@media (max-width:599px) and (prefers-reduced-motion:no-preference){.dv[open]{animation:sheet .36s var(--out)}}
 @keyframes fade{from{opacity:0}}
 
 /* A file is paper (the Paper Rule): its own fixed ink, in dark mode as in light. */
@@ -614,6 +712,22 @@ html:has(dialog.dv[open]){overflow:hidden;scrollbar-gutter:stable}
 .kv-c b{left:27%;right:27%;top:34%;aspect-ratio:1;border-radius:50%;background:var(--paper);clip-path:var(--cut)}
 .kv-c p{left:6%;bottom:9%}
 .kv-c small{left:6%;top:9%}
+/* On a phone the three are recomposed for a square sheet, the shape a campaign is first seen in there: the same parts, set larger. */
+@media (max-width:599px){
+  .kv-art>div{aspect-ratio:1}
+  .kv-art p{font-size:13.4cqw}
+  .kv-art small{font-size:clamp(11px,3.6cqw,15px)}
+  .kv-a i{right:7%;top:35%;width:62%}
+  .kv-a p{left:7%;top:7%}
+  .kv-a small{left:7%;bottom:6.5%}
+  .kv-b p{left:5.5%;top:29%;font-size:36.5cqw}
+  .kv-b b{left:7%;bottom:7%;font-size:5.6cqw}
+  .kv-b small{left:7%;top:7.5%}
+  .kv-b small:last-child{right:7%;bottom:7.6%}
+  .kv-c i{right:11%;top:9%;width:31%}
+  .kv-c p{left:7%;bottom:7%}
+  .kv-c small{left:7%;top:7.5%}
+}
 @media (prefers-reduced-motion:no-preference){.kv-art>div{animation:fade .3s ease}}
 
 /* Three pieces of a shop, as its own page will show them: each drawn from two plain shapes. */

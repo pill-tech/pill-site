@@ -21,7 +21,9 @@ html:root{
   /* The bar stays at the top of the window (chrome.css). --bar is how much of the window it keeps: what lands under it is measured from there. */
   --bar:76px;
   /* One pair of outer margins, one column gap, one section step. */
-  --m:clamp(16px,2.3vw,32px);--col:clamp(12px,1.4vw,20px);--sec:clamp(88px,10vw,152px);
+  /* The one pair of margins. On a phone held sideways it is never less than the part of the screen its camera or its corners take (the page is laid
+     out to the screen's edges, viewport-fit=cover, so a sheet at the foot of the screen can keep clear of the bar a phone draws there). */
+  --m:max(clamp(16px,2.3vw,32px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--col:clamp(12px,1.4vw,20px);--sec:clamp(88px,10vw,152px);
   background:var(--bg);
 }
 /* Written as html:root, like the block above, or it would lose to it. */
