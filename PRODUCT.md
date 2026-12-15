@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading. Round 6 (2026-12-13) brought it up to date: Inbox with its asks and notices, built-in integrations, and deliverables. Round 7 (2026-12-15) moved the page onto what the product is really for: one mind you talk to in as many threads as you like, at once. Round 7.1 (the same day) scoped that mind to a project: every project is its own hive mind, and the first screen shows six of them.
+Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading. Round 6 (2026-12-13) brought it up to date: Inbox with its asks and notices, built-in integrations, and deliverables. Round 7 (2026-12-15) moved the page onto what the product is really for: one mind you talk to in as many threads as you like, at once. Round 7.1 (the same day) scoped that mind to a project: every project is its own hive mind, and the first screen shows six of them. Round 7.2 quieted that first screen, which the owner found "far too cluttered and noisy": the hundred threads are still in sight, without words on them, and one sentence is read at a time.
 
 ## Platform
 

@@ -1,5 +1,6 @@
-/* The hero (Round 7.1): the two lines across the top with the download beside them, then six projects and the one that is open.
-   A project is drawn as every thread it holds, each a capsule: the page's claim is a hundred threads, so a hundred are in sight. */
+/* The hero (Round 7.2): the two lines across the top with the download beside them, then six projects to choose from and the one that is open.
+   A project is drawn as every thread it holds, each a small capsule with no words on it: the page's claim is a hundred threads, so a hundred
+   are in sight, and the screen stays quiet. One thread speaks at a time, as one sentence, and only what waits for you is beside it. */
 .hero{display:grid;grid-template-columns:minmax(0,1fr);row-gap:clamp(22px,3.2vw,40px);padding:clamp(24px,5vw,44px) var(--m) 0}
 .hero h1{font-size:var(--f-display)}
 .h-a,.h-b,.h-a span,.h-b span{display:block}
@@ -43,151 +44,109 @@
 }
 @media (min-width:1600px){.hero-t{grid-template-columns:max-content minmax(0,35rem)}}
 
-/* Six projects, side by side: a radio tile each, its name over the kind of work it is. The one that is open is in the inverse tone. */
-.hive{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0}
-.hive .hv-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.hv-tabs label{display:grid}
-.hv-tabs .row{grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 10px;padding:12px 16px}
-.hv-tabs .row b{font-size:var(--f-text);letter-spacing:-.012em;line-height:1.2}
-.hv-tabs .row i{grid-area:2/1;font-size:var(--f-ui2);line-height:1.3;text-align:left}
-/* How many threads the project holds: a neutral count, as the app's own list has beside a name. The picture's head says the same number. */
-.hv-tabs .num{grid-area:1/2/3/3;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 8px;border-radius:999px;background:var(--t3);color:var(--fg);font-size:var(--f-small);font-weight:600;line-height:1;transition:background-color var(--t-ui) ease,color var(--t-ui) ease}
-.hv-tabs input:checked+.row .num{background:var(--inv-fg);color:var(--inv)}
-@media (min-width:600px){.hive .hv-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-/* Six across from here. Until 1280px a tile has no room for its count beside the longest name, and its words are a step smaller. */
-@media (min-width:1000px){
-  .hive .hv-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .hv-tabs .row{padding-inline:14px}
-  .hv-tabs .row b{font-size:clamp(14px,1.14vw,16px)}
-  .hv-tabs .row i{font-size:clamp(13px,1vw,14px)}
-}
-@media (min-width:1000px) and (max-width:1279px){
-  .hv-tabs .row{grid-template-columns:minmax(0,1fr)}
-  .hv-tabs .num{display:none}
-}
-/* Three across is too narrow for the count until 720px, and so is two across: there the name has the whole row. */
-@media (max-width:719px){
-  .hv-tabs .num{display:none}
-  .hv-tabs .row b{grid-column:1/-1}
-}
-/* On the narrowest phones a tile is a step tighter, so the longest name still holds one line at 360px. */
-@media (max-width:399px){
-  .hv-tabs .row{column-gap:8px;padding-inline:14px}
-  .hv-tabs .row b{font-size:var(--f-ui)}
-  .hv-tabs .row i{font-size:var(--f-small)}
-  .hv-tabs .row::after{width:16px;height:16px}
-}
-/* In two or three rows the tiles could pass for more content, so each carries the mark of a choice, as the outcomes' tiles do (uses.css): a ring, filled on the one that is shown. */
-@media (max-width:999px){
-  .hv-tabs .num{grid-area:1/2}
-  .hv-tabs .row::after{content:"";grid-area:2/2;justify-self:end;width:18px;height:18px;border:2px solid var(--mut);border-radius:50%}
-  .hv-tabs input:checked+.row::after{padding:3px;border-color:var(--inv-fg);background:var(--inv-fg) content-box}
+/* Six projects to choose from: a capsule each (a radio button), the chosen one in the inverse tone. Their names say how far apart they are. */
+.hive{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.hive .hv-tabs{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}
+.hv-tabs .row{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em;line-height:1;white-space:nowrap}
+@media (pointer:coarse){.hv-tabs .row{height:44px}}
+/* Six of them hold one row on a tablet, a step smaller. On a phone they are three rows of two, each as wide as its column, so the block has straight edges. */
+@media (max-width:899px){.hv-tabs .row{padding:0 14px;font-size:var(--f-ui2)}}
+@media (max-width:599px){
+  .hive .hv-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hv-tabs .row{display:flex;justify-content:center;padding:0 10px}
 }
 
-/* The picture: one project. Only the chosen one is laid out, so it arrives each time it is chosen and never because the width changed.
-   Choosing another must move nothing below, least of all when the picture changes project by itself, so hero.js gives the picture the height
-   of its tallest project (.hv-m lays all six out at once, out of sight, for the time it takes to measure them).
+/* The picture: one project, in the app's two places. Only the chosen one is laid out, so it arrives each time it is chosen and never because the
+   width changed. Choosing another must move nothing below, least of all when the picture changes project by itself, so hero.js gives the picture
+   the height of its tallest project (.hv-m lays all six out at once, out of sight, for the time it takes to measure them).
    Without script the picture is as tall as the project in it. */
 .hv-pic{display:grid;min-width:0;border-radius:20px;background:var(--tile);container-type:inline-size}
-.mind{display:none;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--gap);min-width:0;padding:var(--gap);--t0:.56s}
+.mind{display:none;grid-template-columns:minmax(0,1fr);align-content:start;gap:clamp(22px,4cqw,44px);min-width:0;padding:clamp(16px,2.6cqw,32px);--t0:.56s}
 .hero:has(#hv-app:checked) .m-app,.hero:has(#hv-fund:checked) .m-fund,.hero:has(#hv-studio:checked) .m-studio,.hero:has(#hv-study:checked) .m-study,.hero:has(#hv-shop:checked) .m-shop,.hero:has(#hv-home:checked) .m-home{display:grid}
 .hive.hv-m .mind{display:grid;grid-area:1/1;visibility:hidden}
-/* A project's state in its head (what waits in its Inbox, counted): only a phone shows it, where the Inbox itself is further down. */
-.mind .ny{display:none}
-.mind .need{gap:10px}
+.disc,.inb{display:flex;flex-direction:column;min-width:0}
+.disc{gap:14px}
+.inb{gap:12px}
+.mind .ui-h{min-height:22px}
 
-/* The thread that is open: its name and where it stands, then what it is doing, at the size of a sentence so it is read first.
-   The threads it names are capsules (.ref, app.css), and the same names are lit among the capsules under it.
-   One line is shown: the one whose thread is chosen among the capsules. hero.js gives the lines the height of the longest, so nothing moves as they change. */
+/* The thread that is open, as one sentence at the size of a statement: its own name, then what it is doing, with the threads it names.
+   The names are capsules in the tones their threads have in the field under them: the open one inverse, a named one a tone up, one that waits for you red.
+   One line is shown: the one whose thread is chosen in the field. hero.js gives the lines the height of the longest, so nothing moves as they change. */
 .lines{display:grid}
-.lines li{display:none;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:baseline;gap:4px 12px;padding:12px 14px;border-radius:10px;background:var(--raise)}
-.mind:has(.cl input[value="0"]:checked) .lines li:nth-child(1),.mind:has(.cl input[value="1"]:checked) .lines li:nth-child(2),
-.mind:has(.cl input[value="2"]:checked) .lines li:nth-child(3),.mind:has(.cl input[value="3"]:checked) .lines li:nth-child(4),
-.mind:has(.cl input[value="4"]:checked) .lines li:nth-child(5),.mind:has(.cl input[value="5"]:checked) .lines li:nth-child(6),
-.mind:has(.cl input[value="6"]:checked) .lines li:nth-child(7),.mind:has(.cl input[value="7"]:checked) .lines li:nth-child(8){display:grid}
-.hive.hv-m .lines li{display:grid;grid-area:1/1;visibility:hidden}
-.lines b{font-size:var(--f-ui)}
-.lines i{color:var(--mut);font-size:var(--f-small);white-space:nowrap}
-.lines .s-you{color:var(--fg);font-weight:600}
-.lines p{grid-column:1/-1;font-size:var(--f-lede);letter-spacing:-.01em;line-height:1.4;text-wrap:pretty}
+.lines li{display:none;font-size:clamp(20px,calc(11px + 1.2cqw),29px);font-weight:500;letter-spacing:-.02em;line-height:1.5;text-wrap:pretty}
+.mind:has(.fd input[value="0"]:checked) .lines li:nth-child(1),.mind:has(.fd input[value="1"]:checked) .lines li:nth-child(2),
+.mind:has(.fd input[value="2"]:checked) .lines li:nth-child(3),.mind:has(.fd input[value="3"]:checked) .lines li:nth-child(4),
+.mind:has(.fd input[value="4"]:checked) .lines li:nth-child(5),.mind:has(.fd input[value="5"]:checked) .lines li:nth-child(6),
+.mind:has(.fd input[value="6"]:checked) .lines li:nth-child(7),.mind:has(.fd input[value="7"]:checked) .lines li:nth-child(8){display:block}
+.hive.hv-m .lines li{display:block;grid-area:1/1;visibility:hidden}
+.lines .ref{margin-inline:.08em;background:var(--mut);color:var(--bg);letter-spacing:-.01em}
+.lines b.ref{margin-inline-start:0;background:var(--inv);color:var(--inv-fg)}
+.lines .ref.ty{background:var(--dose);color:var(--dose-fg)}
 
-/* Every thread of the project, a capsule each: quiet when it is done, in full ink with the three-dot mark while it works, red when it waits for you.
-   A smaller project is set a step larger, so each picture is filled by the threads it has. */
-.cl{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 5px;--s:12.5px}
-.cl li{position:relative;display:inline-flex;align-items:center;gap:.45em;height:calc(var(--s)*1.86);padding:0 calc(var(--s)*.8);border-radius:999px;background:var(--raise);color:color-mix(in srgb,var(--fg) 74%,var(--raise));font-size:var(--s);font-weight:600;letter-spacing:0;line-height:1;white-space:nowrap;
-  transition:background-color var(--t-ui) ease,color var(--t-ui) ease,transform var(--t-ui) var(--out)}
-.cl .tw{color:var(--fg)}
-.cl .tw::before,.cl .tw label::before{content:"";flex:none;width:1.5em;height:.4em;background:currentColor;-webkit-mask:var(--ic-busy) center/100% 100% no-repeat;mask:var(--ic-busy) center/100% 100% no-repeat}
-.cl .ty{background:var(--dose);color:var(--dose-fg)}
-.cl .more{display:none;padding-inline:4px;background:none;color:var(--mut);font-weight:500}
+/* Every thread of the project, a capsule each, thirteen to a row, so a project is a block of whole rows: eight rows for a hundred and four threads, three for thirty-nine.
+   Beside Inbox the block stands at the foot of its panel and grows upward; where Inbox is under it, it stands right under its sentence.
+   A capsule carries no words: its tone says where its thread stands (done, a tone step further from the ground while it works, red when it waits for you). */
+.fd{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:var(--cg);padding-top:clamp(14px,3cqw,34px);--ch:11px;--cg:5px}
+html:root{--cap:var(--ink4)}
+@supports (color:light-dark(#000,#fff)){html:root{--cap:light-dark(var(--paper3),var(--ink4))}}
+.fd li{position:relative;height:var(--ch);border-radius:999px;background:var(--cap);transition:background-color var(--t-ui) ease,transform var(--t-ui) var(--out)}
+.fd .tw{background:color-mix(in srgb,var(--fill) 60%,var(--cap))}
+.fd .ty{background:var(--dose)}
 /* A thread with a line of its own is a radio button, and its label is the whole capsule: it is chosen with a press, the arrow keys, or without script.
-   The one that is open takes the inverse tone. The threads its line names are lit a tone step up: the first line's are written in (.lit0), the rest come from hero.js (.lit). */
-.cl li:has(label){padding:0}
-.cl .tw:has(label)::before{content:none}
-.cl label{display:inline-flex;align-items:center;gap:.45em;height:100%;padding:0 calc(var(--s)*.8);border-radius:999px;cursor:pointer}
-.cl li:has(label):active{transform:scale(.96)}
-@media (hover:hover) and (pointer:fine){.cl li:has(label):hover{background:var(--t3);color:var(--fg)}}
-.cl .lit,.mind:has(.cl input[value="0"]:checked) .cl .lit0{background:var(--fill);color:var(--fg);transform:scale(1.05)}
-.cl .ty,.cl .ty.lit,.cl .ty:has(label):hover,.mind:has(.cl input[value="0"]:checked) .cl .ty.lit0{background:var(--dose);color:var(--dose-fg)}
-.cl li:has(input:checked),.cl li:has(input:checked):hover{background:var(--inv);color:var(--inv-fg)}
-.cl li:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:2px}
-html:root{--ic-busy:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 8'%3E%3Crect width='8' height='8' rx='4'/%3E%3Crect x='11' width='8' height='8' rx='4'/%3E%3Crect x='22' width='8' height='8' rx='4'/%3E%3C/svg%3E")}
-/* Without :has() the six tiles are put away and all six projects are shown, each with its eight lines. */
+   The one that is open takes the inverse tone. The threads its line names are lit: the first line's are written in (.lit0), the rest come from hero.js (.lit). */
+.fd label{position:absolute;inset:0;border-radius:999px;cursor:pointer}
+.fd .lit,.mind:has(.fd input[value="0"]:checked) .fd .lit0{background:var(--mut);transform:scale(1.14)}
+.fd .ty.lit,.mind:has(.fd input[value="0"]:checked) .fd .ty.lit0{background:var(--dose)}
+.fd li:has(input:checked){background:var(--inv);transform:scale(1.14)}
+.fd li:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:3px}
+/* A capsule's name stays out of sight until the capsule is pointed at, touched or focused: then it stands over it, as the small capsule a thread's name is everywhere on the page.
+   In the first and last columns it keeps to the capsule's own edge, so it never leaves the picture. */
+.fd span{position:absolute;left:50%;bottom:calc(100% + 7px);z-index:2;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+.fd li:hover span,.fd li:has(input:focus-visible) span{display:inline-flex;align-items:center;width:auto;height:24px;padding:0 10px;overflow:visible;clip-path:none;transform:translateX(-50%);border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;letter-spacing:0;line-height:1}
+.fd li:nth-child(13n+1):hover span,.fd li:nth-child(13n+2):hover span,.fd li:nth-child(13n+3):hover span,.fd li:nth-child(13n+4):hover span,
+.fd li:nth-child(13n+1):has(input:focus-visible) span,.fd li:nth-child(13n+2):has(input:focus-visible) span,.fd li:nth-child(13n+3):has(input:focus-visible) span,.fd li:nth-child(13n+4):has(input:focus-visible) span{left:0;transform:none}
+.fd li:nth-child(13n):hover span,.fd li:nth-child(13n+12):hover span,.fd li:nth-child(13n+11):hover span,.fd li:nth-child(13n+10):hover span,
+.fd li:nth-child(13n):has(input:focus-visible) span,.fd li:nth-child(13n+12):has(input:focus-visible) span,.fd li:nth-child(13n+11):has(input:focus-visible) span,.fd li:nth-child(13n+10):has(input:focus-visible) span{left:auto;right:0;transform:none}
+@media (hover:hover) and (pointer:fine){.fd li:hover{transform:scale(1.14)}}
+
+/* Inbox: only what waits for your yes, a card each with the one answer it needs. */
+.inb .asks{gap:var(--gap)}
+.inb .ask{gap:12px;padding:16px;border-radius:var(--r)}
+.inb .ask b{font-size:var(--f-text);letter-spacing:-.01em;line-height:1.25}
+.inb .ask small{margin-top:3px}
+
+/* Without :has() the six capsules are put away and all six projects are shown, each with its eight lines. */
 @supports not selector(:has(*)){
   .hive .hv-tabs{display:none}
   .hv-pic{gap:var(--gap);background:none}
   .mind{display:grid;border-radius:20px;background:var(--tile)}
-  .lines{gap:4px}
-  .lines li{display:grid}
+  .lines{gap:6px}
+  .lines li{display:block}
 }
 
-/* The picture reads its own width. A phone shows the first 24 threads and says how many more there are; the project's state is in its head,
-   and its Inbox stands under the threads without a head of its own, so the count is said once.
-   The threads it does not show are put out of sight, not taken out, so a change of width never plays their arrival again. */
-@container (max-width:599px){
-  .cl,.sz-m .cl,.sz-l .cl,.sz-x .cl{--s:13px}
-  .cl li:nth-child(n+25):not(.more){position:absolute;left:0;top:0;visibility:hidden}
-  .cl .more.a{display:inline-flex}
-  .mind .ny{display:inline-flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}
-  .mind .col:first-child>.ui-h>span{margin-right:auto}
-  .mind .need>.ui-h{position:absolute;width:0;height:0;min-height:0;overflow:hidden;visibility:hidden}
-  .lines p{font-size:var(--f-text)}
+/* The picture reads its own width. From 560px of picture the capsules are taller and two asks stand side by side under the threads;
+   from 900px Inbox stands beside Discussions, and the capsules are as tall as a thread's name is anywhere on the page. */
+@container (min-width:560px){
+  .fd{--ch:16px;--cg:7px}
+  .inb .asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* A tablet shows the first 60, and the Inbox under them in two columns: what waits for you, and what is finished. */
-@container (min-width:600px) and (max-width:1039px){
-  .cl li:nth-child(n+61):not(.more){position:absolute;left:0;top:0;visibility:hidden}
-  .cl .more.b{display:inline-flex}
-  .mind .need{display:grid;grid-template:"h h" auto "la ln" auto "a n" 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:var(--gap)}
-  .mind .need>.ui-h{grid-area:h}
-  .mind .need>[id$="-asks"]{grid-area:la}
-  .mind .need>[id$="-notices"]{grid-area:ln}
-  .mind .need>.asks{grid-area:a}
-  .mind .need>.dlist{grid-area:n}
+@container (min-width:900px){
+  .mind{grid-template-columns:minmax(0,1fr) minmax(300px,29%);align-content:stretch}
+  .fd{margin-top:auto;--ch:20px;--cg:8px}
+  .inb .asks{display:flex}
 }
-/* From here the Inbox stands beside the threads, as tall as the picture, and every thread is shown. */
-@container (min-width:1040px){
-  .mind{grid-template-columns:minmax(0,1fr) 328px;align-content:stretch}
-  .sz-m .cl{--s:14.5px;gap:5px 6px}
-  .sz-l .cl{--s:17px;gap:6px 7px}
-  .sz-x .cl{--s:19px;gap:7px 8px}
-}
-/* On a wide screen every capsule is a step larger, so the threads still fill the picture. */
-@container (min-width:1500px){
-  .mind{grid-template-columns:minmax(0,1fr) 360px}
-  .cl{--s:14px;gap:5px 6px}
-  .sz-m .cl{--s:16px;gap:6px 7px}
-  .sz-l .cl{--s:19px;gap:7px 8px}
-  .sz-x .cl{--s:21px;gap:8px 9px}
-}
+/* On a wide screen a capsule is a step taller, so it keeps its shape as it grows longer. */
+@container (min-width:1500px){.fd{--ch:24px;--cg:10px}}
 
 /* The first screen arrives in beats, in plain CSS, so it plays without script and the bar above it does not move:
    the two lines come up from behind their own lower edge, then the sentence and the first step, then the six projects and the picture.
-   In the picture the threads land a few at a time until all of them are there, then what waits for you lands in Inbox and is counted.
+   In the picture the threads come in as one soft wave from the first capsule, then what waits for you lands in Inbox and is counted.
    The picture plays that again each time a project is chosen, because only then is that project laid out. */
-.cl li:nth-child(6n+2){--a:1}.cl li:nth-child(6n+3){--a:2}.cl li:nth-child(6n+4){--a:3}.cl li:nth-child(6n+5){--a:4}.cl li:nth-child(6n){--a:5}
-.cl li:nth-child(n+13){--b:1}.cl li:nth-child(n+25){--b:2}.cl li:nth-child(n+37){--b:3}.cl li:nth-child(n+49){--b:4}.cl li:nth-child(n+61){--b:5}.cl li:nth-child(n+73){--b:6}.cl li:nth-child(n+85){--b:7}.cl li:nth-child(n+97){--b:8}
+.fd li:nth-child(13n+2){--a:1}.fd li:nth-child(13n+3){--a:2}.fd li:nth-child(13n+4){--a:3}.fd li:nth-child(13n+5){--a:4}.fd li:nth-child(13n+6){--a:5}.fd li:nth-child(13n+7){--a:6}
+.fd li:nth-child(13n+8){--a:7}.fd li:nth-child(13n+9){--a:8}.fd li:nth-child(13n+10){--a:9}.fd li:nth-child(13n+11){--a:10}.fd li:nth-child(13n+12){--a:11}.fd li:nth-child(13n){--a:12}
+.fd li:nth-child(n+14){--b:1}.fd li:nth-child(n+27){--b:2}.fd li:nth-child(n+40){--b:3}.fd li:nth-child(n+53){--b:4}.fd li:nth-child(n+66){--b:5}.fd li:nth-child(n+79){--b:6}.fd li:nth-child(n+92){--b:7}
 /* Once a project has been chosen (.hot, hero.js) the next one does not wait for the words above it. */
-.hive.hot .mind{--t0:60ms}
+.hive.hot .mind{--t0:40ms}
 @media (prefers-reduced-motion:no-preference){
   .h-a,.h-b{animation:edge 1.05s linear}
   .h-a span,.h-b span{animation:line .8s var(--expo) .1s backwards}
@@ -195,19 +154,14 @@ html:root{--ic-busy:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
   .hero .lede{animation:row .6s var(--out) .36s backwards}
   .hero .acts,.hero .fine{animation:row .6s var(--out) .48s backwards}
   .hv-tabs,.hv-pic{animation:row .7s var(--out) .5s backwards}
-  .cl li{animation:pop .5s var(--expo) backwards;animation-delay:calc(var(--t0) + var(--a,0)*26ms + var(--b,0)*62ms)}
-  .mind .col:first-child>.ui-h{animation:row .5s var(--out) var(--t0) backwards}
+  .fd li{animation:seep .6s var(--out) backwards;animation-delay:calc(var(--t0) + (var(--a,0) + var(--b,0))*30ms)}
   /* A line arrives each time it becomes the open one. */
-  .lines li{animation:row .45s var(--out) backwards}
-  .mind .need .ask,.mind .need .dlist li{animation:row .55s var(--out) backwards;animation-delay:calc(var(--t0) + .72s)}
-  .mind .need .ask+.ask,.mind .need .dlist li{animation-delay:calc(var(--t0) + .8s)}
-  .mind .need .dlist li+li{animation-delay:calc(var(--t0) + .87s)}
-  .mind .need .dlist li+li+li{animation-delay:calc(var(--t0) + .94s)}
-  .mind .cnt{animation:pop .4s var(--expo) backwards;animation-delay:calc(var(--t0) + 1.05s)}
-  /* The three-dot mark pulses while its thread works, each a little out of step with the next, and rests while the picture is off screen (.off, hero.js). */
-  .cl .tw::before,.cl .tw label::before{animation:busy 1.5s ease-in-out infinite;animation-delay:calc(var(--a,0)*-.26s)}
-  .hive.off .cl .tw::before,.hive.off .cl .tw label::before{animation-play-state:paused}
+  .lines li{animation:row .5s var(--out) backwards}
+  .inb .ask{animation:row .55s var(--out) backwards;animation-delay:calc(var(--t0) + .62s)}
+  .inb .ask+.ask{animation-delay:calc(var(--t0) + .72s)}
+  .inb .cnt{animation:pop .4s var(--expo) backwards;animation-delay:calc(var(--t0) + .95s)}
 }
 @keyframes edge{from,to{clip-path:inset(-.1em -.3em -.16em)}}
 @keyframes line{from{transform:translateY(120%)}}
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
+@keyframes seep{from{opacity:0;transform:scale(.7)}}
