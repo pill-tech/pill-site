@@ -1,15 +1,14 @@
-/* The hero: the sentence and the download on one side, the product at work beside them. The frames scroll with the page; the words hold. */
-.hero{display:flex;flex-direction:column;gap:clamp(28px,6vw,44px);padding:clamp(24px,5vw,44px) var(--m) 0}
+/* The hero (Round 7.1): the two lines across the top with the download beside them, then six projects and the one that is open.
+   A project is drawn as every thread it holds, each a capsule: the page's claim is a hundred threads, so a hundred are in sight. */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);row-gap:clamp(22px,3.2vw,40px);padding:clamp(24px,5vw,44px) var(--m) 0}
 .hero h1{font-size:var(--f-display)}
-.hero-r{display:none}
 .h-a,.h-b,.h-a span,.h-b span{display:block}
 /* Each of the two lines holds one line: the columns below are sized so the longer one, "A hundred threads.", fits at every width. */
 .h-a span,.h-b span{white-space:nowrap}
-.hero-l{display:flex;flex-direction:column;align-items:flex-start}
+.hero-t,.hero-w{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.hero-w{align-self:stretch}
 .hero .lede{max-width:34ch;margin-top:clamp(18px,2.2vw,26px);font-weight:500}
-/* What it is opens the sentence as its own line (.lede strong, parts.css), with the two words that name it marked the way the letter marks "no managers". */
-.hero .lede mark{padding:.04em .3em;border-radius:6px;background:var(--t2);color:inherit;white-space:nowrap}
-/* Where that line takes two, they are two of a length: "your life." is not left alone under it. */
+/* What it is opens the sentence as its own line (.lede strong, parts.css). */
 .hero .lede strong{text-wrap:balance}
 .hero .acts{align-items:center;gap:8px;margin-top:24px}
 .hero .fine{margin-top:12px;text-wrap:balance}
@@ -18,11 +17,8 @@
 .soon li{display:flex;flex-direction:column;justify-content:center;gap:3px;height:48px;padding:0 14px;border-radius:var(--r);background:var(--tile);line-height:1;white-space:nowrap}
 .soon b{font-size:var(--f-ui2);letter-spacing:-.01em}
 .soon span{color:var(--mut);font-size:var(--f-small)}
-.reel{display:flex;flex-direction:column;gap:12px;min-width:0}
-/* A frame's state in its head (what waits in Inbox, counted, or that it is done), and in the first frame the answer on each thread that waits: only a phone shows them. */
-.fr .ny,.fr-all .dlist .chip{display:none}
 @media (max-width:599px){
-  .hero{gap:20px;padding-top:16px}
+  .hero{row-gap:20px;padding-top:16px}
   /* Under 354px the display size stops shrinking with the window (base.css), and the second line would be as wide as the measure: here it keeps shrinking. */
   .hero h1{font-size:min(var(--f-display),10.4vw)}
   .hero .acts{margin-top:20px}
@@ -30,107 +26,187 @@
   .avail{align-self:stretch}
   .avail .btn,.avail .soon,.avail .ml-box{flex:1 1 100%}
   .soon li{flex:1}
-  .fr{grid-template-columns:minmax(0,1fr)}
-  .fr .calm{display:none}
-  /* On a phone the first frame is one list: each thread, what it is doing, and on the two that wait, the yes you can give.
-     The panel it stands for is drawn whole in the frames under it. The rows keep the order of those frames. */
-  .fr-all .compose,.fr-all .dlist .s-you{display:none}
-  /* The column of asks is put away, not taken out, so its arrival does not play again when a large phone is turned on its side. */
-  .fr-all .need{position:absolute;width:0;height:0;padding:0;overflow:hidden;visibility:hidden}
-  /* A frame is one column here, and its state came under the fold of every common phone once the longer examples went first.
-     So a frame's head is its name and its state, and the column below keeps the work without saying it again: its own head is put away, like that column.
-     The caption between the two (the kind of work, or where you ask) was read as a third tab, so a phone leaves it out. */
-  .fr .ny{display:inline-flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}
-  .fr .col:not(.need)>.ui-h>span{display:none}
-  .fr .need>.ui-h{position:absolute;width:0;height:0;min-height:0;overflow:hidden;visibility:hidden}
-  .fr-all .dlist li{align-items:center}
-  .fr-all .dlist .chip{display:inline-flex;height:28px;padding:0 12px;font-size:var(--f-small)}
 }
-
-/* From here up the words stand beside the frames and stay while the frames pass. Each frame is as tall as what is in it, so the next one shows. */
+/* From a tablet up the two lines are the largest thing on the page. */
+@media (min-width:600px){
+  .hero h1{font-size:clamp(56px,7.6vw,80px)}
+  .hero .lede{max-width:40ch}
+}
+/* From here the words stand beside the two lines: what it is and the first step, level with the first line, and the whole measure is left for the picture.
+   The two lines grow with the window, so the space between them and the words stays in proportion on a wide screen. */
 @media (min-width:900px){
-  /* --top is where the words hold, just under the bar: never less than 20px below its edge. */
-  .hero{--top:max(clamp(96px,14svh,148px),calc(var(--bar) + 20px));display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr);column-gap:clamp(20px,2.4vw,40px);align-items:start;padding-top:calc(var(--top) - var(--bar))}
-  .hero h1{font-size:clamp(30px,3.5vw,40px)}
-  .hero-l{position:sticky;top:var(--top)}
-  .reel{gap:16px}
-  /* A jump to a frame lands it 24px under the words' top edge, as it did before the bar stayed (scroll-padding already counts the bar). */
-  .fr{scroll-margin-top:calc(var(--top) - var(--bar))}
+  .hero{row-gap:clamp(24px,2.4vw,34px);padding-top:clamp(24px,2.6vw,40px)}
+  .hero-t{display:grid;grid-template-columns:max-content minmax(0,31rem);justify-content:space-between;align-items:start;column-gap:clamp(24px,4vw,72px)}
+  .hero h1{font-size:clamp(54px,6.1vw,120px)}
+  .hero-w{padding-top:.5rem}
+  .hero .lede{max-width:none;margin-top:0}
 }
-/* A frame is at its narrowest just as it moves beside the words: for those 20px its answers are a little tighter, so two of them hold one row. */
-@media (min-width:900px) and (max-width:919px){
-  .fr .do .chip{padding:0 12px}
+@media (min-width:1600px){.hero-t{grid-template-columns:max-content minmax(0,35rem)}}
+
+/* Six projects, side by side: a radio tile each, its name over the kind of work it is. The one that is open is in the inverse tone. */
+.hive{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0}
+.hive .hv-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.hv-tabs label{display:grid}
+.hv-tabs .row{grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 10px;padding:12px 16px}
+.hv-tabs .row b{font-size:var(--f-text);letter-spacing:-.012em;line-height:1.2}
+.hv-tabs .row i{grid-area:2/1;font-size:var(--f-ui2);line-height:1.3;text-align:left}
+/* How many threads the project holds: a neutral count, as the app's own list has beside a name. The picture's head says the same number. */
+.hv-tabs .num{grid-area:1/2/3/3;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 8px;border-radius:999px;background:var(--t3);color:var(--fg);font-size:var(--f-small);font-weight:600;line-height:1;transition:background-color var(--t-ui) ease,color var(--t-ui) ease}
+.hv-tabs input:checked+.row .num{background:var(--inv-fg);color:var(--inv)}
+@media (min-width:600px){.hive .hv-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Six across from here. Until 1280px a tile has no room for its count beside the longest name, and its words are a step smaller. */
+@media (min-width:1000px){
+  .hive .hv-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .hv-tabs .row{padding-inline:14px}
+  .hv-tabs .row b{font-size:clamp(14px,1.14vw,16px)}
+  .hv-tabs .row i{font-size:clamp(13px,1vw,14px)}
 }
-/* From here the sentence is at its full size, and its column is wider for it. */
-@media (min-width:1200px){
-  .hero{grid-template-columns:minmax(420px,1.25fr) minmax(0,1.9fr)}
-  .hero h1{font-size:var(--f-display)}
+@media (min-width:1000px) and (max-width:1279px){
+  .hv-tabs .row{grid-template-columns:minmax(0,1fr)}
+  .hv-tabs .num{display:none}
 }
-/* A third column: the five examples by name, as a slim rail at the far margin.
-   It waits for 1380px: any sooner and it would take the frames below the width they have on a small laptop (635px at 1024),
-   or the words' column below the width of the heading's second line. */
-@media (min-width:1380px){
-  .hero{grid-template-columns:minmax(420px,1.4fr) minmax(0,1.9fr) max-content}
-  .hero-r{display:block;position:sticky;top:var(--top)}
+/* Three across is too narrow for the count until 720px, and so is two across: there the name has the whole row. */
+@media (max-width:719px){
+  .hv-tabs .num{display:none}
+  .hv-tabs .row b{grid-column:1/-1}
+}
+/* On the narrowest phones a tile is a step tighter, so the longest name still holds one line at 360px. */
+@media (max-width:399px){
+  .hv-tabs .row{column-gap:8px;padding-inline:14px}
+  .hv-tabs .row b{font-size:var(--f-ui)}
+  .hv-tabs .row i{font-size:var(--f-small)}
+  .hv-tabs .row::after{width:16px;height:16px}
+}
+/* In two or three rows the tiles could pass for more content, so each carries the mark of a choice, as the outcomes' tiles do (uses.css): a ring, filled on the one that is shown. */
+@media (max-width:999px){
+  .hv-tabs .num{grid-area:1/2}
+  .hv-tabs .row::after{content:"";grid-area:2/2;justify-self:end;width:18px;height:18px;border:2px solid var(--mut);border-radius:50%}
+  .hv-tabs input:checked+.row::after{padding:3px;border-color:var(--inv-fg);background:var(--inv-fg) content-box}
 }
 
-/* Five examples under the one word that says what they are: five threads at once, then one of them for each kind of visitor. The one on screen is in full ink. */
-/* The word and the five names share a start edge. */
-.worlds{display:flex;flex-direction:column;align-items:flex-start;margin-top:6px;font-size:var(--f-lede);font-weight:600;letter-spacing:-.01em;line-height:1.2}
-.worlds p{margin-bottom:4px;color:var(--mut);font-size:var(--f-ui2);font-weight:400;letter-spacing:0}
-.worlds a{display:inline-flex;align-items:center;gap:10px;min-height:36px;color:var(--mut);text-decoration:none;transition:color var(--t-hover) ease}
-.worlds a::before{content:"";flex:none;width:20px;height:9px;border-radius:999px;background:var(--t3);transition:background-color var(--t-ui) ease,transform var(--t-ui) var(--out)}
-.worlds a.on{color:var(--fg)}
-.worlds a.on::before{background:var(--fg)}
-.worlds a:active::before{transform:scaleX(.8)}
-.worlds a:focus-visible{border-radius:999px;outline-offset:4px}
-@media (hover:hover) and (pointer:fine){.worlds a:hover{color:var(--fg)}}
-@media (pointer:coarse){.worlds a{min-height:44px}}
+/* The picture: one project. Only the chosen one is laid out, so it arrives each time it is chosen and never because the width changed.
+   Choosing another must move nothing below, least of all when the picture changes project by itself, so hero.js gives the picture the height
+   of its tallest project (.hv-m lays all six out at once, out of sight, for the time it takes to measure them).
+   Without script the picture is as tall as the project in it. */
+.hv-pic{display:grid;min-width:0;border-radius:20px;background:var(--tile);container-type:inline-size}
+.mind{display:none;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--gap);min-width:0;padding:var(--gap);--t0:.56s}
+.hero:has(#hv-app:checked) .m-app,.hero:has(#hv-fund:checked) .m-fund,.hero:has(#hv-studio:checked) .m-studio,.hero:has(#hv-study:checked) .m-study,.hero:has(#hv-shop:checked) .m-shop,.hero:has(#hv-home:checked) .m-home{display:grid}
+.hive.hv-m .mind{display:grid;grid-area:1/1;visibility:hidden}
+/* A project's state in its head (what waits in its Inbox, counted): only a phone shows it, where the Inbox itself is further down. */
+.mind .ny{display:none}
+.mind .need{gap:10px}
 
-/* A frame plays once as it arrives: the steps tick in, then the finished work lands in Inbox. */
-/* Like every part that arrives, its pieces are set back only while the frame waits just below the window (.arm). */
-@media screen and (prefers-reduced-motion:no-preference){
-  .js .fr.arm:not(.is-in) .steps li,.js .fr.arm:not(.is-in) .talk .bub,.js .fr.arm:not(.is-in) .talk .via,.js .fr.arm:not(.is-in) .need .ask,.js .fr.arm:not(.is-in) .dlist li{opacity:0;transform:translateY(12px)}
-  .js .fr.arm.is-in .steps li,.js .fr.arm.is-in .talk .bub,.js .fr.arm.is-in .talk .via,.js .fr.arm.is-in .need .ask,.js .fr.arm.is-in .dlist li{transition:opacity .5s var(--out) var(--d,0ms),transform .8s var(--expo) var(--d,0ms)}
-  .fr .steps li:nth-child(1),.fr .dlist li:nth-child(2){--d:160ms}
-  .fr .steps li:nth-child(2),.fr .dlist li:nth-child(3){--d:320ms}
-  .fr .steps li:nth-child(3),.fr .dlist li:nth-child(4){--d:480ms}
-  .fr .steps li:nth-child(4),.fr .dlist li:nth-child(5){--d:640ms}
-  .fr .need .ask{--d:860ms}
-  .fr .need .ask+.ask{--d:960ms}
-  .js .fr.arm:not(.is-in) .cnt{opacity:0;transform:scale(.8)}
-  .js .fr.arm.is-in .cnt{transition:opacity .3s var(--out) 1.1s,transform .5s var(--expo) 1.1s}
+/* The thread that is open: its name and where it stands, then what it is doing, at the size of a sentence so it is read first.
+   The threads it names are capsules (.ref, app.css), and the same names are lit among the capsules under it.
+   One line is shown: the one whose thread is chosen among the capsules. hero.js gives the lines the height of the longest, so nothing moves as they change. */
+.lines{display:grid}
+.lines li{display:none;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:baseline;gap:4px 12px;padding:12px 14px;border-radius:10px;background:var(--raise)}
+.mind:has(.cl input[value="0"]:checked) .lines li:nth-child(1),.mind:has(.cl input[value="1"]:checked) .lines li:nth-child(2),
+.mind:has(.cl input[value="2"]:checked) .lines li:nth-child(3),.mind:has(.cl input[value="3"]:checked) .lines li:nth-child(4),
+.mind:has(.cl input[value="4"]:checked) .lines li:nth-child(5),.mind:has(.cl input[value="5"]:checked) .lines li:nth-child(6),
+.mind:has(.cl input[value="6"]:checked) .lines li:nth-child(7),.mind:has(.cl input[value="7"]:checked) .lines li:nth-child(8){display:grid}
+.hive.hv-m .lines li{display:grid;grid-area:1/1;visibility:hidden}
+.lines b{font-size:var(--f-ui)}
+.lines i{color:var(--mut);font-size:var(--f-small);white-space:nowrap}
+.lines .s-you{color:var(--fg);font-weight:600}
+.lines p{grid-column:1/-1;font-size:var(--f-lede);letter-spacing:-.01em;line-height:1.4;text-wrap:pretty}
+
+/* Every thread of the project, a capsule each: quiet when it is done, in full ink with the three-dot mark while it works, red when it waits for you.
+   A smaller project is set a step larger, so each picture is filled by the threads it has. */
+.cl{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px 5px;--s:12.5px}
+.cl li{position:relative;display:inline-flex;align-items:center;gap:.45em;height:calc(var(--s)*1.86);padding:0 calc(var(--s)*.8);border-radius:999px;background:var(--raise);color:color-mix(in srgb,var(--fg) 74%,var(--raise));font-size:var(--s);font-weight:600;letter-spacing:0;line-height:1;white-space:nowrap;
+  transition:background-color var(--t-ui) ease,color var(--t-ui) ease,transform var(--t-ui) var(--out)}
+.cl .tw{color:var(--fg)}
+.cl .tw::before,.cl .tw label::before{content:"";flex:none;width:1.5em;height:.4em;background:currentColor;-webkit-mask:var(--ic-busy) center/100% 100% no-repeat;mask:var(--ic-busy) center/100% 100% no-repeat}
+.cl .ty{background:var(--dose);color:var(--dose-fg)}
+.cl .more{display:none;padding-inline:4px;background:none;color:var(--mut);font-weight:500}
+/* A thread with a line of its own is a radio button, and its label is the whole capsule: it is chosen with a press, the arrow keys, or without script.
+   The one that is open takes the inverse tone. The threads its line names are lit a tone step up: the first line's are written in (.lit0), the rest come from hero.js (.lit). */
+.cl li:has(label){padding:0}
+.cl .tw:has(label)::before{content:none}
+.cl label{display:inline-flex;align-items:center;gap:.45em;height:100%;padding:0 calc(var(--s)*.8);border-radius:999px;cursor:pointer}
+.cl li:has(label):active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){.cl li:has(label):hover{background:var(--t3);color:var(--fg)}}
+.cl .lit,.mind:has(.cl input[value="0"]:checked) .cl .lit0{background:var(--fill);color:var(--fg);transform:scale(1.05)}
+.cl .ty,.cl .ty.lit,.cl .ty:has(label):hover,.mind:has(.cl input[value="0"]:checked) .cl .ty.lit0{background:var(--dose);color:var(--dose-fg)}
+.cl li:has(input:checked),.cl li:has(input:checked):hover{background:var(--inv);color:var(--inv-fg)}
+.cl li:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:2px}
+html:root{--ic-busy:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 8'%3E%3Crect width='8' height='8' rx='4'/%3E%3Crect x='11' width='8' height='8' rx='4'/%3E%3Crect x='22' width='8' height='8' rx='4'/%3E%3C/svg%3E")}
+/* Without :has() the six tiles are put away and all six projects are shown, each with its eight lines. */
+@supports not selector(:has(*)){
+  .hive .hv-tabs{display:none}
+  .hv-pic{gap:var(--gap);background:none}
+  .mind{display:grid;border-radius:20px;background:var(--tile)}
+  .lines{gap:4px}
+  .lines li{display:grid}
 }
 
-/* The first screen arrives in four beats, inside 1.2 seconds: the two lines, the sentence, the button, the picture.
-   It is plain CSS, so it plays without script, and the bar above it does not move. Each line comes up from behind its own lower edge. */
+/* The picture reads its own width. A phone shows the first 24 threads and says how many more there are; the project's state is in its head,
+   and its Inbox stands under the threads without a head of its own, so the count is said once.
+   The threads it does not show are put out of sight, not taken out, so a change of width never plays their arrival again. */
+@container (max-width:599px){
+  .cl,.sz-m .cl,.sz-l .cl,.sz-x .cl{--s:13px}
+  .cl li:nth-child(n+25):not(.more){position:absolute;left:0;top:0;visibility:hidden}
+  .cl .more.a{display:inline-flex}
+  .mind .ny{display:inline-flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}
+  .mind .col:first-child>.ui-h>span{margin-right:auto}
+  .mind .need>.ui-h{position:absolute;width:0;height:0;min-height:0;overflow:hidden;visibility:hidden}
+  .lines p{font-size:var(--f-text)}
+}
+/* A tablet shows the first 60, and the Inbox under them in two columns: what waits for you, and what is finished. */
+@container (min-width:600px) and (max-width:1039px){
+  .cl li:nth-child(n+61):not(.more){position:absolute;left:0;top:0;visibility:hidden}
+  .cl .more.b{display:inline-flex}
+  .mind .need{display:grid;grid-template:"h h" auto "la ln" auto "a n" 1fr/minmax(0,1fr) minmax(0,1fr);column-gap:var(--gap)}
+  .mind .need>.ui-h{grid-area:h}
+  .mind .need>[id$="-asks"]{grid-area:la}
+  .mind .need>[id$="-notices"]{grid-area:ln}
+  .mind .need>.asks{grid-area:a}
+  .mind .need>.dlist{grid-area:n}
+}
+/* From here the Inbox stands beside the threads, as tall as the picture, and every thread is shown. */
+@container (min-width:1040px){
+  .mind{grid-template-columns:minmax(0,1fr) 328px;align-content:stretch}
+  .sz-m .cl{--s:14.5px;gap:5px 6px}
+  .sz-l .cl{--s:17px;gap:6px 7px}
+  .sz-x .cl{--s:19px;gap:7px 8px}
+}
+/* On a wide screen every capsule is a step larger, so the threads still fill the picture. */
+@container (min-width:1500px){
+  .mind{grid-template-columns:minmax(0,1fr) 360px}
+  .cl{--s:14px;gap:5px 6px}
+  .sz-m .cl{--s:16px;gap:6px 7px}
+  .sz-l .cl{--s:19px;gap:7px 8px}
+  .sz-x .cl{--s:21px;gap:8px 9px}
+}
+
+/* The first screen arrives in beats, in plain CSS, so it plays without script and the bar above it does not move:
+   the two lines come up from behind their own lower edge, then the sentence and the first step, then the six projects and the picture.
+   In the picture the threads land a few at a time until all of them are there, then what waits for you lands in Inbox and is counted.
+   The picture plays that again each time a project is chosen, because only then is that project laid out. */
+.cl li:nth-child(6n+2){--a:1}.cl li:nth-child(6n+3){--a:2}.cl li:nth-child(6n+4){--a:3}.cl li:nth-child(6n+5){--a:4}.cl li:nth-child(6n){--a:5}
+.cl li:nth-child(n+13){--b:1}.cl li:nth-child(n+25){--b:2}.cl li:nth-child(n+37){--b:3}.cl li:nth-child(n+49){--b:4}.cl li:nth-child(n+61){--b:5}.cl li:nth-child(n+73){--b:6}.cl li:nth-child(n+85){--b:7}.cl li:nth-child(n+97){--b:8}
+/* Once a project has been chosen (.hot, hero.js) the next one does not wait for the words above it. */
+.hive.hot .mind{--t0:60ms}
 @media (prefers-reduced-motion:no-preference){
   .h-a,.h-b{animation:edge 1.05s linear}
   .h-a span,.h-b span{animation:line .8s var(--expo) .1s backwards}
   .h-b span{animation-delay:.19s}
   .hero .lede{animation:row .6s var(--out) .36s backwards}
   .hero .acts,.hero .fine{animation:row .6s var(--out) .48s backwards}
-}
-/* Under the words, the picture arrives whole. Beside them it is already there: what waits for you lands in its column,
-   and then the names of the other threads land in the lines that mention them, which is the picture's point.
-   Both are named at every width and only given their time where they apply. An animation that is taken away and put back
-   plays again: a tablet turned on its side did that, and so did Chrome, which narrows the page for a moment when it
-   captures beyond the window and so pictured that column empty.
-   The count that lands is the column's. The one a phone shows in the frame's head comes with the frame, and has no arrival of its own to play again. */
-@media (prefers-reduced-motion:no-preference){
-  .fr-1,.fr-1 .ask{animation:row 0s var(--out) backwards}
-  .fr-1 .need .cnt,.fr-1 .ref{animation:pop 0s var(--expo) backwards}
-}
-@media (prefers-reduced-motion:no-preference) and (max-width:899px){
-  .fr-1{animation-duration:.7s;animation-delay:.45s}
-}
-@media (prefers-reduced-motion:no-preference) and (min-width:900px){
-  .fr-1 .ask{animation-duration:.55s;animation-delay:.52s}
-  .fr-1 .ask+.ask{animation-delay:.6s}
-  .fr-1 .need .cnt{animation-duration:.4s;animation-delay:.84s}
-  .fr-1 .ref{animation-duration:.45s;animation-delay:1s}
-  .fr-1 li:nth-child(3) .ref{animation-delay:1.09s}
-  .fr-1 li:nth-child(4) .ref{animation-delay:1.18s}
+  .hv-tabs,.hv-pic{animation:row .7s var(--out) .5s backwards}
+  .cl li{animation:pop .5s var(--expo) backwards;animation-delay:calc(var(--t0) + var(--a,0)*26ms + var(--b,0)*62ms)}
+  .mind .col:first-child>.ui-h{animation:row .5s var(--out) var(--t0) backwards}
+  /* A line arrives each time it becomes the open one. */
+  .lines li{animation:row .45s var(--out) backwards}
+  .mind .need .ask,.mind .need .dlist li{animation:row .55s var(--out) backwards;animation-delay:calc(var(--t0) + .72s)}
+  .mind .need .ask+.ask,.mind .need .dlist li{animation-delay:calc(var(--t0) + .8s)}
+  .mind .need .dlist li+li{animation-delay:calc(var(--t0) + .87s)}
+  .mind .need .dlist li+li+li{animation-delay:calc(var(--t0) + .94s)}
+  .mind .cnt{animation:pop .4s var(--expo) backwards;animation-delay:calc(var(--t0) + 1.05s)}
+  /* The three-dot mark pulses while its thread works, each a little out of step with the next, and rests while the picture is off screen (.off, hero.js). */
+  .cl .tw::before,.cl .tw label::before{animation:busy 1.5s ease-in-out infinite;animation-delay:calc(var(--a,0)*-.26s)}
+  .hive.off .cl .tw::before,.hive.off .cl .tw label::before{animation-play-state:paused}
 }
 @keyframes edge{from,to{clip-path:inset(-.1em -.3em -.16em)}}
 @keyframes line{from{transform:translateY(120%)}}

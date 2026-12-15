@@ -1,7 +1,7 @@
 {
   "name": "Pill",
   "short_name": "Pill",
-  "description": "Pill is a hive mind for your work and your life. Many AI agents share one memory, do the job from your computer and bring back only what needs your yes.",
+  "description": "Pill gives every project its own hive mind. Open five threads in it or a hundred, all at once: each knows what the others are doing, works from your computer and brings back only what needs your yes.",
   "start_url": "/",
   "theme_color": "#121311",
   "background_color": "#121311",

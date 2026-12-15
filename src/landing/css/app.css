@@ -14,8 +14,7 @@ html:root{
 .ui-h span{display:inline-flex;align-items:center;gap:8px;flex:none;color:var(--mut);font-size:var(--f-small);font-weight:500;letter-spacing:0}
 .cnt{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;height:22px;padding:0 8px;border-radius:999px;background:var(--dose);color:var(--dose-fg);font-size:var(--f-small);font-weight:600;line-height:1}
 
-/* A frame is a crop of the app: what you asked on the left, what comes back on the right. */
-.fr{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
+/* A picture of the app is made of panels: a column each, and the one that holds what comes back to you is a tone step in. */
 .col{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px}
 .col.need{border-radius:var(--r);background:var(--well)}
 
@@ -68,18 +67,10 @@ html:root{
 /* A kind of thing in a list, named over it: in Inbox, the asks and then the notices. It starts where the rows' words start, and stands nearer its own list than the one before. */
 .lab{margin-bottom:-6px;padding:0 12px;color:var(--mut);font-size:var(--f-small)}
 
-/* The finished thing itself, small: a fix, a message, three adverts, a ledger. */
+/* The finished thing itself, small: a fix, a message, a ledger. */
 .pic{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;background:var(--tile)}
 .sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:var(--mut);font-size:var(--f-small)}
 .sum b{color:var(--fg);font-size:var(--f-ui)}
-.p-ads{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto 1fr 1fr;gap:6px;padding:6px}
-/* Its opening line runs over both columns and starts where the adverts start. */
-.p-ads .to{grid-column:1/-1}
-.ad{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:54px;padding:9px 10px;border-radius:6px;background:var(--t3);font-size:var(--f-small);line-height:1.2}
-.ad b{font-size:var(--f-ui);letter-spacing:-.02em}
-.a1{grid-row:span 2;background:var(--inv);color:var(--inv-fg)}
-.a1 b{font-size:22px;line-height:1}
-.a3{background:var(--well)}
 .p-books ul{display:flex;flex-direction:column;gap:4px}
 .p-books li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:7px 9px;border-radius:6px;background:var(--well);font-size:var(--f-small)}
 .p-books i{grid-column:1/-1;color:var(--mut)}

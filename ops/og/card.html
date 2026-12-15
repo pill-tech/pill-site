@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>pill.dev share card</title>
-<!-- The share card (assets/og.png), 1200 by 630, on Ink: the lockup, the home page's first heading in its two lines, the line under it in Ash,
+<!-- The share card (assets/og.png), 1200 by 630, on Ink: the lockup, the home page's first heading in its two lines, the line under it in Paper 3
+     (a step under the heading, and still read at the 500px a feed shows the card at),
      and a hundred threads as a hundred small capsules, two of them in Signal: the two that reach you.
      It is a picture, drawn once in a browser. Serve the repository root (python3 -m http.server), open /ops/og/card.html in a window
      1200 by 630 at a pixel ratio of 1, capture it as a PNG into src/landing/static/assets/og.png, and run node ops/build-flagship.mjs.
@@ -15,7 +16,7 @@ html,body{width:1200px;height:630px;margin:0;overflow:hidden;background:#121311}
 body{position:relative;color:#F4F4F1;font-family:"Instrument Sans",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .lockup{position:absolute;left:100px;top:86px;height:128px;width:auto}
 h1{position:absolute;left:100px;top:264px;margin:0;font-size:104px;font-weight:600;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
-p{position:absolute;left:102px;top:498px;margin:0;color:#9FA197;font-size:30px;line-height:1.4;letter-spacing:-.01em}
+p{position:absolute;left:102px;top:494px;margin:0;color:#D9D9D2;font-size:36px;font-weight:500;line-height:1.3;letter-spacing:-.015em}
 /* A hundred threads: ten rows of ten, each the small capsule that marks an example on the home page. Ink 3 on Ink, so the field stays quiet. */
 .threads{position:absolute;right:100px;top:101px;display:grid;grid-template-columns:repeat(10,26px);gap:9px 8px}
 .threads i{display:block;height:11px;border-radius:999px;background:#2A2B27}
@@ -25,7 +26,7 @@ p{position:absolute;left:102px;top:498px;margin:0;color:#9FA197;font-size:30px;l
 <body>
 <img class="lockup" src="../../src/landing/brand/pill-dev-lockup-on-dark.svg" alt="pill.dev">
 <h1>One mind.<br>A hundred threads.</h1>
-<p>Pill is a hive mind for your work and your life.</p>
+<p>Every project is its own hive mind.</p>
 <div class="threads" aria-hidden="true">
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
   <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>

@@ -1,28 +1,29 @@
 # Pill
 
-> Pill is a hive mind for your work and your life. Open five threads or a hundred at once: every one shares the same live mind, coordinates with the rest and brings back only what needs your yes. Free and open source under the MIT License, for macOS and Linux.
+> Pill gives every project its own hive mind. Open five threads in a project or a hundred at once: every one shares that project’s live mind, coordinates with the rest and brings back only what needs your yes. Free and open source under the MIT License, for macOS and Linux.
 
 Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev. Every statement below is taken from the pages it links to.
 
 ## What Pill is
 
-- One mind, a hundred threads: you talk to the same mind in as many threads as you like, at the same time. It is not one crowded chat that every job waits its turn in, and not ten separate chats that know nothing of each other.
-- Every thread knows what the others are doing. Threads share the same memory, the same wiki and what every thread is doing right now, so what changes in one thread reaches the rest without you carrying it.
+- One mind, a hundred threads: every project is its own hive mind, and inside a project you talk to that mind in as many threads as you like, at the same time. It is not one crowded chat that every job waits its turn in, and not ten separate chats that know nothing of each other.
+- Each project keeps a mind of its own, with its own memory, wiki, files and Inbox. A software product, a fund, a studio’s campaign, a research study, an online shop or a wedding each run as a separate project, side by side, and nothing from one is mixed into another.
+- Inside a project, every thread knows what the others are doing. Threads share the project’s memory, its wiki and what every thread is doing right now, so what changes in one thread reaches the rest without you carrying it.
 - Stale work catches itself: when a decision changes in one thread, the threads that depend on it update their own work to match.
 - Parallel work folds together: when two pieces of work finish minutes apart, the thread that needs both waits, so they go out as one release, or one email, and not two.
 - One ask goes all the way: Pill builds, has a different AI check the work, updates what would be out of date, writes the release notes and drafts the announcement, and asks you once, at the end.
 - You ask in plain words and approve results. You do not need to know how to code.
-- Pill has no managers: every agent sees what every thread is doing, shares the same memory and can ask another directly.
+- Pill has no managers: inside a project, every agent sees what every thread is doing, shares the same memory and can ask another directly.
 
 ## How it works
 
-- You live in two places. In Discussions you ask, steer and check in: open five or a hundred, they are all the same mind, so each one knows what the rest are doing. Inbox holds asks and notices: an ask is a decision, an approval or a sign-off that waits for your yes, and a notice brings you what is finished, such as a deliverable, a report or an update.
+- You live in two places. In Discussions you ask, steer and check in: open five or a hundred in a project, they are all that project’s mind, so each one knows what the rest are doing. Inbox holds asks and notices: an ask is a decision, an approval or a sign-off that waits for your yes, and a notice brings you what is finished, such as a deliverable, a report or an update.
 - It hands back real files, which Pill calls deliverables: spreadsheets (.xlsx), documents (.docx), slide decks (.pptx), PDFs, pictures, audio, video, 3D models, data tables and code. Each opens in Pill on your own computer, beside its discussion or full screen.
 - You work on a deliverable together with the agents: change a number or a sentence directly, pin a note on a cell, a slide, a paragraph or a picture, or say it out loud, and send it all back at once. Agents never write over your changes: they propose a revision, and you compare the two. The finished deliverable arrives in your Inbox as a notice.
 - The dial sets what runs on its own and what waits for your yes, for each project: routine tasks, creative visuals, going live, emails and posts, and spending money.
-- Just text it: the same mind is your personal assistant in iMessage, WhatsApp or Telegram. It texts you when something is urgent; the rest waits in your Inbox.
+- Just text it: alongside your projects, a personal assistant lives in iMessage, WhatsApp or Telegram. It handles your own life in a space of its own, and texts you when something in a project is urgent; the rest waits in your Inbox.
 - Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
-- Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, all in the same mind.
+- Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, each in its own project’s mind.
 - Use our built-in tools, or build your own: 80+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Telegram, Web Browser, Uber, WHOOP, Google Workspace, Microsoft 365, Notion, PDFs, Stripe, Shopify, Salesforce, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
 - If a tool is missing, ask, and Pill builds the connection.
@@ -59,11 +60,11 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ### Is this another chatbot?
 
-No. A chatbot answers in one thread and waits for you. With Pill you talk to the same mind in as many threads as you like, all at once. Each thread knows what the others are doing, and carries its job through until it is finished. You come back to a result, not a reply.
+No. A chatbot answers in one thread and waits for you. With Pill every project is its own mind, and you talk to it in as many threads as you like, all at once. Each thread knows what the others are doing, and carries its job through until it is finished. You come back to a result, not a reply.
 
 ### How is this different from opening ten AI chat tabs?
 
-Ten tabs know nothing of each other, so you paste the same files into each, notice what has gone out of date and prompt every next step yourself. Pill’s threads share one mind on your computer: the same memory, the same wiki and the same working files. They wait for each other when their work overlaps, and when a decision changes in one thread, the others update their own work to match.
+Ten tabs know nothing of each other, so you paste the same files into each, notice what has gone out of date and prompt every next step yourself. In Pill a project’s threads share one mind on your computer: the same memory, the same wiki and the same working files. They wait for each other when their work overlaps, and when a decision changes in one thread, the others update their own work to match.
 
 ### What does it cost?
 
@@ -75,7 +76,7 @@ No. You ask in plain words and approve results. If you do code, you can go as de
 
 ### What can I ask it to do?
 
-Build and release software, run a launch, close the month’s books, book dinner. It comes with 80+ integrations for the tools you already use, and when a tool is missing it builds the connection.
+Build and release software, run a launch, close the month’s books, plan a wedding: each is a project with a mind of its own. Your personal assistant handles the everyday by text, like booking dinner. It comes with 80+ integrations for the tools you already use, and when a tool is missing it builds the connection.
 
 ### What do I get back?
 

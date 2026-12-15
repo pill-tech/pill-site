@@ -469,7 +469,8 @@ test("Round 5: named CTAs, share links, example switcher and FAQ opens", () => {
     [new El("button", { "data-share-link": "download", "data-track": "cta:download-share-link" }), "click", "cta:download-share-link"],
     // Without one they copy, and count as a copy of the download link.
     [new El("button", { "data-share-link": "hero", "data-track-copy": "download_link" }), "copy", "download_link"],
-    [new El("a", { href: "#w-mkt", "data-demo-track": "world:mkt" }, "Marketing"), "demo", "world:mkt"],
+    // The hero's six projects are radio tiles: the name is on the input, so one choice is one event.
+    [new El("input", { id: "hv-studio", "data-demo-track": "world:studio" }), "demo", "world:studio"],
     [new El("summary", { "data-track": "faq:stay-on" }, "", new El("details")), "click", "faq:stay-on"],
   ];
   for (const [el, event, target] of cases) {
@@ -510,9 +511,9 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
     "cta:footer-download", "cta:header-download", "cta:hero-download",
-    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:stay-on", "faq:windows",
+    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
-  assert.deepEqual(demo, ["world:eng", "world:me", "world:mkt", "world:fin", "world:all"]);
+  assert.deepEqual(demo, ["world:software", "world:fund", "world:studio", "world:research", "world:shop", "world:home"]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // Both share/copy buttons copy the download link, and become named CTAs where the phone can share.
   assert.deepEqual(names("data-share-link"), ["hero", "download"]);

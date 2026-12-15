@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading. Round 6 (2026-12-13) brought it up to date: Inbox with its asks and notices, built-in integrations, and deliverables. Round 7 (2026-12-15) moved the page onto what the product is really for: one mind you talk to in as many threads as you like, at once.
+Written from the Round 3 design brief (2026-12-10), feedback on Round 2, the pill.dev brand and marketing guidelines, the product philosophy and the live `/privacy/` text. No live interview was run; lines marked (inferred) are my reading. Round 6 (2026-12-13) brought it up to date: Inbox with its asks and notices, built-in integrations, and deliverables. Round 7 (2026-12-15) moved the page onto what the product is really for: one mind you talk to in as many threads as you like, at once. Round 7.1 (the same day) scoped that mind to a project: every project is its own hive mind, and the first screen shows six of them.
 
 ## Platform
 
@@ -25,11 +25,11 @@ Most are not developers. They know chat assistants; they do not know agent tooli
 
 ## Product Purpose
 
-Pill is one hive mind you talk to in as many threads as you like, at the same time. Every thread shares the same live mind, so each knows what the others are doing: they plan around each other, put their own work right when something changes in another thread, and carry a job through to the end without being prompted for each step. Only the decisions that are yours come back, in one Inbox, beside the finished work. The page must make that click for all four visitors and get them to download version 1.0.
+Pill gives every project its own hive mind. Inside a project you talk to that mind in as many threads as you like, at the same time. Every thread shares the project's live mind, so each knows what the others are doing: they plan around each other, put their own work right when something changes in another thread, and carry a job through to the end without being prompted for each step. Only the decisions that are yours come back, in that project's Inbox, beside the finished work. Separate projects stay separate, and a personal assistant stands beside them in the user's messaging apps, in a space of its own. The page must make that click for all four visitors and get them to download version 1.0.
 
 ## Positioning
 
-Not one crowded chat that every job waits its turn in (a boss bot over other bots is the same queue), and not ten chat tabs that know nothing of each other (a bot per department is the same silo). One mind in every thread: threads share the same memory, the same wiki and what every thread is doing right now, so what changes in one reaches the rest without the user carrying it. Two places for you (Discussions and Inbox) and a dial for how much reaches you. Inbox holds asks (what waits for your yes) and notices (what is finished).
+Not one crowded chat that every job waits its turn in (a boss bot over other bots is the same queue), and not ten chat tabs that know nothing of each other (a bot per department is the same silo). One mind in every thread of a project: its threads share the same memory, the same wiki and what every thread is doing right now, so what changes in one reaches the rest without the user carrying it. And not one brain for everything: a project's mind holds that project and nothing else. Two places for you (Discussions and Inbox) and a dial for how much reaches you. Inbox holds asks (what waits for your yes) and notices (what is finished).
 
 ## Operating Context
 
@@ -40,7 +40,8 @@ Read once, top to bottom, in dark or light mode. Round 1 mixed pitch and demo; R
 - Presented as the main release, version 1.0, for macOS and Linux. Windows is not offered in 1.0.
 - iPhone and Android apps are "Coming soon" on the App Store and Google Play.
 - Self-hosted and open source (MIT). One sign-in account or API key per AI provider.
-- Threads know about each other. A thread sees what the others are doing, waits for work that belongs with its own so the two go out together, puts its own files right when a decision changes in another thread, and carries a job through checks, release notes, documents and drafts without being asked for each step. Each computer or cloud sandbox the user connects runs more threads at once.
+- Projects are separate hive minds, each with its own memory, wiki, files, Inbox and dial setting. A personal assistant (iMessage, WhatsApp or Telegram) handles personal life in a scope of its own and brings the user what is urgent in a project.
+- Threads of a project know about each other. A thread sees what the others are doing, waits for work that belongs with its own so the two go out together, puts its own files right when a decision changes in another thread, and carries a job through checks, release notes, documents and drafts without being asked for each step. Each computer or cloud sandbox the user connects runs more threads at once.
 - 80+ integrations are built in and connected with a click and a sign-in, named the way people name them (Email, Calendar, PDFs, Bookkeeping, Web Browser, and services by their brand). Several accounts per tool; which project may use which is the user's choice. Sign-ins stay sealed on the user's computer. A tool that is not built in is built on request, and Pill is fully extensible with the user's own plugins: anyone can build one, or ask Pill to.
 - Work comes back as deliverables: real files (spreadsheets, documents, slide decks, PDFs, pictures, audio, video, 3D models, data tables, code) that open in the app on the user's computer, beside a discussion or full screen. The user changes a file directly or pins typed or spoken notes on a cell, a slide, a paragraph or a picture, and sends them back in one batch. An agent never writes over a file the user has open: it proposes a revision, and the two are compared. A finished deliverable arrives in Inbox as a notice.
 - The software has no telemetry, analytics or crash reporting; the desktop app's update check (every 6 hours) is disclosed in `/privacy/`. Requests to AI providers go from the user's machine to the providers they set up, so copy never says "nothing leaves your computer".
@@ -64,8 +65,8 @@ Read once, top to bottom, in dark or light mode. Round 1 mixed pitch and demo; R
 
 - Say what it is in everyday words first; technical depth comes lower on the page.
 - Every picture shows the ask, the work and what comes back. What comes back is the real file.
-- One mind in every thread, no managers. The claim is never how many agents there are.
-- Examples come from the principle, not from one story: each picture of threads working together is a different kind of work (a release, a board pack, a launch, a trip, a rebrand, a price change, a client proposal).
+- One mind for each project, in every thread of it, and no managers. The claim is never how many agents there are.
+- Examples come from the principle, not from one story: each picture of threads working together is a different kind of work (a booking app, a fund, a summer campaign, a sleep study, a ceramics shop, a wedding, a rebrand, a price change, a client proposal). Each stays inside one project: a personal errand is never put in a work project's mind.
 - You choose how much reaches you.
 - Yours to run: on your own machines, open source, no tracking.
 

@@ -104,7 +104,8 @@ Names on the landing page (`src/landing/`): `cta:header-download`, `cta:hero-dow
 phone has a share sheet and the button becomes "Share link", a `click` on
 `cta:hero-share-link` / `cta:download-share-link` (a sent email is the Worker's `email_link` row);
 `faq:<slug>` on each question;
-`world:eng|me|mkt|fin|all` on the hero's examples; `dial:<0-5>` from the dial. The two download
+`world:software|fund|studio|research|shop|home` on the hero's six projects (a choice made by hand, not the
+picture's own turn-taking); `dial:<0-5>` from the dial. The two download
 capsules are `/dl/mac` and `/dl/linux` (`click` `dl:mac`/`dl:linux`, then the Worker's `download`).
 - `outbound`: off-site links (`github.com/pill-tech/pill`, `x.com/pilldotdev`, `mailto`).
 - `copy`: `[data-track-copy="label"]`, `[data-copy]`, or any copy on the page, as a label.
