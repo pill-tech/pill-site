@@ -1,0 +1,132 @@
+/* A deliverable of the hero, opened (Round 7.3). An ask's second capsule opens it as a sheet over the page: a dialog, so the keyboard stays in it,
+   Escape closes it and the focus goes back to where it was. Its bar names the file (two files are two capsules), its body is the file on paper,
+   and its foot has the same answer the ask has. Nothing of it is on the page until it is asked for, so the first screen stays as quiet as it was. */
+/* The page behind stays where it is: no scroll, and its scrollbar's room is kept, so nothing shifts sideways as a sheet opens.
+   A browser too old to know a dialog must not pour the files into the page. */
+html:has(dialog.dv[open]){overflow:hidden;scrollbar-gutter:stable}
+.dv:not([open]){display:none}
+.dv{position:fixed;inset:0;width:min(860px,calc(100vw - 16px));height:fit-content;max-width:none;max-height:min(760px,calc(100svh - 16px));margin:auto;padding:var(--gap);overflow:hidden;border:0;border-radius:20px;background:var(--tile);color:var(--fg)}
+.dv[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--gap)}
+/* The page behind it is put back a step, flat: no blur. */
+.dv::backdrop{background:color-mix(in srgb,var(--bg) 86%,transparent)}
+.dv-bar,.dv-foot{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px}
+.dv-n{margin-right:auto;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em}
+.dv-tabs{display:flex;gap:6px}
+.dv-tabs .on{background:var(--inv);color:var(--inv-fg)}
+.dv-body{min-height:0;padding:clamp(8px,2vw,20px);overflow:auto;border-radius:var(--r);background:var(--well)}
+.dv-file{display:flex;flex-direction:column;gap:10px}
+.dv-st{margin-right:auto;color:var(--mut);font-size:var(--f-small)}
+.dv-foot .chip{height:40px;padding:0 20px;font-size:var(--f-ui)}
+@media (max-width:599px){
+  .dv-bar{flex-wrap:wrap;row-gap:6px;padding-block:6px}
+  .dv-tabs{order:3;flex-basis:100%}
+}
+@media (prefers-reduced-motion:no-preference){
+  .dv[open]{animation:row .32s var(--out)}
+  .dv[open]::backdrop{animation:fade .24s ease}
+}
+@keyframes fade{from{opacity:0}}
+
+/* A file is paper (the Paper Rule): its own fixed ink, in dark mode as in light. */
+.pp{border-radius:8px;background:var(--pp);color:var(--ink)}
+.pg{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin-inline:auto;padding:clamp(18px,4.4vw,40px);font-size:var(--f-ui);line-height:1.5}
+.pg-s{color:var(--graphite);font-size:var(--f-small);font-weight:600}
+.pg-h{font-size:var(--f-title);font-weight:600;letter-spacing:-.022em;line-height:1.1}
+.pg-r{display:flex;flex-direction:column;gap:4px;margin:4px 0 0}
+.pg-r div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 14px;padding:10px 12px;border-radius:6px;background:var(--pp2)}
+.pg-r dt{color:var(--graphite);font-size:var(--f-small);line-height:1.6}
+.pg-r dd{display:flex;flex-direction:column;gap:2px;margin:0}
+.pg-r dd span,.pg-f{color:var(--graphite);font-size:var(--f-ui2)}
+/* A figure that follows a cell of the spreadsheet beside it: marked, so a change is seen to arrive. */
+.pg [data-bind]{padding:.05em .34em;border-radius:6px;background:var(--pp2);font-weight:600;white-space:nowrap}
+.pg-fig{margin:4px 0 0;padding:14px;border-radius:6px;background:var(--pp2)}
+.pg-fig svg{width:100%;max-width:360px;height:auto}
+.pg-fig figcaption{margin-top:8px;color:var(--graphite);font-size:var(--f-small)}
+@media (max-width:479px){.pg-r div{grid-template-columns:minmax(0,1fr)}}
+
+/* An email: who it goes to and what it is called, over the message itself. */
+.em-h{display:flex;flex-direction:column;gap:4px;padding:2px 4px 2px;font-size:var(--f-ui2)}
+.em-h p{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px}
+.em-h span{color:var(--mut)}
+.pg-cta span{display:inline-flex;align-items:center;height:40px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:600;line-height:1}
+
+/* A spreadsheet that works (sheet.js): every cell is a field, a cell that starts with = is worked out, and the bar over the grid shows what a cell really holds.
+   The grid's lines are the paper's line tone showing between the cells, as in the file bench. */
+.sh{display:flex;flex-direction:column;gap:8px}
+.fx{display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 12px;border-radius:10px;background:var(--raise)}
+.fx-a{flex:none;min-width:2.2em;color:var(--mut);font-size:var(--f-small);font-weight:600}
+.fx-in{flex:1;min-width:0;height:40px;margin:0;padding:0 6px;border:0;border-radius:0;background:none;color:var(--fg);font:inherit;font-size:var(--f-ui)}
+.sgw{overflow:hidden;background:var(--pl)}
+.sg{width:calc(100% + 2px);margin:-1px;border-collapse:separate;border-spacing:1px;table-layout:fixed;font-size:var(--f-ui2);line-height:1.2}
+.sg th{height:26px;padding:0;background:var(--pp2);color:var(--graphite);font-size:var(--f-small);font-weight:400;text-align:center}
+.sg thead td{width:30px;background:var(--pp2)}
+.sg thead th:nth-child(2){width:42%}
+.sg td{padding:0;background:var(--pp)}
+.sg input{display:block;width:100%;height:36px;margin:0;padding:0 10px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:right;text-overflow:ellipsis}
+.sg input[data-f="t"]{text-align:left}
+.sg .hd,.sg .tt input{font-weight:600}
+.sg input:focus,.fx-in:focus{outline:0}
+.sg td:has(input:focus){outline:2px solid var(--ink);outline-offset:-2px}
+.fx:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:2px}
+.sh-n{padding:0 4px;color:var(--mut);font-size:var(--f-small)}
+/* A field under 16px makes iOS zoom the page when it takes the focus. */
+@media (pointer:coarse){.sg input,.fx-in{font-size:16px}}
+@media (max-width:479px){
+  .sg thead td{width:22px}
+  .sg thead th:nth-child(2){width:39%}
+  .sg input{padding:0 5px}
+}
+/* Narrower still, the cells close up; on the narrowest phones the names give way, so that no figure is cut short. */
+@media (max-width:374px){.sg input{padding:0 3px;letter-spacing:-.02em}}
+@media (max-width:359px){.sg thead th:nth-child(2){width:29%}}
+
+/* A key visual in three routes, drawn in the brand's own neutrals: a campaign's art is a file, so it lies on paper, keeps its ink in both modes and takes
+   none of the page's red. One line, three ways to carry it: by a picture (the sun), by type (the hour it sets) and by the product (the can). */
+.kv{display:flex;flex-direction:column;gap:10px}
+.kv-tabs{display:flex;gap:6px}
+.kv-tabs label{position:relative;display:block}
+.kv-tabs span{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:var(--raise);color:var(--mut);font-size:var(--f-ui2);font-weight:600;line-height:1;cursor:pointer;transition:background-color var(--t-ui) ease,color var(--t-ui) ease}
+.kv-tabs input:checked+span{background:var(--inv);color:var(--inv-fg)}
+.kv-tabs input:focus-visible+span{outline:2px solid var(--fg);outline-offset:3px}
+@media (pointer:coarse){.kv-tabs span{height:44px}}
+/* --cut is the sun going into the water, band by band. --can is a can's outline: a tall box with its shoulders and its foot taken off. */
+.kv-art{container-type:inline-size;padding:clamp(6px,1.6vw,12px);
+  --cut:polygon(0 0,100% 0,100% 54%,0 54%,0 57%,100% 57%,100% 65%,0 65%,0 69.5%,100% 69.5%,100% 76%,0 76%,0 82%,100% 82%,100% 86.5%,0 86.5%,0 94%,100% 94%,100% 96.5%,0 96.5%);
+  --can:polygon(17% 0,83% 0,83% 2.2%,100% 10%,100% 93%,88% 100%,12% 100%,0 93%,0 10%,17% 2.2%)}
+.kv-art>div{position:relative;display:none;aspect-ratio:16/9;overflow:hidden;border-radius:4px}
+.kv:has([value="a"]:checked) .kv-a,.kv:has([value="b"]:checked) .kv-b,.kv:has([value="c"]:checked) .kv-c{display:block}
+.kv-art p{position:absolute;margin:0;font-size:clamp(30px,10.5cqw,92px);font-weight:600;letter-spacing:-.045em;line-height:.9}
+.kv-art small{position:absolute;font-size:clamp(10px,1.7cqw,15px);font-weight:600}
+.kv-art i,.kv-art b{position:absolute}
+/* A: the low sun, cut by the water it is setting into. */
+.kv-a{background:var(--ink);color:var(--paper)}
+.kv-a i{right:7%;top:12%;width:44%;aspect-ratio:1;border-radius:50%;background:var(--paper);clip-path:var(--cut)}
+.kv-a p{left:6%;top:9%}
+.kv-a small{left:6%;bottom:8%}
+/* B: the hour the light goes on the longest day, set as large as the sheet takes. */
+.kv-b{background:var(--paper2);color:var(--ink)}
+.kv-b p{left:4.6%;top:19%;font-size:37cqw;letter-spacing:-.06em}
+.kv-b b{left:6%;bottom:8%;font-size:clamp(13px,3.5cqw,30px);letter-spacing:-.03em;line-height:1}
+.kv-b small{left:6%;top:9%}
+.kv-b small:last-child{left:auto;top:auto;right:6%;bottom:8.6%}
+/* C: the can itself, leaning into the evening, with the same sun on it and one long light down its side. */
+.kv-c{background:var(--ash);color:var(--ink)}
+.kv-c i{right:14%;top:15%;width:20%;aspect-ratio:1/1.85;background:var(--ink);clip-path:var(--can);transform:rotate(11deg)}
+.kv-c i::before{content:"";position:absolute;left:11%;top:15%;width:7%;height:70%;border-radius:999px;background:var(--graphite)}
+.kv-c b{left:27%;right:27%;top:34%;aspect-ratio:1;border-radius:50%;background:var(--paper);clip-path:var(--cut)}
+.kv-c p{left:6%;bottom:9%}
+.kv-c small{left:6%;top:9%}
+@media (prefers-reduced-motion:no-preference){.kv-art>div{animation:fade .3s ease}}
+
+/* Three pieces of a shop, as its own page will show them: each drawn from two plain shapes. */
+.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+.shop li{display:flex;flex-direction:column;gap:2px;font-size:var(--f-ui2);line-height:1.3}
+.shop span{color:var(--graphite)}
+.pc{position:relative;display:block;aspect-ratio:1;margin-bottom:6px;border-radius:6px;background:var(--pp2)}
+.pc::before,.pc::after{content:"";position:absolute;background:var(--ink)}
+.pc-mug::before{left:27%;top:30%;width:36%;height:42%;border-radius:4px 4px 12px 12px}
+.pc-mug::after{left:60%;top:37%;width:16%;height:22%;border-radius:0 999px 999px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 76%,62% 76%,62% 24%,0 24%)}
+.pc-bowl::before{left:19%;top:44%;width:62%;height:25%;border-radius:4px 4px 999px 999px}
+.pc-bowl::after{left:40%;top:67%;width:20%;height:5%;border-radius:0 0 4px 4px}
+.pc-vase::before{left:37%;top:30%;width:26%;height:52%;border-radius:999px 999px 12px 12px}
+.pc-vase::after{left:43%;top:17%;width:14%;height:16%;border-radius:4px 4px 0 0}

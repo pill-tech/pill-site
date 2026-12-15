@@ -513,7 +513,12 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
     "cta:footer-download", "cta:header-download", "cta:hero-download",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
-  assert.deepEqual(demo, ["world:software", "world:fund", "world:studio", "world:research", "world:shop", "world:home"]);
+  // The hero: its six projects, then for each project's two asks the answer (on the ask and in its opened deliverable) and the capsule that opens the deliverable.
+  const worlds = ["software", "fund", "studio", "research", "shop", "home"];
+  const asks = worlds.flatMap((w) => [1, 2].flatMap((n) => [`ask:${w}:${n}`, `file:${w}:${n}`]));
+  assert.deepEqual(demo.slice(0, 6), worlds.map((w) => `world:${w}`));
+  assert.deepEqual([...new Set(demo.slice(6))].sort(), [...asks].sort());
+  for (const n of asks) assert.equal(demo.filter((d) => d === n).length, n.startsWith("ask:") ? 2 : 1, n);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // Both share/copy buttons copy the download link, and become named CTAs where the phone can share.
   assert.deepEqual(names("data-share-link"), ["hero", "download"]);

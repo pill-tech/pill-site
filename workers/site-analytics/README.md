@@ -105,7 +105,9 @@ phone has a share sheet and the button becomes "Share link", a `click` on
 `cta:hero-share-link` / `cta:download-share-link` (a sent email is the Worker's `email_link` row);
 `faq:<slug>` on each question;
 `world:software|fund|studio|research|shop|home` on the hero's six projects (a choice made by hand, not the
-picture's own turn-taking); `dial:<0-5>` from the dial. The two download
+picture's own turn-taking), and in each project's Inbox `ask:<project>:<1|2>` on an ask's answer (on the
+ask, or in its opened deliverable) and `file:<project>:<1|2>` on the capsule that opens its deliverable;
+`dial:<0-5>` from the dial. The two download
 capsules are `/dl/mac` and `/dl/linux` (`click` `dl:mac`/`dl:linux`, then the Worker's `download`).
 - `outbound`: off-site links (`github.com/pill-tech/pill`, `x.com/pilldotdev`, `mailto`).
 - `copy`: `[data-track-copy="label"]`, `[data-copy]`, or any copy on the page, as a label.

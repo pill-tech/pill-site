@@ -71,14 +71,15 @@
 
 /* The thread that is open, as one sentence at the size of a statement: its own name, then what it is doing, with the threads it names.
    The names are capsules in the tones their threads have in the field under them: the open one inverse, a named one a tone up, one that waits for you red.
-   One line is shown: the one whose thread is chosen in the field. hero.js gives the lines the height of the longest, so nothing moves as they change. */
+   One line is shown: the one whose thread is chosen in the field. A thread that has something new to say once an ask is answered has a second line,
+   put away until then (hero.js). hero.js gives the lines the height of the longest, so nothing moves as they change. */
 .lines{display:grid}
 .lines li{display:none;font-size:clamp(20px,calc(11px + 1.2cqw),29px);font-weight:500;letter-spacing:-.02em;line-height:1.5;text-wrap:pretty}
-.mind:has(.fd input[value="0"]:checked) .lines li:nth-child(1),.mind:has(.fd input[value="1"]:checked) .lines li:nth-child(2),
-.mind:has(.fd input[value="2"]:checked) .lines li:nth-child(3),.mind:has(.fd input[value="3"]:checked) .lines li:nth-child(4),
-.mind:has(.fd input[value="4"]:checked) .lines li:nth-child(5),.mind:has(.fd input[value="5"]:checked) .lines li:nth-child(6),
-.mind:has(.fd input[value="6"]:checked) .lines li:nth-child(7),.mind:has(.fd input[value="7"]:checked) .lines li:nth-child(8){display:block}
-.hive.hv-m .lines li{display:block;grid-area:1/1;visibility:hidden}
+.mind:has(.fd input[value="0"]:checked) .lines [data-k="0"],.mind:has(.fd input[value="1"]:checked) .lines [data-k="1"],.mind:has(.fd input[value="2"]:checked) .lines [data-k="2"],
+.mind:has(.fd input[value="3"]:checked) .lines [data-k="3"],.mind:has(.fd input[value="4"]:checked) .lines [data-k="4"],.mind:has(.fd input[value="5"]:checked) .lines [data-k="5"],
+.mind:has(.fd input[value="6"]:checked) .lines [data-k="6"],.mind:has(.fd input[value="7"]:checked) .lines [data-k="7"],.mind:has(.fd input[value="8"]:checked) .lines [data-k="8"],
+.mind:has(.fd input[value="9"]:checked) .lines [data-k="9"],.mind:has(.fd input[value="10"]:checked) .lines [data-k="10"],.mind:has(.fd input[value="11"]:checked) .lines [data-k="11"]{display:block}
+.hive.hv-m .lines li,.hive.hv-m .lines li[hidden]{display:block!important;grid-area:1/1;visibility:hidden}
 .lines .ref{margin-inline:.08em;background:var(--mut);color:var(--bg);letter-spacing:-.01em}
 .lines b.ref{margin-inline-start:0;background:var(--inv);color:var(--inv-fg)}
 .lines .ref.ty{background:var(--dose);color:var(--dose-fg)}
@@ -95,6 +96,8 @@ html:root{--cap:var(--ink4)}
 /* A thread with a line of its own is a radio button, and its label is the whole capsule: it is chosen with a press, the arrow keys, or without script.
    The one that is open takes the inverse tone. The threads its line names are lit: the first line's are written in (.lit0), the rest come from hero.js (.lit). */
 .fd label{position:absolute;inset:0;border-radius:999px;cursor:pointer}
+/* Under a finger the press reaches into the gaps around a capsule: 24px tall, a capsule and a gap wide. */
+@media (pointer:coarse){.fd label{inset:-6.5px calc(var(--cg)/-2)}}
 .fd .lit,.mind:has(.fd input[value="0"]:checked) .fd .lit0{background:var(--mut);transform:scale(1.14)}
 .fd .ty.lit,.mind:has(.fd input[value="0"]:checked) .fd .ty.lit0{background:var(--dose)}
 .fd li:has(input:checked){background:var(--inv);transform:scale(1.14)}
@@ -107,13 +110,37 @@ html:root{--cap:var(--ink4)}
 .fd li:nth-child(13n+1):has(input:focus-visible) span,.fd li:nth-child(13n+2):has(input:focus-visible) span,.fd li:nth-child(13n+3):has(input:focus-visible) span,.fd li:nth-child(13n+4):has(input:focus-visible) span{left:0;transform:none}
 .fd li:nth-child(13n):hover span,.fd li:nth-child(13n+12):hover span,.fd li:nth-child(13n+11):hover span,.fd li:nth-child(13n+10):hover span,
 .fd li:nth-child(13n):has(input:focus-visible) span,.fd li:nth-child(13n+12):has(input:focus-visible) span,.fd li:nth-child(13n+11):has(input:focus-visible) span,.fd li:nth-child(13n+10):has(input:focus-visible) span{left:auto;right:0;transform:none}
-@media (hover:hover) and (pointer:fine){.fd li:hover{transform:scale(1.14)}}
+/* The capsule that is pointed at takes its name's tone, and a small point under the name joins the two. */
+.fd li:hover span::after,.fd li:has(input:focus-visible) span::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:5px;margin-left:-5px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.fd li:nth-child(13n+1):hover span::after,.fd li:nth-child(13n+2):hover span::after,.fd li:nth-child(13n+3):hover span::after,.fd li:nth-child(13n+4):hover span::after{left:14px}
+.fd li:nth-child(13n):hover span::after,.fd li:nth-child(13n+12):hover span::after,.fd li:nth-child(13n+11):hover span::after,.fd li:nth-child(13n+10):hover span::after{left:auto;right:9px}
+@media (hover:hover) and (pointer:fine){.fd li:hover{background:var(--inv);transform:scale(1.14)}}
 
-/* Inbox: only what waits for your yes, a card each with the one answer it needs. */
+/* Inbox: only what waits for your yes. A card each, with the one answer it needs and, beside it, the deliverable that comes with it.
+   The two capsules are pictures until hero.js makes them buttons. Answered, an ask is a notice: it lies flat on the picture and says what happened,
+   the count goes down, and the one capsule left takes the answer back. */
 .inb .asks{gap:var(--gap)}
-.inb .ask{gap:12px;padding:16px;border-radius:var(--r)}
+.inb .ask{gap:0;padding:16px;border-radius:var(--r);transition:background-color var(--t-ui) ease}
+.inb .a0,.inb .a1{display:flex;flex-direction:column;gap:12px}
 .inb .ask b{font-size:var(--f-text);letter-spacing:-.01em;line-height:1.25}
 .inb .ask small{margin-top:3px}
+.inb .fin{background:none}
+.inb .a1 b{position:relative;padding-left:24px}
+.inb .a1 b::before{content:"";position:absolute;left:0;top:.08em;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic-check) center/16px no-repeat;mask:var(--ic-check) center/16px no-repeat}
+.inb .a1 small,.inb .a1 .do{padding-left:24px}
+/* While the picture is measured (.hv-m), an ask and its notice lie on each other: hero.js then makes the card as tall as the taller of the two,
+   so it keeps its place when it is answered. */
+.hive.hv-m .ask{display:grid}
+.hive.hv-m .ask>div,.hive.hv-m .ask>div[hidden]{display:flex!important;grid-area:1/1}
+.inb .zero{margin-left:auto}
+.hive button.chip{cursor:pointer;transition:transform var(--t-press) var(--out),background-color var(--t-hover) ease}
+.hive button.chip:active{transform:scale(.96)}
+.hive button.chip:focus-visible{border-radius:999px;outline-offset:3px}
+@media (hover:hover) and (pointer:fine){
+  .hive button.chip:hover{background:color-mix(in srgb,var(--inv) 86%,var(--tile))}
+  .hive button.chip.q:hover{background:var(--fill)}
+}
+@media (pointer:coarse){.hive button.chip{min-height:40px;padding-inline:16px}}
 
 /* Without :has() the six capsules are put away and all six projects are shown, each with its eight lines. */
 @supports not selector(:has(*)){
