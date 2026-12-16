@@ -511,7 +511,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
     "cta:footer-download", "cta:header-download", "cta:hero-download",
-    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:stay-on", "faq:tabs", "faq:windows",
+    "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // The hero: its six projects, then for each project's two asks the answer (on the ask and in its opened deliverable) and the capsule that opens the deliverable.
   // Round 7.4: the fund is the first project, the software product the second.

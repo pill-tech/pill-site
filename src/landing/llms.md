@@ -22,18 +22,21 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - You work on a deliverable together with the agents: change a number or a sentence directly, pin a note on a cell, a slide, a paragraph or a picture, or say it out loud, and send it all back at once. Agents never write over your changes: they propose a revision, and you compare the two. The finished deliverable arrives in your Inbox as a notice.
 - The dial sets what runs on its own and what waits for your yes, for each project: routine tasks, creative visuals, going live, emails and posts, and spending money.
 - Just text it: alongside your projects, a personal assistant lives in iMessage, WhatsApp or Telegram. It handles your own life in a space of its own, and texts you when something in a project is urgent; the rest waits in your Inbox.
-- Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
+- Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. It also works with OpenCode and Muse. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
 - Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, each in its own project’s mind.
-- Use our built-in tools, or build your own: 80+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Telegram, Web Browser, Uber, WHOOP, Google Workspace, Microsoft 365, Notion, PDFs, Stripe, Shopify, Salesforce, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
+- Use our built-in tools, or build your own: 95+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Confluence, Docusign, Notion, PDFs, Stripe, Shopify, Zoho CRM, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
 - If a tool is missing, ask, and Pill builds the connection.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
+- Built-in computer use: agents can see and drive the browsers and desktop apps on your connected machines. The first time on a machine, Pill asks in your Inbox for the permissions it needs, and shows you where to turn them on.
+- Teach it once: save a workflow once in Pill as a skill, and choose which projects, machines and sandboxes may use it. Every AI you run in Pill gets it automatically.
 
 ## Privacy and architecture
 
 - It runs on your computer, not ours. Conversations, files, passwords and keys stay on your computer and are never sent to us.
 - A request to an AI goes straight from your computer to the company that runs it, never through us.
 - Your sign-ins stay sealed on your computer.
+- When an agent needs an API key or a password, it asks you in a sealed card in your Inbox. The secret never appears in a chat, and it stays locked on your computer.
 - The Pill apps contain no telemetry, analytics or crash reporting. The only thing they ask us for is the next version: the update check runs every 6 hours.
 - The pill.dev website sets no cookies and runs no third-party analytics, advertising or tracking scripts. Visits are counted in aggregate by pill.dev itself.
 
