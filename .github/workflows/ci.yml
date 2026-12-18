@@ -43,6 +43,8 @@ jobs:
         run: python3 -I ops/tests/test_deploy.py
       - name: CSP tests
         run: node --test ops/tests/csp.test.mjs
+      - name: Installer sync tests
+        run: node --test ops/tests/installers.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests

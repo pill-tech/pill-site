@@ -24,6 +24,14 @@
 /llms.txt
   Cache-Control: public, max-age=3600
 
+# The installers: pill/scripts/ from pill-tech/pill, byte for byte (ops/installers.json). Text in a
+# browser; the Pages default cache (max-age=0, must-revalidate) lets a release key change reach every fetch.
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+
+/install.ps1
+  Content-Type: text/plain; charset=utf-8
+
 # Keep the *.pages.dev alias out of search engines; pill.dev is the canonical host.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex

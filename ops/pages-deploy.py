@@ -51,6 +51,10 @@ TYPES = {
     ".ico": "image/x-icon",
     ".svg": "image/svg+xml",
     ".txt": "text/plain",
+    # The installers: shown as text in a browser, and the same type whatever this machine's
+    # mimetypes table says (.sh: application/x-sh on one, text/x-sh on another; .ps1: none).
+    ".sh": "text/plain; charset=utf-8",
+    ".ps1": "text/plain; charset=utf-8",
     ".html": "text/html",
     ".css": "text/css",
     ".js": "application/javascript",

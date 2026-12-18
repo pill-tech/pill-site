@@ -19,6 +19,7 @@ Run what your change touches; CI (`.github/workflows/ci.yml`) runs all of it.
 node ops/build-flagship.mjs --check
 python3 -I ops/tests/test_deploy.py
 node --test ops/tests/csp.test.mjs
+node --test ops/tests/installers.test.mjs
 
 # Workers (each folder on its own)
 cd workers/site-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run

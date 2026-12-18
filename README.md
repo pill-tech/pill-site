@@ -38,6 +38,14 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   by default, and marks the `*.pages.dev` alias `noindex`. The CSP allows only same-origin scripts
   (`script-src 'self'`, no inline scripts) and inline styles (`style-src 'self' 'unsafe-inline'`; kept,
   though Round 5 has no `style=` attributes and sets its styles through the CSSOM).
+- `public/install.sh` and `public/install.ps1` are `pill/scripts/install.sh` and
+  `pill/scripts/install.ps1` from `pill-tech/pill`, byte for byte, never edited here.
+  `node ops/sync-installers.mjs <pill checkout> <rev>` copies both at one commit and writes
+  `ops/installers.json` (commit, each file's SHA-256 and size); `--check` fails if a file is not
+  those bytes, has no release keys block, or (`install.sh`) is cut short, or if `_headers` stops
+  serving either as `text/plain; charset=utf-8`. Re-sync after every installer change merged to
+  `pill-tech/pill` `main`. The Worker on `pill.dev/install.sh` passes the Pages file through
+  unchanged and counts the fetch; `/install.ps1` is plain Pages.
 - Pages serves `public/404.html` with status 404 for unknown paths. A folder URL without its trailing
   slash (`/privacy`) gets a 308 to `/privacy/`.
 - Cloudflare Pages project `pill-site` (`cf` profile `main`), production branch `main`,
@@ -93,9 +101,10 @@ submodules, and paths that clash or differ only in case. It refuses symlinks, do
 top-level `.well-known/` folder and the non-dot entries inside it are allowed) and Pages Functions
 files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, not wrangler's
 BLAKE3, so a wrangler deploy would re-upload every file once.
-Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode) and
+Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode),
 `node --test ops/tests/csp.test.mjs` (the `_headers` CSP checks of `--check`, each run on a temporary
-copy of the site; no network).
+copy of the site; no network) and `node --test ops/tests/installers.test.mjs` (the installer
+checks of `--check`, the same way).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.
 

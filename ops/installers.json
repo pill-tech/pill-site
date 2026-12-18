@@ -1,0 +1,16 @@
+{
+  "repo": "pill-tech/pill",
+  "commit": "abb014f4482fe9a509118ac4f431c78aeeb7e632",
+  "files": {
+    "install.sh": {
+      "path": "pill/scripts/install.sh",
+      "sha256": "a274ff888314208d78d2672ec4ef19d48a71c3a6b4b76e16b76b85ebda329db5",
+      "bytes": 45933
+    },
+    "install.ps1": {
+      "path": "pill/scripts/install.ps1",
+      "sha256": "9113b5d4597ba9924618b4c874b4bbe22c2cbccfa02a0e8bc224a99143245ead",
+      "bytes": 15183
+    }
+  }
+}

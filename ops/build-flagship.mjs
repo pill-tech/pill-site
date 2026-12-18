@@ -365,6 +365,28 @@ const manifest = JSON.parse(OUT['manifest.webmanifest'].toString());
 if (manifest.start_url !== '/' || !manifest.description) problems.push('manifest.webmanifest: start_url or description');
 const headers = rd(join(pub, '_headers'), 'utf8');
 for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt']) if (!headers.includes(`\n/${f}\n  Cache-Control: public, max-age=3600\n`)) problems.push(`_headers: no Cache-Control for /${f}`);
+// /install.sh and /install.ps1 are pill/scripts/ from pill-tech/pill, byte for byte, never edited here: ops/sync-installers.mjs
+// copies them and writes ops/installers.json (commit, each file's SHA-256 and size); other bytes, or a copy cut short, fail.
+{
+  const sync = 'run node ops/sync-installers.mjs <pill checkout> <rev>';
+  const WANT = {'install.sh': 'pill/scripts/install.sh', 'install.ps1': 'pill/scripts/install.ps1'};
+  const ledgerFile = join(root, 'ops/installers.json');
+  const ledger = existsSync(ledgerFile) ? JSON.parse(rd(ledgerFile, 'utf8')) : null;
+  if (!ledger) problems.push(`ops/installers.json is missing; ${sync}`);
+  else if (ledger.repo !== 'pill-tech/pill' || !/^[0-9a-f]{40}$/.test(ledger.commit || '')) problems.push('ops/installers.json: not pill-tech/pill at a full commit');
+  for (const [name, path] of Object.entries(WANT)) {
+    const file = join(pub, name), want = ledger?.files?.[name];
+    if (!existsSync(file)) { problems.push(`public/${name} is missing; ${sync}`); continue; }
+    const body = rd(file), text = body.toString('utf8');
+    if (want?.path !== path) problems.push(`ops/installers.json: ${name} is not ${path}`);
+    else if (body.length !== want.bytes || createHash('sha256').update(body).digest('hex') !== want.sha256)
+      problems.push(`public/${name}: not the bytes ops/installers.json names; ${sync}`);
+    if (!/^# BEGIN PILL RELEASE KEYS\r?\n[\s\S]*\n# END PILL RELEASE KEYS\r?$/m.test(text)) problems.push(`public/${name}: no release keys block`);
+    if (!headers.includes(`\n/${name}\n  Content-Type: text/plain; charset=utf-8\n`)) problems.push(`_headers: /${name} is not served as text/plain; charset=utf-8`);
+  }
+  const sh = existsSync(join(pub, 'install.sh')) ? rd(join(pub, 'install.sh'), 'utf8') : '';
+  if (sh && (!sh.startsWith('#!/usr/bin/env bash\n') || !sh.endsWith('\nmain "$@"\n'))) problems.push('public/install.sh: not a whole installer (#!/usr/bin/env bash first, main "$@" last)');
+}
 if (problems.length) {
   console.error('build-flagship:\n  ' + problems.join('\n  '));
   process.exit(1);

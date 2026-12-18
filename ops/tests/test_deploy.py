@@ -196,6 +196,17 @@ class Collect(unittest.TestCase):
         write(os.path.join(self.root, "_routes.json"), "{}")
         self.assertRefused("_routes.json found")
 
+    def test_installers_are_plain_text(self):
+        # /install.sh and /install.ps1: shown in a browser, the same type on macOS and Linux
+        # (no mimetypes guess: application/x-sh or text/x-sh for .sh, nothing for .ps1).
+        write(os.path.join(self.root, "install.sh"), "#!/usr/bin/env bash\n")
+        write(os.path.join(self.root, "install.ps1"), "param()\n")
+        for guess in (None, ("application/x-sh", None)):
+            with mock.patch.object(pd.mimetypes, "guess_type", return_value=guess or (None, None)):
+                files, _ = pd.collect(self.root)
+            for name in ("/install.sh", "/install.ps1"):
+                self.assertEqual(files[name]["type"], "text/plain; charset=utf-8")
+
     def test_refuses_missing_index(self):
         os.remove(os.path.join(self.root, "index.html"))
         self.assertRefused("index.html missing")
