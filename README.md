@@ -5,15 +5,15 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 - `public/` is the site (static HTML/CSS/JS). `public/assets/pill-dev-*.svg` and `pill-dev-mascot@*.png` are
   brand files kept at their public addresses; the pages inline their SVGs from `src/landing/brand/` instead.
 - `src/landing/` is the site source: one
-  home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/terms.html`,
+  home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/support.html`, `pages/terms.html`,
   `pages/404.html`, the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
   `static/` (favicons, icons, manifest, font, `og.png`, copied as they are).
-  `node ops/build-flagship.mjs` builds all of it into `public/`: the four pages, `public/assets/site.css`,
+  `node ops/build-flagship.mjs` builds all of it into `public/`: the five pages, `public/assets/site.css`,
   `public/assets/site.js` and the static files (Node 18+, no dependencies); commit the output with the
   source. Every local address is root-relative (`/assets/...`), so `404.html` works on any path.
   `node ops/build-flagship.mjs --check` exits non-zero when any of that output is out of date, a page
   has an inline script, a relative or missing local address, or the analytics tag is not exactly once
-  on the home, privacy and terms pages and absent from `404.html`. It also checks `public/_headers`:
+  on the home, privacy, support and terms pages and absent from `404.html`. It also checks `public/_headers`:
   exactly one `Content-Security-Policy` line, under `/*`, no `! Content-Security-Policy` line on any
   path, no directive named twice (browsers enforce the first), and `object-src 'none'`,
   `base-uri 'none'`, `frame-ancestors 'none'` and `form-action 'self'`. It reads the file the way
@@ -29,8 +29,8 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `ops/build-flagship.mjs`.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
-  from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy and
-  terms pages (not `404.html`); `ops/build-flagship.mjs` stamps its `?v=` into all three, and
+  from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy,
+  support and terms pages (not `404.html`); `ops/build-flagship.mjs` stamps its `?v=` into all four, and
   `--check` fails if one drifts. The landing page's names for it (`data-track`, `data-demo-track`,
   `data-demo-change`) are listed in that folder's README.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the

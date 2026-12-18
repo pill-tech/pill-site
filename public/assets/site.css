@@ -1470,6 +1470,14 @@ html:not(.js) .grip{display:none}
 .doc-b h2:first-child{margin-top:0}
 .doc-b p{margin-top:10px}
 @media (min-width:1200px){.doc-b{grid-column:8/13}}
+/* Short answers, a term over its line; and numbered steps, the number in the muted colour. Named doc-*: .rows and .steps are the home page's. */
+.doc-qa{display:grid;margin-top:14px}
+.doc-qa dt{font-weight:600}
+.doc-qa dt:not(:first-child){margin-top:16px}
+.doc-qa dd{margin-top:2px}
+.doc-steps{counter-reset:step;display:grid;gap:8px;margin-top:14px}
+.doc-steps li{counter-increment:step;display:flex;gap:.6em}
+.doc-steps li::before{content:counter(step);flex:none;min-width:1em;color:var(--mut);font-variant-numeric:tabular-nums}
 
 /* A page that is not there: its name and the way back, and the pill keeping you company. */
 .lost{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(24px,5vw,64px) var(--col);min-height:min(60svh,520px);padding:clamp(36px,6.5vw,96px) var(--m) 0}

@@ -71,6 +71,7 @@ const DESC = 'Pill gives every project its own hive mind. Open five threads in i
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: a hive mind for every project', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
+  {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
   {key: 'terms', file: 'terms/index.html', title: 'Terms of use: Pill', crumb: 'Terms of use', desc: 'The terms for using the pill.dev website.', analytics: true},
   {key: '404', file: '404.html', title: 'Page not found: Pill', desc: 'This page does not exist.', noindex: true},
 ];
@@ -295,6 +296,21 @@ if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(BUNDLES['assets/site.css'])) prob
     if (csp.get(k) !== want) problems.push(`_headers: CSP ${k} is not ${want}`);
 }
 if (!/\bResend\b/.test(OUT['privacy/index.html'].toString())) problems.push('privacy/index.html: does not say the address goes to Resend');
+// The app stores read the policy for what the mobile app sends: the push relay, Firebase on Android, and each permission it asks for.
+{
+  const privacy = text(OUT['privacy/index.html'].toString());
+  for (const w of ['pill.link/v1/push/send', 'push_wake', 'Firebase Cloud Messaging', 'Firebase installation ID', 'Camera', 'Microphone', 'Face ID', 'App Group keychain'])
+    if (!privacy.includes(w)) problems.push(`privacy/index.html: does not mention ${w}`);
+}
+// The support page the apps link to: the address, the issue tracker and the pairing steps.
+{
+  const support = OUT['support/index.html'].toString();
+  for (const w of ['href="mailto:support@pill.dev"', 'href="https://github.com/pill-tech/pill/issues"', '<ol class="doc-steps">'])
+    if (!support.includes(w)) problems.push(`support/index.html: no ${w}`);
+}
+// The pages beside the home page share its stylesheet, so they never take the home page's list classes (.steps, .rows): those carry its icons and grids.
+for (const pg of PAGES) if (pg.key !== 'home' && /class="(?:[^"]* )?(?:steps|rows)(?: [^"]*)?"/.test(OUT[pg.file].toString())) problems.push(`${pg.file}: uses the home page's .steps or .rows`);
+for (const pg of PAGES) if (pg.key !== '404' && !OUT[pg.file].toString().includes('href="/support/"')) problems.push(`${pg.file}: no link to /support/`);
 if (/url\((?!\/|data:|"data:|'data:)/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a url() that is not root-relative');
 // The bar stays at the top of the window on every page, and every page loads what draws its edge.
 if (!/\.top\{position:sticky;top:0;z-index:20;/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .top is not sticky at the top');

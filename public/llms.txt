@@ -53,6 +53,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Download](https://pill.dev/#download): Pill 1.0 for macOS and Linux
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use](https://pill.dev/terms/): the terms for using the pill.dev website
+- [Support](https://pill.dev/support/): email, GitHub issues, docs, and pairing the mobile app with your Hub
 - [Source code on GitHub](https://github.com/pill-tech/pill)
 - [Docs](https://github.com/pill-tech/pill/tree/main/pill/docs)
 - [Security policy](https://github.com/pill-tech/pill/blob/main/SECURITY.md)

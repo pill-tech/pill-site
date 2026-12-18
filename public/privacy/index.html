@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: One mind. A hundred threads. Every project is its own hive mind.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=b0584d8b">
+<link rel="stylesheet" href="/assets/site.css?v=985e0332">
 <script defer src="/assets/top.js?v=d8c2f23e"></script>
 <script defer src="/assets/analytics.js?v=c5383886"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -97,7 +97,7 @@
 <main id="main" class="doc">
   <header class="doc-h">
     <h1>Privacy policy</h1>
-    <p class="updated">Updated 16 December 2026</p>
+    <p class="updated">Updated 18 December 2026</p>
     <p class="lede">What we collect, why, and what you can ask of us.</p>
     <dl class="facts">
       <dt>Company</dt><dd>Pill Technologies OÜ</dd>
@@ -125,15 +125,31 @@
     <p>Individual counts, with their scrambled values, are kept for about 90 days. After that we keep only daily totals of downloads, update checks and active installations, with no scrambled values, in our private Cloudflare R2 archive, with no end date. We do this on the basis of our legitimate interest in knowing how <span class="nm" translate="no">Pill</span> is used.</p>
 
     <h2>The optional pill.link relay</h2>
-    <p>pill.link lets your phone reach your Hub when you are away from home. It is off by default. If you turn it on, traffic passes through the relay end-to-end encrypted: the relay keeps no logs of what you send, your keys or any readable content. It records only connection events (your Hub or a screen connecting or leaving, a pairing link being opened, and a periodic heartbeat while connected), each with how long the connection lasted, how many devices were connected, a coarse traffic size and the country it came from, under a one-way scrambled identifier made from your Hub’s relay ID that stays the same for your Hub, so we can see in aggregate how many Hubs keep using it. It never stores Hub IDs, IP addresses, keys or readable content.</p>
+    <p>pill.link lets your phone reach your Hub when you are away from home. It is off by default. If you turn it on, traffic passes through the relay end-to-end encrypted: the relay keeps no logs of what you send, your keys or any readable content. Apart from the notification counts described below, it records only connection events (your Hub or a screen connecting or leaving, a pairing link being opened, and a periodic heartbeat while connected), each with how long the connection lasted, how many devices were connected, a coarse traffic size and the country it came from, under a one-way scrambled identifier made from your Hub’s relay ID that stays the same for your Hub, so we can see in aggregate how many Hubs keep using it. It never stores Hub IDs, IP addresses, keys or readable content.</p>
     <p>Individual events are kept for about 90 days. After that we keep daily totals, plus which scrambled identifiers were active on each day (never Hub IDs or IP addresses), in our private Cloudflare R2 archive, with no end date, to measure how many Hubs keep using the relay over time. We do this on the basis of our legitimate interest in knowing how the relay is used.</p>
+
+    <h2>Notifications on your phone</h2>
+    <p>While the <span class="nm" translate="no">Pill</span> mobile app is open and connected, your Hub sends it notifications over that connection. When the app is closed, notifications reach it only if you turn them on, and only through the pill.link relay. Your Hub encrypts each notification for your phone, then sends it to the relay at pill.link/v1/push/send. The relay passes it to Apple’s push service (iPhone and iPad) or Google’s Firebase Cloud Messaging (Android), which deliver it to your phone. Only your phone can decrypt it. The relay, Apple and Google see only the encrypted notification, your phone’s push token and your Hub’s relay ID, which tells your phone which Hub sent it.</p>
+    <p>The relay stores none of it: it does not store or log your phone’s push token, the notification or your Hub’s relay ID. The token is kept on your Hub. For each notification it delivers, it records one <code translate="no">push_wake</code> count with only the scrambled Hub identifier and country described above, never the token, the push service or the notification’s size. These counts are kept like the relay’s other counts.</p>
+    <p>On Android, <span class="nm" translate="no">Pill</span> includes Google’s Firebase Cloud Messaging library. It stays off until you turn notifications on. Then it registers your phone with Google, which sends Google a Firebase installation ID and the app’s push token so Google can deliver to it, under <a href="https://policies.google.com/privacy">Google’s privacy policy</a>. Firebase Analytics is turned off. Turning notifications off deletes the token. On iPhone and iPad, Apple’s push service works the same way under <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>. We do this because you turn notifications on.</p>
+
+    <h2>The mobile app’s permissions</h2>
+    <p>The <span class="nm" translate="no">Pill</span> mobile app asks for each permission the first time you use the feature that needs it. Nothing it collects is sent to us.</p>
+    <dl class="doc-qa">
+      <dt>Camera</dt><dd>Scans the pairing code your Hub shows, and takes photos you choose to attach. Photos go only to your Hub.</dd>
+      <dt>Photos</dt><dd>Saves images you choose to your photo library. <span class="nm" translate="no">Pill</span> asks only to add to it, never to read it.</dd>
+      <dt>Microphone</dt><dd>Records only while you dictate. The recording goes to your Hub, which turns it into text with the speech model you set up there.</dd>
+      <dt>Face ID, Touch ID or fingerprint</dt><dd>Unlocks the app. Your phone checks it and tells <span class="nm" translate="no">Pill</span> only whether it matched. No biometric data leaves your phone.</dd>
+      <dt>Local network</dt><dd>Reaches your Hub directly when your phone is on the same network.</dd>
+      <dt>Sharing to <span class="nm" translate="no">Pill</span></dt><dd>A link or text you share from another app is kept in the app’s protected storage on your phone (on iPhone and iPad, its App Group keychain) until <span class="nm" translate="no">Pill</span> opens. It goes to your Hub only when you send it.</dd>
+    </dl>
 
     <h2>When you email us</h2>
     <p>We use your email address and what you write to answer you. We keep that correspondence as long as we need it to handle your request or as the law requires, then delete it.</p>
 
     <h2>The <span class="nm" translate="no">Pill</span> apps and software</h2>
     <p><span class="nm" translate="no">Pill</span> runs on a Hub that you host. Your workspaces, transcripts, files and keys stay on your Hub and the machines you connect to it; they are not sent to us. The web, mobile and desktop apps connect to the Hub you choose. Requests to AI model providers go from your Hub to the providers you set up, under their own terms and privacy policies.</p>
-    <p>The <span class="nm" translate="no">Pill</span> apps and software contain no telemetry, analytics or crash reporting. That covers the Hub, <span class="nm" translate="no">Pill</span> on your connected machines, the command line, the desktop and mobile apps, and app.pill.link. Apart from the update checks and the optional relay described above, if a <span class="nm" translate="no">Pill</span> app ever sends data to us, we will say so here before it does.</p>
+    <p>The <span class="nm" translate="no">Pill</span> apps and software contain no telemetry, analytics or crash reporting. That covers the Hub, <span class="nm" translate="no">Pill</span> on your connected machines, the command line, the desktop and mobile apps, and app.pill.link. Apart from the update checks, the optional relay and the notifications described above, if a <span class="nm" translate="no">Pill</span> app ever sends data to us, we will say so here before it does.</p>
 
     <h2>Your rights</h2>
     <p>Under the GDPR you can ask us for a copy of your personal data, have it corrected or deleted, restrict or object to its use, and take it elsewhere. Email <a href="mailto:support@pill.dev">support@pill.dev</a>. You can also complain to the Estonian Data Protection Inspectorate (Andmekaitse Inspektsioon, <a href="https://www.aki.ee/en">aki.ee</a>).</p>
@@ -167,6 +183,7 @@
       <li><a href="https://github.com/pill-tech/pill/tree/main/pill/docs">Docs</a></li>
       <li><a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md">Security</a></li>
       <li><a href="https://github.com/pill-tech/pill/blob/main/LICENSE">MIT License</a></li>
+      <li><a href="/support/">Support</a></li>
       <li><a href="/privacy/">Privacy</a></li>
       <li><a href="/terms/">Terms</a></li>
     </ul>
