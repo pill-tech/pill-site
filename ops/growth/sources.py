@@ -412,7 +412,7 @@ def stores_config(ctx):
         # The live APIs need ES256 (App Store Connect) and RS256 (Play) signed JWTs, which
         # the standard library cannot sign: until the mobile launch, feed an export file.
         raise NotConfigured("pending mobile launch: set PILL_GROWTH_STORE_EXPORT to a JSON "
-                            "export (see README)")
+                            "export file")
     return path
 
 

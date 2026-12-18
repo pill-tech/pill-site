@@ -31,8 +31,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy,
   support and terms pages (not `404.html`); `ops/build-flagship.mjs` stamps its `?v=` into all four, and
-  `--check` fails if one drifts. The landing page's names for it (`data-track`, `data-demo-track`,
-  `data-demo-change`) are listed in that folder's README.
+  `--check` fails if one drifts.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
   `/assets/*` (1 h) and `/fonts/*` (1 year, immutable) cache headers. HTML gets the Pages default
   `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds

@@ -1,4 +1,4 @@
-"""growth.py subcommands. See README.md for usage."""
+"""growth.py subcommands. Run `growth.py --help` for usage."""
 import argparse
 import datetime as _dt
 import json

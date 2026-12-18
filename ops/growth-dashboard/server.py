@@ -8,7 +8,7 @@ and period-over-period deltas.
     python3 -I ops/growth-dashboard/server.py                 # http://127.0.0.1:8499
     python3 -I ops/growth-dashboard/server.py --db ~/growth.sqlite3 --no-r2
 
-Security model (see README.md):
+Security model:
 - binds 127.0.0.1 by default and answers only allowlisted Host headers (DNS rebinding);
 - every read opens a fresh in-memory copy of the store (db.open_memory_copy): no
   connection to the SQLite file outlives a request, and GET never writes;

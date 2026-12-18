@@ -55,7 +55,7 @@ Cloudflare login. Never deploy from a pull request; deploys are done by maintain
 pill.dev measures itself with first-party, cookieless, aggregate counts only. A change must
 not add cookies, `localStorage`, fingerprinting, third-party scripts, fonts, images or
 requests, or store a raw IP address or full user agent. New analytics events go through
-`workers/site-analytics` and are documented in its README. The CSP in `public/_headers`
+`workers/site-analytics`. The CSP in `public/_headers`
 stays strict (`script-src 'self'`, no inline scripts); `--check` fails otherwise.
 
 ## Security

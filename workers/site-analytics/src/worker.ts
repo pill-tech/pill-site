@@ -486,7 +486,7 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
   // and nosniff are filled in if the origin left them out (see secureInstall).
   // (The runtime asks the origin for br/gzip whatever the client sent, and the Worker
   // only ever sees "Accept-Encoding: br, gzip"; the edge decodes for a client that did
-  // not ask for compression, such as `curl -fsSL`. See README.md, "/install.sh".)
+  // not ask for compression, such as `curl -fsSL`.)
   return secureInstall(upstream);
 }
 

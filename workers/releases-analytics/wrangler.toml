@@ -1,8 +1,7 @@
 # releases.pill.dev: serves the releases-pill-dev R2 bucket byte for byte (edge
 # cache, ranges, conditional requests) and counts channel checks, What's New
 # checks, install scripts and downloads in Workers Analytics Engine.
-# Check changes with `wrangler deploy --dry-run`; maintainers deploy (see
-# README.md, "Deploying").
+# Check changes with `wrangler deploy --dry-run`; maintainers deploy.
 name = "pill-releases"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"

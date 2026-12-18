@@ -5,7 +5,7 @@
      zone (07:15 at UTC+4). Replace /Users/YOU, /path/to/pill-site and <cf-account-id>, then:
        mkdir -p ~/.local/state/pill-growth && chmod 700 ~/.local/state/pill-growth
        launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-snapshot.plist
-     Tokens: Keychain (pill-growth-r2), `gh auth token`, `cf` OAuth; see ops/growth/README.md. -->
+     Tokens: Keychain (pill-growth-r2), `gh auth token`, `cf` OAuth. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.pill.growth-snapshot</string>

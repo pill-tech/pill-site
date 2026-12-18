@@ -1,6 +1,5 @@
-# pill.dev first-party, cookieless analytics (see README.md).
-# Check changes with `wrangler deploy --dry-run`; maintainers deploy (see
-# README.md, "Deploying").
+# pill.dev first-party, cookieless analytics.
+# Check changes with `wrangler deploy --dry-run`; maintainers deploy.
 name = "pill-site-analytics"
 main = "src/index.ts"
 compatibility_date = "2026-11-20"

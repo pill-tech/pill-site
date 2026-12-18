@@ -94,7 +94,7 @@ pre code{font-size:1em}
 .skip{position:absolute;left:12px;top:-60px;z-index:30;padding:10px 16px;border-radius:999px;background:var(--inv);color:var(--inv-fg);font-weight:600;text-decoration:none}
 .skip:focus{top:12px}
 /* It stays at the top of the window, on the page's own ground. Once the page moves under it, a hairline marks its edge (.stuck, top.js). */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);height:var(--bar);padding-inline:var(--m);background:var(--bg);border-bottom:1px solid transparent;transition:border-color var(--t-ui) ease} /* taste-skill-ignore: the bar's edge, the one line besides the focus ring and link underlines (DESIGN.md): transparent at rest, one tone step once content passes under it. */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);height:var(--bar);padding-inline:var(--m);background:var(--bg);border-bottom:1px solid transparent;transition:border-color var(--t-ui) ease} /* taste-skill-ignore: the bar's edge, the one line besides the focus ring and link underlines: transparent at rest, one tone step once content passes under it. */
 .top.stuck{border-bottom-color:var(--t2)}
 .top .logo{flex:none;height:44px;padding-block:2px}
 /* The sections are one list (.nav). It is a popover: on a phone it waits behind "Menu" and opens as a sheet from the foot of the screen, without script;
