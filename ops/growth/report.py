@@ -9,8 +9,12 @@ channel (`redpill`) from downloads, the active fleet and version adoption.
 
 Dev hubs (`ua_version` 0.1.0) and Pill's own CI (`internal`) never count, in any scope.
 
-since (PILL_GROWTH_SINCE, the public launch day): no window starts before it and no
-retention cohort predates it, so pre-launch testing never mixes into launch numbers.
+since (PILL_GROWTH_SINCE, the public launch day): no daily count before it is read and no
+retention cohort predates it. A previous period that starts before it is not comparable
+(previous_comparable): reports show no change against it rather than set a full period
+against a shortened one. One exception: weekly and monthly active installs come from
+calendar week and month buckets that the releases worker hashes whole, so the bucket
+holding the launch day still counts hubs active earlier in that week or month.
 """
 import datetime as _dt
 import json
@@ -36,6 +40,13 @@ def since_from_env(env):
     """PILL_GROWTH_SINCE as a date (YYYY-MM-DD), or None when unset or blank."""
     v = (env.get(SINCE_ENV) or "").strip()
     return parse_day(v, SINCE_ENV) if v else None
+
+
+def previous_comparable(pstart, since):
+    """Whether a previous period starting on `pstart` can be compared with the one after
+    it: only when it lies wholly on or after `since`. One that starts earlier would be
+    counted from `since` only, a shorter span set against a full one."""
+    return not since or _date(pstart) >= _date(since)
 
 
 def clamp_window(start, end, since):

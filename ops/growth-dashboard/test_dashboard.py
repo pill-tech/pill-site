@@ -376,12 +376,14 @@ class TestOverview(Base):
         self.assertEqual(o["since"], "2026-12-01")
         self.assertEqual(o["window"], {"start": "2026-12-01", "end": "2026-12-08", "days": 8})
         self.assertEqual(o["metrics"]["window"], o["window"])
-        self.assertEqual(o["previous_window"],
-                         {"start": "2026-11-23", "end": "2026-11-30", "days": 8})
+        self.assertEqual(o["previous_window"], {"start": "2026-11-23", "end": "2026-11-30",
+                                                "days": 8, "comparable": False})
         k = {x["key"]: x for x in o["kpis"]}
-        # The previous window is wholly before the launch: it counts nothing, so no delta.
+        # The previous window is before the launch: not comparable, so no figure, no change.
         self.assertEqual((k["pageviews"]["current"], k["pageviews"]["previous"],
-                          k["pageviews"]["delta_pct"]), (150, 0, None))
+                          k["pageviews"]["delta_pct"]), (150, None, None))
+        self.assertEqual((k["fleet_mau"]["dau_avg_previous"],
+                          k["fleet_mau"]["dau_avg_delta_pct"]), (None, None))
         self.assertEqual(k["downloads"]["current"], 30)
         # Hubs first seen before the launch are no retention cohort.
         self.assertEqual(o["metrics"]["relay"]["retention"]["all"]["size"], 0)
@@ -399,6 +401,38 @@ class TestOverview(Base):
         with self.assertRaises(server.GrowthError):
             server.overview(self.cfg(env=dict(env, PILL_GROWTH_SINCE="12/01/2026")), "30",
                             "public")
+
+    def test_previous_window_straddling_since_is_not_compared(self):
+        flat = os.path.join(self.tmp, "flat.sqlite3")
+        c = db.open_db(flat)
+        for d in db.day_list("2026-10-01", "2026-12-08"):
+            for ev in ("pageview", "*"):
+                db.upsert(c, "wae_site_totals_daily", {"day": d, "event": ev, "events_count": 10,
+                                                       "unique_sessions": 10,
+                                                       "engaged_ms_sum": 0})
+        c.commit()
+        c.close()
+        env = {"GITHUB_TOKEN": SECRET, "PILL_GROWTH_SINCE": "2026-11-20"}
+        cfg = self.cfg(db_path=flat, env=env)
+        # 30 days: 11-20..12-08 (19 days); the previous 11-01..11-19 straddles the launch.
+        o = server.overview(cfg, "30", "public")
+        self.assertEqual(o["window"], {"start": "2026-11-20", "end": "2026-12-08", "days": 19})
+        self.assertEqual(o["previous_window"], {"start": "2026-11-01", "end": "2026-11-19",
+                                                "days": 19, "comparable": False})
+        for k in o["kpis"]:
+            self.assertIsNone(k["previous"], k["key"])
+            self.assertIsNone(k["delta_pct"], k["key"])
+            self.assertIsNone(k["delta_pp"], k["key"])
+        self.assertEqual({k["key"]: k for k in o["kpis"]}["pageviews"]["current"], 190)
+        # 7 days: 12-02..12-08 against 11-25..12-01, both after the launch: compared, flat.
+        o = server.overview(cfg, "7", "public")
+        self.assertTrue(o["previous_window"]["comparable"])
+        k = {x["key"]: x for x in o["kpis"]}["pageviews"]
+        self.assertEqual((k["current"], k["previous"], k["delta_pct"]), (70, 70, 0.0))
+        # Without a launch day nothing changes: 300 vs 300 over 30 days.
+        k = {x["key"]: x for x in server.overview(self.cfg(db_path=flat), "30",
+                                                     "public")["kpis"]}["pageviews"]
+        self.assertEqual((k["current"], k["previous"], k["delta_pct"]), (300, 300, 0.0))
 
     def test_public_scope_hides_internal_channel(self):
         o = server.overview(self.cfg(), "30", "public")

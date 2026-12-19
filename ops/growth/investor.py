@@ -79,10 +79,13 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
     span = (end - start).days + 1
     pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
     cur = report.metrics(conn, start, end, scope, cohort_start, since)
-    prev = report.metrics(conn, pstart, pend, scope, cohort_start, since)
+    # A previous period reaching back before the launch day is not comparable: no previous
+    # figures and no change, never a full period set against a shortened one.
+    comparable = report.previous_comparable(pstart, since)
+    prev = report.metrics(conn, pstart, pend, scope, cohort_start, since) if comparable else None
 
     def both(fn):
-        return fn(cur), fn(prev)
+        return fn(cur), (fn(prev) if prev is not None else None)
 
     d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
     kpis = [
@@ -129,7 +132,9 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         "note": (note or "").strip(),
         "company": "Pill Technologies OÜ",
         "period": {"from": start.isoformat(), "to": end.isoformat(), "days": span},
-        "previous_period": {"from": pstart.isoformat(), "to": pend.isoformat()},
+        "previous_period": {"from": pstart.isoformat(), "to": pend.isoformat(),
+                            "comparable": comparable},
+        "since": since.isoformat() if since else None,
         "scope": scope,
         "kpis": kpis,
         "funnel": funnel,
@@ -180,11 +185,19 @@ def _delta(k):
     return "n/a" if d is None else f"{'+' if d >= 0 else ''}{d:.1f}%"
 
 
+def _versus(data):
+    """What the changes compare with: the previous period, or why there is none."""
+    pp = data["previous_period"]
+    if pp.get("comparable", True):
+        return f"vs {pp['from']} → {pp['to']}"
+    return ("no comparable previous period (counting starts "
+            f"{data.get('since') or data['period']['from']})")
+
+
 def render_md(data):
     p = data["period"]
     out = [f"# {data['title']}", "",
-           f"**{p['from']} → {p['to']}** ({p['days']} days) · vs {data['previous_period']['from']}"
-           f" → {data['previous_period']['to']}", ""]
+           f"**{p['from']} → {p['to']}** ({p['days']} days) · {_versus(data)}", ""]
     if data["note"]:
         out += [data["note"], ""]
     out += ["## Headlines", "", "| Metric | This period | Previous | Change |", "|---|---|---|---|"]
@@ -226,6 +239,8 @@ def render_csv(data):
     wr.writerow(["period", "from", "", data["period"]["from"], data["previous_period"]["from"], ""])
     wr.writerow(["period", "to", "", data["period"]["to"], data["previous_period"]["to"], ""])
     wr.writerow(["period", "scope", "", data["scope"], "", ""])
+    wr.writerow(["period", "previous_comparable", "", "",
+                 "yes" if data["previous_period"].get("comparable", True) else "no", ""])
     for k in data["kpis"]:
         wr.writerow(["kpi", k["key"], "", _csvv(k["current"]), _csvv(k["previous"]),
                      _csvv(k["delta_pct"]), _csvv(k["delta_pp"])])
@@ -347,6 +362,8 @@ footer {{ margin-top: 56px; padding: 16px 18px; border-radius: 14px; background:
 
 def render_html(data):
     p, pp = data["period"], data["previous_period"]
+    compared = (f"compared with {pp['from']} to {pp['to']}" if pp.get("comparable", True)
+                else _versus(data))
     kpis = "".join(
         f'<div class="kpi"><div class="label">{_e(k["label"])}</div>'
         f'<div class="value">{_e(_val(k["current"], k["kind"]))}</div>'
@@ -377,8 +394,7 @@ def render_html(data):
 <body><main>
 <header><span class="mark" aria-hidden="true"></span><span class="brand">pill.dev</span></header>
 <h1>{_e(data['title'])}</h1>
-<div class="period">{_e(p['from'])} to {_e(p['to'])} · {_e(p['days'])} days · compared with
-{_e(pp['from'])} to {_e(pp['to'])}</div>
+<div class="period">{_e(p['from'])} to {_e(p['to'])} · {_e(p['days'])} days · {_e(compared)}</div>
 {note}
 <div class="kpis">{kpis}</div>
 <section class="funnel"><h2>Funnel</h2><ol>{funnel}</ol></section>

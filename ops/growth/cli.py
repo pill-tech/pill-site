@@ -189,15 +189,19 @@ def cmd_report(ctx, a):
             except PartialFailure as e:
                 live = {"wae": "partly live"}
                 _say(ctx, f"growth report: {e}; those parts use stored rollups")
+            first = max(start, today - _dt.timedelta(days=wae.WAE_SAFE_DAYS - 1))
+            if since and since > first:
+                first = since
             live["engaged_median_ms"] = wae.engaged_median_ms(
-                client, max(start, today - _dt.timedelta(days=wae.WAE_SAFE_DAYS - 1))
-                .isoformat(), (today + _dt.timedelta(days=1)).isoformat())
+                client, first.isoformat(), (today + _dt.timedelta(days=1)).isoformat())
         except NotConfigured as e:
             live = {"wae": "not configured"}
             _say(ctx, f"growth report: WAE not configured ({e}); using stored rollups")
         except GrowthError as e:
             live = {"wae": "error"}
             _say(ctx, f"growth report: live WAE failed ({e}); using stored rollups")
+    # A live re-roll may reach back before an archive-and-reset cutoff: keep it out here too.
+    db.enforce_reset(conn)
     m = report.build(conn, today, a.days, a.scope, live, cohort_start=_cohort_start(ctx),
                      since=since)
     print(report.render_json(m) if a.format == "json" else report.render_md(m), end="")
@@ -278,17 +282,33 @@ def cmd_sync_to_r2(ctx, a):
     return 0
 
 
+MAX_RESET_AHEAD_DAYS = 1   # --before may be at most tomorrow (UTC) without --force
+
+
 def cmd_archive_and_reset(ctx, a):
     """Archive the whole store to R2, then delete every row dated before --before.
 
     For the public launch: pre-launch testing (dev builds, benchmark hubs, previews) is
     kept in R2 as v1/sqlite/pre-launch-<UTC stamp>.sqlite3.gz and the store starts clean.
-    The cutoff is remembered: later snapshots and rebuild-from-r2 keep those days out.
+    The cutoff is remembered: later snapshots, restores and rebuilds keep those days out.
+    A --before later than tomorrow (UTC) is refused without --force: it would prune the
+    whole store, and every snapshot after it. --clear forgets the cutoff (here and in the
+    R2 manifest); the pruned rows come back only from the pre-launch archive.
     """
-    before = parse_day(a.before, "--before").isoformat()
+    if bool(a.before) == bool(a.clear):
+        raise GrowthError("give either --before YYYY-MM-DD or --clear")
     path = _path(ctx, a)
     if not os.path.exists(path):
         raise GrowthError(f"no database at {path}; run `growth.py snapshot` first")
+    if a.clear:
+        return _clear_reset(ctx, a, path)
+    before_day = parse_day(a.before, "--before")
+    latest = ctx.today() + _dt.timedelta(days=MAX_RESET_AHEAD_DAYS)
+    if before_day > latest and not a.force:
+        raise GrowthError(f"--before {before_day.isoformat()} is after tomorrow (UTC, "
+                          f"{latest.isoformat()}): it would delete days not yet collected and "
+                          f"every snapshot until then. Pass --force if that is meant.")
+    before = before_day.isoformat()
     if a.dry_run:
         conn = db.open_memory_copy(path)
         try:
@@ -299,6 +319,7 @@ def cmd_archive_and_reset(ctx, a):
                "would_delete": deleted}
         print(json.dumps(out, indent=2, sort_keys=True))
         return 0
+    code, refreshed = 0, "skipped (--no-r2)"
     with db.write_lock(path):
         conn = db.open_db(path)
         try:
@@ -310,10 +331,42 @@ def cmd_archive_and_reset(ctx, a):
             with conn:
                 deleted = db.prune_before(conn, before)
             conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            if not a.no_r2:
+                # growth-latest still holds the unpruned store until the next snapshot.
+                try:
+                    refreshed = r2.refresh_latest(ctx, conn)
+                except GrowthError as e:
+                    code, refreshed = 1, {"status": "error", "error": str(e),
+                                          "next": "the next snapshot uploads it"}
         finally:
             conn.close()
-    out = {"before": before, "dry_run": False, "archive": archive, "deleted": deleted}
-    print(json.dumps(out, indent=2, sort_keys=True))
+    out = {"before": before, "dry_run": False, "archive": archive, "deleted": deleted,
+           "latest": refreshed}
+    print(redact(json.dumps(out, indent=2, sort_keys=True), ctx.secrets + _env_secrets(ctx)))
+    return code
+
+
+def _clear_reset(ctx, a, path):
+    conn = db.open_memory_copy(path) if a.dry_run else None
+    if conn is not None:
+        try:
+            was = db.reset_before(conn)
+        finally:
+            conn.close()
+        print(json.dumps({"clear": True, "dry_run": True, "reset_before": was,
+                          "manifest": "skipped (dry run)"}, indent=2, sort_keys=True))
+        return 0
+    with db.write_lock(path):
+        # The manifest first: if R2 fails, nothing has changed here and a rerun is safe.
+        manifest = "skipped (--no-r2)" if a.no_r2 else {"reset_before": r2.clear_reset(ctx)}
+        conn = db.open_db(path)
+        try:
+            with conn:
+                was = db.clear_reset(conn)
+        finally:
+            conn.close()
+    print(json.dumps({"clear": True, "dry_run": False, "reset_before": was,
+                      "manifest": manifest}, indent=2, sort_keys=True))
     return 0
 
 
@@ -398,12 +451,19 @@ def parser():
     z = sub.add_parser("archive-and-reset", parents=[common],
                        help="archive the whole store to R2, then drop every row before a day "
                             "(the public launch)")
-    z.add_argument("--before", required=True, metavar="YYYY-MM-DD",
-                   help="first day kept; every earlier row is deleted")
+    z.add_argument("--before", metavar="YYYY-MM-DD",
+                   help="first day kept; every earlier row is deleted (at most tomorrow, "
+                        "UTC, without --force)")
+    z.add_argument("--clear", action="store_true",
+                   help="forget the stored cutoff (and the R2 manifest's) instead; pruned "
+                        "rows come back only by restoring the pre-launch archive")
+    z.add_argument("--force", action="store_true",
+                   help="allow a --before later than tomorrow (UTC)")
     z.add_argument("--dry-run", action="store_true",
-                   help="count what would be deleted; change nothing, upload nothing")
+                   help="show what would change; change nothing, upload nothing")
     z.add_argument("--no-r2", action="store_true",
-                   help="skip the R2 archive (the deleted rows are then gone for good)")
+                   help="skip R2 (the archive, growth-latest and the manifest); deleted "
+                        "rows are then gone for good")
     z.set_defaults(fn=cmd_archive_and_reset)
     return ap
 

@@ -7,7 +7,7 @@ Public API (also used by ops/growth-dashboard):
     default_path(env) open_db(path) open_memory_copy(path) TABLES
     upsert(conn, table, row) replace_day(conn, table, day, rows)
     replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn)
-    prune_before(conn, before) enforce_reset(conn) reset_before(conn)
+    prune_before(conn, before) enforce_reset(conn) reset_before(conn) clear_reset(conn)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
     retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day)
     write_lock(path) ro_uri(path)
@@ -318,12 +318,25 @@ def replace_relay_day(conn, day, hubs):
 
 def recompute_relay_cohorts(conn):
     """Rebuild relay_cohorts from relay_active_days: every hub with an active day, at its
-    first one. A hub with no active day left (an ephemeral hub a stricter rule dropped,
-    a pruned pre-launch hub) leaves the cohorts; none keeps a stale first day."""
+    first one. A hub with no active day left (an ephemeral hub a stricter rule dropped)
+    leaves the cohorts; none keeps a stale first day.
+
+    Except before a reset cutoff (reset_before): those active days were pruned on
+    purpose, so a hub first seen before it keeps that first day (the earlier of it and its
+    first stored active day), active since or not. A pre-launch owner, team or dogfood
+    hub is never a launch "new hub" or in a launch retention cohort.
+    """
+    cut = reset_before(conn)
+    kept = conn.execute("SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts WHERE "
+                        "first_seen_day < ?", (cut,)).fetchall() if cut else []
     conn.execute("DELETE FROM relay_cohorts")
     conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) "
                  "SELECT hub_cohort_hash, MIN(day) FROM relay_active_days "
                  "GROUP BY hub_cohort_hash")
+    for h, first in kept:
+        conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) VALUES (?, ?) "
+                     "ON CONFLICT(hub_cohort_hash) DO UPDATE SET first_seen_day = "
+                     "MIN(first_seen_day, excluded.first_seen_day)", (h, first))
 
 
 def record_relay_activity(conn, pairs):
@@ -359,12 +372,15 @@ def prune_before(conn, before):
 
     Day tables lose their earlier days; a fleet period goes only when it ended before the
     cutoff (one that spans it is a live bucket the next snapshot re-rolls); relay cohorts
-    are rebuilt from the active days left. The cutoff is kept in `meta` (the later of
-    this one and any earlier), so enforce_reset can apply it after later snapshots and a
-    bundle replay. Runs and meta stay. Returns the rows deleted per table.
+    are rebuilt from the active days left, hubs first seen before the cutoff keeping that
+    day (see recompute_relay_cohorts). The cutoff is kept in `meta` (the later of this
+    one and any earlier; clear_reset drops it), so enforce_reset can apply it after later
+    snapshots and a bundle replay. Runs and meta stay. Returns the rows deleted per table.
     """
     if not _is_day(before):
         raise GrowthError(f"bad day {before!r}")
+    # Stored first, so the cohort rebuild below keeps first days before the cutoff.
+    meta_set(conn, RESET_KEY, max(before, reset_before(conn) or before))
     deleted = {}
     for table, (_cols, _pk, date_col) in TABLES.items():
         if table == "relay_cohorts":
@@ -374,8 +390,16 @@ def prune_before(conn, before):
     had = conn.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0]
     recompute_relay_cohorts(conn)
     deleted["relay_cohorts"] = had - conn.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0]
-    meta_set(conn, RESET_KEY, max(before, reset_before(conn) or before))
     return deleted
+
+
+def clear_reset(conn):
+    """Forget the reset cutoff (a recovery path: a wrong --before). Returns the cutoff that
+    was set, or None. Pruned rows are not brought back: restore them from the pre-launch
+    archive. With no cutoff, later cohort rebuilds go by stored active days alone."""
+    was = reset_before(conn)
+    conn.execute("DELETE FROM meta WHERE key = ?", (RESET_KEY,))
+    return was
 
 
 def enforce_reset(conn, before=None):

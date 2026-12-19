@@ -377,31 +377,35 @@ def fleet_kpi(cur, prev):
     """Monthly active installs come from calendar-month buckets, so a 7-day window would
     compare a month with itself and a 30-day one this month-to-date with a whole month.
     The figure is shown with its month and no change; the comparable change is the
-    average daily active installs over the two equal windows."""
-    f, pf = cur["fleet"], prev["fleet"]
+    average daily active installs over the two equal windows (none when `prev` is None:
+    no comparable previous window)."""
+    f = cur["fleet"]
+    pdau = prev["fleet"]["dau_avg_total"] if prev is not None else None
     periods = sorted({v.get("period") for v in f["mau"].values() if v.get("period")})
     k = _kpi("fleet_mau", "Monthly active installs", f["mau_total"], None,
              mau_period=periods[-1] if periods else None,
-             dau_avg=f["dau_avg_total"], dau_avg_previous=pf["dau_avg_total"],
-             dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pf["dau_avg_total"]))
+             dau_avg=f["dau_avg_total"], dau_avg_previous=pdau,
+             dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pdau))
     k["previous"] = None
     k["delta_pct"] = None
     return k
 
 
 def overview_kpis(cur, prev):
+    """The headline KPIs. `prev` None (no comparable previous window): no previous figure
+    and no change on any of them."""
     def both(fn):
-        return fn(cur), fn(prev)
+        return fn(cur), (fn(prev) if prev is not None else None)
 
-    w, pw = cur["website"], prev["website"]
+    w = cur["website"]
     dl, f, r = cur["downloads"], cur["fleet"], cur["relay"]
     d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
     return [
         _kpi("visitor_days", "Visitor-days", *both(lambda m: m["website"]["visitor_days"])),
         _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
         _kpi("intent", "Install copies and /dl clicks",
-             w["install_command_copies"] + w["download_clicks"],
-             pw["install_command_copies"] + pw["download_clicks"],
+             *both(lambda m: m["website"]["install_command_copies"]
+                   + m["website"]["download_clicks"]),
              install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
              download_conversion=w["download_conversion"],
              email_links_sent=w.get("email_links_sent", 0)),
@@ -446,12 +450,14 @@ def overview(cfg, days_key, scope):
     conn = db.open_memory_copy(cfg.db_path)
     try:
         start0, end, _span = window_for(conn, days_key, today)
-        # From the launch day at most; the previous window, wholly before it, counts nothing.
+        # From the launch day at most. A previous window reaching back before it is not
+        # comparable (it would be counted from the launch day only): no previous figures.
         start, _end = report.clamp_window(start0, end, since)
         span = max((end - start).days + 1, 0)
         pstart, pend = start - _dt.timedelta(days=max(span, 1)), start - _dt.timedelta(days=1)
+        comparable = report.previous_comparable(pstart, since)
         cur = report.metrics(conn, start0, end, scope, since=since)
-        prev = report.metrics(conn, pstart, pend, scope, since=since)
+        prev = report.metrics(conn, pstart, pend, scope, since=since) if comparable else None
         status = archive_status(conn, cfg)
     finally:
         conn.close()
@@ -464,7 +470,7 @@ def overview(cfg, days_key, scope):
         "days": days_key, "scope": scope,
         "window": {"start": start.isoformat(), "end": end.isoformat(), "days": span},
         "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(),
-                            "days": max(span, 1)},
+                            "days": max(span, 1), "comparable": comparable},
         "since": since.isoformat() if since else None,
         "empty": status["db_days"] == 0,
         "kpis": overview_kpis(cur, prev),

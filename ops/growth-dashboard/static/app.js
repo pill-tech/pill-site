@@ -158,7 +158,9 @@
     fill("window-meta",
       (d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + through +
       " (last full UTC day)" +
-      (d.days === "all" ? "" : " · vs " + d.previous_window.start + " to " + d.previous_window.end) +
+      (d.days === "all" ? "" : d.previous_window.comparable === false
+        ? " · no comparable earlier window (counting starts " + d.since + ")"
+        : " · vs " + d.previous_window.start + " to " + d.previous_window.end) +
       " · " + (d.scope === "public" ? "Public" : "All incl. Redpill"));
     $("relay-note").hidden = d.scope !== "public";
     $("empty").hidden = !d.empty;

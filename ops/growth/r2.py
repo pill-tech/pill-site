@@ -328,6 +328,40 @@ def archive_pre_launch(ctx, conn, before, r2=None):
     return {"key": key, "sha256": digest, "bytes": len(backup)}
 
 
+def refresh_latest(ctx, conn, r2=None):
+    """Upload the store as growth-latest now (after archive-and-reset pruned it), so a
+    restore made before the next snapshot gets the pruned store, not the old one."""
+    r2 = r2 or R2(ctx, config(ctx))
+    manifest = load_manifest(r2)
+    backup = sqlite_backup_bytes(conn)
+    digest = sha256(backup)
+    r2.put(LATEST_SQLITE_KEY, backup, "application/gzip", digest)
+    now = ctx.now().astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    manifest["sqlite"]["latest"] = {"key": LATEST_SQLITE_KEY, "sha256": digest,
+                                    "bytes": len(backup), "updated_at": now,
+                                    "schema_version": db.SCHEMA_VERSION}
+    _note_reset(manifest, db.reset_before(conn))
+    manifest["updated_at"] = now
+    manifest["format"] = "pill-growth-manifest/1"
+    r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
+           "application/json")
+    return {"key": LATEST_SQLITE_KEY, "sha256": digest, "bytes": len(backup)}
+
+
+def clear_reset(ctx, r2=None):
+    """Drop `reset_before` from the manifest (archive-and-reset --clear). Returns what it
+    was, or None. Archived objects, the pre-launch ones included, are left as they are."""
+    r2 = r2 or R2(ctx, config(ctx))
+    manifest = load_manifest(r2)
+    was = manifest.pop("reset_before", None)
+    if was is not None:
+        manifest["updated_at"] = ctx.now().astimezone(_dt.timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+        r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
+               "application/json")
+    return was
+
+
 def _verified(r2, key, want):
     got = r2.get(key)
     if got is None:
@@ -407,21 +441,35 @@ def _stamp(ctx):
 def sync_from_r2(ctx, path, r2=None):
     """Download the latest SQLite backup, check its SHA-256 and swap it in atomically."""
     r2 = r2 or R2(ctx, config(ctx))
-    latest = load_manifest(r2)["sqlite"].get("latest") or {}
+    manifest = load_manifest(r2)
+    latest = manifest["sqlite"].get("latest") or {}
     if not latest.get("sha256"):
         raise GrowthError("R2 manifest lists no SQLite backup yet")
     raw = gunzip(_verified(r2, LATEST_SQLITE_KEY, latest["sha256"]))
+    before = manifest.get("reset_before")
     tmp = _tmp_beside(path)
     try:
         with open(tmp, "wb") as f:
             f.write(raw)
+        if isinstance(before, str) and before:
+            # A backup made before an archive-and-reset still holds pre-launch days.
+            _check_db_file(tmp)
+            conn = db.open_db(tmp)
+            try:
+                with conn:
+                    db.enforce_reset(conn, before)
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                conn.execute("PRAGMA journal_mode=DELETE")
+            finally:
+                conn.close()
         with db.write_lock(path):
             kept = install_db_file(tmp, path, _stamp(ctx))
     finally:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+        for p in (tmp, tmp + "-wal", tmp + "-shm"):
+            if os.path.exists(p):
+                os.unlink(p)
     return {"restored": path, "sha256": latest["sha256"], "bytes": len(raw),
-            "previous_kept_as": kept}
+            "previous_kept_as": kept, "reset_before": before or None}
 
 
 def rebuild_from_r2(ctx, path, r2=None):
