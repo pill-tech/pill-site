@@ -450,12 +450,14 @@ def overview(cfg, days_key, scope):
     conn = db.open_memory_copy(cfg.db_path)
     try:
         start0, end, _span = window_for(conn, days_key, today)
-        # From the launch day at most. A previous window reaching back before it is not
-        # comparable (it would be counted from the launch day only): no previous figures.
+        # From the launch day at most. A previous window reaching back before it or the
+        # reset cutoff is not comparable (it would be counted from there only): no
+        # previous figures.
         start, _end = report.clamp_window(start0, end, since)
         span = max((end - start).days + 1, 0)
         pstart, pend = start - _dt.timedelta(days=max(span, 1)), start - _dt.timedelta(days=1)
-        comparable = report.previous_comparable(pstart, since)
+        counting_from = report.effective_since(conn, since)
+        comparable = report.previous_comparable(pstart, counting_from)
         cur = report.metrics(conn, start0, end, scope, since=since)
         prev = report.metrics(conn, pstart, pend, scope, since=since) if comparable else None
         status = archive_status(conn, cfg)
@@ -472,6 +474,7 @@ def overview(cfg, days_key, scope):
         "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(),
                             "days": max(span, 1), "comparable": comparable},
         "since": since.isoformat() if since else None,
+        "counting_from": counting_from.isoformat() if counting_from else None,
         "empty": status["db_days"] == 0,
         "kpis": overview_kpis(cur, prev),
         "funnel": overview_funnel(cur),

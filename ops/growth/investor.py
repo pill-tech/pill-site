@@ -79,9 +79,11 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
     span = (end - start).days + 1
     pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
     cur = report.metrics(conn, start, end, scope, cohort_start, since)
-    # A previous period reaching back before the launch day is not comparable: no previous
-    # figures and no change, never a full period set against a shortened one.
-    comparable = report.previous_comparable(pstart, since)
+    # A previous period reaching back before the launch day or the reset cutoff is not
+    # comparable: no previous figures and no change, never a full period set against a
+    # shortened one.
+    counting_from = report.effective_since(conn, since)
+    comparable = report.previous_comparable(pstart, counting_from)
     prev = report.metrics(conn, pstart, pend, scope, cohort_start, since) if comparable else None
 
     def both(fn):
@@ -135,6 +137,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         "previous_period": {"from": pstart.isoformat(), "to": pend.isoformat(),
                             "comparable": comparable},
         "since": since.isoformat() if since else None,
+        "counting_from": counting_from.isoformat() if counting_from else None,
         "scope": scope,
         "kpis": kpis,
         "funnel": funnel,
@@ -191,7 +194,7 @@ def _versus(data):
     if pp.get("comparable", True):
         return f"vs {pp['from']} → {pp['to']}"
     return ("no comparable previous period (counting starts "
-            f"{data.get('since') or data['period']['from']})")
+            f"{data.get('counting_from') or data.get('since') or data['period']['from']})")
 
 
 def render_md(data):

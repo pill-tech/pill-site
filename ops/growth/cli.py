@@ -190,8 +190,9 @@ def cmd_report(ctx, a):
                 live = {"wae": "partly live"}
                 _say(ctx, f"growth report: {e}; those parts use stored rollups")
             first = max(start, today - _dt.timedelta(days=wae.WAE_SAFE_DAYS - 1))
-            if since and since > first:
-                first = since
+            floor = report.effective_since(conn, since)  # launch day or reset cutoff
+            if floor and floor > first:
+                first = floor
             live["engaged_median_ms"] = wae.engaged_median_ms(
                 client, first.isoformat(), (today + _dt.timedelta(days=1)).isoformat())
         except NotConfigured as e:

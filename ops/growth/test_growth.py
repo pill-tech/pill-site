@@ -1851,6 +1851,45 @@ class TestLaunchAccuracy(TmpDir):
         self.assertEqual(b["relay"]["new_hubs"], 2)
         self.assertEqual(b["relay"]["retention"]["all"]["d1"]["eligible"], 2)
 
+    def test_effective_since_is_the_later_of_since_and_the_cutoff(self):
+        c = self.conn()
+        self.assertIsNone(report.effective_since(c, None))
+        self.assertEqual(report.effective_since(c, "2026-12-08"), dt.date(2026, 12, 8))
+        db.prune_before(c, "2026-12-20")
+        self.assertEqual(report.effective_since(c, None), dt.date(2026, 12, 20))
+        self.assertEqual(report.effective_since(c, dt.date(2026, 12, 8)), dt.date(2026, 12, 20))
+        self.assertEqual(report.effective_since(c, "2026-12-23"), dt.date(2026, 12, 23))
+
+    def test_investor_previous_period_straddling_reset_is_not_compared_without_since(self):
+        # N1: a reset cutoff alone (PILL_GROWTH_SINCE unset) makes a previous period that
+        # reaches back before it not comparable, as the launch day would.
+        c = self.conn()
+        for d in db.day_list("2026-11-01", "2027-01-31"):
+            for ev in ("pageview", "*"):
+                db.upsert(c, "wae_site_totals_daily", {"day": d, "event": ev, "events_count": 10,
+                                                       "unique_sessions": 10,
+                                                       "engaged_ms_sum": 0})
+        db.prune_before(c, "2026-12-20")
+        c.commit()
+        d = investor.build(c, "2027-01-01", "2027-01-31")
+        self.assertEqual(d["previous_period"], {"from": "2026-12-01", "to": "2026-12-31",
+                                                "comparable": False})
+        self.assertIsNone(d["since"])
+        self.assertEqual(d["counting_from"], "2026-12-20")
+        for x in d["kpis"]:
+            self.assertIsNone(x["previous"], x["key"])
+            self.assertIsNone(x["delta_pct"], x["key"])
+        self.assertIn("no comparable previous period (counting starts 2026-12-20)",
+                      investor.render(d, "md"))
+        # A previous period wholly after the cutoff is compared as before.
+        feb = investor.build(c, "2027-01-11", "2027-01-31")
+        self.assertTrue(feb["previous_period"]["comparable"])
+        self.assertEqual({x["key"]: x for x in feb["kpis"]}["pageviews"]["delta_pct"], 0.0)
+        # A later launch day still wins over the cutoff.
+        late = investor.build(c, "2027-01-11", "2027-01-31", since="2026-12-25")
+        self.assertEqual(late["counting_from"], "2026-12-25")
+        self.assertFalse(late["previous_period"]["comparable"])
+
     def test_reset_floors_cohorts_when_since_is_earlier(self):
         c = self.reset_without_since()
         # since (12-08) before the cutoff (12-20): the window starts at since, cohorts at
@@ -2002,7 +2041,23 @@ class TestLaunchAccuracy(TmpDir):
         self.assertEqual(m["website"]["pageviews"], 0)
         median = [q for q in log if "quantileWeighted" in q]
         self.assertEqual(len(median), 1)
-        self.assertIn("timestamp >= toDateTime('2026-12-06 00:00:00')", median[0])
+        # N1: the median starts at the later of the launch day (12-06) and the cutoff (12-08).
+        self.assertIn("timestamp >= toDateTime('2026-12-08 00:00:00')", median[0])
+
+    def test_live_median_floors_at_the_cutoff_without_since(self):
+        c = self.conn()
+        db.prune_before(c, "2026-12-08")
+        c.commit()
+        c.close()
+        log = []
+        ctx = make_ctx(wae_http(lambda sql: wae_answer(sql, "2026-12-07"), log), env=WAE_ENV)
+        code, out, err = run_cli(["report", "--db", self.dbpath, "--days", "7", "--wae-days",
+                                  "3", "--format", "json"], ctx)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["live"]["wae"], "live")
+        median = [q for q in log if "quantileWeighted" in q]
+        self.assertEqual(len(median), 1)
+        self.assertIn("timestamp >= toDateTime('2026-12-08 00:00:00')", median[0])
 
 
 class TestPackaging(unittest.TestCase):

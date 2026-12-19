@@ -570,14 +570,18 @@ test("pill-node's VM image and channel fetches are served intact and never count
   h.objects[IMAGE] = { bytes: IMAGE_BYTES, contentType: "application/gzip", cacheControl: "public, max-age=31536000, immutable" };
   h.objects["channels/redpill.json"] = { bytes: REDPILL_BYTES, contentType: "application/json", cacheControl: "public, max-age=60" };
   const node = { headers: { "user-agent": "pill-node/0.2.0" } };
+  // Each is fetched twice: the image is an edge-cache miss, then a hit; the
+  // channel file is never edge-cached (rewritten in place), so both its reads
+  // go to R2.
   for (const [path, bytes] of [[`/${IMAGE}`, IMAGE_BYTES], ["/channels/redpill.json", REDPILL_BYTES]] as const) {
-    for (const pass of ["miss", "hit"]) {
+    for (const pass of ["first", "second"]) {
       const { response, body } = await h.fetch(path, node);
       assert.equal(response.status, 200, `${path} ${pass}`);
       assert.deepEqual(body, bytes, `${path} ${pass}`);
       assert.equal(response.headers.get("content-length"), String(bytes.length), `${path} ${pass}`);
     }
   }
+  assert.deepEqual(h.calls, [`get ${IMAGE}`, "get channels/redpill.json", "get channels/redpill.json"]);
   for (const ua of ["pill-node/0.1.1-redpill.27", "pill-node/0.1.0", "pill-node"]) {
     assert.equal((await h.fetch(`/${IMAGE}`, { headers: { "user-agent": ua } })).response.status, 200, ua);
   }

@@ -434,6 +434,51 @@ class TestOverview(Base):
                                                      "public")["kpis"]}["pageviews"]
         self.assertEqual((k["current"], k["previous"], k["delta_pct"]), (300, 300, 0.0))
 
+    def test_previous_window_straddling_reset_cutoff_is_not_compared_without_since(self):
+        # N1: archive-and-reset --before 11-20, PILL_GROWTH_SINCE unset. The cutoff alone
+        # decides comparability, as the launch day does.
+        flat = os.path.join(self.tmp, "flat-reset.sqlite3")
+        c = db.open_db(flat)
+        for d in db.day_list("2026-10-01", "2026-12-08"):
+            for ev in ("pageview", "*"):
+                db.upsert(c, "wae_site_totals_daily", {"day": d, "event": ev, "events_count": 10,
+                                                       "unique_sessions": 10,
+                                                       "engaged_ms_sum": 0})
+        db.prune_before(c, "2026-11-20")
+        c.commit()
+        c.close()
+        cfg = self.cfg(db_path=flat, env={"GITHUB_TOKEN": SECRET})
+        o = server.overview(cfg, "30", "public")
+        self.assertIsNone(o["since"])
+        self.assertEqual(o["counting_from"], "2026-11-20")
+        # The window itself is not clamped to the cutoff (only PILL_GROWTH_SINCE does that).
+        self.assertEqual(o["window"], {"start": "2026-11-09", "end": "2026-12-08", "days": 30})
+        self.assertEqual(o["previous_window"], {"start": "2026-10-10", "end": "2026-11-08",
+                                                "days": 30, "comparable": False})
+        for k in o["kpis"]:
+            self.assertIsNone(k["previous"], k["key"])
+            self.assertIsNone(k["delta_pct"], k["key"])
+            self.assertIsNone(k["delta_pp"], k["key"])
+        self.assertEqual({k["key"]: k for k in o["kpis"]}["pageviews"]["current"], 190)
+        # 7 days: 12-02..12-08 against 11-25..12-01, both after the cutoff: compared, flat.
+        o = server.overview(cfg, "7", "public")
+        self.assertTrue(o["previous_window"]["comparable"])
+        k = {x["key"]: x for x in o["kpis"]}["pageviews"]
+        self.assertEqual((k["current"], k["previous"], k["delta_pct"]), (70, 70, 0.0))
+        # A later PILL_GROWTH_SINCE still wins over the cutoff.
+        late = self.cfg(db_path=flat, env={"GITHUB_TOKEN": SECRET,
+                                           "PILL_GROWTH_SINCE": "2026-11-28"})
+        o = server.overview(late, "7", "public")
+        self.assertEqual(o["counting_from"], "2026-11-28")
+        self.assertFalse(o["previous_window"]["comparable"])
+        # No cutoff and no launch day: nothing to count from.
+        self.assertIsNone(server.overview(self.cfg(), "30", "public")["counting_from"])
+
+    def test_app_names_the_counting_day_not_only_since(self):
+        with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("(d.counting_from || d.since)", js)
+
     def test_public_scope_hides_internal_channel(self):
         o = server.overview(self.cfg(), "30", "public")
         self.assertNotIn("redpill", json.dumps(o["metrics"]["fleet"]))

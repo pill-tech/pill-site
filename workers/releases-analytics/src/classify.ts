@@ -188,8 +188,9 @@ export const DEV_HUB_VERSION = "0.1.0";
 
 /**
  * Who fetched: `internal` for Pill's own CI, sandbox, test and benchmark
- * clients and pill-node (`pill-node/<ver>`, any version or none); the hub's semver version from `pill-hub/<ver>` (any `+build`
- * part cut, at most 48 characters); `hub` for a hub that sent no valid
+ * clients and pill-node (`pill-node/<ver>`, any version or none); the hub's
+ * semver version from `pill-hub/<ver>` (any `+build` part cut, at most 48
+ * characters); `hub` for a hub that sent no valid
  * version (plain `pill-hub`, `pill-hub/`, or junk after the slash); else
  * `curl`, `wget`, `brew`, `browser` or `other`.
  */

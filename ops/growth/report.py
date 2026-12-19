@@ -42,10 +42,19 @@ def since_from_env(env):
     return parse_day(v, SINCE_ENV) if v else None
 
 
+def effective_since(conn, since):
+    """The day counting starts: the later of `since` (PILL_GROWTH_SINCE) and the
+    archive-and-reset cutoff (db.reset_before), as a date; None when neither is set.
+    Retention cohorts, previous-period comparability and the live engaged-median floor
+    all go by it, so a reset store needs no PILL_GROWTH_SINCE pinned for any of them."""
+    return max(filter(None, (_date(since), _date(db.reset_before(conn)))), default=None)
+
+
 def previous_comparable(pstart, since):
     """Whether a previous period starting on `pstart` can be compared with the one after
-    it: only when it lies wholly on or after `since`. One that starts earlier would be
-    counted from `since` only, a shorter span set against a full one."""
+    it: only when it lies wholly on or after `since` (pass effective_since, so a reset
+    cutoff counts too). One that starts earlier would be counted from `since` only, a
+    shorter span set against a full one."""
     return not since or _date(pstart) >= _date(since)
 
 
@@ -110,8 +119,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     if end < start:
         raise GrowthError("window end is before its start")
     start, end = clamp_window(start, end, since)
-    cut = _date(db.reset_before(conn))
-    floor = max(filter(None, (since, cut)), default=None)
+    floor = effective_since(conn, since)
     if floor:
         cohort_start = max(_date(cohort_start) or floor, floor)
     s, e = start.isoformat(), end.isoformat()

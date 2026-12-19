@@ -159,7 +159,7 @@
       (d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + through +
       " (last full UTC day)" +
       (d.days === "all" ? "" : d.previous_window.comparable === false
-        ? " · no comparable earlier window (counting starts " + d.since + ")"
+        ? " · no comparable earlier window (counting starts " + (d.counting_from || d.since) + ")"
         : " · vs " + d.previous_window.start + " to " + d.previous_window.end) +
       " · " + (d.scope === "public" ? "Public" : "All incl. Redpill"));
     $("relay-note").hidden = d.scope !== "public";
