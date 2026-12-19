@@ -119,6 +119,11 @@ def _snapshot(ctx, a, names, repos, casks, path):
             conn.execute("RELEASE src")
             results[name] = {"status": "error", "error": _err(e)}
 
+    # After an archive-and-reset, a source's lookback must not bring pruned days back.
+    with conn:
+        pruned = {k: v for k, v in db.enforce_reset(conn).items() if v}
+    reset_day = db.reset_before(conn)
+
     lookback = max(BUNDLE_LOOKBACK, GSC_LOOKBACK, min(a.wae_days, wae.WAE_SAFE_DAYS) - 1)
     since = (today - _dt.timedelta(days=lookback)).isoformat()
     oldest = _oldest(results)
@@ -145,6 +150,8 @@ def _snapshot(ctx, a, names, repos, casks, path):
     conn.close()
     out = {"run_id": run_id, "day": today.isoformat(), "db": ":memory: (dry run)"
            if a.dry_run else path, "sources": results}
+    if pruned:
+        out["reset"] = {"before": reset_day, "deleted": pruned}
     text = (json.dumps(out, indent=2, sort_keys=True) if a.json else "\n".join(
         [f"snapshot {run_id} ({today.isoformat()})" + (" [dry run]" if a.dry_run else "")] +
         [f"  {k:<11} {v['status']:<8} " + (v.get("reason") or v.get("error") or
@@ -159,9 +166,15 @@ def _cohort_start(ctx):
     return parse_day(v.strip(), "PILL_GROWTH_COHORT_START") if v else None
 
 
+def _since(ctx):
+    """PILL_GROWTH_SINCE (the launch day): reports start no earlier."""
+    return report.since_from_env(ctx.env)
+
+
 # --- report --------------------------------------------------------------------------
 
 def cmd_report(ctx, a):
+    since = _since(ctx)
     path = _path(ctx, a)
     conn = db.open_memory_copy(path)
     today = ctx.today()
@@ -185,7 +198,8 @@ def cmd_report(ctx, a):
         except GrowthError as e:
             live = {"wae": "error"}
             _say(ctx, f"growth report: live WAE failed ({e}); using stored rollups")
-    m = report.build(conn, today, a.days, a.scope, live, cohort_start=_cohort_start(ctx))
+    m = report.build(conn, today, a.days, a.scope, live, cohort_start=_cohort_start(ctx),
+                     since=since)
     print(report.render_json(m) if a.format == "json" else report.render_md(m), end="")
     return 0
 
@@ -198,7 +212,7 @@ def cmd_investor(ctx, a):
         raise GrowthError("an investor period is at most 366 days")
     conn = db.open_memory_copy(_path(ctx, a))
     data = investor.build(conn, start, end, a.scope, a.title, a.note,
-                          cohort_start=_cohort_start(ctx))
+                          cohort_start=_cohort_start(ctx), since=_since(ctx))
     text = investor.render(data, a.format, ctx.secrets + _env_secrets(ctx))
     if a.out:
         out = os.path.expanduser(a.out)
@@ -260,6 +274,45 @@ def cmd_sync_to_r2(ctx, a):
             out = r2.archive_run(ctx, conn, today, since, "sync-to-r2")
         finally:
             conn.close()
+    print(json.dumps(out, indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_archive_and_reset(ctx, a):
+    """Archive the whole store to R2, then delete every row dated before --before.
+
+    For the public launch: pre-launch testing (dev builds, benchmark hubs, previews) is
+    kept in R2 as v1/sqlite/pre-launch-<UTC stamp>.sqlite3.gz and the store starts clean.
+    The cutoff is remembered: later snapshots and rebuild-from-r2 keep those days out.
+    """
+    before = parse_day(a.before, "--before").isoformat()
+    path = _path(ctx, a)
+    if not os.path.exists(path):
+        raise GrowthError(f"no database at {path}; run `growth.py snapshot` first")
+    if a.dry_run:
+        conn = db.open_memory_copy(path)
+        try:
+            deleted = db.prune_before(conn, before)
+        finally:
+            conn.close()
+        out = {"before": before, "dry_run": True, "archive": "skipped (dry run)",
+               "would_delete": deleted}
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    with db.write_lock(path):
+        conn = db.open_db(path)
+        try:
+            if a.no_r2:
+                archive = "skipped (--no-r2)"
+            else:
+                # Upload first: nothing is deleted unless the full copy is safely in R2.
+                archive = r2.archive_pre_launch(ctx, conn, before)
+            with conn:
+                deleted = db.prune_before(conn, before)
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            conn.close()
+    out = {"before": before, "dry_run": False, "archive": archive, "deleted": deleted}
     print(json.dumps(out, indent=2, sort_keys=True))
     return 0
 
@@ -342,6 +395,16 @@ def parser():
     b = sub.add_parser("rebuild-from-r2", parents=[common],
                        help="rebuild the store by replaying every R2 bundle")
     b.set_defaults(fn=cmd_rebuild_from_r2)
+    z = sub.add_parser("archive-and-reset", parents=[common],
+                       help="archive the whole store to R2, then drop every row before a day "
+                            "(the public launch)")
+    z.add_argument("--before", required=True, metavar="YYYY-MM-DD",
+                   help="first day kept; every earlier row is deleted")
+    z.add_argument("--dry-run", action="store_true",
+                   help="count what would be deleted; change nothing, upload nothing")
+    z.add_argument("--no-r2", action="store_true",
+                   help="skip the R2 archive (the deleted rows are then gone for good)")
+    z.set_defaults(fn=cmd_archive_and_reset)
     return ap
 
 

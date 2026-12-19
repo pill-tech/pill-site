@@ -6,6 +6,8 @@ of R2 bundles) lands on the same rows instead of adding new ones.
 Public API (also used by ops/growth-dashboard):
     default_path(env) open_db(path) open_memory_copy(path) TABLES
     upsert(conn, table, row) replace_day(conn, table, day, rows)
+    replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn)
+    prune_before(conn, before) enforce_reset(conn) reset_before(conn)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
     retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day)
     write_lock(path) ro_uri(path)
@@ -305,6 +307,25 @@ def latest_starred_at(conn, repo):
     return row[0] if row else None
 
 
+def replace_relay_day(conn, day, hubs):
+    """Swap the hubs active on `day` for `hubs` (a re-rolled-up day). Call
+    recompute_relay_cohorts afterwards: a hub dropped here may have no day left."""
+    conn.execute("DELETE FROM relay_active_days WHERE day = ?", (day,))
+    for h in hubs:
+        conn.execute("INSERT OR IGNORE INTO relay_active_days (day, hub_cohort_hash) "
+                     "VALUES (?, ?)", (day, h))
+
+
+def recompute_relay_cohorts(conn):
+    """Rebuild relay_cohorts from relay_active_days: every hub with an active day, at its
+    first one. A hub with no active day left (an ephemeral hub a stricter rule dropped,
+    a pruned pre-launch hub) leaves the cohorts; none keeps a stale first day."""
+    conn.execute("DELETE FROM relay_cohorts")
+    conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) "
+                 "SELECT hub_cohort_hash, MIN(day) FROM relay_active_days "
+                 "GROUP BY hub_cohort_hash")
+
+
 def record_relay_activity(conn, pairs):
     """Store (day, hub_cohort_hash) activity and keep each hub's earliest day."""
     for day, h in pairs:
@@ -313,6 +334,55 @@ def record_relay_activity(conn, pairs):
         conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) VALUES (?, ?) "
                      "ON CONFLICT(hub_cohort_hash) DO UPDATE SET first_seen_day = "
                      "MIN(first_seen_day, excluded.first_seen_day)", (h, day))
+
+
+# --- launch reset ------------------------------------------------------------------
+
+RESET_KEY = "reset_before"
+
+
+def reset_before(conn):
+    """The day `archive-and-reset` pruned the store before, or None."""
+    v = meta_get(conn, RESET_KEY)
+    return v if v and _is_day(v) else None
+
+
+def _is_day(v):
+    try:
+        return _dt.date.fromisoformat(str(v)).isoformat() == v
+    except ValueError:
+        return False
+
+
+def prune_before(conn, before):
+    """Delete every row dated before `before` (YYYY-MM-DD) and remember the cutoff.
+
+    Day tables lose their earlier days; a fleet period goes only when it ended before the
+    cutoff (one that spans it is a live bucket the next snapshot re-rolls); relay cohorts
+    are rebuilt from the active days left. The cutoff is kept in `meta` (the later of
+    this one and any earlier), so enforce_reset can apply it after later snapshots and a
+    bundle replay. Runs and meta stay. Returns the rows deleted per table.
+    """
+    if not _is_day(before):
+        raise GrowthError(f"bad day {before!r}")
+    deleted = {}
+    for table, (_cols, _pk, date_col) in TABLES.items():
+        if table == "relay_cohorts":
+            continue
+        col = date_col[1] if isinstance(date_col, tuple) else date_col
+        deleted[table] = conn.execute(f"DELETE FROM {table} WHERE {col} < ?", (before,)).rowcount
+    had = conn.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0]
+    recompute_relay_cohorts(conn)
+    deleted["relay_cohorts"] = had - conn.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0]
+    meta_set(conn, RESET_KEY, max(before, reset_before(conn) or before))
+    return deleted
+
+
+def enforce_reset(conn, before=None):
+    """Re-apply the stored cutoff (or `before`, when later): a snapshot's lookback or a
+    replayed pre-launch bundle must not bring pruned days back. No cutoff: nothing."""
+    cut = max(filter(None, (reset_before(conn), before)), default=None)
+    return prune_before(conn, cut) if cut else {}
 
 
 # --- retention ---------------------------------------------------------------------

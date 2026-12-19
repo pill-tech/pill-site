@@ -9,7 +9,7 @@
 //   anything else         passed through to Cloudflare Pages untouched (the /x* and
 //                         /github* routes also catch /xml, /github-stars...)
 
-import { cfOf, clientAddress, familyOf, isBot, isInstallCrawler, isPrefetch, osOf, sessionHash, usableSalt } from "./client.ts";
+import { cfOf, clientAddress, familyOf, isBot, isHumanClick, isInstallCrawler, isNavigation, isPrefetch, osOf, sessionHash, usableSalt } from "./client.ts";
 import { cleanSource, clientKey, deliver, type EmailEnv, type Fetch, idempotencyKey, MAX_EMAIL_BODY, recipientKey, validEmail } from "./email.ts";
 import { resolveInbound } from "./inbound.ts";
 import { askQuota, type QuotaNamespace } from "./quota.ts";
@@ -126,6 +126,25 @@ export function allowedOrigin(origin: string, self: string): boolean {
   }
 }
 
+const PREVIEW_HOST = /(?:^|\.)pill-site\.pages\.dev$/;
+
+/**
+ * A page event from a Pages deploy (pill-site.pages.dev or a preview under it): answered
+ * like any other so previews never error, but never written, so production numbers hold
+ * only pill.dev (and the Worker's own origin under `wrangler dev`). Without an Origin,
+ * the request's own host decides.
+ */
+export function fromPreview(request: Request): boolean {
+  const origin = request.headers.get("Origin");
+  let host: string;
+  try {
+    host = new URL(origin ?? request.url).hostname;
+  } catch {
+    return true;
+  }
+  return PREVIEW_HOST.test(host);
+}
+
 /** A browser sends Origin on every POST; without one, only Sec-Fetch-Site: same-origin passes. */
 export function isSameSite(request: Request): boolean {
   const origin = request.headers.get("Origin");
@@ -221,6 +240,8 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
   const engagedMs = clampEngaged(name, body.engaged_ms);
   // An engaged event with no time in view says nothing: answered, not written.
   if (name === "engaged" && engagedMs <= 0) return noContent();
+  // Pages deploys (previews included) are answered the same, never written.
+  if (fromPreview(request)) return noContent();
   const self = new URL(request.url).hostname;
   record(
     env,
@@ -251,8 +272,10 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
   const target = rest.replace(/\/$/, "").toLowerCase();
   const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env) : undefined;
   if (!resolved) return text("not found", 404);
-  // A prefetch or prerender may never be opened: redirect it, count nothing.
-  if (request.method === "GET" && !isBot(request) && !isPrefetch(request)) {
+  // Everyone gets the redirect. Counted: a person's click (see isHumanClick), never a
+  // bot, a prefetch or prerender (it may never be opened), or a bare GET from a link
+  // scanner or script with neither a Referer nor Sec-Fetch-User: ?1.
+  if (request.method === "GET" && !isBot(request) && !isPrefetch(request) && isHumanClick(request)) {
     const url = new URL(request.url);
     const own = [...OWN_HOSTS, url.hostname];
     const q = url.searchParams;
@@ -402,9 +425,10 @@ function inbound(request: Request, env: Env, ctx: Ctx, now: Date): Response | un
   const resolved = resolveInbound(url.pathname, url.searchParams);
   if (!resolved) return undefined;
   if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
-  // Unfurlers fetch a shared link to draw its preview, and prefetches may never be
-  // opened: both get the redirect, neither is counted.
-  if (request.method === "GET" && !isBot(request) && !isPrefetch(request)) {
+  // Unfurlers fetch a shared link to draw its preview, prefetches may never be opened,
+  // and a non-navigation load (Sec-Fetch-Mode sent and not navigate: an <img>, a
+  // fetch()) is no visit: all get the redirect, none is counted.
+  if (request.method === "GET" && !isBot(request) && !isPrefetch(request) && isNavigation(request)) {
     const own = [...OWN_HOSTS, url.hostname];
     record(
       env,

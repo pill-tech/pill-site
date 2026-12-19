@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classify, countryOf, objectKey, parseArtifact, parseUserAgent } from "../src/classify.ts";
+import { classify, countable, countryOf, isCrawler, objectKey, parseArtifact, parseUserAgent } from "../src/classify.ts";
 
 test("bucket keys: decoded, and nothing outside a plain key", () => {
   assert.equal(objectKey("/channels/stable.json"), "channels/stable.json");
@@ -134,6 +134,8 @@ test("User-Agent: the hub's semver version without its build, else who fetched",
   assert.equal(parseUserAgent("ureq/2.12.1"), "other");
   assert.equal(parseUserAgent(""), "other");
   assert.equal(parseUserAgent(null), "other");
+  for (const ua of ["pill-ci/1", "pill-ci", "pill-sandbox/2 (linux)", "Pill-Test/1", "pill-bench"]) assert.equal(parseUserAgent(ua), "internal", ua);
+  for (const ua of ["pill-cin/1", "pill-tests/1", "pill-benchmark"]) assert.equal(parseUserAgent(ua), "other", ua);
 });
 
 test("country: two letters from Cloudflare, else XX", () => {
@@ -143,4 +145,22 @@ test("country: two letters from Cloudflare, else XX", () => {
   assert.equal(countryOf("ae"), "XX");
   assert.equal(countryOf("USA"), "XX");
   assert.equal(countryOf(42), "XX");
+});
+
+test("countable: crawlers, scanners, verified bots, prefetches, internal and dev hubs are not", () => {
+  const h = (ua: string, extra: Record<string, string> = {}) => new Headers({ "user-agent": ua, ...extra });
+  for (const ua of ["curl/8.7.1", "Wget/1.21.4", "pill-hub/0.2.0", "pill-hub/0.1.1-redpill.2+3f9c2ab", "Homebrew/4.4.0 (Macintosh; arm64 Mac OS X 15.1) curl/8.7.1", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "", "CUBOT_NOTE_30/Android"]) {
+    assert.ok(countable(h(ua), undefined), ua);
+    assert.ok(countable(h(ua), { botManagement: { verifiedBot: false } }), ua);
+  }
+  for (const ua of ["pill-ci/1", "pill-hub/0.1.0", "pill-hub/0.1.0+dead", "Googlebot/2.1", "GPTBot/1.2", "anthropic-ai", "PerplexityBot/1.0", "OAI-SearchBot/1.0", "SemrushBot/7", "AhrefsBot/7.0", "zgrab/0.x", "Nuclei - Open-source project", "Mozilla/5.0 (Nikto/2.5)", "sqlmap/1.8", "lychee/0.15", "Mozilla/5.0 (compatible; urlscan.io)", "Datadog/Synthetics", "Checkly/1.0", "Mozilla/5.0 HeadlessChrome/141", "Slackbot-LinkExpanding 1.0"]) {
+    assert.ok(!countable(h(ua), undefined), ua);
+  }
+  assert.ok(!countable(h("curl/8.7.1"), { botManagement: { verifiedBot: true } }));
+  const prefetches: Record<string, string>[] = [{ "sec-purpose": "prefetch" }, { "sec-purpose": "prefetch;prerender" }, { purpose: "prefetch" }, { "x-moz": "prefetch" }];
+  for (const extra of prefetches) {
+    assert.ok(!countable(h("Mozilla/5.0 (Macintosh)", extra), undefined), JSON.stringify(extra));
+  }
+  assert.ok(isCrawler("Mozilla/5.0 (compatible; MJ12bot/v1.4.8)"));
+  assert.ok(!isCrawler(null));
 });

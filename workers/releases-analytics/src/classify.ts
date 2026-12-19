@@ -178,8 +178,15 @@ export function parseArtifact(name: string): { os: Os; arch: Arch; format: Forma
   return { os, arch, format };
 }
 
+// Pill's own CI, sandbox, test and benchmark clients (`pill-ci/1`, `pill-bench`).
+const INTERNAL = /^pill-(?:ci|sandbox|test|bench)(?:$|[\s/])/i;
+
+/** The version a `cargo build` of the hub reports: a dev build, never a release. */
+export const DEV_HUB_VERSION = "0.1.0";
+
 /**
- * Who fetched: the hub's semver version from `pill-hub/<ver>` (any `+build`
+ * Who fetched: `internal` for Pill's own CI, sandbox, test and benchmark
+ * clients; the hub's semver version from `pill-hub/<ver>` (any `+build`
  * part cut, at most 48 characters); `hub` for a hub that sent no valid
  * version (plain `pill-hub`, `pill-hub/`, or junk after the slash); else
  * `curl`, `wget`, `brew`, `browser` or `other`.
@@ -187,6 +194,7 @@ export function parseArtifact(name: string): { os: Os; arch: Arch; format: Forma
 export function parseUserAgent(userAgent: string | null): string {
   const ua = (userAgent ?? "").trim();
   if (ua === "") return "other";
+  if (INTERNAL.test(ua)) return "internal";
   if (/^pill-hub(?:$|[\s/])/.test(ua)) {
     const version = (/^pill-hub\/(\S+)/.exec(ua)?.[1] ?? "").split("+")[0] ?? "";
     return HUB_VERSION.test(version) && version.length <= MAX_UA_VERSION ? version : "hub";
@@ -197,6 +205,35 @@ export function parseUserAgent(userAgent: string | null): string {
   if (/bot|crawl|spider|slurp|PowerShell/i.test(ua)) return "other";
   if (/^Mozilla\/\d/.test(ua)) return "browser";
   return "other";
+}
+
+// Search engines, AI and SEO crawlers, link unfurlers and mail-security link
+// scanners, uptime and synthetic monitors, vulnerability scanners and headless
+// or automated browsers. curl and wget are not here: they are how a real
+// `curl -fsSL .../install.sh | sh` and its download look.
+const CRAWLER =
+  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|mastodon|pleroma|akkoma|misskey|cardyb|iframely|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor|bytespider|gptbot|claudebot|anthropic-ai|perplexitybot|oai-searchbot|amazonbot|petalbot|semrush|ahrefs|mj12bot|dotbot|censys|shodan|zgrab|nuclei|nikto|sqlmap|playwright|puppeteer|selenium|webdriver|cypress|linkchecker|lychee|safelinks|proofpoint|mimecast|barracuda|urlscan|virustotal|checkly|datadog|newrelic|gtmetrix/i;
+
+/** Whether a User-Agent is a crawler, link previewer, scanner, monitor or automated browser. */
+export function isCrawler(userAgent: string | null): boolean {
+  return CRAWLER.test(userAgent ?? "");
+}
+
+/**
+ * Whether a served request is written as a data point at all. Every request
+ * is answered the same; these are only never counted: verified bots,
+ * crawlers, link previewers, scanners and monitors, link prefetches and
+ * prerenders, Pill's own CI/sandbox/test/bench clients (`internal`) and
+ * `cargo build` dev hubs (`pill-hub/0.1.0`).
+ */
+export function countable(headers: Headers, cf: { botManagement?: { verifiedBot?: unknown } } | undefined): boolean {
+  const userAgent = headers.get("user-agent");
+  const who = parseUserAgent(userAgent);
+  if (who === "internal" || who === DEV_HUB_VERSION) return false;
+  if (cf?.botManagement?.verifiedBot === true) return false;
+  const purpose = `${headers.get("sec-purpose") ?? ""} ${headers.get("purpose") ?? ""} ${headers.get("x-moz") ?? ""}`;
+  if (/prefetch|prerender/i.test(purpose)) return false;
+  return !isCrawler(userAgent);
 }
 
 /** An ISO 3166-1 alpha-2 country (Cloudflare's `T1` for Tor included), else `XX`. */

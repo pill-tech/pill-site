@@ -7,7 +7,7 @@
 // Nothing here logs. The client's address only ever leaves `hash.ts` as a
 // rotating keyed hash.
 
-import { classify, countryOf, objectKey, parseUserAgent, type Classified, type Kind } from "./classify.ts";
+import { classify, countable, countryOf, objectKey, parseUserAgent, type Classified, type Kind } from "./classify.ts";
 import { periodHashes } from "./hash.ts";
 import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange, withSecurityHeaders } from "./http.ts";
 
@@ -99,12 +99,20 @@ export async function handle(request: Request, env: Env, ctx: Context, cache: Ed
 
   if (request.method === "GET") {
     const info = target.info;
-    if (info.kind !== null && counts(info.kind, served)) {
+    // Bots, scanners, prefetches, Pill's own CI and dev builds: served the same, never counted.
+    if (info.kind !== null && counts(info.kind, served) && countable(request.headers, cfOf(request))) {
       ctx.waitUntil(record(env, request, info, info.kind, served, now()).catch(() => undefined));
     }
   }
   return served.response;
 }
+
+/** Cloudflare's `request.cf`, as far as this Worker reads it. */
+interface Cf {
+  country?: unknown;
+  botManagement?: { verifiedBot?: unknown };
+}
+const cfOf = (request: Request): Cf | undefined => (request as unknown as { cf?: Cf }).cf;
 
 /** What a request reads: the bucket, the key and what the key is. */
 interface Target {
@@ -133,7 +141,7 @@ function counts(kind: Kind, served: Served): boolean {
 async function record(env: Env, request: Request, info: Classified, kind: Kind, served: Served, at: Date): Promise<void> {
   const analytics = env.RELEASES_ANALYTICS;
   if (!analytics) return;
-  const cf = (request as unknown as { cf?: { country?: unknown } }).cf;
+  const cf = cfOf(request);
   const hashes = await periodHashes(env.RELEASES_SALT, request.headers.get("cf-connecting-ip"), at);
   // The column layout is a contract with the growth collector's SQL: never
   // reorder, only append.

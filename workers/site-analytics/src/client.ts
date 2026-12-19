@@ -40,13 +40,16 @@ export function familyOf(request: Request): string {
   return "other";
 }
 
-// Search engines, link unfurlers (chat apps fetch a shared link with a plain GET to
-// draw its preview, and so does every Fediverse or Bluesky server that sees a post with
-// it), monitors and headless browsers. Page events and downloads drop
-// all of these, plus scripted HTTP clients. `(?<!cu)bot\b` spares CUBOT phones.
+// Search engines, AI and SEO crawlers, link unfurlers (chat apps fetch a shared link
+// with a plain GET to draw its preview, and so does every Fediverse or Bluesky server
+// that sees a post with it), mail-security link scanners (Safe Links, Proofpoint,
+// Mimecast, Barracuda), URL and vulnerability scanners, uptime and synthetic monitors,
+// and headless or automated browsers. Page events and downloads drop all of these, plus
+// scripted HTTP clients. `(?<!cu)bot\b` spares CUBOT phones.
 const CRAWLER =
-  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|mastodon|pleroma|akkoma|misskey|cardyb|iframely|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor/i;
-const SCRIPTED = /^(curl|wget)\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|okhttp|java\/|libwww|node-fetch|undici|axios|httpie|postman/i;
+  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|mastodon|pleroma|akkoma|misskey|cardyb|iframely|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor|bytespider|gptbot|claudebot|anthropic-ai|perplexitybot|oai-searchbot|amazonbot|petalbot|semrush|ahrefs|mj12bot|dotbot|censys|shodan|zgrab|nuclei|nikto|sqlmap|playwright|puppeteer|selenium|webdriver|cypress|linkchecker|lychee|safelinks|proofpoint|mimecast|barracuda|urlscan|virustotal|checkly|datadog|newrelic|gtmetrix/i;
+const SCRIPTED =
+  /^(curl|wget)\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|okhttp|java\/|libwww|node-fetch|undici|axios|httpie|postman|playwright|puppeteer|selenium|webdriver|cypress|zgrab|nuclei|nikto|sqlmap/i;
 
 /** Bots for page events and /dl/*: a low bot score, a verified bot, a crawler, a script or no UA. */
 export function isBot(request: Request): boolean {
@@ -73,6 +76,41 @@ export function isPrefetch(request: Request): boolean {
   const h = request.headers;
   const purpose = `${h.get("Sec-Purpose") ?? ""} ${h.get("Purpose") ?? ""} ${h.get("X-Moz") ?? ""}`;
   return /prefetch|prerender/i.test(purpose);
+}
+
+/**
+ * A Fetch Metadata header's value, or undefined when the browser sent none (older
+ * browsers, scripts): absent says nothing either way.
+ */
+const fetchMeta = (request: Request, name: string): string | undefined => request.headers.get(name)?.trim().toLowerCase() || undefined;
+
+/** False only when Sec-Fetch-Mode is sent and is not `navigate` (an image, script or fetch() load). */
+export function isNavigation(request: Request): boolean {
+  const mode = fetchMeta(request, "Sec-Fetch-Mode");
+  return mode === undefined || mode === "navigate";
+}
+
+/**
+ * A click a person made, as /dl/* counts it: a navigation (Sec-Fetch-Mode, when sent, is
+ * `navigate`; Sec-Fetch-Dest, when sent, is `document`) that carries a human signal,
+ * either an http(s) Referer (a click on a page, ours or another site's) or
+ * Sec-Fetch-User: ?1 (a navigation the browser saw the user start: a typed URL, a
+ * bookmark, a link opened from a chat app). A bare GET with neither is what link
+ * scanners and scripts send.
+ */
+export function isHumanClick(request: Request): boolean {
+  if (!isNavigation(request)) return false;
+  const dest = fetchMeta(request, "Sec-Fetch-Dest");
+  if (dest !== undefined && dest !== "document") return false;
+  if (fetchMeta(request, "Sec-Fetch-User") === "?1") return true;
+  const referer = request.headers.get("Referer")?.trim() ?? "";
+  if (!referer) return false;
+  try {
+    const url = new URL(referer);
+    return (url.protocol === "https:" || url.protocol === "http:") && url.hostname !== "";
+  } catch {
+    return false;
+  }
 }
 
 /**

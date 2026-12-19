@@ -442,12 +442,16 @@ def overview(cfg, days_key, scope):
     if scope not in SCOPES:
         raise BadRequest("scope must be public or all")
     today = cfg.today()
+    since = report.since_from_env(cfg.env)  # PILL_GROWTH_SINCE, read live like the rest
     conn = db.open_memory_copy(cfg.db_path)
     try:
-        start, end, span = window_for(conn, days_key, today)
-        pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
-        cur = report.metrics(conn, start, end, scope)
-        prev = report.metrics(conn, pstart, pend, scope)
+        start0, end, _span = window_for(conn, days_key, today)
+        # From the launch day at most; the previous window, wholly before it, counts nothing.
+        start, _end = report.clamp_window(start0, end, since)
+        span = max((end - start).days + 1, 0)
+        pstart, pend = start - _dt.timedelta(days=max(span, 1)), start - _dt.timedelta(days=1)
+        cur = report.metrics(conn, start0, end, scope, since=since)
+        prev = report.metrics(conn, pstart, pend, scope, since=since)
         status = archive_status(conn, cfg)
     finally:
         conn.close()
@@ -459,7 +463,9 @@ def overview(cfg, days_key, scope):
         "today": today.isoformat(), "through_day": end.isoformat(),
         "days": days_key, "scope": scope,
         "window": {"start": start.isoformat(), "end": end.isoformat(), "days": span},
-        "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(), "days": span},
+        "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(),
+                            "days": max(span, 1)},
+        "since": since.isoformat() if since else None,
         "empty": status["db_days"] == 0,
         "kpis": overview_kpis(cur, prev),
         "funnel": overview_funnel(cur),
@@ -513,7 +519,7 @@ def investor_report(cfg, p):
     conn = db.open_memory_copy(cfg.db_path)
     try:
         data = investor.build(conn, p["start"], p["end"], scope="public", title=p["title"],
-                              note=p["note"])
+                              note=p["note"], since=report.since_from_env(cfg.env))
     finally:
         conn.close()
     try:

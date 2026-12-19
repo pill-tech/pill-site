@@ -22,7 +22,15 @@ out unsalted rows (session_hash '' or 'none').
 `ua_version` (blob7) follows the releases worker's taxonomy: a hub's semver (`pill-hub/<ver>`), `hub`
 (a hub with no valid version), or a non-hub client: browser, curl, wget, brew, other
 (or ''). Only hubs count toward the active fleet; non-hub artifact fetches are new
-downloads, hub fetches are auto-updates.
+downloads, hub fetches are auto-updates. `0.1.0` (a `cargo build` dev hub) and `internal`
+(Pill's own CI, sandbox, test and bench clients) are never counted anywhere
+(EXCLUDED_UAS): the releases worker stops writing them, and these filters drop the rows
+it wrote before, so a re-roll cleans stored days too.
+
+A relay hub is active on a UTC day only when it stayed connected: it sent a
+`hub_heartbeat`, or a `hub_offline` after at least RELAY_SUSTAINED_MS connected.
+Ephemeral cloud, benchmark and test hubs that connect for seconds never count;
+`wae_relay_daily` still rolls up every raw event for diagnostics.
 
 Rollups are read one UTC day at a time, paged with a deterministic ORDER BY and
 LIMIT/OFFSET. A day whose last allowed page is still full is never written: the stored
@@ -52,8 +60,9 @@ WAE_SAFE_DAYS = WAE_RETENTION_DAYS - 3
 PAGE = 10000                 # rows per query
 MAX_PAGES = 20               # per day and query: past this, the day is truncated
 FLEET_KINDS = ("channel_check", "whats_new_check")
-RELAY_ACTIVE_EVENTS = ("hub_online", "hub_heartbeat", "tunnel_open")
+RELAY_SUSTAINED_MS = 15 * 60 * 1000   # a hub_offline counts once connected this long
 NON_HUB_UAS = ("", "browser", "curl", "wget", "brew", "other")
+EXCLUDED_UAS = ("0.1.0", "internal")  # dev builds and Pill's own CI: never counted
 PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
 SALTED = "blob12 NOT IN ('', 'none')"
 _MISSING_RE = re.compile(r"(?i)(unknown[ _]table|table\b.{0,120}?(does ?n[o']t exist|not found)|"
@@ -102,7 +111,7 @@ def one_day(day):
 
 def _in(values):
     for v in values:
-        if not re.match(r"^[a-z_]*$", v):
+        if not isinstance(v, str) or not re.match(r"^[a-z0-9_.]*$", v):
             raise GrowthError(f"bad literal {v!r}")
     return "(" + ", ".join(f"'{v}'" for v in values) + ")"
 
@@ -187,7 +196,7 @@ def releases_rollup_sql(day, limit=PAGE, offset=0):
 
 def _fleet_where(col):
     return (f"blob1 IN {_in(FLEET_KINDS)} AND {col} != '' AND "
-            f"blob7 NOT IN {_in(NON_HUB_UAS)}")
+            f"blob7 NOT IN {_in(NON_HUB_UAS + EXCLUDED_UAS)}")
 
 
 def fleet_daily_sql(day, limit=PAGE, offset=0):
@@ -217,8 +226,10 @@ def relay_rollup_sql(day, limit=PAGE, offset=0):
 
 
 def relay_pairs_sql(day, limit=PAGE, offset=0):
+    """The hubs active on `day`: a heartbeat, or a disconnect after a sustained session."""
     return (f"SELECT blob2 AS hub FROM {dataset(RELAY)} "
-            f"WHERE blob1 IN {_in(RELAY_ACTIVE_EVENTS)} AND blob2 != '' AND {one_day(day)} "
+            f"WHERE (blob1 = 'hub_heartbeat' OR (blob1 = 'hub_offline' AND "
+            f"double1 >= {int(RELAY_SUSTAINED_MS)})) AND blob2 != '' AND {one_day(day)} "
             f"GROUP BY hub ORDER BY hub" + _page(limit, offset))
 
 
@@ -416,6 +427,9 @@ def _sync_releases(conn, client, span, floor, now_iso):
 
 
 def _sync_relay(conn, client, span, floor, now_iso):
+    """Re-roll each day's relay events and replace its active hubs; then rebuild every
+    hub's cohort (first active day) from the stored active days, so a hub that no
+    longer qualifies on any day leaves relay_cohorts too."""
     names = [n for _c, n in RELAY_DIMS]
     truncated, pairs_n = [], 0
     for d in span:
@@ -432,9 +446,10 @@ def _sync_relay(conn, client, span, floor, now_iso):
                             avg_active_clients=num(r.get("active_clients_sum")) / n if n else 0.0,
                             avg_duration_ms=num(r.get("duration_ms_sum")) / n if n else 0.0))
         db.replace_day(conn, "wae_relay_daily", d, out)
-        pairs = [(d, _s(r.get("hub"))) for r in hubs if r.get("hub")]
-        db.record_relay_activity(conn, pairs)
-        pairs_n += len(pairs)
+        active = sorted({_s(r.get("hub")) for r in hubs if r.get("hub")})
+        db.replace_relay_day(conn, d, active)
+        pairs_n += len(active)
+    db.recompute_relay_cohorts(conn)
     return {"days": len(span) - len(truncated), "truncated_days": truncated,
             "relay_pairs": pairs_n}
 

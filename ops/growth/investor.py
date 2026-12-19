@@ -62,7 +62,8 @@ def _gh_views(m):
                for v in m["discovery"]["github_traffic"].values())
 
 
-def build(conn, start, end, scope="public", title=None, note=None, cohort_start=None):
+def build(conn, start, end, scope="public", title=None, note=None, cohort_start=None,
+          since=None):
     report.check_scope(scope)
     if isinstance(start, str):
         start = _dt.date.fromisoformat(start)
@@ -70,10 +71,15 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         end = _dt.date.fromisoformat(end)
     if end < start:
         raise GrowthError("--to is before --from")
+    if since:
+        # The period shown starts no earlier than the launch day (metrics clamps it too).
+        since = _dt.date.fromisoformat(since) if isinstance(since, str) else since
+        if start < since <= end:
+            start = since
     span = (end - start).days + 1
     pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
-    cur = report.metrics(conn, start, end, scope, cohort_start)
-    prev = report.metrics(conn, pstart, pend, scope, cohort_start)
+    cur = report.metrics(conn, start, end, scope, cohort_start, since)
+    prev = report.metrics(conn, pstart, pend, scope, cohort_start, since)
 
     def both(fn):
         return fn(cur), fn(prev)

@@ -159,12 +159,12 @@ function harness(options: { salt?: string | undefined; analytics?: boolean; cach
   };
   const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p) };
   const useCache = options.cache !== false;
-  async function fetch(path: string, init: { method?: string; headers?: Record<string, string>; country?: string } = {}) {
+  async function fetch(path: string, init: { method?: string; headers?: Record<string, string>; country?: string; cf?: object } = {}) {
     const request = new Request(`https://releases.pill.dev${path}`, {
       method: init.method ?? "GET",
       headers: { "cf-connecting-ip": IP, "user-agent": "pill-hub/0.2.0+3f9c2ab", ...init.headers },
     });
-    Object.defineProperty(request, "cf", { value: { country: init.country ?? "AE" } });
+    Object.defineProperty(request, "cf", { value: { country: init.country ?? "AE", ...init.cf } });
     const response = await handle(request, env, ctx, useCache ? cache : null, () => NOW);
     const body = new Uint8Array(await response.arrayBuffer());
     // Everything the Worker left running (cache writes, data points).
@@ -513,6 +513,53 @@ test("What's New checks, install scripts, Redpill downloads and hubs without a v
   const r2 = harness({ cache: false });
   const sums = await r2.fetch("/v0.2.0/SHA256SUMS");
   assert.equal(sums.response.headers.get("cache-control"), "public, max-age=60");
+});
+
+test("bots, scanners, prefetches, Pill's own CI and dev hubs are served the same and never counted", async () => {
+  const h = harness();
+  const DOWNLOAD = "/v0.1.1-redpill.2/pill-v0.1.1-redpill.2-linux-aarch64.tar.gz";
+  const paths = ["/channels/stable.json", "/channels/redpill-whats-new.json", "/install.sh", DOWNLOAD];
+  const silent: { headers?: Record<string, string>; cf?: object }[] = [
+    { headers: { "user-agent": "pill-ci/1" } },
+    { headers: { "user-agent": "pill-sandbox" } },
+    { headers: { "user-agent": "PILL-TEST/2.0 (linux)" } },
+    { headers: { "user-agent": "pill-bench/0.4" } },
+    { headers: { "user-agent": "pill-hub/0.1.0" } },
+    { headers: { "user-agent": "pill-hub/0.1.0+3f9c2ab" } },
+    { headers: { "user-agent": "Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)" } },
+    { headers: { "user-agent": "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0)" } },
+    { headers: { "user-agent": "Mozilla/5.0 (compatible; Bytespider; spider-feedback@bytedance.com)" } },
+    { headers: { "user-agent": "Mozilla/5.0 (compatible; CensysInspect/1.1)" } },
+    { headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/141.0.0.0 Safari/537.36" } },
+    { headers: { "user-agent": "Mozilla/5.0 (Macintosh) Playwright/1.50" } },
+    { headers: { "user-agent": "facebookexternalhit/1.1" } },
+    { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "sec-purpose": "prefetch" } },
+    { headers: { "user-agent": "curl/8.7.1" }, cf: { botManagement: { verifiedBot: true } } },
+  ];
+  for (const init of silent) {
+    for (const path of paths) {
+      const { response } = await h.fetch(path, init);
+      assert.equal(response.status, 200, `${path} ${JSON.stringify(init)}`);
+    }
+  }
+  // (length, not deepEqual: an assertion against [] would narrow the array to never[])
+  assert.equal(h.points.length, 0);
+  // Real installs, hubs and browsers still count, verified-bot flag false or absent.
+  await h.fetch("/install.sh", { headers: { "user-agent": "curl/8.7.1" }, cf: { botManagement: { verifiedBot: false } } });
+  await h.fetch("/install.sh", { headers: { "user-agent": "Wget/1.21.4" } });
+  await h.fetch(DOWNLOAD, { headers: { "user-agent": "curl/8.7.1" } });
+  await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub/0.1.1" } });
+  await h.fetch(DOWNLOAD, { headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0" } });
+  assert.deepEqual(
+    h.points.map((p) => [p.blobs[0], p.blobs[6]]),
+    [
+      ["install_script", "curl"],
+      ["install_script", "wget"],
+      ["artifact_download", "curl"],
+      ["channel_check", "0.1.1"],
+      ["artifact_download", "browser"],
+    ],
+  );
 });
 
 test("without a usable salt or an address, hashes are empty; without the dataset, nothing breaks", async () => {

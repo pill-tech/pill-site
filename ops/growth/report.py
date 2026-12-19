@@ -6,14 +6,19 @@ cohort hash, stargazer hash or session hash ever leaves it.
 
 scope: `all` counts every release channel; `public` drops the internal dogfood
 channel (`redpill`) from downloads, the active fleet and version adoption.
+
+Dev hubs (`ua_version` 0.1.0) and Pill's own CI (`internal`) never count, in any scope.
+
+since (PILL_GROWTH_SINCE, the public launch day): no window starts before it and no
+retention cohort predates it, so pre-launch testing never mixes into launch numbers.
 """
 import datetime as _dt
 import json
 import re
 
 from . import db
-from .wae import NON_HUB_UAS
-from .net import GrowthError
+from .wae import EXCLUDED_UAS, NON_HUB_UAS
+from .net import GrowthError, parse_day
 
 SCOPES = ("public", "all")
 INTERNAL_CHANNEL = "redpill"
@@ -23,6 +28,22 @@ INBOUND_LIMIT = 20
 # "pill cli"... but not pillow or spilled.
 BRAND_RE = re.compile(r"(?<![a-z0-9])pill(?![a-z0-9])")
 _NON_HUB = "(" + ", ".join(f"'{u}'" for u in NON_HUB_UAS) + ")"
+_COUNTED = "ua_version NOT IN (" + ", ".join(f"'{u}'" for u in EXCLUDED_UAS) + ")"
+SINCE_ENV = "PILL_GROWTH_SINCE"
+
+
+def since_from_env(env):
+    """PILL_GROWTH_SINCE as a date (YYYY-MM-DD), or None when unset or blank."""
+    v = (env.get(SINCE_ENV) or "").strip()
+    return parse_day(v, SINCE_ENV) if v else None
+
+
+def clamp_window(start, end, since):
+    """[start, end] with start moved up to `since`. A window wholly before it comes back
+    empty, as (since, end) with since > end."""
+    if since and start < since:
+        start = since
+    return start, end
 
 
 def check_scope(scope):
@@ -58,21 +79,28 @@ def pct_delta(cur, prev):
     return round((cur - prev) * 100.0 / prev, 1)
 
 
-def metrics(conn, start, end, scope="all", cohort_start=None):
+def _date(v):
+    return _dt.date.fromisoformat(v) if isinstance(v, str) else v
+
+
+def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     """Every funnel number for [start, end] (UTC days, inclusive).
 
     cohort_start: retention counts only hubs first seen on or after this day. Without it,
     the left-censored cohort of the first day of relay data is left out.
+    since: the launch day (PILL_GROWTH_SINCE). The window starts no earlier, and
+    cohort_start is at least it. A window wholly before it counts nothing.
     """
     check_scope(scope)
-    if isinstance(start, str):
-        start = _dt.date.fromisoformat(start)
-    if isinstance(end, str):
-        end = _dt.date.fromisoformat(end)
+    start, end, since = _date(start), _date(end), _date(since)
     if end < start:
         raise GrowthError("window end is before its start")
+    start, end = clamp_window(start, end, since)
+    if since:
+        cohort_start = max(_date(cohort_start) or since, since)
     s, e = start.isoformat(), end.isoformat()
-    days = (end - start).days + 1
+    days = max((end - start).days + 1, 0)
+    per_day = max(days, 1)
     w = (s, e)
     chan = f" AND channel != '{INTERNAL_CHANNEL}'" if scope == "public" else ""
 
@@ -130,7 +158,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
                                   "uniques": _n(r["uniques"])} for r in gh_refs],
         "github_repos": repos,
         "stars_total": sum(v["stars"] or 0 for v in repos.values()),
-        "new_stars": new_stars, "stars_per_day": round(new_stars / days, 2),
+        "new_stars": new_stars, "stars_per_day": round(new_stars / per_day, 2),
         "peak_star_day": star_days[0] if star_days else None,
     }
 
@@ -191,7 +219,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
     # A non-hub client (browser, curl, brew...) fetching an artifact is a new download; a
     # hub (pill-hub/<ver>) fetching one is an auto-update of an existing install.
     new_dl = f"kind = 'artifact_download' AND ua_version IN {_NON_HUB}"
-    hub_dl = f"kind = 'artifact_download' AND ua_version NOT IN {_NON_HUB}"
+    hub_dl = f"kind = 'artifact_download' AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}"
 
     def rel_by(col):
         return [{col: r["k"], "downloads": _n(r["n"])} for r in _rows(
@@ -203,7 +231,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
     hub_updates = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
                                 f"{hub_dl} AND day BETWEEN ? AND ?{chan}", w))
     scripts = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE kind = "
-                            f"'install_script' AND day BETWEEN ? AND ?{chan}", w))
+                            f"'install_script' AND {_COUNTED} AND day BETWEEN ? AND ?{chan}", w))
     gh_assets = _rows(conn, "SELECT repo, SUM(daily_delta) n FROM gh_release_assets_daily WHERE "
                       "day BETWEEN ? AND ? GROUP BY repo ORDER BY repo", w)
     brew = _rows(conn, "SELECT cask, installs_30d, installs_90d, installs_365d FROM "
@@ -231,6 +259,8 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
     # 4. Active installed fleet ------------------------------------------------------
     def period(kind):
         out = {}
+        if not days:
+            return out  # a window wholly before `since` has no bucket of its own
         for r in _rows(conn, f"SELECT channel, unique_hubs, period_key FROM "
                        f"wae_releases_fleet_periods p WHERE period_kind = ? AND period_start = "
                        f"(SELECT MAX(period_start) FROM wae_releases_fleet_periods WHERE "
@@ -239,11 +269,11 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
             out[r["channel"]] = {"installs": r["unique_hubs"], "period": r["period_key"]}
         return out
 
-    dau_avg = {r["channel"]: round(r["n"] / days, 1) for r in _rows(
+    dau_avg = {r["channel"]: round(r["n"] / per_day, 1) for r in _rows(
         conn, f"SELECT channel, SUM(unique_hubs) n FROM wae_releases_fleet_periods WHERE "
         f"period_kind = 'day' AND period_key BETWEEN ? AND ?{chan} GROUP BY channel "
         f"ORDER BY channel", w)}
-    hub_only = f" AND ua_version NOT IN {_NON_HUB}" + (
+    hub_only = f" AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}" + (
         " AND ua_version NOT LIKE '%-redpill%'" if scope == "public" else "")
     last_check = _one(conn, f"SELECT MAX(day) FROM wae_releases_daily WHERE kind = "
                       f"'channel_check' AND day BETWEEN ? AND ?{chan}{hub_only}", w) or None
@@ -271,9 +301,11 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
 
     # 5. pill.link remote usage & retention -------------------------------------------
     def hubs_since(n):
-        since = (end - _dt.timedelta(days=n - 1)).isoformat()
+        first = end - _dt.timedelta(days=n - 1)
+        if since and first < since:
+            first = since
         return _one(conn, "SELECT COUNT(DISTINCT hub_cohort_hash) FROM relay_active_days "
-                    "WHERE day BETWEEN ? AND ?", (since, e))
+                    "WHERE day BETWEEN ? AND ?", (first.isoformat(), e))
 
     relay_ev = {r["event"]: r for r in _rows(
         conn, "SELECT event, SUM(events_count) n, SUM(events_count * avg_active_clients) ac "
@@ -303,7 +335,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None):
                         w + (db.first_relay_day(conn) or "",))
     relay = {
         "hubs_dau": hubs_since(1), "hubs_wau": hubs_since(7), "hubs_mau": hubs_since(30),
-        "hubs_dau_avg": round(hub_days / days, 1),
+        "hubs_dau_avg": round(hub_days / per_day, 1),
         "new_hubs": new_hubs,
         "tunnels_opened": rn("tunnel_open"), "pair_redirects": rn("pair_redirect"),
         "pair_to_tunnel": ratio(rn("tunnel_open"), rn("pair_redirect")),
@@ -374,12 +406,12 @@ def _series(conn, sql, args, start, end):
 
 # --- the founder report ---------------------------------------------------------------
 
-def build(conn, today, days=7, scope="all", live=None, cohort_start=None):
-    """The founder report: the last `days` days ending today (UTC)."""
+def build(conn, today, days=7, scope="all", live=None, cohort_start=None, since=None):
+    """The founder report: the last `days` days ending today (UTC), from `since` at most."""
     if days not in (7, 30, 90) and not (isinstance(days, int) and 1 <= days <= 365):
         raise GrowthError("days must be 1..365")
     start = today - _dt.timedelta(days=days - 1)
-    m = metrics(conn, start, today, scope, cohort_start)
+    m = metrics(conn, start, today, scope, cohort_start, since)
     m["title"] = "pill.dev founder growth funnel"
     m["generated_at"] = today.isoformat()
     m["live"] = live or {"wae": "off"}

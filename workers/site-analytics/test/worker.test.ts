@@ -176,7 +176,30 @@ test("same-origin only: other origins get 403", async () => {
   assert.equal((await h.run(post({ event: "pageview" }, { Origin: "https://abc123.pill-site.pages.dev" }))).status, 204);
   // wrangler dev: the Worker's own origin.
   assert.equal((await h.run(post({ event: "pageview" }, { Origin: "http://localhost:8787" }, "http://localhost:8787/a/e"))).status, 204);
-  assert.equal(h.points.length, 4);
+  // Same-origin without an Origin and wrangler dev are written; Pages deploys are not.
+  assert.equal(h.points.length, 2);
+});
+
+test("Pages deploys and previews: answered 204, never written", async () => {
+  const h = harness();
+  for (const origin of ["https://pill-site.pages.dev", "https://abc123.pill-site.pages.dev", "https://feat-x.pill-site.pages.dev"]) {
+    assert.equal((await h.run(post({ event: "pageview" }, { Origin: origin }))).status, 204, origin);
+    assert.equal((await h.run(post({ event: "click", target: "dl:mac" }, { Origin: origin }))).status, 204, origin);
+  }
+  // Without an Origin, the request's own host decides.
+  const sameOrigin = (url: string) => {
+    const r = post({ event: "pageview" }, {}, url);
+    r.headers.delete("Origin");
+    r.headers.set("Sec-Fetch-Site", "same-origin");
+    return r;
+  };
+  assert.equal((await h.run(sameOrigin("https://abc123.pill-site.pages.dev/a/e"))).status, 204);
+  assert.equal(h.points.length, 0);
+  // Invalid events from a preview are still refused, as anywhere.
+  assert.equal((await h.run(post({ event: "download" }, { Origin: "https://abc123.pill-site.pages.dev" }))).status, 400);
+  assert.equal((await h.run(sameOrigin("https://pill.dev/a/e"))).status, 204);
+  assert.equal((await h.run(post({ event: "pageview" }))).status, 204);
+  assert.equal(h.points.length, 2);
 });
 
 test("allowedOrigin", () => {
@@ -260,14 +283,19 @@ test("country falls back to XX", async () => {
 
 // ---- GET /dl/<target> ----
 
-const dl = (path: string, headers: Record<string, string> = {}, method = "GET"): Request =>
+// A browser's own navigation: what a click, a typed URL or a chat-app link sends.
+const NAVIGATE: Readonly<Record<string, string>> = { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-User": "?1" };
+
+const dl = (path: string, headers: Record<string, string> = {}, method = "GET", base: Record<string, string> = NAVIGATE): Request =>
   withCf(
     new Request(`https://pill.dev${path}`, {
       method,
-      headers: { "User-Agent": UA.macChrome, "CF-Connecting-IP": "198.51.100.4", ...headers },
+      headers: { "User-Agent": UA.macChrome, "CF-Connecting-IP": "198.51.100.4", ...base, ...headers },
     }),
     { country: "AE" },
   );
+/** A GET with no Fetch Metadata at all: older browsers, scripts and link scanners. */
+const bareDl = (path: string, headers: Record<string, string> = {}): Request => dl(path, headers, "GET", {});
 
 test("/dl/mac: 302 to the release, counted with full attribution", async () => {
   const h = harness();
@@ -366,6 +394,89 @@ test("/dl/*: overrides, unknown targets, HEAD, bots", async () => {
     assert.equal(r.headers.get("location"), "https://releases.pill.dev/pill-mac.dmg");
   }
   assert.equal(h.points.length, 2);
+});
+
+test("/dl/*: a bare GET with no Referer and no Sec-Fetch-User: ?1 is redirected, never counted", async () => {
+  const h = harness();
+  for (const path of ["/dl/mac", "/dl/linux", "/dl/github"]) {
+    const r = await h.run(bareDl(path));
+    assert.equal(r.status, 302, path);
+    assert.ok(r.headers.get("location"), path);
+  }
+  // Fetch Metadata without the user flag: a scanner's or script's navigation.
+  await h.run(dl("/dl/mac", {}, "GET", { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" }));
+  // A Referer that is no http(s) URL is no human signal.
+  for (const referer of ["", "   ", "not a url", "android-app://com.slack/", "file:///tmp/a.html"]) {
+    assert.equal((await h.run(bareDl("/dl/mac", { Referer: referer }))).status, 302, referer);
+  }
+  assert.equal(h.points.length, 0);
+  // With a Referer (old browsers send no Fetch Metadata) or Sec-Fetch-User: ?1, it counts.
+  await h.run(bareDl("/dl/mac", { Referer: "https://pill.dev/" }));
+  await h.run(bareDl("/dl/linux", { Referer: "https://news.ycombinator.com/item?id=1" }));
+  await h.run(bareDl("/dl/mac", { "Sec-Fetch-User": "?1" }));
+  await h.run(dl("/dl/mac", { Referer: "https://pill.dev/" }, "GET", { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" }));
+  assert.equal(h.points.length, 4);
+});
+
+test("/dl/*: a non-navigation load (an <img>, a fetch(), an iframe) is redirected, never counted", async () => {
+  const h = harness();
+  const loads: Record<string, string>[] = [
+    { "Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "image" },
+    { "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty" },
+    { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "iframe" },
+    { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "script" },
+    { "Sec-Fetch-Mode": "same-origin", "Sec-Fetch-Dest": "document" },
+  ];
+  for (const headers of loads) {
+    const r = await h.run(dl("/dl/mac", { ...headers, Referer: "https://pill.dev/", "Sec-Fetch-User": "?1" }, "GET", {}));
+    assert.equal(r.status, 302, JSON.stringify(headers));
+  }
+  assert.equal(h.points.length, 0);
+});
+
+test("/dl/*: AI, SEO, security, headless and link-scanner agents are redirected, never counted", async () => {
+  const h = harness();
+  const agents = [
+    "Mozilla/5.0 (compatible; Bytespider; spider-feedback@bytedance.com)",
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)",
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
+    "anthropic-ai",
+    "Mozilla/5.0 (compatible; PerplexityBot/1.0)",
+    "Mozilla/5.0 (compatible; OAI-SearchBot/1.0)",
+    "Mozilla/5.0 (compatible; Amazonbot/0.1)",
+    "Mozilla/5.0 (compatible; PetalBot)",
+    "Mozilla/5.0 (compatible; SemrushBot/7~bl)",
+    "Mozilla/5.0 (compatible; AhrefsBot/7.0)",
+    "Mozilla/5.0 (compatible; MJ12bot/v1.4.8)",
+    "Mozilla/5.0 (compatible; DotBot/1.2)",
+    "Mozilla/5.0 (compatible; CensysInspect/1.1)",
+    "Mozilla/5.0 (compatible; Shodan)",
+    "Mozilla/5.0 zgrab/0.x",
+    "Mozilla/5.0 (Nuclei - Open-source project (github.com/projectdiscovery/nuclei))",
+    "Mozilla/5.00 (Nikto/2.5.0)",
+    "sqlmap/1.8 (https://sqlmap.org)",
+    "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/141.0.0.0 Safari/537.36 Playwright/1.50",
+    "Mozilla/5.0 Puppeteer",
+    "Mozilla/5.0 (X11; Linux x86_64) Selenium",
+    "Mozilla/5.0 (X11; Linux x86_64) WebDriver",
+    "Mozilla/5.0 (X11; Linux x86_64) Cypress/13.0",
+    "LinkChecker/10.0",
+    "lychee/0.15.1",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Safelinks",
+    "Mozilla/5.0 Proofpoint",
+    "Mozilla/5.0 Mimecast",
+    "Mozilla/5.0 Barracuda",
+    "Mozilla/5.0 (compatible; urlscan.io)",
+    "Mozilla/5.0 VirusTotal",
+    "Mozilla/5.0 Checkly/1.0",
+    "Datadog/Synthetics",
+    "Mozilla/5.0 NewRelicSynthetics/1.0",
+    "Mozilla/5.0 GTmetrix",
+  ];
+  for (const ua of agents) {
+    assert.equal((await h.run(dl("/dl/mac", { "User-Agent": ua, Referer: "https://pill.dev/" }))).status, 302, ua);
+  }
+  assert.equal(h.points.length, 0);
 });
 
 // ---- /install.sh ----

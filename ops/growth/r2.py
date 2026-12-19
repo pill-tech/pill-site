@@ -6,7 +6,9 @@ Layout in the private bucket (default `pill-growth-archive`):
                                               days are never written again
     v1/sqlite/growth-latest.sqlite3.gz        consistent backup (sqlite3 backup API)
     v1/sqlite/growth-YYYY-MM.sqlite3.gz       monthly checkpoint (last run of the month wins)
-    v1/manifest.json                          days archived, SHA-256 of every object
+    v1/sqlite/pre-launch-<UTC stamp>.sqlite3.gz  the whole store before archive-and-reset
+    v1/manifest.json                          days archived, SHA-256 of every object,
+                                              and the reset cutoff (`reset_before`)
 
 Credentials: the environment first: R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID,
 R2_GROWTH_SECRET_ACCESS_KEY (R2_GROWTH_BUCKET optional). Only on macOS, and only for the
@@ -280,6 +282,7 @@ def archive_run(ctx, conn, today, since, run_id=None, r2=None):
              "schema_version": db.SCHEMA_VERSION}
     manifest["sqlite"]["latest"] = dict(entry, key=LATEST_SQLITE_KEY)
     manifest["sqlite"].setdefault("monthly", {})[f"{today:%Y-%m}"] = dict(entry, key=monthly)
+    _note_reset(manifest, db.reset_before(conn))
     manifest["updated_at"] = now
     manifest["format"] = "pill-growth-manifest/1"
     r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
@@ -287,6 +290,42 @@ def archive_run(ctx, conn, today, since, run_id=None, r2=None):
     return {"snapshot": key, "snapshot_sha256": digest, "snapshot_bytes": len(body),
             "sqlite": LATEST_SQLITE_KEY, "sqlite_sha256": bdigest, "monthly": monthly,
             "since": bundle["since"]}
+
+
+def _note_reset(manifest, before):
+    """Keep the later reset cutoff in the manifest, so a rebuild prunes what it replays."""
+    have = manifest.get("reset_before")
+    if before and (not isinstance(have, str) or have < before):
+        manifest["reset_before"] = before
+
+
+def pre_launch_key(stamp):
+    return f"v1/sqlite/pre-launch-{stamp}.sqlite3.gz"
+
+
+def archive_pre_launch(ctx, conn, before, r2=None):
+    """Upload the whole store, as it is, before archive-and-reset prunes it.
+
+    The manifest lists it under sqlite.pre_launch and records `reset_before`, so a later
+    rebuild-from-r2 prunes the days the old bundles still hold.
+    """
+    r2 = r2 or R2(ctx, config(ctx))
+    manifest = load_manifest(r2)
+    stamp = _stamp(ctx)
+    key = pre_launch_key(stamp)
+    backup = sqlite_backup_bytes(conn)
+    digest = sha256(backup)
+    r2.put(key, backup, "application/gzip", digest)
+    now = ctx.now().astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    manifest["sqlite"].setdefault("pre_launch", {})[stamp] = {
+        "key": key, "sha256": digest, "bytes": len(backup), "updated_at": now,
+        "reset_before": before, "schema_version": db.SCHEMA_VERSION}
+    _note_reset(manifest, before)
+    manifest["updated_at"] = now
+    manifest["format"] = "pill-growth-manifest/1"
+    r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
+           "application/json")
+    return {"key": key, "sha256": digest, "bytes": len(backup)}
 
 
 def _verified(r2, key, want):
@@ -406,6 +445,11 @@ def rebuild_from_r2(ctx, path, r2=None):
                 except (ValueError, UnicodeDecodeError):
                     raise GrowthError(f"R2 bundle {key} is not JSON")
                 rows += db.apply_bundle(conn, bundle)
+            # Bundles archived before an archive-and-reset still hold pre-launch days.
+            before = manifest.get("reset_before")
+            if isinstance(before, str) and before:
+                with conn:
+                    db.enforce_reset(conn, before)
             conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             conn.execute("PRAGMA journal_mode=DELETE")
         finally:

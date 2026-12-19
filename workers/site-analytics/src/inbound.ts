@@ -46,11 +46,21 @@ export interface ResolvedInbound {
   location: string;
 }
 
-const CAMPAIGN = /^[a-z0-9._-]{1,48}$/i;
+// A path campaign: letters, digits, `.`, `_` and `-`, starting with a letter or digit,
+// never `..` and never ending in `.`.
+const CAMPAIGN = /^[a-z0-9][a-z0-9._-]{0,47}$/i;
+// What a scanner probes for (/github/.env, /x/wp-config.php, /github/backup.sql), never a
+// campaign: these fall through to Pages' 404 and are not counted.
+const PROBE_EXTENSION = /\.(?:env|php|git|ya?ml|json|xml|sql|bak|ini|conf|config|log|txt|zip|tar|gz|sh|cgi|aspx?|jsp)$/i;
+
+/** A path segment that may be a campaign: `launch`, `v1.0_beta-2`, `week1`; never `.env` or `dump.sql`. */
+export function validCampaign(segment: string): boolean {
+  return CAMPAIGN.test(segment) && !segment.includes("..") && !segment.endsWith(".") && !PROBE_EXTENSION.test(segment);
+}
 
 /**
  * /<slug>, /<slug>/, /<slug>/<campaign> and /<slug>/<campaign>/ resolve; anything deeper,
- * an unknown slug or a malformed campaign is undefined (404). A path campaign wins over
+ * an unknown slug or a malformed campaign (see validCampaign) is undefined (404). A path campaign wins over
  * ?utm_campaign=.
  */
 export function resolveInbound(pathname: string, searchParams: URLSearchParams): ResolvedInbound | undefined {
@@ -66,7 +76,7 @@ export function resolveInbound(pathname: string, searchParams: URLSearchParams):
   let campaign = "";
   if (parts.length === 3) {
     const segment = parts[2] ?? "";
-    if (!CAMPAIGN.test(segment)) return undefined;
+    if (!validCampaign(segment)) return undefined;
     campaign = cleanUtm(segment);
   } else {
     campaign = cleanUtm(searchParams.get("utm_campaign"));

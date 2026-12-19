@@ -574,7 +574,8 @@ class TestWaeSql(unittest.TestCase):
                      "blob8 AS country", "COUNT(DISTINCT blob9)", "_sample_interval * double1",
                      "FROM pill_releases_analytics", "LIMIT 50 OFFSET 100"):
             self.assertIn(frag, rel)
-        hub_only = "blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other')"
+        hub_only = ("blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other', '0.1.0', "
+                    "'internal')")
         for sql, col in ((wae.fleet_daily_sql("2026-12-01"), "blob9"),
                          (wae.fleet_period_sql("week", "2026-12-07", "2026-12-14"), "blob10"),
                          (wae.fleet_period_sql("month", "2026-12-01", "2027-01-01"), "blob11")):
@@ -590,7 +591,10 @@ class TestWaeSql(unittest.TestCase):
         pairs = wae.relay_pairs_sql("2026-12-01")
         self.assertIn("blob2 AS hub", pairs)
         self.assertIn("ORDER BY hub LIMIT", pairs)
-        self.assertIn("blob1 IN ('hub_online', 'hub_heartbeat', 'tunnel_open')", pairs)
+        self.assertIn("WHERE (blob1 = 'hub_heartbeat' OR (blob1 = 'hub_offline' AND "
+                      "double1 >= 900000)) AND blob2 != ''", pairs)
+        for gone in ("hub_online", "tunnel_open"):
+            self.assertNotIn(gone, pairs)
 
     def test_allowlist_and_validation(self):
         for bad in ("users", "pill_site_analytics; DROP", "pill_other_analytics", None):
@@ -1460,6 +1464,246 @@ class TestCli(TmpDir):
         code, _, err = run_cli(["snapshot", "--db", self.dbpath, "--wae-days", "120"], make_ctx())
         self.assertEqual(code, 1)
         self.assertEqual(cli.parse_sources("search,wae_cohorts"), ["gsc", "bing", "wae"])
+
+
+
+class TestLaunchAccuracy(TmpDir):
+    """Growth Analytics Accuracy Hardening: sustained relay hubs, dev/internal clients left
+    out, the PILL_GROWTH_SINCE launch cutoff and archive-and-reset."""
+
+    def test_in_allows_versions_but_no_sql(self):
+        self.assertEqual(wae._in(("0.1.0", "internal")), "('0.1.0', 'internal')")
+        for bad in ("a'b", "x; DROP", "A", None, "0.1.0)"):
+            with self.assertRaises(net.GrowthError):
+                wae._in((bad,))
+
+    def test_resync_drops_ephemeral_hubs_from_cohorts(self):
+        c = self.conn()
+        ephemeral, stale, archived = "e" * 16, "d" * 16, "a" * 16
+        db.record_relay_activity(c, [("2026-12-08", ephemeral), ("2026-12-07", stale),
+                                     ("2026-12-08", stale), ("2026-06-01", archived)])
+        c.commit()
+        ctx = make_ctx(wae_http(), env=WAE_ENV)
+        wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=3)
+        c.commit()
+        cohorts = dict(c.execute("SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts"))
+        want = {f"{i:016x}": "2026-12-08" for i in range(1, 7)}
+        want[archived] = "2026-06-01"              # outside the re-rolled span: kept
+        self.assertEqual(cohorts, want)
+        self.assertIsNone(c.execute("SELECT 1 FROM relay_active_days WHERE hub_cohort_hash IN "
+                                    "(?, ?)", (ephemeral, stale)).fetchone())
+        # raw relay events are still rolled up for diagnostics
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_relay_daily").fetchone()[0], 3)
+
+    def test_dev_builds_and_internal_clients_never_count(self):
+        c = self.conn()
+        seeded(c)
+        before = report.metrics(c, "2026-12-03", "2026-12-09")
+        rel = {"day": "2026-12-08", "arch": "universal", "country": "FR", "bytes_sum": 0}
+        for kind, chan, os_, fmt, ua in (
+                ("artifact_download", "stable", "linux", "tar.gz", "0.1.0"),
+                ("artifact_download", "stable", "linux", "tar.gz", "internal"),
+                ("install_script", "unknown", "unknown", "sh", "internal"),
+                ("install_script", "unknown", "unknown", "sh", "0.1.0"),
+                ("channel_check", "stable", "linux", "json", "0.1.0"),
+                ("channel_check", "redpill", "linux", "json", "internal")):
+            db.upsert(c, "wae_releases_daily", dict(rel, kind=kind, channel=chan, version="",
+                                                    os=os_, format=fmt, ua_version=ua,
+                                                    events_count=50, unique_day_hashes=13))
+        c.commit()
+        after = report.metrics(c, "2026-12-03", "2026-12-09")
+        for part in ("downloads", "fleet"):
+            self.assertEqual(after[part], before[part], part)
+        self.assertNotIn("0.1.0", json.dumps(after["fleet"]["version_adoption"]))
+        self.assertEqual(after["series"]["downloads"], before["series"]["downloads"])
+
+    def test_since_clamps_windows_and_cohorts(self):
+        c = self.conn()
+        seeded(c)
+        m = report.metrics(c, "2026-12-03", "2026-12-09", since=dt.date(2026, 12, 8))
+        self.assertEqual(m["window"], {"start": "2026-12-08", "end": "2026-12-09", "days": 2})
+        self.assertEqual(m["website"]["pageviews"], 120)
+        self.assertEqual(len(m["series"]["pageviews"]), 2)
+        late = report.metrics(c, "2026-12-03", "2026-12-09", since="2026-12-09")
+        self.assertEqual((late["website"]["pageviews"], late["downloads"]["total_downloads"],
+                          late["relay"]["hubs_mau"], late["window"]["days"]), (0, 0, 0, 1))
+        # cohort_start is raised to the launch day: hubs first seen on 12-08 are no cohort.
+        self.assertEqual(report.metrics(c, "2026-12-03", "2026-12-09", cohort_start="2026-12-01",
+                                        since="2026-12-09")["relay"]["new_hubs"], 0)
+        self.assertEqual(report.metrics(c, "2026-12-03", "2026-12-09", cohort_start="2026-12-01",
+                                        since="2026-12-08")["relay"]["new_hubs"], 6)
+        # A window wholly before the launch counts nothing, and does not fail.
+        pre = report.metrics(c, "2026-12-01", "2026-12-08", since="2026-12-09")
+        self.assertEqual(pre["window"]["days"], 0)
+        self.assertEqual((pre["website"]["pageviews"], pre["fleet"]["mau_total"],
+                          pre["fleet"]["dau_avg_total"], pre["relay"]["hubs_dau_avg"]),
+                         (0, 0, 0, 0))
+        self.assertEqual(pre["fleet"]["mau"], {})
+        self.assertEqual(pre["series"]["pageviews"], [])
+        m = report.build(c, NOW.date(), 30, "all", since=dt.date(2026, 12, 8))
+        self.assertEqual(m["window"]["start"], "2026-12-08")
+        self.assertEqual(report.since_from_env({"PILL_GROWTH_SINCE": " 2026-12-20 "}),
+                         dt.date(2026, 12, 20))
+        self.assertIsNone(report.since_from_env({"PILL_GROWTH_SINCE": "  "}))
+        self.assertIsNone(report.since_from_env({}))
+        for bad in ("2026/12/20", "20-12-2026", "2026-02-30", "launch"):
+            with self.assertRaises(net.GrowthError):
+                report.since_from_env({"PILL_GROWTH_SINCE": bad})
+
+    def test_cli_reports_honor_since(self):
+        c = self.conn()
+        seeded(c)
+        c.close()
+        env = {"PILL_GROWTH_SINCE": "2026-12-09"}
+        code, out, _err = run_cli(["report", "--db", self.dbpath, "--no-wae", "--format",
+                                   "json"], make_ctx(env=env))
+        self.assertEqual(code, 0)
+        m = json.loads(out)
+        self.assertEqual((m["window"]["start"], m["website"]["pageviews"]), ("2026-12-09", 0))
+        code, out, _err = run_cli(["investor-report", "--db", self.dbpath, "--from", "2026-12-01",
+                                   "--to", "2026-12-09", "--format", "json"], make_ctx(env=env))
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["period"], {"from": "2026-12-09", "to": "2026-12-09", "days": 1})
+        self.assertEqual({k["key"]: k["current"] for k in data["kpis"]}["pageviews"], 0)
+        code, _out, err = run_cli(["report", "--db", self.dbpath, "--no-wae"],
+                                  make_ctx(env={"PILL_GROWTH_SINCE": "soon"}))
+        self.assertEqual(code, 1)
+        self.assertIn("PILL_GROWTH_SINCE", err)
+
+    def seed_two_days(self, c):
+        seeded(c, day="2026-12-07")
+        seeded(c, day="2026-12-08")
+        for day in ("2026-12-01", "2026-12-09"):
+            db.upsert(c, "gh_repo_daily", {"day": day, "repo": "o/r", "stars": 3, "forks": 0,
+                                           "watchers": 3, "open_issues": 0, "subscribers": 1})
+        db.record_relay_activity(c, [("2026-12-01", "c" * 16)])
+        c.commit()
+
+    def test_prune_before_and_enforce_reset(self):
+        c = self.conn()
+        self.seed_two_days(c)
+        self.assertIsNone(db.reset_before(c))
+        self.assertEqual(db.enforce_reset(c), {})
+        deleted = db.prune_before(c, "2026-12-08")
+        c.commit()
+        self.assertGreater(deleted["wae_site_daily"], 0)
+        self.assertEqual(deleted["gh_repo_daily"], 1)
+        self.assertEqual(deleted["relay_cohorts"], 1)                   # "c" * 16 is gone
+        for table, (_cols, _pk, col) in db.TABLES.items():
+            col = col[1] if isinstance(col, tuple) else col
+            self.assertIsNone(c.execute(f"SELECT 1 FROM {table} WHERE {col} < '2026-12-08'")
+                              .fetchone(), table)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0], 6)
+        # A month or week bucket that spans the cutoff stays; the next snapshot re-rolls it.
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_releases_fleet_periods WHERE "
+                                   "period_kind = 'month' AND period_key = '2026-12'")
+                         .fetchone()[0], 2)
+        self.assertEqual(db.reset_before(c), "2026-12-08")
+        # An earlier cutoff never lowers the stored one.
+        db.prune_before(c, "2026-12-01")
+        self.assertEqual(db.reset_before(c), "2026-12-08")
+        self.assertEqual(sum(db.enforce_reset(c).values()), 0)
+        for bad in ("2026-12-32", "yesterday", "", "2026-12-08' OR 1=1"):
+            with self.assertRaises(net.GrowthError):
+                db.prune_before(c, bad)
+
+    def test_archive_and_reset_dry_run_no_r2_and_refused_upload(self):
+        c = self.conn()
+        self.seed_two_days(c)
+        c.close()
+        rows = lambda: table_rows(db.open_memory_copy(self.dbpath))  # noqa: E731
+        want = rows()
+        code, out, _err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                   "2026-12-08", "--dry-run"], make_ctx())
+        self.assertEqual(code, 0)
+        res = json.loads(out)
+        self.assertTrue(res["dry_run"])
+        self.assertGreater(res["would_delete"]["wae_site_daily"], 0)
+        self.assertEqual(rows(), want)
+        # No R2 configured: the archive fails first, and nothing is deleted.
+        code, _out, err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                   "2026-12-08"], make_ctx())
+        self.assertEqual(code, 1)
+        self.assertIn("R2_GROWTH", err)
+        self.assertEqual(rows(), want)
+        code, _out, err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                   "2026-13-01", "--no-r2"], make_ctx())
+        self.assertEqual(code, 1)
+        self.assertEqual(rows(), want)
+        code, out, _err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                   "2026-12-08", "--no-r2"], make_ctx())
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["archive"], "skipped (--no-r2)")
+        c = self.conn()
+        self.assertIsNone(c.execute("SELECT 1 FROM wae_site_daily WHERE day < '2026-12-08'")
+                          .fetchone())
+        self.assertEqual(db.reset_before(c), "2026-12-08")
+        missing = os.path.join(self.tmp.name, "none.sqlite3")
+        code, _out, err = run_cli(["archive-and-reset", "--db", missing, "--before",
+                                   "2026-12-08", "--no-r2"], make_ctx())
+        self.assertEqual(code, 1)
+        self.assertFalse(os.path.exists(missing))
+
+    def test_archive_and_reset_to_r2_then_snapshot_and_rebuild_stay_clean(self):
+        fake = FakeR2()
+        c = self.conn()
+        self.seed_two_days(c)
+        ctx = make_ctx(fake, env=R2_ENV)
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run1")   # a pre-launch bundle
+        c.close()
+        code, out, err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                  "2026-12-08"], ctx)
+        self.assertEqual(code, 0, err)
+        res = json.loads(out)
+        key = "v1/sqlite/pre-launch-20261209T120000Z.sqlite3.gz"
+        self.assertEqual(res["archive"]["key"], key)
+        body, sha = fake.objects[key]
+        self.assertEqual(sha, hashlib.sha256(body).hexdigest())
+        archived = os.path.join(self.tmp.name, "pre.sqlite3")
+        with open(archived, "wb") as f:
+            f.write(gzip.decompress(body))
+        a = sqlite3.connect(archived)
+        self.assertGreater(a.execute("SELECT COUNT(*) FROM wae_site_daily WHERE day = "
+                                     "'2026-12-07'").fetchone()[0], 0)       # the full store
+        a.close()
+        manifest = json.loads(fake.objects[r2.MANIFEST_KEY][0])
+        self.assertEqual(manifest["reset_before"], "2026-12-08")
+        self.assertEqual(manifest["sqlite"]["pre_launch"]["20261209T120000Z"]["key"], key)
+        self.assertIn("2026-12-09", manifest["snapshots"])                     # kept
+        c = self.conn()
+        self.assertIsNone(c.execute("SELECT 1 FROM wae_site_daily WHERE day < '2026-12-08'")
+                          .fetchone())
+        c.close()
+
+        # A snapshot whose WAE lookback covers 12-07 does not bring it back.
+        wctx = make_ctx(wae_http(lambda sql: wae_answer(sql, "2026-12-07")), env=WAE_ENV)
+        code, out, err = run_cli(["snapshot", "--db", self.dbpath, "--sources", "wae",
+                                  "--wae-days", "3", "--no-r2", "--json"], wctx)
+        self.assertEqual(code, 0, err)
+        snap = json.loads(out)
+        self.assertEqual(snap["sources"]["wae"]["status"], "ok")
+        self.assertEqual(snap["reset"]["before"], "2026-12-08")
+        c = self.conn()
+        self.assertIsNone(c.execute("SELECT 1 FROM wae_site_daily WHERE day < '2026-12-08'")
+                          .fetchone())
+        c.close()
+
+        # Nor does a rebuild that replays the pre-launch bundle.
+        rebuilt = os.path.join(self.tmp.name, "rebuilt.sqlite3")
+        r2.rebuild_from_r2(ctx, rebuilt)
+        rb = sqlite3.connect(rebuilt)
+        for table, (_cols, _pk, col) in db.TABLES.items():
+            col = col[1] if isinstance(col, tuple) else col
+            self.assertIsNone(rb.execute(f"SELECT 1 FROM {table} WHERE {col} < '2026-12-08'")
+                              .fetchone(), table)
+        self.assertGreater(rb.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 0)
+        rb.close()
+        # The next daily archive keeps the cutoff in the manifest.
+        c = self.conn()
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run2")
+        self.assertEqual(json.loads(fake.objects[r2.MANIFEST_KEY][0])["reset_before"],
+                         "2026-12-08")
 
 
 class TestPackaging(unittest.TestCase):

@@ -82,6 +82,35 @@ test("unknown slugs, deeper paths and bad campaigns resolve to nothing", () => {
     "/constructor",
     "/toString",
     "/github/launch/more",
+    // Scanner probes: dotfiles, dot-dot, a trailing dot and file extensions.
+    "/github/.env",
+    "/x/.git",
+    "/github/.well-known",
+    "/x/a..b",
+    "/x/launch.",
+    "/x/_launch",
+    "/x/-launch",
+    "/github/config.php",
+    "/github/backup.sql",
+    "/x/docker-compose.yml",
+    "/x/app.YAML",
+    "/github/package.json",
+    "/x/sitemap.xml",
+    "/x/db.bak",
+    "/x/php.ini",
+    "/x/nginx.conf",
+    "/x/app.config",
+    "/x/error.log",
+    "/x/robots.txt",
+    "/x/site.zip",
+    "/x/site.tar",
+    "/x/site.tar.gz",
+    "/x/install.sh",
+    "/x/test.cgi",
+    "/x/default.asp",
+    "/x/default.aspx",
+    "/x/index.jsp",
+    "/x/x.env",
     // Routes match the path case-sensitively, so these never reach the Worker anyway.
     "/X",
     "/GitHub",
@@ -90,6 +119,10 @@ test("unknown slugs, deeper paths and bad campaigns resolve to nothing", () => {
     assert.equal(resolveInbound(path, q()), undefined, path);
   }
   assert.equal(resolveInbound("/x/" + "a".repeat(48), q())?.campaign, "a".repeat(48));
+  // Campaigns that look like versions or weeks still resolve.
+  for (const campaign of ["launch", "v1.0_beta-2", "week1", "1.2.3", "a.b-c_d", "envoy", "php-meetup", "json-feed"]) {
+    assert.equal(resolveInbound(`/x/${campaign}`, q())?.campaign, campaign, campaign);
+  }
 });
 
 // ---- wrangler.toml routes, as Cloudflare matches them ----
@@ -221,7 +254,7 @@ test("a pill.dev Referer is no referrer host", async () => {
 
 test("other paths the routes catch pass through to Pages untouched and write nothing", async () => {
   const h = harness();
-  const paths = ["/xml", "/xyz?a=1", "/x/a/b", "/github-stars", "/github/a/b", "/x/bad%20campaign"];
+  const paths = ["/xml", "/xyz?a=1", "/x/a/b", "/github-stars", "/github/a/b", "/x/bad%20campaign", "/github/.env", "/x/wp-config.php"];
   for (const path of paths) {
     const request = get(path);
     const r = await h.run(request);
@@ -249,7 +282,7 @@ test("HEAD redirects without counting; other methods are 405", async () => {
 
 test("bots, link unfurlers and prefetches get the redirect but are not counted", async () => {
   const h = harness();
-  for (const ua of [UA.googlebot, UA.curl, UA.headless, "Twitterbot/1.0", "WhatsApp/2.23.20.0 A", "Bluesky Cardyb/1.1", ""]) {
+  for (const ua of [UA.googlebot, UA.curl, UA.headless, "Twitterbot/1.0", "WhatsApp/2.23.20.0 A", "Bluesky Cardyb/1.1", "", "Mozilla/5.0 (compatible; GPTBot/1.2)", "Mozilla/5.0 (compatible; Bytespider)", "zgrab/0.x", "Mozilla/5.0 (Windows NT 10.0) Safelinks/1.0"]) {
     assertRedirect(await h.run(get("/x", { "User-Agent": ua })), "https://pill.dev/?utm_source=x&utm_medium=social");
   }
   const prefetches: Record<string, string>[] = [{ "Sec-Purpose": "prefetch" }, { Purpose: "prefetch" }, { "X-Moz": "prefetch" }];
@@ -257,6 +290,18 @@ test("bots, link unfurlers and prefetches get the redirect but are not counted",
     assertRedirect(await h.run(get("/github", headers)), "https://pill.dev/?utm_source=github&utm_medium=repo");
   }
   assert.equal(h.points.length, 0);
+});
+
+test("a non-navigation load (an <img>, a fetch()) gets the redirect but is not counted", async () => {
+  const h = harness();
+  for (const mode of ["no-cors", "cors", "same-origin"]) {
+    assertRedirect(await h.run(get("/x", { "Sec-Fetch-Mode": mode })), "https://pill.dev/?utm_source=x&utm_medium=social");
+  }
+  assert.equal(h.points.length, 0);
+  // A navigation counts, and so does a request without Fetch Metadata (older browsers).
+  await h.run(get("/x", { "Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document" }));
+  await h.run(get("/x"));
+  assert.equal(h.points.length, 2);
 });
 
 test("ANALYTICS_LIMITER applies: over it, still 302, nothing written", async () => {

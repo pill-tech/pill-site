@@ -370,6 +370,36 @@ class TestOverview(Base):
         self.assertEqual(every["downloads"]["current"], 50)   # redpill curl download counted
         self.assertEqual(every["fleet_mau"]["current"], 17)
 
+    def test_launch_cutoff_from_env(self):
+        env = {"GITHUB_TOKEN": SECRET, "PILL_GROWTH_SINCE": "2026-12-01"}
+        o = server.overview(self.cfg(env=env), "30", "public")
+        self.assertEqual(o["since"], "2026-12-01")
+        self.assertEqual(o["window"], {"start": "2026-12-01", "end": "2026-12-08", "days": 8})
+        self.assertEqual(o["metrics"]["window"], o["window"])
+        self.assertEqual(o["previous_window"],
+                         {"start": "2026-11-23", "end": "2026-11-30", "days": 8})
+        k = {x["key"]: x for x in o["kpis"]}
+        # The previous window is wholly before the launch: it counts nothing, so no delta.
+        self.assertEqual((k["pageviews"]["current"], k["pageviews"]["previous"],
+                          k["pageviews"]["delta_pct"]), (150, 0, None))
+        self.assertEqual(k["downloads"]["current"], 30)
+        # Hubs first seen before the launch are no retention cohort.
+        self.assertEqual(o["metrics"]["relay"]["retention"]["all"]["size"], 0)
+        self.assertEqual(o["metrics"]["relay"]["hubs_mau"], 1)          # h3, active 12-05
+        # "all" also starts at the cutoff, not at the store's first day.
+        self.assertEqual(server.overview(self.cfg(env=env), "all", "all")["window"]["start"],
+                         "2026-12-01")
+        # A cutoff after the last full day: an empty window, not an error.
+        late = dict(env, PILL_GROWTH_SINCE="2026-12-09")
+        o = server.overview(self.cfg(env=late), "7", "public")
+        self.assertEqual(o["window"]["days"], 0)
+        self.assertEqual({x["key"]: x for x in o["kpis"]}["pageviews"]["current"], 0)
+        # Unset: unchanged; invalid: refused, never silently ignored.
+        self.assertIsNone(server.overview(self.cfg(), "30", "public")["since"])
+        with self.assertRaises(server.GrowthError):
+            server.overview(self.cfg(env=dict(env, PILL_GROWTH_SINCE="12/01/2026")), "30",
+                            "public")
+
     def test_public_scope_hides_internal_channel(self):
         o = server.overview(self.cfg(), "30", "public")
         self.assertNotIn("redpill", json.dumps(o["metrics"]["fleet"]))
@@ -709,6 +739,16 @@ class TestInvestorReport(Base):
             self.assertEqual(data["scope"], "public")
             k = {x["key"]: x for x in data["kpis"]}
             self.assertEqual(k["downloads"]["current"], 30)    # redpill download left out
+
+    def test_launch_cutoff_from_env(self):
+        p = server.report_params({"from": "2026-10-20", "to": "2026-12-09", "format": "json"})
+        k = lambda d: {x["key"]: x["current"] for x in d["kpis"]}  # noqa: E731
+        before = json.loads(server.investor_report(self.cfg(), p))
+        self.assertEqual(k(before)["pageviews"], 250)
+        env = {"GITHUB_TOKEN": SECRET, "PILL_GROWTH_SINCE": "2026-12-01"}
+        after = json.loads(server.investor_report(self.cfg(env=env), p))
+        self.assertEqual(after["period"]["from"], "2026-12-01")
+        self.assertEqual(k(after)["pageviews"], 150)
 
     def test_embed_allows_same_origin_framing_only(self):
         with self.serve() as (_cfg, port):

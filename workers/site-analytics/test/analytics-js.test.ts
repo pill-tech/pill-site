@@ -84,6 +84,7 @@ interface Opts {
   prerendering?: boolean;
   history?: boolean;
   historyState?: unknown;
+  webdriver?: boolean;
 }
 
 function boot(o: Opts = {}) {
@@ -141,6 +142,7 @@ function boot(o: Opts = {}) {
       userAgent: o.userAgent ?? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
       platform: o.platform ?? "MacIntel",
       maxTouchPoints: o.maxTouchPoints ?? 0,
+      ...(o.webdriver === undefined ? {} : { webdriver: o.webdriver }),
       sendBeacon: (url: string, blob: { text: string; type: string }) => {
         if (o.beacon === false) return false;
         beacons.push({ url, type: blob.type });
@@ -205,6 +207,68 @@ test("no-op on http, localhost and file:// unless debugging", () => {
   }
   const dbg = boot({ protocol: "http:", hostname: "localhost", debug: true });
   assert.equal(dbg.sent[0]?.event, "pageview");
+});
+
+test("only pill.dev sends: Pages deploys, previews, staging and other hosts are silent unless debugging", () => {
+  for (const hostname of ["pill-site.pages.dev", "abc123.pill-site.pages.dev", "staging.pill.dev", "www.pill.dev", "pill.dev.evil.example", "example.com"]) {
+    const b = boot({ hostname });
+    assert.equal(b.sent.length, 0, hostname);
+    b.click(new El("a", { id: "dl", href: "/dl/mac" }, "Download"));
+    b.win("scroll");
+    assert.equal(b.sent.length, 0, hostname);
+  }
+  assert.equal(boot({ hostname: "abc123.pill-site.pages.dev", debug: true }).sent[0]?.event, "pageview");
+  assert.equal(boot().sent[0]?.event, "pageview");
+});
+
+test("an automated browser (navigator.webdriver) sends nothing, even debugging", () => {
+  for (const debug of [false, true]) {
+    const b = boot({ webdriver: true, debug, search: "?utm_source=hn" });
+    assert.equal(b.sent.length, 0);
+    b.click(new El("a", { id: "dl", href: "/dl/mac" }, "Download"));
+    assert.equal(b.sent.length, 0);
+    assert.equal(b.store.size, 0);
+  }
+  assert.equal(boot({ webdriver: false }).sent[0]?.event, "pageview");
+});
+
+test("?pill_ignore=1 mutes the tab until ?pill_ignore=0, and leaves the address bar", () => {
+  const store = new Map<string, string>();
+  const muted = boot({ search: "?pill_ignore=1&utm_source=hn&a=1", hash: "#get", history: true, store });
+  assert.equal(muted.sent.length, 0);
+  muted.click(new El("a", { id: "dl", href: "/dl/mac" }, "Download"));
+  muted.doc("copy");
+  assert.equal(muted.sent.length, 0);
+  assert.equal(store.get("pill_ignore"), "1");
+  assert.deepEqual(muted.replaced.map((r) => r.url), ["/?a=1#get"]);
+  // Later loads in the same tab stay muted, tagged or not.
+  assert.equal(boot({ pathname: "/privacy/", store }).sent.length, 0);
+  assert.equal(boot({ search: "?utm_source=x", store }).sent.length, 0);
+  // Anything but 0 or 1 changes nothing.
+  assert.equal(boot({ search: "?pill_ignore=yes", store }).sent.length, 0);
+  // ?pill_ignore=0 unmutes it, and leaves the address bar too.
+  const back = boot({ search: "?pill_ignore=0", history: true, store });
+  assert.equal(back.sent[0]?.event, "pageview");
+  assert.deepEqual(back.replaced.map((r) => r.url), ["/"]);
+  assert.equal(boot({ store }).sent[0]?.event, "pageview");
+  // Another tab (its own sessionStorage) was never muted.
+  assert.equal(boot().sent[0]?.event, "pageview");
+});
+
+test("a sessionStorage that throws (storage blocked) still sends", () => {
+  const store = new Map<string, string>();
+  const b = boot({ store, search: "?pill_ignore=0" });
+  assert.equal(b.sent.length, 1);
+  const blocked = boot({ search: "?utm_source=hn" });
+  Object.defineProperty(blocked.ctx, "sessionStorage", {
+    get() {
+      throw new Error("SecurityError");
+    },
+  });
+  blocked.ctx.__pillAnalytics = 0;
+  blocked.run();
+  assert.equal(blocked.sent.length, 2);
+  assert.equal(blocked.sent[1]?.utm_source, "hn");
 });
 
 test("pageview with attribution, theme, viewport and OS, by sendBeacon to /a/e", () => {
