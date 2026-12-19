@@ -45,6 +45,8 @@ jobs:
         run: node --test ops/tests/csp.test.mjs
       - name: Installer sync tests
         run: node --test ops/tests/installers.test.mjs
+      - name: CIMD document tests
+        run: node --test ops/tests/cimd.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests

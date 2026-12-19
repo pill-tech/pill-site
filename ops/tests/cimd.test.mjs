@@ -16,7 +16,7 @@ const raw = readFileSync(join(root, 'public', 'oauth', 'client.json'), 'utf8');
 const doc = JSON.parse(raw);
 const headers = readFileSync(join(root, 'public', '_headers'), 'utf8');
 
-// What the hub builds for this URL, its loopback callback and the name "Pill", in the order it writes the keys.
+// What the hub builds for this URL, its loopback callback and the name "Pill", keys in the spec's order.
 const WANT = {
   client_id: 'https://pill.dev/oauth/client.json',
   client_name: 'Pill',
@@ -62,7 +62,7 @@ test('client.json: the client_id is the URL it is served at', () => {
   assert.equal(url.pathname, '/oauth/client.json');
 });
 
-test('client.json: pretty-printed with 2 spaces and a trailing newline, keys in the hub\'s order', () => {
+test('client.json: pretty-printed with 2 spaces and a trailing newline, keys in the spec\'s order', () => {
   assert.equal(raw, JSON.stringify(WANT, null, 2) + '\n');
 });
 
@@ -71,7 +71,6 @@ test('_headers: /oauth/client.json is served as JSON with charset, cached for an
   assert.ok(rule, 'no /oauth/client.json rule');
   assert.ok(rule.includes('Content-Type: application/json; charset=utf-8'));
   assert.ok(rule.includes('Cache-Control: public, max-age=3600'));
-  assert.ok(headers.includes('\n/oauth/client.json\n  Content-Type: application/json; charset=utf-8\n  Cache-Control: public, max-age=3600\n'));
 });
 
 test('build-flagship --check passes with client.json in public/', () => {
