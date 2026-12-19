@@ -344,9 +344,26 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
       edge: Math.round(box(t).left - box(document.getElementById("utm")).left) };
   });
   check("inbound: table has its header", inb.head.join("|") === "Link|Clicks|Pageviews|Downloads|Email links", inb.head);
-  check("inbound: /x and /nl rows, no phantom /newsletter row",
-    inb.rows.length === 2 && inb.rows[0].join("|") === "/x|1,234|2,048|87|5" && inb.rows[1].join("|") === "/nl|9|12|0|0", inb.rows);
+  check("inbound: /x, /via and /nl rows, no phantom /newsletter row",
+    inb.rows.length === 3 && inb.rows[0].join("|") === "/x|1,234|2,048|87|5" && inb.rows[1].join("|") === "/via|42|30|3|0" &&
+      inb.rows[2].join("|") === "/nl|9|12|0|0", inb.rows);
   check("inbound: table sits inside its card, aligned with the UTM table", inb.inside && Math.abs(inb.edge) <= 1, inb);
+
+  // Inbound campaigns: one row per link and campaign, with its channel.
+  const camp = await page.evaluate(() => {
+    const t = document.getElementById("inbound-campaigns");
+    const box = (n) => n.getBoundingClientRect();
+    const card = t.closest(".card");
+    return { head: [...t.querySelectorAll("thead th")].map((h) => h.textContent),
+      rows: [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)),
+      inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5,
+      edge: Math.round(box(t).left - box(document.getElementById("inbound")).left) };
+  });
+  check("inbound campaigns: table has its header", camp.head.join("|") === "Link|Channel|Clicks|Pageviews|Downloads|Email links", camp.head);
+  check("inbound campaigns: /x, /via/acme and /nl rows",
+    camp.rows.length === 3 && camp.rows[0].join("|") === "/x|X|1,234|2,048|87|5" && camp.rows[1].join("|") === "/via/acme|Partner|42|30|3|0" &&
+      camp.rows[2].join("|") === "/nl|newsletter|9|12|0|0", camp.rows);
+  check("inbound campaigns: inside its card, aligned with the inbound table", camp.inside && Math.abs(camp.edge) <= 1, camp);
 
   // Sync now (stub runner on the fixture server)
   // The result must still be on screen after the reload the sync triggers.

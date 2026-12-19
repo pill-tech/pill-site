@@ -5,11 +5,12 @@
 //   POST /a/send-link     email the download link via Resend (src/email.ts) → 200 JSON
 //   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
 //   GET  /install.sh      the Pages file, byte for byte; a 200 GET is counted
-//   GET  /<slug>[/<c>]    an inbound short link (/x, /github): counted, 302 with utm_* (src/inbound.ts)
+//   GET  /<slug>[/<c>]    an inbound short link (/x, /github, /via, /go): counted, 302 with utm_*;
+//                         a link-preview fetcher gets the landing page HTML instead (src/inbound.ts)
 //   anything else         passed through to Cloudflare Pages untouched (the /x* and
 //                         /github* routes also catch /xml, /github-stars...)
 
-import { cfOf, clientAddress, familyOf, isBot, isHumanClick, isInstallCrawler, isNavigation, isPrefetch, osOf, sessionHash, usableSalt } from "./client.ts";
+import { cfOf, clientAddress, familyOf, isBot, isHumanClick, isInstallCrawler, isNavigation, isPrefetch, isUnfurler, osOf, sessionHash, usableSalt } from "./client.ts";
 import { cleanSource, clientKey, deliver, type EmailEnv, type Fetch, idempotencyKey, MAX_EMAIL_BODY, recipientKey, validEmail } from "./email.ts";
 import { resolveInbound } from "./inbound.ts";
 import { askQuota, type QuotaNamespace } from "./quota.ts";
@@ -419,15 +420,72 @@ async function sendLink(request: Request, env: Env, ctx: Ctx, now: Date, fetchIm
   return json({ ok: true }, 200);
 }
 
+/** What the landing page carries when an unfurler gets it in place of the redirect. */
+const UNFURL_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+  "Cache-Control": "public, max-age=300",
+  "X-Content-Type-Options": "nosniff",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  // The same URL answers by user agent: a shared cache keys on it, never handing a
+  // person the page in place of the redirect.
+  Vary: "User-Agent",
+});
+
+/**
+ * A link's destination for a link-preview fetcher: Pages' own page, 200 HTML with its
+ * og:*, twitter:* tags and canonical, minus any X-Robots-Tag (a noindex or nofollow can
+ * make an unfurler drop the card) and Set-Cookie. Undefined when Pages throws or answers
+ * anything but 200 text/html (redirects are not followed), so the caller falls back to
+ * the redirect.
+ */
+async function landingPage(request: Request, destination: string, pages: PassThrough): Promise<Response | undefined> {
+  // The destination is pill.dev's "/", which has no Worker route: this reaches Pages
+  // without running the Worker again.
+  const upstreamRequest = new Request(destination, {
+    method: request.method,
+    headers: { Accept: "text/html", "User-Agent": request.headers.get("User-Agent") ?? "" },
+    redirect: "manual",
+  });
+  let upstream: Response;
+  try {
+    upstream = await pages(upstreamRequest);
+  } catch {
+    return undefined;
+  }
+  if (upstream.status !== 200 || !/^text\/html\b/i.test(upstream.headers.get("Content-Type") ?? "")) {
+    await upstream.body?.cancel().catch(() => {});
+    return undefined;
+  }
+  const headers = new Headers(upstream.headers);
+  headers.delete("X-Robots-Tag");
+  headers.delete("Set-Cookie");
+  for (const [name, value] of Object.entries(UNFURL_HEADERS)) headers.set(name, value);
+  return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+}
+
 /** GET /<slug>[/<campaign>]: an inbound short link, or undefined when the path is none. */
-function inbound(request: Request, env: Env, ctx: Ctx, now: Date): Response | undefined {
+async function inbound(request: Request, env: Env, ctx: Ctx, now: Date, pages: PassThrough): Promise<Response | undefined> {
   const url = new URL(request.url);
   const resolved = resolveInbound(url.pathname, url.searchParams);
   if (!resolved) return undefined;
   if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
-  // Unfurlers fetch a shared link to draw its preview, prefetches may never be opened,
-  // and a non-navigation load (Sec-Fetch-Mode sent and not navigate: an <img>, a
-  // fetch()) is no visit: all get the redirect, none is counted.
+  const redirect = () =>
+    new Response(null, {
+      status: 302,
+      headers: {
+        Location: resolved.location,
+        ...NO_STORE,
+        "X-Robots-Tag": "noindex, nofollow",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+      },
+    });
+  // A link-preview fetcher (X, Slack, iMessage...) gets the landing page itself, so the
+  // shared card shows pill.dev's og:image and title rather than a bare redirect. Never
+  // counted: a preview is no click. If Pages fails, it gets the redirect.
+  if (isUnfurler(request)) return (await landingPage(request, resolved.link.destination, pages)) ?? redirect();
+  // Other bots, prefetches that may never be opened, and a non-navigation load
+  // (Sec-Fetch-Mode sent and not navigate: an <img>, a fetch()) are no visit: all get
+  // the redirect, none is counted.
   if (request.method === "GET" && !isBot(request) && !isPrefetch(request) && isNavigation(request)) {
     const own = [...OWN_HOSTS, url.hostname];
     record(
@@ -453,15 +511,7 @@ function inbound(request: Request, env: Env, ctx: Ctx, now: Date): Response | un
       true,
     );
   }
-  return new Response(null, {
-    status: 302,
-    headers: {
-      Location: resolved.location,
-      ...NO_STORE,
-      "X-Robots-Tag": "noindex, nofollow",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
-    },
-  });
+  return redirect();
 }
 
 /**
@@ -537,5 +587,5 @@ export async function handle(
   if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4));
   if (pathname === "/install.sh") return install(request, env, ctx, now);
   // pill.dev/x* also matches /xml and /x/a/b: those get Pages' own answer (or its 404).
-  return inbound(request, env, ctx, now) ?? pages(request);
+  return (await inbound(request, env, ctx, now, pages)) ?? pages(request);
 }

@@ -62,6 +62,23 @@ export function isBot(request: Request): boolean {
   return CRAWLER.test(s) || SCRIPTED.test(s);
 }
 
+// Social and chat link-preview fetchers: what draws the card when a link is shared
+// (X, Facebook and Messenger, iMessage, LinkedIn, Slack, Discord, WhatsApp, Telegram,
+// Skype and Teams, the Fediverse, Bluesky, Pinterest, Reddit, VK, Bing's and Meta's
+// preview agents and embed services). Not search crawlers: Googlebot and Bingbot still
+// get the redirect. Pinterest is matched by its fetchers' tokens ("Pinterest/0.2",
+// "Pinterestbot/1.0"), not the "[Pinterest/iOS]" of a person in its in-app browser.
+const UNFURLER =
+  /twitterbot|facebookexternalhit|facebot|meta-externalagent|linkedinbot|slackbot|discordbot|whatsapp|telegrambot|applebot|imessagelinkpreview|skypeuripreview|mastodon|pleroma|akkoma|misskey|bluesky|cardyb|iframely|embedly|bingpreview|redditbot|pinterest(?:bot)?\/\d|vkshare|metainspector/i;
+
+/**
+ * A link-preview fetcher, by its user agent (a request's, or the string itself): an
+ * inbound short link answers it with the landing page instead of the redirect.
+ */
+export function isUnfurler(from: Request | string): boolean {
+  return UNFURLER.test(typeof from === "string" ? from : ua(from));
+}
+
 /**
  * Bots for /install.sh: only crawlers and verified bots. curl, wget and a low bot
  * score are what a real `curl -fsSL https://pill.dev/install.sh | bash` looks like.

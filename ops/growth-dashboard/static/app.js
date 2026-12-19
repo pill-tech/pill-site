@@ -440,6 +440,9 @@
     table("inbound", ["Link", "Clicks", "Pageviews", "Downloads", "Email links"], (w.inbound_links || []).map(function (x) {
       return ["/" + x.slug, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
     }));
+    table("inbound-campaigns", ["Link", "Channel", "Clicks", "Pageviews", "Downloads", "Email links"], (w.inbound_campaigns || []).map(function (x) {
+      return [x.path, x.channel, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
+    }));
   }
 
   function renderDownloads(dl, f) {

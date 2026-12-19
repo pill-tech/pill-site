@@ -26,6 +26,8 @@ routes = [
   { pattern = "pill.dev/install.sh", zone_name = "pill.dev" },
   { pattern = "pill.dev/x*", zone_name = "pill.dev" },
   { pattern = "pill.dev/github*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/via*", zone_name = "pill.dev" },
+  { pattern = "pill.dev/go*", zone_name = "pill.dev" },
 ]
 
 # ops/growth reads this dataset's columns by position (src/schema.ts).

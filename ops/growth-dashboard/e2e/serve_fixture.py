@@ -57,6 +57,12 @@ def main():
                 ("inbound", 1234, 1100, {"path": "/x", "target": "x", "utm_source": "x",
                                          "referrer_host": "t.co"}),
                 ("inbound", 9, 9, {"path": "/nl", "target": "nl", "utm_source": "newsletter"}),
+                # A partner link with its campaign: its own #inbound-campaigns row.
+                ("inbound", 42, 40, {"path": "/via/acme", "target": "via", "utm_source": "via",
+                                     "utm_campaign": "acme"}),
+                ("pageview", 30, 28, {"utm_source": "via", "utm_campaign": "acme"}),
+                ("download", 3, 3, {"utm_source": "via", "utm_campaign": "acme",
+                                    "target": "linux"}),
                 ("pageview", 2048, 1900, {"utm_source": "x"}),
                 ("pageview", 12, 11, {"utm_source": "newsletter"}),
                 ("download", 87, 80, {"utm_source": "x", "target": "mac"}),

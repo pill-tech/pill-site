@@ -964,6 +964,98 @@ class TestReport(TmpDir):
         self.assertEqual(json.loads(report.render_json(m))["website"]["inbound_links"][0]["slug"],
                          "x")
 
+    def test_inbound_campaigns(self):
+        c = self.conn()
+        self.assertEqual(report.inbound_campaigns(c, "2026-12-03", "2026-12-09"), [])
+        self.assertEqual(report.metrics(c, "2026-12-03", "2026-12-09")["website"]
+                         ["inbound_campaigns"], [])
+        self.assertNotIn("Inbound campaigns", report.render_md(
+            report.build(c, dt.date(2026, 12, 9), 7)))
+
+        base = {"path": "/", "target": "", "referrer_host": "", "utm_source": "",
+                "utm_campaign": "", "os": "ios", "country": "AE", "engaged_ms_sum": 0}
+
+        def site(day, event, n, u, **kw):
+            db.upsert(c, "wae_site_daily", dict(base, day=day, event=event, events_count=n,
+                                                unique_sessions=u, **kw))
+
+        # Clicks: bare /x (two referrers, one row), a named /x campaign, a partner and a
+        # campaign link, and a bare /via.
+        site("2026-12-05", "inbound", 7, 6, path="/x", target="x", utm_source="x",
+             referrer_host="t.co")
+        site("2026-12-06", "inbound", 2, 2, path="/x", target="x", utm_source="x")
+        site("2026-12-06", "inbound", 3, 2, path="/x/launch", target="x", utm_source="x",
+             utm_campaign="launch")
+        site("2026-12-05", "inbound", 12, 11, path="/via/acme", target="via", utm_source="via",
+             utm_campaign="acme", referrer_host="acme.example")
+        site("2026-12-07", "inbound", 1, 1, path="/via", target="via", utm_source="via")
+        site("2026-12-05", "inbound", 4, 4, path="/go/launch", target="go", utm_source="go",
+             utm_campaign="launch")
+        # What their visitors did, by (utm_source, utm_campaign): /x/launch and /go/launch
+        # share a campaign name but not a source, so neither takes the other's rows.
+        site("2026-12-05", "pageview", 20, 16, utm_source="x")
+        site("2026-12-06", "pageview", 5, 4, utm_source="x", utm_campaign="launch")
+        site("2026-12-05", "pageview", 15, 13, utm_source="via", utm_campaign="acme")
+        site("2026-12-06", "pageview", 3, 3, utm_source="via", utm_campaign="acme",
+             path="/support/")
+        site("2026-12-05", "pageview", 6, 6, utm_source="go", utm_campaign="launch")
+        site("2026-12-05", "pageview", 9, 9, utm_source="via", utm_campaign="other")  # no click
+        site("2026-12-05", "download", 5, 5, utm_source="x", target="mac")
+        site("2026-12-05", "download", 2, 2, utm_source="via", utm_campaign="acme",
+             target="linux")
+        site("2026-12-05", "download", 1, 1, utm_source="go", utm_campaign="launch",
+             target="mac")
+        site("2026-12-05", "email_link", 2, 2, utm_source="x", target="hero")
+        site("2026-12-05", "email_link", 1, 1, utm_source="go", utm_campaign="launch",
+             target="hero")
+        site("2026-12-05", "click", 50, 40, utm_source="via", utm_campaign="acme",
+             target="dl:mac")                                            # not counted
+        site("2026-11-01", "inbound", 100, 90, path="/go/old", target="go", utm_source="go",
+             utm_campaign="old")                                         # outside the window
+        c.commit()
+
+        rows = report.inbound_campaigns(c, "2026-12-03", "2026-12-09")
+        self.assertEqual(rows, [
+            {"slug": "via", "utm_source": "via", "utm_campaign": "acme", "path": "/via/acme",
+             "channel": "Partner", "clicks": 12, "click_sessions": 11, "pageviews": 18,
+             "visitor_days": 16, "downloads": 2, "email_links": 0},
+            {"slug": "x", "utm_source": "x", "utm_campaign": "", "path": "/x",
+             "channel": "X", "clicks": 9, "click_sessions": 8, "pageviews": 20,
+             "visitor_days": 16, "downloads": 5, "email_links": 2},
+            {"slug": "go", "utm_source": "go", "utm_campaign": "launch", "path": "/go/launch",
+             "channel": "Campaign", "clicks": 4, "click_sessions": 4, "pageviews": 6,
+             "visitor_days": 6, "downloads": 1, "email_links": 1},
+            {"slug": "x", "utm_source": "x", "utm_campaign": "launch", "path": "/x/launch",
+             "channel": "X", "clicks": 3, "click_sessions": 2, "pageviews": 5,
+             "visitor_days": 4, "downloads": 0, "email_links": 0},
+            {"slug": "via", "utm_source": "via", "utm_campaign": "", "path": "/via",
+             "channel": "Partner", "clicks": 1, "click_sessions": 1, "pageviews": 0,
+             "visitor_days": 0, "downloads": 0, "email_links": 0},
+        ])
+        # A slug's campaign rows add up to its inbound_links row (clicks and pageviews).
+        links = {r["slug"]: r for r in report.inbound_links(c, "2026-12-03", "2026-12-09")}
+        self.assertEqual(sum(r["clicks"] for r in rows if r["slug"] == "x"), links["x"]["clicks"])
+        self.assertEqual(sum(r["pageviews"] for r in rows if r["slug"] == "x"),
+                         links["x"]["pageviews"])
+        self.assertEqual(sum(r["clicks"] for r in rows if r["slug"] == "via"),
+                         links["via"]["clicks"])
+        # Limit, and the summary payload, Markdown and JSON carry it.
+        self.assertEqual([r["path"] for r in report.inbound_campaigns(
+            c, "2026-12-03", "2026-12-09", limit=2)], ["/via/acme", "/x"])
+        m = report.build(c, dt.date(2026, 12, 9), 7)
+        self.assertEqual(m["website"]["inbound_campaigns"], rows)
+        self.assertEqual([r["path"] for r in report.metrics(c, "2026-10-26", "2026-11-01")
+                          ["website"]["inbound_campaigns"]], ["/go/old"])
+        md = report.render_md(m)
+        self.assertIn("Inbound campaigns:", md)
+        self.assertIn("| Link | Channel | Clicks | Pageviews | Downloads | Email links |", md)
+        self.assertIn("| /via/acme | Partner | 12 | 18 | 2 | 0 |", md)
+        self.assertIn("| /x | X | 9 | 20 | 5 | 2 |", md)
+        self.assertIn("| /go/launch | Campaign | 4 | 6 | 1 | 1 |", md)
+        self.assertIn("| /x/launch | X | 3 | 5 | 0 | 0 |", md)
+        self.assertEqual(json.loads(report.render_json(m))["website"]["inbound_campaigns"][0]
+                         ["path"], "/via/acme")
+
     def test_wae_site_rollup_keeps_every_event(self):
         # The site rollup is event-agnostic: inbound and email_link rows flow through it.
         for sql in (wae.site_rollup_sql("2026-12-08"), wae.site_sessions_sql("2026-12-08"),

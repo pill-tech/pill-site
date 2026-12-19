@@ -517,6 +517,8 @@ class TestOverview(Base):
         w = body["metrics"]["website"]
         self.assertEqual((w["inbound_clicks"], w["inbound_sessions"]), (10, 9))
         self.assertEqual((w["email_links_sent"], w["email_link_sessions"]), (4, 4))
+        self.assertEqual([(r["path"], r["channel"], r["clicks"]) for r in w["inbound_campaigns"]],
+                         [("/x", "X", 8), ("/github", "GitHub", 2)])
         self.assertEqual(w["inbound_links"], [
             {"slug": "x", "utm_source": "x", "clicks": 8, "click_sessions": 7, "pageviews": 6,
              "visitor_days": 5, "downloads": 2, "email_links": 3},
@@ -539,6 +541,17 @@ class TestOverview(Base):
         self.assertIn('table("inbound", ["Link", "Clicks", "Pageviews", "Downloads", '
                       '"Email links"]', js)
         self.assertIn("k.email_links_sent", js)
+
+    def test_spa_renders_inbound_campaigns_as_text(self):
+        with open(os.path.join(HERE, "static", "index.html"), encoding="utf-8") as f:
+            html_doc = f.read()
+        self.assertIn('<table class="tbl" id="inbound-campaigns"></table>', html_doc)
+        self.assertLess(html_doc.index('id="inbound"'), html_doc.index('id="inbound-campaigns"'))
+        with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('table("inbound-campaigns", ["Link", "Channel", "Clicks", "Pageviews", '
+                      '"Downloads", "Email links"]', js)
+        self.assertIn("(w.inbound_campaigns || [])", js)
 
     def test_hub_ua_label(self):
         for scope in ("public", "all"):

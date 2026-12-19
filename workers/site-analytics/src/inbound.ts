@@ -1,6 +1,9 @@
 // Inbound short links: pill.dev/<slug> (and pill.dev/<slug>/<campaign>) count an
 // "inbound" row and 302 to pill.dev with utm_* set, so the landing page's own pageview,
-// download and email_link rows carry the channel too.
+// download and email_link rows carry the channel too. /via/<partner> and /go/<campaign>
+// are the generic ones: a partner's link and any other campaign (a talk, a newsletter).
+// A link-preview fetcher (src/client.ts isUnfurler) gets the landing page's own HTML
+// instead, so the shared card shows pill.dev's og:image, and is never counted.
 //
 // Adding a channel takes two lines:
 //   1. an entry here, e.g.
@@ -18,6 +21,9 @@
 
 import { cleanUtm } from "./schema.ts";
 
+// Who gets the landing page instead of the redirect (src/worker.ts).
+export { isUnfurler } from "./client.ts";
+
 export interface InboundLink {
   /** The path segment, lowercase and matched exactly: pill.dev/<slug>. Also the row's target. */
   readonly slug: string;
@@ -34,6 +40,8 @@ const SITE = "https://pill.dev/";
 export const INBOUND_LINKS: Readonly<Record<string, InboundLink>> = Object.freeze({
   x: Object.freeze({ slug: "x", label: "X", utmSource: "x", utmMedium: "social", destination: SITE }),
   github: Object.freeze({ slug: "github", label: "GitHub", utmSource: "github", utmMedium: "repo", destination: SITE }),
+  via: Object.freeze({ slug: "via", label: "Partner", utmSource: "via", utmMedium: "partner", destination: SITE }),
+  go: Object.freeze({ slug: "go", label: "Campaign", utmSource: "go", utmMedium: "campaign", destination: SITE }),
 });
 
 export interface ResolvedInbound {

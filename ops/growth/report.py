@@ -28,6 +28,10 @@ SCOPES = ("public", "all")
 INTERNAL_CHANNEL = "redpill"
 SCROLL_DEPTHS = (25, 50, 75, 100)
 INBOUND_LIMIT = 20
+CAMPAIGN_LIMIT = 50
+# The dashboard's channel names for workers/site-analytics/src/inbound.ts INBOUND_LINKS (by
+# utm_source, equal to the slug); an unlisted source shows as itself.
+CHANNEL_LABELS = {"x": "X", "github": "GitHub", "via": "Partner", "go": "Campaign"}
 # A search query is about pill.dev when "pill" is a word of it: pill.dev, pill-hub,
 # "pill cli"... but not pillow or spilled.
 BRAND_RE = re.compile(r"(?<![a-z0-9])pill(?![a-z0-9])")
@@ -237,6 +241,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         "email_links_sent": evn("email_link"),
         "email_link_sessions": evn("email_link", "sessions"),
         "inbound_links": inbound_links(conn, s, e),
+        "inbound_campaigns": inbound_campaigns(conn, s, e),
     }
 
     # 3. Downloads & installs ------------------------------------------------------
@@ -423,6 +428,50 @@ def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
     return rows[:int(limit)]
 
 
+def inbound_campaigns(conn, start, end, limit=CAMPAIGN_LIMIT):
+    """Per inbound link and campaign: /x and /x/launch, /via/acme, /go/talk-berlin each
+    get a row with their clicks, then what visitors who arrived through exactly that
+    (utm_source, utm_campaign) did next (pageviews, /dl downloads, emailed links).
+
+    A row is a (target, utm_source, utm_campaign) seen on an `inbound` row in the window;
+    the bare link (no campaign) only counts untagged visits, so the rows of one slug add
+    up to its inbound_links row.
+    """
+    w = (start, end)
+    links = _rows(
+        conn, "SELECT target slug, utm_source src, utm_campaign camp, SUM(events_count) n, "
+        "SUM(unique_sessions) u FROM wae_site_daily WHERE event = 'inbound' AND target != '' "
+        "AND day BETWEEN ? AND ? GROUP BY target, utm_source, utm_campaign", w)
+    if not links:
+        return []
+    srcs = sorted({r["src"] for r in links if r["src"]})
+    after = {}
+    if srcs:
+        marks = ", ".join("?" * len(srcs))
+        after = {(r["event"], r["k"], r["c"]): r for r in _rows(
+            conn, f"SELECT event, utm_source k, utm_campaign c, SUM(events_count) n, "
+            f"SUM(unique_sessions) u FROM wae_site_daily WHERE event IN ('pageview', 'download', "
+            f"'email_link') AND utm_source IN ({marks}) AND day BETWEEN ? AND ? "
+            f"GROUP BY event, utm_source, utm_campaign", tuple(srcs) + w)}
+
+    def got(event, src, camp, field="n"):
+        return _n((after.get((event, src, camp)) or {}).get(field) or 0) if src else 0
+
+    rows = []
+    for r in links:
+        src, camp = r["src"] or "", r["camp"] or ""
+        rows.append({
+            "slug": r["slug"], "utm_source": src, "utm_campaign": camp,
+            "path": f"/{r['slug']}/{camp}" if camp else f"/{r['slug']}",
+            "channel": CHANNEL_LABELS.get(src, src),
+            "clicks": _n(r["n"] or 0), "click_sessions": _n(r["u"] or 0),
+            "pageviews": got("pageview", src, camp), "visitor_days": got("pageview", src, camp, "u"),
+            "downloads": got("download", src, camp), "email_links": got("email_link", src, camp)})
+    rows.sort(key=lambda r: (-r["clicks"], -r["pageviews"], r["slug"], r["utm_campaign"],
+                             r["utm_source"]))
+    return rows[:int(limit)]
+
+
 def _series(conn, sql, args, start, end):
     got = {r["day"]: _n(r["v"]) for r in _rows(conn, sql, args)}
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
@@ -523,6 +572,11 @@ def render_md(m):
             ["Link", "Clicks", "Pageviews", "Visitor-days", "Downloads", "Email links"], [
                 ["/" + x["slug"], fmt(x["clicks"]), fmt(x["pageviews"]), fmt(x["visitor_days"]),
                  fmt(x["downloads"]), fmt(x["email_links"])] for x in w["inbound_links"]])]
+    if w.get("inbound_campaigns"):
+        out += ["Inbound campaigns:", "", _table(
+            ["Link", "Channel", "Clicks", "Pageviews", "Downloads", "Email links"], [
+                [x["path"], x["channel"], fmt(x["clicks"]), fmt(x["pageviews"]),
+                 fmt(x["downloads"]), fmt(x["email_links"])] for x in w["inbound_campaigns"]])]
     if w.get("email_links_sent"):
         out.append(f"Email links sent: **{fmt(w['email_links_sent'])}** "
                    f"({fmt(w['email_link_sessions'])} visitor-days)\n")
