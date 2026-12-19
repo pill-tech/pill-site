@@ -27,6 +27,11 @@
     <key>PATH</key><string>/Users/YOU/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <!-- Cloudflare account for WAE (the token comes from `cf` OAuth or PILL_GROWTH_CF_TOKEN). -->
     <key>PILL_GROWTH_CF_ACCOUNT</key><string>&lt;cf-account-id&gt;</string>
+    <!-- Public launch day (UTC, YYYY-MM-DD). Reports, the dashboard and retention cohorts
+         start no earlier; days before it are kept but not counted. Leave unset until
+         launch, then pin it here and re-bootstrap the agent, e.g.:
+    <key>PILL_GROWTH_SINCE</key><string>2026-12-20</string>
+    -->
     <!-- Host names answered besides loopback (comma list); anything else gets 421. -->
     <key>PILL_GROWTH_DASHBOARD_HOSTS</key><string>analytics.example.tail</string>
   </dict>

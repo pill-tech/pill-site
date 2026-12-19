@@ -178,15 +178,17 @@ export function parseArtifact(name: string): { os: Os; arch: Arch; format: Forma
   return { os, arch, format };
 }
 
-// Pill's own CI, sandbox, test and benchmark clients (`pill-ci/1`, `pill-bench`).
-const INTERNAL = /^pill-(?:ci|sandbox|test|bench)(?:$|[\s/])/i;
+// Pill's own CI, sandbox, test and benchmark clients (`pill-ci/1`, `pill-bench`)
+// and pill-node (`pill-node/0.2.0`), whose VM image and channel fetches come from
+// a hub's machines and are not installs.
+const INTERNAL = /^pill-(?:ci|sandbox|test|bench|node)(?:$|[\s/])/i;
 
 /** The version a `cargo build` of the hub reports: a dev build, never a release. */
 export const DEV_HUB_VERSION = "0.1.0";
 
 /**
  * Who fetched: `internal` for Pill's own CI, sandbox, test and benchmark
- * clients; the hub's semver version from `pill-hub/<ver>` (any `+build`
+ * clients and pill-node (`pill-node/<ver>`, any version or none); the hub's semver version from `pill-hub/<ver>` (any `+build`
  * part cut, at most 48 characters); `hub` for a hub that sent no valid
  * version (plain `pill-hub`, `pill-hub/`, or junk after the slash); else
  * `curl`, `wget`, `brew`, `browser` or `other`.
@@ -223,8 +225,9 @@ export function isCrawler(userAgent: string | null): boolean {
  * Whether a served request is written as a data point at all. Every request
  * is answered the same; these are only never counted: verified bots,
  * crawlers, link previewers, scanners and monitors, link prefetches and
- * prerenders, Pill's own CI/sandbox/test/bench clients (`internal`) and
- * `cargo build` dev hubs (`pill-hub/0.1.0`).
+ * prerenders, Pill's own CI/sandbox/test/bench clients and pill-node VM
+ * image and channel fetches (`internal`) and `cargo build` dev hubs
+ * (`pill-hub/0.1.0`).
  */
 export function countable(headers: Headers, cf: { botManagement?: { verifiedBot?: unknown } } | undefined): boolean {
   const userAgent = headers.get("user-agent");

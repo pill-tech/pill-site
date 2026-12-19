@@ -136,6 +136,12 @@ test("User-Agent: the hub's semver version without its build, else who fetched",
   assert.equal(parseUserAgent(null), "other");
   for (const ua of ["pill-ci/1", "pill-ci", "pill-sandbox/2 (linux)", "Pill-Test/1", "pill-bench"]) assert.equal(parseUserAgent(ua), "internal", ua);
   for (const ua of ["pill-cin/1", "pill-tests/1", "pill-benchmark"]) assert.equal(parseUserAgent(ua), "other", ua);
+  // pill-node's VM image and channel fetches: internal, whatever its version.
+  for (const ua of ["pill-node/0.2.0", "pill-node/0.1.1-redpill.27", "pill-node/0.1.0", "pill-node", "Pill-Node/0.2.0 (linux)"]) {
+    assert.equal(parseUserAgent(ua), "internal", ua);
+  }
+  for (const ua of ["pill-nodes/1.0", "pill-node-agent/1", "pill-noded"]) assert.equal(parseUserAgent(ua), "other", ua);
+  assert.equal(parseUserAgent("pill-hub/0.2.0"), "0.2.0");
 });
 
 test("country: two letters from Cloudflare, else XX", () => {
@@ -157,6 +163,12 @@ test("countable: crawlers, scanners, verified bots, prefetches, internal and dev
     assert.ok(!countable(h(ua), undefined), ua);
   }
   assert.ok(!countable(h("curl/8.7.1"), { botManagement: { verifiedBot: true } }));
+  for (const ua of ["pill-node/0.2.0", "pill-node/0.1.1-redpill.27", "pill-node/0.1.0", "pill-node"]) {
+    assert.ok(!countable(h(ua), undefined), ua);
+    assert.ok(!countable(h(ua), { botManagement: { verifiedBot: false } }), ua);
+  }
+  assert.ok(countable(h("pill-hub/0.2.0"), undefined));
+  assert.ok(countable(h("pill-nodes/1.0"), undefined), "pill-nodes is not pill-node");
   const prefetches: Record<string, string>[] = [{ "sec-purpose": "prefetch" }, { "sec-purpose": "prefetch;prerender" }, { purpose: "prefetch" }, { "x-moz": "prefetch" }];
   for (const extra of prefetches) {
     assert.ok(!countable(h("Mozilla/5.0 (Macintosh)", extra), undefined), JSON.stringify(extra));

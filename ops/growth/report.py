@@ -101,14 +101,19 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     the left-censored cohort of the first day of relay data is left out.
     since: the launch day (PILL_GROWTH_SINCE). The window starts no earlier, and
     cohort_start is at least it. A window wholly before it counts nothing.
+    cohort_start is also at least the archive-and-reset cutoff (db.reset_before), so hubs
+    first seen before it stay out of retention and new_hubs even without since. The
+    window itself is not clamped to the cutoff.
     """
     check_scope(scope)
     start, end, since = _date(start), _date(end), _date(since)
     if end < start:
         raise GrowthError("window end is before its start")
     start, end = clamp_window(start, end, since)
-    if since:
-        cohort_start = max(_date(cohort_start) or since, since)
+    cut = _date(db.reset_before(conn))
+    floor = max(filter(None, (since, cut)), default=None)
+    if floor:
+        cohort_start = max(_date(cohort_start) or floor, floor)
     s, e = start.isoformat(), end.isoformat()
     days = max((end - start).days + 1, 0)
     per_day = max(days, 1)

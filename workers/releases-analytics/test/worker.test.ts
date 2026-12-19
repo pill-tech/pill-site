@@ -562,6 +562,36 @@ test("bots, scanners, prefetches, Pill's own CI and dev hubs are served the same
   );
 });
 
+test("pill-node's VM image and channel fetches are served intact and never counted", async () => {
+  const h = harness();
+  const IMAGE = "v0.2.0/pill-vm-image-v0.2.0-linux-aarch64.tar.gz";
+  const IMAGE_BYTES = randomBytes(150_000, 11);
+  const REDPILL_BYTES = text('{"channel":"redpill","manifest_seq":3}\n');
+  h.objects[IMAGE] = { bytes: IMAGE_BYTES, contentType: "application/gzip", cacheControl: "public, max-age=31536000, immutable" };
+  h.objects["channels/redpill.json"] = { bytes: REDPILL_BYTES, contentType: "application/json", cacheControl: "public, max-age=60" };
+  const node = { headers: { "user-agent": "pill-node/0.2.0" } };
+  for (const [path, bytes] of [[`/${IMAGE}`, IMAGE_BYTES], ["/channels/redpill.json", REDPILL_BYTES]] as const) {
+    for (const pass of ["miss", "hit"]) {
+      const { response, body } = await h.fetch(path, node);
+      assert.equal(response.status, 200, `${path} ${pass}`);
+      assert.deepEqual(body, bytes, `${path} ${pass}`);
+      assert.equal(response.headers.get("content-length"), String(bytes.length), `${path} ${pass}`);
+    }
+  }
+  for (const ua of ["pill-node/0.1.1-redpill.27", "pill-node/0.1.0", "pill-node"]) {
+    assert.equal((await h.fetch(`/${IMAGE}`, { headers: { "user-agent": ua } })).response.status, 200, ua);
+  }
+  // (length, not deepEqual: an assertion against [] would narrow the array to never[])
+  assert.equal(h.points.length, 0);
+  // The same files fetched by a hub still count.
+  await h.fetch(`/${IMAGE}`, { headers: { "user-agent": "pill-hub/0.2.0" } });
+  await h.fetch("/channels/redpill.json", { headers: { "user-agent": "pill-hub/0.2.0" } });
+  assert.deepEqual(h.points.map((p) => [p.blobs[0], p.blobs[6]]), [
+    ["artifact_download", "0.2.0"],
+    ["channel_check", "0.2.0"],
+  ]);
+});
+
 test("without a usable salt or an address, hashes are empty; without the dataset, nothing breaks", async () => {
   for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31), `  ${"x".repeat(31)}\n`]) {
     const unsalted = harness({ salt });

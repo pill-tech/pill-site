@@ -1806,6 +1806,75 @@ class TestLaunchAccuracy(TmpDir):
         new = report.metrics(c, "2026-12-20", "2026-12-31", since="2026-12-20")["relay"]
         self.assertEqual(new["new_hubs"], 7)                      # real + the six fake hubs
 
+    def reset_without_since(self):
+        """Review 2 R-1: pre-launch hubs first seen 12-01, 12-05 and 12-10, post-launch hubs
+        12-22 and 12-24, all active daily to 12-31, then archive-and-reset --before 12-20."""
+        c = self.conn()
+        pre = {"1" * 16: "2026-12-01", "2" * 16: "2026-12-05", "3" * 16: "2026-12-10"}
+        post = {"4" * 16: "2026-12-22", "5" * 16: "2026-12-24"}
+        db.record_relay_activity(c, [(d, h) for h, f in {**pre, **post}.items()
+                                     for d in db.day_list(f, "2026-12-31")])
+        c.commit()
+        c.close()
+        later = make_ctx(now=dt.datetime(2027, 1, 2, 12, tzinfo=UTC))
+        code, _out, err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                   "2026-12-20", "--no-r2"], later)
+        self.assertEqual(code, 0, err)
+        c = self.conn()
+        self.assertEqual(db.reset_before(c), "2026-12-20")
+        firsts = dict(c.execute("SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts"))
+        self.assertEqual(firsts, {**pre, **post})          # pre-launch hubs keep their day
+        return c
+
+    def test_reset_floors_cohorts_without_since(self):
+        c = self.reset_without_since()
+        # PILL_GROWTH_SINCE unset: the window still starts before the cutoff, unclamped.
+        m = report.metrics(c, "2026-12-01", "2026-12-31")
+        self.assertEqual(m["window"], {"start": "2026-12-01", "end": "2026-12-31", "days": 31})
+        rel = m["relay"]
+        d1 = rel["retention"]["all"]["d1"]
+        self.assertEqual((d1["eligible"], d1["retained"], d1["rate"]), (2, 2, 1.0))
+        self.assertEqual(rel["retention"]["all"]["size"], 2)
+        self.assertIsNone(rel["retention"]["excluded_initial_day"])
+        self.assertEqual([x["cohort"] for x in rel["retention"]["cohorts"]], ["2026-12"])
+        self.assertEqual(rel["new_hubs"], 2)                # 12-05 and 12-10 stay out
+        # An earlier explicit cohort_start is raised to the cutoff; a later one is kept.
+        early = report.metrics(c, "2026-12-01", "2026-12-31", cohort_start="2026-12-01")
+        self.assertEqual(early["relay"]["new_hubs"], 2)
+        self.assertEqual(early["relay"]["retention"]["all"]["d1"]["eligible"], 2)
+        late = report.metrics(c, "2026-12-01", "2026-12-31", cohort_start="2026-12-23")
+        self.assertEqual(late["relay"]["new_hubs"], 1)
+        self.assertEqual(late["relay"]["retention"]["all"]["d1"]["eligible"], 1)
+        # report.build (the daily report path) takes the same floor.
+        b = report.build(c, dt.date(2026, 12, 31), 30, "all")
+        self.assertEqual(b["window"]["start"], "2026-12-02")
+        self.assertEqual(b["relay"]["new_hubs"], 2)
+        self.assertEqual(b["relay"]["retention"]["all"]["d1"]["eligible"], 2)
+
+    def test_reset_floors_cohorts_when_since_is_earlier(self):
+        c = self.reset_without_since()
+        # since (12-08) before the cutoff (12-20): the window starts at since, cohorts at
+        # the cutoff, so the hub first seen 12-10 (after since) stays out.
+        m = report.metrics(c, "2026-12-01", "2026-12-31", since="2026-12-08")
+        self.assertEqual(m["window"]["start"], "2026-12-08")
+        d1 = m["relay"]["retention"]["all"]["d1"]
+        self.assertEqual((d1["eligible"], d1["retained"], d1["rate"]), (2, 2, 1.0))
+        self.assertEqual(m["relay"]["new_hubs"], 2)
+        m = report.metrics(c, "2026-12-01", "2026-12-31", cohort_start="2026-12-02",
+                           since="2026-12-08")
+        self.assertEqual(m["relay"]["new_hubs"], 2)
+        # since after the cutoff: since is the floor.
+        m = report.metrics(c, "2026-12-01", "2026-12-31", since="2026-12-23")
+        self.assertEqual(m["window"]["start"], "2026-12-23")
+        self.assertEqual(m["relay"]["new_hubs"], 1)
+        self.assertEqual(m["relay"]["retention"]["all"]["d1"]["eligible"], 1)
+        # Clearing the cutoff restores the old cohorts (first relay day still left out).
+        db.clear_reset(c)
+        c.commit()
+        m = report.metrics(c, "2026-12-01", "2026-12-31")
+        self.assertEqual(m["relay"]["new_hubs"], 4)
+        self.assertEqual(m["relay"]["retention"]["excluded_initial_day"], "2026-12-01")
+
     def test_before_is_bounded_and_clear_recovers(self):
         c = self.conn()
         self.seed_two_days(c)

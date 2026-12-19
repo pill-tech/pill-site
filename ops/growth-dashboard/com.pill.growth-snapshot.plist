@@ -25,6 +25,11 @@
     <key>PATH</key><string>/Users/YOU/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <!-- Cloudflare account for WAE (the token comes from `cf` OAuth or PILL_GROWTH_CF_TOKEN). -->
     <key>PILL_GROWTH_CF_ACCOUNT</key><string>&lt;cf-account-id&gt;</string>
+    <!-- Public launch day (UTC, YYYY-MM-DD). `snapshot` stores every day either way; only
+         reports, investor reports and the dashboard start no earlier. Pin the dashboard's
+         value here too if you add a report step to this job, e.g.:
+    <key>PILL_GROWTH_SINCE</key><string>2026-12-20</string>
+    -->
   </dict>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>15</integer></dict>

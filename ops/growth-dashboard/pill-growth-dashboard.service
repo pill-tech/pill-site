@@ -16,6 +16,10 @@ Wants=network-online.target
 Type=simple
 Environment=REPO=/path/to/pill-site
 Environment=PILL_GROWTH_DB=%h/.local/state/pill-growth/growth.sqlite3
+# Public launch day (UTC, YYYY-MM-DD): the dashboard's reports and retention cohorts start
+# no earlier. Leave unset until launch, then uncomment it (or put PILL_GROWTH_SINCE=YYYY-MM-DD
+# in ~/.config/pill-growth/env, read below), daemon-reload and restart the unit, e.g.:
+# Environment=PILL_GROWTH_SINCE=2026-12-20
 # PLACEHOLDER: replace 100.64.0.10 with <tailscale-ip>, this machine's own tailnet IP
 # (`tailscale ip -4`), or 127.0.0.1 when the HTTPS proxy runs here. server.py refuses 0.0.0.0, :: and any address
 # outside loopback and Tailscale (100.64.0.0/10, fd7a:115c:a1e0::/48).
