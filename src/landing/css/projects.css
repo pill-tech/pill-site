@@ -50,6 +50,10 @@
 @media(hover:hover){
   #projects .pj-or button:hover{background:var(--surface)}
 }
+/* Under a finger, at any width, each is as tall as a fingertip. */
+@media(pointer:coarse){
+  #projects .pj-ways button,#projects .pj-or button{min-height:44px}
+}
 /* What has just been said arrives, each line at its own moment (--d, from projects.js); the underline is drawn as its line lands. */
 @media(prefers-reduced-motion:no-preference){
   @keyframes pj-arrive{from{opacity:0;transform:translateY(7px)}}

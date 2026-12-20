@@ -201,7 +201,8 @@ $('#export').onclick=()=>{
     // Set without being drawn changing: for the moment it waits just out of sight.
     const quiet=k=>{work.classList.add('mn-still');show(k);void work.offsetWidth;work.classList.remove('mn-still')};
     const stop=()=>clearTimeout(timer);
-    // From nothing done, one job at a time, to the ask.
+    // From nothing done, one job at a time, to the ask. The whole of it is over in under five seconds: it starts on its own,
+    // and nothing that does should run longer than that without a way to stop it.
     const play=first=>{
       stop();
       const step=()=>{
@@ -209,7 +210,7 @@ $('#export').onclick=()=>{
         show(n+1);
         if(n===2)animate(fresh,'mn-in');
         if(n===ALL){animate(count,'mn-in');animate(yes,'mn-in')}
-        else timer=setTimeout(step,1400);
+        else timer=setTimeout(step,1150);
       };
       show(0);
       timer=setTimeout(step,first);
@@ -226,7 +227,7 @@ $('#export').onclick=()=>{
       if(reduced.matches){show(ALL);yes.focus({preventScroll:true});return}
       // It hides itself, so the line it stood in keeps the focus while the jobs are gone through again.
       ask.tabIndex=-1;ask.focus({preventScroll:true});
-      play(450);
+      play(350);
     });
     if(!reduced.matches&&'IntersectionObserver' in window&&work.getBoundingClientRect().top>innerHeight){
       let armed=false;
@@ -246,7 +247,7 @@ $('#export').onclick=()=>{
         // Not played: put back as written before the wait ends (wake only does that while it is still set back).
         if(!was&&armed){armed=false;quiet(ALL)}
         armed=false;wake();
-        if(was)play(650);
+        if(was)play(400);
       },{threshold:Math.min(.5,.6*innerHeight/Math.max(1,work.offsetHeight))});
       // A hand on it before it has played keeps what the hand asked for.
       wait=()=>{near.disconnect();seen.disconnect();if(armed){armed=false;quiet(ALL)}};
