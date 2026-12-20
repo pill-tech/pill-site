@@ -6,10 +6,11 @@ of R2 bundles) lands on the same rows instead of adding new ones.
 Public API (also used by ops/growth-dashboard):
     default_path(env) open_db(path) open_memory_copy(path) TABLES
     upsert(conn, table, row) replace_day(conn, table, day, rows)
-    replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn)
+    replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn) pick_channel(channels)
     prune_before(conn, before) enforce_reset(conn) reset_before(conn) clear_reset(conn)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
-    retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day)
+    retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day,
+              exclude_channel)
     write_lock(path) ro_uri(path)
 
 One writer at a time: snapshot, sync and restore take `write_lock`. Running collectors
@@ -26,8 +27,13 @@ import urllib.parse
 
 from .net import GrowthError, days_between
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
+# The relay's release channel (pill_relay_analytics blob5): '' from hubs that predate the
+# field, else the hub's update channel. A hub reporting several on one day is stored once,
+# under the most telling one (pick_channel). Never-counted channels are dropped on write.
+RELAY_IGNORED_CHANNELS = ("internal", "dev")
+RELAY_CHANNEL_RANK = {"redpill": 3, "stable": 2}
 
 # table -> (columns, primary key, which column dates the row for bundles, or None)
 TABLES = {
@@ -79,16 +85,19 @@ TABLES = {
          "updated_at"),
         ("period_kind", "period_key", "channel"), ("period_start", "period_end")),
     "wae_relay_daily": (
-        ("day", "event", "intensity_bucket", "country", "events_count", "unique_hubs",
+        ("day", "event", "intensity_bucket", "country", "channel", "events_count", "unique_hubs",
          "avg_active_clients", "avg_duration_ms"),
-        ("day", "event", "intensity_bucket", "country"), "day"),
+        ("day", "event", "intensity_bucket", "country", "channel"), "day"),
     "relay_cohorts": (
-        ("hub_cohort_hash", "first_seen_day"),
+        ("hub_cohort_hash", "first_seen_day", "channel"),
         ("hub_cohort_hash",), "first_seen_day"),
     "relay_active_days": (
-        ("day", "hub_cohort_hash"),
+        ("day", "hub_cohort_hash", "channel"),
         ("day", "hub_cohort_hash"), "day"),
 }
+# Columns stored as '' (never NULL) when a row or an older bundle leaves them out.
+_DEFAULT_EMPTY = {("wae_relay_daily", "channel"), ("relay_cohorts", "channel"),
+                  ("relay_active_days", "channel")}
 
 _TYPES = {
     "stars": "INTEGER", "forks": "INTEGER", "watchers": "INTEGER", "open_issues": "INTEGER",
@@ -102,13 +111,41 @@ _TYPES = {
 }
 
 
-def _create(table):
+def _create(table, name=None):
     cols, pk, _ = TABLES[table]
     defs = []
     for c in cols:
         t = _TYPES.get(c, "TEXT")
-        defs.append(f"{c} {t}" + (" NOT NULL" if c in pk else ""))
-    return f"CREATE TABLE IF NOT EXISTS {table} ({', '.join(defs)}, PRIMARY KEY ({', '.join(pk)}))"
+        if (table, c) in _DEFAULT_EMPTY:
+            defs.append(f"{c} {t} NOT NULL DEFAULT ''")
+        else:
+            defs.append(f"{c} {t}" + (" NOT NULL" if c in pk else ""))
+    return (f"CREATE TABLE IF NOT EXISTS {name or table} ({', '.join(defs)}, "
+            f"PRIMARY KEY ({', '.join(pk)}))")
+
+
+def _columns(conn, table):
+    return {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _v2_relay_channel(conn):
+    """v2: relay rows carry the hub's release channel.
+
+    wae_relay_daily is rebuilt with `channel` in its key (every v1 row kept, as ''); the
+    two hub tables gain a `channel` column (''). A table that already has it (a store
+    created at v2, whose v1 step built today's tables) is left as it is.
+    """
+    if "channel" not in _columns(conn, "wae_relay_daily"):
+        cols = [c for c in TABLES["wae_relay_daily"][0] if c != "channel"]
+        conn.execute("DROP TABLE IF EXISTS wae_relay_daily_v2")
+        conn.execute(_create("wae_relay_daily", "wae_relay_daily_v2"))
+        conn.execute(f"INSERT INTO wae_relay_daily_v2 ({', '.join(cols)}, channel) "
+                     f"SELECT {', '.join(cols)}, '' FROM wae_relay_daily")
+        conn.execute("DROP TABLE wae_relay_daily")
+        conn.execute("ALTER TABLE wae_relay_daily_v2 RENAME TO wae_relay_daily")
+    for table in ("relay_active_days", "relay_cohorts"):
+        if "channel" not in _columns(conn, table):
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN channel TEXT NOT NULL DEFAULT ''")
 
 
 MIGRATIONS = {
@@ -122,6 +159,7 @@ MIGRATIONS = {
         "CREATE INDEX IF NOT EXISTS relay_cohorts_first ON relay_cohorts (first_seen_day)",
         "CREATE INDEX IF NOT EXISTS relay_active_hub ON relay_active_days (hub_cohort_hash, day)",
     ],
+    2: [_v2_relay_channel],
 }
 
 
@@ -139,8 +177,15 @@ def migrate(conn):
         raise GrowthError(f"database schema v{have} is newer than this tool (v{SCHEMA_VERSION})")
     for v in range(have + 1, SCHEMA_VERSION + 1):
         with conn:
+            # One transaction per version, DDL included (sqlite3 runs DDL in autocommit
+            # unless one is open): a failed step leaves the store at the version before.
+            if not conn.in_transaction:
+                conn.execute("BEGIN")
             for stmt in MIGRATIONS[v]:
-                conn.execute(stmt)
+                if callable(stmt):
+                    stmt(conn)
+                else:
+                    conn.execute(stmt)
             conn.execute(f"PRAGMA user_version = {int(v)}")
     return conn
 
@@ -242,6 +287,9 @@ def upsert(conn, table, row):
     extra = set(row) - set(cols)
     if extra:
         raise GrowthError(f"{table}: unknown columns {sorted(extra)}")
+    for c in cols:
+        if (table, c) in _DEFAULT_EMPTY and row.get(c) is None:
+            row = dict(row, **{c: ""})
     for k in pk:
         if row.get(k) is None:
             raise GrowthError(f"{table}: key column {k} is missing")
@@ -307,13 +355,62 @@ def latest_starred_at(conn, repo):
     return row[0] if row else None
 
 
-def replace_relay_day(conn, day, hubs):
-    """Swap the hubs active on `day` for `hubs` (a re-rolled-up day). Call
-    recompute_relay_cohorts afterwards: a hub dropped here may have no day left."""
-    conn.execute("DELETE FROM relay_active_days WHERE day = ?", (day,))
+def pick_channel(channels):
+    """The one channel to store for a hub seen under several on one day (or ever):
+    'redpill' over 'stable' over any other name over ''. Never-counted channels
+    (RELAY_IGNORED_CHANNELS) are skipped; None when nothing is left."""
+    best = None
+    for ch in channels:
+        ch = "" if ch is None else str(ch)
+        if ch in RELAY_IGNORED_CHANNELS:
+            continue
+        key = (RELAY_CHANNEL_RANK.get(ch, 1 if ch else 0), ch)
+        if best is None or key > best[0]:
+            best = (key, ch)
+    return None if best is None else best[1]
+
+
+def _hub_channel(h):
+    """(hub, channel) from a bare hub, a (hub, channel) pair or {"hub", "channel"}."""
+    if isinstance(h, dict):
+        return h.get("hub"), h.get("channel") or ""
+    if isinstance(h, (tuple, list)):
+        return h[0], (h[1] if len(h) > 1 else "") or ""
+    return h, ""
+
+
+def collapse_hubs(hubs):
+    """{hub: channel} for one day's hubs, each hub once under pick_channel. A hub seen
+    only under never-counted channels is left out."""
+    seen = {}
     for h in hubs:
-        conn.execute("INSERT OR IGNORE INTO relay_active_days (day, hub_cohort_hash) "
-                     "VALUES (?, ?)", (day, h))
+        hub, ch = _hub_channel(h)
+        if hub:
+            seen.setdefault(hub, []).append(ch)
+    out = {}
+    for hub, chans in seen.items():
+        ch = pick_channel(chans)
+        if ch is not None:
+            out[hub] = ch
+    return out
+
+
+def replace_relay_day(conn, day, hubs):
+    """Swap the hubs active on `day` for `hubs` (a re-rolled-up day): bare hub hashes,
+    (hub, channel) pairs or {"hub", "channel"} dicts. Call recompute_relay_cohorts
+    afterwards: a hub dropped here may have no day left."""
+    conn.execute("DELETE FROM relay_active_days WHERE day = ?", (day,))
+    for hub, ch in sorted(collapse_hubs(hubs).items()):
+        conn.execute("INSERT INTO relay_active_days (day, hub_cohort_hash, channel) "
+                     "VALUES (?, ?, ?)", (day, hub, ch))
+
+
+# A cohort's channel when two sources meet: 'redpill' if either is, else the incoming
+# (later) non-empty one, else what was stored.
+_COHORT_CHANNEL_MERGE = (
+    "channel = CASE WHEN relay_cohorts.channel = 'redpill' OR excluded.channel = 'redpill' "
+    "THEN 'redpill' WHEN excluded.channel != '' THEN excluded.channel "
+    "ELSE relay_cohorts.channel END")
 
 
 def recompute_relay_cohorts(conn):
@@ -325,28 +422,54 @@ def recompute_relay_cohorts(conn):
     purpose, so a hub first seen before it keeps that first day (the earlier of it and its
     first stored active day), active since or not. A pre-launch owner, team or dogfood
     hub is never a launch "new hub" or in a launch retention cohort.
+
+    A cohort's channel is 'redpill' when any of its stored active days (or its kept
+    pre-reset cohort) is, else its latest non-empty active day's channel, else the kept
+    cohort's, else ''. So a dogfood hub that upgrades and starts reporting 'redpill'
+    takes its earlier untagged days out of the public scope with it.
     """
     cut = reset_before(conn)
-    kept = conn.execute("SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts WHERE "
-                        "first_seen_day < ?", (cut,)).fetchall() if cut else []
+    kept = conn.execute("SELECT hub_cohort_hash, first_seen_day, channel FROM relay_cohorts "
+                        "WHERE first_seen_day < ?", (cut,)).fetchall() if cut else []
     conn.execute("DELETE FROM relay_cohorts")
-    conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) "
-                 "SELECT hub_cohort_hash, MIN(day) FROM relay_active_days "
-                 "GROUP BY hub_cohort_hash")
-    for h, first in kept:
-        conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) VALUES (?, ?) "
-                     "ON CONFLICT(hub_cohort_hash) DO UPDATE SET first_seen_day = "
-                     "MIN(first_seen_day, excluded.first_seen_day)", (h, first))
+    conn.execute(
+        "INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day, channel) "
+        "SELECT a.hub_cohort_hash, MIN(a.day), "
+        "CASE WHEN MAX(a.channel = 'redpill') = 1 THEN 'redpill' ELSE COALESCE("
+        "(SELECT b.channel FROM relay_active_days b WHERE b.hub_cohort_hash = a.hub_cohort_hash "
+        "AND b.channel != '' ORDER BY b.day DESC LIMIT 1), '') END "
+        "FROM relay_active_days a GROUP BY a.hub_cohort_hash")
+    for h, first, ch in kept:
+        conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day, channel) "
+                     "VALUES (?, ?, ?) ON CONFLICT(hub_cohort_hash) DO UPDATE SET "
+                     "first_seen_day = MIN(first_seen_day, excluded.first_seen_day), "
+                     "channel = CASE WHEN relay_cohorts.channel = 'redpill' OR "
+                     "excluded.channel = 'redpill' THEN 'redpill' WHEN relay_cohorts.channel "
+                     "!= '' THEN relay_cohorts.channel ELSE excluded.channel END",
+                     (h, first, ch or ""))
 
 
 def record_relay_activity(conn, pairs):
-    """Store (day, hub_cohort_hash) activity and keep each hub's earliest day."""
-    for day, h in pairs:
-        conn.execute("INSERT OR IGNORE INTO relay_active_days (day, hub_cohort_hash) "
-                     "VALUES (?, ?)", (day, h))
-        conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) VALUES (?, ?) "
-                     "ON CONFLICT(hub_cohort_hash) DO UPDATE SET first_seen_day = "
-                     "MIN(first_seen_day, excluded.first_seen_day)", (h, day))
+    """Store (day, hub_cohort_hash[, channel]) activity and keep each hub's earliest day.
+    A hub reported twice on one day keeps pick_channel of the two; never-counted
+    channels are not stored."""
+    for p in pairs:
+        day, h = p[0], p[1]
+        ch = (p[2] if len(p) > 2 else "") or ""
+        if ch in RELAY_IGNORED_CHANNELS:
+            continue
+        row = conn.execute("SELECT channel FROM relay_active_days WHERE day = ? AND "
+                           "hub_cohort_hash = ?", (day, h)).fetchone()
+        if row is None:
+            conn.execute("INSERT INTO relay_active_days (day, hub_cohort_hash, channel) "
+                         "VALUES (?, ?, ?)", (day, h, ch))
+        else:
+            conn.execute("UPDATE relay_active_days SET channel = ? WHERE day = ? AND "
+                         "hub_cohort_hash = ?", (pick_channel((row[0], ch)), day, h))
+        conn.execute("INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day, channel) "
+                     "VALUES (?, ?, ?) ON CONFLICT(hub_cohort_hash) DO UPDATE SET "
+                     "first_seen_day = MIN(first_seen_day, excluded.first_seen_day), "
+                     + _COHORT_CHANNEL_MERGE, (h, day, ch))
 
 
 # --- launch reset ------------------------------------------------------------------
@@ -437,15 +560,28 @@ def retention_from_pairs(pairs, as_of, cohort_since=None, cohort_until=None,
 
 
 def retention(conn, as_of, cohort_since=None, cohort_until=None, offsets=RETENTION_OFFSETS,
-              exclude_first_day=False):
-    """Day-N hub retention from the stored relay_cohorts / relay_active_days tables."""
-    first = {h: _as_date(d) for h, d in
-             conn.execute("SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts")}
+              exclude_first_day=False, exclude_channel=None):
+    """Day-N hub retention from the stored relay_cohorts / relay_active_days tables.
+
+    exclude_channel: channels left out (report scope `public` passes 'redpill' and the
+    never-counted ones). A hub whose cohort is on one of them is left out whole, and no
+    active day on one counts. The left-censored first day (exclude_first_day) is still
+    the first day of all relay data, whatever is excluded.
+    """
+    skip = set(exclude_channel or ())
+    first, initial = {}, None
+    for h, d, ch in conn.execute("SELECT hub_cohort_hash, first_seen_day, channel "
+                                 "FROM relay_cohorts"):
+        d = _as_date(d)
+        initial = d if initial is None or d < initial else initial
+        if ch not in skip:
+            first[h] = d
     active = {}
-    for day, h in conn.execute("SELECT day, hub_cohort_hash FROM relay_active_days"):
-        active.setdefault(h, set()).add(_as_date(day))
+    for day, h, ch in conn.execute("SELECT day, hub_cohort_hash, channel FROM relay_active_days"):
+        if ch not in skip and h in first:
+            active.setdefault(h, set()).add(_as_date(day))
     return _retention(first, active, _as_date(as_of), cohort_since, cohort_until, offsets,
-                      exclude_first_day)
+                      exclude_first_day, initial)
 
 
 def first_relay_day(conn):
@@ -453,10 +589,13 @@ def first_relay_day(conn):
     return row[0] if row else None
 
 
-def _retention(first, active, as_of, since, until, offsets, exclude_first_day=False):
+def _retention(first, active, as_of, since, until, offsets, exclude_first_day=False,
+               initial=None):
     since = _as_date(since) if since else None
     until = _as_date(until) if until else as_of
-    excluded = min(first.values()) if exclude_first_day and first else None
+    if initial is None and first:
+        initial = min(first.values())
+    excluded = initial if exclude_first_day else None
     groups = {}
     for h, c in first.items():
         if c > until or (since and c < since) or c == excluded:
@@ -520,7 +659,7 @@ def export_bundle(conn, since, until, day=None, run=None):
         for i in range(0, len(missing), 500):
             chunk = missing[i:i + 500]
             out["tables"]["relay_cohorts"]["rows"] += [list(r) for r in conn.execute(
-                f"SELECT hub_cohort_hash, first_seen_day FROM relay_cohorts WHERE "
+                f"SELECT {', '.join(TABLES['relay_cohorts'][0])} FROM relay_cohorts WHERE "
                 f"hub_cohort_hash IN ({', '.join('?' * len(chunk))})", chunk)]
     return out
 
@@ -550,12 +689,13 @@ def apply_bundle(conn, bundle):
                 for d in sorted({r["day"] for r in rows}):
                     conn.execute(f"DELETE FROM {table} WHERE day = ?", (d,))
             for r in rows:
-                if table == "relay_cohorts":
+                if table == "relay_cohorts":  # a v1 bundle has no channel: ''
                     conn.execute(
-                        "INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day) VALUES (?, ?) "
-                        "ON CONFLICT(hub_cohort_hash) DO UPDATE SET first_seen_day = "
-                        "MIN(first_seen_day, excluded.first_seen_day)",
-                        (r["hub_cohort_hash"], r["first_seen_day"]))
+                        "INSERT INTO relay_cohorts (hub_cohort_hash, first_seen_day, channel) "
+                        "VALUES (?, ?, ?) ON CONFLICT(hub_cohort_hash) DO UPDATE SET "
+                        "first_seen_day = MIN(first_seen_day, excluded.first_seen_day), "
+                        + _COHORT_CHANNEL_MERGE,
+                        (r["hub_cohort_hash"], r["first_seen_day"], r.get("channel") or ""))
                 else:
                     upsert(conn, table, r)
     return sum(len(b.get("rows") or []) for b in tables.values())

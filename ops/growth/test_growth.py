@@ -585,15 +585,17 @@ class TestWaeSql(unittest.TestCase):
             self.assertIn("blob1 IN ('channel_check', 'whats_new_check')", sql)
         relay = wae.relay_rollup_sql("2026-12-01")
         for frag in ("blob1 AS event", "blob3 AS intensity_bucket", "blob4 AS country",
-                     "COUNT(DISTINCT blob2) AS unique_hubs", "_sample_interval * double2",
-                     "_sample_interval * double1", "FROM pill_relay_analytics"):
+                     "blob5 AS channel", "COUNT(DISTINCT blob2) AS unique_hubs",
+                     "_sample_interval * double2", "_sample_interval * double1",
+                     "FROM pill_relay_analytics"):
             self.assertIn(frag, relay)
         pairs = wae.relay_pairs_sql("2026-12-01")
-        self.assertIn("blob2 AS hub", pairs)
-        self.assertIn("ORDER BY hub LIMIT", pairs)
-        self.assertIn("WHERE (blob1 = 'hub_heartbeat' OR (blob1 = 'hub_offline' AND "
-                      "double1 >= 900000)) AND blob2 != ''", pairs)
-        for gone in ("hub_online", "tunnel_open"):
+        self.assertIn("SELECT blob2 AS hub, blob5 AS channel FROM", pairs)
+        self.assertIn("GROUP BY hub, channel ORDER BY hub, channel LIMIT", pairs)
+        self.assertIn("WHERE blob1 = 'hub_heartbeat' AND blob2 != '' AND "
+                      "blob5 NOT IN ('internal', 'dev') AND", pairs)
+        # A bare disconnect, however long the session, is not an active day any more.
+        for gone in ("hub_online", "tunnel_open", "hub_offline", "double1", " OR "):
             self.assertNotIn(gone, pairs)
 
     def test_allowlist_and_validation(self):
@@ -1110,7 +1112,7 @@ class TestInvestor(TmpDir):
         self.assertEqual(k["website_visitor_days"]["label"], "Website visitor-days")
         self.assertEqual(k["website_visitor_days"]["delta_pct"], 50.0)
         self.assertIn("visitor-days", data["methodology"])
-        self.assertIn("include internal dogfood hubs", data["methodology"])
+        self.assertIn("excluded for its whole history", data["methodology"])
         # The only hub was first seen on the first relay day: left out, and said so.
         self.assertEqual(data["retention"]["excluded_initial_day"], "2026-11-02")
         self.assertIn("Hubs first seen on 2026-11-02", data["methodology"])
@@ -2150,6 +2152,468 @@ class TestLaunchAccuracy(TmpDir):
         median = [q for q in log if "quantileWeighted" in q]
         self.assertEqual(len(median), 1)
         self.assertIn("timestamp >= toDateTime('2026-12-08 00:00:00')", median[0])
+
+
+# --- relay channel & heartbeat-only active hubs (schema v2) ------------------------------
+
+HUB_S, HUB_U, HUB_R, HUB_QA, HUB_DEV, HUB_INT, HUB_MIX = (
+    f"{c * 16}" for c in "56789ab")
+
+# (event, hub, channel, duration_ms, active_clients): one fake UTC day of relay events.
+RELAY_RAW = (
+    ("hub_heartbeat", HUB_S, "stable", 0, 2),
+    ("hub_heartbeat", HUB_R, "", 0, 1),            # before the hub upgraded...
+    ("hub_heartbeat", HUB_R, "redpill", 0, 1),     # ...and after, the same day
+    ("hub_offline", HUB_QA, "", 2 * 3600 * 1000, 0),   # kept QA sandbox: no heartbeat at all
+    ("hub_online", HUB_QA, "", 0, 0),
+    ("hub_heartbeat", HUB_DEV, "dev", 0, 1),
+    ("hub_heartbeat", HUB_INT, "internal", 0, 1),
+    ("hub_heartbeat", HUB_MIX, "dev", 0, 1),
+    ("hub_heartbeat", HUB_MIX, "stable", 0, 1),
+    ("tunnel_open", HUB_S, "stable", 0, 0),
+    ("tunnel_open", HUB_DEV, "dev", 0, 0),
+)
+
+
+def relay_answer(raw=RELAY_RAW, day="2026-12-08"):
+    """A fake WAE that evaluates the relay WHERE clauses it is sent over `raw`; every other
+    dataset answers as wae_answer."""
+    def answer(sql):
+        if "FROM pill_relay_analytics" not in sql:
+            return wae_answer(sql, day)
+        if f"toDateTime('{day} 00:00:00')" not in sql.split("AND timestamp <")[0]:
+            return []
+        limit, offset = _limit_offset(sql)
+        rows = list(raw)
+        if "blob2 AS hub" in sql:
+            ok = []
+            for ev, hub, ch, dur, _ac in rows:
+                if not hub:
+                    continue
+                hit = ev == "hub_heartbeat" and "blob1 = 'hub_heartbeat'" in sql
+                # The pre-v2 clause, honoured if it ever comes back:
+                hit = hit or (ev == "hub_offline" and "blob1 = 'hub_offline'" in sql
+                              and dur >= 15 * 60 * 1000)
+                if hit and "blob5 NOT IN ('internal', 'dev')" in sql and \
+                        ch in ("internal", "dev"):
+                    hit = False
+                if hit:
+                    ok.append((hub, ch))
+            got = [{"hub": h, "channel": ch} for h, ch in sorted(set(ok))]
+        else:
+            self_check = "blob5 AS channel" in sql
+            assert self_check, sql
+            agg = {}
+            for ev, hub, ch, dur, ac in rows:
+                k = (ev, "", "US", ch)
+                a = agg.setdefault(k, [0, set(), 0, 0])
+                a[0] += 1
+                a[1].add(hub)
+                a[2] += ac
+                a[3] += dur
+            got = [{"event": k[0], "intensity_bucket": k[1], "country": k[2], "channel": k[3],
+                    "events_count": str(a[0]), "unique_hubs": str(len(a[1])),
+                    "active_clients_sum": str(a[2]), "duration_ms_sum": str(a[3])}
+                   for k, a in sorted(agg.items())]
+        return got[offset:offset + limit] if limit is not None else got
+    return answer
+
+
+V1_RELAY_DDL = {
+    "wae_relay_daily": (
+        "CREATE TABLE IF NOT EXISTS wae_relay_daily (day TEXT NOT NULL, event TEXT NOT NULL, "
+        "intensity_bucket TEXT NOT NULL, country TEXT NOT NULL, events_count REAL, "
+        "unique_hubs INTEGER, avg_active_clients REAL, avg_duration_ms REAL, "
+        "PRIMARY KEY (day, event, intensity_bucket, country))"),
+    "relay_cohorts": (
+        "CREATE TABLE IF NOT EXISTS relay_cohorts (hub_cohort_hash TEXT NOT NULL, "
+        "first_seen_day TEXT, PRIMARY KEY (hub_cohort_hash))"),
+    "relay_active_days": (
+        "CREATE TABLE IF NOT EXISTS relay_active_days (day TEXT NOT NULL, "
+        "hub_cohort_hash TEXT NOT NULL, PRIMARY KEY (day, hub_cohort_hash))"),
+}
+
+
+def make_v1_store(path):
+    """A populated store exactly as schema v1 left it (the live collector's shape)."""
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    c = sqlite3.connect(path)
+    c.execute("PRAGMA journal_mode=WAL")
+    for stmt in db.MIGRATIONS[1]:
+        if stmt.startswith("CREATE TABLE IF NOT EXISTS "):
+            name = stmt.split()[5]
+            stmt = V1_RELAY_DDL.get(name, stmt)
+        c.execute(stmt)
+    for t, ddl in V1_RELAY_DDL.items():
+        cols = [r[1] for r in c.execute(f"PRAGMA table_info({t})")]
+        assert "channel" not in cols, (t, ddl)
+    c.executemany("INSERT INTO wae_relay_daily VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+        ("2026-12-01", "hub_heartbeat", "light", "US", 40.0, 3, 2.0, 0.0),
+        ("2026-12-01", "tunnel_open", "", "US", 9.0, 2, 0.0, 0.0),
+        ("2026-12-02", "hub_offline", "", "DE", 1.0, 1, 0.0, 7200000.0)])
+    c.executemany("INSERT INTO relay_active_days VALUES (?, ?)", [
+        ("2026-12-01", HUB_S), ("2026-12-02", HUB_S), ("2026-12-01", HUB_U)])
+    c.executemany("INSERT INTO relay_cohorts VALUES (?, ?)", [
+        (HUB_S, "2026-12-01"), (HUB_U, "2026-12-01"), (HUB_R, "2026-11-01")])
+    c.execute("INSERT INTO meta VALUES ('star_salt', 'abc')")
+    c.execute("INSERT INTO gh_repo_daily (day, repo, stars) VALUES ('2026-12-01', 'o/r', 3)")
+    c.execute("PRAGMA user_version = 1")
+    c.commit()
+    c.close()
+
+
+class TestRelayChannel(TmpDir):
+    """#36442: hub_heartbeat-only active days, the relay channel (blob5) and scope=public."""
+
+    def sync(self, c, raw=RELAY_RAW):
+        ctx = make_ctx(wae_http(relay_answer(raw)), env=WAE_ENV)
+        try:
+            return wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=3)
+        finally:
+            c.commit()
+
+    def test_zero_heartbeat_offline_hub_and_ignored_channels_never_active(self):
+        c = self.conn()
+        out = self.sync(c)
+        self.assertEqual(out["relay"]["status"], "ok")
+        active = dict(c.execute("SELECT hub_cohort_hash, channel FROM relay_active_days "
+                                "WHERE day = '2026-12-08'"))
+        # The QA hub sat connected for 2h but never sent a heartbeat: not active. Hubs only on
+        # dev/internal are not either; a hub on dev and stable counts as stable.
+        self.assertEqual(active, {HUB_S: "stable", HUB_R: "redpill", HUB_MIX: "stable"})
+        self.assertEqual(out["relay"]["relay_pairs"], 3)
+        cohorts = dict(c.execute("SELECT hub_cohort_hash, channel FROM relay_cohorts"))
+        self.assertEqual(cohorts, active)
+        # Every raw event is still rolled up, by channel, for diagnostics.
+        raw = {(r[0], r[1]): r[2] for r in c.execute(
+            "SELECT event, channel, events_count FROM wae_relay_daily")}
+        self.assertEqual(raw[("hub_offline", "")], 1)
+        self.assertEqual(raw[("hub_heartbeat", "dev")], 2)
+        self.assertEqual(raw[("hub_heartbeat", "internal")], 1)
+        self.assertEqual(raw[("tunnel_open", "stable")], 1)
+        # Re-rolling is idempotent.
+        self.sync(c)
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM relay_active_days").fetchone()[0], 3)
+
+    def test_resync_drops_a_qa_hub_counted_by_the_old_offline_rule(self):
+        c = self.conn()
+        # What the v1 rule stored for the kept QA sandbox (hub_offline after >= 15 min).
+        db.replace_relay_day(c, "2026-12-08", [HUB_QA, HUB_S])
+        db.recompute_relay_cohorts(c)
+        c.commit()
+        self.sync(c)
+        hubs = {r[0] for r in c.execute("SELECT hub_cohort_hash FROM relay_active_days")}
+        self.assertNotIn(HUB_QA, hubs)
+        self.assertIsNone(c.execute("SELECT 1 FROM relay_cohorts WHERE hub_cohort_hash = ?",
+                                    (HUB_QA,)).fetchone())
+        m = report.metrics(c, "2026-12-08", "2026-12-08", "all", cohort_start="2026-12-01")
+        self.assertEqual(m["relay"]["hubs_dau"], 3)
+
+    def test_pick_channel_and_replace_relay_day_inputs(self):
+        self.assertEqual(db.pick_channel(["", "stable", "redpill"]), "redpill")
+        self.assertEqual(db.pick_channel(["redpill", ""]), "redpill")
+        self.assertEqual(db.pick_channel(["", "stable"]), "stable")
+        self.assertEqual(db.pick_channel(["", "beta"]), "beta")
+        self.assertEqual(db.pick_channel(["beta", "stable"]), "stable")
+        self.assertEqual(db.pick_channel([None, ""]), "")
+        self.assertIsNone(db.pick_channel(["dev", "internal"]))
+        self.assertIsNone(db.pick_channel([]))
+        c = self.conn()
+        db.replace_relay_day(c, "2026-12-01", [HUB_S, HUB_U])                 # bare (v1)
+        db.replace_relay_day(c, "2026-12-02", [(HUB_S, "stable"), (HUB_U, ""),
+                                               (HUB_U, "redpill"), (HUB_DEV, "dev")])
+        db.replace_relay_day(c, "2026-12-03", [{"hub": HUB_S, "channel": "stable"},
+                                               {"hub": HUB_U}, {"hub": "", "channel": "x"}])
+        got = sorted(tuple(r) for r in c.execute(
+            "SELECT day, hub_cohort_hash, channel FROM relay_active_days"))
+        self.assertEqual(got, [("2026-12-01", HUB_S, ""), ("2026-12-01", HUB_U, ""),
+                               ("2026-12-02", HUB_S, "stable"), ("2026-12-02", HUB_U, "redpill"),
+                               ("2026-12-03", HUB_S, "stable"), ("2026-12-03", HUB_U, "")])
+        # record_relay_activity: (day, hub) still works; a channel may be given.
+        db.record_relay_activity(c, [("2026-12-04", HUB_R), ("2026-12-04", HUB_R, "redpill"),
+                                     ("2026-12-04", HUB_R, ""), ("2026-12-04", HUB_DEV, "dev")])
+        self.assertEqual(c.execute("SELECT channel FROM relay_active_days WHERE hub_cohort_hash "
+                                   "= ?", (HUB_R,)).fetchall()[0][0], "redpill")
+        self.assertIsNone(c.execute("SELECT 1 FROM relay_cohorts WHERE hub_cohort_hash = ?",
+                                    (HUB_DEV,)).fetchone())
+
+    def test_cohort_channel_rules(self):
+        c = self.conn()
+        db.replace_relay_day(c, "2026-12-01", [(HUB_S, ""), (HUB_U, ""), (HUB_R, "stable")])
+        db.replace_relay_day(c, "2026-12-02", [(HUB_S, "stable"), (HUB_U, ""),
+                                               (HUB_R, "redpill")])
+        db.replace_relay_day(c, "2026-12-03", [(HUB_S, "beta"), (HUB_R, "stable")])
+        db.recompute_relay_cohorts(c)
+        got = {h: (f, ch) for h, f, ch in c.execute(
+            "SELECT hub_cohort_hash, first_seen_day, channel FROM relay_cohorts")}
+        self.assertEqual(got, {HUB_S: ("2026-12-01", "beta"),         # latest non-empty
+                               HUB_U: ("2026-12-01", ""),
+                               HUB_R: ("2026-12-01", "redpill")})     # redpill once: always
+        # A kept pre-reset cohort keeps its channel, and redpill from it sticks.
+        c.execute("UPDATE relay_cohorts SET channel = 'redpill' WHERE hub_cohort_hash = ?",
+                  (HUB_U,))
+        db.upsert(c, "relay_cohorts", {"hub_cohort_hash": HUB_QA, "first_seen_day": "2026-10-01",
+                                       "channel": "stable"})
+        c.execute("UPDATE relay_cohorts SET first_seen_day = '2026-10-01' WHERE "
+                  "hub_cohort_hash = ?", (HUB_U,))
+        db.meta_set(c, db.RESET_KEY, "2026-11-01")
+        db.recompute_relay_cohorts(c)
+        got = {h: (f, ch) for h, f, ch in c.execute(
+            "SELECT hub_cohort_hash, first_seen_day, channel FROM relay_cohorts")}
+        self.assertEqual(got[HUB_U], ("2026-10-01", "redpill"))
+        self.assertEqual(got[HUB_QA], ("2026-10-01", "stable"))
+        self.assertEqual(got[HUB_S], ("2026-12-01", "beta"))
+
+    def test_v1_store_migrates_to_v2_keeping_every_row(self):
+        make_v1_store(self.dbpath)
+        # A read-only in-memory copy (the dashboard) migrates the copy, never the file.
+        mem = db.open_memory_copy(self.dbpath)
+        self.assertEqual(mem.execute("PRAGMA user_version").fetchone()[0], 2)
+        mem.close()
+        raw = sqlite3.connect(self.dbpath)
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 1)
+        raw.close()
+
+        c = self.conn()
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(sorted(tuple(r) for r in c.execute(
+            "SELECT day, event, intensity_bucket, country, channel, events_count, unique_hubs, "
+            "avg_active_clients, avg_duration_ms FROM wae_relay_daily")), [
+            ("2026-12-01", "hub_heartbeat", "light", "US", "", 40.0, 3, 2.0, 0.0),
+            ("2026-12-01", "tunnel_open", "", "US", "", 9.0, 2, 0.0, 0.0),
+            ("2026-12-02", "hub_offline", "", "DE", "", 1.0, 1, 0.0, 7200000.0)])
+        self.assertEqual(sorted(tuple(r) for r in c.execute(
+            "SELECT day, hub_cohort_hash, channel FROM relay_active_days")),
+            [("2026-12-01", HUB_S, ""), ("2026-12-01", HUB_U, ""), ("2026-12-02", HUB_S, "")])
+        self.assertEqual(sorted(tuple(r) for r in c.execute(
+            "SELECT hub_cohort_hash, first_seen_day, channel FROM relay_cohorts")),
+            sorted([(HUB_S, "2026-12-01", ""), (HUB_U, "2026-12-01", ""),
+                    (HUB_R, "2026-11-01", "")]))
+        self.assertEqual(db.meta_get(c, "star_salt"), "abc")
+        self.assertEqual(c.execute("SELECT stars FROM gh_repo_daily").fetchone()[0], 3)
+        # channel is in wae_relay_daily's key now, NOT NULL DEFAULT '' everywhere.
+        info = {r[1]: r for r in c.execute("PRAGMA table_info(wae_relay_daily)")}
+        self.assertEqual(info["channel"][5], 5)
+        for t in ("wae_relay_daily", "relay_active_days", "relay_cohorts"):
+            col = {r[1]: r for r in c.execute(f"PRAGMA table_info({t})")}["channel"]
+            self.assertEqual((col[2], col[3], col[4]), ("TEXT", 1, "''"), t)
+        db.upsert(c, "wae_relay_daily", {"day": "2026-12-01", "event": "tunnel_open",
+                                         "intensity_bucket": "", "country": "US",
+                                         "channel": "redpill", "events_count": 2})
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_relay_daily WHERE day = "
+                                   "'2026-12-01' AND event = 'tunnel_open'").fetchone()[0], 2)
+        c.execute("INSERT INTO relay_active_days (day, hub_cohort_hash) VALUES ('2026-12-05', ?)",
+                  (HUB_R,))
+        self.assertEqual(c.execute("SELECT channel FROM relay_active_days WHERE day = "
+                                   "'2026-12-05'").fetchone()[0], "")
+        idx = {r[1] for r in c.execute("PRAGMA index_list(relay_active_days)")}
+        self.assertIn("relay_active_hub", idx)
+        self.assertIsNone(c.execute("SELECT 1 FROM sqlite_master WHERE name = "
+                                    "'wae_relay_daily_v2'").fetchone())
+        self.assertEqual(c.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        # Idempotent: the migration step and a second open change nothing.
+        before = table_rows(c)
+        with c:
+            db._v2_relay_channel(c)
+        db.migrate(c)
+        self.assertEqual(table_rows(c), before)
+        # The stored v1 history is still reported.
+        m = report.metrics(c, "2026-12-01", "2026-12-02", "all", cohort_start="2026-11-01")
+        self.assertEqual((m["relay"]["hubs_wau"], m["relay"]["tunnels_opened"]), (2, 11))
+
+    def test_failed_migration_leaves_the_v1_store_whole(self):
+        make_v1_store(self.dbpath)
+
+        def boom(conn):
+            raise sqlite3.OperationalError("disk I/O error")
+        with mock.patch.dict(db.MIGRATIONS, {2: [db._v2_relay_channel, boom]}):
+            with self.assertRaises(net.GrowthError):
+                db.open_db(self.dbpath)
+        raw = sqlite3.connect(self.dbpath)
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 1)
+        self.assertNotIn("channel", [r[1] for r in raw.execute(
+            "PRAGMA table_info(wae_relay_daily)")])
+        self.assertEqual(raw.execute("SELECT COUNT(*) FROM wae_relay_daily").fetchone()[0], 3)
+        # DDL ran inside the version's transaction too: no half-built table is left behind.
+        self.assertIsNone(raw.execute("SELECT 1 FROM sqlite_master WHERE name = "
+                                      "'wae_relay_daily_v2'").fetchone())
+        raw.close()
+        c = self.conn()
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_relay_daily").fetchone()[0], 3)
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 2)
+
+    def test_fresh_store_is_v2(self):
+        c = self.conn()
+        for t in ("wae_relay_daily", "relay_active_days", "relay_cohorts"):
+            self.assertIn("channel", [r[1] for r in c.execute(f"PRAGMA table_info({t})")], t)
+
+    def test_bundles_carry_channel_and_replay_v1_bundles(self):
+        c = self.conn()
+        db.replace_relay_day(c, "2026-12-01", [(HUB_S, "stable"), (HUB_R, "")])
+        db.replace_relay_day(c, "2026-12-02", [(HUB_R, "redpill")])
+        db.upsert(c, "wae_relay_daily", {"day": "2026-12-01", "event": "tunnel_open",
+                                         "intensity_bucket": "", "country": "US",
+                                         "channel": "stable", "events_count": 4})
+        db.recompute_relay_cohorts(c)
+        c.commit()
+        b = json.loads(json.dumps(db.export_bundle(c, "2026-12-02", "2026-12-02")))
+        self.assertEqual(b["schema_version"], 2)
+        self.assertEqual(b["tables"]["relay_cohorts"]["rows"], [[HUB_R, "2026-12-01", "redpill"]])
+        full = json.loads(json.dumps(db.export_bundle(c, "2026-12-01", "2026-12-02")))
+        c2 = db.open_db(os.path.join(self.tmp.name, "two.sqlite3"))
+        self.addCleanup(c2.close)
+        db.apply_bundle(c2, full)
+        self.assertEqual(table_rows(c2)["relay_cohorts"], table_rows(c)["relay_cohorts"])
+        self.assertEqual(table_rows(c2)["relay_active_days"], table_rows(c)["relay_active_days"])
+        self.assertEqual(table_rows(c2)["wae_relay_daily"], table_rows(c)["wae_relay_daily"])
+        # A v1 bundle (no channel anywhere) replays as '' and never downgrades redpill.
+        v1 = {"format": db.BUNDLE_FORMAT, "schema_version": 1, "tables": {
+            "wae_relay_daily": {"columns": ["day", "event", "intensity_bucket", "country",
+                                            "events_count", "unique_hubs",
+                                            "avg_active_clients", "avg_duration_ms"],
+                                "rows": [["2026-11-30", "tunnel_open", "", "US", 3, 1, 0, 0]]},
+            "relay_active_days": {"columns": ["day", "hub_cohort_hash"],
+                                  "rows": [["2026-11-30", HUB_R], ["2026-11-30", HUB_U]]},
+            "relay_cohorts": {"columns": ["hub_cohort_hash", "first_seen_day"],
+                              "rows": [[HUB_R, "2026-11-30"], [HUB_U, "2026-11-30"]]}}}
+        db.apply_bundle(c2, v1)
+        self.assertEqual(c2.execute("SELECT channel FROM wae_relay_daily WHERE day = "
+                                    "'2026-11-30'").fetchone()[0], "")
+        got = {h: (f, ch) for h, f, ch in c2.execute(
+            "SELECT hub_cohort_hash, first_seen_day, channel FROM relay_cohorts")}
+        self.assertEqual(got[HUB_R], ("2026-11-30", "redpill"))
+        self.assertEqual(got[HUB_U], ("2026-11-30", ""))
+
+    # --- scope ---------------------------------------------------------------------------
+
+    def scoped_store(self, with_redpill_day=True):
+        """S stable; U untagged; R untagged for days, then 'redpill' after it upgrades; a dev
+        hub that is never stored. R is also the first hub of all relay data."""
+        c = self.conn()
+        days = {"2026-11-30": [(HUB_R, "")],
+                "2026-12-01": [(HUB_S, "stable"), (HUB_R, "")],
+                "2026-12-02": [(HUB_S, "stable"), (HUB_U, ""), (HUB_R, "")],
+                "2026-12-03": [(HUB_U, ""), (HUB_DEV, "dev")],
+                "2026-12-08": [(HUB_S, "stable"), (HUB_U, "")]
+                + ([(HUB_R, "redpill")] if with_redpill_day else [])}
+        for d, hubs in days.items():
+            db.replace_relay_day(c, d, hubs)
+        db.recompute_relay_cohorts(c)
+        ev = {"intensity_bucket": "", "country": "US", "avg_active_clients": 0,
+              "avg_duration_ms": 0}
+        for ch, n in (("stable", 5), ("", 2), ("redpill", 3), ("dev", 100), ("internal", 50)):
+            db.upsert(c, "wae_relay_daily", dict(ev, day="2026-12-08", event="tunnel_open",
+                                                 channel=ch, events_count=n, unique_hubs=1))
+            db.upsert(c, "wae_relay_daily", dict(ev, day="2026-12-08", event="hub_heartbeat",
+                                                 intensity_bucket="light", channel=ch,
+                                                 events_count=n, unique_hubs=1))
+        # Pair redirects are anonymous browser hops: never channel-tagged.
+        db.upsert(c, "wae_relay_daily", dict(ev, day="2026-12-08", event="pair_redirect",
+                                             channel="", events_count=20, unique_hubs=0))
+        c.commit()
+        return c
+
+    def test_public_scope_drops_redpill_hubs_everywhere(self):
+        c = self.scoped_store()
+        W = ("2026-11-30", "2026-12-08")
+        al = report.metrics(c, *W, "all", cohort_start="2026-11-30")["relay"], \
+            report.metrics(c, *W, "all", cohort_start="2026-11-30")["series"]["hubs"]
+        pu = report.metrics(c, *W, "public", cohort_start="2026-11-30")["relay"], \
+            report.metrics(c, *W, "public", cohort_start="2026-11-30")["series"]["hubs"]
+        (a, a_series), (p, p_series) = al, pu
+        self.assertEqual((a["hubs_dau"], a["hubs_wau"], a["hubs_mau"]), (3, 3, 3))
+        self.assertEqual((p["hubs_dau"], p["hubs_wau"], p["hubs_mau"]), (2, 2, 2))
+        self.assertEqual((a["new_hubs"], p["new_hubs"]), (3, 2))
+        self.assertEqual((a["hubs_dau_avg"], p["hubs_dau_avg"]), (1.1, 0.7))   # 10/9, 6/9
+        # R's untagged days before it reported redpill leave the public series too.
+        self.assertEqual([v for _d, v in a_series], [1, 2, 3, 1, 0, 0, 0, 0, 3])
+        self.assertEqual([v for _d, v in p_series], [0, 1, 2, 1, 0, 0, 0, 0, 2])
+        # Relay events: redpill out of public; dev/internal out of both.
+        self.assertEqual((a["tunnels_opened"], p["tunnels_opened"]), (10, 7))
+        self.assertEqual(([x["windows"] for x in a["intensity"]],
+                          [x["windows"] for x in p["intensity"]]), ([10], [7]))
+        ad1, pd1 = a["retention"]["all"]["d1"], p["retention"]["all"]["d1"]
+        self.assertEqual((a["retention"]["all"]["size"], ad1["eligible"], ad1["retained"]),
+                         (3, 3, 3))
+        self.assertEqual((p["retention"]["all"]["size"], pd1["eligible"], pd1["retained"]),
+                         (2, 2, 2))
+        ad7, pd7 = a["retention"]["all"]["d7"], p["retention"]["all"]["d7"]
+        self.assertEqual((ad7["eligible"], ad7["retained"]), (2, 1))   # R (no), S (yes)
+        self.assertEqual((pd7["eligible"], pd7["retained"]), (1, 1))   # S
+        self.assertNotIn("redpill", json.dumps(p))
+
+    def test_pair_to_tunnel_only_in_all_scope(self):
+        c = self.scoped_store()
+        W = ("2026-11-30", "2026-12-08")
+        a = report.metrics(c, *W, "all", cohort_start="2026-11-30")["relay"]
+        p = report.metrics(c, *W, "public", cohort_start="2026-11-30")["relay"]
+        self.assertEqual((a["tunnels_opened"], a["pair_redirects"]), (10, 20))
+        self.assertEqual(a["pair_to_tunnel"], 0.5)
+        # Channel-filtered tunnels over unattributed redirects would mix bases: no ratio.
+        self.assertEqual((p["tunnels_opened"], p["pair_redirects"]), (7, 20))
+        self.assertIsNone(p["pair_to_tunnel"])
+        def pair_cell(scope):
+            lines = report.render_md(report.build(c, NOW.date(), 10, scope,
+                                                  cohort_start="2026-11-30")).splitlines()
+            i = next(n for n, ln in enumerate(lines) if "Pair → tunnel" in ln)
+            head = [x.strip() for x in lines[i].strip("|").split("|")]
+            row = [x.strip() for x in lines[i + 2].strip("|").split("|")]
+            return row[head.index("Pair → tunnel")]
+        self.assertEqual(pair_cell("public"), "n/a")
+        self.assertEqual(pair_cell("all"), "50.0%")
+        data = investor.build(c, *W, "public", cohort_start="2026-11-30")
+        for fmt in ("md", "csv", "html", "json"):
+            investor.render(data, fmt)          # assert_clean passes, None renders
+
+    def test_untagged_hub_leaves_public_once_it_reports_redpill(self):
+        c = self.scoped_store(with_redpill_day=False)
+        W = ("2026-11-30", "2026-12-07")
+        before = report.metrics(c, *W, "public", cohort_start="2026-11-30")
+        self.assertEqual((before["relay"]["hubs_mau"], before["relay"]["new_hubs"]), (3, 3))
+        self.assertEqual(before["relay"]["retention"]["all"]["size"], 3)
+        db.replace_relay_day(c, "2026-12-08", [(HUB_S, "stable"), (HUB_U, ""),
+                                               (HUB_R, "redpill")])
+        db.recompute_relay_cohorts(c)
+        after = report.metrics(c, *W, "public", cohort_start="2026-11-30")
+        self.assertEqual((after["relay"]["hubs_mau"], after["relay"]["new_hubs"]), (2, 2))
+        self.assertEqual(after["relay"]["retention"]["all"]["size"], 2)
+        self.assertEqual([v for _d, v in after["series"]["hubs"]], [0, 1, 2, 1, 0, 0, 0, 0])
+        every = report.metrics(c, *W, "all", cohort_start="2026-11-30")
+        self.assertEqual((every["relay"]["hubs_mau"], every["relay"]["new_hubs"]), (3, 3))
+
+    def test_left_censored_day_is_the_first_day_of_all_relay_data(self):
+        c = self.scoped_store()
+        # R (redpill) is the only hub first seen on 2026-11-30. Public scope still leaves
+        # that day out (not S's 2026-12-01), so S stays in the public cohorts.
+        p = report.metrics(c, "2026-11-30", "2026-12-08", "public")["relay"]
+        self.assertEqual(p["retention"]["excluded_initial_day"], "2026-11-30")
+        self.assertEqual(p["retention"]["all"]["size"], 2)
+        self.assertEqual(p["new_hubs"], 2)
+        a = report.metrics(c, "2026-11-30", "2026-12-08", "all")["relay"]
+        self.assertEqual(a["retention"]["excluded_initial_day"], "2026-11-30")
+        self.assertEqual((a["retention"]["all"]["size"], a["new_hubs"]), (2, 2))
+        plain = db.retention(c, "2026-12-08")
+        self.assertEqual(plain["all"]["size"], 3)        # no exclude_channel: every hub
+        self.assertEqual(db.retention(c, "2026-12-08", exclude_channel=("redpill",))["all"]
+                         ["size"], 2)
+
+    def test_relay_scope_channels(self):
+        self.assertEqual(report.relay_excluded_channels("public"), ("redpill", "internal", "dev"))
+        self.assertEqual(report.relay_excluded_channels("all"), ("internal", "dev"))
+        with self.assertRaises(net.GrowthError):
+            report.relay_excluded_channels("everyone")
+        with self.assertRaises(net.GrowthError):
+            report._sql_in(("a'b",))
+
+    def test_public_investor_export_stays_clean(self):
+        c = self.scoped_store()
+        data = investor.build(c, "2026-11-30", "2026-12-08", "public",
+                              cohort_start="2026-11-30")
+        k = {x["key"]: x for x in data["kpis"]}
+        self.assertEqual(k["remote_hubs"]["current"], 2)
+        for fmt in ("md", "csv", "html", "json"):
+            text = investor.render(data, fmt)
+            self.assertNotIn("redpill", text.lower())
 
 
 class TestPackaging(unittest.TestCase):

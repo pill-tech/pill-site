@@ -13,6 +13,7 @@ pill_releases_analytics  index1=kind
     blob12 artifact_name                             double1 bytes  double2 status_code
 pill_relay_analytics     index1=event
     blob1 event  blob2 hub_cohort_hash  blob3 intensity_bucket  blob4 country
+    blob5 channel ('' from hubs that predate it)
     double1 duration_ms  double2 active_clients  double3 frames_bucket  double4 bytes_bucket
 
 WAE samples rows: every count is weighted by SUM(_sample_interval). Distinct counts
@@ -27,10 +28,14 @@ downloads, hub fetches are auto-updates. `0.1.0` (a `cargo build` dev hub) and `
 (EXCLUDED_UAS): the releases worker stops writing them, and these filters drop the rows
 it wrote before, so a re-roll cleans stored days too.
 
-A relay hub is active on a UTC day only when it stayed connected: it sent a
-`hub_heartbeat`, or a `hub_offline` after at least RELAY_SUSTAINED_MS connected.
-Ephemeral cloud, benchmark and test hubs that connect for seconds never count;
-`wae_relay_daily` still rolls up every raw event for diagnostics.
+A relay hub is active on a UTC day only when it sent a `hub_heartbeat` that day (the
+relay sends one per sustained connection window). A bare `hub_offline`, however long the
+session it closes, no longer counts: kept QA sandbox hubs sit connected but idle for
+hours without a heartbeat and are not users. Hubs on the `internal` or `dev` relay
+channel (RELAY_IGNORED_CHANNELS) never count. A hub seen under several channels on one
+day is stored once, under db.pick_channel ('redpill' over 'stable' over ''), so report
+scope `public` can leave dogfood hubs out. `wae_relay_daily` still rolls up every raw
+event, by channel, for diagnostics.
 
 Rollups are read one UTC day at a time, paged with a deterministic ORDER BY and
 LIMIT/OFFSET. A day whose last allowed page is still full is never written: the stored
@@ -60,7 +65,7 @@ WAE_SAFE_DAYS = WAE_RETENTION_DAYS - 3
 PAGE = 10000                 # rows per query
 MAX_PAGES = 20               # per day and query: past this, the day is truncated
 FLEET_KINDS = ("channel_check", "whats_new_check")
-RELAY_SUSTAINED_MS = 15 * 60 * 1000   # a hub_offline counts once connected this long
+RELAY_IGNORED_CHANNELS = db.RELAY_IGNORED_CHANNELS   # relay blob5: never an active hub
 NON_HUB_UAS = ("", "browser", "curl", "wget", "brew", "other")
 EXCLUDED_UAS = ("0.1.0", "internal")  # dev builds and Pill's own CI: never counted
 PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
@@ -131,7 +136,8 @@ SITE_DIMS = (("blob1", "event"), ("blob2", "path"), ("blob3", "target"),
 RELEASE_DIMS = (("blob1", "kind"), ("blob2", "channel"), ("blob3", "version"), ("blob4", "os"),
                 ("blob5", "arch"), ("blob6", "format"), ("blob7", "ua_version"),
                 ("blob8", "country"))
-RELAY_DIMS = (("blob1", "event"), ("blob3", "intensity_bucket"), ("blob4", "country"))
+RELAY_DIMS = (("blob1", "event"), ("blob3", "intensity_bucket"), ("blob4", "country"),
+              ("blob5", "channel"))
 
 
 def _dims(dims):
@@ -226,11 +232,11 @@ def relay_rollup_sql(day, limit=PAGE, offset=0):
 
 
 def relay_pairs_sql(day, limit=PAGE, offset=0):
-    """The hubs active on `day`: a heartbeat, or a disconnect after a sustained session."""
-    return (f"SELECT blob2 AS hub FROM {dataset(RELAY)} "
-            f"WHERE (blob1 = 'hub_heartbeat' OR (blob1 = 'hub_offline' AND "
-            f"double1 >= {int(RELAY_SUSTAINED_MS)})) AND blob2 != '' AND {one_day(day)} "
-            f"GROUP BY hub ORDER BY hub" + _page(limit, offset))
+    """The (hub, channel) pairs active on `day`: a heartbeat on a counted channel."""
+    return (f"SELECT blob2 AS hub, blob5 AS channel FROM {dataset(RELAY)} "
+            f"WHERE blob1 = 'hub_heartbeat' AND blob2 != '' AND "
+            f"blob5 NOT IN {_in(RELAY_IGNORED_CHANNELS)} AND {one_day(day)} "
+            f"GROUP BY hub, channel ORDER BY hub, channel" + _page(limit, offset))
 
 
 # --- client ------------------------------------------------------------------------
@@ -427,8 +433,9 @@ def _sync_releases(conn, client, span, floor, now_iso):
 
 
 def _sync_relay(conn, client, span, floor, now_iso):
-    """Re-roll each day's relay events and replace its active hubs; then rebuild every
-    hub's cohort (first active day) from the stored active days, so a hub that no
+    """Re-roll each day's relay events and replace its active hubs (each hub once, under
+    db.pick_channel of the channels it reported that day); then rebuild every hub's
+    cohort (first active day, channel) from the stored active days, so a hub that no
     longer qualifies on any day leaves relay_cohorts too."""
     names = [n for _c, n in RELAY_DIMS]
     truncated, pairs_n = [], 0
@@ -446,8 +453,9 @@ def _sync_relay(conn, client, span, floor, now_iso):
                             avg_active_clients=num(r.get("active_clients_sum")) / n if n else 0.0,
                             avg_duration_ms=num(r.get("duration_ms_sum")) / n if n else 0.0))
         db.replace_day(conn, "wae_relay_daily", d, out)
-        active = sorted({_s(r.get("hub")) for r in hubs if r.get("hub")})
-        db.replace_relay_day(conn, d, active)
+        active = db.collapse_hubs((_s(r.get("hub")), _s(r.get("channel")))
+                                  for r in hubs if r.get("hub"))
+        db.replace_relay_day(conn, d, sorted(active.items()))
         pairs_n += len(active)
     db.recompute_relay_cohorts(conn)
     return {"days": len(span) - len(truncated), "truncated_days": truncated,

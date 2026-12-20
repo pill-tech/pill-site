@@ -5,7 +5,19 @@ report, the investor report and the growth dashboard. It reads only aggregates: 
 cohort hash, stargazer hash or session hash ever leaves it.
 
 scope: `all` counts every release channel; `public` drops the internal dogfood
-channel (`redpill`) from downloads, the active fleet and version adoption.
+channel (`redpill`) from downloads, the active fleet, version adoption and the relay.
+On the relay the two kinds of number are filtered differently:
+- hub numbers (active hubs DAU/WAU/MAU and their daily average, series.hubs, new hubs,
+  retention) go by the hub's cohort channel (db.recompute_relay_cohorts): once a hub
+  reports `redpill` on any stored day, every one of its active days and its cohort
+  leave the public scope, untagged days from before it upgraded included;
+- event rollups (wae_relay_daily: tunnels, pair redirects, intensity, devices per hub)
+  go by each event row's own channel tag only, so a dogfood hub's untagged events from
+  before it upgraded stay counted.
+`pair_redirect` is an anonymous browser redirect with no hub channel, so in `public`
+the pair-to-tunnel ratio would set channel-filtered tunnels against unfiltered
+redirects: it is None there, and given in `all` only. The relay's never-counted
+channels (`internal`, `dev`) are dropped in every scope.
 
 Dev hubs (`ua_version` 0.1.0) and Pill's own CI (`internal`) never count, in any scope.
 
@@ -76,6 +88,21 @@ def check_scope(scope):
     return scope
 
 
+def relay_excluded_channels(scope):
+    """The relay channels a scope leaves out: the never-counted ones always, and the
+    dogfood channel too in `public`."""
+    never = tuple(db.RELAY_IGNORED_CHANNELS)
+    return ((INTERNAL_CHANNEL,) + never) if check_scope(scope) == "public" else never
+
+
+def _sql_in(values):
+    """('a', 'b') for constant channel names only (no caller text reaches the SQL)."""
+    for v in values:
+        if not re.match(r"^[a-z0-9_.-]+$", v):
+            raise GrowthError(f"bad channel literal {v!r}")
+    return "(" + ", ".join(f"'{v}'" for v in values) + ")"
+
+
 def _rows(conn, sql, args=()):
     return [dict(r) for r in conn.execute(sql, args).fetchall()]
 
@@ -131,6 +158,12 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     per_day = max(days, 1)
     w = (s, e)
     chan = f" AND channel != '{INTERNAL_CHANNEL}'" if scope == "public" else ""
+    no_relay = relay_excluded_channels(scope)
+    relay_chan = f" AND channel NOT IN {_sql_in(no_relay)}"
+    # An active hub-day counts when neither it nor its hub's cohort is on an excluded channel.
+    hub_ok = (f"a.channel NOT IN {_sql_in(no_relay)} AND NOT EXISTS (SELECT 1 FROM "
+              f"relay_cohorts c WHERE c.hub_cohort_hash = a.hub_cohort_hash AND c.channel IN "
+              f"{_sql_in(no_relay)})")
 
     # 1. Discovery ---------------------------------------------------------------
     search = {}
@@ -333,41 +366,46 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         first = end - _dt.timedelta(days=n - 1)
         if since and first < since:
             first = since
-        return _one(conn, "SELECT COUNT(DISTINCT hub_cohort_hash) FROM relay_active_days "
-                    "WHERE day BETWEEN ? AND ?", (first.isoformat(), e))
+        return _one(conn, f"SELECT COUNT(DISTINCT a.hub_cohort_hash) FROM relay_active_days a "
+                    f"WHERE a.day BETWEEN ? AND ? AND {hub_ok}", (first.isoformat(), e))
 
     relay_ev = {r["event"]: r for r in _rows(
-        conn, "SELECT event, SUM(events_count) n, SUM(events_count * avg_active_clients) ac "
-        "FROM wae_relay_daily WHERE day BETWEEN ? AND ? GROUP BY event", w)}
+        conn, f"SELECT event, SUM(events_count) n, SUM(events_count * avg_active_clients) ac "
+        f"FROM wae_relay_daily WHERE day BETWEEN ? AND ?{relay_chan} GROUP BY event", w)}
 
     def rn(name):
         return _n((relay_ev.get(name) or {}).get("n") or 0)
 
     hb = relay_ev.get("hub_heartbeat") or {}
-    intensity = _rows(conn, "SELECT intensity_bucket bucket, SUM(events_count) windows FROM "
-                      "wae_relay_daily WHERE event = 'hub_heartbeat' AND intensity_bucket != '' "
-                      "AND day BETWEEN ? AND ? GROUP BY intensity_bucket", w)
+    intensity = _rows(conn, f"SELECT intensity_bucket bucket, SUM(events_count) windows FROM "
+                      f"wae_relay_daily WHERE event = 'hub_heartbeat' AND intensity_bucket != '' "
+                      f"AND day BETWEEN ? AND ?{relay_chan} GROUP BY intensity_bucket", w)
     order = {"idle": 0, "light": 1, "moderate": 2, "heavy": 3}
     intensity.sort(key=lambda r: order.get(r["bucket"], 9))
-    hub_days = _one(conn, "SELECT COUNT(*) FROM relay_active_days WHERE day BETWEEN ? AND ?", w)
+    hub_days = _one(conn, f"SELECT COUNT(*) FROM relay_active_days a WHERE a.day BETWEEN ? "
+                    f"AND ? AND {hub_ok}", w)
     if cohort_start:
         cs = cohort_start if isinstance(cohort_start, _dt.date) else \
             _dt.date.fromisoformat(cohort_start)
-        ret = db.retention(conn, end, cohort_since=max(cs, end - _dt.timedelta(days=365)))
-        new_hubs = _one(conn, "SELECT COUNT(*) FROM relay_cohorts WHERE first_seen_day "
-                        "BETWEEN ? AND ? AND first_seen_day >= ?", w + (cs.isoformat(),))
+        ret = db.retention(conn, end, cohort_since=max(cs, end - _dt.timedelta(days=365)),
+                           exclude_channel=no_relay)
+        new_hubs = _one(conn, f"SELECT COUNT(*) FROM relay_cohorts WHERE first_seen_day "
+                        f"BETWEEN ? AND ? AND first_seen_day >= ?{relay_chan}",
+                        w + (cs.isoformat(),))
     else:
         ret = db.retention(conn, end, cohort_since=end - _dt.timedelta(days=365),
-                           exclude_first_day=True)
-        new_hubs = _one(conn, "SELECT COUNT(*) FROM relay_cohorts WHERE first_seen_day "
-                        "BETWEEN ? AND ? AND first_seen_day != ?",
+                           exclude_first_day=True, exclude_channel=no_relay)
+        new_hubs = _one(conn, f"SELECT COUNT(*) FROM relay_cohorts WHERE first_seen_day "
+                        f"BETWEEN ? AND ? AND first_seen_day != ?{relay_chan}",
                         w + (db.first_relay_day(conn) or "",))
     relay = {
         "hubs_dau": hubs_since(1), "hubs_wau": hubs_since(7), "hubs_mau": hubs_since(30),
         "hubs_dau_avg": round(hub_days / per_day, 1),
         "new_hubs": new_hubs,
         "tunnels_opened": rn("tunnel_open"), "pair_redirects": rn("pair_redirect"),
-        "pair_to_tunnel": ratio(rn("tunnel_open"), rn("pair_redirect")),
+        # Redirects carry no hub channel: a public ratio would mix bases (see the module doc).
+        "pair_to_tunnel": (None if scope == "public"
+                           else ratio(rn("tunnel_open"), rn("pair_redirect"))),
         "devices_per_hub": round(hb["ac"] / hb["n"], 2) if hb.get("n") else None,
         "intensity": [{"bucket": r["bucket"], "windows": _n(r["windows"])} for r in intensity],
         "retention": ret,
@@ -380,8 +418,8 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         "downloads": _series(conn, f"SELECT day, SUM(events_count) v FROM wae_releases_daily "
                              f"WHERE {new_dl} AND day BETWEEN ? AND ?{chan} GROUP BY day", w,
                              start, end),
-        "hubs": _series(conn, "SELECT day, COUNT(*) v FROM relay_active_days WHERE day BETWEEN "
-                        "? AND ? GROUP BY day", w, start, end),
+        "hubs": _series(conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
+                        f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
         "stars": _series(conn, "SELECT day, COUNT(*) v FROM gh_stargazers WHERE day BETWEEN ? "
                          "AND ? GROUP BY day", w, start, end),
     }

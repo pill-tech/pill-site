@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -30,6 +31,7 @@ SECRET = "ghp_SECRETTOKEN1234567890"
 # A Tailnet name the tests configure explicitly; nothing is allowed beyond loopback by default.
 EXTRA_HOST = "analytics.example.tail"
 HUB_HASHES = ("a1b2c3d4e5f60718", "0123456789abcdef", "fedcba9876543210", "1111222233334444")
+REDPILL_HUB = "2222333344445555"
 STAR_HASH = "f" * 32
 PLANTED_HEX = "deadbeefdeadbeefdeadbeef"
 PLANTED_IP = "203.0.113.7"
@@ -485,6 +487,88 @@ class TestOverview(Base):
         self.assertNotIn("redpill", json.dumps(o["metrics"]["downloads"]))
         o = server.overview(self.cfg(), "30", "all")
         self.assertIn("redpill", json.dumps(o["metrics"]["fleet"]))
+
+    def add_redpill_hub(self):
+        """A dogfood hub: untagged on 11-20 (before it upgraded), 'redpill' on 12-06; plus
+        relay events on both channels."""
+        c = db.open_db(self.path)
+        db.replace_relay_day(c, "2026-11-20", [(REDPILL_HUB, "")])
+        db.replace_relay_day(c, "2026-12-06", [(REDPILL_HUB, "redpill")])
+        db.recompute_relay_cohorts(c)
+        ev = {"day": "2026-12-06", "event": "tunnel_open", "intensity_bucket": "",
+              "country": "US", "unique_hubs": 1, "avg_active_clients": 0, "avg_duration_ms": 0}
+        for ch, n in (("redpill", 4), ("stable", 6), ("", 1), ("dev", 50)):
+            db.upsert(c, "wae_relay_daily", dict(ev, channel=ch, events_count=n))
+        db.upsert(c, "wae_relay_daily", dict(ev, event="pair_redirect", channel="",
+                                             events_count=22, unique_hubs=0))
+        c.commit()
+        c.close()
+
+    def test_public_scope_hides_redpill_relay_hubs(self):
+        self.add_redpill_hub()
+        pub = server.overview(self.cfg(), "30", "public")
+        every = server.overview(self.cfg(), "30", "all")
+        kp = {x["key"]: x for x in pub["kpis"]}
+        ka = {x["key"]: x for x in every["kpis"]}
+        self.assertEqual((kp["remote_mau"]["current"], ka["remote_mau"]["current"]), (1, 2))
+        self.assertEqual((pub["funnel"][-1]["value"], every["funnel"][-1]["value"]), (1, 2))
+        rp, ra = pub["metrics"]["relay"], every["metrics"]["relay"]
+        self.assertEqual((rp["new_hubs"], ra["new_hubs"]), (0, 1))
+        self.assertEqual((rp["tunnels_opened"], ra["tunnels_opened"]), (7, 11))
+        # Redirects carry no hub channel: the ratio is given in All scope only.
+        self.assertEqual((rp["pair_redirects"], ra["pair_redirects"]), (22, 22))
+        self.assertIsNone(rp["pair_to_tunnel"])
+        self.assertEqual(ra["pair_to_tunnel"], 0.5)
+        sp = dict(map(tuple, pub["metrics"]["series"]["hubs"]))
+        sa = dict(map(tuple, every["metrics"]["series"]["hubs"]))
+        # Its untagged day before the upgrade is out of public too.
+        self.assertEqual((sp["2026-11-20"], sa["2026-11-20"]), (0, 1))
+        self.assertEqual((sp["2026-12-06"], sa["2026-12-06"]), (0, 1))
+        self.assertEqual(sp["2026-12-05"], 1)                                  # h3
+        self.assertNotIn("redpill", json.dumps(pub["metrics"]["relay"]))
+        self.assertNotIn(REDPILL_HUB, json.dumps(every))
+
+    def test_relay_note_explains_public_scope(self):
+        with open(os.path.join(HERE, "static", "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        m = re.search(r'<p class="caption" id="relay-note" hidden>([^<]*)</p>', html)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), "Excludes pre-release and dev hubs once tagged; pre-tag "
+                         "history stays counted until a hub upgrades. Pair redirects are "
+                         "unattributed, so pair-to-tunnel shows in All scope.")
+        self.assertNotIn("redpill", m.group(1).lower())
+        with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
+            self.assertIn('$("relay-note").hidden = d.scope !== "public";', f.read())
+
+    def test_reads_an_unmigrated_v1_store(self):
+        """The live collector's store may still be v1 when a new dashboard starts: it reads
+        an in-memory, migrated copy and never writes the file."""
+        c = sqlite3.connect(self.path)
+        with c:
+            c.execute("BEGIN")
+            for t, cols, pk in (
+                    ("wae_relay_daily", "day, event, intensity_bucket, country, events_count, "
+                     "unique_hubs, avg_active_clients, avg_duration_ms",
+                     "day, event, intensity_bucket, country"),
+                    ("relay_active_days", "day, hub_cohort_hash", "day, hub_cohort_hash"),
+                    ("relay_cohorts", "hub_cohort_hash, first_seen_day", "hub_cohort_hash")):
+                c.execute(f"CREATE TABLE {t}_v1 AS SELECT {cols} FROM {t}")
+                c.execute(f"DROP TABLE {t}")
+                c.execute(f"CREATE TABLE {t} ({cols}, PRIMARY KEY ({pk}))")
+                c.execute(f"INSERT INTO {t} SELECT * FROM {t}_v1")
+                c.execute(f"DROP TABLE {t}_v1")
+            c.execute("PRAGMA user_version = 1")
+        c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        c.close()
+        before = file_state(self.path)
+        for scope in ("public", "all"):
+            o = server.overview(self.cfg(), "30", scope)
+            self.assertEqual(o["metrics"]["relay"]["hubs_mau"], 1)              # h3
+            self.assertEqual({x["key"]: x for x in o["kpis"]}["hub_d30"]["current"], 0.6667)
+        self.assertEqual(file_state(self.path), before)
+        c = sqlite3.connect(self.path)
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 1)
+        c.close()
 
     def test_inbound_links_and_email_links(self):
         # Before any inbound or email_link row: the fields are there, zero and empty.

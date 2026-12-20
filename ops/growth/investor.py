@@ -38,9 +38,10 @@ METHODOLOGY = (
     "downloads; hubs updating themselves are counted apart and left out. Changes compare "
     "with the period of equal length just before; retention changes are in percentage "
     "points.")
-PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads and active installs. "
-               "pill.link remote-hub figures carry no release-channel tag, so they include "
-               "internal dogfood hubs alongside public ones.")
+PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads, active installs and "
+               "pill.link remote-hub figures. A remote hub that ever reports the internal "
+               "dogfood channel is excluded for its whole history; hubs from before the relay "
+               "recorded a channel, and never seen on it since, are counted.")
 
 
 def _kpi(key, label, cur, prev, kind="int"):
