@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=8582f480">
+<link rel="stylesheet" href="/assets/site.css?v=beec603d">
 <script defer src="/assets/top.js?v=851113cb"></script>
 <script defer src="/assets/site.js?v=273a6ea3"></script>
 <script defer src="/assets/analytics.js?v=7e3b8108"></script>
@@ -774,6 +774,16 @@
         <div class="actions">
           <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg aria-hidden="true"><use href="#down"/></svg>macOS</a>
           <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg aria-hidden="true"><use href="#down"/></svg>Linux</a>
+          <span class="dl-stores">
+            <span class="dl-store" aria-label="App Store — coming soon">
+              <svg class="dl-ico" viewBox="2 2.5 19.2 19.2" aria-hidden="true"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></svg>
+              <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>
+            </span>
+            <span class="dl-store" aria-label="Google Play — coming soon">
+              <svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.61 2.45a1.5 1.5 0 0 0-.61 1.21v16.68c0 .49.24.94.61 1.21L13.15 12 3.61 2.45zm1.28-.76 11.4 6.5-2.3 2.3L4.89 1.69zm0 20.62 9.1-8.8 2.3 2.3-11.4 6.5zm12.48-13.5 3.01 1.72c1.09.62 1.09 2.32 0 2.94l-3.01 1.72-2.55-3.19 2.55-3.19z"/></svg>
+              <span class="dl-store-t"><small>Coming soon</small><b>Google Play</b></span>
+            </span>
+          </span>
         </div>
         <div class="command"><code translate="no">curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code><button class="icon js" id="terminal" type="button" aria-label="Copy install command" data-track-copy="install_sh"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
         <div class="ml-box send-link js">
@@ -786,19 +796,6 @@
           <button class="ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
           <p class="ml-msg" role="status" aria-live="polite"></p>
         </div>
-      </div>
-    </div>
-    <div class="dl-foot">
-      <p class="dl-mob">iPhone and Android</p>
-      <div class="dl-stores" aria-label="Mobile apps coming soon">
-        <span class="dl-store" aria-label="App Store — coming soon">
-          <svg class="dl-ico" viewBox="2 2.5 19.2 19.2" aria-hidden="true"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></svg>
-          <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>
-        </span>
-        <span class="dl-store" aria-label="Google Play — coming soon">
-          <svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.61 2.45a1.5 1.5 0 0 0-.61 1.21v16.68c0 .49.24.94.61 1.21L13.15 12 3.61 2.45zm1.28-.76 11.4 6.5-2.3 2.3L4.89 1.69zm0 20.62 9.1-8.8 2.3 2.3-11.4 6.5zm12.48-13.5 3.01 1.72c1.09.62 1.09 2.32 0 2.94l-3.01 1.72-2.55-3.19 2.55-3.19z"/></svg>
-          <span class="dl-store-t"><small>Coming soon</small><b>Google Play</b></span>
-        </span>
       </div>
     </div>
   </div>

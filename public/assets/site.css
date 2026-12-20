@@ -401,25 +401,21 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 }
 .qa p{padding:0 6% 20px 0;font-size:.9em;max-width:64ch}
 #download{border-top:var(--edge);background:var(--plate)}
-#download .split{align-items:start}
 #get{font-size:clamp(46px,5.6vw,88px);letter-spacing:-.048em;word-spacing:.04em;margin-left:-.042em}
 .dl-lead .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 0;font-size:var(--small);line-height:1.45}
+#download .actions{flex-wrap:wrap;gap:10px}
 #download .command{margin:20px 0 0}
 #download .ml-box,#download .ml-form{margin-top:0}
-.dl-foot{display:grid;grid-template-columns:1fr 1.07fr;gap:14px var(--gap);align-items:center;margin-top:clamp(32px,3.6vw,52px);padding-top:24px;border-top:var(--edge)}
-.dl-mob{margin:0;font-size:var(--small);line-height:1.45;color:var(--dim)}
 .dl-sep{color:var(--dim);opacity:.45}
-.dl-stores{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-.dl-store{display:inline-flex;align-items:center;gap:10px;padding:9px 16px 9px 13px;border-radius:12px;border:var(--edge);background:var(--surface);color:var(--reading);line-height:1.15;user-select:none}
-.dl-ico{width:20px;height:20px;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.86}
-.dl-store-t{display:grid;gap:2px}
+.dl-stores{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
+.dl-store{display:inline-flex;align-items:center;gap:9px;min-height:56px;padding:0 18px 0 15px;border-radius:50px;border:var(--edge);background:var(--surface);color:var(--reading);line-height:1.15;white-space:nowrap;user-select:none}
+.dl-ico{width:19px;height:19px;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.82}
+.dl-store-t{display:grid;gap:1px}
 .dl-store-t small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.01em}
-.dl-store-t b{font-size:14px;font-weight:600;color:var(--fg);opacity:.9;letter-spacing:-.015em}
+.dl-store-t b{font-size:14px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
 @media(max-width:760px){
   .dl-lead .meta{margin-top:12px}
-  .dl-foot{grid-template-columns:1fr;gap:12px;margin-top:28px;padding-top:20px}
-  .dl-stores{gap:10px}
-  .dl-store{padding:8px 14px 8px 12px}
+  .dl-store{min-height:48px;padding:0 15px 0 13px}
 }
 .ml-box{display:none;font-size:16px;margin-top:18px}
 .ml-form{display:flex;gap:10px;margin:12px 0}
@@ -551,7 +547,7 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 .ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
 .ledger .checks b{font-weight:inherit}
 /* The downloads: the button for this machine is filled (dl.js), the other is drawn in outline. */
-#download .os{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 27px;min-height:58px;border-radius:50px;border:1.5px solid var(--fg);font-weight:600;white-space:nowrap}
+#download .os{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 22px;min-height:56px;border-radius:50px;border:1.5px solid var(--fg);font-weight:600;white-space:nowrap}
 #download .os svg{stroke-width:2}
 #download .os.dose{background:var(--fg);color:var(--bg)}
 @media(hover:hover){#download .os:hover{transform:translateY(-2px)}}
@@ -571,10 +567,14 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
    one primary action in the hero, and in the download field the form in place of the desktop downloads and the install command.
    Those stay in the page for desktops, narrow desktop windows and a page without script. */
 html.is-phone.ready .ml-box{display:block}
-html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download .install>.actions,html.is-phone.ready #download .install>.command{display:none}
+html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download .install .os,html.is-phone.ready #download .install>.command{display:none}
+html.is-phone.ready #download .install{display:flex;flex-direction:column}
+html.is-phone.ready #download .install>.actions{order:2;margin-top:14px}
 @media(max-width:599px){
   html:not(.is-desk).ready .ml-box{display:block}
-  html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install>.actions,html:not(.is-desk).ready #download .install>.command{display:none}
+  html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install .os,html:not(.is-desk).ready #download .install>.command{display:none}
+  html:not(.is-desk).ready #download .install{display:flex;flex-direction:column}
+  html:not(.is-desk).ready #download .install>.actions{order:2;margin-top:14px}
 }
 @media(max-width:900px){.hero .ml-box{margin-inline:auto;text-align:left}}
 /* A chosen Outcome arrives in the order it happens: the ask, then its steps, one after another. */
