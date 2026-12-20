@@ -164,7 +164,6 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   .tools{gap:4px}
   .intro .actions{gap:16px}
   .intro h1+p{max-width:98%;font-size:17px}
-  .models{font-size:16px}
   .intro{padding-block:32px}
 }
 @media(max-width:760px){
@@ -186,7 +185,6 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   h2{font-size:clamp(33px,9vw,51px);line-height:1.04}
   .intro h1+p{max-width:27em;font-size:clamp(17px,4.3vw,20px)}
   .intro .actions{margin:24px 0 25px}
-  .models{font-size:clamp(16px,4.4vw,21px)}
   .models span{gap:.26em}
 }
 
@@ -208,17 +206,18 @@ a:hover{text-underline-offset:4px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
 .intro .actions{margin:32px 0 38px}
 .intro .meta{font-size:clamp(14px,1.08vw,17px)}
-/* The marks. Beside the field they are one row of six, quieter than the line above them; from 901px to 1080px the column is too
-   narrow for six, so they are two rows of three, each spaced evenly from the left. Centred (900px and under), each row of three is centred on its own. */
+/* The marks. Beside the field they are one row of six, quieter than the line above them and stronger than the note under them; from 900px
+   to 1080px the column is too narrow for six, so they are two rows of three, each spaced evenly from the left. Centred (900px and under), each row
+   of three is centred on its own. The desktop queries start at 900.02px, not 901px, so a zoomed window between 900 and 901 is never in neither. */
 .models-row{display:contents}
 .models img{flex:none;object-fit:contain}
-@media(min-width:901px){
-  .hero .models{flex-wrap:nowrap;justify-content:flex-start;gap:clamp(14px,1.45vw,22px);font-size:clamp(14px,1.05vw,16px);font-weight:560;letter-spacing:-.02em}
+@media(min-width:900.02px){
+  .hero .models{flex-wrap:wrap;justify-content:flex-start;row-gap:10px;column-gap:clamp(14px,1.4vw,21px);font-size:clamp(14px,1.12vw,16.5px);font-weight:560;letter-spacing:-.02em}
   .hero .models span{gap:.36em;white-space:nowrap}
   .hero .models img{width:1.15em;height:1.15em}
-  .intro .meta{margin-top:14px}
+  .intro .meta{font-size:clamp(13.5px,.96vw,15px);margin-top:14px}
 }
-@media(min-width:901px) and (max-width:1080px){
+@media(min-width:900.02px) and (max-width:1080px){
   .hero .models{flex-direction:column;align-items:flex-start;gap:10px;font-size:15.5px}
   .hero .models-row{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:22px}
 }
@@ -599,8 +598,6 @@ html.is-phone.ready #download .install>.actions{order:2;margin-top:14px}
 }
 /* The section links glide to their section, unless motion is not wanted. */
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-/* Who did it, in one column: a name without a mark starts where the others' names do. */
-.by:not(:has(img)):not(:has(.cnt)){padding-left:25px}
 /* The workbook's frame, its table and its two fields. They follow everything above, so a field is never set under 16px (a phone would zoom into it). */
 .pack{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
 #category,#note{min-width:0;width:100%;border-radius:4px;padding:6px;font-size:16px}
