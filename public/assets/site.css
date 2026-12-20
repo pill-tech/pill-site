@@ -214,6 +214,10 @@ a:hover{text-underline-offset:4px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
 .intro .actions{margin:32px 0 38px}
 .intro .meta{font-size:clamp(14px,1.08vw,17px)}
+/* The marks: two rows of three. Beside the field they are one grid, so the second row's marks stand under the first's; centred, each row is centred on its own. */
+.hero .models{display:grid;grid-template-columns:repeat(3,max-content);gap:12px clamp(18px,2.3vw,40px);justify-content:start}
+.models-row{display:contents}
+.models img{flex:none;object-fit:contain}
 
 .heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
 .heading p{max-width:48ch}
@@ -267,8 +271,11 @@ h2{line-height:1.045}
   .intro h1{font-size:min(8vw,65px)}
   .intro h1+p{max-width:29em;margin:26px auto 0}
   .intro{padding:50px 0 0}
-  .intro .actions,.models{justify-content:center}
-  .hero .meta{margin-top:7px}
+  .intro{width:100%}
+  .intro .actions{justify-content:center}
+  .hero .models{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .hero .models-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(16px,4.8vw,32px)}
+  .hero .meta{margin:14px auto 0;text-align:center;text-wrap:balance}
   .intro .actions{margin-bottom:25px}
 }
 @media(max-width:760px){
@@ -277,7 +284,6 @@ h2{line-height:1.045}
   .intro h1{font-size:9.25vw}
   .intro .actions{margin:22px 0;gap:18px;font-size:16px}
   .hero .button{padding-inline:16px}
-  .hero .models{gap:5vw}
   .hero .meta{font-size:14px}
   .split{grid-template-columns:1fr}
   footer{flex-wrap:wrap;gap:24px;padding-block:40px}
@@ -308,7 +314,8 @@ h2{line-height:1.045}
   :root{--gutter:15px}
   .intro .actions{font-size:14px;gap:10px}
   .intro .button{padding:0 11px}
-  .hero .models{gap:12px;font-size:15px}
+  .hero .models{font-size:15px}
+  .hero .models-row{gap:12px}
   .choices button{font-size:13px}
   .tools{gap:2px}
 }
