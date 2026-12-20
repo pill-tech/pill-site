@@ -33,6 +33,8 @@
       root.classList.add('film-open');
       if(bar>0)document.body.style.paddingRight=bar+'px';
       // Where the picture grows from: the centre of the link, measured in the frame's own box.
+      // The last opening's origin is let go first, so the shrunken frame is measured about its centre each time and the origin never drifts.
+      frame.style.transformOrigin='';
       const a=link.getBoundingClientRect(),w=frame.offsetWidth,h=frame.offsetHeight,b=frame.getBoundingClientRect();
       const x=b.left+b.width/2-w/2,y=b.top+b.height/2-h/2;
       frame.style.transformOrigin=(a.left+a.width/2-x)+'px '+(a.top+a.height/2-y)+'px';
@@ -55,9 +57,10 @@
       if(video){video.pause();video.removeAttribute('src');video.load()}
       // Leaving for the download: the browser has just put the focus back on the link in the hero, so the download takes it after that.
       const to=go&&document.getElementById(go);go=null;
+      // The first control that is drawn takes it: the field to send the link first, where there is one, then the download or any link.
       if(to)requestAnimationFrame(()=>{
-        const first=to.querySelector('.ml-in,.os.dose,a,button');
-        if(first&&first.offsetParent)first.focus({preventScroll:true});
+        const first=[...to.querySelectorAll('.ml-in'),...to.querySelectorAll('.os.dose,a,button')].find(el=>el.offsetParent!==null);
+        if(first)first.focus({preventScroll:true});
       });
     });
     link.addEventListener('click',e=>{
@@ -66,9 +69,12 @@
       e.preventDefault();open();
     });
     room.addEventListener('cancel',e=>{e.preventDefault();shut()});
+    // Only a press that starts and ends on the room around the picture leaves it: a drag out of the frame does not.
+    let downOnBackdrop=false;
+    room.addEventListener('pointerdown',e=>{downOnBackdrop=e.target===room});
     room.addEventListener('click',e=>{
       const t=e.target;
-      if(t===room||t.closest('[data-film-x]')){shut();return}
+      if((t===room&&downOnBackdrop)||t.closest('[data-film-x]')){shut();return}
       const next=t.closest('[data-film-go]');
       if(next){
         e.preventDefault();go=next.getAttribute('href').slice(1);at=0;
@@ -86,8 +92,8 @@
       if((k===' '||k==='enter')&&onButton)return;
       if(k==='k'||(k===' '&&!own)){e.preventDefault();if(video.paused)video.play().catch(()=>{});else video.pause()}
       else if((k==='arrowright'||k==='arrowleft')&&!own){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration||0,video.currentTime+(k==='arrowright'?5:-5)))}
-      else if(k==='m')video.muted=!video.muted;
-      else if(k==='f'&&video.requestFullscreen){if(document.fullscreenElement)document.exitFullscreen();else video.requestFullscreen().catch(()=>{})}
+      else if(k==='m'&&!own){e.preventDefault();video.muted=!video.muted}
+      else if(k==='f'&&!own&&video.requestFullscreen){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else video.requestFullscreen().catch(()=>{})}
     });
   }
 }

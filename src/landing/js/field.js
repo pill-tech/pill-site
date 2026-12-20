@@ -199,6 +199,11 @@ function fieldData(){
 function makeField(canvas,core){
   const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
   if(!gl)return null;
+  // A shader the browser will not take leaves no context behind: it is given back before the error goes on.
+  try{return fieldOn(gl,canvas,core)}
+  catch(e){const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();throw e}
+}
+function fieldOn(gl,canvas,core){
   const program=(vs,fs)=>{
     const p=gl.createProgram();
     for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
@@ -271,7 +276,7 @@ function makeField(canvas,core){
   const still=matchMedia('(prefers-reduced-motion: reduce)'),dark=matchMedia('(prefers-color-scheme: dark)');
   const saving=navigator.connection&&navigator.connection.saveData;
   if(canvas&&core&&!still.matches&&!saving){
-    let F=null,raf=0,prev=0,drawn=0,drew=false,moved=0,age=0,t=0,seen=true,dead=false,level=0,strikes=0,scale=1,slow=1,room=1,ratio=0,count=0,spent=0,was='';
+    let F=null,off=null,raf=0,prev=0,drawn=0,drew=false,moved=0,age=0,t=0,seen=true,dead=false,level=0,strikes=0,scale=1,slow=1,room=1,ratio=0,count=0,spent=0,was='';
     let state={t:0,tilt:.38,yaw:0,light:false,cap:[0,0,0]};
     const aim={x:0,y:0},lean={x:0,y:0};
     const light=()=>(root.dataset.theme||(dark.matches?'dark':'light'))==='light';
@@ -292,7 +297,7 @@ function makeField(canvas,core){
     };
     // Back to the still: the canvas fades out over it, and then gives its memory back.
     const drop=()=>{const x=F.gl.getExtension('WEBGL_lose_context');if(x&&!F.gl.isContextLost())x.loseContext()};
-    const halt=()=>{dead=true;cancelAnimationFrame(raf);raf=0;field.classList.remove('flowing');core.style.transform='';setTimeout(drop,900)};
+    const halt=()=>{dead=true;cancelAnimationFrame(raf);raf=0;if(off){off();off=null}field.classList.remove('flowing');core.style.transform='';setTimeout(drop,900)};
     // How long one frame takes on this machine, in milliseconds: drawn once to warm up, then once more and waited for.
     const cost=()=>{
       const gl=F.gl,px=new Uint8Array(4),wait=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
@@ -356,19 +361,27 @@ function makeField(canvas,core){
         if(cost()>9){dead=true;drop();return}
       }
       field.classList.add('flowing');
-      new ResizeObserver(size).observe(field);
-      new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;run()}).observe(field);
-      document.addEventListener('visibilitychange',run);
-      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();halt()});
-      if(still.addEventListener)still.addEventListener('change',()=>{if(still.matches)halt()});
-      addEventListener('pointermove',e=>{
+      const resized=new ResizeObserver(size),sight=new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;run()});
+      const point=e=>{
         if(e.pointerType==='touch'||!raf)return;
         const r=field.getBoundingClientRect();
         moved=e.timeStamp;
         aim.x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/innerWidth*2));
         aim.y=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/innerHeight*2));
-      },{passive:true});
-      root.addEventListener('pointerleave',()=>{aim.x=aim.y=0});
+      },leave=()=>{aim.x=aim.y=0};
+      resized.observe(field);sight.observe(field);
+      document.addEventListener('visibilitychange',run);
+      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();halt()});
+      if(still.addEventListener)still.addEventListener('change',()=>{if(still.matches)halt()});
+      addEventListener('pointermove',point,{passive:true});
+      root.addEventListener('pointerleave',leave);
+      // Once the still is back for good, nothing is left watching the hero.
+      off=()=>{
+        resized.disconnect();sight.disconnect();
+        document.removeEventListener('visibilitychange',run);
+        removeEventListener('pointermove',point,{passive:true});
+        root.removeEventListener('pointerleave',leave);
+      };
       run();
     };
     // After the page has loaded and the capsule's picture is in, when the browser has a moment.

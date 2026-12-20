@@ -5,7 +5,7 @@
 .apps .own svg{width:1.15em;height:1.15em;stroke-width:2.2;transition:transform .45s var(--out)}
 .apps .own[aria-pressed=true]{border-style:solid;border-color:transparent}
 .apps .own[aria-pressed=true] svg{transform:rotate(90deg)}
-.shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:7.4em;margin-top:30px}
+.catalog .shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:7.4em;margin-top:30px}
 #example{margin-top:0;min-height:0}
 /* One message, and what comes of it. */
 .plug{display:grid;gap:12px;width:min(100%,21.5em);text-align:left}
@@ -34,7 +34,7 @@
 }
 @media(max-width:700px){
   .apps .own{font-size:15px}
-  .shown{margin-top:24px}
+  .catalog .shown{margin-top:24px}
 }
 @media(max-width:370px){
   .apps .own{font-size:14px;gap:.25em}

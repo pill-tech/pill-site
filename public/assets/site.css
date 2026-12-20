@@ -258,7 +258,7 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
 .rows li,.cols{display:grid;align-items:center;grid-template-columns:16% 1fr 23%;gap:8px;line-height:1.36;padding:16px 0}
 .rows li{border-top:var(--edge)}
 .rows small{display:block;margin-top:3px}
-.at,.by,.cols{font-size:.87em;font-weight:510}
+.rows .at,.by,.cols{font-size:.87em;font-weight:510}
 .by{display:flex;align-items:center;gap:7px}
 .by img{width:18px;height:18px}
 .cnt,#count{background:var(--signal);color:#101110;display:inline-grid;place-items:center;min-width:1.65em;line-height:1.65;border-radius:30px;font-size:14px;vertical-align:middle}
@@ -642,12 +642,12 @@ html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download
 @media(hover:hover){.try:hover svg{transform:scale(1.12)}}
 /* The page does not scroll under the film. Where a scrollbar took room, film.js keeps that room, so nothing moves. */
 html.film-open{overflow:hidden}
-.film{--room:clamp(12px,3.4vw,56px);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:var(--room);border:0;background:none;color:#f4f4f1;color-scheme:dark;overflow:hidden;overscroll-behavior:contain;touch-action:none}
+.film{--room:clamp(12px,3.4vw,56px);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:var(--room);border:0;background:none;color:#f4f4f1;color-scheme:dark;overflow:hidden;overscroll-behavior:contain;touch-action:pinch-zoom}
 .film[open]{display:grid;place-items:center}
 .film::backdrop{background:rgb(6 7 7 / 0);transition:background-color .34s ease,backdrop-filter .34s ease,-webkit-backdrop-filter .34s ease} /* taste-skill-ignore — the room behind the film dims and goes out of focus */
 .film.in::backdrop{background:rgb(6 7 7 / .9);-webkit-backdrop-filter:blur(18px) saturate(.7);backdrop-filter:blur(18px) saturate(.7)} /* taste-skill-ignore — the room behind the film dims and goes out of focus */
 /* As wide as the window allows, and never taller than it: the bar under the picture and the close button keep their room. */
-.film-in{width:min(1240px,100%,calc((100dvh - 2 * var(--room) - 108px) * 16 / 9));display:grid;gap:14px}
+.film-in{width:min(1240px,100%,calc((100vh - 2 * var(--room) - 108px) * 16 / 9));width:min(1240px,100%,calc((100dvh - 2 * var(--room) - 108px) * 16 / 9));display:grid;gap:14px}
 .film-frame{position:relative;aspect-ratio:16/9;border-radius:clamp(10px,1.3vw,20px);overflow:hidden;background:#131414;box-shadow:0 0 0 1px rgb(255 255 255 / .1),0 44px 120px -24px rgb(0 0 0 / .8);opacity:0;transform:scale(.24);transition:transform .26s cubic-bezier(.5,0,.75,0),opacity .2s ease .06s} /* taste-skill-ignore — the film floats over the page: a dialog */
 .film.in .film-frame{opacity:1;transform:none;transition:transform .62s var(--out),opacity .22s ease}
 .film video{display:block;width:100%;height:100%;object-fit:contain;background:#131414}
@@ -684,7 +684,7 @@ html.is-phone.ready .for-phone{display:inline}
 /* A short, wide window (a phone on its side): the picture takes the height, and the bar under it steps aside. */
 @media(max-height:480px) and (orientation:landscape){
   .film{--room:8px}
-  .film-in{width:min(100%,calc((100dvh - 16px) * 16 / 9))}
+  .film-in{width:min(100%,calc((100vh - 16px) * 16 / 9));width:min(100%,calc((100dvh - 16px) * 16 / 9))}
   .film-bar{display:none}
 }
 
@@ -1030,8 +1030,8 @@ th,thead{font-weight:560;background:var(--surface)}
 }
 @media(max-width:599px){
   .dial-bar{flex-direction:column;align-items:stretch}
-  /* A long setting takes two lines here: two are kept, so the pill does not move as the sentence changes. */
-  .block .dial-say{min-height:2.56em;display:grid;align-content:end}
+  /* The longest setting takes three lines on a 390px phone: three are kept, so the pill does not move as the sentence changes. */
+  .block .dial-say{min-height:3.84em;display:grid;align-content:end}
   #scope{align-self:start}
   .caps{border-radius:42px}
   .dial .c,.dial .c:first-child,.dial .c:last-child{grid-template-columns:minmax(0,1fr);gap:5px;align-content:center;min-height:106px;padding:16px 26px}
@@ -1046,7 +1046,7 @@ th,thead{font-weight:560;background:var(--surface)}
 .apps .own svg{width:1.15em;height:1.15em;stroke-width:2.2;transition:transform .45s var(--out)}
 .apps .own[aria-pressed=true]{border-style:solid;border-color:transparent}
 .apps .own[aria-pressed=true] svg{transform:rotate(90deg)}
-.shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:7.4em;margin-top:30px}
+.catalog .shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:7.4em;margin-top:30px}
 #example{margin-top:0;min-height:0}
 /* One message, and what comes of it. */
 .plug{display:grid;gap:12px;width:min(100%,21.5em);text-align:left}
@@ -1075,7 +1075,7 @@ th,thead{font-weight:560;background:var(--surface)}
 }
 @media(max-width:700px){
   .apps .own{font-size:15px}
-  .shown{margin-top:24px}
+  .catalog .shown{margin-top:24px}
 }
 @media(max-width:370px){
   .apps .own{font-size:14px;gap:.25em}

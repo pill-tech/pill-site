@@ -1104,7 +1104,8 @@ function switchProject(i){
   dial()
 }
 picks.forEach((b,i)=>b.onclick=()=>switchProject(i))
-askButtons.forEach(b=>b.onclick=()=>{activeProject().active=+b.dataset.n; display()})
+// The other Ask opens on its own first thread: the thread looked at under the last Ask is let go.
+askButtons.forEach(b=>b.onclick=()=>{const p=activeProject(); p.active=+b.dataset.n; p.inspected=null; display()})
 answers.forEach(b=>b.onclick=()=>{
   const p=activeProject()
   p.done[p.active]=!p.done[p.active]

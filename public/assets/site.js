@@ -372,9 +372,11 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
 {
   const apps=$$('.apps button'),example=$('#example'),plug=$('#plug'),ask=$('#plug-ask');
   const words=ask.textContent;
-  let typing=0;
+  // Both timers are kept: a click that comes before the last letter stops the old run whole, so it never ends one early.
+  let typing=0,finish=0;
+  const stop=()=>{clearInterval(typing);clearTimeout(finish)};
   const write=()=>{
-    clearInterval(typing);
+    stop();
     plug.classList.remove('typing','done');
     ask.textContent=words;
     if(reduced.matches)return;
@@ -385,7 +387,7 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
       ask.textContent=words.slice(0,++n);
       if(n<words.length)return;
       clearInterval(typing);
-      setTimeout(()=>{plug.classList.remove('typing');plug.classList.add('done')},320);
+      finish=setTimeout(()=>{plug.classList.remove('typing');plug.classList.add('done')},320);
     },24);
   };
   for(const app of apps){
@@ -394,7 +396,7 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
       for(const other of apps)other.setAttribute('aria-pressed',String(other===app));
       example.hidden=own;plug.hidden=!own;
       if(own)write();
-      else{clearInterval(typing);example.textContent=app.dataset.example;animate(example,'selected')}
+      else{stop();example.textContent=app.dataset.example;animate(example,'selected')}
     };
   }
 }
@@ -1506,7 +1508,8 @@ function switchProject(i){
   dial()
 }
 picks.forEach((b,i)=>b.onclick=()=>switchProject(i))
-askButtons.forEach(b=>b.onclick=()=>{activeProject().active=+b.dataset.n; display()})
+// The other Ask opens on its own first thread: the thread looked at under the last Ask is let go.
+askButtons.forEach(b=>b.onclick=()=>{const p=activeProject(); p.active=+b.dataset.n; p.inspected=null; display()})
 answers.forEach(b=>b.onclick=()=>{
   const p=activeProject()
   p.done[p.active]=!p.done[p.active]
@@ -1583,6 +1586,8 @@ try{
       root.classList.add('film-open');
       if(bar>0)document.body.style.paddingRight=bar+'px';
       // Where the picture grows from: the centre of the link, measured in the frame's own box.
+      // The last opening's origin is let go first, so the shrunken frame is measured about its centre each time and the origin never drifts.
+      frame.style.transformOrigin='';
       const a=link.getBoundingClientRect(),w=frame.offsetWidth,h=frame.offsetHeight,b=frame.getBoundingClientRect();
       const x=b.left+b.width/2-w/2,y=b.top+b.height/2-h/2;
       frame.style.transformOrigin=(a.left+a.width/2-x)+'px '+(a.top+a.height/2-y)+'px';
@@ -1605,9 +1610,10 @@ try{
       if(video){video.pause();video.removeAttribute('src');video.load()}
       // Leaving for the download: the browser has just put the focus back on the link in the hero, so the download takes it after that.
       const to=go&&document.getElementById(go);go=null;
+      // The first control that is drawn takes it: the field to send the link first, where there is one, then the download or any link.
       if(to)requestAnimationFrame(()=>{
-        const first=to.querySelector('.ml-in,.os.dose,a,button');
-        if(first&&first.offsetParent)first.focus({preventScroll:true});
+        const first=[...to.querySelectorAll('.ml-in'),...to.querySelectorAll('.os.dose,a,button')].find(el=>el.offsetParent!==null);
+        if(first)first.focus({preventScroll:true});
       });
     });
     link.addEventListener('click',e=>{
@@ -1616,9 +1622,12 @@ try{
       e.preventDefault();open();
     });
     room.addEventListener('cancel',e=>{e.preventDefault();shut()});
+    // Only a press that starts and ends on the room around the picture leaves it: a drag out of the frame does not.
+    let downOnBackdrop=false;
+    room.addEventListener('pointerdown',e=>{downOnBackdrop=e.target===room});
     room.addEventListener('click',e=>{
       const t=e.target;
-      if(t===room||t.closest('[data-film-x]')){shut();return}
+      if((t===room&&downOnBackdrop)||t.closest('[data-film-x]')){shut();return}
       const next=t.closest('[data-film-go]');
       if(next){
         e.preventDefault();go=next.getAttribute('href').slice(1);at=0;
@@ -1636,8 +1645,8 @@ try{
       if((k===' '||k==='enter')&&onButton)return;
       if(k==='k'||(k===' '&&!own)){e.preventDefault();if(video.paused)video.play().catch(()=>{});else video.pause()}
       else if((k==='arrowright'||k==='arrowleft')&&!own){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration||0,video.currentTime+(k==='arrowright'?5:-5)))}
-      else if(k==='m')video.muted=!video.muted;
-      else if(k==='f'&&video.requestFullscreen){if(document.fullscreenElement)document.exitFullscreen();else video.requestFullscreen().catch(()=>{})}
+      else if(k==='m'&&!own){e.preventDefault();video.muted=!video.muted}
+      else if(k==='f'&&!own&&video.requestFullscreen){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else video.requestFullscreen().catch(()=>{})}
     });
   }
 }
@@ -1849,6 +1858,11 @@ function fieldData(){
 function makeField(canvas,core){
   const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
   if(!gl)return null;
+  // A shader the browser will not take leaves no context behind: it is given back before the error goes on.
+  try{return fieldOn(gl,canvas,core)}
+  catch(e){const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext();throw e}
+}
+function fieldOn(gl,canvas,core){
   const program=(vs,fs)=>{
     const p=gl.createProgram();
     for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
@@ -1921,7 +1935,7 @@ function makeField(canvas,core){
   const still=matchMedia('(prefers-reduced-motion: reduce)'),dark=matchMedia('(prefers-color-scheme: dark)');
   const saving=navigator.connection&&navigator.connection.saveData;
   if(canvas&&core&&!still.matches&&!saving){
-    let F=null,raf=0,prev=0,drawn=0,drew=false,moved=0,age=0,t=0,seen=true,dead=false,level=0,strikes=0,scale=1,slow=1,room=1,ratio=0,count=0,spent=0,was='';
+    let F=null,off=null,raf=0,prev=0,drawn=0,drew=false,moved=0,age=0,t=0,seen=true,dead=false,level=0,strikes=0,scale=1,slow=1,room=1,ratio=0,count=0,spent=0,was='';
     let state={t:0,tilt:.38,yaw:0,light:false,cap:[0,0,0]};
     const aim={x:0,y:0},lean={x:0,y:0};
     const light=()=>(root.dataset.theme||(dark.matches?'dark':'light'))==='light';
@@ -1942,7 +1956,7 @@ function makeField(canvas,core){
     };
     // Back to the still: the canvas fades out over it, and then gives its memory back.
     const drop=()=>{const x=F.gl.getExtension('WEBGL_lose_context');if(x&&!F.gl.isContextLost())x.loseContext()};
-    const halt=()=>{dead=true;cancelAnimationFrame(raf);raf=0;field.classList.remove('flowing');core.style.transform='';setTimeout(drop,900)};
+    const halt=()=>{dead=true;cancelAnimationFrame(raf);raf=0;if(off){off();off=null}field.classList.remove('flowing');core.style.transform='';setTimeout(drop,900)};
     // How long one frame takes on this machine, in milliseconds: drawn once to warm up, then once more and waited for.
     const cost=()=>{
       const gl=F.gl,px=new Uint8Array(4),wait=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
@@ -2006,19 +2020,27 @@ function makeField(canvas,core){
         if(cost()>9){dead=true;drop();return}
       }
       field.classList.add('flowing');
-      new ResizeObserver(size).observe(field);
-      new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;run()}).observe(field);
-      document.addEventListener('visibilitychange',run);
-      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();halt()});
-      if(still.addEventListener)still.addEventListener('change',()=>{if(still.matches)halt()});
-      addEventListener('pointermove',e=>{
+      const resized=new ResizeObserver(size),sight=new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;run()});
+      const point=e=>{
         if(e.pointerType==='touch'||!raf)return;
         const r=field.getBoundingClientRect();
         moved=e.timeStamp;
         aim.x=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/innerWidth*2));
         aim.y=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/innerHeight*2));
-      },{passive:true});
-      root.addEventListener('pointerleave',()=>{aim.x=aim.y=0});
+      },leave=()=>{aim.x=aim.y=0};
+      resized.observe(field);sight.observe(field);
+      document.addEventListener('visibilitychange',run);
+      canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();halt()});
+      if(still.addEventListener)still.addEventListener('change',()=>{if(still.matches)halt()});
+      addEventListener('pointermove',point,{passive:true});
+      root.addEventListener('pointerleave',leave);
+      // Once the still is back for good, nothing is left watching the hero.
+      off=()=>{
+        resized.disconnect();sight.disconnect();
+        document.removeEventListener('visibilitychange',run);
+        removeEventListener('pointermove',point,{passive:true});
+        root.removeEventListener('pointerleave',leave);
+      };
       run();
     };
     // After the page has loaded and the capsule's picture is in, when the browser has a moment.
@@ -2053,8 +2075,9 @@ try{
   // A bubble is as wide as its longest line, as in the apps. A stylesheet leaves a bubble that wraps at its full measure,
   // so each one is measured as it is laid out and given that width, in ems, so it keeps it as the screen scales.
   // In WhatsApp and Telegram the time needs its room too: beside the last line where it fits, under it where it does not.
-  const hug=()=>{
-    for(const m of $$('#assistant .tx-m')){
+  // Left without a list, every bubble on the page; a reply held back is measured as it arrives, at the size the screens are then.
+  const hug=(ms=$$('#assistant .tx-m'))=>{
+    for(const m of ms){
       if(m.hidden||m.classList.contains('tx-pic')||m.classList.contains('tx-dots'))continue;
       m.style.width='';
       const box=$('.tx-t',m)||m,meta=$('.tx-meta',m),lines=[];
@@ -2099,14 +2122,14 @@ try{
       void ol.offsetHeight;
       ol.style.transition='';ol.style.transform='';
     };
-    const arrive=(ol,el)=>grow(ol,()=>{el.hidden=false;el.classList.add('tx-pop')});
+    const arrive=(ol,el)=>grow(ol,()=>{el.hidden=false;hug([el]);el.classList.add('tx-pop')});
     // What each app shows before a reply: iMessage, three dots in a bubble; WhatsApp, the ticks turn blue and the bar says typing;
     // Telegram, the second tick, typing in the bar, and then your own answer goes out with one tick and gets its second.
     const SHOW={
       async im(ph,go){
         const ol=list(ph),dots=$('.tx-dots',ol),[reply]=late(ph);
         await go(500);arrive(ol,dots);
-        await go(1500);grow(ol,()=>{dots.hidden=true;reply.hidden=false;reply.classList.add('tx-pop')});
+        await go(1500);grow(ol,()=>{dots.hidden=true;reply.hidden=false;hug([reply]);reply.classList.add('tx-pop')});
       },
       async wa(ph,go){
         const ol=list(ph),[reply]=late(ph);
@@ -2134,6 +2157,7 @@ try{
       const run=runs.get(ph);if(run)run.live=false;
       for(const el of late(ph)){el.hidden=false;el.classList.remove('tx-one')}
       const dots=$('.tx-dots',ph);if(dots)dots.hidden=true;
+      hug(late(ph));
       const l=last(ph);if(l)l.classList.remove('tx-unread','tx-one');
       sub(ph);
       const ol=list(ph);ol.style.transition='none';ol.style.transform='';void ol.offsetHeight;ol.style.transition='';

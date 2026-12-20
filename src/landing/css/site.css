@@ -256,7 +256,7 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
 .rows li,.cols{display:grid;align-items:center;grid-template-columns:16% 1fr 23%;gap:8px;line-height:1.36;padding:16px 0}
 .rows li{border-top:var(--edge)}
 .rows small{display:block;margin-top:3px}
-.at,.by,.cols{font-size:.87em;font-weight:510}
+.rows .at,.by,.cols{font-size:.87em;font-weight:510}
 .by{display:flex;align-items:center;gap:7px}
 .by img{width:18px;height:18px}
 .cnt,#count{background:var(--signal);color:#101110;display:inline-grid;place-items:center;min-width:1.65em;line-height:1.65;border-radius:30px;font-size:14px;vertical-align:middle}

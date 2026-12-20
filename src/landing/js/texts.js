@@ -15,8 +15,9 @@
   // A bubble is as wide as its longest line, as in the apps. A stylesheet leaves a bubble that wraps at its full measure,
   // so each one is measured as it is laid out and given that width, in ems, so it keeps it as the screen scales.
   // In WhatsApp and Telegram the time needs its room too: beside the last line where it fits, under it where it does not.
-  const hug=()=>{
-    for(const m of $$('#assistant .tx-m')){
+  // Left without a list, every bubble on the page; a reply held back is measured as it arrives, at the size the screens are then.
+  const hug=(ms=$$('#assistant .tx-m'))=>{
+    for(const m of ms){
       if(m.hidden||m.classList.contains('tx-pic')||m.classList.contains('tx-dots'))continue;
       m.style.width='';
       const box=$('.tx-t',m)||m,meta=$('.tx-meta',m),lines=[];
@@ -61,14 +62,14 @@
       void ol.offsetHeight;
       ol.style.transition='';ol.style.transform='';
     };
-    const arrive=(ol,el)=>grow(ol,()=>{el.hidden=false;el.classList.add('tx-pop')});
+    const arrive=(ol,el)=>grow(ol,()=>{el.hidden=false;hug([el]);el.classList.add('tx-pop')});
     // What each app shows before a reply: iMessage, three dots in a bubble; WhatsApp, the ticks turn blue and the bar says typing;
     // Telegram, the second tick, typing in the bar, and then your own answer goes out with one tick and gets its second.
     const SHOW={
       async im(ph,go){
         const ol=list(ph),dots=$('.tx-dots',ol),[reply]=late(ph);
         await go(500);arrive(ol,dots);
-        await go(1500);grow(ol,()=>{dots.hidden=true;reply.hidden=false;reply.classList.add('tx-pop')});
+        await go(1500);grow(ol,()=>{dots.hidden=true;reply.hidden=false;hug([reply]);reply.classList.add('tx-pop')});
       },
       async wa(ph,go){
         const ol=list(ph),[reply]=late(ph);
@@ -96,6 +97,7 @@
       const run=runs.get(ph);if(run)run.live=false;
       for(const el of late(ph)){el.hidden=false;el.classList.remove('tx-one')}
       const dots=$('.tx-dots',ph);if(dots)dots.hidden=true;
+      hug(late(ph));
       const l=last(ph);if(l)l.classList.remove('tx-unread','tx-one');
       sub(ph);
       const ol=list(ph);ol.style.transition='none';ol.style.transform='';void ol.offsetHeight;ol.style.transition='';

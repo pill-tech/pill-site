@@ -82,8 +82,8 @@
 }
 @media(max-width:599px){
   .dial-bar{flex-direction:column;align-items:stretch}
-  /* A long setting takes two lines here: two are kept, so the pill does not move as the sentence changes. */
-  .block .dial-say{min-height:2.56em;display:grid;align-content:end}
+  /* The longest setting takes three lines on a 390px phone: three are kept, so the pill does not move as the sentence changes. */
+  .block .dial-say{min-height:3.84em;display:grid;align-content:end}
   #scope{align-self:start}
   .caps{border-radius:42px}
   .dial .c,.dial .c:first-child,.dial .c:last-child{grid-template-columns:minmax(0,1fr);gap:5px;align-content:center;min-height:106px;padding:16px 26px}

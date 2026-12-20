@@ -3,9 +3,11 @@
 {
   const apps=$$('.apps button'),example=$('#example'),plug=$('#plug'),ask=$('#plug-ask');
   const words=ask.textContent;
-  let typing=0;
+  // Both timers are kept: a click that comes before the last letter stops the old run whole, so it never ends one early.
+  let typing=0,finish=0;
+  const stop=()=>{clearInterval(typing);clearTimeout(finish)};
   const write=()=>{
-    clearInterval(typing);
+    stop();
     plug.classList.remove('typing','done');
     ask.textContent=words;
     if(reduced.matches)return;
@@ -16,7 +18,7 @@
       ask.textContent=words.slice(0,++n);
       if(n<words.length)return;
       clearInterval(typing);
-      setTimeout(()=>{plug.classList.remove('typing');plug.classList.add('done')},320);
+      finish=setTimeout(()=>{plug.classList.remove('typing');plug.classList.add('done')},320);
     },24);
   };
   for(const app of apps){
@@ -25,7 +27,7 @@
       for(const other of apps)other.setAttribute('aria-pressed',String(other===app));
       example.hidden=own;plug.hidden=!own;
       if(own)write();
-      else{clearInterval(typing);example.textContent=app.dataset.example;animate(example,'selected')}
+      else{stop();example.textContent=app.dataset.example;animate(example,'selected')}
     };
   }
 }
