@@ -46,6 +46,11 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   serving either as `text/plain; charset=utf-8`. Re-sync after every installer change merged to
   `pill-tech/pill` `main`. The Worker on `pill.dev/install.sh` passes the Pages file through
   unchanged and counts the fetch; `/install.ps1` is plain Pages.
+- `public/oauth/client.json` is Pill's OAuth Client ID Metadata Document (CIMD) for remote MCP
+  servers, kept by hand (`build-flagship.mjs` does not generate it) and served as
+  `application/json; charset=utf-8` through `public/_headers`; `ops/tests/cimd.test.mjs` holds it
+  to the exact document. Edit `redirect_uris` additively: never drop `http://127.0.0.1:51180/`,
+  the hub's loopback callback, which it matches exactly.
 - Pages serves `public/404.html` with status 404 for unknown paths. A folder URL without its trailing
   slash (`/privacy`) gets a 308 to `/privacy/`.
 - Cloudflare Pages project `pill-site` (`cf` profile `main`), production branch `main`,
@@ -103,8 +108,9 @@ files (`_worker.js`, `_routes.json`) in `public/`. Asset keys are BLAKE2b-128, n
 BLAKE3, so a wrangler deploy would re-upload every file once.
 Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode),
 `node --test ops/tests/csp.test.mjs` (the `_headers` CSP checks of `--check`, each run on a temporary
-copy of the site; no network) and `node --test ops/tests/installers.test.mjs` (the installer
-checks of `--check`, the same way).
+copy of the site; no network), `node --test ops/tests/installers.test.mjs` (the installer
+checks of `--check`, the same way) and `node --test ops/tests/cimd.test.mjs` (`public/oauth/client.json`
+and its `_headers` rule; no network).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.
 
