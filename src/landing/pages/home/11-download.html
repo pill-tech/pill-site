@@ -1,25 +1,30 @@
 <!-- The download. Each button is /dl/mac or /dl/linux: the analytics Worker counts the download and redirects (workers/site-analytics). -->
 <!-- The filled button is the one for this machine; dl.js moves it to Linux there. On a phone or a tablet the link is sent, shared or copied instead (send-link.js). -->
 <section class="block" id="download" aria-labelledby="get">
-  <div class="wrap split">
-    <div><h2 id="get">Download Pill</h2><p class="meta">Pill 1.0 &nbsp; / &nbsp; Free &nbsp; / &nbsp; Self-hosted &nbsp; / &nbsp; MIT</p></div>
-    <div class="install">
-      <div class="actions">
-        <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg aria-hidden="true"><use href="#down"/></svg>macOS</a>
-        <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg aria-hidden="true"><use href="#down"/></svg>Linux</a>
+  <div class="wrap">
+    <div class="split">
+      <h2 id="get">Download Pill</h2>
+      <div class="install">
+        <div class="actions">
+          <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg aria-hidden="true"><use href="#down"/></svg>macOS</a>
+          <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg aria-hidden="true"><use href="#down"/></svg>Linux</a>
+        </div>
+        <div class="command"><code>curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code><button class="icon js" id="terminal" type="button" aria-label="Copy install command" data-track-copy="install_sh"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
+        <div class="ml-box send-link js">
+          <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="download">
+            <label class="vh" for="ml-email-download">Email address</label>
+            <input id="ml-email-download" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
+            <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
+          </form>
+          <button class="ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+          <p class="ml-msg" role="status" aria-live="polite"></p>
+        </div>
       </div>
-      <div class="command"><code>curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code><button class="icon js" id="terminal" type="button" aria-label="Copy install command" data-track-copy="install_sh"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
-      <p>iPhone and Android <span>Coming soon</span></p>
-      <div class="ml-box send-link js">
-        <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="download">
-          <label class="vh" for="ml-email-download">Email address</label>
-          <input id="ml-email-download" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
-          <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
-        </form>
-        <button class="ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
-        <p class="ml-msg" role="status" aria-live="polite"></p>
-      </div>
+    </div>
+    <div class="dl-foot">
+      <p class="meta"><span>Pill 1.0</span><span class="dl-sep" aria-hidden="true">/</span><span>Free</span><span class="dl-sep" aria-hidden="true">/</span><span>Self-hosted</span><span class="dl-sep" aria-hidden="true">/</span><span>MIT</span></p>
+      <p class="dl-mob"><span>iPhone and Android</span><span class="dl-sep" aria-hidden="true">/</span><span class="dl-dim">Coming soon</span></p>
     </div>
   </div>
 </section>
