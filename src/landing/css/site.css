@@ -399,16 +399,25 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 }
 .qa p{padding:0 6% 20px 0;font-size:.9em;max-width:64ch}
 #download{border-top:var(--edge);background:var(--plate)}
-#get{font-size:clamp(50px,6vw,96px);letter-spacing:-.055em;margin-left:-.045em}
+#download .split{align-items:start}
+#get{font-size:clamp(46px,5.6vw,88px);letter-spacing:-.048em;word-spacing:.04em;margin-left:-.042em}
+.dl-lead .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 0;font-size:var(--small);line-height:1.45}
 #download .command{margin:20px 0 0}
 #download .ml-box,#download .ml-form{margin-top:0}
-.dl-foot{display:grid;grid-template-columns:1fr 1.07fr;gap:10px var(--gap);align-items:baseline;margin-top:clamp(32px,3.6vw,52px);padding-top:22px;border-top:var(--edge)}
-.dl-foot .meta,.dl-mob{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0;font-size:var(--small);line-height:1.45}
-.dl-mob{color:var(--reading)}
-.dl-dim{color:var(--dim)}
+.dl-foot{display:grid;grid-template-columns:1fr 1.07fr;gap:14px var(--gap);align-items:center;margin-top:clamp(32px,3.6vw,52px);padding-top:24px;border-top:var(--edge)}
+.dl-mob{margin:0;font-size:var(--small);line-height:1.45;color:var(--dim)}
 .dl-sep{color:var(--dim);opacity:.45}
+.dl-stores{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.dl-store{display:inline-flex;align-items:center;gap:10px;padding:9px 16px 9px 13px;border-radius:12px;border:var(--edge);background:var(--surface);color:var(--reading);line-height:1.15;user-select:none}
+.dl-ico{width:20px;height:20px;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.86}
+.dl-store-t{display:grid;gap:2px}
+.dl-store-t small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.01em}
+.dl-store-t b{font-size:14px;font-weight:600;color:var(--fg);opacity:.9;letter-spacing:-.015em}
 @media(max-width:760px){
-  .dl-foot{grid-template-columns:1fr;gap:8px;margin-top:28px;padding-top:18px}
+  .dl-lead .meta{margin-top:12px}
+  .dl-foot{grid-template-columns:1fr;gap:12px;margin-top:28px;padding-top:20px}
+  .dl-stores{gap:10px}
+  .dl-store{padding:8px 14px 8px 12px}
 }
 .ml-box{display:none;font-size:16px;margin-top:18px}
 .ml-form{display:flex;gap:10px;margin:12px 0}
