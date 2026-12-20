@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=7b888bc5">
+<link rel="stylesheet" href="/assets/site.css?v=e38deaf0">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=f0fa86df"></script>
+<script defer src="/assets/site.js?v=33ec4844"></script>
 <script defer src="/assets/analytics.js?v=7e3b8108"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -272,7 +272,7 @@
       <p><span class="nm" translate="no">Pill</span> is a free, open-source AI workspace for Mac and Linux. In each project, your agents share one memory and work in parallel. What one learns, the others can use.</p>
       <div class="actions">
         <a class="button signal" href="#download" data-track="cta:hero-download"><svg aria-hidden="true"><use href="#down"/></svg>Download <span class="nm" translate="no">Pill</span></a>
-        <a class="try" href="/assets/you-say-yes.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
+        <a class="try" href="/assets/you-say-yes-v2.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
       </div>
       <div class="ml-box send-link js">
         <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
@@ -308,16 +308,19 @@
   <dialog class="film" id="film" aria-labelledby="film-t">
     <div class="film-in">
       <div class="film-frame">
-        <template>
-          <video src="/assets/you-say-yes.mp4" poster="/assets/you-say-yes-poster.webp" width="1920" height="1080" controls playsinline preload="metadata" aria-labelledby="film-t">
-            <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
-          </video>
-        </template>
+        <video id="film-video" src="/assets/you-say-yes-v2.mp4" poster="/assets/you-say-yes-v2.jpg" width="1920" height="1080" controls playsinline webkit-playsinline preload="none" aria-labelledby="film-t">
+          <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
+        </video>
         <a class="film-go" href="#download" data-film-go hidden><span class="vh"><span class="for-desk">Download <span class="nm" translate="no">Pill</span></span><span class="for-phone">Email me the link</span></span></a>
       </div>
       <div class="film-bar">
         <h2 id="film-t">You say yes</h2>
         <a class="link" href="#download" data-film-go><span class="for-desk">Download <span class="nm" translate="no">Pill</span></span><span class="for-phone">Email me the link</span></a>
+      </div>
+      <div class="film-help" data-film-fallback hidden>
+        <p data-film-status role="status" aria-live="polite"></p>
+        <button class="film-retry" type="button" data-film-retry hidden>Try again</button>
+        <a class="link" href="/assets/you-say-yes-v2.mp4" data-film-direct>Open video directly</a>
       </div>
     </div>
     <button class="icon film-x" type="button" aria-label="Close the film" data-film-x><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>

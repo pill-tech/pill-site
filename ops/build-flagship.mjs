@@ -222,6 +222,24 @@ OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', () => faqMd)
 
 // What must hold of what ships, checked before anything is written.
 const problems = [];
+// Cloudflare Pages serves no file of 25 MiB or more (its per-file limit): every file it would be sent, built or
+// hand-written, stays under it, so a heavier film fails here and not halfway through a deploy.
+const MAX_FILE = 25 * 1024 * 1024;
+{
+  const sizes = new Map(walk(pub).map(f => [relative(pub, f), statSync(f).size]));
+  for (const [p, b] of Object.entries(OUT)) sizes.set(p, b.length);
+  for (const [p, n] of sizes) if (n >= MAX_FILE) problems.push(`public/${p}: ${(n / 1048576).toFixed(1)} MiB, at or over Cloudflare Pages' 25 MiB per-file limit`);
+}
+// public/_redirects (hand-written, like _headers): each rule is `from to [code]`, and a local `to` must exist, so a
+// retired address (the film's first file) always lands on one that is served.
+if (existsSync(join(pub, '_redirects'))) rd(join(pub, '_redirects'), 'utf8').split('\n').forEach((raw, i) => {
+  const line = raw.trim(), at = `_redirects: line ${i + 1}`;
+  if (!line || line.startsWith('#')) return;
+  const [from, to, code = '302', ...rest] = line.split(/\s+/);
+  if (!to || rest.length || !/^\//.test(from) || !/^(?:30[1278]|200)$/.test(code)) { problems.push(`${at} is not "from to [code]"`); return; }
+  if (to.startsWith('/') && !to.includes(':') && !to.includes('*') && !OUT[to.slice(1)] && !existsSync(join(pub, to))) problems.push(`${at}: ${to} does not exist`);
+  if (OUT[from.slice(1)] || existsSync(join(pub, from))) problems.push(`${at}: ${from} still exists, so Cloudflare serves it and never redirects`);
+});
 const tagRe = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
 for (const pg of PAGES) {
   const html = OUT[pg.file].toString();
@@ -237,7 +255,7 @@ for (const pg of PAGES) {
     if (/^(?:https?:|mailto:|#|\/)/.test(u)) continue;
     problems.push(`${pg.file}: relative address ${u}`);
   }
-  for (const m of html.matchAll(/\b(?:href|src)="(\/[^"#?]*)/g)) {
+  for (const m of html.matchAll(/\b(?:href|src|poster)="(\/[^"#?]*)/g)) {
     const p = m[1].endsWith('/') ? m[1] + 'index.html' : m[1];
     if (p.startsWith('/dl/')) continue; // served by workers/site-analytics
     if (!OUT[p.slice(1)] && !existsSync(join(pub, p))) problems.push(`${pg.file}: ${m[1]} does not exist`);

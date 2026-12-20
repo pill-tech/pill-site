@@ -49,6 +49,8 @@ TYPES = {
     ".webmanifest": "application/manifest+json",
     ".woff2": "font/woff2",
     ".ico": "image/x-icon",
+    # The film's poster: image/jpeg on every machine (some mimetypes tables give image/pjpeg or nothing).
+    ".jpg": "image/jpeg",
     ".svg": "image/svg+xml",
     ".txt": "text/plain",
     # The installers: shown as text in a browser, and the same type whatever this machine's

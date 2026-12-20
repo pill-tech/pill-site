@@ -14,7 +14,7 @@
       <div class="actions">
         <a class="button signal" href="#download" data-track="cta:hero-download"><svg aria-hidden="true"><use href="#down"/></svg>Download Pill</a>
         <!-- The film. Without script this is a link to the file; with it, the film opens in the page (film.js). -->
-        <a class="try" href="/assets/you-say-yes.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
+        <a class="try" href="/assets/you-say-yes-v2.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
       </div>
       <!-- A phone or a tablet cannot run Pill, so there the first step is the link, sent to yourself (POST /a/send-link, send-link.js) or shared. -->
       <div class="ml-box send-link js">
@@ -49,21 +49,25 @@
       <canvas class="strands" aria-hidden="true"></canvas>
     </div>
   </section>
-  <!-- The film, in the page: a dark room in both themes. The picture is built when it is first opened (film.js), so a visit that never opens it fetches none of it. -->
+  <!-- The film, in the page: a dark room in both themes. The player is always in the page; the film itself is not fetched until it is opened (preload="none"). -->
   <dialog class="film" id="film" aria-labelledby="film-t">
     <div class="film-in">
       <div class="film-frame">
-        <template>
-          <video src="/assets/you-say-yes.mp4" poster="/assets/you-say-yes-poster.webp" width="1920" height="1080" controls playsinline preload="metadata" aria-labelledby="film-t">
-            <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
-          </video>
-        </template>
+        <video id="film-video" src="/assets/you-say-yes-v2.mp4" poster="/assets/you-say-yes-v2.jpg" width="1920" height="1080" controls playsinline webkit-playsinline preload="none" aria-labelledby="film-t">
+          <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
+        </video>
         <!-- The film ends on a drawn Download button. From the moment it is on screen it can be pressed: this lies exactly over it. -->
         <a class="film-go" href="#download" data-film-go hidden><span class="vh"><span class="for-desk">Download Pill</span><span class="for-phone">Email me the link</span></span></a>
       </div>
       <div class="film-bar">
         <h2 id="film-t">You say yes</h2>
         <a class="link" href="#download" data-film-go><span class="for-desk">Download Pill</span><span class="for-phone">Email me the link</span></a>
+      </div>
+      <!-- Only when the film will not start, or is slow to: what happened, another try, and the file itself (film.js). -->
+      <div class="film-help" data-film-fallback hidden>
+        <p data-film-status role="status" aria-live="polite"></p>
+        <button class="film-retry" type="button" data-film-retry hidden>Try again</button>
+        <a class="link" href="/assets/you-say-yes-v2.mp4" data-film-direct>Open video directly</a>
       </div>
     </div>
     <button class="icon film-x" type="button" aria-label="Close the film" data-film-x><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>

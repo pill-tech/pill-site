@@ -217,6 +217,25 @@ class Collect(unittest.TestCase):
             self.assertEqual(files["/assets/film.mp4"]["type"], "video/mp4")
             self.assertEqual(files["/assets/film.vtt"]["type"], "text/vtt; charset=utf-8")
 
+    def test_poster_jpg_type_is_fixed(self):
+        # The film's poster: image/jpeg whatever this machine guesses (image/pjpeg, or nothing).
+        write(os.path.join(self.root, "assets", "film.jpg"), "x")
+        for guess in (None, ("image/pjpeg", None)):
+            with mock.patch.object(pd.mimetypes, "guess_type", return_value=guess or (None, None)):
+                files, _ = pd.collect(self.root)
+            self.assertEqual(files["/assets/film.jpg"]["type"], "image/jpeg")
+
+    def test_redirects_sent_as_config(self):
+        # public/_redirects goes up as a config field beside _headers, never as an asset.
+        rules = "/assets/old.mp4 /assets/new.mp4 301\n"
+        write(os.path.join(self.root, "_redirects"), rules)
+        files, config = pd.collect(self.root)
+        self.assertNotIn("/_redirects", files)
+        self.assertEqual(config["_redirects"], rules)
+        r = run_script(self.root, "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["config"], ["_headers", "_redirects"])
+
     def test_refuses_missing_index(self):
         os.remove(os.path.join(self.root, "index.html"))
         self.assertRefused("index.html missing")

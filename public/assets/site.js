@@ -606,61 +606,100 @@ try{
 // film.js
 // The film. "See it in action" is a link to the file; here it opens the film in the page instead, in a <dialog>:
 // the browser keeps the focus inside it, closes it on Escape and gives the focus back to the link afterwards.
-// The picture grows from the link that was pressed, plays with its sound (the press allows it) and stops loading when the room is left.
+// The player is one <video> that stays in the page, never rebuilt and never emptied, so a phone's WebKit keeps the same element
+// and what it has already loaded. The press opens the room and asks the film to play, with its sound, in the same moment.
+// If the film will not start, or is slow to, a quiet line under it says so and offers another try and the file itself.
 {
-  const link=$('[data-film]'),room=$('#film');
-  if(link&&room&&typeof room.showModal==='function'){
-    const root=document.documentElement,frame=$('.film-frame',room),mould=$('template',room),press=$('.film-go',room);
+  const link=$('[data-film]'),room=$('#film'),video=room&&$('#film-video',room);
+  if(link&&room&&video&&typeof room.showModal==='function'){
+    const root=document.documentElement,press=$('.film-go',room);
+    const help=$('[data-film-fallback]',room),status=$('[data-film-status]',room),retry=$('[data-film-retry]',room),direct=$('[data-film-direct]',room);
     // The second the film's own Download button is drawn, and stays until the end.
     const DRAWN=66.4;
+    // How long the film may take to start before the line under it offers the file itself. It goes on loading meanwhile.
+    const SLOW=10000;
     const still=matchMedia('(prefers-reduced-motion: reduce)');
-    let video=null,file='',at=0,leaving=false,go=null;
-    // Built on the first opening. From then on the same player is kept, with where it was left.
-    const build=()=>{
-      if(video)return;
-      frame.prepend(mould.content.cloneNode(true));
-      video=$('video',frame);file=video.getAttribute('src');
-      for(const e of ['timeupdate','seeked','ended','emptied'])video.addEventListener(e,()=>{press.hidden=!(video.currentTime>=DRAWN)});
-      video.addEventListener('loadedmetadata',()=>{if(at>0&&at<video.duration-1)video.currentTime=at});
+    // attempt: each opening and each retry is a new attempt; an answer from an older one (a play() that settles late) is ignored.
+    let at=0,leaving=false,go=null,attempt=0,slow=0,shown='';
+    for(const e of ['timeupdate','seeked','ended','emptied'])video.addEventListener(e,()=>{press.hidden=!(video.currentTime>=DRAWN)});
+    // After a retry the film is loaded again from its start: it goes back to where it was left.
+    video.addEventListener('loadedmetadata',()=>{if(at>0&&at<video.duration-1)video.currentTime=at});
+
+    // The line under the film. 'tap': the browser wants a press on the player itself. 'slow': still loading. 'fail': it will not play.
+    const say=(kind,words)=>{
+      shown=kind;
+      retry.hidden=kind!=='fail';direct.hidden=kind==='tap';help.hidden=false;
+      // The words go in a moment after the line is shown, so a screen reader hears them as news.
+      status.textContent='';
+      requestAnimationFrame(()=>{if(shown===kind)status.textContent=words});
     };
+    // Takes the line away, or only when it says one of `kinds`.
+    const quiet=(...kinds)=>{
+      if(kinds.length&&!kinds.includes(shown))return;
+      shown='';help.hidden=true;retry.hidden=true;status.textContent='';
+    };
+    const fail=()=>{clearTimeout(slow);say('fail','Could not play the film. Try again or open it directly.')};
+    const watch=id=>{
+      clearTimeout(slow);
+      slow=setTimeout(()=>{if(id===attempt&&room.open&&!video.error&&video.readyState<3&&!shown)say('slow','Still loading.')},SLOW);
+    };
+    // Asked for inside the press itself (no frame or timer before it), so it may start with sound.
+    const start=()=>{
+      const id=attempt;
+      let playing;
+      try{playing=video.play()}catch(err){fail();return}
+      watch(id);
+      if(playing)playing.catch(err=>{
+        if(id!==attempt||!room.open)return;
+        const name=err&&err.name;
+        // The browser still says no to sound: the player's own Play button is there, and the press on it is allowed.
+        if(name==='NotAllowedError'){if(video.paused){clearTimeout(slow);say('tap','Tap Play on the video to start.')}}
+        // Cut short by a pause or a new load: what comes next answers for itself.
+        else if(name!=='AbortError')fail();
+      });
+    };
+    video.addEventListener('playing',()=>{clearTimeout(slow);quiet()});
+    video.addEventListener('canplay',()=>{clearTimeout(slow);quiet('slow')});
+    video.addEventListener('play',()=>{if(!room.open)return;quiet('tap');if(video.readyState<3)watch(attempt)});
+    video.addEventListener('error',()=>{if(room.open&&video.error)fail()});
+    retry.addEventListener('click',()=>{attempt++;quiet();video.load();start()});
+
     // The poster is fetched as soon as the link is pointed at, so the room opens on a picture.
     let warmed=false;
-    const warm=()=>{if(warmed)return;warmed=true;const v=mould.content.querySelector('video');if(v)new Image().src=v.getAttribute('poster')};
+    const warm=()=>{if(warmed)return;warmed=true;new Image().src=video.getAttribute('poster')};
     for(const e of ['pointerenter','focus','touchstart'])link.addEventListener(e,warm,{passive:true});
 
+    // True when the room is open. False when the browser would not open it: the link then keeps its own meaning, the file itself.
     const open=()=>{
-      if(room.open)return;
-      build();
-      if(!video.getAttribute('src'))video.src=file;
-      press.hidden=true;leaving=false;go=null;
-      room.showModal();
+      if(room.open)return true;
+      try{room.showModal()}catch(err){return false}
+      attempt++;press.hidden=!(video.currentTime>=DRAWN);leaving=false;go=null;quiet();
       // The room a scrollbar took is kept while the page is held still, so the page under the film does not shift.
       const bar=innerWidth-root.clientWidth;
       root.classList.add('film-open');
       if(bar>0)document.body.style.paddingRight=bar+'px';
-      // Where the picture grows from: the centre of the link, measured in the frame's own box.
-      // The last opening's origin is let go first, so the shrunken frame is measured about its centre each time and the origin never drifts.
-      frame.style.transformOrigin='';
-      const a=link.getBoundingClientRect(),w=frame.offsetWidth,h=frame.offsetHeight,b=frame.getBoundingClientRect();
-      const x=b.left+b.width/2-w/2,y=b.top+b.height/2-h/2;
-      frame.style.transformOrigin=(a.left+a.width/2-x)+'px '+(a.top+a.height/2-y)+'px';
       requestAnimationFrame(()=>requestAnimationFrame(()=>room.classList.add('in')));
-      // Asked for inside the press itself, so it may start with sound. If the browser still says no, the player's own button is there.
-      const playing=video.play();
-      if(playing)playing.catch(()=>{});
+      // Only a player that has failed is loaded again; one that was left part way plays on from there.
+      if(video.error)video.load();
+      start();
+      return true;
     };
     const shut=()=>{
       if(leaving||!room.open)return;
       leaving=true;
-      if(video){at=video.ended?0:video.currentTime;video.pause()}
+      video.pause();
       if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
       room.classList.remove('in');
       if(still.matches)room.close();else setTimeout(()=>room.close(),250);
     };
-    // However the room is left, the film stops loading, and the page takes its scroll back.
+    // However the room is left, the film stops and the page takes its scroll back. The player keeps its film and its place,
+    // except after the end or on the way to the download, when the next opening starts from the beginning.
     room.addEventListener('close',()=>{
+      attempt++;clearTimeout(slow);quiet();
       leaving=false;root.classList.remove('film-open');document.body.style.paddingRight='';room.classList.remove('in');press.hidden=true;
-      if(video){video.pause();video.removeAttribute('src');video.load()}
+      video.pause();
+      at=video.ended||go?0:video.currentTime;
+      if(!at&&video.currentTime)video.currentTime=0;
       // Leaving for the download: the browser has just put the focus back on the link in the hero, so the download takes it after that.
       const to=go&&document.getElementById(go);go=null;
       // The first control that is drawn takes it: the field to send the link first, where there is one, then the download for this
@@ -673,7 +712,7 @@ try{
     link.addEventListener('click',e=>{
       // A press that asks for a new tab or a download keeps the link's own meaning.
       if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-      e.preventDefault();open();
+      if(open())e.preventDefault();
     });
     room.addEventListener('cancel',e=>{e.preventDefault();shut()});
     // Only a press that starts on the room around the picture leaves it: one that starts on the picture and is let go outside it does not.
@@ -684,7 +723,7 @@ try{
       if((t===room&&downOnBackdrop)||t.closest('[data-film-x]')){shut();return}
       const next=t.closest('[data-film-go]');
       if(next){
-        e.preventDefault();go=next.getAttribute('href').slice(1);at=0;
+        e.preventDefault();go=next.getAttribute('href').slice(1);
         // The page is taken to the download while the room still hides it, so the room opens onto it: a cut, not a journey down the page.
         const to=document.getElementById(go);
         if(to)to.scrollIntoView({behavior:'instant'});
@@ -695,7 +734,7 @@ try{
     // The player keeps the keys it answers itself (Space and the arrows, when the focus is on it), and a button keeps Space and Enter.
     // It has no key of its own for the sound or the whole screen, so M and F are answered here even while the focus is on it.
     room.addEventListener('keydown',e=>{
-      if(!video||e.metaKey||e.ctrlKey||e.altKey)return;
+      if(e.metaKey||e.ctrlKey||e.altKey)return;
       const k=e.key.toLowerCase(),own=e.target===video,onButton=e.target.closest('a,button');
       if((k===' '||k==='enter')&&onButton)return;
       if(k==='k'||(k===' '&&!own)){e.preventDefault();if(video.paused)video.play().catch(()=>{});else video.pause()}

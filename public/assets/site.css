@@ -650,7 +650,8 @@ th,thead{font-weight:560;background:var(--surface)}
   .hero .field{width:109%}
 }
 
-/* The film. "See it in action" opens it in the page: a dark room in both themes, the picture growing from the button that was pressed. */
+/* The film. "See it in action" opens it in the page: a dark room in both themes. The picture itself is never scaled or faded:
+   WebKit can leave a moving <video> layer blank on a phone, so the frame holds still at its size and the room fades in around it. */
 .try .len{margin-left:.5em;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
 .try svg{transition:transform .32s var(--out)}
 @media(hover:hover){.try:hover svg{transform:scale(1.12)}}
@@ -662,8 +663,7 @@ html.film-open{overflow:hidden}
 .film.in::backdrop{background:rgb(6 7 7 / .9);-webkit-backdrop-filter:blur(18px) saturate(.7);backdrop-filter:blur(18px) saturate(.7)} /* taste-skill-ignore — the room behind the film dims and goes out of focus */
 /* As wide as the window allows, and never taller than it: the bar under the picture and the close button keep their room. */
 .film-in{width:min(1240px,100%,calc((100vh - 2 * var(--room) - 108px) * 16 / 9));width:min(1240px,100%,calc((100dvh - 2 * var(--room) - 108px) * 16 / 9));display:grid;gap:14px}
-.film-frame{position:relative;aspect-ratio:16/9;border-radius:clamp(10px,1.3vw,20px);overflow:hidden;background:#131414;box-shadow:0 0 0 1px rgb(255 255 255 / .1),0 44px 120px -24px rgb(0 0 0 / .8);opacity:0;transform:scale(.24);transition:transform .26s cubic-bezier(.5,0,.75,0),opacity .2s ease .06s} /* taste-skill-ignore — the film floats over the page: a dialog */
-.film.in .film-frame{opacity:1;transform:none;transition:transform .62s var(--out),opacity .22s ease}
+.film-frame{position:relative;aspect-ratio:16/9;border-radius:clamp(10px,1.3vw,20px);overflow:hidden;background:#131414;box-shadow:0 0 0 1px rgb(255 255 255 / .1),0 44px 120px -24px rgb(0 0 0 / .8)} /* taste-skill-ignore — the film floats over the page: a dialog */
 .film video{display:block;width:100%;height:100%;object-fit:contain;background:#131414}
 .film video:focus-visible{outline:0}
 /* The keyboard's place is shown on the frame, quietly: it is a whole screen of picture. */
@@ -673,6 +673,16 @@ html.film-open{overflow:hidden}
 .film.in .film-bar{opacity:1;transition:opacity .4s ease .22s}
 .film-bar h2{font-size:inherit;letter-spacing:-.014em;line-height:1.3}
 .film-bar .link{padding-block:6px;text-decoration-color:#ff6746}
+/* Only when the film will not start, or is slow to: one quiet line under the bar. Hidden, it takes no room at all. */
+.film-help{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding-inline:4px;font-size:15px;line-height:1.35;color:rgb(244 244 241 / .74)}
+.film-help p{flex:1 1 15em;min-width:0}
+.film-retry{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;background:rgb(244 244 241 / .12);color:#f4f4f1;font-weight:600;transition:background-color .2s ease,transform .18s}
+.film-retry:focus-visible{outline:2px solid #ff6746;outline-offset:2px}
+@media(hover:hover){.film-retry:hover{background:rgb(244 244 241 / .22)}}
+.film-help .link{color:#f4f4f1;font-weight:550;padding-block:6px;text-decoration-color:#ff6746}
+@media(pointer:coarse){.film-retry,.film-help .link{min-height:44px;display:inline-flex;align-items:center}}
+/* While the line shows, the picture gives up the height it needs, so nothing is pushed out of the window. */
+.film-in:has(.film-help:not([hidden])){width:min(1240px,100%,calc((100vh - 2 * var(--room) - 168px) * 16 / 9));width:min(1240px,100%,calc((100dvh - 2 * var(--room) - 168px) * 16 / 9))}
 /* The film's last screen draws a Download button. This is that button, made real: it lies over the drawn one, in the picture's own
    measures, and answers a pointer or the keyboard as a button does. */
 .film-go{position:absolute;left:31.1%;top:55.1%;width:37.8%;height:12.4%;border-radius:999px;transition:box-shadow .2s ease,backdrop-filter .2s ease,-webkit-backdrop-filter .2s ease} /* taste-skill-ignore — the drawn button answers the pointer */
@@ -694,12 +704,17 @@ html.is-phone.ready .for-phone{display:inline}
   .film{--room:10px}
   .film-in{gap:10px}
   .film-bar{font-size:15px}
+  /* On a phone the words take the line, and the two ways on sit together under them. */
+  .film-help p{flex-basis:100%}
 }
 /* A short, wide window (a phone on its side): the picture takes the height, and the bar under it steps aside. */
 @media(max-height:480px) and (orientation:landscape){
   .film{--room:8px}
   .film-in{width:min(100%,calc((100vh - 16px) * 16 / 9));width:min(100%,calc((100dvh - 16px) * 16 / 9))}
   .film-bar{display:none}
+  /* No bar here: the line lies over the top of the room instead, clear of the player's own controls along the bottom. */
+  .film-help{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:calc(max(12px,env(safe-area-inset-right)) + 56px);padding:2px 12px;border-radius:12px;background:rgb(13 14 14 / .86)}
+  .film-in:has(.film-help:not([hidden])){width:min(100%,calc((100vh - 16px) * 16 / 9));width:min(100%,calc((100dvh - 16px) * 16 / 9))}
 }
 
 /* Say it once: four of a project's threads, side by side in one window. One mind is one slab, divided; separate chats are

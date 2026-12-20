@@ -30,7 +30,7 @@ function check(headers) {
 
 const policy = () => shipped.match(/^\s*Content-Security-Policy:(.*)$/m)[1];
 
-test('the shipped policy: one line, object-src and base-uri none, framing none, forms to self', () => {
+test('the shipped policy: one line, object-src and base-uri none, framing none, forms and media to self', () => {
   const lines = shipped.match(/^\s*Content-Security-Policy:.*$/gm);
   assert.equal(lines.length, 1);
   const directives = Object.fromEntries(policy().split(';').map(d => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v.join(' ')]));
@@ -40,6 +40,8 @@ test('the shipped policy: one line, object-src and base-uri none, framing none, 
   assert.equal(directives['form-action'], "'self'");
   assert.equal(directives['default-src'], "'self'");
   assert.equal(directives['script-src'], "'self'");
+  // The film (a <video> from /assets/) is named outright, not left to default-src.
+  assert.equal(directives['media-src'], "'self'");
 });
 
 test('build-flagship --check passes on the shipped _headers', () => {
