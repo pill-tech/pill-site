@@ -166,7 +166,7 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   .tools{gap:4px}
   .intro .actions{gap:16px}
   .intro h1+p{max-width:98%;font-size:17px}
-  .models{font-size:16px;gap:16px}
+  .models{font-size:16px}
   .intro{padding-block:32px}
 }
 @media(max-width:760px){
@@ -188,7 +188,7 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   h2{font-size:clamp(33px,9vw,51px);line-height:1.04}
   .intro h1+p{max-width:27em;font-size:clamp(17px,4.3vw,20px)}
   .intro .actions{margin:24px 0 25px}
-  .models{gap:5vw;font-size:clamp(16px,4.4vw,21px)}
+  .models{font-size:clamp(16px,4.4vw,21px)}
   .models span{gap:.26em}
 }
 
@@ -210,10 +210,20 @@ a:hover{text-underline-offset:4px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
 .intro .actions{margin:32px 0 38px}
 .intro .meta{font-size:clamp(14px,1.08vw,17px)}
-/* The marks: two rows of three. Beside the field they are one grid, so the second row's marks stand under the first's; centred, each row is centred on its own. */
-.hero .models{display:grid;grid-template-columns:repeat(3,max-content);gap:12px clamp(18px,2.3vw,40px);justify-content:start}
+/* The marks. Beside the field they are one row of six, quieter than the line above them; from 901px to 1080px the column is too
+   narrow for six, so they are two rows of three, each spaced evenly from the left. Centred (900px and under), each row of three is centred on its own. */
 .models-row{display:contents}
 .models img{flex:none;object-fit:contain}
+@media(min-width:901px){
+  .hero .models{flex-wrap:nowrap;justify-content:flex-start;gap:clamp(14px,1.45vw,22px);font-size:clamp(14px,1.05vw,16px);font-weight:560;letter-spacing:-.02em}
+  .hero .models span{gap:.36em;white-space:nowrap}
+  .hero .models img{width:1.15em;height:1.15em}
+  .intro .meta{margin-top:14px}
+}
+@media(min-width:901px) and (max-width:1080px){
+  .hero .models{flex-direction:column;align-items:flex-start;gap:10px;font-size:15.5px}
+  .hero .models-row{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:22px}
+}
 
 .heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
 .heading p{max-width:48ch}
