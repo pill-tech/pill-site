@@ -277,7 +277,6 @@ h2{line-height:1.045}
   .intro .actions,.models{justify-content:center}
   .hero .meta{margin-top:7px}
   .intro .actions{margin-bottom:25px}
-  #projects{padding-top:48px}
 }
 @media(max-width:760px){
   :root{--top-h:70px}
@@ -770,7 +769,7 @@ html.is-phone.ready .for-phone{display:inline}
   #projects .pj-stage{--space:16px;border-radius:18px}
   /* The three ways take a row of their own, full width. */
   #projects .pj-top{flex-direction:column;align-items:stretch;gap:10px;padding-block:14px 12px}
-  #projects .pj-ways button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px}
+  #projects .pj-ways button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;font-size:14px;line-height:1.15;white-space:normal;text-wrap:balance}
   #projects .pj-of img{width:25px;height:30px}
   /* One thread under another, as a list of chats is. */
   #projects .pj-threads{grid-template-columns:minmax(0,1fr)}
@@ -787,6 +786,10 @@ html.is-phone.ready .for-phone{display:inline}
 }
 @media(max-width:370px){
   #projects .pj-ways button{font-size:13px}
+}
+/* On paper every line is there. */
+@media print{
+  #projects .pj-held .pj-msgs>li{opacity:1}
 }
 
 /* They sort it out: your list of the jobs between the jobs, crossed out by the threads that did them, beside what those threads
@@ -875,8 +878,8 @@ html.is-phone.ready .for-phone{display:inline}
 #mind [data-n="0"] .mn-page img{opacity:0;transform:scale(1.05)}
 #mind [data-n="0"] .mn-page .mn-sheet:after{opacity:1}
 /* 0 and 1: the newsletter still has the old price. */
-#mind :is([data-n="0"],[data-n="1"]) .mn-old{text-decoration-color:transparent;color:inherit}
-#mind :is([data-n="0"],[data-n="1"]) .mn-new{display:none}
+#mind .mn-work:is([data-n="0"],[data-n="1"]) .mn-old{text-decoration-color:transparent;color:inherit}
+#mind .mn-work:is([data-n="0"],[data-n="1"]) :is(.mn-new,.mn-old .vh){display:none}
 /* 0 to 2: each piece lies where its thread left it, and no moment is set. */
 #mind :is([data-n="0"],[data-n="1"],[data-n="2"]) .mn-page{transform:rotate(-2.2deg) translateY(7px)}
 #mind :is([data-n="0"],[data-n="1"],[data-n="2"]) .mn-mail{transform:rotate(1.9deg) translateY(-6px)}

@@ -84,7 +84,7 @@
   #projects .pj-stage{--space:16px;border-radius:18px}
   /* The three ways take a row of their own, full width. */
   #projects .pj-top{flex-direction:column;align-items:stretch;gap:10px;padding-block:14px 12px}
-  #projects .pj-ways button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px}
+  #projects .pj-ways button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;font-size:14px;line-height:1.15;white-space:normal;text-wrap:balance}
   #projects .pj-of img{width:25px;height:30px}
   /* One thread under another, as a list of chats is. */
   #projects .pj-threads{grid-template-columns:minmax(0,1fr)}
@@ -101,4 +101,8 @@
 }
 @media(max-width:370px){
   #projects .pj-ways button{font-size:13px}
+}
+/* On paper every line is there. */
+@media print{
+  #projects .pj-held .pj-msgs>li{opacity:1}
 }

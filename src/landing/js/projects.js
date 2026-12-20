@@ -59,7 +59,7 @@
     let world=0,way='mind',seenOnce=null;
     const chosen=WORLDS.map(()=>0);
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
-    const fill=(text,v)=>text.replace('{v}',v);
+    const fill=(text,v)=>text.replace('{v}',()=>v);
     // One line of a thread, with who is speaking said before it for a screen reader. Where the thing said is known, it is marked.
     const line=(who,text,v,known)=>{
       const li=el('li',who==='You'?'pj-me':'pj-it'),[a,b]=text.split('{v}');
@@ -74,7 +74,7 @@
       w.values.forEach((v,i)=>{
         if(i===chosen[world])return;
         const b=el('button','',v);
-        b.type='button';b.dataset.demoTrack='say:change';
+        b.type='button';b.dataset.demoTrack='say:change';b.setAttribute('aria-label','Say '+v);
         b.onclick=()=>{chosen[world]=i;wake();draw();arrive(true);tell();$('.pj-or button',isLong()?oneEl:cols[0])?.focus({preventScroll:true})};
         p.append(b);
       });
@@ -158,10 +158,13 @@
         if(e.isIntersecting&&top>=innerHeight&&!armed&&!whole()){armed=true;stage.classList.add('pj-held')}
         else if(armed&&(whole()||!e.isIntersecting&&top>0)){armed=false;stage.classList.remove('pj-held')}
       },{rootMargin:'0px 0px 70% 0px'});
+      // Seen as soon as its first 80px are on screen, at any size: a window taller than the screen is never left waiting blank.
       const seen=new IntersectionObserver(([e])=>{if(e.isIntersecting&&seenOnce){const was=armed&&!whole();wake();if(was)arrive(false,1)}},
-        {threshold:Math.min(.6,.7*innerHeight/Math.max(1,stage.offsetHeight))});
+        {rootMargin:'0px 0px -80px 0px',threshold:0});
       seenOnce=()=>{near.disconnect();seen.disconnect();armed=false;stage.classList.remove('pj-held')};
       near.observe(stage);seen.observe(stage);
     }
+    // A page being printed shows every line as written.
+    addEventListener('beforeprint',wake);
   }
 }

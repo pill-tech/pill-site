@@ -193,6 +193,9 @@ $('#export').onclick=()=>{
       n=k;work.dataset.n=k;
       if(said)work.dataset.yes='';else delete work.dataset.yes;
       jobs.forEach((r,i)=>r.classList.toggle('mn-done',i<k));
+      // What arrived last time goes with the state it arrived in, so a second run starts as the first did.
+      if(k<2)fresh.classList.remove('mn-in');
+      if(k<ALL){count.classList.remove('mn-in');yes.classList.remove('mn-in')}
       yours.classList.toggle('mn-done',!!said);
       again.hidden=!said;
       const text=said?SAID:k<ALL?QUIET:ASK;
@@ -203,13 +206,14 @@ $('#export').onclick=()=>{
     const stop=()=>clearTimeout(timer);
     // From nothing done, one job at a time, to the ask. The whole of it is over in under five seconds: it starts on its own,
     // and nothing that does should run longer than that without a way to stop it.
-    const play=first=>{
+    // Asked for again, the ask is said again as it returns; on the first run it is already on the page to be read.
+    const play=(first,again)=>{
       stop();
       const step=()=>{
         if(n>=ALL)return;
         show(n+1);
         if(n===2)animate(fresh,'mn-in');
-        if(n===ALL){animate(count,'mn-in');animate(yes,'mn-in')}
+        if(n===ALL){animate(count,'mn-in');animate(yes,'mn-in');if(again)live.textContent=ASK}
         else timer=setTimeout(step,1150);
       };
       show(0);
@@ -227,7 +231,7 @@ $('#export').onclick=()=>{
       if(reduced.matches){show(ALL);yes.focus({preventScroll:true});return}
       // It hides itself, so the line it stood in keeps the focus while the jobs are gone through again.
       ask.tabIndex=-1;ask.focus({preventScroll:true});
-      play(350);
+      play(350,true);
     });
     if(!reduced.matches&&'IntersectionObserver' in window&&work.getBoundingClientRect().top>innerHeight){
       let armed=false;
@@ -248,11 +252,14 @@ $('#export').onclick=()=>{
         if(!was&&armed){armed=false;quiet(ALL)}
         armed=false;wake();
         if(was)play(400);
-      },{threshold:Math.min(.5,.6*innerHeight/Math.max(1,work.offsetHeight))});
+      // Seen as soon as its first 80px are on screen, at any size: a list taller than the screen is never left waiting.
+      },{rootMargin:'0px 0px -80px 0px',threshold:0});
       // A hand on it before it has played keeps what the hand asked for.
       wait=()=>{near.disconnect();seen.disconnect();if(armed){armed=false;quiet(ALL)}};
       near.observe(work);seen.observe(work);
     }
+    // A page being printed shows it as written: never caught halfway through.
+    addEventListener('beforeprint',()=>{wake();if(n<ALL){stop();show(ALL)}});
   }
 }
 
@@ -504,7 +511,7 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
     let world=0,way='mind',seenOnce=null;
     const chosen=WORLDS.map(()=>0);
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
-    const fill=(text,v)=>text.replace('{v}',v);
+    const fill=(text,v)=>text.replace('{v}',()=>v);
     // One line of a thread, with who is speaking said before it for a screen reader. Where the thing said is known, it is marked.
     const line=(who,text,v,known)=>{
       const li=el('li',who==='You'?'pj-me':'pj-it'),[a,b]=text.split('{v}');
@@ -519,7 +526,7 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
       w.values.forEach((v,i)=>{
         if(i===chosen[world])return;
         const b=el('button','',v);
-        b.type='button';b.dataset.demoTrack='say:change';
+        b.type='button';b.dataset.demoTrack='say:change';b.setAttribute('aria-label','Say '+v);
         b.onclick=()=>{chosen[world]=i;wake();draw();arrive(true);tell();$('.pj-or button',isLong()?oneEl:cols[0])?.focus({preventScroll:true})};
         p.append(b);
       });
@@ -603,11 +610,14 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
         if(e.isIntersecting&&top>=innerHeight&&!armed&&!whole()){armed=true;stage.classList.add('pj-held')}
         else if(armed&&(whole()||!e.isIntersecting&&top>0)){armed=false;stage.classList.remove('pj-held')}
       },{rootMargin:'0px 0px 70% 0px'});
+      // Seen as soon as its first 80px are on screen, at any size: a window taller than the screen is never left waiting blank.
       const seen=new IntersectionObserver(([e])=>{if(e.isIntersecting&&seenOnce){const was=armed&&!whole();wake();if(was)arrive(false,1)}},
-        {threshold:Math.min(.6,.7*innerHeight/Math.max(1,stage.offsetHeight))});
+        {rootMargin:'0px 0px -80px 0px',threshold:0});
       seenOnce=()=>{near.disconnect();seen.disconnect();armed=false;stage.classList.remove('pj-held')};
       near.observe(stage);seen.observe(stage);
     }
+    // A page being printed shows every line as written.
+    addEventListener('beforeprint',wake);
   }
 }
 

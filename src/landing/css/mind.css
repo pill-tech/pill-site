@@ -84,8 +84,8 @@
 #mind [data-n="0"] .mn-page img{opacity:0;transform:scale(1.05)}
 #mind [data-n="0"] .mn-page .mn-sheet:after{opacity:1}
 /* 0 and 1: the newsletter still has the old price. */
-#mind :is([data-n="0"],[data-n="1"]) .mn-old{text-decoration-color:transparent;color:inherit}
-#mind :is([data-n="0"],[data-n="1"]) .mn-new{display:none}
+#mind .mn-work:is([data-n="0"],[data-n="1"]) .mn-old{text-decoration-color:transparent;color:inherit}
+#mind .mn-work:is([data-n="0"],[data-n="1"]) :is(.mn-new,.mn-old .vh){display:none}
 /* 0 to 2: each piece lies where its thread left it, and no moment is set. */
 #mind :is([data-n="0"],[data-n="1"],[data-n="2"]) .mn-page{transform:rotate(-2.2deg) translateY(7px)}
 #mind :is([data-n="0"],[data-n="1"],[data-n="2"]) .mn-mail{transform:rotate(1.9deg) translateY(-6px)}

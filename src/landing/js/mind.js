@@ -16,6 +16,9 @@
       n=k;work.dataset.n=k;
       if(said)work.dataset.yes='';else delete work.dataset.yes;
       jobs.forEach((r,i)=>r.classList.toggle('mn-done',i<k));
+      // What arrived last time goes with the state it arrived in, so a second run starts as the first did.
+      if(k<2)fresh.classList.remove('mn-in');
+      if(k<ALL){count.classList.remove('mn-in');yes.classList.remove('mn-in')}
       yours.classList.toggle('mn-done',!!said);
       again.hidden=!said;
       const text=said?SAID:k<ALL?QUIET:ASK;
@@ -26,13 +29,14 @@
     const stop=()=>clearTimeout(timer);
     // From nothing done, one job at a time, to the ask. The whole of it is over in under five seconds: it starts on its own,
     // and nothing that does should run longer than that without a way to stop it.
-    const play=first=>{
+    // Asked for again, the ask is said again as it returns; on the first run it is already on the page to be read.
+    const play=(first,again)=>{
       stop();
       const step=()=>{
         if(n>=ALL)return;
         show(n+1);
         if(n===2)animate(fresh,'mn-in');
-        if(n===ALL){animate(count,'mn-in');animate(yes,'mn-in')}
+        if(n===ALL){animate(count,'mn-in');animate(yes,'mn-in');if(again)live.textContent=ASK}
         else timer=setTimeout(step,1150);
       };
       show(0);
@@ -50,7 +54,7 @@
       if(reduced.matches){show(ALL);yes.focus({preventScroll:true});return}
       // It hides itself, so the line it stood in keeps the focus while the jobs are gone through again.
       ask.tabIndex=-1;ask.focus({preventScroll:true});
-      play(350);
+      play(350,true);
     });
     if(!reduced.matches&&'IntersectionObserver' in window&&work.getBoundingClientRect().top>innerHeight){
       let armed=false;
@@ -71,10 +75,13 @@
         if(!was&&armed){armed=false;quiet(ALL)}
         armed=false;wake();
         if(was)play(400);
-      },{threshold:Math.min(.5,.6*innerHeight/Math.max(1,work.offsetHeight))});
+      // Seen as soon as its first 80px are on screen, at any size: a list taller than the screen is never left waiting.
+      },{rootMargin:'0px 0px -80px 0px',threshold:0});
       // A hand on it before it has played keeps what the hand asked for.
       wait=()=>{near.disconnect();seen.disconnect();if(armed){armed=false;quiet(ALL)}};
       near.observe(work);seen.observe(work);
     }
+    // A page being printed shows it as written: never caught halfway through.
+    addEventListener('beforeprint',()=>{wake();if(n<ALL){stop();show(ALL)}});
   }
 }
