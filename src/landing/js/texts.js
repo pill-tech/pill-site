@@ -92,10 +92,11 @@
       const mark={wa:'tx-unread',tg:'tx-one'}[kind(ph)];
       if(mark)last(ph).classList.add(mark);
     };
-    // Everything as the page is written: every message there, nothing mid-way.
+    // Everything as the page is written: every message there, nothing mid-way. A reply that was still arriving is let go of
+    // first: while it grows into place it is drawn smaller than it is, and would be measured so.
     const settle=(ph,to)=>{
       const run=runs.get(ph);if(run)run.live=false;
-      for(const el of late(ph)){el.hidden=false;el.classList.remove('tx-one')}
+      for(const el of late(ph)){el.hidden=false;el.classList.remove('tx-one','tx-pop')}
       const dots=$('.tx-dots',ph);if(dots)dots.hidden=true;
       hug(late(ph));
       const l=last(ph);if(l)l.classList.remove('tx-unread','tx-one');

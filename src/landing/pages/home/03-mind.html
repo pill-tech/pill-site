@@ -1,110 +1,51 @@
+<!-- They sort it out. On the left, your list of the jobs between the jobs: each is crossed out by the thread that did it.
+     On the right, what four threads of one project made at the same time: the photos reach the page, the old price is put right,
+     the three that go out together line up on one moment, and the list nobody asked for is written. One line is left, and it is yours.
+     The page is written with the four jobs done and the ask waiting. With script (mind.js) they are gone through once as the
+     section is first seen, and then the one thing to do is the one thing that is yours: say yes. -->
 <section class="paper block" id="mind" aria-labelledby="together"><div class="wrap">
-<div class="heading"><h2 id="together">One mind. <br>Many moving parts.</h2><p>A hundred threads can work at once. When one changes a price, another can stop a slide deck going out with the old number.</p></div>
-<div class="choices" role="group" aria-label="How threads stay in step">
-  <button aria-pressed="true">Stale work catches itself</button>
-  <button aria-pressed="false">Parallel work folds together</button>
-  <button aria-pressed="false">One ask goes all the way</button>
+<div class="heading"><h2 id="together">They sort it out. <br>You say yes.</h2><p>Between your chats, the go-between was you. In a Pill project the threads see each other’s work: what is out of date gets put right, and what belongs together goes out together. Only the decision comes back to you.</p></div>
+<div class="mn-work" data-n="4">
+  <div class="mn-list">
+    <h3>To do before Friday</h3>
+    <ol>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Put the new photos on the page</span></span><span class="mn-who"><span class="vh">Done by </span>Shop page</span></li>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Fix the old price in the newsletter</span></span><span class="mn-who"><span class="vh">Done by </span>Newsletter</span></li>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Send it all out at the same time</span></span><span class="mn-who"><span class="vh">Done by </span>All three</span></li>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Give the cafés the new prices</span></span><span class="mn-who"><span class="vh">Done by </span>Wholesale list</span></li>
+      <li class="mn-yours"><i class="mn-box"></i><span class="mn-what"><span>Say yes</span></span><span class="mn-who">You</span></li>
+    </ol>
+  </div>
+  <div class="mn-scene" data-ui>
+    <p class="mn-of"><img src="/assets/pill-dev-mascot-small.svg" alt="" width="26" height="32" loading="lazy"><strong>Ceramics shop</strong><span>4 of 78 threads</span></p>
+    <div class="mn-pieces">
+      <figure class="mn-p mn-page">
+        <div class="mn-sheet"><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"><b>Autumn collection</b><small>18 pieces</small></div>
+        <figcaption>Shop page</figcaption>
+      </figure>
+      <figure class="mn-p mn-mail">
+        <div class="mn-sheet"><small>New this autumn</small><b>Speckled mug</b><strong><span class="mn-old"><span class="vh">was </span>$28</span> <span class="mn-new">$32</span></strong><span class="mn-cta">See all 18</span></div>
+        <figcaption>Newsletter</figcaption>
+      </figure>
+      <figure class="mn-p mn-posts">
+        <div class="mn-sheet"><span><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"></span><span><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"></span><span><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"></span></div>
+        <figcaption>Instagram posts</figcaption>
+      </figure>
+      <figure class="mn-p mn-cafes">
+        <div class="mn-sheet"><small>For cafés</small><b>Wholesale prices</b><dl><div><dt>Mug</dt><dd>$19</dd></div><div><dt>Bowl</dt><dd>$23</dd></div><div><dt>Vase</dt><dd>$31</dd></div></dl></div>
+        <figcaption>Wholesale list</figcaption>
+      </figure>
+      <p class="mn-when"><span>Friday, 9:00</span></p>
+    </div>
+    <p class="mn-inbox"><b>Inbox</b><span class="cnt">1</span><span class="mn-ask" id="mn-ask">The autumn collection is ready. Go live on Friday at 9:00?</span><button type="button" class="button signal js" id="mn-yes" data-demo-track="sorted:yes">Yes</button><button type="button" class="link js" id="mn-again" data-demo-track="sorted:again" hidden>Watch again</button></p>
+    <div class="live" role="status" id="mn-live"></div>
+  </div>
 </div>
-
-<!-- Three threads, each in its own window, side by side on one clock: a row is one moment, and says its time in every thread. What is said in one of them is on the same row in the others.
-     With script the moments are gone through once as the section is first seen (mind.js); without it, or with reduced motion, all of it is simply there. -->
-<div class="threads" data-ui>
-  <article>
-    <div class="lanes">
-      <section class="lane">
-        <h3>Pricing<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>10:17</time><p>Pro is $29 a month.</p></li>
-          <li><time>10:18</time><p class="said"><span class="live">You: </span>Make Pro $39 a month.</p></li>
-          <li><time>10:19</time><p>The pricing page says $39.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Sales deck<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>10:17</time><p>Exporting 14 slides.</p></li>
-          <li><time>10:18</time><p>Stops the export. Slide 5 still says $29.</p></li>
-          <li><time>10:19</time><p>Slide 5 and the price table say $39.</p><div class="slide" aria-hidden="true"><small>Pro / Monthly</small><strong>$39</strong><small>05 / 14</small></div></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Customer email<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>10:17</time><p>Drafting the email.</p></li>
-          <li><time>10:18</time><p>Holds the draft. It quotes $29.</p></li>
-          <li><time>10:19</time><p>Rewritten with $39.</p></li>
-        </ol>
-      </section>
-      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Your customer email is ready to send.</span></p>
-      <i class="now" aria-hidden="true"></i>
-    </div>
-  </article>
-  <article hidden>
-    <div class="lanes">
-      <p class="came"><b>Priya at Marlow</b><span>“We need to go live two weeks sooner. Can you send a new proposal today?”</span></p>
-      <section class="lane">
-        <h3>Scope<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>2:32</time><p>Starts cutting the feature list.</p></li>
-          <li><time>2:46</time><p>Six features stay.</p></li>
-          <li><time>3:00</time><p>The budget is $48,000.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Timeline<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>2:32</time><p>Starts replanning the dates.</p></li>
-          <li><time>2:46</time><p>Still replanning.</p></li>
-          <li><time>3:00</time><p>Go-live moves to 3 March.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Proposal<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>2:32</time><p>Opens a new revision.</p></li>
-          <li><time>2:46</time><p>Waits 14 minutes for Timeline.</p></li>
-          <li><time>3:00</time><p>Takes both. Checks the date and budget on every page.</p></li>
-        </ol>
-      </section>
-      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>One draft for Priya, with one proposal attached.</span><span class="proposal" aria-hidden="true">Marlow<small>6 features / 3 March / $48,000</small></span></p>
-      <i class="now" aria-hidden="true"></i>
-    </div>
-  </article>
-  <article hidden>
-    <div class="lanes">
-      <p class="came mine"><span class="live">You: </span><span>Add annual billing, with two months free.</span></p>
-      <section class="lane">
-        <h3>Checkout<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>9:10</time><p>Builds annual billing.</p></li>
-          <li><time>9:40</time><p>A second model reviews the build.</p></li>
-          <li><time>10:05</time><p>Tests pass on three devices.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Help center<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>9:10</time><p>Updates pricing and four help articles.</p></li>
-          <li><time>9:40</time><p>Retakes its screenshots from the build.</p></li>
-          <li><time>10:05</time><p>Ready to publish.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Announcement<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>9:10</time><p>Writes release notes, an email and three posts.</p></li>
-          <li><time>9:40</time><p>Waits for the review to pass.</p></li>
-          <li><time>10:05</time><p>Ready to send.</p></li>
-        </ol>
-      </section>
-      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Ready to go live. You approve the release and its announcement together.</span><span class="slide annual" aria-hidden="true"><small>Annual plan</small><strong>2 months free</strong></span></p>
-      <i class="now" aria-hidden="true"></i>
-    </div>
-  </article>
-</div>
+<!-- How they can: what every thread of a project works from. -->
+<p class="mn-how">Every thread in a project <b>works from the same four things.</b></p>
 <div class="memory">
 <div><svg viewBox="0 0 104 70" aria-hidden="true"><ellipse cx="52" cy="35" rx="46" ry="8" transform="rotate(-36 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="10" transform="rotate(-24 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="12" transform="rotate(-12 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="14" transform="rotate(0 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="16" transform="rotate(12 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="18" transform="rotate(24 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="20" transform="rotate(36 52 35)"/></svg><h3>Recall</h3><p>Search every transcript and the decisions ledger. Find out why the price changed.</p></div>
-<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M5 45l39 -18 31 17 -40 19Z"/><path d="M10 41l39 -18 31 17 -40 19Z"/><path d="M15 37l39 -18 31 17 -40 19Z"/><path d="M20 33l39 -18 31 17 -40 19Z"/><path d="M25 29l39 -18 31 17 -40 19Z"/><path d="M30 25l39 -18 31 17 -40 19Z"/></svg><h3>Live files</h3><p>Work from the same files. The letter reads the values in the sheet you just edited.</p></div>
-<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M8 10C45 10 60 62 96 62"/><path d="M8 18C45 18 60 54 96 54"/><path d="M8 26C45 26 60 46 96 46"/><path d="M8 34C45 34 60 38 96 38"/><path d="M8 42C45 42 60 30 96 30"/><path d="M8 50C45 50 60 22 96 22"/><path d="M8 58C45 58 60 14 96 14"/></svg><h3>Agent Board</h3><p>See who is doing what. A thread can wait for a peer before sending a proposal.</p></div>
+<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M5 45l39 -18 31 17 -40 19Z"/><path d="M10 41l39 -18 31 17 -40 19Z"/><path d="M15 37l39 -18 31 17 -40 19Z"/><path d="M20 33l39 -18 31 17 -40 19Z"/><path d="M25 29l39 -18 31 17 -40 19Z"/><path d="M30 25l39 -18 31 17 -40 19Z"/></svg><h3>Live files</h3><p>Work from the same files. The newsletter takes its price from the shop page.</p></div>
+<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M8 10C45 10 60 62 96 62"/><path d="M8 18C45 18 60 54 96 54"/><path d="M8 26C45 26 60 46 96 46"/><path d="M8 34C45 34 60 38 96 38"/><path d="M8 42C45 42 60 30 96 30"/><path d="M8 50C45 50 60 22 96 22"/><path d="M8 58C45 58 60 14 96 14"/></svg><h3>Agent Board</h3><p>See who is doing what. A thread waits for the one it depends on.</p></div>
 <div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M5 7Q28 9 52 60Q70 9 99 7"/><path d="M5 13Q28 13 52 60Q70 13 99 13"/><path d="M5 19Q28 17 52 60Q70 17 99 19"/><path d="M5 25Q28 21 52 60Q70 21 99 25"/><path d="M5 31Q28 25 52 60Q70 25 99 31"/><path d="M5 37Q28 29 52 60Q70 29 99 37"/><path d="M5 43Q28 33 52 60Q70 33 99 43"/></svg><h3>Project Wiki</h3><p>Keep a living record of your rules, research and decisions for the next thread.</p></div>
 </div></div></section>

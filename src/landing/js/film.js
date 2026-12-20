@@ -57,9 +57,10 @@
       if(video){video.pause();video.removeAttribute('src');video.load()}
       // Leaving for the download: the browser has just put the focus back on the link in the hero, so the download takes it after that.
       const to=go&&document.getElementById(go);go=null;
-      // The first control that is drawn takes it: the field to send the link first, where there is one, then the download or any link.
+      // The first control that is drawn takes it: the field to send the link first, where there is one, then the download for this
+      // machine (the filled one, which dl.js moves to Linux there), then any link.
       if(to)requestAnimationFrame(()=>{
-        const first=[...to.querySelectorAll('.ml-in'),...to.querySelectorAll('.os.dose,a,button')].find(el=>el.offsetParent!==null);
+        const first=[...to.querySelectorAll('.ml-in'),...to.querySelectorAll('.os.dose'),...to.querySelectorAll('a,button')].find(el=>el.offsetParent!==null);
         if(first)first.focus({preventScroll:true});
       });
     });
@@ -69,7 +70,7 @@
       e.preventDefault();open();
     });
     room.addEventListener('cancel',e=>{e.preventDefault();shut()});
-    // Only a press that starts and ends on the room around the picture leaves it: a drag out of the frame does not.
+    // Only a press that starts on the room around the picture leaves it: one that starts on the picture and is let go outside it does not.
     let downOnBackdrop=false;
     room.addEventListener('pointerdown',e=>{downOnBackdrop=e.target===room});
     room.addEventListener('click',e=>{
@@ -86,14 +87,15 @@
     });
     // A player's usual keys, wherever the focus is in the room: K or Space to play and pause, the arrows to move five seconds, M for the sound, F for the whole screen.
     // The player keeps the keys it answers itself (Space and the arrows, when the focus is on it), and a button keeps Space and Enter.
+    // It has no key of its own for the sound or the whole screen, so M and F are answered here even while the focus is on it.
     room.addEventListener('keydown',e=>{
       if(!video||e.metaKey||e.ctrlKey||e.altKey)return;
       const k=e.key.toLowerCase(),own=e.target===video,onButton=e.target.closest('a,button');
       if((k===' '||k==='enter')&&onButton)return;
       if(k==='k'||(k===' '&&!own)){e.preventDefault();if(video.paused)video.play().catch(()=>{});else video.pause()}
       else if((k==='arrowright'||k==='arrowleft')&&!own){e.preventDefault();video.currentTime=Math.max(0,Math.min(video.duration||0,video.currentTime+(k==='arrowright'?5:-5)))}
-      else if(k==='m'&&!own){e.preventDefault();video.muted=!video.muted}
-      else if(k==='f'&&!own&&video.requestFullscreen){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else video.requestFullscreen().catch(()=>{})}
+      else if(k==='m'){e.preventDefault();video.muted=!video.muted}
+      else if(k==='f'&&video.requestFullscreen){e.preventDefault();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else video.requestFullscreen().catch(()=>{})}
     });
   }
 }

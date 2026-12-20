@@ -1,194 +1,100 @@
-/* One project, two Asks, real files in place. */
-.stage,.pack{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
-.stage{position:relative}
-.shelf,.shelf>div,.decision,.inspector,.titlebar,.kv-tabs,#asks{display:flex;gap:12px;align-items:center}
-.shelf,.decision{justify-content:space-between}
-.shelf{padding:15px var(--space);border-bottom:var(--edge);font-size:1.1em}
-.shelf img{width:28px;height:34px}
-.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
-.shared,.decisions{padding:var(--space)}
-.shared{border-right:var(--edge)}
-.decisions{background:var(--faint);border-radius:0 0 24px}
-.constellation{position:relative;width:100%;margin:24px 0 16px}
-.nodes{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));position:relative;min-height:clamp(215px,21vw,336px);align-content:center}
-.nodes button{position:relative;height:clamp(27px,2.62vw,42px);border-radius:9px;display:grid;place-items:center;outline-offset:-2px}
-.nodes button:before{content:'';width:5px;height:11px;border:1px solid light-dark(#747873,#929590);border-radius:30px;transform:rotate(31deg);transition:transform .2s,box-shadow .2s;background:var(--plate)}
-.nodes button:nth-child(4n+2):before{transform:rotate(-32deg)}
-.nodes button:nth-child(3n):before{transform:rotate(62deg)}
-.nodes .named:before{background:var(--fg);border-color:var(--fg)}
-.nodes .point:before,.nodes .lit:before{background:var(--signal);border-color:var(--accent);width:7px;height:15px;box-shadow:0 0 0 5px #ff401928,0 0 15px #ff401955} /* taste-skill-ignore — highlight the three related conversations */
-.nodes .lit:after{content:'';position:absolute;width:25px;height:25px;border:1px solid var(--accent);border-radius:50%}
-.nodes button:hover:before{transform:scale(1.25) rotate(32deg)}
-#wires{position:absolute;width:100%;height:100%;pointer-events:none;stroke:var(--accent);stroke-width:1.5;overflow:visible}
-/* One decision, everywhere at once. Nothing is passed along from thread to thread: the threads it reaches change in the same
-   instant, and the whole field turns with them, every capsule half a turn, which leaves each exactly as it was. */
-@keyframes turn{to{rotate:180deg}}
-@keyframes held{30%{stroke-width:4;opacity:1}}
-@keyframes land{0%{background-color:color-mix(in srgb,var(--signal) 30%,transparent)}}
-@keyframes ring{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.3);opacity:0}}
-.sent .nodes button:before{animation:turn .9s var(--out)}
-.sent .nodes .point:not(.lit):after,.sync .nodes .point:not(.lit):after{content:'';position:absolute;width:25px;height:25px;border:1.5px solid var(--accent);border-radius:50%;animation:ring .9s var(--out) both}
-.sent #wires .held,.sync #wires .held{animation:held .9s var(--out)}
-.sent .chain li,.sync .chain li{animation:land .9s ease-out}
-.inspector{border-block:var(--edge);font-size:.89em;min-height:74px;line-height:1.3}
-.inspector b{width:37%;flex:none}
-.inspector span{color:var(--dim)}
-/* The threads this decision reaches, each marked with the capsule that is lit for it in the field. They are peers: no line runs from one to the next. */
-.chain{padding:0;list-style:none;margin:14px -12px 0;display:grid;gap:2px}
-.chain li{position:relative;padding:9px 12px 9px 40px;border-radius:12px}
-.chain li:before{content:'';position:absolute;left:16px;top:13px;width:7px;height:15px;border-radius:30px;background:var(--signal);transform:rotate(31deg)}
-.chain li:nth-child(2):before{transform:rotate(-32deg)}
-.chain li:nth-child(3):before{transform:rotate(62deg)}
-.chain li span{display:block;color:var(--reading);font-size:.92em}
-#count{margin-left:5px}
-#asks,.titlebar,.kv-tabs{font-size:.93em;gap:18px}
-#asks{border-bottom:var(--edge);margin-top:14px}
-#asks button,.titlebar button,.kv-tabs span{display:block;min-height:44px;padding-block:10px;border-bottom:2px solid transparent;color:var(--dim);font-weight:520;text-align:left}
-#asks [aria-pressed=true],.titlebar [aria-pressed=true],.kv-tabs :checked+span{font-weight:630;border-color:var(--accent);color:var(--fg)}
-.kv-tabs :focus-visible+span{outline:2px solid var(--accent)}
-.decision{min-height:96px;padding-block:18px}
-.decision small{display:block;color:var(--dim);margin-top:2px}
-.decision .button{font-size:.92em;min-height:44px;padding:0 24px}
-.resolve:disabled{background:var(--control);color:var(--dim)}
-.sample{border:var(--edge);border-radius:14px;background:var(--plate);box-shadow:var(--lift)} /* taste-skill-ignore — separate the open file from its Inbox surface */
-.titlebar{min-height:44px;padding-inline:20px;border-bottom:var(--edge);font-weight:570}
-.dv-file{padding:20px}
-.pg,.shop{background:#fffcf5;color:#191d19;box-shadow:0 3px 12px #0001,0 0 0 1px #0001} /* taste-skill-ignore — show the page edge inside the file */
-.pg{padding:clamp(20px,2.1vw,36px);font:400 clamp(15px,1.16vw,18px)/1.45 Georgia,serif;letter-spacing:0}
-.block .pg p,.block .pg b{color:inherit}
-.pg p+p,.pg p+img,.pg img+p{margin-top:.75em}
-.pg .pg-s,.pg-f,.pg-r,.pg-fig,.mail{font:490 .91em/1.42 Instrument,Arial,sans-serif}
-.pg .pg-h{font-size:1.67em;line-height:1.14;letter-spacing:-.04em;margin-top:.24em}
-.pg img{height:auto;width:100%}
-.em-h{font-size:.93em;line-height:1.3;margin-bottom:18px}
-.em-h p{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:6px 0}
-.em-h p+p{border-top:var(--edge)}
-.em-h span{color:var(--dim)}
-.mail .pg-h{font-weight:610;max-width:18ch;text-wrap:balance}
-.pg-cta span{display:inline-block;color:#92330d;font-weight:620}
-.pg [data-bind]{font-weight:700;background:#ffe2be;overflow-wrap:anywhere}
-.pg-r{margin-bottom:0}
-.pg-r>div{display:grid;grid-template-columns:31% 1fr;border-top:var(--edge);gap:12px;padding:10px 0}
-.pg-r dd,.pg-r dt{margin:0}
-.pg-r dd span{display:block}
-.pg-f{padding-top:12px}
-.pg-fig{margin:16px 0 0}
-.pg-fig svg{height:auto;width:100%;max-width:260px;stroke:none;margin:0 auto 12px}
-#doc5-0 .pg{text-align:center;background:#f7f4e3;color:#264235;border:4px double #57795a}
-#doc5-0 .pg-r>div{display:block;font-family:Georgia,serif}
-#doc5-0 dt{font-style:italic;margin-bottom:4px}
-#doc5-0 .pg-h{font-style:italic;font-size:2.5em}
-#doc1-0 .pg-h{font:620 1.65em Instrument,sans-serif}
-#doc1-0 .pg-h:before{content:'';display:block;width:74px;height:7px;border-radius:10px;background:#ed481d;margin-bottom:18px}
-.pots{height:auto;width:100%}
-.shop{list-style:none;margin:0;text-align:center;display:flex;padding:20px 0}
-.shop li{display:grid;gap:4px;width:33.33%;font-size:.9em}
-.block .shop b{color:inherit}
-.shop li+li{border-left:var(--edge)}
-.kv-tabs{gap:22px;margin-bottom:16px;min-width:0}
-.kv-art>div{aspect-ratio:1250/780;display:none;background:#ff7932 url(/assets/sun0.webp) center/cover;padding:8% 6%;font-weight:650;font-size:clamp(32px,3.45vw,60px);letter-spacing:-.065em;line-height:.92;color:#101416}
-.kv-art>div:nth-child(2){background:#201a33 url(/assets/sun1.webp) center/cover;color:white;text-align:center;font-weight:520;padding-top:4%;font-size:clamp(34px,4.6vw,74px)}
-.kv-art small{display:block;background:#140f22;color:white;width:fit-content;margin:auto;padding:6px;font-size:15px;letter-spacing:-.01em}
-.kv-art>div:nth-child(3){background-image:url(/assets/sun2.webp)}
-.kv:has([value=a]:checked) .kv-art>div:first-child,.kv:has([value=b]:checked) .kv-art>div:nth-child(2),.kv:has([value=c]:checked) .kv-art>div:nth-child(3){display:block}
-.fx{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.fx-a{width:3em;text-align:center}
-.fx-in,.sg input,#category,#note{min-width:0;width:100%;border-radius:4px;padding:6px;font-size:16px}
-.fx-in,#note{background:var(--faint);border:var(--edge)}
-table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:tabular-nums}
-td,th{padding:6px;border:var(--edge);text-align:left;white-space:nowrap}
-th,thead{font-weight:560;background:var(--surface)}
-.sg{table-layout:fixed}
-.sg th,.sg td{padding:0;text-align:center}
-.sg th:first-child,.sg td:first-child{width:6%}
-/* The fixed table takes its column widths from the header row. */
-.sg thead th:nth-child(2){width:34%}
-#doc4-1 .sg thead th:nth-child(2){width:43%}
-#doc4-1 .sg thead th:nth-child(3){width:13%}
-.sg input:not(:focus){text-overflow:ellipsis}
-.sg input{text-align:right;font-size:15px;min-height:32px}
-.sg .hd,.sg td:nth-child(2) input{font-weight:550;text-align:left}
-.sg tbody tr:last-child{background:var(--surface)}
-.sg .hd,.sg tr:last-child input{font-weight:620}
-.sg input:focus,#category:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
-.sh-n{font-size:14px;margin-top:14px}
-@media(max-width:1100px){
-  .stage,.pack{--space:22px}
-  .dv-file{padding:14px}
-  .sg input{padding-inline:3px;font-size:14px}
+/* Say it once: four of a project's threads, side by side in one window. One mind is one slab, divided; separate chats are
+   four islands; one long chat is a single column. Every rule here is under #projects, and its keyframes are named pj-*. */
+#projects{border-top:var(--edge);padding-top:clamp(46px,4.4vw,72px)}
+#projects .heading{margin-bottom:clamp(26px,2.6vw,40px)}
+#projects .pj-stage{--space:clamp(18px,1.9vw,30px);border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);overflow:hidden;overflow:clip}
+/* The window's bar: whose mind this is, and the three ways to work. */
+#projects .pj-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:70px;padding:12px var(--space);border-bottom:var(--edge)}
+#projects .pj-of{display:flex;align-items:center;gap:12px;min-width:0;font-size:1.1em;line-height:1.2;color:var(--fg)}
+/* The one face is Pill's: it is there while the threads are one mind, and steps out for the two ways that are not Pill. */
+#projects .pj-of img{flex:none;width:28px;height:34px;transition:opacity .3s ease,margin .45s var(--out),transform .45s var(--out)}
+#projects .pj-stage:not([data-way=mind]) .pj-of img{opacity:0;margin-left:-40px;transform:scale(.7)}
+#projects .pj-ways{display:flex;flex:none;gap:4px;padding:4px;border-radius:999px;background:var(--surface)}
+#projects .pj-ways button{min-height:42px;padding:0 17px;border-radius:999px;font-size:.92em;font-weight:560;white-space:nowrap;transition:background-color .28s ease,color .28s ease,transform .18s}
+#projects .pj-ways [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#projects .pj-ways [aria-pressed=false]:hover{background:var(--plate)}
+/* The threads. As one mind they share their edges: one surface, and a line where one thread ends and the next begins. */
+#projects .pj-threads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;transition:gap .55s var(--out),padding .55s var(--out)}
+#projects .pj-t{display:flex;flex-direction:column;min-width:0;min-height:13.4em;border:1px solid transparent;border-radius:0;transition:border-color .4s ease,border-radius .55s var(--out),background-color .4s ease} /* taste-skill-ignore — the edge of a chat's own window, inside the product's frame */
+#projects .pj-t+.pj-t{border-left-color:var(--rule)}
+/* As separate chats they stand apart, each a window of its own that knows only what it was told. */
+#projects [data-way=apart] .pj-threads{gap:10px;padding:10px}
+#projects [data-way=apart] .pj-t{border-color:var(--rule);border-radius:15px;background:var(--faint)}
+/* A thread's name, and the AI that runs it: different agents, and in Pill one mind. */
+#projects .pj-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px var(--space) 0}
+#projects .pj-h h3{min-width:0;font-size:1em;font-weight:600;letter-spacing:-.02em;line-height:1.25;color:var(--fg)}
+#projects .pj-h img{flex:none;width:18px;height:18px}
+#projects .pj-msgs{display:flex;flex-direction:column;flex:1;gap:11px;margin:0;padding:15px var(--space) 20px;list-style:none}
+/* What you said, and what came back. */
+#projects .pj-me{align-self:flex-end;max-width:94%;padding:8px 14px 9px;border-radius:18px 18px 6px 18px;background:var(--fg);color:var(--bg);font-weight:540;letter-spacing:-.015em;line-height:1.3;text-wrap:balance}
+#projects .pj-it{align-self:flex-start;max-width:97%;color:var(--fg);line-height:1.4;text-wrap:pretty}
+#projects .pj-me+.pj-me{margin-top:-5px}
+/* The thing that was said once is underlined wherever it is known, with the stroke that underlines "hive mind" at the top of the page. */
+#projects .pj-k{position:relative;font-weight:640;white-space:nowrap}
+#projects .pj-k:after{content:'';position:absolute;left:-.12em;right:-.12em;bottom:-.2em;height:.26em;background:var(--signal);clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%);transform-origin:0 50%}
+/* Change your mind in the thread you said it in. */
+#projects .pj-or{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 var(--space) 18px;font-size:.92em;color:var(--dim)}
+#projects .pj-or span{margin-right:2px}
+#projects .pj-or button{min-height:38px;padding:0 14px;border:var(--edge);border-radius:999px;background:var(--plate);color:var(--fg);font-weight:560;transition:background-color .2s ease,transform .18s}
+/* One long chat: a single column, as a chat is, where the asks pile up. */
+#projects .pj-one{min-height:13.4em;padding:6px var(--space) 2px}
+#projects .pj-one .pj-msgs{width:min(100%,31em);margin-inline:auto;padding-inline:0}
+#projects .pj-one .pj-or{justify-content:center;padding-inline:0}
+/* Under the threads: what this way of working comes to, and some of the project's other threads by name. */
+#projects .pj-foot{display:flex;align-items:baseline;justify-content:space-between;gap:4px 32px;padding:15px var(--space) 16px;border-top:var(--edge);line-height:1.35}
+#projects .pj-say{flex:none;font-weight:580;letter-spacing:-.018em;color:var(--fg)}
+#projects .pj-more{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.92em;color:var(--dim)}
+#projects [data-way=long] .pj-more{visibility:hidden}
+/* Without script the window is a still picture of one mind: what would only work with it is not drawn. */
+:root:not(.ready) #projects :is(.pj-ways,.pj-or){display:none}
+@media(hover:hover){
+  #projects .pj-or button:hover{background:var(--surface)}
 }
-@media(max-width:900px){
-  .desk{grid-template-columns:1fr}
-  .shared{border-right:0;border-bottom:var(--edge)}
-  .decisions{border-radius:0 0 24px 24px}
-  .shared{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-items:center}
-  .shared .hdg{grid-column:1/-1}
-  .chain{grid-column:2;grid-row:2/4;align-self:center}
-  .nodes{min-height:0;grid-template-columns:repeat(11,1fr)}
-  .inspector{display:block;min-height:0;padding-top:10px;border-bottom:0}
-  .inspector span{display:block}
-  .pg{font-size:17px}
-  .kv-art>div{font-size:7vw}
+/* What has just been said arrives, each line at its own moment (--d, from projects.js); the underline is drawn as its line lands. */
+@media(prefers-reduced-motion:no-preference){
+  @keyframes pj-arrive{from{opacity:0;transform:translateY(7px)}}
+  @keyframes pj-pop{from{opacity:0;transform:scale(.82)}}
+  @keyframes pj-draw{from{transform:scaleX(0)}}
+  #projects .pj-go{animation:pj-arrive .5s var(--out) both;animation-delay:var(--d,0ms)}
+  #projects .pj-me.pj-go{transform-origin:100% 100%;animation-name:pj-pop;animation-duration:.42s}
+  #projects .pj-go .pj-k:after{animation:pj-draw .55s var(--out) both;animation-delay:calc(var(--d,0ms) + 180ms)}
+  /* Held back while the window waits out of sight (projects.js): not drawn, but still there to be read out or found. */
+  #projects .pj-held .pj-msgs>li{opacity:0}
 }
-@media(min-width:716px) and (max-width:800px){
-  .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
+@media(max-width:1180px){
+  /* Two by two, where four across would crowd what is said. The lines between threads follow them. */
+  #projects .pj-threads{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #projects .pj-t{min-height:11.6em}
+  #projects .pj-t:nth-child(odd){border-left-color:transparent}
+  #projects .pj-t:nth-child(n+3){border-top-color:var(--rule)}
+  #projects [data-way=apart] .pj-t{border-color:var(--rule)}
+  #projects .pj-one{min-height:0;padding-bottom:8px}
 }
-@media(max-width:715px){
-  .stage,.pack{--space:16px;border-radius:18px}
-  .shared{display:block}
-  .nodes{grid-template-columns:repeat(11,1fr)}
-  .nodes button{height:24px}
-  .nodes button:before{height:8px;width:4px}
-  .nodes .point:before,.nodes .lit:before{height:12px;width:6px}
-  .constellation{margin:14px auto}
-  .shelf{font-size:16px;gap:4px}
-  .shelf>div{gap:7px}
-  .chain{margin-top:8px;font-size:15px}
-  .chain li{padding:7px 12px 7px 36px}
-  .chain li:before{left:14px;top:10px;width:6px;height:13px}
-  .inspector{min-height:83px;padding:9px 0;border-bottom:var(--edge)}
-  .echo{grid-template-columns:1fr;font-size:14px}
-  #asks,.titlebar,.kv-tabs{font-size:14px;gap:12px}
-  .titlebar{padding-inline:12px}
-  .decision .button{padding-inline:15px}
-  .pg{padding:17px;font-size:15px}
-  .dv-file{padding:10px}
-  .sg input{font-size:14px;padding:3px}
-  .sg th{font-size:12px}
-  .kv-art>div{font-size:8vw}
-  .shop li{font-size:13px}
+@media(max-width:980px){
+  #projects .pj-ways button{padding:0 13px}
+  #projects .pj-foot{flex-direction:column;align-items:stretch}
+  #projects .pj-say{flex:initial}
+  #projects [data-way=long] .pj-more{display:none}
 }
-@media(max-width:400px){
-  #projects .stage{--space:13px}
-  .nodes{grid-template-columns:repeat(10,1fr)}
-  .inspector{min-height:90px}
-  #asks,.kv-tabs{gap:10px;justify-content:space-between;font-size:13px}
-  .kv-tabs{width:100%}
-  .shop li b{font-size:12px}
-  .sg input{font-size:13px;padding-inline:2px}
-  .em-h{font-size:14px}
+@media(max-width:700px){
+  #projects .pj-stage{--space:16px;border-radius:18px}
+  /* The three ways take a row of their own, full width. */
+  #projects .pj-top{flex-direction:column;align-items:stretch;gap:10px;padding-block:14px 12px}
+  #projects .pj-ways button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px}
+  #projects .pj-of img{width:25px;height:30px}
+  /* One thread under another, as a list of chats is. */
+  #projects .pj-threads{grid-template-columns:minmax(0,1fr)}
+  #projects .pj-t{min-height:0}
+  #projects .pj-t:nth-child(n){border-left-color:transparent}
+  #projects .pj-t+.pj-t{border-top-color:var(--rule)}
+  #projects [data-way=apart] .pj-t:nth-child(n){border-color:var(--rule)}
+  #projects [data-way=apart] .pj-threads{gap:8px;padding:8px}
+  #projects .pj-h{padding-top:15px}
+  #projects .pj-msgs{gap:9px;padding-block:11px 17px}
+  #projects .pj-or{padding-bottom:16px}
+  #projects .pj-or button{min-height:44px;padding:0 16px}
+  #projects .pj-more{white-space:normal}
 }
-
-#asks .done:before{content:'';display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);width:5px;height:10px;margin:0 9px 1px 3px}
-#wires .tracer{stroke:var(--dim);opacity:.37;stroke-width:1;transition:opacity .3s,stroke-width .3s}
-#wires .tracing{opacity:1;stroke-width:2;stroke:var(--accent)}
-#wires .held{stroke-linecap:round}
-/* A figure that follows a cell is marked for the moment it changes. */
-@keyframes tick{0%{background-color:var(--signal);color:#121311}}
-.tick{animation:tick .9s ease-out}
-/* Under the sheet: the letter's own sentence, following the cells as they are typed. */
-.echo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;margin-top:12px;padding-top:12px;border-top:var(--edge);font-size:.93em;line-height:1.4}
-.block .echo b{font-weight:570}
-.block .echo span{color:var(--reading)}
-.block .echo [data-bind]{color:var(--fg);font-weight:620;border-radius:4px;padding:0 2px;margin:0 -2px}
-.sh-n{color:var(--dim)}
-/* The cell the bar speaks of is ringed, as a spreadsheet's is. */
-.sg input.at:not(:focus){outline:2px solid var(--accent);outline-offset:-2px}
-.nodes button:focus-visible{z-index:1}
-.sg input[aria-invalid=true]{outline:2px solid var(--accent);outline-offset:-2px}
-@media(max-width:900px){.shared{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:370px){
- .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
- .nodes .lit:after{width:21px;height:21px}
- .kv-tabs{gap:5px}
+  #projects .pj-ways button{font-size:13px}
 }

@@ -37,11 +37,11 @@ const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/Instrument
   + '@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}';
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
-// The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, the
-// projects, the threads, the dial, the catalogue, the three chats), then the pages beside it.
+// The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, a
+// project's threads, the list they cross out, the dial, the catalogue, the three chats), then the pages beside it.
 // The home page's scripts run as six groups, each in a scope of its own behind its own guard, so an error in one can never stop
-// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; mind.js, the threads;
-// dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and the one formula interpreter), film.js
+// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
+// threads cross out; dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and their threads), film.js
 // (the film, opened in the page), field.js (the hero's moving field), texts.js (the three chats), dl.js (this machine's
 // download), send-link.js (the phone's link).
 // Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.

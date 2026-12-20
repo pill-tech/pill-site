@@ -28,7 +28,6 @@ async function copy(text, success) {
 }
 $('#terminal').onclick = () => copy($('.command code').textContent, 'Install command copied');
 
-const ns='http://www.w3.org/2000/svg'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 
 function choose(group, panels){
@@ -41,10 +40,8 @@ function choose(group, panels){
     })
   })
 }
-choose('#mind .choices button','.threads > article')
 choose('#outcomes .choices button','.plans article')
 choose('#files button','.book > *')
-choose('[data-file]','#doc0-0 .dv-file')
 
 // Rev 13 only adds rows. Personal fields never come from the proposal.
 const receipts=[

@@ -577,13 +577,17 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
     "cta:footer-download", "cta:header-download", "cta:hero-download",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
-  // The hero: its six projects, then for each project's two asks the answer (on the ask and in its opened deliverable) and the capsule that opens the deliverable.
+  // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
+  // said (their words are drawn by projects.js for each project, so both carry one name). Then, in the section after it, the
+  // one thing left to the visitor and the way to see it again.
   // Round 7.4: the fund is the first project, the software product the second.
   const worlds = ["fund", "software", "studio", "research", "shop", "home"];
-  const asks = worlds.flatMap((w) => [1, 2].flatMap((n) => [`ask:${w}:${n}`, `file:${w}:${n}`]));
-  assert.deepEqual(demo.slice(0, 6), worlds.map((w) => `world:${w}`));
-  assert.deepEqual([...new Set(demo.slice(6))].sort(), [...asks].sort());
-  for (const n of asks) assert.equal(demo.filter((d) => d === n).length, n.startsWith("ask:") ? 2 : 1, n);
+  assert.deepEqual(demo, [
+    ...worlds.map((w) => `world:${w}`),
+    "way:one-chat", "way:separate", "way:one-mind",
+    "say:change", "say:change",
+    "sorted:yes", "sorted:again",
+  ]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // Both share/copy buttons copy the download link, and become named CTAs where the phone can share.
   assert.deepEqual(names("data-share-link"), ["hero", "download"]);

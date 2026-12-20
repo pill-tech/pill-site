@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=2b9bbe6e">
+<link rel="stylesheet" href="/assets/site.css?v=c78bad19">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=8e120f09"></script>
+<script defer src="/assets/site.js?v=e2803c0e"></script>
 <script defer src="/assets/analytics.js?v=7e3b8108"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -315,8 +315,8 @@
   </dialog>
 
     <section id="projects" class="wrap block" aria-labelledby="explore">
-<div class="heading"><h2 id="explore">One decision. <br>Everywhere at once.</h2><p>Approve an Ask or change a number. Every thread it touches is already up to date.</p></div>
-<div class="choices" role="group" aria-label="Example projects">
+<div class="heading"><h2 id="explore">Say it once. <br>Every thread knows.</h2><p>Each project in <span class="nm" translate="no">Pill</span> is one mind. Open a thread for every job, five or a hundred, and you are always talking to the same one. Start another project, and it gets a mind of its own.</p></div>
+<div class="choices js" role="group" aria-label="Example projects">
   <button type="button" data-demo-track="world:fund" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16v-4m6 4V8m6 8V4M3 8l7-5h10"/></svg>Growth Fund II</button>
   <button type="button" data-demo-track="world:software" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM10 17h4"/></svg>Booking app</button>
   <button type="button" data-demo-track="world:studio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l15-6v15L3 13zM6 14l2 6h3l-1-5m11-6v5"/></svg>Summer campaign</button>
@@ -324,222 +324,98 @@
   <button type="button" data-demo-track="world:shop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 13H5ZM8 10V6a4 4 0 0 1 8 0v4"/></svg>Ceramics shop</button>
   <button type="button" data-demo-track="world:home" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12C-2 6 7-1 12 7c5-8 14-1 8 5z"/></svg>Our wedding</button>
 </div>
-<div class="stage">
-  <div class="shelf"><div><img src="/assets/pill-dev-mascot-small.svg" alt="" width="28" height="34"><strong id="project">Growth Fund II</strong></div></div>
-  <div class="desk">
-    <div class="shared" data-ui>
-      <div class="hdg"><h3>Discussions</h3><span id="threadCount"></span></div>
-      <div class="constellation">
-        <svg id="wires" aria-hidden="true"></svg>
-        <div class="nodes" role="group" aria-label="Project threads. Use arrow keys to explore."></div>
-      </div>
-      <div class="inspector"><b id="inspected"></b><span id="context"></span></div>
-      <ol class="chain" aria-label="Threads this decision reaches"></ol>
-    </div>
-    <div class="decisions" data-ui>
-      <div class="hdg"><h3>Inbox <span id="count">2</span></h3></div>
-      <div id="asks" role="group" aria-label="Select an Ask">
-        <button type="button" data-p="0" data-n="0" data-demo-track="ask:fund:1" aria-pressed="true"></button>
-        <button type="button" data-p="0" data-n="1" data-demo-track="ask:fund:2" aria-pressed="false"></button>
-        <button type="button" data-p="1" data-n="0" data-demo-track="ask:software:1" aria-pressed="true" hidden></button>
-        <button type="button" data-p="1" data-n="1" data-demo-track="ask:software:2" aria-pressed="false" hidden></button>
-        <button type="button" data-p="2" data-n="0" data-demo-track="ask:studio:1" aria-pressed="true" hidden></button>
-        <button type="button" data-p="2" data-n="1" data-demo-track="ask:studio:2" aria-pressed="false" hidden></button>
-        <button type="button" data-p="3" data-n="0" data-demo-track="ask:research:1" aria-pressed="true" hidden></button>
-        <button type="button" data-p="3" data-n="1" data-demo-track="ask:research:2" aria-pressed="false" hidden></button>
-        <button type="button" data-p="4" data-n="0" data-demo-track="ask:shop:1" aria-pressed="true" hidden></button>
-        <button type="button" data-p="4" data-n="1" data-demo-track="ask:shop:2" aria-pressed="false" hidden></button>
-        <button type="button" data-p="5" data-n="0" data-demo-track="ask:home:1" aria-pressed="true" hidden></button>
-        <button type="button" data-p="5" data-n="1" data-demo-track="ask:home:2" aria-pressed="false" hidden></button>
-      </div>
-      <div class="decision"><div><strong id="decision"></strong><small id="detail"></small></div><div class="answers">
-          <button type="button" class="button signal resolve" data-p="0" data-n="0" data-demo-track="ask:fund:1">Approve</button>
-          <button type="button" class="button signal resolve" data-p="0" data-n="1" data-demo-track="ask:fund:2" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="1" data-n="0" data-demo-track="ask:software:1" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="1" data-n="1" data-demo-track="ask:software:2" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="2" data-n="0" data-demo-track="ask:studio:1" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="2" data-n="1" data-demo-track="ask:studio:2" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="3" data-n="0" data-demo-track="ask:research:1" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="3" data-n="1" data-demo-track="ask:research:2" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="4" data-n="0" data-demo-track="ask:shop:1" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="4" data-n="1" data-demo-track="ask:shop:2" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="5" data-n="0" data-demo-track="ask:home:1" hidden>Approve</button>
-          <button type="button" class="button signal resolve" data-p="5" data-n="1" data-demo-track="ask:home:2" hidden>Approve</button>
-        </div></div>
-      <div class="sample p0" id="doc0-0" data-demo-track="file:fund:1">
-        <div class="titlebar"><button aria-pressed="true" data-file="0">Q3 letter.pdf</button><button aria-pressed="false" data-file="1">Valuations.xlsx</button></div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Growth Fund II</p><p class="pg-h">Third quarter letter</p><img src="/assets/summit.webp" alt="" width="1400" height="304"><p>To our investors,</p><p>At the end of September the portfolio was worth <span data-bind="fund-val!C8" data-f="m1">$36.2m</span> and stood at <span data-bind="fund-val!D8" data-f="x2">1.81×</span> what we paid for it. So far <span data-bind="fund-val!B8" data-f="m1">$20.0m</span> is at work in six companies.</p><p>Northwind led the quarter. Orchard is the one we have marked down, and we say why on page 3.</p><p>The partners</p></div></div><div class="dv-file" hidden><div class="sh" data-sheet="fund-val"><p class="fx"><b class="fx-a">A1</b><input maxlength="90" class="fx-in" type="text" aria-label="What is in the cell"></p><div class="pp sgw"><table class="sg"><thead>
-            <tr><td></td><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th></tr></thead><tbody>
-            <tr><th scope="row">1</th><td><input maxlength="90" class="hd" type="text" data-c="A1" data-f="t" value="Company" aria-label="A1"></td><td><input maxlength="90" class="hd" type="text" data-c="B1" data-f="t" value="Cost" aria-label="B1"></td><td><input maxlength="90" class="hd" type="text" data-c="C1" data-f="t" value="Value" aria-label="C1"></td><td><input maxlength="90" class="hd" type="text" data-c="D1" data-f="t" value="Times" aria-label="D1"></td></tr>
-            <tr><th scope="row">2</th><td><input maxlength="90" type="text" data-c="A2" data-f="t" value="Northwind" aria-label="A2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B2" data-f="n1" value="4" aria-label="B2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C2" data-f="n1" value="9.6" aria-label="C2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D2" data-f="x2" value="=C2/B2" aria-label="D2"></td></tr>
-            <tr><th scope="row">3</th><td><input maxlength="90" type="text" data-c="A3" data-f="t" value="Ledgerline" aria-label="A3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B3" data-f="n1" value="3.5" aria-label="B3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C3" data-f="n1" value="7.4" aria-label="C3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D3" data-f="x2" value="=C3/B3" aria-label="D3"></td></tr>
-            <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Kestrel" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="n1" value="5" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n1" value="6.1" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="x2" value="=C4/B4" aria-label="D4"></td></tr>
-            <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Tidepool" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="n1" value="2.5" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n1" value="5.8" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="x2" value="=C5/B5" aria-label="D5"></td></tr>
-            <tr><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Orchard" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="n1" value="3" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n1" value="2.4" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="x2" value="=C6/B6" aria-label="D6"></td></tr>
-            <tr><th scope="row">7</th><td><input maxlength="90" type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input maxlength="90" type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars</p><p class="echo"><b>Q3 letter.pdf</b><span>The portfolio was worth <span data-bind="fund-val!C8" data-f="m1">$36.2m</span> and stood at <span data-bind="fund-val!D8" data-f="x2">1.81×</span> what we paid for it.</span></p></div></div>
-      </div>
-      <div class="sample p0" id="doc0-1" hidden data-demo-track="file:fund:2">
-        <div class="titlebar">Invoice 2041.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Harbour Mutual</p><p class="pg-h">Invoice 2041</p><dl class="pg-r"><div><dt>12 months</dt><dd><b>Directors and officers cover</b><span>$4,100</span></dd></div><div><dt>12 months</dt><dd><b>Cyber cover</b><span>$700</span></dd></div><div><dt>Due</dt><dd><b>Total</b><span>$4,800</span></dd></div></dl><p class="pg-f">The same cover as last year, at the same price.</p></div></div>
-      </div>
-      <div class="sample p1" id="doc1-0" hidden data-demo-track="file:software:1">
-        <div class="titlebar">Release notes.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-h">What’s new in 4.2</p><dl class="pg-r"><div><dt>New</dt><dd><b>Offline mode</b><span>Book, move or cancel without signal. It syncs when you are back.</span></dd></div><div><dt>New</dt><dd><b>Waitlist</b><span>When a slot opens, the next person is texted.</span></dd></div><div><dt>Fixed</dt><dd><b>Coming back to the app</b><span>It no longer closes when you return to it.</span></dd></div></dl><p class="pg-f">Tested together on 4 phones, and reviewed by a second AI.</p></div></div>
-      </div>
-      <div class="sample p1" id="doc1-1" hidden data-demo-track="file:software:2">
-        <div class="titlebar">Launch email</div>
-        <div class="dv-file"><div class="em-h"><p><span>To</span><b>12,400 customers</b></p><p><span>Subject</span><b>Book appointments offline</b></p></div><div class="pp pg mail"><p class="pg-h">Book anywhere. Even underground.</p><p>Book, move or cancel an appointment offline. Your changes sync when you reconnect.</p><p>Fully booked? Join the waitlist, and we text you the moment a slot opens.</p><p class="pg-cta"><span>Available in version 4.2</span></p></div></div>
-      </div>
-      <div class="sample p2" id="doc2-0" hidden data-demo-track="file:studio:1">
-        <div class="titlebar">Campaign artwork</div>
-        <div class="dv-file"><div class="kv"><fieldset class="kv-tabs"><legend class="live">Show one of three routes</legend><label><input class="live" type="radio" name="kv" value="a" checked><span>Low sun</span></label><label><input class="live" type="radio" name="kv" value="b"><span>Last light</span></label><label><input class="live" type="radio" name="kv" value="c"><span>The can</span></label></fieldset><div class="kv-art"><div>Stay out<br>longer.</div><div>21:47<small>Stay out longer.</small></div><div>Stay out<br>longer.</div></div></div></div>
-      </div>
-      <div class="sample p2" id="doc2-1" hidden data-demo-track="file:studio:2">
-        <div class="titlebar">Creator agreement.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Summer campaign</p><p class="pg-h">Creator agreement</p><dl class="pg-r"><div><dt>You make</dt><dd><b>2 posts and 3 stories</b><span>In your own voice, to the brief.</span></dd></div><div><dt>We use</dt><dd><b>12 months, online</b><span>On the brand’s own channels and in paid posts.</span></dd></div><div><dt>We pay</dt><dd><b>$1,500</b><span>Half on signing, half when the posts are live.</span></dd></div><div><dt>We approve</dt><dd><b>One round</b><span>Within 48 hours of your draft.</span></dd></div></dl></div></div>
-      </div>
-      <div class="sample p3" id="doc3-0" hidden data-demo-track="file:research:1">
-        <div class="titlebar">Response to reviewers.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Sleep study</p><p class="pg-h">Response to reviewers</p><dl class="pg-r"><div><dt>Reviewer 1, point 2</dt><dd><b>The six people left out</b><span>We reran the analysis with them in. The effect holds.</span></dd></div><div><dt>Reviewer 2, point 5</dt><dd><b>Figure 2</b><span>Redrawn with the whole range on its axis.</span></dd></div><div><dt>Reviewer 2, point 7</dt><dd><b>Methods</b><span>Now say why six people were left out.</span></dd></div></dl><figure class="pg-fig"><svg viewBox="0 0 252 84" role="img" aria-label="Figure 2: sleep efficiency by week, for two groups"><g fill="#9FA197"><rect x="8" y="48" width="15" height="30" rx="3"/><rect x="49" y="45" width="15" height="33" rx="3"/><rect x="90" y="41" width="15" height="37" rx="3"/><rect x="131" y="38" width="15" height="40" rx="3"/><rect x="172" y="32" width="15" height="46" rx="3"/><rect x="213" y="26" width="15" height="52" rx="3"/></g><g fill="#121311"><rect x="25" y="47" width="15" height="31" rx="3"/><rect x="66" y="39" width="15" height="39" rx="3"/><rect x="107" y="30" width="15" height="48" rx="3"/><rect x="148" y="22" width="15" height="56" rx="3"/><rect x="189" y="15" width="15" height="63" rx="3"/><rect x="230" y="8" width="15" height="70" rx="3"/></g></svg><figcaption>Figure 2. Sleep efficiency by week, with and without the evening routine</figcaption></figure></div></div>
-      </div>
-      <div class="sample p3" id="doc3-1" hidden data-demo-track="file:research:2">
-        <div class="titlebar">Year 2 report.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Sleep study</p><p class="pg-h">Year 2 report</p><dl class="pg-r"><div><dt>Aims</dt><dd><b>3 of 4 met</b><span>The fourth waits for the follow-up survey.</span></dd></div><div><dt>People</dt><dd><b>140 of 150</b><span>Recruited, with 412 nights of data.</span></dd></div><div><dt>Money</dt><dd><b>92% spent</b><span>Sensors were the largest cost.</span></dd></div><div><dt>Next</dt><dd><b>Year 3</b><span>The follow-up survey, then the second paper.</span></dd></div></dl></div></div>
-      </div>
-      <div class="sample p4" id="doc4-0" hidden data-demo-track="file:shop:1">
-        <div class="titlebar">Autumn collection</div>
-        <div class="dv-file"><img class="pots" loading="lazy" src="/assets/clay.webp" alt="Speckled mug, glazed bowl and terracotta vase" width="1440" height="520"><ul class="pp shop"><li><i class="pc pc-mug"></i><b>Speckled mug</b><span>$28</span></li><li><i class="pc pc-bowl"></i><b>Low bowl</b><span>$34</span></li><li><i class="pc pc-vase"></i><b>Tall vase</b><span>$46</span></li></ul><p class="sh-n">Autumn collection / 3 of 18 pieces</p></div>
-      </div>
-      <div class="sample p4" id="doc4-1" hidden data-demo-track="file:shop:2">
-        <div class="titlebar">Order.xlsx</div>
-        <div class="dv-file"><div class="sh" data-sheet="shop-order"><p class="fx"><b class="fx-a">A1</b><input maxlength="90" class="fx-in" type="text" aria-label="What is in the cell"></p><div class="pp sgw"><table class="sg"><thead>
-            <tr><td></td><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th></tr></thead><tbody>
-            <tr><th scope="row">1</th><td><input maxlength="90" class="hd" type="text" data-c="A1" data-f="t" value="Item" aria-label="A1"></td><td><input maxlength="90" class="hd" type="text" data-c="B1" data-f="t" value="Qty" aria-label="B1"></td><td><input maxlength="90" class="hd" type="text" data-c="C1" data-f="t" value="Price" aria-label="C1"></td><td><input maxlength="90" class="hd" type="text" data-c="D1" data-f="t" value="Total" aria-label="D1"></td></tr>
-            <tr><th scope="row">2</th><td><input maxlength="90" type="text" data-c="A2" data-f="t" value="Stoneware clay" aria-label="A2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B2" data-f="i" value="6" aria-label="B2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C2" data-f="n2" value="22" aria-label="C2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D2" data-f="i" value="=B2*C2" aria-label="D2"></td></tr>
-            <tr><th scope="row">3</th><td><input maxlength="90" type="text" data-c="A3" data-f="t" value="White glaze" aria-label="A3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B3" data-f="i" value="3" aria-label="B3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C3" data-f="n2" value="28" aria-label="C3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D3" data-f="i" value="=B3*C3" aria-label="D3"></td></tr>
-            <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Celadon glaze" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="i" value="2" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n2" value="32" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="i" value="=B4*C4" aria-label="D4"></td></tr>
-            <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars</p></div></div>
-      </div>
-      <div class="sample p5" id="doc5-0" hidden data-demo-track="file:home:1">
-        <div class="titlebar">Menu.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Saturday 12 June</p><p class="pg-h">Menu</p><dl class="pg-r"><div><dt>To start</dt><dd><b>Burrata, peach and basil</b></dd></div><div><dt>Main</dt><dd><b>Sea bass, fennel and lemon</b><span>Or roast aubergine, tahini and herbs.</span></dd></div><div><dt>To finish</dt><dd><b>Lemon tart</b><span>With the cake at ten.</span></dd></div></dl><p class="pg-f">94 guests, 7 of them vegetarian. $6,200 total.</p></div></div>
-      </div>
-      <div class="sample p5" id="doc5-1" hidden data-demo-track="file:home:2">
-        <div class="titlebar">Itinerary.pdf</div>
-        <div class="dv-file"><div class="pp pg"><p class="pg-s">Our wedding</p><p class="pg-h">Honeymoon</p><dl class="pg-r"><div><dt>Out</dt><dd><b>Sunday 13 June, 10:20</b><span>Direct, two seats together.</span></dd></div><div><dt>Stay</dt><dd><b>7 nights by the sea</b><span>Breakfast, and a late check-out.</span></dd></div><div><dt>Back</dt><dd><b>Sunday 20 June, 16:05</b><span>Direct.</span></dd></div><div><dt>Total</dt><dd><b>$3,600</b><span>From the gift list.</span></dd></div></dl></div></div>
-      </div>
+<div class="pj-stage" data-ui data-way="mind">
+  <div class="pj-top">
+    <p class="pj-of"><img src="/assets/pill-dev-mascot-small.svg" alt="" width="28" height="34"><strong id="pj-name">Growth Fund II</strong></p>
+    <div class="pj-ways js" role="group" aria-label="Three ways to work with AI">
+      <button type="button" data-way="long" data-demo-track="way:one-chat" aria-pressed="false">One long chat</button>
+      <button type="button" data-way="apart" data-demo-track="way:separate" aria-pressed="false">Separate chats</button>
+      <button type="button" data-way="mind" data-demo-track="way:one-mind" aria-pressed="true">One mind</button>
     </div>
   </div>
-  <div class="live" role="status" id="changes"></div>
+  <div class="pj-threads">
+    <article class="pj-t">
+      <header class="pj-h"><h3>Portfolio valuations</h3><img class="mono" src="/assets/claude.svg" alt="Claude" width="18" height="18"></header>
+      <ol class="pj-msgs">
+        <li class="pj-me"><span class="vh">You: </span>Orchard is worth <b class="pj-k">$2.4m</b> now.</li>
+        <li class="pj-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>Noted.</li>
+      </ol>
+      <p class="pj-or js"><span>Or say</span><button type="button" data-demo-track="say:change">$3.0m</button><button type="button" data-demo-track="say:change">$1.8m</button></p>
+    </article>
+    <article class="pj-t">
+      <header class="pj-h"><h3>Q3 investor letter</h3><img class="mono" src="/assets/openai.svg" alt="ChatGPT" width="18" height="18"></header>
+      <ol class="pj-msgs">
+        <li class="pj-me"><span class="vh">You: </span>Read me the Orchard line.</li>
+        <li class="pj-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>“We now value Orchard at <b class="pj-k">$2.4m</b>, and say why on page 3.”</li>
+      </ol>
+    </article>
+    <article class="pj-t">
+      <header class="pj-h"><h3>Annual meeting</h3><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="18" height="18"></header>
+      <ol class="pj-msgs">
+        <li class="pj-me"><span class="vh">You: </span>Are the slides ready?</li>
+        <li class="pj-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>Ready. Slide 6 has Orchard at <b class="pj-k">$2.4m</b>.</li>
+      </ol>
+    </article>
+    <article class="pj-t">
+      <header class="pj-h"><h3>Audit pack</h3><img class="mono" src="/assets/claude.svg" alt="Claude" width="18" height="18"></header>
+      <ol class="pj-msgs">
+        <li class="pj-me"><span class="vh">You: </span>What does the auditor get?</li>
+        <li class="pj-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>The papers behind Orchard at <b class="pj-k">$2.4m</b>.</li>
+      </ol>
+    </article>
+  </div>
+  <div class="pj-one" hidden></div>
+  <div class="pj-foot">
+    <p class="pj-say" id="pj-say">Said once. Known in all 104 threads, and in no other project.</p>
+    <p class="pj-more" id="pj-more">Capital call 7, Tax estimates, Investor portal, Board decks and 96 more</p>
+  </div>
+  <div class="live" role="status" id="pj-live"></div>
 </div>
 </section>
 
 <section class="paper block" id="mind" aria-labelledby="together"><div class="wrap">
-<div class="heading"><h2 id="together">One mind. <br>Many moving parts.</h2><p>A hundred threads can work at once. When one changes a price, another can stop a slide deck going out with the old number.</p></div>
-<div class="choices" role="group" aria-label="How threads stay in step">
-  <button aria-pressed="true">Stale work catches itself</button>
-  <button aria-pressed="false">Parallel work folds together</button>
-  <button aria-pressed="false">One ask goes all the way</button>
+<div class="heading"><h2 id="together">They sort it out. <br>You say yes.</h2><p>Between your chats, the go-between was you. In a <span class="nm" translate="no">Pill</span> project the threads see each other’s work: what is out of date gets put right, and what belongs together goes out together. Only the decision comes back to you.</p></div>
+<div class="mn-work" data-n="4">
+  <div class="mn-list">
+    <h3>To do before Friday</h3>
+    <ol>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Put the new photos on the page</span></span><span class="mn-who"><span class="vh">Done by </span>Shop page</span></li>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Fix the old price in the newsletter</span></span><span class="mn-who"><span class="vh">Done by </span>Newsletter</span></li>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Send it all out at the same time</span></span><span class="mn-who"><span class="vh">Done by </span>All three</span></li>
+      <li class="mn-done"><i class="mn-box"></i><span class="mn-what"><span>Give the cafés the new prices</span></span><span class="mn-who"><span class="vh">Done by </span>Wholesale list</span></li>
+      <li class="mn-yours"><i class="mn-box"></i><span class="mn-what"><span>Say yes</span></span><span class="mn-who">You</span></li>
+    </ol>
+  </div>
+  <div class="mn-scene" data-ui>
+    <p class="mn-of"><img src="/assets/pill-dev-mascot-small.svg" alt="" width="26" height="32" loading="lazy"><strong>Ceramics shop</strong><span>4 of 78 threads</span></p>
+    <div class="mn-pieces">
+      <figure class="mn-p mn-page">
+        <div class="mn-sheet"><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"><b>Autumn collection</b><small>18 pieces</small></div>
+        <figcaption>Shop page</figcaption>
+      </figure>
+      <figure class="mn-p mn-mail">
+        <div class="mn-sheet"><small>New this autumn</small><b>Speckled mug</b><strong><span class="mn-old"><span class="vh">was </span>$28</span> <span class="mn-new">$32</span></strong><span class="mn-cta">See all 18</span></div>
+        <figcaption>Newsletter</figcaption>
+      </figure>
+      <figure class="mn-p mn-posts">
+        <div class="mn-sheet"><span><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"></span><span><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"></span><span><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"></span></div>
+        <figcaption>Instagram posts</figcaption>
+      </figure>
+      <figure class="mn-p mn-cafes">
+        <div class="mn-sheet"><small>For cafés</small><b>Wholesale prices</b><dl><div><dt>Mug</dt><dd>$19</dd></div><div><dt>Bowl</dt><dd>$23</dd></div><div><dt>Vase</dt><dd>$31</dd></div></dl></div>
+        <figcaption>Wholesale list</figcaption>
+      </figure>
+      <p class="mn-when"><span>Friday, 9:00</span></p>
+    </div>
+    <p class="mn-inbox"><b>Inbox</b><span class="cnt">1</span><span class="mn-ask" id="mn-ask">The autumn collection is ready. Go live on Friday at 9:00?</span><button type="button" class="button signal js" id="mn-yes" data-demo-track="sorted:yes">Yes</button><button type="button" class="link js" id="mn-again" data-demo-track="sorted:again" hidden>Watch again</button></p>
+    <div class="live" role="status" id="mn-live"></div>
+  </div>
 </div>
-
-<div class="threads" data-ui>
-  <article>
-    <div class="lanes">
-      <section class="lane">
-        <h3>Pricing<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>10:17</time><p>Pro is $29 a month.</p></li>
-          <li><time>10:18</time><p class="said"><span class="live">You: </span>Make Pro $39 a month.</p></li>
-          <li><time>10:19</time><p>The pricing page says $39.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Sales deck<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>10:17</time><p>Exporting 14 slides.</p></li>
-          <li><time>10:18</time><p>Stops the export. Slide 5 still says $29.</p></li>
-          <li><time>10:19</time><p>Slide 5 and the price table say $39.</p><div class="slide" aria-hidden="true"><small>Pro / Monthly</small><strong>$39</strong><small>05 / 14</small></div></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Customer email<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>10:17</time><p>Drafting the email.</p></li>
-          <li><time>10:18</time><p>Holds the draft. It quotes $29.</p></li>
-          <li><time>10:19</time><p>Rewritten with $39.</p></li>
-        </ol>
-      </section>
-      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Your customer email is ready to send.</span></p>
-      <i class="now" aria-hidden="true"></i>
-    </div>
-  </article>
-  <article hidden>
-    <div class="lanes">
-      <p class="came"><b>Priya at Marlow</b><span>“We need to go live two weeks sooner. Can you send a new proposal today?”</span></p>
-      <section class="lane">
-        <h3>Scope<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>2:32</time><p>Starts cutting the feature list.</p></li>
-          <li><time>2:46</time><p>Six features stay.</p></li>
-          <li><time>3:00</time><p>The budget is $48,000.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Timeline<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>2:32</time><p>Starts replanning the dates.</p></li>
-          <li><time>2:46</time><p>Still replanning.</p></li>
-          <li><time>3:00</time><p>Go-live moves to 3 March.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Proposal<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>2:32</time><p>Opens a new revision.</p></li>
-          <li><time>2:46</time><p>Waits 14 minutes for Timeline.</p></li>
-          <li><time>3:00</time><p>Takes both. Checks the date and budget on every page.</p></li>
-        </ol>
-      </section>
-      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>One draft for Priya, with one proposal attached.</span><span class="proposal" aria-hidden="true">Marlow<small>6 features / 3 March / $48,000</small></span></p>
-      <i class="now" aria-hidden="true"></i>
-    </div>
-  </article>
-  <article hidden>
-    <div class="lanes">
-      <p class="came mine"><span class="live">You: </span><span>Add annual billing, with two months free.</span></p>
-      <section class="lane">
-        <h3>Checkout<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>9:10</time><p>Builds annual billing.</p></li>
-          <li><time>9:40</time><p>A second model reviews the build.</p></li>
-          <li><time>10:05</time><p>Tests pass on three devices.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Help center<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>9:10</time><p>Updates pricing and four help articles.</p></li>
-          <li><time>9:40</time><p>Retakes its screenshots from the build.</p></li>
-          <li><time>10:05</time><p>Ready to publish.</p></li>
-        </ol>
-      </section>
-      <section class="lane">
-        <h3>Announcement<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
-        <ol>
-          <li><time>9:10</time><p>Writes release notes, an email and three posts.</p></li>
-          <li><time>9:40</time><p>Waits for the review to pass.</p></li>
-          <li><time>10:05</time><p>Ready to send.</p></li>
-        </ol>
-      </section>
-      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Ready to go live. You approve the release and its announcement together.</span><span class="slide annual" aria-hidden="true"><small>Annual plan</small><strong>2 months free</strong></span></p>
-      <i class="now" aria-hidden="true"></i>
-    </div>
-  </article>
-</div>
+<p class="mn-how">Every thread in a project <b>works from the same four things.</b></p>
 <div class="memory">
 <div><svg viewBox="0 0 104 70" aria-hidden="true"><ellipse cx="52" cy="35" rx="46" ry="8" transform="rotate(-36 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="10" transform="rotate(-24 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="12" transform="rotate(-12 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="14" transform="rotate(0 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="16" transform="rotate(12 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="18" transform="rotate(24 52 35)"/><ellipse cx="52" cy="35" rx="46" ry="20" transform="rotate(36 52 35)"/></svg><h3>Recall</h3><p>Search every transcript and the decisions ledger. Find out why the price changed.</p></div>
-<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M5 45l39 -18 31 17 -40 19Z"/><path d="M10 41l39 -18 31 17 -40 19Z"/><path d="M15 37l39 -18 31 17 -40 19Z"/><path d="M20 33l39 -18 31 17 -40 19Z"/><path d="M25 29l39 -18 31 17 -40 19Z"/><path d="M30 25l39 -18 31 17 -40 19Z"/></svg><h3>Live files</h3><p>Work from the same files. The letter reads the values in the sheet you just edited.</p></div>
-<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M8 10C45 10 60 62 96 62"/><path d="M8 18C45 18 60 54 96 54"/><path d="M8 26C45 26 60 46 96 46"/><path d="M8 34C45 34 60 38 96 38"/><path d="M8 42C45 42 60 30 96 30"/><path d="M8 50C45 50 60 22 96 22"/><path d="M8 58C45 58 60 14 96 14"/></svg><h3>Agent Board</h3><p>See who is doing what. A thread can wait for a peer before sending a proposal.</p></div>
+<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M5 45l39 -18 31 17 -40 19Z"/><path d="M10 41l39 -18 31 17 -40 19Z"/><path d="M15 37l39 -18 31 17 -40 19Z"/><path d="M20 33l39 -18 31 17 -40 19Z"/><path d="M25 29l39 -18 31 17 -40 19Z"/><path d="M30 25l39 -18 31 17 -40 19Z"/></svg><h3>Live files</h3><p>Work from the same files. The newsletter takes its price from the shop page.</p></div>
+<div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M8 10C45 10 60 62 96 62"/><path d="M8 18C45 18 60 54 96 54"/><path d="M8 26C45 26 60 46 96 46"/><path d="M8 34C45 34 60 38 96 38"/><path d="M8 42C45 42 60 30 96 30"/><path d="M8 50C45 50 60 22 96 22"/><path d="M8 58C45 58 60 14 96 14"/></svg><h3>Agent Board</h3><p>See who is doing what. A thread waits for the one it depends on.</p></div>
 <div><svg viewBox="0 0 104 70" aria-hidden="true"><path d="M5 7Q28 9 52 60Q70 9 99 7"/><path d="M5 13Q28 13 52 60Q70 13 99 13"/><path d="M5 19Q28 17 52 60Q70 17 99 19"/><path d="M5 25Q28 21 52 60Q70 21 99 25"/><path d="M5 31Q28 25 52 60Q70 25 99 31"/><path d="M5 37Q28 29 52 60Q70 29 99 37"/><path d="M5 43Q28 33 52 60Q70 33 99 43"/></svg><h3>Project Wiki</h3><p>Keep a living record of your rules, research and decisions for the next thread.</p></div>
 </div></div></section>
 
