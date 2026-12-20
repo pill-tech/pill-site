@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=533b5fb2">
+<link rel="stylesheet" href="/assets/site.css?v=706fd7b2">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=4eb6513d"></script>
+<script defer src="/assets/site.js?v=ad72c18a"></script>
 <script defer src="/assets/analytics.js?v=7e3b8108"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -349,8 +349,8 @@
           <button type="button" class="button signal resolve" data-p="5" data-n="0" data-demo-track="ask:home:1" hidden>Approve</button>
           <button type="button" class="button signal resolve" data-p="5" data-n="1" data-demo-track="ask:home:2" hidden>Approve</button>
         </div></div>
-      <div class="sample p0" id="doc0-0">
-        <div class="titlebar" data-demo-track="file:fund:1"><button aria-pressed="true" data-file="0">Q3 letter.pdf</button><button aria-pressed="false" data-file="1">Valuations.xlsx</button></div>
+      <div class="sample p0" id="doc0-0" data-demo-track="file:fund:1">
+        <div class="titlebar"><button aria-pressed="true" data-file="0">Q3 letter.pdf</button><button aria-pressed="false" data-file="1">Valuations.xlsx</button></div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Growth Fund II</p><p class="pg-h">Third quarter letter</p><img src="/assets/summit.webp" alt="" width="1400" height="304"><p>To our investors,</p><p>At the end of September the portfolio was worth <span data-bind="fund-val!C8" data-f="m1">$36.2m</span> and stood at <span data-bind="fund-val!D8" data-f="x2">1.81×</span> what we paid for it. So far <span data-bind="fund-val!B8" data-f="m1">$20.0m</span> is at work in six companies.</p><p>Northwind led the quarter. Orchard is the one we have marked down, and we say why on page 3.</p><p>The partners</p></div></div><div class="dv-file" hidden><div class="sh" data-sheet="fund-val"><p class="fx"><b class="fx-a">A1</b><input maxlength="90" class="fx-in" type="text" aria-label="What is in the cell"></p><div class="pp sgw"><table class="sg"><thead>
             <tr><td></td><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th></tr></thead><tbody>
             <tr><th scope="row">1</th><td><input maxlength="90" class="hd" type="text" data-c="A1" data-f="t" value="Company" aria-label="A1"></td><td><input maxlength="90" class="hd" type="text" data-c="B1" data-f="t" value="Cost" aria-label="B1"></td><td><input maxlength="90" class="hd" type="text" data-c="C1" data-f="t" value="Value" aria-label="C1"></td><td><input maxlength="90" class="hd" type="text" data-c="D1" data-f="t" value="Times" aria-label="D1"></td></tr>
@@ -361,40 +361,40 @@
             <tr><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Orchard" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="n1" value="3" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n1" value="2.4" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="x2" value="=C6/B6" aria-label="D6"></td></tr>
             <tr><th scope="row">7</th><td><input maxlength="90" type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input maxlength="90" type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars. Edit a value to update the letter.</p></div></div>
       </div>
-      <div class="sample p0" id="doc0-1" hidden>
-        <div class="titlebar" data-demo-track="file:fund:2">Invoice 2041.pdf</div>
+      <div class="sample p0" id="doc0-1" hidden data-demo-track="file:fund:2">
+        <div class="titlebar">Invoice 2041.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Harbour Mutual</p><p class="pg-h">Invoice 2041</p><dl class="pg-r"><div><dt>12 months</dt><dd><b>Directors and officers cover</b><span>$4,100</span></dd></div><div><dt>12 months</dt><dd><b>Cyber cover</b><span>$700</span></dd></div><div><dt>Due</dt><dd><b>Total</b><span>$4,800</span></dd></div></dl><p class="pg-f">The same cover as last year, at the same price.</p></div></div>
       </div>
-      <div class="sample p1" id="doc1-0" hidden>
-        <div class="titlebar" data-demo-track="file:software:1">Release notes.pdf</div>
+      <div class="sample p1" id="doc1-0" hidden data-demo-track="file:software:1">
+        <div class="titlebar">Release notes.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-h">What’s new in 4.2</p><dl class="pg-r"><div><dt>New</dt><dd><b>Offline mode</b><span>Book, move or cancel without signal. It syncs when you are back.</span></dd></div><div><dt>New</dt><dd><b>Waitlist</b><span>When a slot opens, the next person is texted.</span></dd></div><div><dt>Fixed</dt><dd><b>Coming back to the app</b><span>It no longer closes when you return to it.</span></dd></div></dl><p class="pg-f">Tested together on 4 phones, and reviewed by a second AI.</p></div></div>
       </div>
-      <div class="sample p1" id="doc1-1" hidden>
-        <div class="titlebar" data-demo-track="file:software:2">Launch email</div>
+      <div class="sample p1" id="doc1-1" hidden data-demo-track="file:software:2">
+        <div class="titlebar">Launch email</div>
         <div class="dv-file"><div class="em-h"><p><span>To</span><b>12,400 customers</b></p><p><span>Subject</span><b>Book appointments offline</b></p></div><div class="pp pg mail"><p class="pg-h">Book anywhere. Even underground.</p><p>Book, move or cancel an appointment offline. Your changes sync when you reconnect.</p><p>Fully booked? Join the waitlist, and we text you the moment a slot opens.</p><p class="pg-cta"><span>Available in version 4.2</span></p></div></div>
       </div>
-      <div class="sample p2" id="doc2-0" hidden>
-        <div class="titlebar" data-demo-track="file:studio:1">Campaign artwork</div>
+      <div class="sample p2" id="doc2-0" hidden data-demo-track="file:studio:1">
+        <div class="titlebar">Campaign artwork</div>
         <div class="dv-file"><div class="kv"><fieldset class="kv-tabs"><legend class="live">Show one of three routes</legend><label><input class="live" type="radio" name="kv" value="a" checked><span>Low sun</span></label><label><input class="live" type="radio" name="kv" value="b"><span>Last light</span></label><label><input class="live" type="radio" name="kv" value="c"><span>The can</span></label></fieldset><div class="kv-art"><div>Stay out<br>longer.</div><div>21:47<small>Stay out longer.</small></div><div>Stay out<br>longer.</div></div></div></div>
       </div>
-      <div class="sample p2" id="doc2-1" hidden>
-        <div class="titlebar" data-demo-track="file:studio:2">Creator agreement.pdf</div>
+      <div class="sample p2" id="doc2-1" hidden data-demo-track="file:studio:2">
+        <div class="titlebar">Creator agreement.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Summer campaign</p><p class="pg-h">Creator agreement</p><dl class="pg-r"><div><dt>You make</dt><dd><b>2 posts and 3 stories</b><span>In your own voice, to the brief.</span></dd></div><div><dt>We use</dt><dd><b>12 months, online</b><span>On the brand’s own channels and in paid posts.</span></dd></div><div><dt>We pay</dt><dd><b>$1,500</b><span>Half on signing, half when the posts are live.</span></dd></div><div><dt>We approve</dt><dd><b>One round</b><span>Within 48 hours of your draft.</span></dd></div></dl></div></div>
       </div>
-      <div class="sample p3" id="doc3-0" hidden>
-        <div class="titlebar" data-demo-track="file:research:1">Response to reviewers.pdf</div>
+      <div class="sample p3" id="doc3-0" hidden data-demo-track="file:research:1">
+        <div class="titlebar">Response to reviewers.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Sleep study</p><p class="pg-h">Response to reviewers</p><dl class="pg-r"><div><dt>Reviewer 1, point 2</dt><dd><b>The six people left out</b><span>We reran the analysis with them in. The effect holds.</span></dd></div><div><dt>Reviewer 2, point 5</dt><dd><b>Figure 2</b><span>Redrawn with the whole range on its axis.</span></dd></div><div><dt>Reviewer 2, point 7</dt><dd><b>Methods</b><span>Now say why six people were left out.</span></dd></div></dl><figure class="pg-fig"><svg viewBox="0 0 252 84" role="img" aria-label="Figure 2: sleep efficiency by week, for two groups"><g fill="#9FA197"><rect x="8" y="48" width="15" height="30" rx="3"/><rect x="49" y="45" width="15" height="33" rx="3"/><rect x="90" y="41" width="15" height="37" rx="3"/><rect x="131" y="38" width="15" height="40" rx="3"/><rect x="172" y="32" width="15" height="46" rx="3"/><rect x="213" y="26" width="15" height="52" rx="3"/></g><g fill="#121311"><rect x="25" y="47" width="15" height="31" rx="3"/><rect x="66" y="39" width="15" height="39" rx="3"/><rect x="107" y="30" width="15" height="48" rx="3"/><rect x="148" y="22" width="15" height="56" rx="3"/><rect x="189" y="15" width="15" height="63" rx="3"/><rect x="230" y="8" width="15" height="70" rx="3"/></g></svg><figcaption>Figure 2. Sleep efficiency by week, with and without the evening routine</figcaption></figure></div></div>
       </div>
-      <div class="sample p3" id="doc3-1" hidden>
-        <div class="titlebar" data-demo-track="file:research:2">Year 2 report.pdf</div>
+      <div class="sample p3" id="doc3-1" hidden data-demo-track="file:research:2">
+        <div class="titlebar">Year 2 report.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Sleep study</p><p class="pg-h">Year 2 report</p><dl class="pg-r"><div><dt>Aims</dt><dd><b>3 of 4 met</b><span>The fourth waits for the follow-up survey.</span></dd></div><div><dt>People</dt><dd><b>140 of 150</b><span>Recruited, with 412 nights of data.</span></dd></div><div><dt>Money</dt><dd><b>92% spent</b><span>Sensors were the largest cost.</span></dd></div><div><dt>Next</dt><dd><b>Year 3</b><span>The follow-up survey, then the second paper.</span></dd></div></dl></div></div>
       </div>
-      <div class="sample p4" id="doc4-0" hidden>
-        <div class="titlebar" data-demo-track="file:shop:1">Autumn collection</div>
+      <div class="sample p4" id="doc4-0" hidden data-demo-track="file:shop:1">
+        <div class="titlebar">Autumn collection</div>
         <div class="dv-file"><img class="pots" loading="lazy" src="/assets/clay.webp" alt="Speckled mug, glazed bowl and terracotta vase" width="1440" height="520"><ul class="pp shop"><li><i class="pc pc-mug"></i><b>Speckled mug</b><span>$28</span></li><li><i class="pc pc-bowl"></i><b>Low bowl</b><span>$34</span></li><li><i class="pc pc-vase"></i><b>Tall vase</b><span>$46</span></li></ul><p class="sh-n">Autumn collection / 3 of 18 pieces</p></div>
       </div>
-      <div class="sample p4" id="doc4-1" hidden>
-        <div class="titlebar" data-demo-track="file:shop:2">Order.xlsx</div>
+      <div class="sample p4" id="doc4-1" hidden data-demo-track="file:shop:2">
+        <div class="titlebar">Order.xlsx</div>
         <div class="dv-file"><div class="sh" data-sheet="shop-order"><p class="fx"><b class="fx-a">A1</b><input maxlength="90" class="fx-in" type="text" aria-label="What is in the cell"></p><div class="pp sgw"><table class="sg"><thead>
             <tr><td></td><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th></tr></thead><tbody>
             <tr><th scope="row">1</th><td><input maxlength="90" class="hd" type="text" data-c="A1" data-f="t" value="Item" aria-label="A1"></td><td><input maxlength="90" class="hd" type="text" data-c="B1" data-f="t" value="Qty" aria-label="B1"></td><td><input maxlength="90" class="hd" type="text" data-c="C1" data-f="t" value="Price" aria-label="C1"></td><td><input maxlength="90" class="hd" type="text" data-c="D1" data-f="t" value="Total" aria-label="D1"></td></tr>
@@ -403,12 +403,12 @@
             <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Celadon glaze" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="i" value="2" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n2" value="32" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="i" value="=B4*C4" aria-label="D4"></td></tr>
             <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars. Change a quantity. The total and the payment follow.</p></div></div>
       </div>
-      <div class="sample p5" id="doc5-0" hidden>
-        <div class="titlebar" data-demo-track="file:home:1">Menu.pdf</div>
+      <div class="sample p5" id="doc5-0" hidden data-demo-track="file:home:1">
+        <div class="titlebar">Menu.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Saturday 12 June</p><p class="pg-h">Menu</p><dl class="pg-r"><div><dt>To start</dt><dd><b>Burrata, peach and basil</b></dd></div><div><dt>Main</dt><dd><b>Sea bass, fennel and lemon</b><span>Or roast aubergine, tahini and herbs.</span></dd></div><div><dt>To finish</dt><dd><b>Lemon tart</b><span>With the cake at ten.</span></dd></div></dl><p class="pg-f">94 guests, 7 of them vegetarian. $6,200 total.</p></div></div>
       </div>
-      <div class="sample p5" id="doc5-1" hidden>
-        <div class="titlebar" data-demo-track="file:home:2">Itinerary.pdf</div>
+      <div class="sample p5" id="doc5-1" hidden data-demo-track="file:home:2">
+        <div class="titlebar">Itinerary.pdf</div>
         <div class="dv-file"><div class="pp pg"><p class="pg-s">Our wedding</p><p class="pg-h">Honeymoon</p><dl class="pg-r"><div><dt>Out</dt><dd><b>Sunday 13 June, 10:20</b><span>Direct, two seats together.</span></dd></div><div><dt>Stay</dt><dd><b>7 nights by the sea</b><span>Breakfast, and a late check-out.</span></dd></div><div><dt>Back</dt><dd><b>Sunday 20 June, 16:05</b><span>Direct.</span></dd></div><div><dt>Total</dt><dd><b>$3,600</b><span>From the gift list.</span></dd></div></dl></div></div>
       </div>
     </div>

@@ -1,6 +1,4 @@
-// The home page's demos (Astra Round 3). $ and $$ are shared with projects.js and send-link.js; the bar's theme and menu are top.js.
-const $ = (selector, parent = document) => parent.querySelector(selector);
-const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+// The home page's demos (Astra Round 3), sharing one scope with workbook.js and projects.js; $ and $$ come from the build. The bar's theme and menu are top.js.
 function animate(element, name) {
   element.classList.remove(name);
   void element.offsetWidth;
@@ -144,9 +142,13 @@ function rotate(e) {
   selected().forEach((_,i)=>{selected()[i]=i<level})
   dial()
 }
-arc.onpointerdown=e=>{arc.setPointerCapture(e.pointerId);rotate(e)}
+// A drag is one new value of the dial, counted once when it ends, and only if it moved the level (a tap in the centre moves nothing).
+let dragFrom=null
+const dialLevel=()=>selected().filter(Boolean).length
+arc.onpointerdown=e=>{arc.setPointerCapture(e.pointerId);dragFrom=dialLevel();rotate(e)}
 arc.onpointermove=e=>{if(arc.hasPointerCapture(e.pointerId))rotate(e)}
-arc.onpointerup=()=>dialIn.dispatchEvent(new Event('change'))
+arc.onpointerup=()=>{if(dragFrom!==null&&dialLevel()!==dragFrom)dialIn.dispatchEvent(new Event('change'));dragFrom=null}
+arc.onpointercancel=()=>{dragFrom=null}
 
 // Rev 13 only adds rows. Personal fields never come from the proposal.
 const receipts=[

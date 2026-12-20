@@ -50,7 +50,7 @@ h3{font-size:1.25em;letter-spacing:-.03em}
   html:not([data-theme]) .mono{filter:invert(1)}
 }
 .icons,.skip:not(:focus-visible),.live{position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden}
-.skip:focus-visible{position:absolute;left:20px;top:20px;background:var(--fg);color:var(--bg);padding:12px;z-index:4}
+.skip:focus-visible{position:absolute;left:20px;top:20px;background:var(--fg);color:var(--bg);padding:12px;z-index:30}
 .wrap{width:min(calc(100% - 2 * var(--gutter)),1376px);margin-inline:auto}
 .block{padding-block:var(--pad)}
 .paper{background:var(--surface)}
@@ -523,7 +523,6 @@ details[open] summary:after{content:'−'}
   #files .deckcrop{min-height:122px}
 }
 @media(max-width:940px){
-  .ready .ml-box{display:block}
   .messages{grid-template-columns:1fr 1fr}
   .phone:last-child{grid-column:1/-1}
   .phone:last-child .bub{max-width:60%}
@@ -675,5 +674,13 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 .ml-msg[data-state=err]{color:var(--accent)}
 .ml-msg[data-state=ok]{color:var(--fg)}
 .hero .ml-box{margin:0 0 30px;max-width:30em}
+/* A phone or a tablet (dl.js .is-phone; without it, a phone-sized window that is not a known desktop) gets the link to send itself:
+   one primary action in the hero, and in the download field the form in place of the desktop downloads and the install command.
+   Those stay in the page for desktops, narrow desktop windows and a page without script. */
 html.is-phone.ready .ml-box{display:block}
+html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download .install>.actions,html.is-phone.ready #download .install>.command{display:none}
+@media(max-width:599px){
+  html:not(.is-desk).ready .ml-box{display:block}
+  html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install>.actions,html:not(.is-desk).ready #download .install>.command{display:none}
+}
 @media(max-width:900px){.hero .ml-box{margin-inline:auto;text-align:left}}

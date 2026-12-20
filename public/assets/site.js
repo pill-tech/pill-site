@@ -1,4 +1,6 @@
 (function(){'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+try{
 // workbook.js
 // A one-sheet, store-only OOXML workbook. Inline strings keep user edits literal.
 // The visitor's private UI annotation is deliberately excluded from the export.
@@ -54,9 +56,7 @@ function workbook(items) {
 }
 
 // site.js
-// The home page's demos (Astra Round 3). $ and $$ are shared with projects.js and send-link.js; the bar's theme and menu are top.js.
-const $ = (selector, parent = document) => parent.querySelector(selector);
-const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+// The home page's demos (Astra Round 3), sharing one scope with workbook.js and projects.js; $ and $$ come from the build. The bar's theme and menu are top.js.
 function animate(element, name) {
   element.classList.remove(name);
   void element.offsetWidth;
@@ -200,9 +200,13 @@ function rotate(e) {
   selected().forEach((_,i)=>{selected()[i]=i<level})
   dial()
 }
-arc.onpointerdown=e=>{arc.setPointerCapture(e.pointerId);rotate(e)}
+// A drag is one new value of the dial, counted once when it ends, and only if it moved the level (a tap in the centre moves nothing).
+let dragFrom=null
+const dialLevel=()=>selected().filter(Boolean).length
+arc.onpointerdown=e=>{arc.setPointerCapture(e.pointerId);dragFrom=dialLevel();rotate(e)}
 arc.onpointermove=e=>{if(arc.hasPointerCapture(e.pointerId))rotate(e)}
-arc.onpointerup=()=>dialIn.dispatchEvent(new Event('change'))
+arc.onpointerup=()=>{if(dragFrom!==null&&dialLevel()!==dragFrom)dialIn.dispatchEvent(new Event('change'));dragFrom=null}
+arc.onpointercancel=()=>{dragFrom=null}
 
 // Rev 13 only adds rows. Personal fields never come from the proposal.
 const receipts=[
@@ -1398,6 +1402,11 @@ $$('.sh').forEach(el=>el.addEventListener('sheet',()=>{
 }))
 switchProject(0)
 
+}catch(e){setTimeout(()=>{throw e})}
+})();
+(function(){'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+try{
 // dl.js
 // The download for this machine is the filled one; it is written as macOS, so only Linux moves it.
 // A phone or a tablet cannot run Pill: there the link to send yourself (.ml-box) is shown at any width. The page says the same by width alone, without this.
@@ -1409,6 +1418,11 @@ switchProject(0)
   if(os==='linux')for(const a of $$('#download .os[data-os]'))a.classList.toggle('dose',a.dataset.os==='linux');
 }
 
+}catch(e){setTimeout(()=>{throw e})}
+})();
+(function(){'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+try{
 // send-link.js
 // The phone's first step (.ml-box, in the hero and the download field): email yourself the download link, or share it, or copy it.
 // The address goes once to POST /a/send-link (workers/site-analytics, src/email.ts), which sends it through Resend and keeps nothing of it.
@@ -1508,4 +1522,5 @@ switchProject(0)
   }
 }
 
+}catch(e){setTimeout(()=>{throw e})}
 })();

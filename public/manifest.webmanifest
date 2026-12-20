@@ -1,10 +1,10 @@
 {
   "name": "Pill",
   "short_name": "Pill",
-  "description": "Pill gives every project its own hive mind. Open five threads in it or a hundred, all at once: each knows what the others are doing, works from your computer and brings back only what needs your yes.",
+  "description": "What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, with 220+ built-in integrations.",
   "start_url": "/",
-  "theme_color": "#121311",
-  "background_color": "#121311",
+  "theme_color": "#0d0e0e",
+  "background_color": "#0d0e0e",
   "display": "standalone",
   "icons": [
     {

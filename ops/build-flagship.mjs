@@ -38,15 +38,19 @@ const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/Instrument
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
 // The home page is Astra Round 3: its site.css and projects.css, then the pages beside it.
-// Its scripts share one scope, in this order: workbook.js (the .xlsx export), site.js ($, $$ and the demos), projects.js (the six projects
-// and the one formula interpreter), dl.js (this machine's download), send-link.js (the phone's link).
+// Its scripts run as three groups, each in a scope of its own behind its own guard, so an error in the demos can never stop
+// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; projects.js, the six
+// projects and the one formula interpreter), dl.js (this machine's download), send-link.js (the phone's link).
+// Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.
 const CSS = ['site.css', 'projects.css', 'pages.css'];
-const JS = ['workbook.js', 'site.js', 'projects.js', 'dl.js', 'send-link.js'];
+const JS = [['workbook.js', 'site.js', 'projects.js'], ['dl.js'], ['send-link.js']];
 const TOP = ['top.js'];
-for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
+for (const f of [...CSS.map(f => 'css/' + f), ...JS.flat().map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
+const HELPERS = 'const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];\n';
+const guarded = (dir, files) => "(function(){'use strict';\n" + HELPERS + 'try{\n' + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n}catch(e){setTimeout(()=>{throw e})}\n})();\n';
 const BUNDLES = {
   'assets/site.css': face + '\n' + cat('css', CSS),
-  'assets/site.js': iife('js', JS),
+  'assets/site.js': JS.map(g => guarded('js', g)).join(''),
   'assets/top.js': iife('js', TOP),
 };
 // The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
