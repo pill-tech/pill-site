@@ -90,10 +90,6 @@ nav a,.github,.try,.link{padding-block:12px}
 .apps button:focus-visible{outline:3px dashed var(--accent);outline-offset:6px}
 :root:not(.ready) .apps{display:none}
 #download .actions{gap:12px}
-.command{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:6px 8px 6px 20px;background:var(--surface);margin:22px 0;border-radius:16px}
-.command code{word-break:normal;font:450 clamp(13px,1.06vw,16px)/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;user-select:all}
-.command .icon{flex:none;background:var(--bg)}
-.toast:not(:empty){position:fixed;bottom:24px;left:50%;transform:translateX(-50%);font-size:16px;background:var(--fg);color:var(--bg);padding:14px 22px;border-radius:16px;z-index:5;max-width:92%;width:max-content;overflow-wrap:anywhere}
 footer{padding-block:56px}
 footer small{font-size:14px;color:var(--dim)}
 footer{background:var(--surface)}
@@ -409,7 +405,6 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 #get{font-size:clamp(46px,5.6vw,88px);letter-spacing:-.048em;word-spacing:.04em;margin-left:-.042em}
 .dl-lead .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 0;font-size:var(--small);line-height:1.45}
 #download .actions{flex-wrap:wrap;gap:10px}
-#download .command{margin:20px 0 0}
 #download .ml-box,#download .ml-form{margin-top:0}
 .dl-sep{color:var(--dim);opacity:.45}
 .dl-stores{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
@@ -472,7 +467,6 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
   .sheet tr>:nth-child(2){width:21%}
   .sheet tr>:nth-child(4){width:21%}
   #category{font-size:14px}
-  .command{padding-left:14px}
   .install .button{flex:1}
 }
 @media(max-width:399px){
@@ -569,15 +563,15 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 .ml-msg[data-state=ok]{color:var(--fg)}
 .hero .ml-box{margin:0 0 30px;max-width:30em}
 /* A phone or a tablet (dl.js .is-phone; without it, a phone-sized window that is not a known desktop) gets the link to send itself:
-   one primary action in the hero, and in the download field the form in place of the desktop downloads and the install command.
+   one primary action in the hero, and in the download field the form in place of the desktop downloads.
    Those stay in the page for desktops, narrow desktop windows and a page without script. */
 html.is-phone.ready .ml-box{display:block}
-html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download .install .os,html.is-phone.ready #download .install>.command{display:none}
+html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download .install .os{display:none}
 html.is-phone.ready #download .install{display:flex;flex-direction:column}
 html.is-phone.ready #download .install>.actions{order:2;margin-top:14px}
 @media(max-width:599px){
   html:not(.is-desk).ready .ml-box{display:block}
-  html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install .os,html:not(.is-desk).ready #download .install>.command{display:none}
+  html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install .os{display:none}
   html:not(.is-desk).ready #download .install{display:flex;flex-direction:column}
   html:not(.is-desk).ready #download .install>.actions{order:2;margin-top:14px}
 }

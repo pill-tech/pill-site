@@ -4,29 +4,6 @@ function animate(element, name) {
   void element.offsetWidth;
   element.classList.add(name);
 }
-let timer;
-function notice(message) {
-  clearTimeout(timer);
-  $('.toast').textContent = message;
-  timer = setTimeout(() => { $('.toast').textContent = ''; }, 3500);
-}
-async function copy(text, success) {
-  try {
-    await navigator.clipboard.writeText(text);
-    notice(success);
-  } catch {
-    const output = $('.toast');
-    clearTimeout(timer);
-    output.textContent = text;
-    const range = document.createRange();
-    range.selectNodeContents(output);
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    timer = setTimeout(() => { output.textContent = ''; }, 12000);
-  }
-}
-$('#terminal').onclick = () => copy($('.command code').textContent, 'Install command copied');
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 
