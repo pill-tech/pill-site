@@ -49,11 +49,11 @@
       <canvas class="strands" aria-hidden="true"></canvas>
     </div>
   </section>
-  <!-- The film, in the page: a dark room in both themes. The player is always in the page; the film itself is not fetched until it is opened (preload="none"). -->
+  <!-- The film, in the page: a dark room in both themes. The player is always in the page, but a visit that never opens it fetches none of it: the film waits for preload="none", the poster for film.js (data-poster). -->
   <dialog class="film" id="film" aria-labelledby="film-t">
     <div class="film-in">
       <div class="film-frame">
-        <video id="film-video" src="/assets/you-say-yes-v2.mp4" poster="/assets/you-say-yes-v2.jpg" width="1920" height="1080" controls playsinline webkit-playsinline preload="none" aria-labelledby="film-t">
+        <video id="film-video" src="/assets/you-say-yes-v2.mp4" data-poster="/assets/you-say-yes-v2.jpg" width="1920" height="1080" controls playsinline webkit-playsinline preload="none" aria-labelledby="film-t">
           <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
         </video>
         <!-- The film ends on a drawn Download button. From the moment it is on screen it can be pressed: this lies exactly over it. -->

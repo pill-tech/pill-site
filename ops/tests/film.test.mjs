@@ -33,8 +33,10 @@ test('the film is one permanent <video>, fetched only when opened, with the vers
   const dialog = home.match(/<dialog class="film" id="film"[\s\S]*?<\/dialog>/)[0];
   assert.doesNotMatch(dialog, /<template/);
   const video = dialog.match(/<video\b[^>]*>/)[0];
-  for (const a of ['id="film-video"', 'src="/assets/you-say-yes-v2.mp4"', 'poster="/assets/you-say-yes-v2.jpg"', 'width="1920"', 'height="1080"',
+  for (const a of ['id="film-video"', 'src="/assets/you-say-yes-v2.mp4"', 'data-poster="/assets/you-say-yes-v2.jpg"', 'width="1920"', 'height="1080"',
     ' controls', ' playsinline', ' webkit-playsinline', 'preload="none"']) assert.ok(video.includes(a), `<video> lacks ${a}`);
+  // No poster up front: a visit that never opens the film fetches none of it. film.js sets it from data-poster on intent.
+  assert.doesNotMatch(video, /(?<!data-)poster=/);
   assert.match(dialog, /<track kind="subtitles" src="\/assets\/you-say-yes\.vtt" srclang="en" label="English">/);
   assert.match(home, /<a class="try" href="\/assets\/you-say-yes-v2\.mp4" data-film aria-haspopup="dialog">/);
   assert.doesNotMatch(home, /you-say-yes\.mp4|you-say-yes-poster/);
@@ -52,18 +54,36 @@ test('film.js keeps the player: no clone, no emptied src, load() only on retry o
   assert.doesNotMatch(js, /cloneNode|<template|removeAttribute\('src'\)|video\.src\s*=/);
   const loads = [...js.matchAll(/video\.load\(\)/g)].length;
   assert.equal(loads, 2);
-  assert.match(js, /retry\.addEventListener\('click',\(\)=>\{attempt\+\+;quiet\(\);video\.load\(\);start\(\)\}\)/);
+  // Retry: keeps the place, keeps the focus in the room (on the player), then loads again and plays.
+  assert.match(js, /retry\.addEventListener\('click',\(\)=>\{if\(video\.currentTime>0\)at=video\.currentTime;attempt\+\+;video\.focus\(\{preventScroll:true\}\);quiet\(\);video\.load\(\);start\(\)\}\)/);
   assert.match(js, /if\(video\.error\)video\.load\(\);/);
   // The room opens and the film is asked to play in the click itself, and a room that will not open leaves the link alone.
   assert.match(js, /try\{room\.showModal\(\)\}catch\(err\)\{return false\}/);
   assert.match(js, /if\(open\(\)\)e\.preventDefault\(\);/);
   assert.match(js, /NotAllowedError/);
   assert.match(js, /Tap Play on the video to start\./);
+  // The poster comes from data-poster, on intent or at the latest on the press.
+  assert.match(js, /const warm=\(\)=>\{if\(warmed\)return;warmed=true;const p=video\.dataset\.poster;if\(p\)video\.poster=p\};/);
+  assert.match(js, /if\(room\.open\)return true;\s*warm\(\);/);
+  // A close timer from an earlier session never closes a new one.
+  assert.match(js, /setTimeout\(\(\)=>\{if\(leaving\)room\.close\(\)\},250\)/);
 });
 
-test('film.css never scales or fades the frame around the <video>', () => {
-  const frame = [...css.matchAll(/(^|\n)([^{}\n]*\.film-frame[^{}\n]*)\{([^}]*)\}/g)].map(m => m[3]).join(';');
-  assert.doesNotMatch(frame, /transform|opacity/);
+test('film.css never transforms, fades or filters the <video> or anything around it', () => {
+  // Every rule (inside @media too) whose subject is .film, .film-in, .film-frame or video. The room's ::backdrop
+  // and the captions' ::cue are not layers of the picture, so they may.
+  const box = /(?:\.film|\.film-in|\.film-frame)(?![\w-])|(?:^|[\s>+~(])video(?![\w-])/;
+  const checked = [];
+  for (const [, sel, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const one of sel.split(',').map(x => x.trim()).filter(Boolean)) {
+      if (one.startsWith('@') || one.includes('::')) continue;
+      const subject = one.split(/\s*[\s>+~]\s*(?![^(]*\))/).pop();
+      if (!box.test(' ' + subject.replace(/:has\([^)]*\)/g, ''))) continue;
+      checked.push(one);
+      assert.doesNotMatch(body, /(?:^|[;{\s])(?:transform|opacity|filter|will-change)\s*:/, `${one} { ${body} }`);
+    }
+  }
+  for (const want of ['.film', '.film[open]', '.film-in', '.film-frame', '.film video']) assert.ok(checked.includes(want), `not checked: ${want}`);
 });
 
 test('build-flagship --check passes on the shipped site', () => {
@@ -84,7 +104,7 @@ test('a file of 25 MiB fails the build: Cloudflare Pages would refuse it', () =>
 test('_redirects: a target that does not exist, a source still served, or a broken rule fails the build', () => {
   for (const [rules, want] of [
     ['/assets/you-say-yes.mp4 /assets/missing.mp4 301\n', /_redirects: line 1: \/assets\/missing\.mp4 does not exist/],
-    ['/assets/you-say-yes.vtt /assets/you-say-yes-v2.mp4 301\n', /_redirects: line 1: \/assets\/you-say-yes\.vtt still exists/],
+    ['/assets/you-say-yes.vtt /assets/you-say-yes-v2.mp4 301\n', /_redirects: line 1: \/assets\/you-say-yes\.vtt still exists: delete the retired file/],
     ['/assets/you-say-yes.mp4\n', /_redirects: line 1 is not "from to \[code\]"/],
     ['/assets/you-say-yes.mp4 /assets/you-say-yes-v2.mp4 418\n', /_redirects: line 1 is not "from to \[code\]"/],
   ]) {
@@ -94,10 +114,19 @@ test('_redirects: a target that does not exist, a source still served, or a brok
   }
 });
 
-test('a poster that does not exist fails the build', () => {
+test('_redirects: the retired film and poster go to the current ones; 303 and a target with ? or # pass', () => {
+  const shipped = readFileSync(join(root, 'public', '_redirects'), 'utf8');
+  assert.match(shipped, /^\/assets\/you-say-yes\.mp4 \/assets\/you-say-yes-v2\.mp4 301$/m);
+  assert.match(shipped, /^\/assets\/you-say-yes-poster\.webp \/assets\/you-say-yes-v2\.jpg 301$/m);
+  const {status, out} = check(dir => writeFileSync(join(dir, 'public', '_redirects'),
+    shipped + '/old-a /assets/you-say-yes-v2.mp4?t=1 303\n/old-b /assets/you-say-yes-v2.jpg#x 302\n'));
+  assert.equal(status, 0, out);
+});
+
+test('a data-poster that does not exist fails the build', () => {
   const {status, out} = check(dir => {
     const f = join(dir, 'src', 'landing', 'pages', 'home', '01-hero.html');
-    writeFileSync(f, readFileSync(f, 'utf8').replace('poster="/assets/you-say-yes-v2.jpg"', 'poster="/assets/gone.jpg"'));
+    writeFileSync(f, readFileSync(f, 'utf8').replace('data-poster="/assets/you-say-yes-v2.jpg"', 'data-poster="/assets/gone.jpg"'));
   });
   assert.notEqual(status, 0);
   assert.match(out, /index\.html: \/assets\/gone\.jpg does not exist/);

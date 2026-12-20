@@ -236,9 +236,11 @@ if (existsSync(join(pub, '_redirects'))) rd(join(pub, '_redirects'), 'utf8').spl
   const line = raw.trim(), at = `_redirects: line ${i + 1}`;
   if (!line || line.startsWith('#')) return;
   const [from, to, code = '302', ...rest] = line.split(/\s+/);
-  if (!to || rest.length || !/^\//.test(from) || !/^(?:30[1278]|200)$/.test(code)) { problems.push(`${at} is not "from to [code]"`); return; }
-  if (to.startsWith('/') && !to.includes(':') && !to.includes('*') && !OUT[to.slice(1)] && !existsSync(join(pub, to))) problems.push(`${at}: ${to} does not exist`);
-  if (OUT[from.slice(1)] || existsSync(join(pub, from))) problems.push(`${at}: ${from} still exists, so Cloudflare serves it and never redirects`);
+  if (!to || rest.length || !/^\//.test(from) || !/^(?:30[12378]|200)$/.test(code)) { problems.push(`${at} is not "from to [code]"`); return; }
+  const path = to.replace(/[?#].*$/, '');
+  if (path.startsWith('/') && !path.includes(':') && !path.includes('*') && !OUT[path.slice(1)] && !existsSync(join(pub, path))) problems.push(`${at}: ${path} does not exist`);
+  // Cloudflare follows a redirect even when a file is still there; a retired file is left behind by mistake, so it fails here.
+  if (OUT[from.slice(1)] || existsSync(join(pub, from))) problems.push(`${at}: ${from} still exists: delete the retired file`);
 });
 const tagRe = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
 for (const pg of PAGES) {
@@ -250,12 +252,12 @@ for (const pg of PAGES) {
   for (const m of html.matchAll(/<script\b([^>]*)>/g)) if (!/\bsrc="\//.test(m[1]) && !/type="application\/ld\+json"/.test(m[1])) problems.push(`${pg.file}: inline script <script${m[1]}>`);
   if (/\son[a-z]+="/i.test(html)) problems.push(`${pg.file}: inline event handler attribute`);
   // Every local address starts at the root, so the 404 page resolves on any path.
-  for (const m of html.matchAll(/\b(?:href|src)="([^"]*)"/g)) {
+  for (const m of html.matchAll(/\b(?:href|src|data-poster|poster)="([^"]*)"/g)) {
     const u = m[1];
     if (/^(?:https?:|mailto:|#|\/)/.test(u)) continue;
     problems.push(`${pg.file}: relative address ${u}`);
   }
-  for (const m of html.matchAll(/\b(?:href|src|poster)="(\/[^"#?]*)/g)) {
+  for (const m of html.matchAll(/\b(?:href|src|data-poster|poster)="(\/[^"#?]*)/g)) {
     const p = m[1].endsWith('/') ? m[1] + 'index.html' : m[1];
     if (p.startsWith('/dl/')) continue; // served by workers/site-analytics
     if (!OUT[p.slice(1)] && !existsSync(join(pub, p))) problems.push(`${pg.file}: ${m[1]} does not exist`);

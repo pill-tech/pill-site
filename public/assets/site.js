@@ -620,7 +620,7 @@ try{
     const SLOW=10000;
     const still=matchMedia('(prefers-reduced-motion: reduce)');
     // attempt: each opening and each retry is a new attempt; an answer from an older one (a play() that settles late) is ignored.
-    let at=0,leaving=false,go=null,attempt=0,slow=0,shown='';
+    let at=0,leaving=false,go=null,attempt=0,slow=0,shown='',saying=0;
     for(const e of ['timeupdate','seeked','ended','emptied'])video.addEventListener(e,()=>{press.hidden=!(video.currentTime>=DRAWN)});
     // After a retry the film is loaded again from its start: it goes back to where it was left.
     video.addEventListener('loadedmetadata',()=>{if(at>0&&at<video.duration-1)video.currentTime=at});
@@ -629,14 +629,15 @@ try{
     const say=(kind,words)=>{
       shown=kind;
       retry.hidden=kind!=='fail';direct.hidden=kind==='tap';help.hidden=false;
-      // The words go in a moment after the line is shown, so a screen reader hears them as news.
-      status.textContent='';
-      requestAnimationFrame(()=>{if(shown===kind)status.textContent=words});
+      // The words go in a moment after the line is shown (VoiceOver misses a live region that fills as it appears),
+      // so a screen reader hears them as news.
+      clearTimeout(saying);status.textContent='';
+      saying=setTimeout(()=>{if(shown===kind)status.textContent=words},150);
     };
     // Takes the line away, or only when it says one of `kinds`.
     const quiet=(...kinds)=>{
       if(kinds.length&&!kinds.includes(shown))return;
-      shown='';help.hidden=true;retry.hidden=true;status.textContent='';
+      clearTimeout(saying);shown='';help.hidden=true;retry.hidden=true;status.textContent='';
     };
     const fail=()=>{clearTimeout(slow);say('fail','Could not play the film. Try again or open it directly.')};
     const watch=id=>{
@@ -662,16 +663,18 @@ try{
     video.addEventListener('canplay',()=>{clearTimeout(slow);quiet('slow')});
     video.addEventListener('play',()=>{if(!room.open)return;quiet('tap');if(video.readyState<3)watch(attempt)});
     video.addEventListener('error',()=>{if(room.open&&video.error)fail()});
-    retry.addEventListener('click',()=>{attempt++;quiet();video.load();start()});
+    // Try again: from where the film stopped, with the focus on the player (the button hides itself, and the room's keys stay live).
+    retry.addEventListener('click',()=>{if(video.currentTime>0)at=video.currentTime;attempt++;video.focus({preventScroll:true});quiet();video.load();start()});
 
-    // The poster is fetched as soon as the link is pointed at, so the room opens on a picture.
+    // The poster is fetched as soon as the link is pointed at (or, at the latest, as it is pressed), so the room opens on a picture.
     let warmed=false;
-    const warm=()=>{if(warmed)return;warmed=true;new Image().src=video.getAttribute('poster')};
+    const warm=()=>{if(warmed)return;warmed=true;const p=video.dataset.poster;if(p)video.poster=p};
     for(const e of ['pointerenter','focus','touchstart'])link.addEventListener(e,warm,{passive:true});
 
     // True when the room is open. False when the browser would not open it: the link then keeps its own meaning, the file itself.
     const open=()=>{
       if(room.open)return true;
+      warm();
       try{room.showModal()}catch(err){return false}
       attempt++;press.hidden=!(video.currentTime>=DRAWN);leaving=false;go=null;quiet();
       // The room a scrollbar took is kept while the page is held still, so the page under the film does not shift.
@@ -686,16 +689,16 @@ try{
     };
     const shut=()=>{
       if(leaving||!room.open)return;
-      leaving=true;
+      leaving=true;clearTimeout(slow);
       video.pause();
       if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
       room.classList.remove('in');
-      if(still.matches)room.close();else setTimeout(()=>room.close(),250);
+      if(still.matches)room.close();else setTimeout(()=>{if(leaving)room.close()},250);
     };
     // However the room is left, the film stops and the page takes its scroll back. The player keeps its film and its place,
     // except after the end or on the way to the download, when the next opening starts from the beginning.
     room.addEventListener('close',()=>{
-      attempt++;clearTimeout(slow);quiet();
+      attempt++;clearTimeout(slow);clearTimeout(saying);quiet();
       leaving=false;root.classList.remove('film-open');document.body.style.paddingRight='';room.classList.remove('in');press.hidden=true;
       video.pause();
       at=video.ended||go?0:video.currentTime;

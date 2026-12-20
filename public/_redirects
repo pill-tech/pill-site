@@ -1,3 +1,5 @@
 # Cloudflare Pages redirects (checked by ops/build-flagship.mjs). A retired address keeps working.
 # The film's first file: links shared before it was re-encoded land on the current one.
 /assets/you-say-yes.mp4 /assets/you-say-yes-v2.mp4 301
+# Its first poster, for pages opened before then.
+/assets/you-say-yes-poster.webp /assets/you-say-yes-v2.jpg 301

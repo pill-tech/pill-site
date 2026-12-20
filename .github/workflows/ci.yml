@@ -47,6 +47,8 @@ jobs:
         run: node --test ops/tests/installers.test.mjs
       - name: CIMD document tests
         run: node --test ops/tests/cimd.test.mjs
+      - name: Film tests
+        run: node --test ops/tests/film.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests
