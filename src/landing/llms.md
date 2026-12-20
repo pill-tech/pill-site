@@ -1,6 +1,6 @@
 # Pill
 
-> Pill gives every project its own hive mind. Open five threads in a project or a hundred at once: every one shares that project’s live mind, coordinates with the rest and brings back only what needs your yes. Free and open source under the MIT License, for macOS and Linux.
+> What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for macOS and Linux. In each project, your agents share one memory and work in parallel: what one learns, the others can use, and only what needs your yes comes back to you. It comes with 220+ built-in integrations, from Google Workspace to GitHub. Free and open source under the MIT License.
 
 Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev. Every statement below is taken from the pages it links to.
 

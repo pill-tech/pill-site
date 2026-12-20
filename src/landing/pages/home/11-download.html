@@ -1,42 +1,27 @@
-<!-- The download: the one dark field on the page. A sentence with a blank, and the blank is your computer: each name is the download for it. -->
-<!-- The red name is the one for this machine; the script moves it. Each name is /dl/mac or /dl/linux: the analytics Worker counts the download and redirects (workers/site-analytics). -->
-<section class="sec take" id="download" aria-labelledby="take-h">
-  <div class="take-main">
-    <h2 class="rise lift" id="take-h"><span>Now take the pill.</span></h2>
-    <p class="take-line dl rise">
-      <span class="say">Download Pill 1.0 for</span>
-      <span class="take-os">
-        <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>macOS</a>
-        <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5L12 16l5.5-5.5M5 20h14"/></svg>Linux</a>
-      </span>
-    </p>
-    <!-- On a phone neither download can be used, so the sentence says where it runs, and under it the link is sent, shared or copied (send-link.js), as in the hero. -->
-    <!-- The one red capsule is the send. A <div>, not a <p>: a form cannot stand in a paragraph. -->
-    <div class="take-line ml rise">
-      <span class="say">Pill 1.0 runs on a Mac or Linux computer.</span>
-      <div class="ml-box send-link">
+<!-- The download. Each button is /dl/mac or /dl/linux: the analytics Worker counts the download and redirects (workers/site-analytics). -->
+<!-- The filled button is the one for this machine; dl.js moves it to Linux there. On a phone or a tablet the link is sent, shared or copied instead (send-link.js). -->
+<section class="block" id="download" aria-labelledby="get">
+  <div class="wrap split">
+    <div><h2 id="get">Download Pill</h2><p class="meta">Pill 1.0 &nbsp; / &nbsp; Free &nbsp; / &nbsp; Self-hosted &nbsp; / &nbsp; MIT</p></div>
+    <div class="install">
+      <div class="actions">
+        <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg aria-hidden="true"><use href="#down"/></svg>macOS</a>
+        <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg aria-hidden="true"><use href="#down"/></svg>Linux</a>
+      </div>
+      <div class="command"><code>curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code><button class="icon js" id="terminal" type="button" aria-label="Copy install command" data-track-copy="install_sh"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
+      <p>iPhone and Android <span>Coming soon</span></p>
+      <div class="ml-box send-link js">
         <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="download">
-          <label class="vh" for="ml-email-dl">Email address</label>
-          <input id="ml-email-dl" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
+          <label class="vh" for="ml-email-download">Email address</label>
+          <input id="ml-email-download" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
           <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="btn os dose ml-go" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></svg><span>Email me the link</span></button>
+          <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
         </form>
-        <button class="btn ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
-        <p class="ml-msg" id="ml-msg-dl" role="status" aria-live="polite"></p>
+        <button class="ml-share" type="button" data-share-link="download" data-track-copy="download_link"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+        <p class="ml-msg" role="status" aria-live="polite"></p>
       </div>
     </div>
-    <p class="take-note rise"><b>What you need:</b> a Mac or Linux computer, and your own Claude, ChatGPT or Gemini account.</p>
-    <p class="take-note two rise">Free and open source. <a href="https://github.com/pill-tech/pill">Read the code on GitHub</a>.</p>
   </div>
-  <ul class="stores">
-    <li class="rise"><b>App Store</b><i class="chip q">Coming soon</i><span>For iPhone and iPad</span></li>
-    <li class="rise"><b>Google Play</b><i class="chip q">Coming soon</i><span>For Android</span></li>
-  </ul>
-  <!-- What happens after the download, in three steps. Kept general until the owner confirms them (NOTES.md section 11). -->
-  <ol class="start" aria-label="Get started">
-    <li class="rise"><b>Install it</b><span>One download. Setup walks you through the rest.</span></li>
-    <li class="rise"><b>Sign in</b><span>With the AI account you already have.</span></li>
-    <li class="rise"><b>Ask</b><span>In Discussions, or text it from iMessage, WhatsApp or Telegram.</span></li>
-  </ol>
 </section>
+<div class="toast" role="status"></div>
 </main>

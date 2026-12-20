@@ -1,6 +1,6 @@
 # Pill
 
-> Pill gives every project its own hive mind. Open five threads in a project or a hundred at once: every one shares that project’s live mind, coordinates with the rest and brings back only what needs your yes. Free and open source under the MIT License, for macOS and Linux.
+> What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for macOS and Linux. In each project, your agents share one memory and work in parallel: what one learns, the others can use, and only what needs your yes comes back to you. It comes with 220+ built-in integrations, from Google Workspace to GitHub. Free and open source under the MIT License.
 
 Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev. Every statement below is taken from the pages it links to.
 
@@ -64,15 +64,15 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ### Is this another chatbot?
 
-No. A chatbot answers in one thread and waits for you. With Pill every project is its own mind, and you talk to it in as many threads as you like, all at once. Each thread knows what the others are doing, and carries its job through until it is finished. You come back to a result, not a reply.
+No. A chatbot answers in one thread and waits for you. With Pill every project is its own mind, and you talk to it in as many threads as you like, all at once. Each thread knows what the others are doing, and carries its job through until it is finished. You come back to the finished work.
 
 ### How is this different from opening ten AI chat tabs?
 
-Ten tabs know nothing of each other, so you paste the same files into each, notice what has gone out of date and prompt every next step yourself. In Pill a project’s threads share one mind on your computer: the same memory, the same wiki and the same working files. They wait for each other when their work overlaps, and when a decision changes in one thread, the others update their own work to match.
+In Pill, the threads in a project share memory, a Project Wiki and live files. When one changes a price, another can pause a slide export, update the old figure and check the rest of the deck.
 
 ### What does it cost?
 
-Pill itself is free, and open source under the MIT License. You pay only for the AI you run it on: a Claude, ChatGPT or Gemini subscription you may already have.
+Pill itself is free, and open source under the MIT License. You pay only for the AI you run it on. You can use a Claude, ChatGPT or Gemini subscription or an API key.
 
 ### Do I need to know how to code?
 
@@ -80,15 +80,15 @@ No. You ask in plain words and approve results. If you do code, you can go as de
 
 ### What can I ask it to do?
 
-Build and release software, run a launch, close the month’s books, plan a wedding: each is a project with a mind of its own. Your personal assistant handles the everyday by text, like booking dinner. It comes with 220+ integrations for the tools you already use, and when a tool is missing it builds the connection.
+Release software, run a launch, close the month’s books or plan a wedding. Each project has its own mind. Your personal assistant handles the everyday by text, like booking dinner. It comes with 220+ integrations for the tools you already use, and you can ask Pill to build a missing connection.
 
 ### What do I get back?
 
-Real files, which Pill calls deliverables: spreadsheets, documents, slide decks, PDFs, pictures, audio, video, 3D models, data tables and code. Each opens in Pill on your own computer, beside its discussion or full screen. Change it directly, or pin a note on a cell, a slide, a paragraph or a picture, and send it all back at once. Agents never write over your changes: they propose a revision for you to compare. The finished deliverable arrives in your Inbox as a notice.
+Deliverables are real files. They can be spreadsheets, documents, slides, PDFs, images, audio, video, 3D models, data tables or code. Each opens in Pill on your own computer, beside its discussion or full screen. Change it directly, or pin a note on a cell, a slide, a paragraph or a picture, and send it all back at once. Agents never write over your changes: they propose a revision for you to compare. The finished deliverable arrives in your Inbox as a Notice.
 
 ### How does it reach my files and accounts?
 
-It runs on your computer, so it works with the files and folders there. For everything else, 220+ integrations are built in, such as Email, Calendar, Slack, Notion, GitHub and Stripe: click one and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
+It runs on your computer, so it works with the files and folders there. For everything else, 220+ integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Stripe. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
 
 ### Can it use apps that have no integration?
 
@@ -96,7 +96,7 @@ Yes. Agents can see and drive the browsers and desktop apps on your connected ma
 
 ### Can I teach it a way of working once?
 
-Yes. Save a workflow once in Pill as a skill, and choose which projects, machines and sandboxes may use it. Every AI you run in Pill gets it automatically.
+Yes. Save a workflow once in Pill as a Skill, and choose which projects, machines and Sandboxes may use it. Every AI you run in Pill gets it automatically.
 
 ### Which AI does it use?
 
@@ -108,7 +108,7 @@ Only as far as you allow. The dial sets what runs on its own and what waits in y
 
 ### Where does my data live?
 
-On your own computer. Your conversations, files, passwords and keys are never sent to us. A request to an AI goes straight from your computer to the company that runs it.
+Pill stores your work on your own computer. AI requests go directly to your chosen providers. Connected apps and remote Sandboxes receive the work you give them.
 
 ### What happens when an agent needs an API key or a password?
 

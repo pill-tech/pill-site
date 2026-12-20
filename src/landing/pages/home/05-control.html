@@ -1,0 +1,41 @@
+<section id="control" class="paper block"><div class="wrap">
+<div class="split control">
+          <div class="ways">
+            <h2 id="autonomy">Take the pill. <br>Let go of control.</h2>
+            <p>You decide how much. Set the autonomy dial for each project. Let routine work run while purchases and public posts wait for your approval.</p>
+            <h3>Discussions</h3>
+            <p>Set the Outcome and steer the work across threads. Pill can carry a feature from code to checks, shipping, release notes and a launch draft.</p>
+            <h3>Inbox</h3>
+            <p><b>Asks</b> hold decisions, approvals and drafts. Enter a password or API key in a sealed card so it stays out of chat.</p>
+            <p><b>Notices</b> bring you finished Deliverables and updates.</p>
+          </div>
+          <div class="console" data-ui>
+            <div class="panel-top">
+              <strong>Autonomy dial</strong>
+              <select aria-label="Sample project for autonomy settings" id="scope" class="js">
+                <option value="fund">Growth Fund II</option><option value="software">Booking app</option><option value="studio">Summer campaign</option><option value="research">Sleep study</option><option value="shop">Ceramics shop</option><option value="home">Our wedding</option></select>
+            </div>
+            <div class="gauge">
+              <svg viewBox="0 0 300 160" aria-hidden="true">
+                <path d="M18 150a132 132 0 0 1 264 0" pathLength="100" class="track"/>
+                <path d="M18 150a132 132 0 0 1 264 0" pathLength="100" class="fill" stroke-dasharray="40 100"/>
+                <path class="ticks" d="M18 150a132 132 0 0 1 264 0" pathLength="120"/><circle id="knob" cx="109" cy="24" r="8"/>
+              </svg>
+              <div><strong id="free">2 / 5</strong><span>Run on their own</span></div>
+              <!-- The dial as one keyboard control (arrow keys, 0 to 5). The arc, the buttons and the toggles move it too, and each new value is counted once as dial:N (analytics.js data-demo-change). -->
+              <input class="vh js" type="range" id="dial-in" data-demo-change="dial" min="0" max="5" step="1" value="2" aria-label="Categories that run on their own" aria-valuetext="2 of 5 run on their own">
+              <button type="button" class="js icon" id="less" aria-label="Require one more approval"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+              <button type="button" class="js icon" id="more" aria-label="Allow one more category"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+            </div>
+            <div class="permissions js">
+              <button type="button" aria-pressed="true">Routine tasks<span>Run</span></button>
+              <button type="button" aria-pressed="true">Creative visuals<span>Run</span></button>
+              <button type="button" aria-pressed="false">Going live<span>Ask first</span></button>
+              <button type="button" aria-pressed="false">Emails and posts<span>Ask first</span></button>
+              <button type="button" aria-pressed="false">Spending money<span>Ask first</span></button>
+            </div>
+            <p class="meta">Sample settings / <span id="policy" role="status">3 categories need approval</span></p>
+          </div>
+        </div>
+      </div>
+    </section>

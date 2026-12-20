@@ -1,371 +1,40 @@
+<!-- The home page, one section to a file in reading order (Astra Round 3). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+</svg>
 <main id="main">
-
-<!-- The hero (Round 7.2): the two lines and the download, then six projects to choose from and the one that is open, drawn as every thread it holds. -->
-<!-- Each project is its own hive mind. A thread never names a thread of another project, and nothing personal is mixed into a work project:
-     the home project is a project of its own, with its own threads and its own Inbox. -->
-<section class="hero" aria-labelledby="hero-h">
-  <div class="hero-t">
-    <h1 id="hero-h"><span class="h-a"><span>One mind.</span></span> <span class="h-b"><span>A hundred threads.</span></span></h1>
-    <div class="hero-w">
-      <!-- What it is comes first, as its own line. -->
-      <p class="lede"><strong>Every project is its own hive mind.</strong> Open five threads in it or a hundred, all at once. Each knows what the others are doing, and brings back only what needs your yes.</p>
-      <!-- One first step is shown: the download on a computer, a link to send yourself on a phone. Width decides until the script knows the machine. -->
-      <!-- The phone's button names the link, because nothing else beside it says what is sent: the first phone reader of Round 4 could not tell. -->
-      <!-- On a phone the link is sent from here: the address goes once to POST /a/send-link (workers/site-analytics), and send-link.js answers in the line under it. -->
-      <!-- Beside it, the link to share or copy: the phone's share sheet where there is one, the clipboard where there is not. -->
-      <!-- The two stores are named beside it as places, not as controls: nothing there can be pressed yet. -->
-      <div class="acts avail">
-        <a class="btn dl" href="#download" data-dl data-track="cta:hero-download">Download</a>
-        <div class="ml ml-box send-link">
-          <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
-            <label class="vh" for="ml-email-hero">Email address</label>
-            <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
-            <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <button class="btn ml-go" type="submit">Email me the download link</button>
-          </form>
-          <button class="btn ml-share" type="button" data-share-link="hero" data-track-copy="download_link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg><span>Copy link</span></button>
-          <p class="ml-msg" id="ml-msg-hero" role="status" aria-live="polite"></p>
-        </div>
-        <ul class="soon" aria-label="Phone apps">
-          <li><b>App Store</b><span>Coming soon</span></li>
-          <li><b>Google Play</b><span>Coming soon</span></li>
-        </ul>
+  <section class="wrap hero" aria-labelledby="title">
+    <div class="intro">
+      <h1 id="title"><span>What if all your</span> <span>agents operated as</span> <span>a singular <em>hive mind?</em></span></h1>
+      <p>Pill is a free, open-source AI workspace for Mac and Linux. In each project, your agents share one memory and work in parallel. What one learns, the others can use.</p>
+      <div class="actions">
+        <a class="button signal" href="#download" data-track="cta:hero-download"><svg aria-hidden="true"><use href="#down"/></svg>Download Pill</a>
+        <a class="try" href="#projects"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action</a>
       </div>
-      <p class="fine">Free. For Mac and Linux now, iPhone and Android soon.</p>
+      <!-- A phone or a tablet cannot run Pill, so there the first step is the link, sent to yourself (POST /a/send-link, send-link.js) or shared. -->
+      <div class="ml-box send-link js">
+        <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
+          <label class="vh" for="ml-email-hero">Email address</label>
+          <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
+          <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
+        </form>
+        <button class="ml-share" type="button" data-share-link="hero" data-track-copy="download_link"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+        <p class="ml-msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="models">
+        <span><img class="mono" src="/assets/claude.svg" alt="" width="20" height="20">Claude</span>
+        <span><img class="mono" src="/assets/openai.svg" alt="" width="20" height="20">ChatGPT</span>
+        <span><img class="mono" src="/assets/gemini.svg" alt="" width="20" height="20">Gemini</span>
+      </div>
+      <p class="meta">Bring your own account or API key. One is enough.</p>
     </div>
-  </div>
-
-  <!-- Round 7.2: the first screen is quiet. Six projects are six capsules to choose from (radio buttons: without :has() they are hidden and all six
-       pictures are shown). The tracked name is on the input, so one choice is one event. -->
-  <!-- A picture is one project in the app's two places. Discussions: one thread's line, as a sentence, over every thread the project holds,
-       a small capsule each in rows of thirteen. A capsule carries no words until it is pointed at; then its name stands over it.
-       Quiet when its thread is done, a step lighter while it works, red when it waits for you, and the Inbox beside it counts the same ones.
-       Eight threads of a project have a line, and each of those capsules is a radio button, so a line is chosen with a keyboard and without script.
-       The open thread's capsule is in the inverse tone and the threads its line names are lit (.lit0 for the first line, .lit from hero.js):
-       that is one thread knowing about another. Inbox: only what waits for your yes. -->
-  <!-- With script the lines also take turns and the six projects are gone through once (hero.js). -->
-  <!-- Round 7.3: with script an ask can be answered and its deliverable opened. The two capsules on an ask are pictures of buttons until hero.js makes
-       them buttons, as everywhere else on the page. Answer one, and it becomes a notice, the count goes down, the thread's capsule is no longer red,
-       and the few threads it matters to say so one after another (the lines marked data-a). Open one, and its file is a sheet over the page:
-       a page, an email, a visual in three routes, or a spreadsheet that works (sheet.js). -->
-  <!-- Round 7.4: Growth Fund II is first. On a phone the first screen is the two lines, the sentence and this picture; the first step follows it,
-       and the bar keeps one in reach. There the six capsules are one row that is scrolled sideways (.hv-row), a thumb drawn across the threads
-       reads their names, and a deliverable opens as a sheet from the foot of the screen. -->
-  <div class="hive">
-    <div class="hv-row">
-    <fieldset class="pl-tabs hv-tabs">
-      <legend class="vh">Show one of six projects. Each is its own hive mind.</legend>
-      <label><input type="radio" name="hive" id="hv-fund" checked data-demo-track="world:fund"><span class="row">Growth Fund II</span></label>
-      <label><input type="radio" name="hive" id="hv-app" data-demo-track="world:software"><span class="row">Booking app</span></label>
-      <label><input type="radio" name="hive" id="hv-studio" data-demo-track="world:studio"><span class="row">Summer campaign</span></label>
-      <label><input type="radio" name="hive" id="hv-study" data-demo-track="world:research"><span class="row">Sleep study</span></label>
-      <label><input type="radio" name="hive" id="hv-shop" data-demo-track="world:shop"><span class="row">Ceramics shop</span></label>
-      <label><input type="radio" name="hive" id="hv-home" data-demo-track="world:home"><span class="row">Our wedding</span></label>
-    </fieldset>
+    <div class="field" role="img" aria-label="Thousands of individual strands form one swirling field around a woven capsule.">
+      <img class="core" src="/assets/core.webp" width="450" height="404" alt="" fetchpriority="high">
+      <svg viewBox="0 0 880 800" id="swarm" aria-hidden="true"></svg>
     </div>
-
-    <div class="hv-pic">
-      <article class="mind m-fund ui" data-ui aria-label="Growth Fund II: 104 threads in one hive mind, and 2 asks in its Inbox">
-        <div class="disc">
-          <p class="ui-h">Discussions <span>104 open</span></p>
-          <ul class="lines">
-          <li data-k="0" id="ln-fund-0"><b class="ref">Annual meeting</b> Holding its slides for <span class="ref ty">Q3 investor letter</span></li>
-          <li data-k="1" id="ln-fund-1"><b class="ref">Capital call 7</b> Drafting 38 notices from <span class="ref">Commitments ledger</span></li>
-          <li data-k="2" id="ln-fund-2"><b class="ref">Tax estimates</b> Waiting for the final numbers in <span class="ref">Audit pack</span></li>
-          <li data-k="3" id="ln-fund-3"><b class="ref">Q3 investor letter</b> Drafted in your voice from <span class="ref">Portfolio valuations</span></li>
-          <li data-k="4" id="ln-fund-4"><b class="ref">Audit pack</b> Pulling the support behind <span class="ref">Portfolio valuations</span></li>
-          <li data-k="5" id="ln-fund-5"><b class="ref">Deal memo</b> Building its model from <span class="ref">Data room</span></li>
-          <li data-k="6" id="ln-fund-6"><b class="ref">Investor portal</b> Statements match <span class="ref">Commitments ledger</span></li>
-          <li data-k="7" id="ln-fund-7"><b class="ref">Board decks</b> 9 decks read, 3 risks flagged for Monday</li>
-          <li data-k="8" id="ln-fund-8"><b class="ref">Payments</b> 4 payments made this week, all matched</li>
-          <li data-k="9" id="ln-fund-9"><b class="ref">Accounting</b> October is closed, November is open</li>
-          <li data-k="10" id="ln-fund-10"><b class="ref">Insurance renewal</b> Quote checked against last year, cover unchanged</li>
-          <li data-k="3" data-a="0" data-st="" id="ln-fund-3-a" hidden><b class="ref">Q3 investor letter</b> Approved. Going out through <span class="ref">Investor portal</span></li>
-          <li data-k="6" data-a="0" data-st="w" id="ln-fund-6-a" hidden><b class="ref">Investor portal</b> Posting <span class="ref ty">Q3 investor letter</span> to all 38</li>
-          <li data-k="0" data-a="0" data-st="w" id="ln-fund-0-a" hidden><b class="ref">Annual meeting</b> Building its slides from <span class="ref ty">Q3 investor letter</span></li>
-          <li data-k="10" data-a="1" data-st="" id="ln-fund-10-a" hidden><b class="ref">Insurance renewal</b> Renewed for a year, and handed to <span class="ref">Payments</span></li>
-          <li data-k="8" data-a="1" data-st="w" id="ln-fund-8-a" hidden><b class="ref">Payments</b> Paid $4,800 and sent the invoice to <span class="ref">Accounting</span></li>
-          <li data-k="9" data-a="1" data-st="w" id="ln-fund-9-a" hidden><b class="ref">Accounting</b> Filed the invoice from <span class="ref">Payments</span> under insurance</li>
-          </ul>
-          <ul class="fd" aria-label="All 104 threads">
-            <li class="tw"><span>Closing checklist</span></li><li><span>Exit scenarios</span></li><li><span>Investor questions</span></li><li><span>Commitments ledger</span></li><li class="tw"><label><input class="vh" type="radio" name="th-fund" value="2" aria-describedby="ln-fund-2"><span>Tax estimates</span></label></li><li><span>Signature pages</span></li><li><span>Reserves plan</span></li><li><span>Competitor notes</span></li><li><span>Bank mandates</span></li><li><span>Annual report</span></li><li class="tw"><label><input class="vh" type="radio" name="th-fund" value="4" aria-describedby="ln-fund-4"><span>Audit pack</span></label></li><li><span>Cap tables</span></li><li><span>Legal diligence</span></li><li><span>Foreign filings</span></li><li class="tw"><span>Data room</span></li><li><span>Expense reports</span></li><li><span>Technical diligence</span></li><li class="tw"><span>Financial diligence</span></li><li><span>Year-end close</span></li><li><span>Pro rata rights</span></li><li><span>Co-investor list</span></li><li class="tw"><span>Auditor questions</span></li><li><span>Website news</span></li><li><span>Subscription papers</span></li><li class="tw"><span>Metric requests</span></li><li><span>Voting record</span></li><li><span>Deal pipeline</span></li><li class="tw"><span>New investor forms</span></li><li><span>Credit line</span></li><li><span>Withholding tax</span></li><li><span>Tax forms</span></li><li><span>Convertible notes</span></li><li><span>Board calendar</span></li><li class="tw"><span>Fund III deck</span></li><li><span>Runway watch</span></li><li><span>Board minutes</span></li><li><span>Fund terms summary</span></li><li><span>Portfolio hiring</span></li><li><span>Committee minutes</span></li><li><span>Fee offsets</span></li><li><span>Portfolio valuations</span></li><li><span>Impact report</span></li><li><label><input class="vh" type="radio" name="th-fund" value="7" aria-describedby="ln-fund-7"><span>Board decks</span></label></li><li><span>Vendor contracts</span></li><li><span>Wire instructions</span></li><li class="tw"><span>Follow-on model</span></li><li><span>Sourcing list</span></li><li><span>Compliance calendar</span></li><li><span>Side letters</span></li><li><span>Portfolio numbers</span></li><li><span>Press mentions</span></li><li class="tw"><span>Investor tax packs</span></li><li><span>Newsletter</span></li><li><label><input class="vh" type="radio" name="th-fund" value="9" aria-describedby="ln-fund-9"><span>Accounting</span></label></li><li><span>Information rights</span></li><li><span>Pipeline review</span></li><li><span>Background checks</span></li><li><span>Board seat tracker</span></li><li><span>Comparable companies</span></li><li class="tw"><span>Audit confirmations</span></li><li class="tw"><label><input class="vh" type="radio" name="th-fund" value="0" checked aria-describedby="ln-fund-0"><span>Annual meeting</span></label></li><li class="tw"><label><input class="vh" type="radio" name="th-fund" value="1" aria-describedby="ln-fund-1"><span>Capital call 7</span></label></li><li><span>Fair value memo</span></li><li class="tw"><span>Follow-on memo</span></li><li><span>Bridge round</span></li><li class="ty lit0"><label><input class="vh" type="radio" name="th-fund" value="3" aria-describedby="ln-fund-3"><span>Q3 investor letter</span></label></li><li><span>Fund one-pager</span></li><li><span>Carry model</span></li><li><span>Portfolio dashboard</span></li><li class="tw"><span>Quarterly report</span></li><li><span>Regulatory filing</span></li><li><span>Distribution notice</span></li><li class="tw"><span>Term sheet review</span></li><li class="tw"><span>Committee pack</span></li><li class="tw"><label><input class="vh" type="radio" name="th-fund" value="5" aria-describedby="ln-fund-5"><span>Deal memo</span></label></li><li><span>Secondary offer</span></li><li><span>Capital accounts</span></li><li><span>Investor checks</span></li><li><span>Intro requests</span></li><li><span>Thesis notes</span></li><li><span>Founder updates</span></li><li><span>Reference calls</span></li><li><span>Investor updates</span></li><li class="tw"><span>Sector report</span></li><li><label><input class="vh" type="radio" name="th-fund" value="6" aria-describedby="ln-fund-6"><span>Investor portal</span></label></li><li><span>Sanctions screening</span></li><li><span>Advisory board notes</span></li><li class="tw"><span>Cash forecast</span></li><li><span>Customer calls</span></li><li><span>Valuation policy</span></li><li><span>Fee calculation</span></li><li><span>Conflicts register</span></li><li><span>Event invites</span></li><li><span>Analyst hiring</span></li><li><span>Market map</span></li><li><span>Legal bills</span></li><li><span>Prospect list</span></li><li><label><input class="vh" type="radio" name="th-fund" value="8" aria-describedby="ln-fund-8"><span>Payments</span></label></li><li><span>Bank reconciliation</span></li><li><span>Identity checks</span></li><li class="ty"><label><input class="vh" type="radio" name="th-fund" value="10" aria-describedby="ln-fund-10"><span>Insurance renewal</span></label></li><li><span>Expense allocation</span></li><li><span>Budget against actual</span></li><li><span>Drawdown schedule</span></li>
-          </ul>
-        </div>
-        <div class="inb">
-          <p class="ui-h">Inbox <b class="cnt">2</b><span class="zero" hidden>Nothing waits for you</span></p>
-          <ul class="asks">
-          <li class="ask" data-i="0" data-thread="Q3 investor letter" data-seq="3 6 0">
-            <div class="a0"><p id="ak-fund-0"><b>Q3 investor letter is ready to review</b><small>4 pages, from the closed valuations</small></p><p class="do"><span class="chip" data-act="0" data-demo-track="ask:fund:1" aria-describedby="ak-fund-0">Approve</span><span class="chip q" data-open="dv-fund-0" data-demo-track="file:fund:1" aria-describedby="ak-fund-0">Letter and numbers</span></p></div>
-            <div class="a1" hidden><p id="ak-fund-0-d"><b>Q3 investor letter is approved</b><small>Going to 38 investors today</small></p><p class="do"><span class="chip q" data-undo="0" aria-describedby="ak-fund-0-d">Undo</span></p></div>
-          </li>
-          <li class="ask" data-i="1" data-thread="Insurance renewal" data-seq="10 8 9">
-            <div class="a0"><p id="ak-fund-1"><b>Insurance renewal is ready to pay</b><small>$4,800, the same cover as last year</small></p><p class="do"><span class="chip" data-act="1" data-demo-track="ask:fund:2" aria-describedby="ak-fund-1">Pay</span><span class="chip q" data-open="dv-fund-1" data-demo-track="file:fund:2" aria-describedby="ak-fund-1">Invoice</span></p></div>
-            <div class="a1" hidden><p id="ak-fund-1-d"><b>Insurance renewal is paid</b><small>Invoice filed by Accounting</small></p><p class="do"><span class="chip q" data-undo="1" aria-describedby="ak-fund-1-d">Undo</span></p></div>
-          </li>
-          </ul>
-        </div>
-        <dialog class="dv ui" data-ui id="dv-fund-0" aria-labelledby="dv-fund-0-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-fund-0-h">Q3 investor letter</p><p class="dv-tabs"><span class="chip q on" data-file="0">Q3 letter.pdf</span><span class="chip q" data-file="1">Valuations.xlsx</span></p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Growth Fund II</p><p class="pg-h">Third quarter letter</p><p>To our investors,</p><p>At the end of September the portfolio was worth <span data-bind="fund-val!C8" data-f="m1">$36.2m</span> and stood at <span data-bind="fund-val!D8" data-f="x2">1.81×</span> what we paid for it. So far <span data-bind="fund-val!B8" data-f="m1">$20.0m</span> is at work in six companies.</p><p>Northwind led the quarter. Orchard is the one we have marked down, and we say why on page 3.</p><p>The partners</p></div></div><div class="dv-file" hidden><div class="sh" data-sheet="fund-val"><p class="fx"><b class="fx-a">A1</b><input class="fx-in" type="text" aria-label="What is in the cell"></p><div class="pp sgw"><table class="sg"><thead><tr><td></td><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th></tr></thead><tbody><tr><th scope="row">1</th><td><input class="hd" type="text" data-c="A1" data-f="t" value="Company" aria-label="A1"></td><td><input class="hd" type="text" data-c="B1" data-f="t" value="Cost" aria-label="B1"></td><td><input class="hd" type="text" data-c="C1" data-f="t" value="Value" aria-label="C1"></td><td><input class="hd" type="text" data-c="D1" data-f="t" value="Times" aria-label="D1"></td></tr><tr><th scope="row">2</th><td><input type="text" data-c="A2" data-f="t" value="Northwind" aria-label="A2"></td><td><input type="text" inputmode="decimal" data-c="B2" data-f="n1" value="4" aria-label="B2"></td><td><input type="text" inputmode="decimal" data-c="C2" data-f="n1" value="9.6" aria-label="C2"></td><td><input type="text" inputmode="decimal" data-c="D2" data-f="x2" value="=C2/B2" aria-label="D2"></td></tr><tr><th scope="row">3</th><td><input type="text" data-c="A3" data-f="t" value="Ledgerline" aria-label="A3"></td><td><input type="text" inputmode="decimal" data-c="B3" data-f="n1" value="3.5" aria-label="B3"></td><td><input type="text" inputmode="decimal" data-c="C3" data-f="n1" value="7.4" aria-label="C3"></td><td><input type="text" inputmode="decimal" data-c="D3" data-f="x2" value="=C3/B3" aria-label="D3"></td></tr><tr><th scope="row">4</th><td><input type="text" data-c="A4" data-f="t" value="Kestrel" aria-label="A4"></td><td><input type="text" inputmode="decimal" data-c="B4" data-f="n1" value="5" aria-label="B4"></td><td><input type="text" inputmode="decimal" data-c="C4" data-f="n1" value="6.1" aria-label="C4"></td><td><input type="text" inputmode="decimal" data-c="D4" data-f="x2" value="=C4/B4" aria-label="D4"></td></tr><tr><th scope="row">5</th><td><input type="text" data-c="A5" data-f="t" value="Tidepool" aria-label="A5"></td><td><input type="text" inputmode="decimal" data-c="B5" data-f="n1" value="2.5" aria-label="B5"></td><td><input type="text" inputmode="decimal" data-c="C5" data-f="n1" value="5.8" aria-label="C5"></td><td><input type="text" inputmode="decimal" data-c="D5" data-f="x2" value="=C5/B5" aria-label="D5"></td></tr><tr><th scope="row">6</th><td><input type="text" data-c="A6" data-f="t" value="Orchard" aria-label="A6"></td><td><input type="text" inputmode="decimal" data-c="B6" data-f="n1" value="3" aria-label="B6"></td><td><input type="text" inputmode="decimal" data-c="C6" data-f="n1" value="2.4" aria-label="C6"></td><td><input type="text" inputmode="decimal" data-c="D6" data-f="x2" value="=C6/B6" aria-label="D6"></td></tr><tr><th scope="row">7</th><td><input type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars. Change a value: the totals and the letter follow.</p></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 4, saved</span><span class="chip" data-act="0" data-demo-track="ask:fund:1">Approve</span></div>
-        </dialog>
-        <dialog class="dv ui" data-ui id="dv-fund-1" aria-labelledby="dv-fund-1-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-fund-1-h">Invoice 2041.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Harbour Mutual</p><p class="pg-h">Invoice 2041</p><dl class="pg-r"><div><dt>12 months</dt><dd><b>Directors and officers cover</b><span>$4,100</span></dd></div><div><dt>12 months</dt><dd><b>Cyber cover</b><span>$700</span></dd></div><div><dt>Due</dt><dd><b>Total</b><span>$4,800</span></dd></div></dl><p class="pg-f">The same cover as last year, at the same price.</p></div></div></div>
-          <div class="dv-foot"><span class="dv-st">From the insurer, by email</span><span class="chip" data-act="1" data-demo-track="ask:fund:2">Pay</span></div>
-        </dialog>
-      </article>
-
-      <article class="mind m-app ui" data-ui aria-label="Booking app: 65 threads in one hive mind, and 2 asks in its Inbox">
-        <div class="disc">
-          <p class="ui-h">Discussions <span>65 open</span></p>
-          <ul class="lines">
-          <li data-k="0" id="ln-app-0"><b class="ref">Help center</b> Retaking 9 screenshots to match <span class="ref ty">Release 4.2</span></li>
-          <li data-k="1" id="ln-app-1"><b class="ref">Reminders</b> Adding a first-week nudge, after <span class="ref">Churn report</span></li>
-          <li data-k="2" id="ln-app-2"><b class="ref">Support replies</b> 41 answered, 3 about the fix in <span class="ref ty">Release 4.2</span></li>
-          <li data-k="3" id="ln-app-3"><b class="ref">Release 4.2</b> <span class="ref">Offline mode</span> and <span class="ref">Waitlist</span> tested together</li>
-          <li data-k="4" id="ln-app-4"><b class="ref">Launch email</b> Written, and sent once <span class="ref ty">Release 4.2</span> is live</li>
-          <li data-k="5" id="ln-app-5"><b class="ref">Translations</b> Updating Spanish and German for <span class="ref">Waitlist</span></li>
-          <li data-k="6" id="ln-app-6"><b class="ref">App Store page</b> New screenshots ready for <span class="ref ty">Release 4.2</span></li>
-          <li data-k="7" id="ln-app-7"><b class="ref">Security review</b> 2 issues found in the sign-in, and both fixed</li>
-          <li data-k="8" id="ln-app-8"><b class="ref">Uptime alerts</b> Quiet for six days, and still watching</li>
-          <li data-k="9" id="ln-app-9"><b class="ref">Social posts</b> Three posts drafted for the launch</li>
-          <li data-k="3" data-a="0" data-st="" id="ln-app-3-a" hidden><b class="ref">Release 4.2</b> Live, and rolling out to everyone this hour</li>
-          <li data-k="0" data-a="0" data-st="w" id="ln-app-0-a" hidden><b class="ref">Help center</b> Publishing 9 new screenshots for <span class="ref ty">Release 4.2</span></li>
-          <li data-k="8" data-a="0" data-st="w" id="ln-app-8-a" hidden><b class="ref">Uptime alerts</b> Watching <span class="ref ty">Release 4.2</span> roll out, ready to fix</li>
-          <li data-k="4" data-a="1" data-st="" id="ln-app-4-a" hidden><b class="ref">Launch email</b> Approved, and timed to go out with <span class="ref ty">Release 4.2</span></li>
-          <li data-k="9" data-a="1" data-st="w" id="ln-app-9-a" hidden><b class="ref">Social posts</b> Scheduled for the same hour as <span class="ref ty">Launch email</span></li>
-          <li data-k="2" data-a="1" data-st="w" id="ln-app-2-a" hidden><b class="ref">Support replies</b> Briefed on what <span class="ref ty">Launch email</span> announces</li>
-          </ul>
-          <ul class="fd" aria-label="All 65 threads">
-            <li><span>Push notifications</span></li><li><span>Release notes</span></li><li><span>Data export</span></li><li><span>Dark mode</span></li><li><span>Accessibility pass</span></li><li><span>Time zones</span></li><li class="tw"><span>Group bookings</span></li><li><span>Screen reader labels</span></li><li><span>Blog post</span></li><li class="tw"><span>Tablet layout</span></li><li class="tw"><span>Partner API</span></li><li><span>Sign-in with Apple</span></li><li class="tw"><span>Demo video</span></li><li><span>Churn report</span></li><li class="tw"><span>Gift cards</span></li><li><span>Load test</span></li><li class="tw"><label><input class="vh" type="radio" name="th-app" value="0" checked aria-describedby="ln-app-0"><span>Help center</span></label></li><li><label><input class="vh" type="radio" name="th-app" value="8" aria-describedby="ln-app-8"><span>Uptime alerts</span></label></li><li><span>Offline mode</span></li><li><span>Reviews prompt</span></li><li><span>Pricing page</span></li><li class="tw"><span>Calendar sync</span></li><li><span>API docs</span></li><li><span>Press kit</span></li><li><span>Customer survey</span></li><li><span>Status page</span></li><li><span>Privacy policy</span></li><li><span>No-show fees</span></li><li><span>Flaky tests</span></li><li><span>Referral codes</span></li><li><span>Crash reports</span></li><li class="ty"><label><input class="vh" type="radio" name="th-app" value="4" aria-describedby="ln-app-4"><span>Launch email</span></label></li><li><span>Backup test</span></li><li class="tw"><span>Win-back emails</span></li><li class="tw"><label><input class="vh" type="radio" name="th-app" value="2" aria-describedby="ln-app-2"><span>Support replies</span></label></li><li><span>Feature requests</span></li><li><span>Crash on resume</span></li><li class="tw"><span>Database upgrade</span></li><li><span>Roadmap</span></li><li><span>Recurring bookings</span></li><li class="tw"><label><input class="vh" type="radio" name="th-app" value="6" aria-describedby="ln-app-6"><span>App Store page</span></label></li><li><span>Payment retries</span></li><li><span>Free trial emails</span></li><li><span>Staff calendars</span></li><li><span>Account deletion</span></li><li><span>Weekly numbers</span></li><li><span>Website refresh</span></li><li><span>Beta testers</span></li><li class="ty lit0"><label><input class="vh" type="radio" name="th-app" value="3" aria-describedby="ln-app-3"><span>Release 4.2</span></label></li><li><span>Error tracking</span></li><li><span>Battery drain fix</span></li><li class="tw"><span>Onboarding</span></li><li class="tw"><span>Code review</span></li><li><span>Dependency updates</span></li><li><span>Refund flow</span></li><li><label><input class="vh" type="radio" name="th-app" value="7" aria-describedby="ln-app-7"><span>Security review</span></label></li><li><span>Pricing test</span></li><li><span>Waitlist</span></li><li><label><input class="vh" type="radio" name="th-app" value="9" aria-describedby="ln-app-9"><span>Social posts</span></label></li><li><span>Slow search fix</span></li><li class="tw"><label><input class="vh" type="radio" name="th-app" value="1" aria-describedby="ln-app-1"><span>Reminders</span></label></li><li class="tw"><span>Bug triage</span></li><li><span>Play Store listing</span></li><li class="tw"><span>Tax by country</span></li><li class="tw"><label><input class="vh" type="radio" name="th-app" value="5" aria-describedby="ln-app-5"><span>Translations</span></label></li>
-          </ul>
-        </div>
-        <div class="inb">
-          <p class="ui-h">Inbox <b class="cnt">2</b><span class="zero" hidden>Nothing waits for you</span></p>
-          <ul class="asks">
-          <li class="ask" data-i="0" data-thread="Release 4.2" data-seq="3 0 8">
-            <div class="a0"><p id="ak-app-0"><b>Release 4.2 is ready to go live</b><small>2 changes, tested together</small></p><p class="do"><span class="chip" data-act="0" data-demo-track="ask:software:1" aria-describedby="ak-app-0">Go live</span><span class="chip q" data-open="dv-app-0" data-demo-track="file:software:1" aria-describedby="ak-app-0">Release notes</span></p></div>
-            <div class="a1" hidden><p id="ak-app-0-d"><b>Release 4.2 is live</b><small>Help center and Uptime alerts were told</small></p><p class="do"><span class="chip q" data-undo="0" aria-describedby="ak-app-0-d">Undo</span></p></div>
-          </li>
-          <li class="ask" data-i="1" data-thread="Launch email" data-seq="4 9 2">
-            <div class="a0"><p id="ak-app-1"><b>Launch email is ready to send</b><small>Goes out once the release is live</small></p><p class="do"><span class="chip" data-act="1" data-demo-track="ask:software:2" aria-describedby="ak-app-1">Approve</span><span class="chip q" data-open="dv-app-1" data-demo-track="file:software:2" aria-describedby="ak-app-1">Launch email</span></p></div>
-            <div class="a1" hidden><p id="ak-app-1-d"><b>Launch email is approved</b><small>Timed to the release, with the posts</small></p><p class="do"><span class="chip q" data-undo="1" aria-describedby="ak-app-1-d">Undo</span></p></div>
-          </li>
-          </ul>
-        </div>
-        <dialog class="dv ui" data-ui id="dv-app-0" aria-labelledby="dv-app-0-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-app-0-h">Release notes.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-h">What’s new in 4.2</p><dl class="pg-r"><div><dt>New</dt><dd><b>Offline mode</b><span>Book, move or cancel without signal. It syncs when you are back.</span></dd></div><div><dt>New</dt><dd><b>Waitlist</b><span>When a slot opens, the next person is texted.</span></dd></div><div><dt>Fixed</dt><dd><b>Coming back to the app</b><span>It no longer closes when you return to it.</span></dd></div></dl><p class="pg-f">Tested together on 4 phones, and reviewed by a second AI.</p></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 3, saved</span><span class="chip" data-act="0" data-demo-track="ask:software:1">Go live</span></div>
-        </dialog>
-        <dialog class="dv ui" data-ui id="dv-app-1" aria-labelledby="dv-app-1-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-app-1-h">Launch email</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="em-h"><p><span>To</span><b>12,400 customers</b></p><p><span>Subject</span><b>Booking now works without signal</b></p></div><div class="pp pg mail"><p class="pg-h">Book anywhere. Even underground.</p><p>Version 4.2 keeps working when your signal does not. Book, move or cancel an appointment offline, and it all syncs when you are back.</p><p>Fully booked? Join the waitlist, and we text you the moment a slot opens.</p><p class="pg-cta"><span>Update the app</span></p></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Draft 2, saved</span><span class="chip" data-act="1" data-demo-track="ask:software:2">Approve</span></div>
-        </dialog>
-      </article>
-
-      <article class="mind m-studio ui" data-ui aria-label="Summer campaign: 91 threads in one hive mind, and 2 asks in its Inbox">
-        <div class="disc">
-          <p class="ui-h">Discussions <span>91 open</span></p>
-          <ul class="lines">
-          <li data-k="0" id="ln-studio-0"><b class="ref">Print ads</b> Matching its colours to <span class="ref ty">Key visual</span></li>
-          <li data-k="1" id="ln-studio-1"><b class="ref">Cutdowns</b> Cutting 6, 15 and 30 seconds for <span class="ref">Media plan</span></li>
-          <li data-k="2" id="ln-studio-2"><b class="ref">Landing page</b> Waiting for the hero shot from <span class="ref">Photo retouch</span></li>
-          <li data-k="3" id="ln-studio-3"><b class="ref">Key visual</b> 3 routes, each drawn to the line in <span class="ref">Campaign idea</span></li>
-          <li data-k="4" id="ln-studio-4"><b class="ref">Translations</b> 5 languages done, from the final <span class="ref">Copy deck</span></li>
-          <li data-k="5" id="ln-studio-5"><b class="ref">Creator briefs</b> 12 sent, each with the line from <span class="ref">Copy deck</span></li>
-          <li data-k="6" id="ln-studio-6"><b class="ref">Budget tracker</b> Updated with the fee in <span class="ref">Music licence</span></li>
-          <li data-k="7" id="ln-studio-7"><b class="ref">Weekly report</b> Written from what every thread did this week</li>
-          <li data-k="8" id="ln-studio-8"><b class="ref">Creator contracts</b> 12 drafted, checked against <span class="ref">Usage rights</span></li>
-          <li data-k="3" data-a="0" data-st="" id="ln-studio-3-a" hidden><b class="ref">Key visual</b> Approved, and now the look of the whole campaign</li>
-          <li data-k="0" data-a="0" data-st="w" id="ln-studio-0-a" hidden><b class="ref">Print ads</b> Set in 3 sizes, in the look of <span class="ref ty">Key visual</span></li>
-          <li data-k="1" data-a="0" data-st="w" id="ln-studio-1-a" hidden><b class="ref">Cutdowns</b> Opening every cut on the frame from <span class="ref ty">Key visual</span></li>
-          <li data-k="8" data-a="1" data-st="" id="ln-studio-8-a" hidden><b class="ref">Creator contracts</b> Sent to 12 creators to sign</li>
-          <li data-k="5" data-a="1" data-st="w" id="ln-studio-5-a" hidden><b class="ref">Creator briefs</b> Sent as each creator signs <span class="ref ty">Creator contracts</span></li>
-          <li data-k="6" data-a="1" data-st="w" id="ln-studio-6-a" hidden><b class="ref">Budget tracker</b> Holding $18,000 for fees, from <span class="ref ty">Creator contracts</span></li>
-          </ul>
-          <ul class="fd" aria-label="All 91 threads">
-            <li><span>Case study</span></li><li class="tw"><span>Motion graphics</span></li><li><span>Call sheets</span></li><li><span>Permits</span></li><li><span>Award entry</span></li><li><span>Week 1 results</span></li><li class="ty lit0"><label><input class="vh" type="radio" name="th-studio" value="3" aria-describedby="ln-studio-3"><span>Key visual</span></label></li><li><span>Asset library</span></li><li><span>Test plan</span></li><li><span>Shoot wrap</span></li><li><span>Location scout</span></li><li><span>Story ads</span></li><li><span>Usage rights</span></li><li><span>Subtitles</span></li><li><span>Press release</span></li><li><span>Competitor watch</span></li><li><span>Photographer brief</span></li><li><span>Wrap report</span></li><li><span>Behind the scenes</span></li><li><span>Sound mix</span></li><li><span>Trend scan</span></li><li><span>Alt text</span></li><li><span>Sample kits</span></li><li class="ty"><label><input class="vh" type="radio" name="th-studio" value="8" aria-describedby="ln-studio-8"><span>Creator contracts</span></label></li><li><span>Copy deck</span></li><li><span>Illustration set</span></li><li><span>Media plan</span></li><li><label><input class="vh" type="radio" name="th-studio" value="5" aria-describedby="ln-studio-5"><span>Creator briefs</span></label></li><li><span>Tuning notes</span></li><li class="tw"><span>Photo retouch</span></li><li><span>Launch event</span></li><li><span>Client review</span></li><li><span>Accessibility check</span></li><li class="tw"><span>Film storyboard</span></li><li><span>Freelancer bookings</span></li><li><span>Press list</span></li><li class="tw"><span>Vertical edits</span></li><li><span>Talent releases</span></li><li><span>Icon set</span></li><li><span>Crew catering</span></li><li><span>Moodboard</span></li><li><span>Props list</span></li><li><label><input class="vh" type="radio" name="th-studio" value="7" aria-describedby="ln-studio-7"><span>Weekly report</span></label></li><li><span>Hashtag check</span></li><li><span>Search ads</span></li><li class="tw"><span>Colour grade</span></li><li><span>Shoot schedule</span></li><li><span>Ad schedule</span></li><li><span>Casting</span></li><li class="tw"><label><input class="vh" type="radio" name="th-studio" value="2" aria-describedby="ln-studio-2"><span>Landing page</span></label></li><li><span>Tracking links</span></li><li><span>Results report</span></li><li><span>Billboard</span></li><li><span>File naming</span></li><li><span>Legal review</span></li><li><span>Survey results</span></li><li><span>Colour palette</span></li><li><span>Radio script</span></li><li><span>Music licence</span></li><li><span>Bus shelters</span></li><li><span>Shot list</span></li><li><span>Invoices</span></li><li><span>Shop displays</span></li><li><span>Travel bookings</span></li><li class="tw"><span>Edit notes</span></li><li><span>Wardrobe</span></li><li><span>Statement of work</span></li><li><span>Logo animation</span></li><li class="tw"><label><input class="vh" type="radio" name="th-studio" value="0" checked aria-describedby="ln-studio-0"><span>Print ads</span></label></li><li><span>Type choices</span></li><li><span>Studio calendar</span></li><li><label><input class="vh" type="radio" name="th-studio" value="6" aria-describedby="ln-studio-6"><span>Budget tracker</span></label></li><li><span>Podcast read</span></li><li><span>Claims check</span></li><li class="tw"><span>Creator posts</span></li><li><label><input class="vh" type="radio" name="th-studio" value="4" aria-describedby="ln-studio-4"><span>Translations</span></label></li><li><span>Guest list</span></li><li><span>Thank-you notes</span></li><li><span>Campaign idea</span></li><li><span>Ad sizes</span></li><li><span>Banner ads</span></li><li><span>Timesheets</span></li><li><span>Email series</span></li><li><span>Insurance</span></li><li><span>Audience research</span></li><li class="tw"><label><input class="vh" type="radio" name="th-studio" value="1" aria-describedby="ln-studio-1"><span>Cutdowns</span></label></li><li><span>Client deck</span></li><li><span>Deliverables list</span></li><li><span>Social templates</span></li><li class="tw"><span>Voiceover</span></li><li><span>Retainer report</span></li>
-          </ul>
-        </div>
-        <div class="inb">
-          <p class="ui-h">Inbox <b class="cnt">2</b><span class="zero" hidden>Nothing waits for you</span></p>
-          <ul class="asks">
-          <li class="ask" data-i="0" data-thread="Key visual" data-seq="3 0 1">
-            <div class="a0"><p id="ak-studio-0"><b>Key visual is ready to review</b><small>3 routes, from the approved idea</small></p><p class="do"><span class="chip" data-act="0" data-demo-track="ask:studio:1" aria-describedby="ak-studio-0">Approve</span><span class="chip q" data-open="dv-studio-0" data-demo-track="file:studio:1" aria-describedby="ak-studio-0">3 routes</span></p></div>
-            <div class="a1" hidden><p id="ak-studio-0-d"><b>Key visual is approved</b><small>Print ads and Cutdowns have it</small></p><p class="do"><span class="chip q" data-undo="0" aria-describedby="ak-studio-0-d">Undo</span></p></div>
-          </li>
-          <li class="ask" data-i="1" data-thread="Creator contracts" data-seq="8 5 6">
-            <div class="a0"><p id="ak-studio-1"><b>Creator contracts are ready to send</b><small>12 contracts, checked against usage rights</small></p><p class="do"><span class="chip" data-act="1" data-demo-track="ask:studio:2" aria-describedby="ak-studio-1">Send</span><span class="chip q" data-open="dv-studio-1" data-demo-track="file:studio:2" aria-describedby="ak-studio-1">Contract</span></p></div>
-            <div class="a1" hidden><p id="ak-studio-1-d"><b>Creator contracts are sent</b><small>12 creators, to sign this week</small></p><p class="do"><span class="chip q" data-undo="1" aria-describedby="ak-studio-1-d">Undo</span></p></div>
-          </li>
-          </ul>
-        </div>
-        <dialog class="dv ui" data-ui id="dv-studio-0" aria-labelledby="dv-studio-0-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-studio-0-h">Key visual</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="kv"><fieldset class="kv-tabs"><legend class="vh">Show one of three routes</legend><label><input class="vh" type="radio" name="kv" value="a" checked><span>Low sun</span></label><label><input class="vh" type="radio" name="kv" value="b"><span>Last light</span></label><label><input class="vh" type="radio" name="kv" value="c"><span>The can</span></label></fieldset><div class="pp kv-art"><div class="kv-a"><i></i><p>Stay out<br>longer.</p><small>This summer</small></div><div class="kv-b"><small>Sunset, 21 June</small><p>21:47</p><b>Stay out longer.</b><small>This summer</small></div><div class="kv-c"><i><b></b></i><p>Stay out<br>longer.</p><small>This summer</small></div></div></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 6, saved</span><span class="chip" data-act="0" data-demo-track="ask:studio:1">Approve</span></div>
-        </dialog>
-        <dialog class="dv ui" data-ui id="dv-studio-1" aria-labelledby="dv-studio-1-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-studio-1-h">Creator agreement.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Summer campaign</p><p class="pg-h">Creator agreement</p><dl class="pg-r"><div><dt>You make</dt><dd><b>2 posts and 3 stories</b><span>In your own voice, to the brief.</span></dd></div><div><dt>We use</dt><dd><b>12 months, online</b><span>On the brand’s own channels and in paid posts.</span></dd></div><div><dt>We pay</dt><dd><b>$1,500</b><span>Half on signing, half when the posts are live.</span></dd></div><div><dt>We approve</dt><dd><b>One round</b><span>Within 48 hours of your draft.</span></dd></div></dl></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 2, saved</span><span class="chip" data-act="1" data-demo-track="ask:studio:2">Send</span></div>
-        </dialog>
-      </article>
-
-      <article class="mind m-study ui" data-ui aria-label="Sleep study: 52 threads in one hive mind, and 2 asks in its Inbox">
-        <div class="disc">
-          <p class="ui-h">Discussions <span>52 open</span></p>
-          <ul class="lines">
-          <li data-k="0" id="ln-study-0"><b class="ref">Cover letter</b> Drafted around the answers in <span class="ref ty">Reviewer replies</span></li>
-          <li data-k="1" id="ln-study-1"><b class="ref">Figures</b> Redrawing figure 2 from the rerun in <span class="ref">Analysis</span></li>
-          <li data-k="2" id="ln-study-2"><b class="ref">Methods</b> Says why 6 people were left out of <span class="ref">Data cleaning</span></li>
-          <li data-k="3" id="ln-study-3"><b class="ref">Reviewer replies</b> 14 answers, from the rerun in <span class="ref">Analysis</span></li>
-          <li data-k="4" id="ln-study-4"><b class="ref">Paper draft</b> Rewriting its results to match <span class="ref">Analysis</span></li>
-          <li data-k="5" id="ln-study-5"><b class="ref">Reference list</b> 2 retracted papers dropped, after <span class="ref">Literature review</span></li>
-          <li data-k="6" id="ln-study-6"><b class="ref">Code and data</b> Packaging both, so anyone can rerun <span class="ref">Analysis</span></li>
-          <li data-k="7" id="ln-study-7"><b class="ref">Conference talk</b> 12 slides, with the plots from <span class="ref">Figures</span></li>
-          <li data-k="8" id="ln-study-8"><b class="ref">Grant report</b> Year 2 written up from <span class="ref">Paper draft</span></li>
-          <li data-k="9" id="ln-study-9"><b class="ref">Lab budget</b> 8% left for the year, sensors ordered</li>
-          <li data-k="10" id="ln-study-10"><b class="ref">Next grant</b> Outline drafted, waiting on year 2</li>
-          <li data-k="3" data-a="0" data-st="" id="ln-study-3-a" hidden><b class="ref">Reviewer replies</b> Sent to the journal with the revised paper</li>
-          <li data-k="0" data-a="0" data-st="w" id="ln-study-0-a" hidden><b class="ref">Cover letter</b> Sent with it, pointing to <span class="ref ty">Reviewer replies</span></li>
-          <li data-k="7" data-a="0" data-st="w" id="ln-study-7-a" hidden><b class="ref">Conference talk</b> Says the paper is in revision, after <span class="ref ty">Reviewer replies</span></li>
-          <li data-k="8" data-a="1" data-st="" id="ln-study-8-a" hidden><b class="ref">Grant report</b> Approved and filed with the funder</li>
-          <li data-k="9" data-a="1" data-st="w" id="ln-study-9-a" hidden><b class="ref">Lab budget</b> Closed year 2 to match <span class="ref ty">Grant report</span></li>
-          <li data-k="10" data-a="1" data-st="w" id="ln-study-10-a" hidden><b class="ref">Next grant</b> Started from what <span class="ref ty">Grant report</span> promises next</li>
-          </ul>
-          <ul class="fd" aria-label="All 52 threads">
-            <li><span>Preregistration</span></li><li><span>Power analysis</span></li><li class="tw"><label><input class="vh" type="radio" name="th-study" value="4" aria-describedby="ln-study-4"><span>Paper draft</span></label></li><li><span>Pilot results</span></li><li class="tw"><span>Robustness checks</span></li><li><span>Co-author edits</span></li><li><span>Missing data</span></li><li><span>Poster</span></li><li><span>Coding scheme</span></li><li><span>Ethics renewal</span></li><li class="tw"><label><input class="vh" type="radio" name="th-study" value="7" aria-describedby="ln-study-7"><span>Conference talk</span></label></li><li><span>Data management plan</span></li><li><span>Sample size</span></li><li class="tw"><span>Interview transcripts</span></li><li><span>Participant payments</span></li><li class="tw"><label><input class="vh" type="radio" name="th-study" value="1" aria-describedby="ln-study-1"><span>Figures</span></label></li><li><span>Supplement</span></li><li><span>Travel grant</span></li><li><span>Sensor calibration</span></li><li><span>Literature review</span></li><li class="tw"><span>Follow-up survey</span></li><li class="ty"><label><input class="vh" type="radio" name="th-study" value="8" aria-describedby="ln-study-8"><span>Grant report</span></label></li><li><span>Equipment loans</span></li><li><span>Effect sizes</span></li><li><span>Press summary</span></li><li><span>Sleep diaries</span></li><li><label><input class="vh" type="radio" name="th-study" value="10" aria-describedby="ln-study-10"><span>Next grant</span></label></li><li class="tw"><span>Open review</span></li><li><span>Student projects</span></li><li><label><input class="vh" type="radio" name="th-study" value="5" aria-describedby="ln-study-5"><span>Reference list</span></label></li><li><span>Data cleaning</span></li><li><span>Lab meeting notes</span></li><li><label><input class="vh" type="radio" name="th-study" value="9" aria-describedby="ln-study-9"><span>Lab budget</span></label></li><li><span>Analysis</span></li><li class="tw"><label><input class="vh" type="radio" name="th-study" value="6" aria-describedby="ln-study-6"><span>Code and data</span></label></li><li class="tw"><span>Thesis chapter</span></li><li><span>Dataset licence</span></li><li><span>Plain summary</span></li><li><label><input class="vh" type="radio" name="th-study" value="2" aria-describedby="ln-study-2"><span>Methods</span></label></li><li class="tw"><span>Related work watch</span></li><li><label><input class="vh" type="radio" name="th-study" value="0" checked aria-describedby="ln-study-0"><span>Cover letter</span></label></li><li><span>Teaching slides</span></li><li><span>Reading group</span></li><li><span>Collaborator emails</span></li><li><span>Recruitment</span></li><li><span>Consent forms</span></li><li><span>Journal shortlist</span></li><li><span>Ethics amendment</span></li><li><span>Abstract</span></li><li><span>Replication plan</span></li><li class="ty lit0"><label><input class="vh" type="radio" name="th-study" value="3" aria-describedby="ln-study-3"><span>Reviewer replies</span></label></li><li><span>Outlier checks</span></li>
-          </ul>
-        </div>
-        <div class="inb">
-          <p class="ui-h">Inbox <b class="cnt">2</b><span class="zero" hidden>Nothing waits for you</span></p>
-          <ul class="asks">
-          <li class="ask" data-i="0" data-thread="Reviewer replies" data-seq="3 0 7">
-            <div class="a0"><p id="ak-study-0"><b>Reviewer replies are ready to send</b><small>14 points answered, with the new analysis</small></p><p class="do"><span class="chip" data-act="0" data-demo-track="ask:research:1" aria-describedby="ak-study-0">Send</span><span class="chip q" data-open="dv-study-0" data-demo-track="file:research:1" aria-describedby="ak-study-0">Replies</span></p></div>
-            <div class="a1" hidden><p id="ak-study-0-d"><b>Reviewer replies are sent</b><small>With the revised paper</small></p><p class="do"><span class="chip q" data-undo="0" aria-describedby="ak-study-0-d">Undo</span></p></div>
-          </li>
-          <li class="ask" data-i="1" data-thread="Grant report" data-seq="8 9 10">
-            <div class="a0"><p id="ak-study-1"><b>Grant report is ready to review</b><small>Year 2, written from the paper draft</small></p><p class="do"><span class="chip" data-act="1" data-demo-track="ask:research:2" aria-describedby="ak-study-1">Approve</span><span class="chip q" data-open="dv-study-1" data-demo-track="file:research:2" aria-describedby="ak-study-1">Report</span></p></div>
-            <div class="a1" hidden><p id="ak-study-1-d"><b>Grant report is approved</b><small>Filed with the funder</small></p><p class="do"><span class="chip q" data-undo="1" aria-describedby="ak-study-1-d">Undo</span></p></div>
-          </li>
-          </ul>
-        </div>
-        <dialog class="dv ui" data-ui id="dv-study-0" aria-labelledby="dv-study-0-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-study-0-h">Response to reviewers.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Sleep study</p><p class="pg-h">Response to reviewers</p><dl class="pg-r"><div><dt>Reviewer 1, point 2</dt><dd><b>The six people left out</b><span>We reran the analysis with them in. The effect holds.</span></dd></div><div><dt>Reviewer 2, point 5</dt><dd><b>Figure 2</b><span>Redrawn with the whole range on its axis.</span></dd></div><div><dt>Reviewer 2, point 7</dt><dd><b>Methods</b><span>Now say why six people were left out.</span></dd></div></dl><figure class="pg-fig"><svg viewBox="0 0 252 84" role="img" aria-label="Figure 2: sleep efficiency by week, for two groups"><g fill="#9FA197"><rect x="8" y="48" width="15" height="30" rx="3"/><rect x="49" y="45" width="15" height="33" rx="3"/><rect x="90" y="41" width="15" height="37" rx="3"/><rect x="131" y="38" width="15" height="40" rx="3"/><rect x="172" y="32" width="15" height="46" rx="3"/><rect x="213" y="26" width="15" height="52" rx="3"/></g><g fill="#121311"><rect x="25" y="47" width="15" height="31" rx="3"/><rect x="66" y="39" width="15" height="39" rx="3"/><rect x="107" y="30" width="15" height="48" rx="3"/><rect x="148" y="22" width="15" height="56" rx="3"/><rect x="189" y="15" width="15" height="63" rx="3"/><rect x="230" y="8" width="15" height="70" rx="3"/></g></svg><figcaption>Figure 2. Sleep efficiency by week, with and without the evening routine</figcaption></figure></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 5, saved</span><span class="chip" data-act="0" data-demo-track="ask:research:1">Send</span></div>
-        </dialog>
-        <dialog class="dv ui" data-ui id="dv-study-1" aria-labelledby="dv-study-1-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-study-1-h">Year 2 report.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Sleep study</p><p class="pg-h">Year 2 report</p><dl class="pg-r"><div><dt>Aims</dt><dd><b>3 of 4 met</b><span>The fourth waits for the follow-up survey.</span></dd></div><div><dt>People</dt><dd><b>140 of 150</b><span>Recruited, with 412 nights of data.</span></dd></div><div><dt>Money</dt><dd><b>92% spent</b><span>Sensors were the largest cost.</span></dd></div><div><dt>Next</dt><dd><b>Year 3</b><span>The follow-up survey, then the second paper.</span></dd></div></dl></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 2, saved</span><span class="chip" data-act="1" data-demo-track="ask:research:2">Approve</span></div>
-        </dialog>
-      </article>
-
-      <article class="mind m-shop ui" data-ui aria-label="Ceramics shop: 78 threads in one hive mind, and 2 asks in its Inbox">
-        <div class="disc">
-          <p class="ui-h">Discussions <span>78 open</span></p>
-          <ul class="lines">
-          <li data-k="0" id="ln-shop-0"><b class="ref">Newsletter</b> Waiting for <span class="ref ty">Autumn collection</span> to go live</li>
-          <li data-k="1" id="ln-shop-1"><b class="ref">Ads</b> Pausing the mugs that sold out, by <span class="ref">Stock count</span></li>
-          <li data-k="2" id="ln-shop-2"><b class="ref">Holiday calendar</b> Setting last order dates from <span class="ref">Shipping rates</span></li>
-          <li data-k="3" id="ln-shop-3"><b class="ref">Autumn collection</b> 18 pieces listed, shot in <span class="ref">Product photos</span></li>
-          <li data-k="4" id="ln-shop-4"><b class="ref">Clay and glaze order</b> $312 with your supplier, from <span class="ref">Stock count</span></li>
-          <li data-k="5" id="ln-shop-5"><b class="ref">Wholesale list</b> Pricing for 4 cafés from <span class="ref">Cost per piece</span></li>
-          <li data-k="6" id="ln-shop-6"><b class="ref">Customer replies</b> Giving restock dates from <span class="ref">Stock count</span></li>
-          <li data-k="7" id="ln-shop-7"><b class="ref">Market stall</b> Packing list made from <span class="ref">Stock count</span></li>
-          <li data-k="8" id="ln-shop-8"><b class="ref">Instagram posts</b> Nine posts drafted for the autumn pieces</li>
-          <li data-k="9" id="ln-shop-9"><b class="ref">Bookkeeping</b> October closed, sales tax set aside</li>
-          <li data-k="10" id="ln-shop-10"><b class="ref">Kiln schedule</b> Two firings this week, both full</li>
-          <li data-k="3" data-a="0" data-st="" id="ln-shop-3-a" hidden><b class="ref">Autumn collection</b> Live in your shop, all 18 pieces</li>
-          <li data-k="0" data-a="0" data-st="w" id="ln-shop-0-a" hidden><b class="ref">Newsletter</b> Sending, now that <span class="ref ty">Autumn collection</span> is live</li>
-          <li data-k="8" data-a="0" data-st="w" id="ln-shop-8-a" hidden><b class="ref">Instagram posts</b> Posting three pieces from <span class="ref ty">Autumn collection</span></li>
-          <li data-k="4" data-a="1" data-st="" id="ln-shop-4-a" hidden><b class="ref">Clay and glaze order</b> Paid, and arriving on Thursday</li>
-          <li data-k="9" data-a="1" data-st="w" id="ln-shop-9-a" hidden><b class="ref">Bookkeeping</b> Filed <span class="ref ty">Clay and glaze order</span> as supplies</li>
-          <li data-k="10" data-a="1" data-st="w" id="ln-shop-10-a" hidden><b class="ref">Kiln schedule</b> Planned around <span class="ref ty">Clay and glaze order</span></li>
-          </ul>
-          <ul class="fd" aria-label="All 78 threads">
-            <li><span>Lifestyle shoot</span></li><li><label><input class="vh" type="radio" name="th-shop" value="8" aria-describedby="ln-shop-8"><span>Instagram posts</span></label></li><li><span>Packaging</span></li><li><span>Insurance</span></li><li><span>Profit by product</span></li><li><span>Stockist map</span></li><li><span>Gift cards</span></li><li><span>Welcome emails</span></li><li><span>Monthly report</span></li><li><label><input class="vh" type="radio" name="th-shop" value="7" aria-describedby="ln-shop-7"><span>Market stall</span></label></li><li><span>Customs forms</span></li><li><span>Studio open day</span></li><li><span>Customer survey</span></li><li><span>Glaze recipes</span></li><li><span>Sales tax</span></li><li><span>Reviews</span></li><li><span>Currency prices</span></li><li><span>Cash forecast</span></li><li class="tw"><span>Abandoned baskets</span></li><li><span>Photo backdrop</span></li><li><span>Collaboration</span></li><li class="tw"><label><input class="vh" type="radio" name="th-shop" value="0" checked aria-describedby="ln-shop-0"><span>Newsletter</span></label></li><li><span>Bundle offers</span></li><li><span>New shapes</span></li><li><span>Blog</span></li><li class="tw"><label><input class="vh" type="radio" name="th-shop" value="5" aria-describedby="ln-shop-5"><span>Wholesale list</span></label></li><li class="tw"><label><input class="vh" type="radio" name="th-shop" value="1" aria-describedby="ln-shop-1"><span>Ads</span></label></li><li><span>Loyalty points</span></li><li><span>Gift wrap</span></li><li class="tw"><span>Workshop tickets</span></li><li><span>Press requests</span></li><li><span>Search listings</span></li><li><span>Restock alerts</span></li><li><span>Pinterest boards</span></li><li class="tw"><label><input class="vh" type="radio" name="th-shop" value="2" aria-describedby="ln-shop-2"><span>Holiday calendar</span></label></li><li><span>Helper hours</span></li><li><span>Shop policies</span></li><li><span>Cost per piece</span></li><li><span>Seconds sale</span></li><li><label><input class="vh" type="radio" name="th-shop" value="10" aria-describedby="ln-shop-10"><span>Kiln schedule</span></label></li><li class="ty lit0"><label><input class="vh" type="radio" name="th-shop" value="3" aria-describedby="ln-shop-3"><span>Autumn collection</span></label></li><li><span>Supplier prices</span></li><li><span>Site speed</span></li><li><span>Trade fair</span></li><li><span>Product descriptions</span></li><li><span>Class schedule</span></li><li><span>Slow sellers</span></li><li><span>Stock count</span></li><li><span>Firing log</span></li><li><span>Breakage report</span></li><li><span>Bestsellers</span></li><li class="tw"><span>Shipping labels</span></li><li><span>Discount codes</span></li><li><span>Supplier visit</span></li><li class="tw"><label><input class="vh" type="radio" name="th-shop" value="6" aria-describedby="ln-shop-6"><span>Customer replies</span></label></li><li><span>Café orders</span></li><li><span>Care cards</span></li><li><span>Price check</span></li><li class="tw"><span>Gift guide</span></li><li><span>Photo shoot plan</span></li><li><span>Preorders</span></li><li><span>Studio rent</span></li><li class="ty"><label><input class="vh" type="radio" name="th-shop" value="4" aria-describedby="ln-shop-4"><span>Clay and glaze order</span></label></li><li><span>Payment methods</span></li><li class="tw"><span>Winter collection</span></li><li><span>Size guide</span></li><li class="tw"><span>Short videos</span></li><li><span>Checkout test</span></li><li><span>Returns</span></li><li><span>Colour tests</span></li><li><span>Charity auction</span></li><li><span>Courier claims</span></li><li><span>Shipping rates</span></li><li><span>Marketplace listing</span></li><li class="tw"><span>Custom orders</span></li><li><label><input class="vh" type="radio" name="th-shop" value="9" aria-describedby="ln-shop-9"><span>Bookkeeping</span></label></li><li><span>Wedding registry</span></li><li><span>Product photos</span></li>
-          </ul>
-        </div>
-        <div class="inb">
-          <p class="ui-h">Inbox <b class="cnt">2</b><span class="zero" hidden>Nothing waits for you</span></p>
-          <ul class="asks">
-          <li class="ask" data-i="0" data-thread="Autumn collection" data-seq="3 0 8">
-            <div class="a0"><p id="ak-shop-0"><b>Autumn collection is ready to go live</b><small>18 pieces, with photos and prices</small></p><p class="do"><span class="chip" data-act="0" data-demo-track="ask:shop:1" aria-describedby="ak-shop-0">Go live</span><span class="chip q" data-open="dv-shop-0" data-demo-track="file:shop:1" aria-describedby="ak-shop-0">Listing</span></p></div>
-            <div class="a1" hidden><p id="ak-shop-0-d"><b>Autumn collection is live</b><small>18 pieces in your shop</small></p><p class="do"><span class="chip q" data-undo="0" aria-describedby="ak-shop-0-d">Undo</span></p></div>
-          </li>
-          <li class="ask" data-i="1" data-thread="Clay and glaze order" data-seq="4 9 10">
-            <div class="a0"><p id="ak-shop-1"><b>Clay and glaze order is ready to pay</b><small><span data-bind="shop-order!D6" data-f="d0">$312</span> with your supplier</small></p><p class="do"><span class="chip" data-act="1" data-demo-track="ask:shop:2" aria-describedby="ak-shop-1">Pay</span><span class="chip q" data-open="dv-shop-1" data-demo-track="file:shop:2" aria-describedby="ak-shop-1">Order</span></p></div>
-            <div class="a1" hidden><p id="ak-shop-1-d"><b>Clay and glaze order is paid</b><small><span data-bind="shop-order!D6" data-f="d0">$312</span> to your supplier</small></p><p class="do"><span class="chip q" data-undo="1" aria-describedby="ak-shop-1-d">Undo</span></p></div>
-          </li>
-          </ul>
-        </div>
-        <dialog class="dv ui" data-ui id="dv-shop-0" aria-labelledby="dv-shop-0-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-shop-0-h">Autumn collection</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><ul class="pp shop"><li><i class="pc pc-mug"></i><b>Speckled mug</b><span>$28</span></li><li><i class="pc pc-bowl"></i><b>Low bowl</b><span>$34</span></li><li><i class="pc pc-vase"></i><b>Tall vase</b><span>$46</span></li></ul><p class="sh-n">3 of the 18 pieces, as your shop will show them.</p></div></div>
-          <div class="dv-foot"><span class="dv-st">Preview of your shop</span><span class="chip" data-act="0" data-demo-track="ask:shop:1">Go live</span></div>
-        </dialog>
-        <dialog class="dv ui" data-ui id="dv-shop-1" aria-labelledby="dv-shop-1-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-shop-1-h">Order.xlsx</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="sh" data-sheet="shop-order"><p class="fx"><b class="fx-a">A1</b><input class="fx-in" type="text" aria-label="What is in the cell"></p><div class="pp sgw"><table class="sg"><thead><tr><td></td><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th></tr></thead><tbody><tr><th scope="row">1</th><td><input class="hd" type="text" data-c="A1" data-f="t" value="Item" aria-label="A1"></td><td><input class="hd" type="text" data-c="B1" data-f="t" value="Qty" aria-label="B1"></td><td><input class="hd" type="text" data-c="C1" data-f="t" value="Price" aria-label="C1"></td><td><input class="hd" type="text" data-c="D1" data-f="t" value="Total" aria-label="D1"></td></tr><tr><th scope="row">2</th><td><input type="text" data-c="A2" data-f="t" value="Stoneware clay" aria-label="A2"></td><td><input type="text" inputmode="decimal" data-c="B2" data-f="i" value="6" aria-label="B2"></td><td><input type="text" inputmode="decimal" data-c="C2" data-f="n2" value="22" aria-label="C2"></td><td><input type="text" inputmode="decimal" data-c="D2" data-f="i" value="=B2*C2" aria-label="D2"></td></tr><tr><th scope="row">3</th><td><input type="text" data-c="A3" data-f="t" value="White glaze" aria-label="A3"></td><td><input type="text" inputmode="decimal" data-c="B3" data-f="i" value="3" aria-label="B3"></td><td><input type="text" inputmode="decimal" data-c="C3" data-f="n2" value="28" aria-label="C3"></td><td><input type="text" inputmode="decimal" data-c="D3" data-f="i" value="=B3*C3" aria-label="D3"></td></tr><tr><th scope="row">4</th><td><input type="text" data-c="A4" data-f="t" value="Celadon glaze" aria-label="A4"></td><td><input type="text" inputmode="decimal" data-c="B4" data-f="i" value="2" aria-label="B4"></td><td><input type="text" inputmode="decimal" data-c="C4" data-f="n2" value="32" aria-label="C4"></td><td><input type="text" inputmode="decimal" data-c="D4" data-f="i" value="=B4*C4" aria-label="D4"></td></tr><tr><th scope="row">5</th><td><input type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars. Change a quantity: the total and the payment follow.</p></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Rev 1, saved</span><span class="chip" data-act="1" data-demo-track="ask:shop:2">Pay</span></div>
-        </dialog>
-      </article>
-
-      <article class="mind m-home ui" data-ui aria-label="Our wedding: 39 threads in one hive mind, and 2 asks in its Inbox">
-        <div class="disc">
-          <p class="ui-h">Discussions <span>39 open</span></p>
-          <ul class="lines">
-          <li data-k="0" id="ln-home-0"><b class="ref">Budget</b> $1,400 left, after the quote in <span class="ref ty">Catering</span></li>
-          <li data-k="1" id="ln-home-1"><b class="ref">Seating plan</b> Redone for 94, after six said no in <span class="ref">Guest list</span></li>
-          <li data-k="2" id="ln-home-2"><b class="ref">Flowers</b> Ordering one table fewer, after <span class="ref">Seating plan</span></li>
-          <li data-k="3" id="ln-home-3"><b class="ref">Catering</b> Menu for 94, planned from <span class="ref">Guest list</span></li>
-          <li data-k="4" id="ln-home-4"><b class="ref">Airport pickups</b> Timing 14 arrivals around <span class="ref">Day plan</span></li>
-          <li data-k="5" id="ln-home-5"><b class="ref">Website</b> Kept up to date with <span class="ref">Hotel rooms</span> and the <span class="ref">Day plan</span></li>
-          <li data-k="6" id="ln-home-6"><b class="ref">Photographer</b> Booked, with a shot list that follows <span class="ref">Day plan</span></li>
-          <li data-k="7" id="ln-home-7"><b class="ref">Supplier payments</b> 3 deposits due, checked against <span class="ref">Budget</span></li>
-          <li data-k="8" id="ln-home-8"><b class="ref">Honeymoon</b> Flights held for 48 hours, 3 hotels to choose from</li>
-          <li data-k="9" id="ln-home-9"><b class="ref">Thank-you notes</b> Addresses ready, from <span class="ref">Guest list</span></li>
-          <li data-k="3" data-a="0" data-st="" id="ln-home-3-a" hidden><b class="ref">Catering</b> Confirmed with the caterer for 94</li>
-          <li data-k="0" data-a="0" data-st="" id="ln-home-0-a" hidden><b class="ref">Budget</b> Settled at $1,400 left, with <span class="ref ty">Catering</span> confirmed</li>
-          <li data-k="1" data-a="0" data-st="w" id="ln-home-1-a" hidden><b class="ref">Seating plan</b> Marking the 7 vegetarian seats, from <span class="ref ty">Catering</span></li>
-          <li data-k="8" data-a="1" data-st="" id="ln-home-8-a" hidden><b class="ref">Honeymoon</b> Booked: two flights and seven nights</li>
-          <li data-k="5" data-a="1" data-st="w" id="ln-home-5-a" hidden><b class="ref">Website</b> Says you are away for a week, from <span class="ref ty">Honeymoon</span></li>
-          <li data-k="9" data-a="1" data-st="w" id="ln-home-9-a" hidden><b class="ref">Thank-you notes</b> Set for the week after <span class="ref ty">Honeymoon</span></li>
-          </ul>
-          <ul class="fd" aria-label="All 39 threads">
-            <li><span>Invitations</span></li><li><span>Dress fittings</span></li><li><span>Drinks</span></li><li class="ty"><label><input class="vh" type="radio" name="th-home" value="8" aria-describedby="ln-home-8"><span>Honeymoon</span></label></li><li><span>Playlist</span></li><li><span>Signs</span></li><li class="tw"><label><input class="vh" type="radio" name="th-home" value="7" aria-describedby="ln-home-7"><span>Supplier payments</span></label></li><li><span>Menu cards</span></li><li><span>Vows</span></li><li><label><input class="vh" type="radio" name="th-home" value="9" aria-describedby="ln-home-9"><span>Thank-you notes</span></label></li><li><span>Rehearsal dinner</span></li><li><span>Guest list</span></li><li><span>Venue</span></li><li class="tw"><span>Hotel rooms</span></li><li class="tw"><label><input class="vh" type="radio" name="th-home" value="1" aria-describedby="ln-home-1"><span>Seating plan</span></label></li><li class="tw"><span>Speeches</span></li><li><span>Brunch</span></li><li><span>Place cards</span></li><li><span>Suits</span></li><li class="ty lit0"><label><input class="vh" type="radio" name="th-home" value="3" aria-describedby="ln-home-3"><span>Catering</span></label></li><li><span>Hair and makeup</span></li><li><span>Gift list</span></li><li><span>Kids’ table</span></li><li class="tw"><span>Rain plan</span></li><li><label><input class="vh" type="radio" name="th-home" value="5" aria-describedby="ln-home-5"><span>Website</span></label></li><li class="tw"><label><input class="vh" type="radio" name="th-home" value="2" aria-describedby="ln-home-2"><span>Flowers</span></label></li><li><span>Photo booth</span></li><li><span>Ceremony</span></li><li><span>Marriage licence</span></li><li><span>Shuttle bus</span></li><li><span>Lighting</span></li><li class="tw"><label><input class="vh" type="radio" name="th-home" value="4" aria-describedby="ln-home-4"><span>Airport pickups</span></label></li><li><span>Music</span></li><li><span>Day plan</span></li><li><span>Rings</span></li><li><span>Decorations</span></li><li><label><input class="vh" type="radio" name="th-home" value="0" checked aria-describedby="ln-home-0"><span>Budget</span></label></li><li><label><input class="vh" type="radio" name="th-home" value="6" aria-describedby="ln-home-6"><span>Photographer</span></label></li><li><span>Cake</span></li>
-          </ul>
-        </div>
-        <div class="inb">
-          <p class="ui-h">Inbox <b class="cnt">2</b><span class="zero" hidden>Nothing waits for you</span></p>
-          <ul class="asks">
-          <li class="ask" data-i="0" data-thread="Catering" data-seq="3 0 1">
-            <div class="a0"><p id="ak-home-0"><b>Catering menu is ready to confirm</b><small>94 guests, 7 vegetarian, $6,200</small></p><p class="do"><span class="chip" data-act="0" data-demo-track="ask:home:1" aria-describedby="ak-home-0">Confirm</span><span class="chip q" data-open="dv-home-0" data-demo-track="file:home:1" aria-describedby="ak-home-0">Menu</span></p></div>
-            <div class="a1" hidden><p id="ak-home-0-d"><b>Catering menu is confirmed</b><small>For 94, 7 of them vegetarian</small></p><p class="do"><span class="chip q" data-undo="0" aria-describedby="ak-home-0-d">Undo</span></p></div>
-          </li>
-          <li class="ask" data-i="1" data-thread="Honeymoon" data-seq="8 5 9">
-            <div class="a0"><p id="ak-home-1"><b>Honeymoon is ready to book</b><small>Flights held for 48 hours</small></p><p class="do"><span class="chip" data-act="1" data-demo-track="ask:home:2" aria-describedby="ak-home-1">Book</span><span class="chip q" data-open="dv-home-1" data-demo-track="file:home:2" aria-describedby="ak-home-1">Itinerary</span></p></div>
-            <div class="a1" hidden><p id="ak-home-1-d"><b>Honeymoon is booked</b><small>Two flights and seven nights</small></p><p class="do"><span class="chip q" data-undo="1" aria-describedby="ak-home-1-d">Undo</span></p></div>
-          </li>
-          </ul>
-        </div>
-        <dialog class="dv ui" data-ui id="dv-home-0" aria-labelledby="dv-home-0-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-home-0-h">Menu.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Saturday 12 June</p><p class="pg-h">Menu</p><dl class="pg-r"><div><dt>To start</dt><dd><b>Burrata, peach and basil</b></dd></div><div><dt>Main</dt><dd><b>Sea bass, fennel and lemon</b><span>Or roast aubergine, tahini and herbs.</span></dd></div><div><dt>To finish</dt><dd><b>Lemon tart</b><span>With the cake at ten.</span></dd></div></dl><p class="pg-f">94 guests, 7 of them vegetarian. $66 a head.</p></div></div></div>
-          <div class="dv-foot"><span class="dv-st">From the caterer, by email</span><span class="chip" data-act="0" data-demo-track="ask:home:1">Confirm</span></div>
-        </dialog>
-        <dialog class="dv ui" data-ui id="dv-home-1" aria-labelledby="dv-home-1-h">
-          <div class="dv-bar"><p class="dv-n" id="dv-home-1-h">Itinerary.pdf</p><span class="chip q dv-x" data-close>Close</span></div>
-          <div class="dv-body"><div class="dv-file"><div class="pp pg"><p class="pg-s">Our wedding</p><p class="pg-h">Honeymoon</p><dl class="pg-r"><div><dt>Out</dt><dd><b>Sunday 13 June, 10:20</b><span>Direct, two seats together.</span></dd></div><div><dt>Stay</dt><dd><b>7 nights by the sea</b><span>Breakfast, and a late check-out.</span></dd></div><div><dt>Back</dt><dd><b>Sunday 20 June, 16:05</b><span>Direct.</span></dd></div><div><dt>Total</dt><dd><b>$3,600</b><span>From the gift list.</span></dd></div></dl></div></div></div>
-          <div class="dv-foot"><span class="dv-st">Held for 48 hours</span><span class="chip" data-act="1" data-demo-track="ask:home:2">Book</span></div>
-        </dialog>
-      </article>
-    </div>
-  </div>
-</section>
+  </section>

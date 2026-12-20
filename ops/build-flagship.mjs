@@ -7,7 +7,7 @@
 // Every local address starts at "/", so 404.html works on any unknown path.
 // Each page also loads the site's cookieless analytics (public/assets/analytics.js, hand-written,
 // workers/site-analytics) with a content-hash ?v=, except 404.html.
-// Every page loads assets/top.js, the bar's hairline once the page moves under it (the bar stays without it).
+// Every page loads assets/top.js: the bar's theme toggle (kept in memory, never stored), its phone menu, and its edge once the page moves under it (the bar stays without it).
 // For search engines and AI answer engines it also writes robots.txt, sitemap.xml (its dates kept in
 // ops/lastmod.json), llms.txt (src/landing/llms.md, with the questions taken from the FAQ section) and
 // JSON-LD on each indexed page. The FAQ markup is read from the FAQ section itself, so it never drifts from it.
@@ -22,24 +22,26 @@ const pub = join(root, 'public');
 const read = f => rd(join(src, f), 'utf8');
 const sha = s => createHash('sha256').update(s).digest('hex').slice(0, 8);
 
-// Brand files are used as supplied. One lockup serves both themes: its Paper strokes take the text colour.
+// Brand files are used as supplied. The bar and the footer show the lockup as a file per theme (static/assets/pill-dev-lockup-on-*.svg);
+// the 404 page draws the mascot inline.
 const svg = f => read('brand/' + f).trim().replace(/ width="[\d.]+" height="[\d.]+"/, '');
-const themed = s => s.replaceAll('#F4F4F1', 'currentColor');
 // The mascot's eyes get a group each, so they can blink.
 const eye = s => s.replace(/(<ellipse cx="-?54" cy="72"[^>]*\/><circle[^>]*\/><circle[^>]*\/>)/g, '<g class="eye">$1</g>');
 const quiet = s => s.replace(' role="img" aria-label="pill.dev"><title>pill.dev</title>', ' aria-hidden="true">');
 const SVG = {
-  LOCKUP: themed(svg('pill-dev-lockup-on-dark.svg')),
-  WORDMARK: themed(svg('pill-dev-wordmark-on-dark.svg')).replace('<svg ', '<svg aria-hidden="true" '),
   PAL: quiet(eye(svg('pill-dev-mascot.svg'))),
 };
 
-// One face ships. No page sets code, so the brand's code face (JetBrains Mono) is not sent: --mono falls to the system's.
-const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}';
+// Two faces ship: Instrument Sans for everything, and the brand's code face, JetBrains Mono, for the install command.
+const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}\n'
+  + '@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}';
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
-const CSS = ['base.css', 'chrome.css', 'parts.css', 'app.css', 'hero.css', 'hero-open.css', 'minds.css', 'aware.css', 'letter.css', 'places.css', 'deliver.css', 'dial.css', 'uses.css', 'tools.css', 'texts.css', 'yours.css', 'faq.css', 'get.css', 'pages.css'];
-const JS = ['base.js', 'motion.js', 'sheet.js', 'hero.js', 'dial.js', 'dl.js', 'send-link.js'];
+// The home page is Astra Round 3: its site.css and projects.css, then the pages beside it.
+// Its scripts share one scope, in this order: workbook.js (the .xlsx export), site.js ($, $$ and the demos), projects.js (the six projects
+// and the one formula interpreter), dl.js (this machine's download), send-link.js (the phone's link).
+const CSS = ['site.css', 'projects.css', 'pages.css'];
+const JS = ['workbook.js', 'site.js', 'projects.js', 'dl.js', 'send-link.js'];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const BUNDLES = {
@@ -67,9 +69,9 @@ function keep(html) {
 // A note for whoever edits a page stays in the source: every comment but a placeholder is left out of what ships.
 const bare = html => html.replace(/[ \t]*<!--(?![A-Z]+-->)[\s\S]*?-->\n?/g, '');
 
-const DESC = 'Pill gives every project its own hive mind. Open five threads in it or a hundred, all at once: each knows what the others are doing and brings back only what needs your yes.';
+const DESC = 'What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, and 220+ built-in integrations, from Google Workspace to GitHub.';
 const PAGES = [
-  {key: 'home', file: 'index.html', title: 'Pill: a hive mind for every project', desc: DESC, js: true, analytics: true},
+  {key: 'home', file: 'index.html', title: 'Pill: what if all your agents operated as a singular hive mind?', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
   {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
   {key: 'terms', file: 'terms/index.html', title: 'Terms of use: Pill', crumb: 'Terms of use', desc: 'The terms for using the pill.dev website.', analytics: true},
@@ -81,7 +83,7 @@ const source = key => key === 'home'
   : read(`pages/${key}.html`);
 
 const SITE = 'https://pill.dev';
-const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: One mind. A hundred threads. Every project is its own hive mind.'};
+const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.'};
 
 // The questions, as the FAQ section shows them: each <summary> and the <p> under it, tags taken out.
 const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: '\u00a0'};
@@ -172,8 +174,8 @@ function page(pg) {
     '<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">',
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     '<link rel="manifest" href="/manifest.webmanifest">',
-    '<meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">',
-    '<meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)">',
+    '<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">',
+    '<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">',
     pg.noindex ? '' : ld(pg, url),
   ].filter(Boolean).join('\n');
   return `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body class="p-${pg.key}">\n${nav}\n${body}\n${foot}\n</body>\n</html>\n`;

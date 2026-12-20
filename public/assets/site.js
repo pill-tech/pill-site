@@ -1,50 +1,1119 @@
 (function(){'use strict';
-// base.js
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const seen=(el,fn,th=.35)=>{const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){o.disconnect();fn()}},{threshold:th});o.observe(el)};
+// workbook.js
+// A one-sheet, store-only OOXML workbook. Inline strings keep user edits literal.
+// The visitor's private UI annotation is deliberately excluded from the export.
+function workbook(items) {
+  const office='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const spreadsheet='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  function link(type,target){
+    return '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+office+'/'+type+'" Target="'+target+'"/></Relationships>'
+  }
+  const rows = [['Receipt','Date','Amount','Statement','Category'], ...items]
+  const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replace(/[\u0000-\u001f]/g, '')
+  const body=rows.map((values,i)=>{
+    const cells = values.map((value,j)=>{
+      const address = String.fromCharCode(65+j)+(i+1)
+      return '<c r="'+address+'"'+(typeof value==='number' ? '><v>'+value+'</v>' :
+        ' t="inlineStr"><is><t xml:space="preserve">'+escape(value)+'</t></is>')+'</c>'
+    }).join('')
+    return '<row r="'+(i+1)+'">'+cells+'</row>'
+  }).join('')
+  const types='application/vnd.openxmlformats-officedocument.spreadsheetml.'
+  const files={
+    '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+      '<Override PartName="/xl/workbook.xml" ContentType="'+types+'sheet.main+xml"/>'+
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+types+'worksheet+xml"/></Types>',
+    '_rels/.rels':link('officeDocument','xl/workbook.xml'),
+    'xl/workbook.xml':'<workbook xmlns="'+spreadsheet+'" xmlns:r="'+office+'"><sheets><sheet name="Receipts" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':link('worksheet','worksheets/sheet1.xml'),
+    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+spreadsheet+'"><cols><col min="1" max="5" width="22" customWidth="1"/></cols><sheetData>'+body+'</sheetData></worksheet>'
+  }
+  const enc=new TextEncoder()
+  const parts=[],index=[]
+  let offset=0, length=0
+  const u16=x=>[x&255,x>>>8&255]
+  const u32=x=>[...u16(x),...u16(x>>>16)]
+  for(const [name,text] of Object.entries(files)){
+    const data=enc.encode(text), path=enc.encode(name)
+    let crc=-1
+    for(const byte of data){
+      crc^=byte
+      for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)
+    }
+    const meta=[20,0,0,0,0,0,0,0,33,0,...u32(~crc),...u32(data.length),...u32(data.length),...u16(path.length),0,0]
+    const header=new Uint8Array([80,75,3,4,...meta,...path])
+    const record=new Uint8Array([80,75,1,2,20,0,...meta,0,0,0,0,0,0,0,0,0,0,...u32(offset),...path])
+    parts.push(header,data)
+    index.push(record)
+    offset+=header.length+data.length
+    length+=record.length
+  }
+  const end=new Uint8Array([80,75,5,6,0,0,0,0,...u16(index.length),...u16(index.length),...u32(length),...u32(offset),0,0])
+  return new Blob([...parts,...index,end],{type:types+'sheet'})
+}
 
-// motion.js
-// Parts arrive once, as they are first seen. A part is only ever out of sight while it waits just below the window (.arm);
-// everything further down the page stays as written. So a page that is jumped through, captured whole, printed, or whose
-// observers never fire is never left with a blank stretch. Arriving (.is-in) is what plays the movement.
-document.documentElement.classList.add('js');
-if(!RM&&'IntersectionObserver' in window){
-  const tell=(el,t)=>el.dispatchEvent(new Event(t));
-  const arrive=el=>{if(el.classList.contains('is-in'))return;el.classList.add('is-in');near.unobserve(el);far.unobserve(el);inn.unobserve(el)};
-  // Within one screen below the window: set back, out of sight. Already in the window when first met: simply there, so nothing blinks.
-  const near=new IntersectionObserver(es=>{for(const e of es){
-    const el=e.target;
-    if(!e.isIntersecting||el.classList.contains('arm')||el.classList.contains('is-in'))continue;
-    if(e.boundingClientRect.top<innerHeight)arrive(el);else{el.classList.add('arm');tell(el,'arm')}
-  }},{rootMargin:'0px 0px 100% 0px'});
-  // Further off again: put back as written. The gap between the two edges keeps a part that was set back from flickering at the first.
-  const far=new IntersectionObserver(es=>{for(const e of es){
-    const el=e.target;
-    if(e.isIntersecting||el.classList.contains('is-in')||!el.classList.contains('arm'))continue;
-    el.classList.remove('arm');tell(el,'disarm');
-  }},{rootMargin:'0px 0px 150% 0px'});
-  const inn=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)arrive(e.target)},{rootMargin:'0px 0px -6% 0px'});
-  for(const el of $$('.rise,.io')){near.observe(el);far.observe(el);inn.observe(el)}
-  // Whatever takes the focus has arrived, wherever the browser stopped scrolling to bring it in.
-  addEventListener('focusin',e=>{for(let n=e.target;n instanceof Element;n=n.parentElement)if(n.matches('.rise,.io'))arrive(n)});
+// site.js
+// The home page's demos (Astra Round 3). $ and $$ are shared with projects.js and send-link.js; the bar's theme and menu are top.js.
+const $ = (selector, parent = document) => parent.querySelector(selector);
+const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+function animate(element, name) {
+  element.classList.remove(name);
+  void element.offsetWidth;
+  element.classList.add(name);
 }
-// A picture that plays when it is chosen (aware.css) plays only while the page can be seen (.vis).
-// A tab in the background starts no animation until it is next drawn, so a capture of it would show the picture before its first step.
-{
-  const vis=()=>document.documentElement.classList.toggle('vis',document.visibilityState==='visible');
-  vis();document.addEventListener('visibilitychange',vis);
+const apps = [...document.querySelectorAll('.apps button')];
+for (const app of apps) {
+  app.onclick = () => {
+    for (const other of apps) other.setAttribute('aria-pressed', String(other === app));
+    $('#example').textContent = app.dataset.example;
+    animate($('#example'), 'selected');
+  };
 }
-// The small marks that say "working" rest while they are off screen.
-if(!RM&&'IntersectionObserver' in window){
-  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));
-  $$('.busy').forEach(b=>io.observe(b));
+let timer;
+function notice(message) {
+  clearTimeout(timer);
+  $('.toast').textContent = message;
+  timer = setTimeout(() => { $('.toast').textContent = ''; }, 3500);
+}
+async function copy(text, success) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notice(success);
+  } catch {
+    const output = $('.toast');
+    clearTimeout(timer);
+    output.textContent = text;
+    const range = document.createRange();
+    range.selectNodeContents(output);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    timer = setTimeout(() => { output.textContent = ''; }, 12000);
+  }
+}
+$('#terminal').onclick = () => copy($('.command code').textContent, 'Install command copied');
+
+const scope = $('#scope')
+const permissions = [...document.querySelectorAll('.permissions button')]
+const policy = Array.from(scope.options).map(() => [true,true,false,false,false])
+const selected = () => policy[scope.selectedIndex]
+const dialIn = $('#dial-in')
+// A move by the arc, the buttons or the toggles is a new value of the dial, counted as a keyboard change on #dial-in is.
+const moved = () => { dial(); dialIn.dispatchEvent(new Event('change')) }
+function dial() {
+  const settings = selected()
+  const count = settings.filter(Boolean).length
+  $('.fill').setAttribute('stroke-dasharray',count*20+' 100')
+  $('#free').textContent = count+' / 5'
+  const angle = Math.PI * count / 5
+  $('#knob').setAttribute('cx',150 - Math.cos(angle)*132)
+  $('#knob').setAttribute('cy',150 - Math.sin(angle)*132)
+  const more = $('#more'), less = $('#less')
+  const focus = document.activeElement
+  more.disabled = count===5
+  less.disabled = count===0
+  // Keep keyboard users on the dial when they reach either stop.
+  if (focus===more && more.disabled) less.focus({preventScroll:true})
+  if (focus===less && less.disabled) more.focus({preventScroll:true})
+  dialIn.value = count
+  dialIn.setAttribute('aria-valuetext', count+' of 5 run on their own')
+  $('#policy').textContent = (5-count)+(count===4?' category needs':' categories need')+' approval'
+  permissions.forEach((btn,i)=>{
+    btn.setAttribute('aria-pressed',settings[i])
+    btn.querySelector('span').textContent = settings[i]?'On its own':'In Inbox'
+  })
+}
+permissions.forEach((btn,i)=>btn.onclick=()=>{
+  selected()[i]=!selected()[i]
+  moved()
+})
+$('#more').onclick=()=>{ selected()[selected().indexOf(false)]=true; moved() }
+$('#less').onclick=()=>{ selected()[selected().lastIndexOf(true)]=false; moved() }
+dialIn.oninput=()=>{ const level=+dialIn.value; selected().forEach((_,i)=>{selected()[i]=i<level}); dial() }
+scope.onchange=dial
+
+dial()
+// Draw moving particles on the same 3D curves as the two static renders.
+const ns='http://www.w3.org/2000/svg'
+const {sin,cos,PI}=Math
+function orbit(j,f){
+  const a=f*2*PI,b=j*2*PI
+  const p=a+.17*sin(3*a+2*b)+.11*cos(2*a-3*b)
+  const r=222+66*cos(2*p+3*b)+23*sin(3*p-b)+18*sin(p+2*b)
+  const z=102*sin(2*p+3*b)+25*cos(3*p-b)
+  const x=r*cos(p+.42*sin(b)),y=r*sin(p+.42*sin(b))*cos(.38)-z*sin(.38)
+  return [440+x*.84+y*.55,400+y*.84-x*.55]
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const field=$('.field')
+const particles=Array.from({length:54},(_,i)=>{
+  const dot=document.createElementNS(ns,'circle')
+  dot.setAttribute('r',i%4===0?3.8:2.5)
+  dot.setAttribute('fill',i%3?'currentColor':'#ff4019')
+  $('#swarm').append(dot)
+  return dot
+})
+let frame
+function pulse(){
+  cancelAnimationFrame(frame)
+  if(reduced.matches)return
+  const start=performance.now()
+  function draw(now){
+    const t=Math.max(0,Math.min(1,(now-start)/3600))
+    if(t===1||reduced.matches){$('#swarm').setAttribute('opacity','0');return}
+    $('#swarm').setAttribute('opacity',Math.min(1,10*t,(1-t)*8))
+    particles.forEach((dot,i)=>{
+      const [x,y]=orbit(i/54,i*.381966+t*(.4+i%5*.05))
+      dot.setAttribute('cx',x)
+      dot.setAttribute('cy',y)
+    })
+    frame=requestAnimationFrame(draw)
+  }
+  frame=requestAnimationFrame(draw)
+}
+field.addEventListener('pointerenter',pulse)
+pulse()
+
+function choose(group, panels){
+  const controls=$$(group)
+  controls.forEach((b,i)=>b.onclick=()=>{
+    controls.forEach((btn,j)=>btn.setAttribute('aria-pressed',i===j))
+    $$(panels).forEach((el,j)=>{
+      el.hidden=i!==j
+      if(i===j)animate(el,'selected')
+    })
+  })
+}
+choose('#mind .choices button','.scenes article')
+choose('#outcomes .choices button','.plans article')
+choose('#files button','.book > *')
+choose('[data-file]','#doc0-0 .dv-file')
+
+// Drag on the arc or use the adjacent buttons. Categories can be changed separately.
+const arc=$('.gauge svg')
+function rotate(e) {
+  const r=arc.getBoundingClientRect()
+  const x=e.clientX-r.x-r.width/2, y=r.y+r.height*.9375-e.clientY
+  if(Math.hypot(x,y)<r.width*.275)return
+  const level=Math.round(5*Math.atan2(Math.max(0,y),-x)/Math.PI)
+  selected().forEach((_,i)=>{selected()[i]=i<level})
+  dial()
+}
+arc.onpointerdown=e=>{arc.setPointerCapture(e.pointerId);rotate(e)}
+arc.onpointermove=e=>{if(arc.hasPointerCapture(e.pointerId))rotate(e)}
+arc.onpointerup=()=>dialIn.dispatchEvent(new Event('change'))
+
+// Rev 13 only adds rows. Personal fields never come from the proposal.
+const receipts=[
+  ['Taxi','14 Nov',38.50,'','Travel'],
+  ['Hotel','21 Nov',412,400,'Travel'],
+  ['Hosting','1 Nov',29,29,'Software'],
+  ['Courier','3 Nov',86,86,'Shipping'],
+  ['Printer','9 Nov',240,240,'Office'],
+  ['Boxes','12 Nov',164.20,164.20,'Supplies']
+]
+const fees=[['Bank fee','27 Nov',8.50,8.50,'Fees'],['Bank fee','30 Nov',12,12,'Fees']]
+let accepted=false
+function entries(){return accepted ? receipts.concat(fees) : receipts}
+function renderBook(){
+  $('#entries').replaceChildren(...entries().map((item,i)=>{
+    const row=document.createElement('tr')
+    if(i>=receipts.length)row.classList.add('added')
+    ;[i+2,...item].forEach((value,j)=>{
+      const cell=row.insertCell()
+      if(j===5 && i===4){
+        const edit=document.createElement('input')
+        edit.id='category'
+        edit.maxLength=26
+        edit.autocomplete='off'
+        edit.setAttribute('aria-label','E6, printer category')
+        edit.value=value
+        edit.onfocus=()=>edit.select()
+        edit.oninput=()=>{receipts[4][4]=edit.value;$('#kept').textContent=edit.value||'Blank'}
+        cell.append(edit)
+      }else {
+        cell.textContent=(j===3||j===4)&&value!=='' ? value.toFixed(2) : value
+        if(i<2&&j===4)cell.className='flag'
+      }
+    })
+    return row
+  }))
+  $('#revision').textContent=accepted?'Rev 13 accepted':'Rev 13 proposed'
+  $('#rev').textContent=accepted?'Rev 13':'Rev 12'
+  $('#apply').textContent=accepted?'Undo revision':'Accept Rev 13'
+}
+renderBook()
+$('#compareBtn').onclick=()=>{
+  const open=$('#compare').hidden
+  $('#compare').hidden=!open
+  $('#compareBtn').setAttribute('aria-expanded',open)
+  $('#compareBtn').textContent=open?'Close':'Compare'
+}
+$('#apply').onclick=()=>{
+  accepted=!accepted
+  renderBook()
+  $('#editStatus').textContent=$('#revision').textContent+'. Your E6 edit and D2 note are kept.'
+}
+function pin(open){
+  $('#annotation').hidden=!open
+  $('#pin').setAttribute('aria-expanded',open)
+  if(open){$('#note').value=$('#saved').textContent;$('#note').focus();$('#note').select()}
+  else $('#pin').focus()
+}
+$('#pin').onclick=()=>pin($('#annotation').hidden)
+$('#annotation').onsubmit=e=>{
+  e.preventDefault()
+  if(!$('#note').value.trim())return
+  $('#saved').textContent=$('#note').value.trim()
+  pin(false)
+}
+$('#annotation').onkeydown=e=>{if(e.key==='Escape')pin(false)}
+$('#export').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(workbook(entries()))
+  a.download='November close.xlsx'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 
-// sheet.js
-// A spreadsheet that works, for the two deliverables of the hero that are one (hero-open.css draws it; hero.js opens it).
+// projects.js
+const examples = [
+  {
+    "name": "Growth Fund II",
+    "threads": [
+      "Closing checklist",
+      "Exit scenarios",
+      "Investor questions",
+      "Commitments ledger",
+      "Tax estimates",
+      "Signature pages",
+      "Reserves plan",
+      "Competitor notes",
+      "Bank mandates",
+      "Annual report",
+      "Audit pack",
+      "Cap tables",
+      "Legal diligence",
+      "Foreign filings",
+      "Data room",
+      "Expense reports",
+      "Technical diligence",
+      "Financial diligence",
+      "Year-end close",
+      "Pro rata rights",
+      "Co-investor list",
+      "Auditor questions",
+      "Website news",
+      "Subscription papers",
+      "Metric requests",
+      "Voting record",
+      "Deal pipeline",
+      "New investor forms",
+      "Credit line",
+      "Withholding tax",
+      "Tax forms",
+      "Convertible notes",
+      "Board calendar",
+      "Fund III deck",
+      "Runway watch",
+      "Board minutes",
+      "Fund terms summary",
+      "Portfolio hiring",
+      "Committee minutes",
+      "Fee offsets",
+      "Portfolio valuations",
+      "Impact report",
+      "Board decks",
+      "Vendor contracts",
+      "Wire instructions",
+      "Follow-on model",
+      "Sourcing list",
+      "Compliance calendar",
+      "Side letters",
+      "Portfolio numbers",
+      "Press mentions",
+      "Investor tax packs",
+      "Newsletter",
+      "Accounting",
+      "Information rights",
+      "Pipeline review",
+      "Background checks",
+      "Board seat tracker",
+      "Comparable companies",
+      "Audit confirmations",
+      "Annual meeting",
+      "Capital call 7",
+      "Fair value memo",
+      "Follow-on memo",
+      "Bridge round",
+      "Q3 investor letter",
+      "Fund one-pager",
+      "Carry model",
+      "Portfolio dashboard",
+      "Quarterly report",
+      "Regulatory filing",
+      "Distribution notice",
+      "Term sheet review",
+      "Committee pack",
+      "Deal memo",
+      "Secondary offer",
+      "Capital accounts",
+      "Investor checks",
+      "Intro requests",
+      "Thesis notes",
+      "Founder updates",
+      "Reference calls",
+      "Investor updates",
+      "Sector report",
+      "Investor portal",
+      "Sanctions screening",
+      "Advisory board notes",
+      "Cash forecast",
+      "Customer calls",
+      "Valuation policy",
+      "Fee calculation",
+      "Conflicts register",
+      "Event invites",
+      "Analyst hiring",
+      "Market map",
+      "Legal bills",
+      "Prospect list",
+      "Payments",
+      "Bank reconciliation",
+      "Identity checks",
+      "Insurance renewal",
+      "Expense allocation",
+      "Budget against actual",
+      "Drawdown schedule"
+    ],
+    "lines": {
+      "Annual meeting": "Holding its slides for Q3 investor letter",
+      "Capital call 7": "Drafting 38 notices from Commitments ledger",
+      "Tax estimates": "Waiting for the final numbers in Audit pack",
+      "Q3 investor letter": "Drafted in your voice from Portfolio valuations",
+      "Audit pack": "Pulling the support behind Portfolio valuations",
+      "Deal memo": "Building its model from Data room",
+      "Investor portal": "Statements match Commitments ledger",
+      "Board decks": "9 decks read, 3 risks flagged for Monday",
+      "Payments": "4 payments made this week, all matched",
+      "Accounting": "October is closed, November is open",
+      "Insurance renewal": "Quote checked against last year, cover unchanged"
+    },
+    "asks": [
+      {
+        "route": [
+          [
+            "Q3 investor letter",
+            "Drafted in your voice from Portfolio valuations",
+            "Approved. Going out through Investor portal"
+          ],
+          [
+            "Investor portal",
+            "Statements match Commitments ledger",
+            "Posting Q3 investor letter to all 38"
+          ],
+          [
+            "Annual meeting",
+            "Holding its slides for Q3 investor letter",
+            "Building its slides from Q3 investor letter"
+          ]
+        ],
+        "act": "Approve",
+        "detail": [
+          "4 pages, from the closed valuations",
+          "Going to 38 investors today"
+        ]
+      },
+      {
+        "route": [
+          [
+            "Insurance renewal",
+            "Quote checked against last year, cover unchanged",
+            "Renewed for a year, and handed to Payments"
+          ],
+          [
+            "Payments",
+            "4 payments made this week, all matched",
+            "Paid $4,800 and sent the invoice to Accounting"
+          ],
+          [
+            "Accounting",
+            "October is closed, November is open",
+            "Filed the invoice from Payments under insurance"
+          ]
+        ],
+        "act": "Pay",
+        "detail": [
+          "$4,800, the same cover as last year",
+          "Invoice filed by Accounting"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Booking app",
+    "threads": [
+      "Push notifications",
+      "Release notes",
+      "Data export",
+      "Dark mode",
+      "Accessibility pass",
+      "Time zones",
+      "Group bookings",
+      "Screen reader labels",
+      "Blog post",
+      "Tablet layout",
+      "Partner API",
+      "Sign-in with Apple",
+      "Demo video",
+      "Churn report",
+      "Gift cards",
+      "Load test",
+      "Help center",
+      "Uptime alerts",
+      "Offline mode",
+      "Reviews prompt",
+      "Pricing page",
+      "Calendar sync",
+      "API docs",
+      "Press kit",
+      "Customer survey",
+      "Status page",
+      "Privacy policy",
+      "No-show fees",
+      "Flaky tests",
+      "Referral codes",
+      "Crash reports",
+      "Launch email",
+      "Backup test",
+      "Win-back emails",
+      "Support replies",
+      "Feature requests",
+      "Crash on resume",
+      "Database upgrade",
+      "Roadmap",
+      "Recurring bookings",
+      "App Store page",
+      "Payment retries",
+      "Free trial emails",
+      "Staff calendars",
+      "Account deletion",
+      "Weekly numbers",
+      "Website refresh",
+      "Beta testers",
+      "Release 4.2",
+      "Error tracking",
+      "Battery drain fix",
+      "Onboarding",
+      "Code review",
+      "Dependency updates",
+      "Refund flow",
+      "Security review",
+      "Pricing test",
+      "Waitlist",
+      "Social posts",
+      "Slow search fix",
+      "Reminders",
+      "Bug triage",
+      "Play Store listing",
+      "Tax by country",
+      "Translations"
+    ],
+    "lines": {
+      "Help center": "Retaking 9 screenshots to match Release 4.2",
+      "Reminders": "Adding a first-week nudge, after Churn report",
+      "Support replies": "41 answered, 3 about the fix in Release 4.2",
+      "Release 4.2": "Offline mode and Waitlist tested together",
+      "Launch email": "Written, and sent once Release 4.2 is live",
+      "Translations": "Updating Spanish and German for Waitlist",
+      "App Store page": "New screenshots ready for Release 4.2",
+      "Security review": "2 issues found in the sign-in, and both fixed",
+      "Uptime alerts": "Quiet for six days, and still watching",
+      "Social posts": "Three posts drafted for the launch"
+    },
+    "asks": [
+      {
+        "route": [
+          [
+            "Release 4.2",
+            "Offline mode and Waitlist tested together",
+            "Live, and rolling out to everyone this hour"
+          ],
+          [
+            "Help center",
+            "Retaking 9 screenshots to match Release 4.2",
+            "Publishing 9 new screenshots for Release 4.2"
+          ],
+          [
+            "Uptime alerts",
+            "Quiet for six days, and still watching",
+            "Watching Release 4.2 roll out, ready to fix"
+          ]
+        ],
+        "act": "Go live",
+        "detail": [
+          "2 changes, tested together",
+          "Help center and Uptime alerts were told"
+        ]
+      },
+      {
+        "route": [
+          [
+            "Launch email",
+            "Written, and sent once Release 4.2 is live",
+            "Approved, and timed to go out with Release 4.2"
+          ],
+          [
+            "Social posts",
+            "Three posts drafted for the launch",
+            "Scheduled for the same hour as Launch email"
+          ],
+          [
+            "Support replies",
+            "41 answered, 3 about the fix in Release 4.2",
+            "Briefed on what Launch email announces"
+          ]
+        ],
+        "act": "Approve",
+        "detail": [
+          "Goes out once the release is live",
+          "Timed to the release, with the posts"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Summer campaign",
+    "threads": [
+      "Case study",
+      "Motion graphics",
+      "Call sheets",
+      "Permits",
+      "Award entry",
+      "Week 1 results",
+      "Key visual",
+      "Asset library",
+      "Test plan",
+      "Shoot wrap",
+      "Location scout",
+      "Story ads",
+      "Usage rights",
+      "Subtitles",
+      "Press release",
+      "Competitor watch",
+      "Photographer brief",
+      "Wrap report",
+      "Behind the scenes",
+      "Sound mix",
+      "Trend scan",
+      "Alt text",
+      "Sample kits",
+      "Creator contracts",
+      "Copy deck",
+      "Illustration set",
+      "Media plan",
+      "Creator briefs",
+      "Tuning notes",
+      "Photo retouch",
+      "Launch event",
+      "Client review",
+      "Accessibility check",
+      "Film storyboard",
+      "Freelancer bookings",
+      "Press list",
+      "Vertical edits",
+      "Talent releases",
+      "Icon set",
+      "Crew catering",
+      "Moodboard",
+      "Props list",
+      "Weekly report",
+      "Hashtag check",
+      "Search ads",
+      "Colour grade",
+      "Shoot schedule",
+      "Ad schedule",
+      "Casting",
+      "Landing page",
+      "Tracking links",
+      "Results report",
+      "Billboard",
+      "File naming",
+      "Legal review",
+      "Survey results",
+      "Colour palette",
+      "Radio script",
+      "Music licence",
+      "Bus shelters",
+      "Shot list",
+      "Invoices",
+      "Shop displays",
+      "Travel bookings",
+      "Edit notes",
+      "Wardrobe",
+      "Statement of work",
+      "Logo animation",
+      "Print ads",
+      "Type choices",
+      "Studio calendar",
+      "Budget tracker",
+      "Podcast read",
+      "Claims check",
+      "Creator posts",
+      "Translations",
+      "Guest list",
+      "Thank-you notes",
+      "Campaign idea",
+      "Ad sizes",
+      "Banner ads",
+      "Timesheets",
+      "Email series",
+      "Insurance",
+      "Audience research",
+      "Cutdowns",
+      "Client deck",
+      "Deliverables list",
+      "Social templates",
+      "Voiceover",
+      "Retainer report"
+    ],
+    "lines": {
+      "Print ads": "Matching its colours to Key visual",
+      "Cutdowns": "Cutting 6, 15 and 30 seconds for Media plan",
+      "Landing page": "Waiting for the hero shot from Photo retouch",
+      "Key visual": "3 routes, each drawn to the line in Campaign idea",
+      "Translations": "5 languages done, from the final Copy deck",
+      "Creator briefs": "12 sent, each with the line from Copy deck",
+      "Budget tracker": "Updated with the fee in Music licence",
+      "Weekly report": "Written from what every thread did this week",
+      "Creator contracts": "12 drafted, checked against Usage rights"
+    },
+    "asks": [
+      {
+        "route": [
+          [
+            "Key visual",
+            "3 routes, each drawn to the line in Campaign idea",
+            "Approved, and now the look of the whole campaign"
+          ],
+          [
+            "Print ads",
+            "Matching its colours to Key visual",
+            "Set in 3 sizes, in the look of Key visual"
+          ],
+          [
+            "Cutdowns",
+            "Cutting 6, 15 and 30 seconds for Media plan",
+            "Opening every cut on the frame from Key visual"
+          ]
+        ],
+        "act": "Approve",
+        "detail": [
+          "3 routes, from the approved idea",
+          "Print ads and Cutdowns have it"
+        ]
+      },
+      {
+        "route": [
+          [
+            "Creator contracts",
+            "12 drafted, checked against Usage rights",
+            "Sent to 12 creators to sign"
+          ],
+          [
+            "Creator briefs",
+            "12 sent, each with the line from Copy deck",
+            "Sent as each creator signs Creator contracts"
+          ],
+          [
+            "Budget tracker",
+            "Updated with the fee in Music licence",
+            "Holding $18,000 for fees, from Creator contracts"
+          ]
+        ],
+        "act": "Send",
+        "detail": [
+          "12 contracts, checked against usage rights",
+          "12 creators, to sign this week"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Sleep study",
+    "threads": [
+      "Preregistration",
+      "Power analysis",
+      "Paper draft",
+      "Pilot results",
+      "Robustness checks",
+      "Co-author edits",
+      "Missing data",
+      "Poster",
+      "Coding scheme",
+      "Ethics renewal",
+      "Conference talk",
+      "Data management plan",
+      "Sample size",
+      "Interview transcripts",
+      "Participant payments",
+      "Figures",
+      "Supplement",
+      "Travel grant",
+      "Sensor calibration",
+      "Literature review",
+      "Follow-up survey",
+      "Grant report",
+      "Equipment loans",
+      "Effect sizes",
+      "Press summary",
+      "Sleep diaries",
+      "Next grant",
+      "Open review",
+      "Student projects",
+      "Reference list",
+      "Data cleaning",
+      "Lab meeting notes",
+      "Lab budget",
+      "Analysis",
+      "Code and data",
+      "Thesis chapter",
+      "Dataset licence",
+      "Plain summary",
+      "Methods",
+      "Related work watch",
+      "Cover letter",
+      "Teaching slides",
+      "Reading group",
+      "Collaborator emails",
+      "Recruitment",
+      "Consent forms",
+      "Journal shortlist",
+      "Ethics amendment",
+      "Abstract",
+      "Replication plan",
+      "Reviewer replies",
+      "Outlier checks"
+    ],
+    "lines": {
+      "Cover letter": "Drafted around the answers in Reviewer replies",
+      "Figures": "Redrawing figure 2 from the rerun in Analysis",
+      "Methods": "Says why 6 people were left out of Data cleaning",
+      "Reviewer replies": "14 answers, from the rerun in Analysis",
+      "Paper draft": "Rewriting its results to match Analysis",
+      "Reference list": "2 retracted papers dropped, after Literature review",
+      "Code and data": "Packaging both, so anyone can rerun Analysis",
+      "Conference talk": "12 slides, with the plots from Figures",
+      "Grant report": "Year 2 written up from Paper draft",
+      "Lab budget": "8% left for the year, sensors ordered",
+      "Next grant": "Outline drafted, waiting on year 2"
+    },
+    "asks": [
+      {
+        "route": [
+          [
+            "Reviewer replies",
+            "14 answers, from the rerun in Analysis",
+            "Sent to the journal with the revised paper"
+          ],
+          [
+            "Cover letter",
+            "Drafted around the answers in Reviewer replies",
+            "Sent with it, pointing to Reviewer replies"
+          ],
+          [
+            "Conference talk",
+            "12 slides, with the plots from Figures",
+            "Says the paper is in revision, after Reviewer replies"
+          ]
+        ],
+        "act": "Send",
+        "detail": [
+          "14 points answered with the new analysis",
+          "With the revised paper"
+        ]
+      },
+      {
+        "route": [
+          [
+            "Grant report",
+            "Year 2 written up from Paper draft",
+            "Approved and filed with the funder"
+          ],
+          [
+            "Lab budget",
+            "8% left for the year, sensors ordered",
+            "Closed year 2 to match Grant report"
+          ],
+          [
+            "Next grant",
+            "Outline drafted, waiting on year 2",
+            "Started from what Grant report promises next"
+          ]
+        ],
+        "act": "Approve",
+        "detail": [
+          "Year 2, written from the paper draft",
+          "Filed with the funder"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Ceramics shop",
+    "threads": [
+      "Lifestyle shoot",
+      "Instagram posts",
+      "Packaging",
+      "Insurance",
+      "Profit by product",
+      "Stockist map",
+      "Gift cards",
+      "Welcome emails",
+      "Monthly report",
+      "Market stall",
+      "Customs forms",
+      "Studio open day",
+      "Customer survey",
+      "Glaze recipes",
+      "Sales tax",
+      "Reviews",
+      "Currency prices",
+      "Cash forecast",
+      "Abandoned baskets",
+      "Photo backdrop",
+      "Collaboration",
+      "Newsletter",
+      "Bundle offers",
+      "New shapes",
+      "Blog",
+      "Wholesale list",
+      "Ads",
+      "Loyalty points",
+      "Gift wrap",
+      "Workshop tickets",
+      "Press requests",
+      "Search listings",
+      "Restock alerts",
+      "Pinterest boards",
+      "Holiday calendar",
+      "Helper hours",
+      "Shop policies",
+      "Cost per piece",
+      "Seconds sale",
+      "Kiln schedule",
+      "Autumn collection",
+      "Supplier prices",
+      "Site speed",
+      "Trade fair",
+      "Product descriptions",
+      "Class schedule",
+      "Slow sellers",
+      "Stock count",
+      "Firing log",
+      "Breakage report",
+      "Bestsellers",
+      "Shipping labels",
+      "Discount codes",
+      "Supplier visit",
+      "Customer replies",
+      "Café orders",
+      "Care cards",
+      "Price check",
+      "Gift guide",
+      "Photo shoot plan",
+      "Preorders",
+      "Studio rent",
+      "Clay and glaze order",
+      "Payment methods",
+      "Winter collection",
+      "Size guide",
+      "Short videos",
+      "Checkout test",
+      "Returns",
+      "Colour tests",
+      "Charity auction",
+      "Courier claims",
+      "Shipping rates",
+      "Marketplace listing",
+      "Custom orders",
+      "Bookkeeping",
+      "Wedding registry",
+      "Product photos"
+    ],
+    "lines": {
+      "Newsletter": "Waiting for Autumn collection to go live",
+      "Ads": "Pausing the mugs that sold out, by Stock count",
+      "Holiday calendar": "Setting last order dates from Shipping rates",
+      "Autumn collection": "18 pieces listed, shot in Product photos",
+      "Clay and glaze order": "$312 with your supplier, from Stock count",
+      "Wholesale list": "Pricing for 4 cafés from Cost per piece",
+      "Customer replies": "Giving restock dates from Stock count",
+      "Market stall": "Packing list made from Stock count",
+      "Instagram posts": "Nine posts drafted for the autumn pieces",
+      "Bookkeeping": "October closed, sales tax set aside",
+      "Kiln schedule": "Two firings this week, both full"
+    },
+    "asks": [
+      {
+        "route": [
+          [
+            "Autumn collection",
+            "18 pieces listed, shot in Product photos",
+            "Live in your shop, all 18 pieces"
+          ],
+          [
+            "Newsletter",
+            "Waiting for Autumn collection to go live",
+            "Sending, now that Autumn collection is live"
+          ],
+          [
+            "Instagram posts",
+            "Nine posts drafted for the autumn pieces",
+            "Posting three pieces from Autumn collection"
+          ]
+        ],
+        "act": "Go live",
+        "detail": [
+          "18 pieces, with photos and prices",
+          "18 pieces in your shop"
+        ]
+      },
+      {
+        "route": [
+          [
+            "Clay and glaze order",
+            "$312 with your supplier, from Stock count",
+            "Paid, and arriving on Thursday"
+          ],
+          [
+            "Bookkeeping",
+            "October closed, sales tax set aside",
+            "Filed Clay and glaze order as supplies"
+          ],
+          [
+            "Kiln schedule",
+            "Two firings this week, both full",
+            "Planned around Clay and glaze order"
+          ]
+        ],
+        "act": "Pay",
+        "detail": [
+          "$312 with your supplier",
+          "$312 to your supplier"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Our wedding",
+    "threads": [
+      "Invitations",
+      "Dress fittings",
+      "Drinks",
+      "Honeymoon",
+      "Playlist",
+      "Signs",
+      "Supplier payments",
+      "Menu cards",
+      "Vows",
+      "Thank-you notes",
+      "Rehearsal dinner",
+      "Guest list",
+      "Venue",
+      "Hotel rooms",
+      "Seating plan",
+      "Speeches",
+      "Brunch",
+      "Place cards",
+      "Suits",
+      "Catering",
+      "Hair and makeup",
+      "Gift list",
+      "Kids’ table",
+      "Rain plan",
+      "Website",
+      "Flowers",
+      "Photo booth",
+      "Ceremony",
+      "Marriage licence",
+      "Shuttle bus",
+      "Lighting",
+      "Airport pickups",
+      "Music",
+      "Day plan",
+      "Rings",
+      "Decorations",
+      "Budget",
+      "Photographer",
+      "Cake"
+    ],
+    "lines": {
+      "Budget": "$1,400 left, after the quote in Catering",
+      "Seating plan": "Redone for 94, after six said no in Guest list",
+      "Flowers": "Ordering one table fewer, after Seating plan",
+      "Catering": "Menu for 94, planned from Guest list",
+      "Airport pickups": "Timing 14 arrivals around Day plan",
+      "Website": "Kept up to date with Hotel rooms and the Day plan",
+      "Photographer": "Booked, with a shot list that follows Day plan",
+      "Supplier payments": "3 deposits due, checked against Budget",
+      "Honeymoon": "Flights held for 48 hours, 3 hotels to choose from",
+      "Thank-you notes": "Addresses ready, from Guest list"
+    },
+    "asks": [
+      {
+        "route": [
+          [
+            "Catering",
+            "Menu for 94, planned from Guest list",
+            "Confirmed with the caterer for 94"
+          ],
+          [
+            "Budget",
+            "$1,400 left, after the quote in Catering",
+            "Settled at $1,400 left, with Catering confirmed"
+          ],
+          [
+            "Seating plan",
+            "Redone for 94, after six said no in Guest list",
+            "Marking the 7 vegetarian seats, from Catering"
+          ]
+        ],
+        "act": "Confirm",
+        "detail": [
+          "94 guests, 7 vegetarian, $6,200",
+          "For 94, 7 of them vegetarian"
+        ]
+      },
+      {
+        "route": [
+          [
+            "Honeymoon",
+            "Flights held for 48 hours, 3 hotels to choose from",
+            "Booked two flights and seven nights"
+          ],
+          [
+            "Website",
+            "Kept up to date with Hotel rooms and the Day plan",
+            "Says you are away for a week, from Honeymoon"
+          ],
+          [
+            "Thank-you notes",
+            "Addresses ready, from Guest list",
+            "Set for the week after Honeymoon"
+          ]
+        ],
+        "act": "Book",
+        "detail": [
+          "Flights held for 48 hours",
+          "Two flights and seven nights"
+        ]
+      }
+    ]
+  }
+]
+// Formula engine adapted from the flagship page for Valuations and Order.
 // Every cell is a field. A cell that starts with = is worked out from numbers, other cells, + - * / and brackets, and from SUM, AVERAGE, MIN, MAX and ROUND
 // over cells or a range (B2:B7). A cell shows its value until it takes the focus, then what it really holds, which the bar over the grid shows too and can change.
 // Whatever on the page is marked data-bind="sheet!CELL" follows that cell: the figures in a letter, the amount on an ask.
@@ -96,7 +1165,15 @@ if(!RM&&'IntersectionObserver' in window){
     };
     const show=()=>{
       memo={};
-      for(const n of ins)if(n!==document.activeElement)n.value=fmt(val(n.dataset.c),n.dataset.f);
+      for(const n of ins){
+        const value=val(n.dataset.c), format=n.dataset.f;
+        const blank=!n.defaultValue && value==='';
+        const invalid=format!=='t' && !blank && !Number.isFinite(value);
+        n.setAttribute('aria-invalid',String(invalid));
+        const display=invalid?'#ERR':fmt(value,format);
+        n.dataset.display=display;
+        if(n!==document.activeElement)n.value=display;
+      }
       for(const b of $$(`[data-bind^="${root.dataset.sheet}!"]`))b.textContent=fmt(val(b.dataset.bind.split('!')[1]),b.dataset.f);
     };
     const pick=n=>{cur=n;at.textContent=n.dataset.c;if(document.activeElement!==bar)bar.value=raw[n.dataset.c]};
@@ -106,7 +1183,7 @@ if(!RM&&'IntersectionObserver' in window){
       if(n.dataset.c){pick(n);n.value=raw[n.dataset.c];n.select()}
       if(n.dataset.c||n===bar)was=raw[cur.dataset.c];
     });
-    root.addEventListener('focusout',e=>{if(e.target.dataset.c)setTimeout(show)});
+    root.addEventListener('focusout',e=>{if(e.target.dataset.c)show()});
     root.addEventListener('input',e=>{
       const n=e.target;
       if(n===bar)raw[cur.dataset.c]=bar.value;else if(n.dataset.c){raw[n.dataset.c]=n.value;bar.value=n.value}else return;
@@ -114,9 +1191,9 @@ if(!RM&&'IntersectionObserver' in window){
     });
     root.addEventListener('keydown',e=>{
       const n=e.target,c=cur.dataset.c;
-      // Escape first takes back what was being typed. Only with nothing to take back does it reach the sheet this lies in, and close it.
+      // Escape first takes back what was being typed. Leave the other edits alone.
       if(e.key==='Escape'){
-        if((n===bar||n===cur)&&raw[c]!==was){e.preventDefault();raw[c]=bar.value=was;if(n===cur){n.value=was;n.select()}show()}
+        if((n===bar||n===cur)&&raw[c]!==was){e.preventDefault();raw[c]=bar.value=was;if(n===cur){n.value=was;n.select()}show();root.dispatchEvent(new CustomEvent('sheet'))}
         return;
       }
       // Enter and the up and down arrows move along a column, as a spreadsheet's do. From the bar, Enter goes back to the cell.
@@ -131,331 +1208,205 @@ if(!RM&&'IntersectionObserver' in window){
   }
 }
 
-// hero.js
-// The hero's picture: six projects, each its own hive mind. All of it works without this: the six capsules choose the project, a thread's capsule
-// (a radio button) chooses the line that is shown, and a capsule that is pointed at shows its name. This adds three things.
-// It lights the threads the open line names, which is the picture's point: one thread knows about another.
-// It keeps the picture as tall as its tallest project, and a project's lines as tall as its longest, so nothing below moves when either changes.
-// And it takes turns, slowly: three threads of a project open one after another, then the next project arrives, once through the six and back to the first.
-// That waits while the pointer or the focus is on the picture, while it is off screen and while the tab is hidden. A press anywhere on it, or a choice
-// of your own (a project, or a thread), ends it at once, and with reduced motion it never starts.
-// Since Round 7.3 an ask can be answered and its deliverable opened. The two capsules on an ask are made buttons here (without script they are pictures).
-// Answering one makes it a notice, takes one off the Inbox count and the red off its thread, and lets the few threads it matters to say so, one after
-// another: each has a second line for it, shown in place of its first. "Undo" takes the answer back. A deliverable opens as a dialog over the page.
-// Round 7.4 is the phone's: the six projects are one row there and the chosen one is kept in sight; a finger on the threads reads their names;
-// a deliverable is a sheet that can be pulled down by its head and that stands on the keyboard while a cell is typed in; and a swipe up or down
-// over the picture is not a choice, so the turn-taking goes on until something is really pressed.
-{
-  const hive=$('.hive');
-  if(hive){
-    const pic=$('.hv-pic',hive),tabs=$$('.hv-tabs input',hive),minds=$$('.mind',hive);
-    const lines=m=>m._l||(m._l=$$('.lines li',m)),caps=m=>m._c||(m._c=$$('.fd li',m)),box=m=>m._b||(m._b=$('.lines',m));
-    const cur=()=>minds[Math.max(0,tabs.findIndex(t=>t.checked))];
-    // A phone: the six capsules are one row there, scrolled sideways (.hv-row). The chosen one is kept in sight, in the middle where it can be.
-    const small=matchMedia('(max-width:599px)'),row=$('.hv-row',hive);
-    const show=t=>{
-      if(!row||row.scrollWidth<=row.clientWidth+1)return;
-      const a=row.getBoundingClientRect(),b=t.closest('label').getBoundingClientRect();
-      row.scrollTo({left:row.scrollLeft+b.left-a.left-(a.width-b.width)/2,behavior:RM?'auto':'smooth'});
-    };
-    // The line in sight for a thread is its first, or its second once the ask it answers to has been answered.
-    const line=(m,k)=>$(`.lines li[data-k="${k}"]:not([hidden])`,m);
-    // Lit: the threads the open line names, and (m._t) the ones an answer has reached so far.
-    const light=m=>{
-      const r=$('.fd input:checked',m),names=(r?$$('span.ref',line(m,r.value)).map(x=>x.textContent):[]).concat(m._t||[]);
-      for(const c of caps(m))c.classList.toggle('lit',names.includes(c.textContent));
-    };
-    const open=(m,k)=>{$(`.fd input[value="${k}"]`,m).checked=true;light(m)};
-    // Every project and every line is laid out at once, out of sight, for as long as it takes to read how tall the tallest is (.hv-m, hero.css).
-    // It is one task, so nothing of it is ever painted, and the project in view stays laid out throughout, so its arrival does not play again.
-    // An ask is measured with its notice lying on it, and kept as tall as the taller, so answering one moves nothing either.
-    const cards=$$('.ask',hive);
-    const fit=()=>{
-      pic.style.minHeight='';for(const n of [...minds.map(box),...cards])n.style.minHeight='';
-      hive.classList.add('hv-m');
-      const hs=minds.map(m=>box(m).offsetHeight),as=cards.map(a=>a.offsetHeight);
-      minds.forEach((m,i)=>box(m).style.minHeight=hs[i]+'px');cards.forEach((a,i)=>a.style.minHeight=as[i]+'px');
-      const h=pic.offsetHeight;
-      hive.classList.remove('hv-m');
-      pic.style.minHeight=h+'px';
-    };
-    // From here on the lighting is this script's: the mark the page came with (lit0, for the first line without script) would only go stale.
-    for(const c of $$('.fd .lit0',hive))c.classList.remove('lit0');
-    minds.forEach(light);fit();
-    // Again when the picture's width changes, and once the typeface has arrived.
-    let w=pic.clientWidth;
-    // Not while a deliverable is open, though: measuring would take the focus out of the cell being typed in. Then it waits for the sheet to close.
-    const refit=()=>{const x=pic.clientWidth;if(x!==w&&!$('dialog[open]',hive)){w=x;fit()}};
-    if('ResizeObserver' in window)new ResizeObserver(refit).observe(pic);
-    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+// File edits stay in the mounted sheets. Each decision belongs to one route.
+const model = examples.map(example=>({...example, active:0,done:[false,false]}))
+const picks = $$('#projects .choices button')
+// Each project's two Asks and their answers are on the page (02-projects.html); the open project's are shown.
+const askButtons = $$('#asks button')
+const answers = $$('.decision .resolve')
+const mine = list => list.filter(b=>+b.dataset.p===project)
+const answer = () => answers.find(b=>+b.dataset.p===project && +b.dataset.n===activeProject().active)
+const cloud = $('.nodes')
+const order = $('[data-sheet="shop-order"]')
+let project = 0
+let markers = []
+let route = []
+const activeProject = () => model[project]
+const artwork = () => $('[name=kv]:checked + span').textContent
+const amount = () => $('[data-c=D6]',order).dataset.display
+const cost = text => text.replace('$312',()=>'$'+amount())
+const tell = text => { $('#changes').textContent=text }
 
-    let stop=RM,hold=0,seen=true,step=0,timer=0,sw=0,swept=0;
-    // (Should the names still be saying themselves, as they do once on a phone, that stops too, and the one in sight is put away.)
-    const halt=()=>{stop=true;clearTimeout(timer);if(sw){clearInterval(sw);sw=0;mark(null)}hive.classList.add('hot')};
-    // Only a hand fires "change": the turn-taking below sets the buttons itself. A project chosen by hand opens on its first thread again.
-    // It also ends what an answer was showing: its lines are no longer read out as they change (the button chosen says its own line).
-    const quiet=m=>{m._t=0;box(m).removeAttribute('aria-live')};
-    hive.addEventListener('change',e=>{
-      const t=e.target,hv=t.name==='hive';
-      if(!hv&&(t.name||'').indexOf('th-'))return;
-      halt();clearTimeout(rx);minds.forEach(quiet);
-      if(hv){show(t);open(cur(),0)}else light(t.closest('.mind'));
-    });
-
-    // An ask, answered or taken back: the card, the count, the tone of each thread it touches, and which of a thread's two lines is in sight.
-    let rx=0;
-    const TONE=['ty','tw'];
-    const ask=(m,i)=>$(`.ask[data-i="${i}"]`,m);
-    const answer=(m,i,on)=>{
-      const a=ask(m,i);
-      a.classList.toggle('fin',on);$('.a0',a).hidden=on;$('.a1',a).hidden=!on;
-      for(const now of $$(`.lines li[data-a="${i}"]`,m)){
-        const k=now.dataset.k,was=$(`.lines li[data-k="${k}"]:not([data-a])`,m),r=$(`.fd input[value="${k}"]`,m),c=r.closest('li');
-        now.hidden=!on;was.hidden=on;r.setAttribute('aria-describedby',(on?now:was).id);
-        if(on)c.dataset.t=TONE.find(t=>c.classList.contains(t))||'';
-        c.classList.remove(...TONE);
-        const t=on?now.dataset.st&&'t'+now.dataset.st:c.dataset.t;if(t)c.classList.add(t);
-      }
-      // Its name is red in a sentence only while it waits for you.
-      for(const r of $$('.lines span.ref',m))if(r.textContent===a.dataset.thread)r.classList.toggle('ty',!on);
-      const n=$$('.ask:not(.fin)',m).length,c=$('.inb .cnt',m);
-      c.textContent=n;c.hidden=!n;$('.inb .zero',m).hidden=!!n;
-      $(on?'.a1 button':'.a0 button',a).focus({preventScroll:true});
-    };
-    // The few threads an answer matters to speak in turn, the ask's own first. Each stays lit while the next speaks, so at the end all of them are in sight.
-    const act=(m,i)=>{
-      clearTimeout(rx);answer(m,i,true);box(m).setAttribute('aria-live','polite');
-      // On a phone the Inbox lies under Discussions: if the press was made with the sentence scrolled away, it is brought back into sight.
-      $('.disc',m).scrollIntoView({block:'nearest'});
-      const seq=ask(m,i).dataset.seq.split(' ');let s=0;m._t=[];
-      const step=()=>{open(m,seq[s]);m._t.push($(`.fd input[value="${seq[s]}"]`,m).parentElement.textContent);if(++s<seq.length)rx=setTimeout(step,2800)};
-      step();
-    };
-    const undo=(m,i)=>{clearTimeout(rx);quiet(m);answer(m,i,false);open(m,ask(m,i).dataset.seq.split(' ')[0])};
-    // Every way of closing a deliverable comes through here. On a phone it is a sheet, and it leaves the way it came, downwards, before it closes;
-    // then() runs once it has (an answer given from inside is shown on the page only when the page is in sight again).
-    const shut=(d,then)=>{
-      if(!d.open||d._out)return;
-      const end=()=>{d._out=0;d.classList.remove('out');d.style.transition=d.style.transform='';d.style.removeProperty('--kb');d.close();if(then)then()};
-      if(RM||!small.matches)return end();
-      d._out=1;d.classList.add('out');d.style.transition='transform .26s cubic-bezier(.4,0,1,1)';d.style.transform='translateY(100%)';
-      setTimeout(end,270);
-    };
-    // A capsule becomes a button with everything it carried: its class, what it does (data-*), what describes it and the name it is counted under.
-    const button=s=>{const b=document.createElement('button');b.type='button';for(const a of s.attributes)b.setAttribute(a.name,a.value);b.textContent=s.textContent;s.replaceWith(b)};
-    $$('[data-act],[data-open],[data-undo],[data-close],[data-file]',hive).forEach(button);
-    hive.addEventListener('click',e=>{
-      const b=e.target.closest&&e.target.closest('button');if(!b)return;
-      const m=b.closest('.mind'),d=b.closest('dialog'),s=b.dataset;
-      halt();
-      // The room the page's scrollbar takes is kept while a sheet is open (hero-open.css), so the page behind does not shift.
-      if(s.open){document.documentElement.style.setProperty('--sbw',innerWidth-document.documentElement.clientWidth+'px');document.getElementById(s.open).showModal()}
-      else if('close' in s)shut(d);
-      else if(s.file){for(const t of $$('[data-file]',d))t.classList.toggle('on',t===b);$$('.dv-file',d).forEach((f,x)=>f.hidden=x!=s.file)}
-      else if(s.act){const i=+s.act;if(d)shut(d,()=>act(m,i));else act(m,i)}
-      else if(s.undo)undo(m,+s.undo);
-    });
-    // A press outside the sheet closes it, as Escape does: one that began outside too, so a selection dragged out of a cell does not.
-    // A change in a spreadsheet is said in its foot.
-    for(const d of $$('dialog.dv',hive)){
-      let out=0;
-      const off=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
-      d.addEventListener('pointerdown',e=>out=off(e));
-      d.addEventListener('click',e=>{if(out&&off(e))shut(d);out=0});
-      // Escape, or a phone's own way back, takes the sheet down the same way.
-      d.addEventListener('cancel',e=>{if(small.matches&&!RM){e.preventDefault();shut(d)}});
-      d.addEventListener('close',refit);
-      d.addEventListener('sheet',()=>$('.dv-st',d).textContent='Edited by you');
-      // A phone's sheet is pulled down by its head (the small bar and the row under it). It follows the finger; let go past a third of its
-      // height, or with a flick, and it goes, otherwise it comes back. A pull is not a press: the capsule it began on does nothing.
-      let y0=null,dy=0,t0=0;
-      d.addEventListener('pointerdown',e=>{
-        const t=e.clientY-d.getBoundingClientRect().top,head=e.target===d?t>=0&&t<32:!!e.target.closest('.dv-bar');
-        if(head&&small.matches&&!d._out){y0=e.clientY;dy=0;t0=e.timeStamp}
-      });
-      d.addEventListener('pointermove',e=>{
-        if(y0===null)return;
-        dy=Math.max(0,e.clientY-y0);
-        if(dy>6){if(!d.hasPointerCapture(e.pointerId))d.setPointerCapture(e.pointerId);d.style.transition='none';d.style.transform=`translateY(${dy}px)`}
-      });
-      const drop=e=>{
-        if(y0===null)return;y0=null;
-        if(dy<=6)return;
-        if(e.type==='pointerup'&&(dy>d.offsetHeight/3||dy/Math.max(1,e.timeStamp-t0)>.6))shut(d);
-        else{d.style.transition='transform .3s cubic-bezier(.22,1,.36,1)';d.style.transform=''}
-      };
-      d.addEventListener('pointerup',drop);d.addEventListener('pointercancel',drop);
-    }
-    // While a cell is typed in on a phone, the sheet stands on the keyboard: --kb is how much of the window the keyboard has taken (hero-open.css).
-    const vv=window.visualViewport;
-    if(vv){
-      const lift=()=>{
-        const d=$('dialog[open]',hive);if(!d)return;
-        const a=document.activeElement,typing=small.matches&&a&&a.tagName==='INPUT'&&d.contains(a)&&Math.abs(vv.scale-1)<.02;
-        const kb=typing?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
-        if(d.style.getPropertyValue('--kb')!==kb+'px'){d.style.setProperty('--kb',kb+'px');if(kb)a.scrollIntoView({block:'nearest'})}
-      };
-      vv.addEventListener('resize',lift);vv.addEventListener('scroll',lift);
-      hive.addEventListener('focusin',lift);hive.addEventListener('focusout',()=>setTimeout(lift,80));
-    }
-    // Under a finger a capsule is too small to aim at, so a touch on the threads is answered wherever it lands: the nearest thread says its name,
-    // a finger drawn across reads one after another, and lifted on a thread that has a line it opens that line. A swipe up or down still moves
-    // the page (touch-action, hero.css), and then nothing is shown.
-    let at=null,atT=0,tUp=0;
-    const mark=li=>{if(at!==li){if(at)at.classList.remove('tat');at=li;if(li)li.classList.add('tat')}};
-    // The nearest: each capsule answers for itself and for half the gap on every side of it.
-    const near=(f,e)=>{
-      const r=f.getBoundingClientRect(),cs=getComputedStyle(f),pt=parseFloat(cs.paddingTop)||0,g=parseFloat(cs.rowGap)||0,rows=f.children.length/13;
-      const x=Math.min(12,Math.max(0,Math.floor((e.clientX-r.left+g/2)/((r.width+g)/13)))),y=Math.min(rows-1,Math.max(0,Math.floor((e.clientY-r.top-pt+g/2)/((r.height-pt+g)/rows))));
-      return f.children[y*13+x];
-    };
-    for(const f of $$('.fd',hive)){
-      let on=0,x0=0,wait=0;
-      f.addEventListener('pointerdown',e=>{
-        if(e.pointerType==='mouse')return;
-        hive.classList.add('tc');on=1;x0=e.clientX;clearTimeout(atT);clearTimeout(wait);if(sw){clearInterval(sw);sw=0}
-        // Not at once: a finger only passing on its way up or down the page shows nothing.
-        wait=setTimeout(()=>{if(on===1){on=2;mark(near(f,e))}},160);
-      });
-      f.addEventListener('pointermove',e=>{
-        if(on===1&&Math.abs(e.clientX-x0)>8)on=2;
-        if(on===2){clearTimeout(wait);mark(near(f,e))}
-      });
-      f.addEventListener('pointerup',e=>{
-        if(!on)return;
-        clearTimeout(wait);on=0;tUp=e.timeStamp;
-        const li=near(f,e),r=$('input',li);
-        mark(li);
-        if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}
-        atT=setTimeout(()=>mark(null),1600);
-      });
-      f.addEventListener('pointercancel',()=>{clearTimeout(wait);on=0;mark(null)});
-      // The press a touch ends in has been answered above, for the nearest thread: the capsule that happens to be under the finger must not answer too.
-      f.addEventListener('click',e=>{if(e.timeStamp-tUp<700)e.preventDefault()},true);
-    }
-    // A mouse brings back the names it shows by pointing.
-    hive.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&at===null)hive.classList.remove('tc')});
-    // A press on the picture ends the turn-taking. A finger that only moves the page over it does not: a touch counts once it is lifted in place.
-    hive.addEventListener('pointerdown',e=>{if(!stop&&e.pointerType!=='touch')halt()});
-    hive.addEventListener('pointerup',e=>{if(!stop&&e.pointerType==='touch')halt()});
-    hive.addEventListener('pointerenter',()=>hold|=1);hive.addEventListener('pointerleave',()=>hold&=~1);
-    hive.addEventListener('focusin',()=>hold|=2);hive.addEventListener('focusout',()=>hold&=~2);
-    const next=()=>{
-      if(stop)return;
-      if(hold||!seen||document.hidden){timer=setTimeout(next,700);return}
-      const m=cur(),i=minds.indexOf(m);
-      // Where nothing can be pointed at, the picture says once that a capsule has a name: before the first turn, five threads beside the open
-      // one say theirs one after another, as they would under a finger, and the open one says its own last. Then the turns begin.
-      if(!swept&&matchMedia('(hover:none)').matches){
-        swept=1;
-        const all=caps(m),k=all.indexOf($('.fd input:checked',m).closest('li')),d=k%13>=5?1:-1;let x=k-5*d;
-        hive.classList.add('tc');
-        sw=setInterval(()=>{if(x===k+d){clearInterval(sw);sw=0;atT=setTimeout(()=>mark(null),700)}else{mark(all[x]);x+=d}},130);
-        timer=setTimeout(next,2300);return;
-      }
-      hive.classList.add('hot');
-      if(++step<3){open(m,step);timer=setTimeout(next,3600)}
-      else if(i<minds.length-1){step=0;tabs[i+1].checked=true;show(tabs[i+1]);open(minds[i+1],0);timer=setTimeout(next,4200)}
-      else{stop=true;tabs[0].checked=true;show(tabs[0]);open(minds[0],0)}
-    };
-    if('IntersectionObserver' in window)new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting},{threshold:.15}).observe(pic);
-    if(!stop)timer=setTimeout(next,5200);
+function inspect(i, persistent=false) {
+  if(!markers[i])return
+  const p = activeProject(), label=p.threads[i]
+  const lane = p.asks.findIndex(a=>a.route.some(([name])=>name===label))
+  const other = p.asks[lane]?.route.find(([name])=>name===label)
+  $('#inspected').textContent = label
+  $('#context').textContent = cost(other?.[p.done[lane]?2:1] || p.lines[label] || p.name+' / Thread '+(i+1)+' of '+markers.length)
+  $$('.tracer').forEach(line=>line.classList.toggle('tracing',line.dataset.source===label))
+  $('.lit',cloud)?.classList.remove('lit')
+  markers[i].classList.add('lit')
+  if(persistent){
+    $('button[tabindex="0"]',cloud)?.setAttribute('tabindex','-1')
+    markers[i].tabIndex=0
+    p.inspected=i
+    tell(label+'. '+$('#context').textContent)
   }
 }
 
-// dial.js
-// The dial. The range input is the control and the pill follows it: drag the seam, or tap a kind of work to flip it.
-// The pill fills with red as kinds of work are let go (--n, dial.css): empty when everything waits, full when everything runs.
-{
-  const dial=$('.dial'),inp=$('#dial-in'),say=$('#dial-say b');
-  if(dial&&inp&&say){
-    const caps=$('.caps',dial),cells=$$('.c',dial),wide=matchMedia('(min-width:1200px)');
-    const SAY=['Everything waits for your yes.','Routine tasks run on their own.','Routine tasks and visuals run on their own.','Only messages and money wait for you.','Only money waits for you.','Everything runs on its own.'];
-    let n=+dial.dataset.n||0,down=null,demo=null;
-    // The picture and the control change together, so what is read out is always what is shown.
-    // The sentence above the pill opens with "At this setting," and carries on with the same words the control reads out.
-    const show=v=>{
-      n=v;dial.dataset.n=v;dial.style.setProperty('--n',v);
-      cells.forEach((c,i)=>c.classList.toggle('run',i<v));
-      inp.value=v;inp.setAttribute('aria-valuetext',SAY[v]);
-      say.textContent=SAY[v][0].toLowerCase()+SAY[v].slice(1);say.classList.remove('tick');void say.offsetWidth;say.classList.add('tick');
-    };
-    const set=v=>{
-      v=clamp(Math.round(v),0,cells.length);
-      inp.value=v;
-      if(v===n)return;
-      show(v);dial.classList.add('used');
-    };
-
-    // As the pill is first seen it does what the sentence above it says: it is empty at first, with everything waiting,
-    // then it fills, one kind of work at a time, up to the setting the page is written with. A hand on the dial ends that at once
-    // and keeps what is showing. With reduced motion, or when the page opens on the dial, it is simply at that setting.
-    // It is only set back to "everything waits" while it waits just out of sight (motion.js says when), so a page
-    // that is captured whole, or jumped to, shows the setting it is written with.
-    const home=n;
-    const stop=()=>{if(demo===null)return;clearTimeout(demo);demo=null;dial.classList.add('ready')};
-    if(!RM&&home>0&&'IntersectionObserver' in window&&dial.getBoundingClientRect().top>innerHeight){
-      demo=0;
-      dial.addEventListener('arm',()=>{if(demo===0)show(0)});
-      dial.addEventListener('disarm',()=>{if(demo===0)show(home)});
-      const step=()=>{if(n<home){show(n+1);demo=setTimeout(step,600)}else stop()};
-      seen(caps,()=>{if(demo!==null)demo=setTimeout(step,300)},Math.min(.6,.7*innerHeight/caps.offsetHeight));
-    }else dial.classList.add('ready');
-
-    inp.hidden=false;
-    inp.addEventListener('input',()=>{stop();set(+inp.value)});
-    // Reached by keyboard while it still waits out of sight, it is at the setting the page is written with, not set back.
-    inp.addEventListener('focus',()=>{const held=demo===0;stop();if(held&&n!==home)show(home)});
-
-    // Where along the pill the pointer is, 0 to 1: across it on a wide screen, down it on a narrow one.
-    const along=e=>{const r=caps.getBoundingClientRect();return wide.matches?(e.clientX-r.left)/r.width:(e.clientY-r.top)/r.height};
-    dial.addEventListener('pointerdown',e=>{
-      if(e.button||e.target===inp)return;
-      stop();
-      const grip=!!e.target.closest('.grip');
-      down={id:e.pointerId,x:e.clientX,y:e.clientY,drag:grip,cell:cells.indexOf(e.target.closest('.c')),from:n};
-      if(grip)dial.classList.add('drag');
-      try{dial.setPointerCapture(e.pointerId)}catch(_){}
-    });
-    dial.addEventListener('pointermove',e=>{
-      if(!down||e.pointerId!==down.id)return;
-      if(!down.drag){
-        // On a narrow touch screen a finger moving down the pill is scrolling the page: only the handle drags there.
-        if(e.pointerType==='touch'&&!wide.matches)return;
-        if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<8)return;
-        down.drag=true;dial.classList.add('drag');
+function constellation(p) {
+  markers=p.threads.map((name,i)=>{
+    const b=document.createElement('button')
+    b.className=p.lines[name]?'named':''
+    b.setAttribute('aria-label',name)
+    b.tabIndex=-1
+    b.onclick=()=>inspect(i,true)
+    b.onpointerenter=e=>{if(e.pointerType==='mouse') inspect(i)}
+    b.onfocus=()=>inspect(i,true)
+    b.onkeydown=e=>{
+      const stride=Math.round(cloud.clientWidth/b.getBoundingClientRect().width)
+      const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-stride,ArrowDown:stride,Home:-i,End:markers.length-1-i}[e.key]
+      if(offset!==undefined){
+        e.preventDefault()
+        markers[Math.min(markers.length-1,Math.max(0,i+offset))].focus({preventScroll:true})
       }
-      set(along(e)*cells.length);
-    });
-    const end=e=>{
-      if(!down||e.pointerId!==down.id)return;
-      // A tap flips that kind of work, and takes with it whatever the order says must follow.
-      if(e.type==='pointerup'&&!down.drag&&down.cell>=0)set(down.cell<n?down.cell:down.cell+1);
-      // A hand that moved the setting commits it, as a keyboard does: one change event, which is what the page's counter reads (data-demo-change).
-      if(n!==down.from)inp.dispatchEvent(new Event('change',{bubbles:true}));
-      // The control keeps the focus, so the arrow keys carry on from where the hand left it. No ring for a hand: that is for the keyboard.
-      if(e.type==='pointerup'){dial.classList.add('ptr');inp.focus({preventScroll:true})}
-      down=null;dial.classList.remove('drag');
-    };
-    dial.addEventListener('pointerup',end);
-    dial.addEventListener('pointercancel',end);
-    const keys=()=>dial.classList.remove('ptr');
-    inp.addEventListener('keydown',keys);
-    inp.addEventListener('blur',keys);
+    }
+    return b
+  })
+  cloud.replaceChildren(...markers)
+  cloud.onpointerleave=()=>inspect(markers.findIndex(m=>m.tabIndex===0))
+}
+
+function connect() {
+  const path = route.map(i=>{
+    const b=markers[i]
+    return [b.offsetLeft+b.offsetWidth/2,b.offsetTop+b.offsetHeight/2]
+  })
+  const wire=$('#wires')
+  wire.replaceChildren()
+  const line=document.createElementNS(ns,'path')
+  const coords=path.slice(1).map(([x,y],i)=>{
+    const [px,py]=path[i]
+    const middle=(x+px)/2
+    return 'C'+middle+' '+(py-28)+' '+middle+' '+(y+28)+' '+x+' '+y
+  })
+  line.setAttribute('d','M'+path[0]+coords.join(' '))
+  line.setAttribute('pathLength',1)
+  wire.append(line,line.cloneNode())
+  // Every named conversation can reference another part of the project.
+  for(const [title,detail] of Object.entries(activeProject().lines)){
+    const first=markers[activeProject().threads.indexOf(title)]
+    const related=markers[activeProject().threads.findIndex(t=>detail.includes(t))]
+    if(!first||!related||first===related)continue
+    const trace=document.createElementNS(ns,'path')
+    const [x1,y1,x2,y2]=[first.offsetLeft+first.offsetWidth/2,first.offsetTop+first.offsetHeight/2,related.offsetLeft+related.offsetWidth/2,related.offsetTop+related.offsetHeight/2]
+    trace.setAttribute('d','M'+x1+' '+y1+'Q'+((x1+x2)/2-14)+' '+((y1+y2)/2-32)+' '+x2+' '+y2)
+    trace.classList.add('tracer')
+    trace.classList.toggle('tracing',title===$('#inspected').textContent)
+    trace.dataset.source=title
+    wire.append(trace)
   }
 }
+new ResizeObserver(connect).observe(cloud)
+
+const prompts=[
+  ['Send to 38 investors?', 'Renew cover for a year?'],
+  ['Release to everyone?', 'Email 12,400 customers?'],
+  ['Use this route?', 'Send to 12 creators?'],
+  ['Submit the revised paper?', 'File with the funder?'],
+  ['Publish the collection?', 'Pay for these supplies?'],
+  ['Confirm this menu?', 'Book flights and hotel?']
+]
+function describe(){
+  const p=activeProject(), i=p.active, a=p.asks[i], done=p.done[i]
+  let detail=cost(a.detail[+done])
+  if(project===2 && i===0) detail=artwork()+' / '+(done?'Print ads and video updated':'3 visual routes')
+  $('#detail').textContent=detail
+  $('#decision').textContent=done?a.route[0][2]:prompts[project][i]
+  const btn=answer()
+  btn.textContent=done?'Undo':a.act
+  btn.classList.toggle('signal',!done)
+  const bad=$$('.sample:not([hidden]) .sg input').some(el=>el.getAttribute('aria-invalid')==='true')
+  btn.disabled=!done && (bad || (project===4 && i===1 && !(Number(amount())>0)))
+  if(btn.disabled)$('#detail').textContent='Check the sheet before continuing.'
+}
+
+function display(ripple=false) {
+  const p=activeProject(), index=p.active, ask=p.asks[index], done=p.done[index]
+  $('#project').textContent=p.name
+  $('#threadCount').textContent=p.threads.length+' threads'
+  $('#count').textContent=p.done.filter(d=>!d).length
+  askButtons.forEach(b=>{b.hidden=+b.dataset.p!==project})
+  answers.forEach(b=>{b.hidden=b!==answer()})
+  mine(askButtons).forEach((b,i)=>{
+    b.setAttribute('aria-pressed',i===index)
+    b.textContent=p.asks[i].route[0][0]
+    b.classList.toggle('done',p.done[i])
+    b.setAttribute('aria-label',b.textContent+(p.done[i]?', completed':', awaiting decision'))
+  })
+  $$('.sample').forEach(el=>{el.hidden=el.id!=='doc'+project+'-'+index})
+  const doc=$('.sample:not([hidden])')
+  $$('.sh input',doc).forEach(input=>{input.readOnly=done})
+  $$('.kv input',doc).forEach(input=>{input.disabled=done})
+  describe()
+  route=ask.route.map(([name])=>p.threads.indexOf(name))
+  markers.forEach((b,i)=>b.classList.toggle('point',route.includes(i)))
+  $('.chain').replaceChildren(...ask.route.map(([label,before,after],i)=>{
+    const row=document.createElement('li')
+    const b=document.createElement('b')
+    b.textContent=label
+    const status=document.createElement('span')
+    status.textContent=cost(done?after:before)
+    if(project===2 && index===0 && done){
+      status.textContent=[artwork()+' approved for the campaign',artwork()+' ready in three print sizes','Each video opens on '+artwork()][i]
+    }
+    row.append(b,status)
+    return row
+  }))
+  const saved=p.inspected
+  inspect(!ripple && saved!=null?saved:route[0],true)
+  if(!ripple && saved==null){
+    p.inspected=null
+    $('#inspected').textContent='Explore the threads'
+    $('#context').textContent='Select a capsule to see the work inside.'
+  }
+  connect()
+  const shared=$('.shared')
+  shared.classList.remove('sent')
+  if(ripple){
+    animate($('#count'),'selected')
+    if(done)animate(shared,'sent')
+    tell($('#decision').textContent+'. '+$('#detail').textContent+'. '+$('#count').textContent+' Asks remaining. '+$('.chain').innerText)
+    if(matchMedia('(max-width:900px)').matches){
+      $('.chain').scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
+    }
+  }else animate(doc,'selected')
+}
+function switchProject(i){
+  project=i
+  picks.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+  constellation(activeProject())
+  display()
+  scope.selectedIndex=i
+  dial()
+}
+picks.forEach((b,i)=>b.onclick=()=>switchProject(i))
+askButtons.forEach(b=>b.onclick=()=>{activeProject().active=+b.dataset.n; display()})
+answers.forEach(b=>b.onclick=()=>{
+  const p=activeProject()
+  p.done[p.active]=!p.done[p.active]
+  display(true)
+})
+$$('[name=kv]').forEach(input=>input.onchange=describe)
+$$('.sh').forEach(el=>el.addEventListener('sheet',()=>{
+  describe()
+  if(el===order) {
+    $('.chain li span').textContent=cost(activeProject().asks[1].route[0][1])
+    inspect(route[0])
+  }
+}))
+switchProject(0)
 
 // dl.js
-// The download you are offered is named for the machine you are on. Anywhere else the label stays as written.
+// The download for this machine is the filled one; it is written as macOS, so only Linux moves it.
+// A phone or a tablet cannot run Pill: there the link to send yourself (.ml-box) is shown at any width. The page says the same by width alone, without this.
 {
   const ua=navigator.userAgent,pf=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
   const phone=/iPhone|iPad|iPod|Android/i.test(ua)||(/Mac/i.test(pf)&&navigator.maxTouchPoints>1);
-  const os=phone?'':/Mac/i.test(pf)?'macOS':/Linux|X11/i.test(pf)?'Linux':'';
-  if(os)for(const n of $$('[data-dl]'))n.textContent='Download for '+os;
-  // A phone or a tablet cannot run it, so there the first step is a link to send yourself. The page says the same by width alone, without this.
-  document.documentElement.classList.add(phone?'phone':os?'desk':'other');
-  // In the download sentence the red name is this machine's. It is written with macOS red, so only Linux moves it.
-  if(os==='Linux')for(const a of $$('.take .os[data-os]'))a.classList.toggle('dose',a.dataset.os==='linux');
+  const os=phone?'':/Mac/i.test(pf)?'mac':/Linux|X11/i.test(pf)?'linux':'';
+  document.documentElement.classList.add(phone?'is-phone':os?'is-desk':'is-other');
+  if(os==='linux')for(const a of $$('#download .os[data-os]'))a.classList.toggle('dose',a.dataset.os==='linux');
 }
 
 // send-link.js

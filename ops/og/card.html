@@ -3,41 +3,34 @@
 <head>
 <meta charset="utf-8">
 <title>pill.dev share card</title>
-<!-- The share card (assets/og.png), 1200 by 630, on Ink: the lockup, the home page's first heading in its two lines, the line under it in Paper 3
-     (a step under the heading, and still read at the 500px a feed shows the card at),
-     and a hundred threads as a hundred small capsules, two of them in Signal: the two that reach you.
+<!-- The share card (assets/og.png), 1200 by 630, in the home page's dark theme: the lockup, the home page's first heading in its three lines,
+     the Signal mark under "hive mind?", and on the right the hero's field: a thousand strands around one woven capsule (mind-dark.webp, core.webp).
      It is a picture, drawn once in a browser. Serve the repository root (python3 -m http.server), open /ops/og/card.html in a window
      1200 by 630 at a pixel ratio of 1, capture it as a PNG into src/landing/static/assets/og.png, and run node ops/build-flagship.mjs.
-     Draw it again whenever the home page's first heading or the first line under it changes.
-     The lockup is the brand kit's own on-dark file, unchanged, and the typeface is the site's own file. No script. -->
+     Draw it again whenever the home page's first heading changes.
+     The lockup, the pictures and the typeface are the site's own files, unchanged. No script. -->
 <style>
 @font-face{font-family:"Instrument Sans";src:url(../../src/landing/static/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%}
-html,body{width:1200px;height:630px;margin:0;overflow:hidden;background:#121311}
-body{position:relative;color:#F4F4F1;font-family:"Instrument Sans",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-.lockup{position:absolute;left:100px;top:86px;height:128px;width:auto}
-h1{position:absolute;left:100px;top:264px;margin:0;font-size:104px;font-weight:600;letter-spacing:-.035em;line-height:1.02;white-space:nowrap}
-p{position:absolute;left:102px;top:494px;margin:0;color:#D9D9D2;font-size:36px;font-weight:500;line-height:1.3;letter-spacing:-.015em}
-/* A hundred threads: ten rows of ten, each the small capsule that marks an example on the home page. Ink 3 on Ink, so the field stays quiet. */
-.threads{position:absolute;right:100px;top:101px;display:grid;grid-template-columns:repeat(10,26px);gap:9px 8px}
-.threads i{display:block;height:11px;border-radius:999px;background:#2A2B27}
-.threads .you{background:#FF4019}
+html,body{width:1200px;height:630px;margin:0;overflow:hidden;background:#0d0e0e}
+body{position:relative;color:#f4f4f1;font-family:"Instrument Sans",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.lockup{position:absolute;left:88px;top:72px;height:62px;width:auto}
+h1{position:absolute;left:84px;top:198px;margin:0;font-size:76px;font-weight:600;letter-spacing:-.052em;line-height:1.04}
+h1 span{display:block;white-space:nowrap}
+em{font-style:normal;position:relative}
+/* The hand-drawn Signal stroke under "hive mind?", as on the home page. */
+em:after{content:'';display:block;position:absolute;width:97%;height:.09em;left:0;bottom:-.025em;background:#ff4019;clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%)}
+p{position:absolute;left:88px;bottom:70px;margin:0;color:#bbbdb8;font-size:25px;font-weight:500;letter-spacing:-.015em}
+/* The field: the strands feathered into the page, the capsule at their centre. */
+.field{position:absolute;right:-118px;top:-34px;width:770px;height:700px;display:grid;place-items:center;
+  background:url(../../src/landing/static/assets/mind-dark.webp) center/contain no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 60%,transparent 71%);mask-image:radial-gradient(ellipse at center,#000 60%,transparent 71%)}
+.core{width:40%;height:auto}
 </style>
 </head>
 <body>
-<img class="lockup" src="../../src/landing/brand/pill-dev-lockup-on-dark.svg" alt="pill.dev">
-<h1>One mind.<br>A hundred threads.</h1>
-<p>Every project is its own hive mind.</p>
-<div class="threads" aria-hidden="true">
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="you"></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i class="you"></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-</div>
+<div class="field" aria-hidden="true"><img class="core" src="../../src/landing/static/assets/core.webp" alt=""></div>
+<img class="lockup" src="../../src/landing/static/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev">
+<h1><span>What if all your</span><span>agents operated as</span><span>a singular <em>hive mind?</em></span></h1>
+<p>Free and open source, for Mac and Linux.</p>
 </body>
 </html>

@@ -1,14 +1,21 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="logo" href="{{p}}" aria-label="pill.dev home"><!--LOCKUP--></a>
-  <!-- On a phone the sections are behind one button. The list is a popover, so it opens and closes without script; from a tablet up it is the bar's links. -->
-  <button class="btn sm menu" type="button" popovertarget="nav">Menu</button>
-  <nav class="nav" id="nav" popover aria-label="Main">
-    <a href="{{h}}#why">Why</a>
-    <a href="{{h}}#places">How it works</a>
-    <a href="{{h}}#uses">Uses</a>
-    <a href="{{h}}#faq">Questions</a>
-    <a class="gh" href="https://github.com/pill-tech/pill">GitHub</a>
+  <a class="brand" href="{{p}}" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="{{h}}#projects">Demo</a>
+    <a href="{{h}}#mind">How it works</a>
+    <a href="{{h}}#integrations">Integrations</a>
+    <a href="{{h}}#privacy">Privacy</a>
   </nav>
-  <a class="btn sm get dl" href="{{h}}#download" data-track="cta:header-download">Download</a>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="{{h}}#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
 </header>

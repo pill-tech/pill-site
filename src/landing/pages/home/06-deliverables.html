@@ -1,0 +1,37 @@
+<section class="wrap block" id="deliverables" aria-labelledby="coedit">
+<div class="heading"><h2 id="coedit">Open the work. <br>Change it together.</h2><p>Deliverables open beside the discussion or full screen. Edit a cell, highlight text to cite it, or pin a typed or spoken note on a slide, paragraph or image. Compare revisions before accepting.</p></div>
+
+<div class="pack">
+  <div class="drawers" data-ui>
+    <h3>November books</h3><p>212 receipts matched. Two need a look.</p>
+    <div role="group" aria-label="November files" id="files">
+      <button aria-pressed="true">November close.xlsx<small>Receipts / <span id="rev">Rev 12</span></small></button>
+      <button aria-pressed="false">November report.docx<small>4 pages / Rev 4</small><span class="pagecrop">November report</span></button>
+      <button aria-pressed="false">November review.pptx<small>8 slides / Rev 6</small><span class="deckcrop">November<br>review</span></button>
+    </div>
+  </div>
+  <div class="book" data-ui>
+    <div class="sheet">
+      <div class="hdg"><strong>November close.xlsx</strong><button id="export" class="mini"><svg aria-hidden="true"><use href="#down"/></svg>.xlsx</button></div>
+      <p class="instruction">Try changing the printer category in E6. Then compare Rev 13.</p>
+      <table><caption class="live">November receipts, in dollars</caption>
+      <thead><tr><td></td><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+      <tr><td>1</td><th>Receipt</th><th>Date</th><th>Amount</th><th><span class="wide-heading">Statement</span><abbr class="short-heading" title="Bank statement">Bank</abbr></th><th>Category</th></tr></thead>
+      <tbody id="entries"></tbody></table>
+      <div class="marks">
+        <button id="pin" aria-controls="annotation" aria-expanded="false"><b>D2</b> <span id="saved">Paid in cash. Take it from petty cash.</span><u>Edit note</u></button>
+        <form id="annotation" hidden><label for="note">Note on D2</label><input id="note" maxlength="180" autocomplete="off" required><button class="mini">Pin note</button></form>
+        <div class="voice"><b>D3</b> <svg aria-label="Voice note" role="img" viewBox="0 0 96 20"><path d="M2 8v4M8 5v10M14 7v6M20 3v14M26 6v8M32 8v4M38 4v12M44 7v6M50 2v16M56 6v8M62 8v4M68 5v10M74 7v6M80 4v12M86 8v4M92 6v8"/></svg> 0:04 <span>“The twelve dollars is city tax.”</span></div>
+      </div>
+      <div class="revision"><div><b id="revision">Rev 13 proposed</b><p>Two bank fees from the statement</p></div><button class="mini" aria-controls="compare" aria-expanded="false" id="compareBtn">Compare</button></div>
+      <div id="compare" hidden>
+        <div class="changes"><span>Rev 12<br><b>6 receipts</b></span><span>Rev 13<br><b>+ $8.50 and $12.00</b></span></div>
+        <div class="revision"><span>E6 kept / <strong id="kept">Office</strong></span><button class="mini" id="apply">Accept Rev 13</button></div>
+      </div><div id="editStatus" role="status" class="live"></div>
+    </div>
+    <article hidden class="report"><small>Finance / November</small><h3>November report</h3><img src="/assets/summit.webp" alt=""><p>Of 212 receipts, two need a closer look. City Cabs was paid in cash. The hotel charge on the statement is $12 below the receipt total.</p><p>Review both notes before signing off.</p></article>
+    <article hidden class="deck"><small>November review / 01</small><h3>November<br>review</h3><p>212 receipts / 2 open questions</p></article>
+  </div>
+</div>
+<p class="hint">Spreadsheets, documents, slide decks, PDFs, images, audio, video, 3D models, data tables and code</p>
+</section>

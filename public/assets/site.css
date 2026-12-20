@@ -1,1503 +1,912 @@
 @font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
-/* pill.dev site. Brand kit v1.1: Ink, Paper, Ash, Graphite, and one dose of Signal. */
-/* Follows the system: dark and light mode. */
-:where(:root){color-scheme:light dark}
-html:root{
-  --ink:#121311;--ink2:#1D1E1B;--ink3:#2A2B27;--ink4:#383933;--ash:#9FA197;--paper:#F4F4F1;--paper2:#E7E7E2;--paper3:#D9D9D2;--graphite:#5A5C54;
-  --bg:var(--ink);--tile:var(--ink2);--raise:var(--ink3);--raise2:var(--ink4);--fg:var(--paper);--mut:var(--ash);
-  --inv:var(--paper);--inv-fg:var(--ink);--inv-mut:var(--graphite);--fill:var(--graphite);--sel:#3E4039;
-  /* Two tones further from the ground than --tile, for fields and quiet controls that sit on the bare page. */
-  --t2:var(--ink3);--t3:var(--ink4);--well:var(--ink);
-  /* Red is the pill, and what it leaves you: the capsule you take (the download, and the dial as it fills) and the count of what still reaches you.
-     Capsule shapes only. Set to var(--inv) to switch it off. */
-  --dose:#FF4019;--dose-fg:var(--ink);
-  --out:cubic-bezier(.22,1,.36,1);--expo:cubic-bezier(.16,1,.3,1);--inout:cubic-bezier(.76,0,.24,1);--exit:cubic-bezier(.55,.055,.675,.19);
-  --t-press:140ms;--t-hover:180ms;--t-ui:240ms;
-  /* Type. The page reads in six steps: small, text, lede, title, statement, head. Display is for the first words of each page and the last of the home page. */
-  /* --f-ui and --f-ui2 are for the insides of interface fragments only. */
-  --f-small:13px;--f-ui2:14px;--f-ui:15px;--f-text:16px;--f-lede:clamp(18px,1.4vw,21px);--f-title:clamp(20px,1.8vw,26px);
-  --f-state:clamp(22px,calc(10px + 1.9vw),36px);--f-head:clamp(30px,3.3vw,46px);--f-display:clamp(34px,9.6vw,64px);
-  --mono:ui-monospace,SFMono-Regular,Menlo,monospace; /* taste-skill-ignore: set on code, pre and kbd only. The brand's code face is JetBrains Mono: no page sets code, so it is not shipped. Put it back with the first code block. */
-  --gap:8px;--pad:20px;--r:12px;
-  /* The bar stays at the top of the window (chrome.css). --bar is how much of the window it keeps: what lands under it is measured from there. */
-  --bar:76px;
-  /* One pair of outer margins, one column gap, one section step. */
-  /* The one pair of margins. On a phone held sideways it is never less than the part of the screen its camera or its corners take (the page is laid
-     out to the screen's edges, viewport-fit=cover, so a sheet at the foot of the screen can keep clear of the bar a phone draws there). */
-  --m:max(clamp(16px,2.3vw,32px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--col:clamp(12px,1.4vw,20px);--sec:clamp(88px,10vw,152px);
-  background:var(--bg);
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+/* The site's stylesheet (Astra Round 3): the bar is <header class="top">, every asset address starts at /, and the faces are the build's own (ops/build-flagship.mjs). */
+:root {
+  color-scheme: light dark;
+  --bg:light-dark(#f9f8f4,#0d0e0e);
+  --fg:light-dark(#121311,#f4f4f1);
+  --dim:light-dark(#50524e,#bbbdb8);
+  --surface:light-dark(#eeede8,#171818);
+  --control:light-dark(#e1e0db,#252626);
+  --accent:light-dark(#b82a0c,#ff6746);
+  --signal:#ff4019;
+  --gutter:clamp(20px,6.3vw,120px);
+  --pad:clamp(72px,7vw,118px);
+  --gap:clamp(36px,6vw,108px);
+  --body:clamp(17px,1.36vw,22px);
+  --small:clamp(14px,1.05vw,16px);
+  --top-h:clamp(78px,6.8vw,106px);
+  scroll-padding-top:calc(var(--top-h) + 12px);
+  accent-color:var(--accent);
 }
-/* Written as html:root, like the block above, or it would lose to it. */
-@media (min-width:900px){html:root{--f-display:clamp(40px,3.9vw,72px)}}
-/* On a phone only the row of sections stays: 44px of links and the 1px edge under them. */
-@media (max-width:699px){html:root{--bar:45px}}
-@supports (color:light-dark(#000,#fff)){html:root{
-  --bg:light-dark(var(--paper),var(--ink));--tile:light-dark(var(--paper2),var(--ink2));--raise:light-dark(#F9F9F7,var(--ink3));--raise2:light-dark(#fff,var(--ink4));
-  --fg:light-dark(var(--ink),var(--paper));--mut:light-dark(var(--graphite),var(--ash));
-  --inv:light-dark(var(--ink),var(--paper));--inv-fg:light-dark(var(--paper),var(--ink));--inv-mut:light-dark(var(--ash),var(--graphite));
-  --fill:light-dark(#C4C4BC,var(--graphite));--sel:light-dark(#D3D3CB,#3E4039);
-  --t2:light-dark(var(--paper3),var(--ink3));--t3:light-dark(#C4C4BC,var(--ink4));--well:light-dark(var(--paper3),var(--ink));
-}}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;scrollbar-color:var(--raise2) var(--bg);scroll-padding-top:calc(var(--bar) + 24px)}
-body{margin:0;padding:0!important;min-height:100svh;overflow-x:hidden;background:var(--bg);color:var(--fg);
-  font:400 var(--f-text)/1.55 "Instrument Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
-  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;caret-color:var(--fg)}
-h1,h2,h3,p,ul,ol,dl,dd,figure,blockquote,pre,fieldset{margin:0;padding:0}
-fieldset{border:0;min-width:0}
-ul,ol{list-style:none}
-h1,h2,h3{font-weight:600;letter-spacing:-.03em;line-height:1.02;text-wrap:balance}
-p{text-wrap:pretty}
-b,strong{font-weight:600}
-i{font-style:normal}
-svg{display:block}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:inherit}
-a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:.2em;text-decoration-thickness:.07em;transition:text-decoration-color var(--t-hover) ease}
-a:hover{text-decoration-color:currentColor}
-/* A tap tints a text link in the page's ink. Controls show their own pressed state instead. */
-html{-webkit-tap-highlight-color:color-mix(in srgb,var(--fg) 14%,transparent)}
-label,input,.btn,.big{-webkit-tap-highlight-color:transparent}
-a,button,label,input{touch-action:manipulation}
-::selection{background:var(--fg);color:var(--bg)}
-:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:4px}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,fieldset,legend{margin:0;padding:0}
+body{font:450 var(--body)/1.48 "Instrument Sans",Arial,sans-serif;background:var(--bg);color:var(--fg);letter-spacing:-.014em}
+::selection{background:var(--signal);color:#121311}
+a,button,input{color:inherit;font:inherit;letter-spacing:inherit;touch-action:manipulation}
+a{text-underline-offset:.2em}
+button,fieldset,input{background:none;border:0}
+button{padding:0}
+a,button,label,input[type=radio]{cursor:pointer}
+button,a{text-decoration:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+button,a,summary{transition:transform .18s}
+button:active,.button:active{transform:scale(.97)}
+button:disabled{cursor:default}
+img,svg{display:block;max-width:100%}
+svg{width:1.22em;height:1.22em;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85}
+h1,h2,h3,strong,b{font-weight:600}
+h1,h2,h3,p{ text-wrap:pretty}
+h1,h2{line-height:1;letter-spacing:-.046em}
+h1{font-size:clamp(58px,5.85vw,102px);line-height:.99;margin-left:-.045em}
+h2{font-size:clamp(44px,4.45vw,72px)}
+h3{font-size:1.25em;letter-spacing:-.03em}
+[hidden],:root:not(.ready) .js,#menu,.phone-link,.on-dark,[data-theme=dark] .on-light{display:none}
+[data-theme=dark] .on-dark{display:block}
+[data-theme=dark] .mono{filter:invert(1)}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .on-light{display:none}
+  html:not([data-theme]) .on-dark{display:block}
+  html:not([data-theme]) .mono{filter:invert(1)}
+}
+.icons,.skip:not(:focus-visible),.live{position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden}
+.skip:focus-visible{position:absolute;left:20px;top:20px;background:var(--fg);color:var(--bg);padding:12px;z-index:4}
+.wrap{width:min(calc(100% - 2 * var(--gutter)),1376px);margin-inline:auto}
+.block{padding-block:var(--pad)}
+.paper{background:var(--surface)}
+.split{display:grid;grid-template-columns:1fr 1.07fr;gap:var(--gap)}
+#integrations p{max-width:48ch}
+.split>p{align-self:center}
+.meta{font-size:var(--small);color:var(--dim);margin-top:16px}
+.top,.tools,nav,.github,.actions,.button,.try,.icon,footer,.models,.models span{display:flex;align-items:center}
+.top,footer{justify-content:space-between;gap:24px;font-size:16px;font-weight:550}
+.brand{display:block;width:clamp(120px,9.6vw,150px);flex:none}
+.brand img{width:100%;height:auto}
+nav{gap:clamp(26px,3.1vw,56px)}
+nav a,.github,.try,.link{padding-block:12px}
+.top nav{position:absolute;left:50%;transform:translateX(-50%)}
+.tools{gap:28px}
+.github{gap:9px}
+.github svg{width:15px;height:15px}
+.icon{justify-content:center;border-radius:50%;width:44px;height:44px;background:var(--surface)}
+.icon svg{width:22px;height:22px}
+.hero{display:grid;grid-template-columns:52% 48%;align-items:center;padding-block:clamp(24px,3.3vw,62px) clamp(55px,5vw,96px)}
+.intro{position:relative;z-index:1;padding-block:32px 40px}
+.actions{gap:32px;font-size:18px;font-weight:600}
+.button,.try{justify-content:center;gap:10px}
+.button{padding:0 27px;min-height:58px;border-radius:50px;background:var(--fg);color:var(--bg);font-weight:600;white-space:nowrap}
+.button svg{stroke-width:2}
+.try svg{width:24px;height:24px}
+.models{gap:clamp(32px,4vw,76px);font-weight:600;font-size:clamp(20px,1.65vw,28px);letter-spacing:-.035em}
+.models span{gap:.42em}
+.models img{width:1.28em;height:1.28em}
+.link{text-decoration:underline;text-underline-offset:.2em}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,1.8vw,30px);width:100%;max-width:460px}
+.apps button{border-radius:50%;display:grid;place-items:center;aspect-ratio:1;background:#fcfcfa;width:100%}
+.apps img{width:46%;height:46%;object-fit:contain}
+.apps button[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:3px}
+.apps button:focus-visible{outline:3px dashed var(--accent);outline-offset:6px}
+:root:not(.ready) .apps{display:none}
+#download .actions{gap:12px}
+.install>p{font-size:16px}
+.install>p span{margin-left:10px;color:var(--dim)}
+.command{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:6px 8px 6px 20px;background:var(--surface);margin:22px 0;border-radius:16px}
+.command code{word-break:normal;font:450 clamp(13px,1.06vw,16px)/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;user-select:all}
+.command .icon{flex:none;background:var(--bg)}
+.toast:not(:empty){position:fixed;bottom:24px;left:50%;transform:translateX(-50%);font-size:16px;background:var(--fg);color:var(--bg);padding:14px 22px;border-radius:16px;z-index:5;max-width:92%;width:max-content;overflow-wrap:anywhere}
+footer{padding-block:56px}
+footer small{font-size:14px;color:var(--dim)}
+footer{background:var(--surface)}
+footer{padding-inline:max(var(--gutter),calc((100% - 1376px)/2))}
+
+/* The shared field */
+:root{--rule:light-dark(#d6d7d1,#393a36);--reading:light-dark(#41423f,#c5c6bf);--inset:clamp(24px,3.3vw,52px)}
+body{overflow-wrap:break-word}
+main{overflow:clip}
+:where(button,a){-webkit-tap-highlight-color:transparent}
+[hidden],:root:not(.ready) .js{display:none}
+.button.signal{background:var(--signal);color:#121311}
+.hero{padding-block:0 clamp(36px,3.3vw,64px)}
+.intro{padding-block:clamp(38px,4.2vw,74px)}
+.intro h1{font-size:clamp(46px,5.86vw,92px);line-height:1.015;letter-spacing:-.05em}
+.intro h1+p{max-width:min(25em,91%);font-size:clamp(18px,1.52vw,24px);line-height:1.45;color:var(--reading);margin-top:26px}
+.intro .actions{margin:34px 0 44px}
+.models{gap:clamp(18px,2.3vw,40px);font-size:clamp(17px,1.4vw,23px)}
+.models span{gap:.33em}
+.models img{width:1.16em;height:1.16em}
+.intro .meta{margin-top:10px}
+.field{position:relative;isolation:isolate;aspect-ratio:11/10;width:116%;margin-left:-7%;display:grid;place-items:center;background:var(--bg)}
+.field:before{position:absolute;content:"";inset:0;background:url(/assets/mind-light.webp) center/contain no-repeat;z-index:-1}
+.field:before{mask-image:radial-gradient(ellipse at center,#000 62%,transparent 72%)} /* taste-skill-ignore — alpha mask feathers the rectangular WebP edge */
+[data-theme=dark] .field:before{background-image:url(/assets/mind-dark.webp);}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .field:before{background-image:url(/assets/mind-dark.webp);}
+}
+.core{width:40%;height:auto}
+.field svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+.block p,.ledger p,.extras p{color:var(--reading)}
+.block p b,.block h3{color:var(--fg)}
+.split{align-items:center}
+.split>*,.project>*{min-width:0}
+.ways>p,#integrations .split p,.extras p{max-width:45ch;margin-top:1em}
+.ways h3{margin-top:1.55em}
+.ways h3+p,.extras p{margin-top:.45em}
+h2{font-size:clamp(40px,4.12vw,68px)}
+h3{font-size:clamp(22px,1.85vw,30px);line-height:1.15}
+.ledger>div{padding-block:24px}
+.ledger p{font-size:.96em;margin-top:.4em}
+/* Per-project permissions */
+.control{grid-template-columns:1fr .95fr}
+.console,.sheet{border-radius:24px;padding:clamp(26px,2.5vw,42px);font-size:clamp(16px,1.24vw,20px);font-variant-numeric:tabular-nums;background:var(--bg)}
+.panel-top,.permissions button{justify-content:space-between;gap:10px}
+.panel-top strong{font-size:1.1em;letter-spacing:-.02em}
+select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--surface);padding:8px;min-height:44px;cursor:pointer}
+.gauge{position:relative;width:min(100%,300px);margin:2em auto 1.5em;text-align:center}
+.gauge>svg{width:100%;height:auto;stroke-width:12;stroke-linecap:butt;fill:none}
+.track{stroke:var(--control)}
+.ticks{stroke:var(--bg);stroke-dasharray:.5 1.5;stroke-dashoffset:.25;stroke-width:14}
+.fill{stroke:var(--signal);transition:stroke-dasharray .45s ease}
+.gauge>div{position:absolute;bottom:0;width:100%;font-size:var(--small)}
+.gauge strong{display:block;font-size:clamp(32px,3.2vw,50px);letter-spacing:-.04em}
+.gauge button{position:absolute;bottom:-10px;background:var(--surface)}
+#less{left:0}
+#more{right:0}
+.gauge button:disabled{opacity:.38}
+.permissions button{font-weight:540;width:100%;min-height:48px;text-align:left}
+.permissions span{display:flex;gap:10px;align-items:center;color:var(--dim)}
+.permissions span:after{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%}
+.permissions [aria-pressed=true] span:after{background:var(--accent);border-color:var(--accent)}
+.console .meta{text-align:center}
+.catalog{display:grid;place-items:center;text-align:center}
+.apps{grid-template-columns:repeat(5,1fr);max-width:540px;gap:clamp(12px,1.3vw,22px)}
+#example{margin-top:32px;min-height:4.5em;max-width:35ch}
+.extras{margin-top:calc(.8 * var(--pad));align-items:start}
+.extras svg{width:38px;height:38px;stroke-width:1.55;margin-bottom:24px}
+.extras p{font-size:.94em}
+@media(hover:hover){
+  nav a:hover,.github:hover,.try:hover,.link:hover,.permissions button:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}
+  a.button:hover,.button:hover{transform:translateY(-2px)}
+  .icon:hover{background:var(--control)}
+  .apps button:hover{transform:translateY(-4px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .changed :is(.event,li,.result),.selected{animation:enter .4s both}
+  @keyframes enter{from{opacity:.18;transform:translateY(6px)}}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+@media(max-width:1100px){
+  :root{--gutter:5vw;--gap:4vw}
+  .intro h1{font-size:6.08vw}
+  .intro h1+p{font-size:18px;margin-top:20px}
+  .intro .actions{margin:24px 0 30px}
+  .actions{font-size:16px;gap:18px}
+  .button{min-height:52px;padding-inline:19px}
+  .tools{gap:14px}
+  .brand{width:106px}
+  nav{gap:20px}
+  h2{font-size:4.3vw}
+  .top,footer{font-size:15px}
+  .top nav{left:48%}
+  footer{flex-wrap:wrap}
+}
+@media(min-width:761px) and (max-width:930px){
+  .github{font-size:0;gap:0;padding:11px}
+  .github svg{display:none}
+  .top nav{left:50%}
+  .tools{gap:4px}
+  .intro .actions{gap:16px}
+  .intro h1+p{max-width:98%;font-size:17px}
+  .models{font-size:16px;gap:16px}
+  .intro{padding-block:32px}
+}
+@media(max-width:760px){
+  :root{--gutter:clamp(20px,5.6vw,38px);--pad:62px;--gap:30px}
+  .top .brand{width:108px}
+  .tools{gap:10px}
+  .github{font-size:0;gap:0}
+  .github img{width:22px;height:22px;margin-inline:10px}
+  .github svg{display:none}
+  .icon{width:44px;height:44px}
+  .ready #menu{display:flex;background:transparent;margin-right:0}
+  .top nav{display:none;position:absolute;inset:100% var(--gutter) auto;transform:none;background:var(--fg);color:var(--bg);padding:12px 20px;gap:0;align-items:stretch;border-radius:18px;flex-direction:column}
+  .top.open nav{display:flex;outline:8px solid var(--bg)}
+  .top.open nav a:hover{color:var(--bg);text-decoration:underline}
+  .top.open nav a:focus-visible{outline-color:currentColor}
+  .hero{display:flex;flex-direction:column;align-items:stretch;padding-block:32px 22px}
+  .intro{padding:32px 0 0}
+  .intro h1{font-size:min(11.6vw,72px)}
+  h2{font-size:clamp(33px,9vw,51px);line-height:1.04}
+  .intro h1+p{max-width:27em;font-size:clamp(17px,4.3vw,20px)}
+  .intro .actions{margin:24px 0 25px}
+  .field{width:min(109%,480px);align-self:center;margin:0}
+  .models{gap:5vw;font-size:clamp(16px,4.4vw,21px)}
+  .models span{gap:.26em}
+}
+@media(max-width:540px){
+  .field:before{background-image:url(/assets/tiny-light.webp)}
+  [data-theme=dark] .field:before{background-image:url(/assets/tiny-dark.webp)}
+  @media(prefers-color-scheme:dark){html:not([data-theme]) .field:before{background-image:url(/assets/tiny-dark.webp)}}
+}
+@media(prefers-reduced-motion:no-preference){
+  #swarm circle{animation:flash 1.5s ease-in-out 2}
+  #swarm circle:nth-child(3n){animation-delay:.35s}
+  #swarm circle:nth-child(3n+1){animation-delay:.6s}
+  @keyframes flash{0%,100%{opacity:.2}50%{opacity:1}}
+}
+
+/* The hero and shared layout */
+:root{--plate:light-dark(#fff,#1a1b1b);--faint:light-dark(#f3f2ef,#121313);--edge:1px solid var(--rule);--lift:0 18px 42px -28px rgb(0 0 0 / .35);--dial:clamp(16px,1.2vw,18px)}
 [hidden]{display:none!important}
-code,pre,kbd{font-family:var(--mono);font-size:.875em;font-variant-ligatures:none}
-pre code{font-size:1em}
-/* The build wraps the product's name so a translator leaves it alone. The wrapper draws no box: inside a button it would be a second flex item, with the button's gap in place of a word space. */
+body{font-variant-numeric:tabular-nums}
+a:hover{text-underline-offset:4px}
+.block p a{text-decoration:underline}
+.top{border-bottom:var(--edge)}
+.top .icon{border:var(--edge);background:transparent}
+.top a{white-space:nowrap}
+.hero{padding:0;min-height:min(50vw,780px);grid-template-columns:53% 47%}
+.intro h1{font-size:min(5.02vw,78px);letter-spacing:-.055em;line-height:1.035}
+.intro h1 span{display:block;white-space:nowrap}
+.intro em{font-style:normal;position:relative}
+.intro em:after{content:'';display:block;position:absolute;width:97%;height:.09em;left:0;bottom:-.025em;background:var(--signal);clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%)}
+.intro h1+p{font-size:clamp(17px,1.41vw,22px);line-height:1.49;max-width:min(26em,94%);margin-top:30px}
+.hero .models{font-size:clamp(16px,1.32vw,21px)}
+.intro .actions{margin:32px 0 38px}
+.intro .meta{font-size:clamp(14px,1.08vw,17px)}
+.field{width:117%;margin-left:-7%}
+
+#swarm{pointer-events:none}
+.core{transition:transform .8s cubic-bezier(.22,.65,.15,1)}
+@media(hover:hover){.field:hover .core{transform:translateY(-1.3%) rotate(-3deg)}}
+
+.heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
+.heading p{max-width:48ch}
+#projects{border-top:var(--edge);padding-top:clamp(46px,4.4vw,72px)}
+#projects .heading{margin-bottom:2em;grid-template-columns:1fr 1fr}
+#projects .heading p{font-size:.94em}
+.choices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 auto 22px;padding:5px;background:var(--surface);border-radius:19px}
+.paper .choices{background:var(--control)}
+.choices button{min-height:48px;font-size:clamp(15px,1.17vw,18px);font-weight:560;border-radius:14px;padding:9px;display:flex;justify-content:center;align-items:center;gap:.5em;line-height:1.24}
+.choices button svg{stroke-width:1.65;width:19px;height:19px}
+.choices [aria-pressed=true],.mini{background:var(--fg);color:var(--bg)}
+.choices [aria-pressed=false]:hover,#files button:hover{background:var(--plate)}
+.block .hint{font-size:clamp(14px,1.16vw,18px);text-align:center;margin:24px auto 0;text-wrap:balance;color:var(--dim)}
+h2{line-height:1.045}
+.mini{font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;padding:10px 18px;min-height:42px;font-weight:560;border-radius:30px;flex:none}
+.mini:hover{transform:translateY(-1px)}
+.hdg,.checks,.revision,.panel-top,.permissions button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hdg h3{font-size:1.25em}
+.hdg>span,.instruction,.revision p,.memory p,.spec p,.scenes ol,.plans small{font-size:.94em;color:var(--dim)}
+/* Linked decisions and outcomes */
+.scenes article{display:grid;grid-template-columns:1fr 1.12fr 1fr;font-size:var(--dial)}
+.scenes article>div{padding:clamp(20px,2.7vw,46px);background:var(--plate);min-width:0}
+.scenes article>div+div{border-left:var(--edge)}
+.scenes article{border-radius:22px;overflow:hidden;border:var(--edge)}
+.scenes b{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between}
+time{font-size:.88em;font-weight:480;color:var(--dim)}
+.scenes p{margin-top:.56em}
+.scenes .event p,.askfrom .bub{font-size:1.48em;font-weight:540;line-height:1.25;letter-spacing:-.033em;color:var(--fg);margin-top:1.5em}
+.price{font-size:2em;letter-spacing:-.04em;margin-top:1em;font-weight:550}
+.price s{color:var(--dim);text-decoration-color:var(--accent)}
+.scenes ol{padding-left:1.3em;margin-bottom:0;line-height:1.42}
+.scenes li{padding-left:.25em;margin-top:14px}
+.scenes li::marker{color:var(--accent)}
+.slide,.proposal{border-radius:6px;padding:16px 20px;background:#ffc0a9 url(/assets/rings.svg) right -64px center / auto 150% no-repeat;color:#151613;display:grid;margin-bottom:22px;font-size:15px;line-height:1.1}
+.slide strong{font-size:3em;margin:8px 0;letter-spacing:-.055em}
+.slide.annual{background:#ffd776}
+.annual strong{font-size:2.2em;max-width:5em}
+.proposal,.pagecrop,.report{font:normal 2em Georgia,serif;background:#fbfaf3;color:#233632;border:var(--edge)}
+.proposal small{font:500 14px "Instrument Sans",sans-serif;margin-top:38px}
+.memory,.messages{display:grid;grid-template-columns:repeat(4,1fr);margin-top:clamp(54px,6.6vw,105px);gap:clamp(28px,4.1vw,66px)}
+.memory h3{font-size:1.2em;margin:16px 0 10px}
+.memory svg{width:80px;height:54px;stroke-width:1.55}
+.memory svg :nth-child(4){stroke:var(--accent);stroke-width:2.7}
+.plans article{display:grid;grid-template-columns:30% 1fr;border-block:var(--edge);font-size:var(--dial)}
+.askfrom{padding:2em 14% 2em 0}
+.askfrom .ui-h{font-weight:600;color:var(--fg);line-height:1.4}
+.askfrom .ui-h span,.via{display:block;color:var(--dim);font-size:.93em;font-weight:450}
+.via{margin-top:1em}
+.askfrom .bub{font-size:clamp(22px,1.9vw,32px);margin-top:2em;text-wrap:balance}
+.rows{margin:0;padding:0}
+.rows li,.cols{display:grid;align-items:center;grid-template-columns:16% 1fr 23%;gap:8px;line-height:1.36;padding:16px 0}
+.rows li{border-top:var(--edge)}
+.rows small{display:block;margin-top:3px}
+.at,.by,.cols{font-size:.87em;font-weight:510}
+.by{display:flex;align-items:center;gap:7px}
+.by img{width:18px;height:18px}
+.cnt,#count{background:var(--signal);color:#101110;display:inline-grid;place-items:center;min-width:1.65em;line-height:1.65;border-radius:30px;font-size:14px;vertical-align:middle}
+.askfrom+.cols{display:none}
+@media(max-width:1050px){
+  .choices button{font-size:15px}
+  #projects .choices{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+  .intro .actions{margin:26px 0;gap:16px}
+  .hero{min-height:61vw}
+  .hero .button{padding-inline:18px}
+  .memory{grid-template-columns:1fr 1fr}
+  .plans article{grid-template-columns:1fr}
+  .askfrom{padding:24px 0}
+  .askfrom .bub{margin-top:12px}
+  .plans .rows li,.cols{grid-template-columns:17% 1fr 21%}
+}
+@media(max-width:900px){
+  .heading,#projects .heading{grid-template-columns:1fr;gap:18px}
+  .heading br{display:none}
+  #projects .heading p,.heading p{font-size:1.01rem}
+  .heading p{max-width:65ch}
+  .scenes article{grid-template-columns:1fr 1.1fr}
+  .scenes .event{grid-column:1/-1}
+  .scenes .event p,.price{display:inline-block;margin:10px 30px 0 0;font-size:22px}
+  .scenes .work,.scenes .spec{border-top:var(--edge)}
+  .scenes article .work{border-left:0}
+  .hero{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:0}
+  .intro h1{font-size:min(8vw,65px)}
+  .intro h1+p{max-width:29em;margin:26px auto 0}
+  .intro{padding:50px 0 0}
+  .intro .actions,.models{justify-content:center}
+  .field{width:min(105%,620px);margin:0}
+  .hero .meta{margin-top:7px}
+  .intro .actions{margin-bottom:25px}
+  #projects{padding-top:48px}
+}
+@media(max-width:760px){
+  :root{--top-h:70px}
+  .intro{padding:32px 0 0}
+  .intro h1{font-size:9.25vw}
+  .intro .actions{margin:22px 0;gap:18px;font-size:16px}
+  .hero .button{padding-inline:16px}
+  .hero .models{gap:5vw}
+  .hero .meta{font-size:14px}
+  .field{width:min(111%,510px)}
+  .split,.control{grid-template-columns:1fr}
+  footer{flex-wrap:wrap;gap:24px;padding-block:40px}
+  footer nav{flex-wrap:wrap;gap:18px}
+  .top #menu{border:0}
+  #outcomes .choices,#projects .choices{grid-template-columns:1fr 1fr;grid-auto-flow:row}
+  .plans .rows li{grid-template-columns:1fr auto;gap:7px}
+  .cols{display:none}
+  .rows li:first-child{border-top:var(--edge)}
+  .by{justify-self:end}
+  .rows p{grid-area:2/1/3/3}
+  .plans .rows li{padding:18px 0}
+}
+@media(max-width:600px){
+  .intro h1{font-size:9.6vw}
+  .heading br{display:initial}
+  .intro h1+p{font-size:16px;line-height:1.44;margin-top:21px}
+  .intro .actions{font-size:15px;gap:14px}
+  .intro .button{padding:0 15px;min-height:49px}
+  .actions .try,.actions .button{gap:6px}
+  .intro .try svg{width:21px;height:21px}
+  .intro .meta{font-size:13px}
+  .scenes article{display:block}
+  .scenes article>div+div{border-left:0}
+  .scenes .spec{display:flex;flex-direction:column}
+  .choices{border-radius:16px;gap:4px;margin-bottom:14px}
+  .choices button{font-size:14px;padding:7px 3px;min-height:44px;border-radius:12px}
+  .choices button svg{width:16px;height:16px}
+  .memory{gap:28px 18px}
+  .memory p{font-size:15px}
+  .memory h3{font-size:18px}
+  .memory svg{width:64px}
+  #mind .choices button{font-size:14px;padding:9px 6px;text-wrap:balance}
+}
+@media(max-width:370px){
+  :root{--gutter:15px}
+  .intro .actions{font-size:14px;gap:10px}
+  .intro .button{padding:0 11px}
+  .hero .field{width:109%}
+  .hero .models{gap:12px;font-size:15px}
+  .choices button{font-size:13px}
+  #mind .choices button{font-size:13px}
+  .tools{gap:2px}
+}
+
+
+/* Project permissions */
+.console{background:var(--plate);padding:var(--space)}
+#knob{fill:var(--fg);stroke:var(--plate);stroke-width:3;transition:cx .25s,cy .25s}
+.gauge>div{pointer-events:none}
+.gauge svg{touch-action:none;cursor:pointer}
+.gauge button{z-index:1}
+.permissions button{border-top:var(--edge);font-size:.96em}
+.permissions span{font-size:.92em}
+.permissions span:after{height:10px;width:10px}
+.console select{max-width:60%}
+.console option{background:var(--surface);color:var(--fg)}
+#scope,.apps button,.phone{border:var(--edge)}
+/* Workbook and revisions */
+.pack{display:grid;grid-template-columns:30% minmax(0,1fr)}
+.book,.drawers{padding:var(--space);min-width:0}
+.book{background:var(--faint);border-radius:0 24px 24px 0;border-left:var(--edge)}
+.drawers p{margin-top:10px}
+#files{margin-top:22px}
+#files button{display:block;width:100%;text-align:left;font-weight:600;padding:16px 18px;line-height:1.35;border-radius:10px;overflow:hidden;font-size:1em;overflow-wrap:anywhere}
+#files button[aria-pressed=true],#files button:hover{background:var(--surface)}
+#files button[aria-pressed=true]{border-inline-start:3px solid var(--accent)}
+#files button small{display:block;color:var(--dim);font-weight:460;margin-top:3px}
+#files .pagecrop,#files .deckcrop{display:block;width:100%;max-width:100%;min-width:0;padding:14px 8%;border-radius:5px;margin-top:12px;font-size:1.12em}
+#files .pagecrop{background:#fbfaf3 url(/assets/summit.webp) center bottom/100% auto no-repeat;aspect-ratio:2.8;font-size:1.06em}
+#files .deckcrop,.deck{background:#1b3632 url(/assets/summit.webp) center bottom/100% auto no-repeat;color:#fffcf5;line-height:1.04}
+#files .deckcrop{aspect-ratio:2;font-size:1.34em}
+.report,.deck{margin:auto;max-width:640px;padding:7%;border-radius:6px;box-shadow:var(--lift)} /* taste-skill-ignore — distinguish the printed sample from the working sheet */
+.report h3,.deck h3{color:inherit;margin:9% 0;font-size:2em}
+.report{font-size:20px}
+.report p,.deck p{color:inherit;line-height:1.45;margin-top:1.3em}
+.deck{min-height:390px;padding-bottom:30%}
+.deck h3{color:inherit;font-size:clamp(30px,4.5vw,64px);letter-spacing:-.05em;line-height:1}
+.sheet{border-radius:0;background:transparent;padding:0;font-size:inherit}
+.sheet .hdg{font-size:1.09em}
+.sheet tr>:nth-child(5){padding-right:6px}
+#category:not(:focus){text-overflow:ellipsis}
+.sheet .instruction{margin:12px 0 18px;color:var(--dim)}
+.short-heading{display:none}
+.sheet table{background:var(--plate);font-size:clamp(14px,1.07vw,17px)}
+.sheet td,.sheet th{padding:8px 10px;text-align:right}
+.sheet tr>:is(:first-child,:nth-child(2),:last-child){text-align:left}
+.sheet tr>:first-child{width:4%;padding-inline:7px;color:var(--dim);font-size:13px;text-align:center}
+.sheet tr>:last-child{width:24%}
+.sheet tr:first-child th{font-size:13px;color:var(--dim);text-align:center}
+.flag{position:relative}
+.flag:after{position:absolute;content:'';top:0;right:0;border:5px solid transparent;border-right-color:var(--accent);border-top-color:var(--accent)}
+.sheet td:has(#category){padding:0}
+#category{font-weight:550;min-height:38px;border:2px solid var(--accent);padding:5px}
+.marks{padding-block:14px;font-size:.92em}
+.voice,#pin{display:flex;align-items:center;gap:10px;min-height:44px;text-align:left}
+#pin{width:100%}
+#pin u{margin-left:auto;flex:none;text-underline-offset:4px}
+.marks b{font-weight:600;background:var(--control);border-radius:5px;padding:3px 6px}
+.voice svg{width:70px;height:20px}
+#annotation{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-block:8px}
+#note{flex:1;min-width:10ch;background:var(--plate)}
+#saved,#kept{overflow-wrap:anywhere}
+.revision,#compare{border-top:var(--edge);padding-top:16px;font-size:.96em}
+.revision p{color:var(--dim);font-size:.9em}
+#compare{margin-top:16px}
+.changes{display:flex;gap:10%;margin-bottom:16px}
+.added td{background:var(--control)}
+/* Tools, personal messages and ownership */
+.apps button{transition:transform .22s}
+.apps button[aria-pressed=true]{outline-color:var(--accent)}
+#example{max-width:32ch;font-size:1em}
+.extras>div{border-top:var(--edge)}
+.extras>div>svg{display:none}
+.browser,.skillArt{height:180px;max-width:340px;width:94%;margin:44px auto 48px;background:var(--plate);border-radius:16px;box-shadow:var(--lift);border:var(--edge);font-size:16px;padding:22px;display:grid;align-content:space-between;position:relative} /* taste-skill-ignore — give the small browser specimen its window depth */
+.browser div,.browser>span{display:flex;justify-content:space-between}
+.browser div,.skillArt span{color:var(--dim);border-bottom:var(--edge);padding-bottom:9px}
+.browser>b{background:var(--fg);color:var(--bg);text-align:center;border-radius:30px;padding:9px}
+.browser svg{position:absolute;top:80%;right:30%;color:var(--fg);fill:var(--bg)}
+.skillArt{transform:rotate(-3deg);box-shadow:5px 6px 0 var(--control),11px 13px 0 var(--plate),0 20px 16px -15px #12131155} /* taste-skill-ignore — two offset sheets depict a stack of saved Skills */
+.messages{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0;gap:1.75vw}
+.phone{background:var(--faint);padding:clamp(18px,2vw,34px);border-radius:28px;font-size:clamp(16px,1.18vw,18px);line-height:1.35;--bubble:#1056bc}
+.phone:nth-child(2){--bubble:#126247}
+.phone:nth-child(3){--bubble:#156187}
+.phone h3{font-size:1.1em;text-align:center;border-bottom:var(--edge);padding:0 0 15px}
+.phone h3:before{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bubble);margin-right:9px;content:''}
+.phone .tx-cap{text-align:center;margin:22px 0 12px;font-size:14px}
+.tx-pic{display:flex;align-items:flex-start;flex-direction:column;gap:8px}
+.phone .bub{padding:11px 15px;border-radius:18px 18px 18px 5px;background:var(--control);color:var(--fg);max-width:88%}
+.phone .me{align-self:end;background:var(--bubble);color:white;border-radius:18px 18px 5px 18px}
+.phone .rcpt{display:grid;gap:6px;margin-left:auto;padding:14px 20px;background:#fff9eb;color:#20211f;font-size:15px;transform:rotate(2deg)}
+.phone .rcpt b{color:inherit}
+.rcpt span+span{border-top:2px dashed currentColor;padding-top:4px}
+.weave{max-width:72%;margin-bottom:20px}
+[data-theme=dark] .weave{filter:invert(1)}
+@media(prefers-color-scheme:dark){html:not([data-theme]) .weave{filter:invert(1)}}
+.ledger>div{border-bottom:var(--edge)}
+.checks{margin:18px 0 0;font-weight:560}
+.checks dd{margin:0}
+.faq{display:grid;grid-template-columns:36% minmax(0,1fr);gap:5%}
+.faq-say p{margin-top:20px;font-size:.95em}
+.faq-list{border-top:var(--edge)}
+.qa{border-bottom:var(--edge);padding:0}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:18px;font-size:1.03em;line-height:1.25;font-weight:560}
+summary:after{content:'+';font-size:1.3em;flex:none}
+summary::-webkit-details-marker{display:none}
+details[open] summary:after{content:'−'}
+.qa p{padding:0 6% 20px 0;font-size:.9em;max-width:64ch}
+#download{border-top:var(--edge);background:var(--plate)}
+#get{font-size:clamp(50px,6vw,96px);letter-spacing:-.055em}
+.ml-box{display:none;font-size:16px;margin-top:18px}
+.ml-form{display:flex;gap:10px;margin:12px 0}
+.ml-form input{min-width:0}
+.ml-in{flex:1;border:1px solid var(--dim);padding:10px 14px;border-radius:15px}
+.ml-go,.ml-share,.ml-box .phone-link{display:inline-flex;align-items:center;gap:8px;justify-content:center;min-height:44px}
+.ml-go{background:var(--signal);color:#101110;font-weight:590;border-radius:30px;padding-inline:16px}
+.ml-share{margin-right:24px}
+.ml-msg{font-size:14px}
+@media(max-width:1100px){
+  .sheet th,.sheet td{padding:8px 6px}
+  .sheet tr>:last-child{width:21%}
+  #files button{padding:14px}
+  #files .pagecrop{min-height:98px}
+  #files .deckcrop{min-height:122px}
+}
+@media(max-width:940px){
+  .ready .ml-box{display:block}
+  .messages{grid-template-columns:1fr 1fr}
+  .phone:last-child{grid-column:1/-1}
+  .phone:last-child .bub{max-width:60%}
+  .pack{grid-template-columns:1fr}
+  .book{border-left:0;border-top:var(--edge);border-radius:0 0 24px 24px}
+  #files{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #files button{font-size:15px;border:var(--edge)}
+  #files button span:is(.pagecrop,.deckcrop){display:none}
+  .panel-top{flex-wrap:wrap}
+  .permissions button{font-size:15px}
+  .faq{grid-template-columns:1fr;gap:32px}
+  .ml-form{flex-wrap:wrap}
+  .ml-form .ml-in{width:100%;flex:auto}
+  .ml-form .ml-go{width:100%}
+}
+@media(max-width:700px){
+  footer{justify-content:start}
+  .messages{grid-template-columns:1fr;gap:20px}
+  .phone{padding:24px}
+  .phone:last-child .bub{max-width:88%}
+  .phone .bub{font-size:16px}
+  .phone h3{font-size:18px}
+  .extras{gap:38px}
+  .apps button img{width:54%;height:54%}
+  .apps{gap:12px}
+  .extras>div{padding-top:10px}
+  .console .meta{font-size:14px}
+  #files{grid-template-columns:1fr;margin-top:12px}
+  #files button{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:12px 8px;font-size:14px}
+  #files button small{font-size:12px;margin-top:0}
+  .wide-heading{display:none}
+  .short-heading{display:inline;text-decoration:none}
+  .sheet tr>:nth-child(3){display:none}
+  .sheet td,.sheet th{font-size:13px;padding:8px 4px}
+  .sheet th{white-space:normal}
+  .sheet .hdg,.instruction,.marks,.revision,#compare{font-size:15px}
+  .voice{flex-wrap:wrap;column-gap:8px;row-gap:4px}
+  .voice span{flex:1;min-width:14ch}
+  .mini{padding:9px 13px;font-size:14px}
+  .sheet tr>:last-child{width:26%}
+  .sheet table{table-layout:fixed}
+  .sheet tr>:first-child{width:6%;padding:2px}
+  .sheet tr>:nth-child(2){width:21%}
+  .sheet tr>:nth-child(4){width:21%}
+  #category{font-size:14px}
+  .command{padding-left:14px}
+  .install .button{flex:1}
+  .install>p span{margin-left:3px}
+}
+@media(max-width:399px){
+ .book,.drawers{padding:14px 10px}
+ .sheet tr>:nth-child(2){width:20%}
+ .sheet tr>:last-child{width:28%}
+ .sheet tr>:nth-child(4){width:20%}
+ .sheet td,.sheet th{font-size:12px;padding-inline:3px}
+ .sheet #category{padding:3px;font-size:13px}
+ .sheet .hdg{gap:5px;font-size:15px}
+ .voice{font-size:14px}
+ .revision{flex-wrap:wrap}
+ .panel-top{font-size:14px;gap:4px}
+ .console select{font-size:14px}
+ .gauge>div{font-size:12px}
+ .gauge button{bottom:-14px}
+}
+
+.outart{max-width:268px;margin:50px auto 12px;position:relative;font-size:15px;font-weight:540}
+.wallet{aspect-ratio:1.24}
+.wallet div{position:absolute;width:85%;aspect-ratio:1.62;display:flex;flex-direction:column;justify-content:space-between;background:#ff5c38;color:#181a17;top:0;left:0;transform:rotate(-10deg);border-radius:12px;padding:8%}
+.wallet div+div{background:#202426;color:#f6f6f1;top:auto;left:auto;right:3%;bottom:0;border:1px solid #5e625d;transform:rotate(4deg)}
+.wallet div+div:before{content:'';position:absolute;width:15%;height:17%;border-radius:4px;right:8%;background:#e3c28d}
+.sale{font-size:24px;line-height:1.05;padding:8% 6%;letter-spacing:-.04em;aspect-ratio:1.6;background:#ff7031 url(/assets/sun0.webp) center/cover;color:#151914}
+.bill,.ticket{display:grid;gap:12px;background:#fffff9;color:#171b19;padding:24px;transform:rotate(3deg);border:var(--edge)}
+.bill b,.ticket b{font-size:1.7em;color:inherit}
+.bill span{border-top:2px dashed #adafae;padding-top:6px}
+.ticket{border-left:12px solid #ff4019}
+.ticket del{font-size:1.4em}
+#outcomes .bill b,#outcomes .ticket b{color:#171b19}
+.block .phone h3{text-align:center}
+@media(max-width:1050px){
+ .askfrom{display:grid;grid-template-columns:minmax(0,1fr) 192px;gap:10px 7%;align-items:center}
+ .askfrom .bub,.askfrom .via{margin:0}
+ .outart{grid-column:2;grid-row:1/4;width:94%;margin:0 auto}
+ .ticket,.bill{font-size:13px;gap:4px;padding:14px}
+ #files button{padding:12px 10px;font-size:15px}
+}
+@media(min-width:941px) and (max-width:1100px){
+ .pack{grid-template-columns:33% minmax(0,1fr)}
+ .sheet td,.sheet th{padding:7px 4px;font-size:14px}
+ #files .pagecrop,#files .deckcrop{font-size:16px}
+}
+@media(max-width:600px){
+ .askfrom{grid-template-columns:1fr 30%;column-gap:14px}
+ .askfrom .bub{font-size:20px}
+ .outart{font-size:12px}
+ .wallet{font-size:10px}
+ .bill,.ticket{padding:9px;font-size:11px}
+ .bill b{font-size:13px}
+ .sale{font-size:14px;aspect-ratio:1;background-position:30% center}
+ .ticket{border-left-width:6px}
+ .intro h1+p{color:var(--reading)}
+ .plans .rows{font-size:16px}
+ .hero .actions{white-space:nowrap}
+}
+@media(max-width:359px){
+ .askfrom{display:block}
+ .outart{display:none}
+ .intro .try svg{width:16px;height:16px}
+ .intro .button{font-size:14px}
+ .tools{gap:0}
+ .intro .actions{gap:9px}
+}
+
+/* Production: what pill.dev adds to Round 3. */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* The product's name, kept from a browser's translation (build-flagship.mjs keep()), reads as the text around it. */
 .nm{display:contents}
+/* The bar stays at the top of every page; once the page moves under it (top.js), it frosts. */
+.top{position:sticky;top:0;z-index:20;height:var(--top-h);background:var(--bg);padding-inline:max(var(--gutter),calc((100% - 1376px)/2));transition:background-color .2s}
+.top.stuck{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.top.open{background:var(--bg)}
+.get{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:30px;background:var(--fg);color:var(--bg);font-weight:600}
+@media(hover:hover){.get:hover{transform:translateY(-1px)}}
+@media(min-width:761px) and (max-width:1240px){.top .github{font-size:0;gap:0;padding:11px}.top .github svg{display:none}}
+@media(max-width:760px){.top .get{display:none}}
+footer{flex-wrap:wrap}
+footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px;border-top:var(--edge)}
+.ft-get{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
+/* The dial's keyboard control is the gauge's: its focus ring is drawn around the arc. */
+.gauge:has(#dial-in:focus-visible)>svg{outline:3px solid var(--accent);outline-offset:6px;border-radius:12px}
+/* Each project's Asks and answers are on the page; projects.js shows the open project's. */
+.answers{display:contents}
+/* The update check, in the ledger's last line. */
+.ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
+.ledger .checks b{font-weight:inherit}
+/* The downloads: the button for this machine is filled (dl.js), the other is drawn in outline. */
+#download .os{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 27px;min-height:58px;border-radius:50px;border:1.5px solid var(--fg);font-weight:600;white-space:nowrap}
+#download .os svg{stroke-width:2}
+#download .os.dose{background:var(--fg);color:var(--bg)}
+@media(hover:hover){#download .os:hover{transform:translateY(-2px)}}
+@media(max-width:700px){#download .os{flex:1}}
+/* The link a phone sends itself (send-link.js), in the hero and the download field. */
+.ml-in{font-size:max(16px,1em);min-height:48px;background:var(--plate);color:var(--fg)}
+.ml-in::placeholder{color:var(--dim)}
+.ml-in[aria-invalid=true]{border-color:var(--accent)}
+.ml-go{min-height:48px}
+.ml-go svg,.ml-share svg{width:20px;height:20px}
+.ml-go:disabled{opacity:.6;cursor:progress}
+.ml-share{padding-block:6px;font-weight:560}
+.ml-msg[data-state=err]{color:var(--accent)}
+.ml-msg[data-state=ok]{color:var(--fg)}
+.hero .ml-box{margin:0 0 30px;max-width:30em}
+html.is-phone.ready .ml-box{display:block}
+@media(max-width:900px){.hero .ml-box{margin-inline:auto;text-align:left}}
 
-/* The capsule is the only control shape. */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;background:var(--inv);color:var(--inv-fg);
-  font-weight:600;font-size:var(--f-text);line-height:1;white-space:nowrap;text-decoration:none;
-  transition:transform var(--t-press) var(--out),background-color var(--t-hover) ease,color var(--t-hover) ease,opacity var(--t-ui) ease}
-.btn:active,.btn.pressed{transform:scale(.97)}
-.btn.sm{height:38px;padding:0 16px}
-@media (pointer:coarse){.btn.sm{height:44px}}
-.btn.quiet{background:var(--raise);color:var(--fg)}
-.btn[aria-disabled=true],.btn:disabled{background:var(--raise);color:var(--mut);cursor:default}
-.btn:focus-visible{border-radius:999px;outline-offset:3px}
-@media (hover:hover) and (pointer:fine){
-  .btn:hover{background:color-mix(in srgb,var(--inv) 86%,var(--bg))}
-  .btn.quiet:hover{background:var(--raise2)}
-  .btn[aria-disabled=true]:hover,.btn:disabled:hover{background:var(--raise)}
+/* One project, two Asks, real files in place. */
+.stage,.pack,.console{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
+.stage{position:relative}
+.shelf,.shelf>div,.decision,.inspector,.titlebar,.kv-tabs,#asks{display:flex;gap:12px;align-items:center}
+.shelf,.decision{justify-content:space-between}
+.shelf{padding:15px var(--space);border-bottom:var(--edge);font-size:1.1em}
+.shelf img{width:28px;height:34px}
+.shelf>span{font-size:14px;color:var(--dim)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
+.shared,.decisions{padding:var(--space)}
+.shared{border-right:var(--edge)}
+.decisions{background:var(--faint);border-radius:0 0 24px}
+.constellation{position:relative;width:100%;margin:24px 0 16px}
+.nodes{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));position:relative;min-height:clamp(215px,17vw,280px);align-content:center}
+.nodes button{position:relative;height:clamp(27px,2.22vw,36px);border-radius:9px;display:grid;place-items:center;outline-offset:-2px}
+.nodes button:before{content:'';width:5px;height:11px;border:1px solid light-dark(#747873,#929590);border-radius:30px;transform:rotate(31deg);transition:transform .2s,box-shadow .2s;background:var(--plate)}
+.nodes button:nth-child(4n+2):before{transform:rotate(-32deg)}
+.nodes button:nth-child(3n):before{transform:rotate(62deg)}
+.nodes .named:before{background:var(--fg);border-color:var(--fg)}
+.nodes .point:before,.nodes .lit:before{background:var(--signal);border-color:var(--accent);width:7px;height:15px;box-shadow:0 0 0 5px #ff401928,0 0 15px #ff401955} /* taste-skill-ignore — highlight the three related conversations */
+.nodes .lit:after{content:'';position:absolute;width:25px;height:25px;border:1px solid var(--accent);border-radius:50%}
+.nodes button:hover:before{transform:scale(1.25) rotate(32deg)}
+#wires{position:absolute;width:100%;height:100%;pointer-events:none;stroke:var(--accent);stroke-width:1.5;overflow:visible}
+#wires path:nth-child(2){opacity:0;stroke-width:3;stroke-dasharray:.11 1;stroke:var(--fg);filter:drop-shadow(0 0 4px var(--signal))} /* taste-skill-ignore — make the single moving signal visible */
+@keyframes relay{0%{stroke-dashoffset:.11;opacity:1}94%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes arrive{0%{transform:translateX(0)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
+.sent #wires path:nth-child(2){animation:relay 1.18s ease-in-out}
+.sent li{animation:arrive .48s ease}
+.sent li:nth-child(2){animation-delay:.46s}
+.sent li:nth-child(3){animation-delay:.92s}
+.inspector{border-block:var(--edge);font-size:.89em;min-height:74px;line-height:1.3}
+.inspector b{width:37%;flex:none}
+.inspector span{color:var(--dim)}
+.chain{padding:0;list-style:none;margin:22px 0 0}
+.chain li{position:relative;padding-left:27px}
+.chain li+li{margin-top:18px}
+.chain li:before{content:'';position:absolute;left:0;top:6px;border:2px solid var(--accent);width:8px;height:8px;border-radius:50%;background:var(--plate)}
+.chain li:not(:last-child):after{position:absolute;left:5px;top:18px;height:calc(100% + 6px);border-left:2px solid var(--accent);content:''}
+.chain li span{display:block;color:var(--reading);font-size:.92em}
+#count{margin-left:5px}
+#asks,.titlebar,.kv-tabs{font-size:.93em;gap:18px}
+#asks{border-bottom:var(--edge);margin-top:14px}
+#asks button,.titlebar button,.kv-tabs span{display:block;min-height:44px;padding-block:10px;border-bottom:2px solid transparent;color:var(--dim);font-weight:520;text-align:left}
+#asks [aria-pressed=true],.titlebar [aria-pressed=true],.kv-tabs :checked+span{font-weight:630;border-color:var(--accent);color:var(--fg)}
+.kv-tabs :focus-visible+span{outline:2px solid var(--accent)}
+.decision{min-height:96px;padding-block:18px}
+.decision small{display:block;color:var(--dim);margin-top:2px}
+.decision .button{font-size:.92em;min-height:44px;padding:0 24px}
+.resolve:disabled{background:var(--control);color:var(--dim)}
+.sample{border:var(--edge);border-radius:14px;background:var(--plate);box-shadow:var(--lift)} /* taste-skill-ignore — separate the open file from its Inbox surface */
+.titlebar{min-height:44px;padding-inline:20px;border-bottom:var(--edge);font-weight:570}
+.dv-file{padding:20px}
+.pg,.shop{background:#fffcf5;color:#191d19;box-shadow:0 3px 12px #0001,0 0 0 1px #0001} /* taste-skill-ignore — show the page edge inside the file */
+.pg{padding:clamp(20px,2.1vw,36px);font:400 clamp(15px,1.16vw,18px)/1.45 Georgia,serif;letter-spacing:0}
+.block .pg p,.block .pg b{color:inherit}
+.pg p+p,.pg p+img,.pg img+p{margin-top:.75em}
+.pg .pg-s,.pg-f,.pg-r,.pg-fig,.mail{font:490 .91em/1.42 Instrument,Arial,sans-serif}
+.pg .pg-h{font-size:1.67em;line-height:1.14;letter-spacing:-.04em;margin-top:.24em}
+.pg img{height:auto;width:100%}
+.em-h{font-size:.93em;line-height:1.3;margin-bottom:18px}
+.em-h p{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:6px 0}
+.em-h p+p{border-top:var(--edge)}
+.em-h span{color:var(--dim)}
+.mail .pg-h{font-weight:610;max-width:18ch;text-wrap:balance}
+.pg-cta span{display:inline-block;color:#92330d;font-weight:620}
+.pg [data-bind]{font-weight:700;background:#ffe2be;overflow-wrap:anywhere}
+.pg-r{margin-bottom:0}
+.pg-r>div{display:grid;grid-template-columns:31% 1fr;border-top:var(--edge);gap:12px;padding:10px 0}
+.pg-r dd,.pg-r dt{margin:0}
+.pg-r dd span{display:block}
+.pg-f{padding-top:12px}
+.pg-fig{margin:16px 0 0}
+.pg-fig svg{height:auto;width:100%;max-width:260px;stroke:none;margin:0 auto 12px}
+#doc5-0 .pg{text-align:center;background:#f7f4e3;color:#264235;border:4px double #57795a}
+#doc5-0 .pg-r>div{display:block;font-family:Georgia,serif}
+#doc5-0 dt{font-style:italic;margin-bottom:4px}
+#doc5-0 .pg-h{font-style:italic;font-size:2.5em}
+#doc1-0 .pg-h{font:620 1.65em Instrument,sans-serif}
+#doc1-0 .pg-h:before{content:'';display:block;width:74px;height:7px;border-radius:10px;background:#ed481d;margin-bottom:18px}
+.pots{height:auto;width:100%}
+.shop{list-style:none;margin:0;text-align:center;display:flex;padding:20px 0}
+.shop li{display:grid;gap:4px;width:33.33%;font-size:.9em}
+.block .shop b{color:inherit}
+.shop li+li{border-left:var(--edge)}
+.kv-tabs{gap:22px;margin-bottom:16px;min-width:0}
+.kv-art>div{aspect-ratio:1250/780;display:none;background:#ff7932 url(/assets/sun0.webp) center/cover;padding:8% 6%;font-weight:650;font-size:clamp(32px,3.45vw,60px);letter-spacing:-.065em;line-height:.92;color:#101416}
+.kv-art>div:nth-child(2){background:#201a33 url(/assets/sun1.webp) center/cover;color:white;text-align:center;font-weight:520;padding-top:4%;font-size:clamp(34px,4.6vw,74px)}
+.kv-art small{display:block;background:#140f22;color:white;width:fit-content;margin:auto;padding:6px;font-size:15px;letter-spacing:-.01em}
+.kv-art>div:nth-child(3){background-image:url(/assets/sun2.webp)}
+.kv:has([value=a]:checked) .kv-art>div:first-child,.kv:has([value=b]:checked) .kv-art>div:nth-child(2),.kv:has([value=c]:checked) .kv-art>div:nth-child(3){display:block}
+.fx{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.fx-a{width:3em;text-align:center}
+.fx-in,.sg input,#category,#note{min-width:0;width:100%;border-radius:4px;padding:6px;font-size:16px}
+.fx-in,#note{background:var(--faint);border:var(--edge)}
+table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:6px;border:var(--edge);text-align:left;white-space:nowrap}
+th,thead{font-weight:560;background:var(--surface)}
+.sg{table-layout:fixed}
+.sg th,.sg td{padding:0;text-align:center}
+.sg th:first-child,.sg td:first-child{width:6%}
+/* The fixed table takes its column widths from the header row. */
+.sg thead th:nth-child(2){width:34%}
+#doc4-1 .sg thead th:nth-child(2){width:43%}
+#doc4-1 .sg thead th:nth-child(3){width:13%}
+.sg input:not(:focus){text-overflow:ellipsis}
+.sg input{text-align:right;font-size:15px;min-height:32px}
+.sg .hd,.sg td:nth-child(2) input{font-weight:550;text-align:left}
+.sg tbody tr:last-child{background:var(--surface)}
+.sg .hd,.sg tr:last-child input{font-weight:620}
+.sg input:focus,#category:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
+.sh-n{font-size:14px;margin-top:14px}
+@media(max-width:1100px){
+  .stage,.pack,.console{--space:22px}
+  .dv-file{padding:14px}
+  .sg input{padding-inline:3px;font-size:14px}
 }
-.logo{display:block;color:var(--fg);text-decoration:none}
-.logo svg{height:100%;width:auto}
-
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+@media(max-width:900px){
+  .desk{grid-template-columns:1fr}
+  .shared{border-right:0;border-bottom:var(--edge)}
+  .decisions{border-radius:0 0 24px 24px}
+  .shared{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-items:center}
+  .shared .hdg{grid-column:1/-1}
+  .chain{grid-column:2;grid-row:2/4;align-self:center}
+  .nodes{min-height:0;grid-template-columns:repeat(11,1fr)}
+  .inspector{display:block;min-height:0;padding-top:10px;border-bottom:0}
+  .inspector span{display:block}
+  .pg{font-size:17px}
+  .kv-art>div{font-size:7vw}
 }
-
-/* The bar: the lockup, the page's sections as plain links, one action. */
-.skip{position:absolute;left:12px;top:-60px;z-index:30;padding:10px 16px;border-radius:999px;background:var(--inv);color:var(--inv-fg);font-weight:600;text-decoration:none}
-.skip:focus{top:12px}
-/* It stays at the top of the window, on the page's own ground. Once the page moves under it, a hairline marks its edge (.stuck, top.js). */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);height:var(--bar);padding-inline:var(--m);background:var(--bg);border-bottom:1px solid transparent;transition:border-color var(--t-ui) ease} /* taste-skill-ignore: the bar's edge, the one line besides the focus ring and link underlines: transparent at rest, one tone step once content passes under it. */
-.top.stuck{border-bottom-color:var(--t2)}
-.top .logo{flex:none;height:44px;padding-block:2px}
-/* The sections are one list (.nav). It is a popover: on a phone it waits behind "Menu" and opens as a sheet from the foot of the screen, without script;
-   from a tablet up it is never opened and is simply the bar's links, so what a popover brings of its own is taken off here. */
-.nav{display:flex;gap:clamp(16px,2.2vw,30px);position:static;inset:auto;width:auto;height:auto;margin:0 0 0 auto;padding:0;border:0;overflow:visible;background:none;color:inherit;font-size:var(--f-ui);font-weight:500;line-height:20px}
-.nav a{padding:12px 0;color:var(--mut);text-decoration:none;white-space:nowrap;transition:color var(--t-hover) ease}
-@media (hover:hover) and (pointer:fine){.nav a:hover{color:var(--fg)}}
-.nav a:active{color:var(--fg)}
-.menu{display:none}
-/* A phone's bar (Round 7.4) is one row: the lockup, the sections behind one button, and the way to get it, always in reach. */
-@supports selector(:popover-open){
-  @media (max-width:699px){
-    html:root{--bar:56px}
-    .top{gap:8px}
-    .top .menu{display:inline-flex;margin-left:auto;background:var(--t2);color:var(--fg)}
-    /* The home page puts its other downloads away on a phone (parts.css); the bar's own stays, and leads to the link you send yourself. */
-    html .top a.get.dl{display:inline-flex}
-    .nav{display:none}
-    .nav:popover-open{display:flex;flex-direction:column;gap:4px;position:fixed;inset:auto 0 0;max-height:calc(100svh - 72px);padding:26px 10px max(10px,env(safe-area-inset-bottom));overflow:auto;border-radius:20px 20px 0 0;background:var(--tile);color:var(--fg);font-size:var(--f-lede);font-weight:600;line-height:1.2}
-    /* The small bar at its head says it is a sheet: it goes back down at a press anywhere outside it. */
-    .nav:popover-open::before{content:"";position:absolute;left:50%;top:10px;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--t3)}
-    .nav:popover-open a{display:flex;align-items:center;min-height:56px;padding:0 18px;border-radius:var(--r);color:var(--fg)}
-    .nav:popover-open a:active{background:var(--t2)}
-    .nav::backdrop{background:color-mix(in srgb,var(--bg) 86%,transparent)}
-  }
-  @media (max-width:699px) and (prefers-reduced-motion:no-preference){
-    .nav:popover-open{animation:sheet .34s var(--out)}
-    .nav:popover-open::backdrop{animation:fade .24s ease}
-  }
-  /* On the narrowest phones the two capsules stand closer, so the lockup keeps its size. */
-  @media (max-width:359px){.top{gap:6px}.top .btn.sm{padding:0 11px}}
-  /* Under 340px that is still 9px more than the screen has. The lockup is a tenth smaller there and the capsules a pixel tighter, so the row
-     ends on the page's margin, with 7px to spare for an engine that sets the same words wider (WebKit does, by 4px). */
-  @media (max-width:339px){.top .logo{padding-block:4px}.top .btn.sm{padding:0 10px}}
+@media(min-width:716px) and (max-width:800px){
+  .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
 }
-/* A browser without popovers keeps the two rows it had. */
-@supports not selector(:popover-open){
-  @media (max-width:699px){
-    /* Two rows here. The lockup's row (14px above it, 44px tall, 2px under it) scrolls away; the row of sections stays, so the bar keeps --bar, not the whole 105px. */
-    .top{flex-wrap:wrap;height:auto;padding-top:14px;row-gap:2px;top:-60px}
-    /* While keyboard focus is in the bar, the whole bar shows, so the focused link and its ring are never under the window's edge (WCAG 2.4.11). :focus-visible, not :focus-within: a tap must not grow the bar. */
-    .top:has(:focus-visible){top:0}
-    .top .logo{padding-block:3px}
-    .top .get{margin-left:auto}
-    /* Should a wider fallback face ever make the row too long, it wraps: the page never scrolls sideways. */
-    .nav{order:3;flex-basis:100%;flex-wrap:wrap;margin-left:0;gap:0 20px}
-  }
-  /* All five links need 388px of screen. Under 420 the row is the page's four sections; GitHub is in the footer. */
-  @media (max-width:419px){.nav .gh{display:none}}
-  /* On a phone the row is spread over the measure, from the start margin to the end margin. */
-  @media (max-width:479px){.nav{justify-content:space-between}}
-  @media (max-width:359px){.nav{column-gap:14px}}
+@media(max-width:715px){
+  .stage,.pack,.console{--space:16px;border-radius:18px}
+  .shared{display:block}
+  .nodes{grid-template-columns:repeat(11,1fr)}
+  .nodes button{height:24px}
+  .nodes button:before{height:8px;width:4px}
+  .nodes .point:before,.nodes .lit:before{height:12px;width:6px}
+  .constellation{margin:14px auto}
+  .shelf{font-size:16px;gap:4px}
+  .shelf>div{gap:7px}
+  .shelf>span{max-width:88px;font-size:13px;text-align:right;line-height:1.2}
+  .chain{margin-top:12px;font-size:15px}
+  .chain li+li{margin-top:8px}
+  .chain li:not(:last-child):after{height:calc(100% - 4px)}
+  .chain li{padding-left:18px}
+  .inspector{min-height:83px;padding:9px 0;border-bottom:var(--edge)}
+  #asks,.titlebar,.kv-tabs{font-size:14px;gap:12px}
+  .titlebar{padding-inline:12px}
+  .decision .button{padding-inline:15px}
+  .pg{padding:17px;font-size:15px}
+  .dv-file{padding:10px}
+  .sg input{font-size:14px;padding:3px}
+  .sg th{font-size:12px}
+  .kv-art>div{font-size:8vw}
+  .shop li{font-size:13px}
 }
-/* A phone held sideways is wide and short. From 700px it has the bar's links, in the phone's 56px, and it keeps Download: the first step is under the fold there. */
-@media (min-width:700px) and (max-height:500px){html:root{--bar:56px}}
-@media (max-height:500px){html .top a.get.dl{display:inline-flex}}
-@keyframes sheet{from{transform:translateY(100%)}}
-
-/* The close: tiles. What it is, where everything is, how to reach us, the name, and the way to get it. */
-.foot{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);padding:var(--sec) var(--m) max(var(--m),env(safe-area-inset-bottom,0px))}
-.ft{display:flex;flex-direction:column;min-width:0;padding:24px;border-radius:var(--r);background:var(--tile)}
-.ft-say{grid-column:span 5;justify-content:space-between;gap:48px;min-height:264px}
-.ft-line{max-width:16ch;font-size:var(--f-title);font-weight:600;letter-spacing:-.02em;line-height:1.15}
-.ft-legal{display:flex;flex-direction:column;gap:2px;color:var(--mut);font-size:var(--f-small);line-height:1.5}
-.ft-nav{grid-column:span 2}
-.ft-nav li{line-height:1.3}
-.ft-nav a,.ft-mail a{display:inline-block;padding:5px 0;text-decoration-color:transparent}
-.ft-nav a:hover,.ft-mail a:hover{text-decoration-color:currentColor}
-.ft-mail{grid-column:span 3;align-items:flex-start;justify-content:space-between;gap:24px;background:var(--t2)}
-.ft-at{font-size:var(--f-lede);font-weight:600;letter-spacing:-.015em}
-.ft-mark{grid-column:span 8;justify-content:flex-end;padding:clamp(24px,3vw,44px);color:var(--fg);text-decoration:none}
-.ft-mark svg{width:min(100%,62vw);height:auto;overflow:visible}
-.ft-get{grid-column:span 4;justify-content:space-between;gap:32px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-state);font-weight:600;letter-spacing:-.025em;line-height:1.05;text-decoration:none;transition:background-color var(--t-hover) ease,transform var(--t-press) var(--out)}
-.ft-get:active{transform:scale(.985)}
-.ft-get span{max-width:9ch}
-.ft-get svg{width:44px;height:44px;align-self:flex-end;transition:transform var(--t-ui) var(--out)}
-.ft:focus-visible{border-radius:var(--r);outline-offset:3px}
-@media (hover:hover) and (pointer:fine){
-  .ft-get:hover{background:color-mix(in srgb,var(--inv) 88%,var(--bg))}
-  .ft-get:hover svg{transform:translateX(6px)}
-}
-@media (pointer:coarse){.ft-nav a,.ft-mail a{min-width:44px;padding:12px 0}}
-@media (max-width:999px){
-  .ft-say{grid-column:span 12;min-height:200px}
-  .ft-nav{grid-column:span 4}
-  .ft-mail{grid-column:span 4}
-  .ft-mark{grid-column:span 7}
-  .ft-get{grid-column:span 5}
-}
-@media (max-width:699px){
-  .ft-nav{grid-column:span 6}
-  .ft-mail,.ft-mark,.ft-get{grid-column:span 12}
-  .ft-mail{flex-direction:row;align-items:baseline}
-  .ft-get{flex-direction:row;align-items:center;min-height:120px}
-  .ft-get svg{align-self:center}
-}
-/* On the home page the download is the section just above, so the close does not repeat it: the name takes the whole row. */
-.p-home .ft-get{display:none}
-.p-home .ft-mark{grid-column:span 12}
-.p-home .ft-mark svg{width:100%}
-
-/* Parts the sections share: the heading, the sentence under it, the small print, a row of actions. */
-h2{font-size:var(--f-head)}
-h3{font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
-.lede{max-width:36ch;font-size:var(--f-lede);line-height:1.4;letter-spacing:-.01em}
-/* It may open with the one sentence that is read first: on its own line, a step larger. The hero and the dial do. */
-.lede strong{display:block;margin-bottom:.5em;font-size:var(--f-title);letter-spacing:-.02em;line-height:1.25}
-.fine{color:var(--mut);font-size:var(--f-small);line-height:1.5}
-.acts{display:flex;flex-wrap:wrap;gap:10px}
-/* One first step, in two wordings: the download on a computer (.dl), a link to send yourself on a phone (.ml).
-   Width decides until the script knows the machine (dl.js): then a phone held sideways keeps its link, and a narrow window on a Mac keeps its download.
-   Only the home page has the second wording, so only the home page swaps. The bar's own Download is the exception since Round 7.4: on a phone it stays on every page
-   (chrome.css), and on the home page it leads to the link you send yourself. A browser without popovers has the older bar, where the home page's goes with the rest. */
-.ml,.ml-box.ml{display:none}
-@media (max-width:599px){html:not(.desk) .p-home .dl{display:none}html:not(.desk) .p-home .ml-box.ml{display:flex}}
-.phone .p-home .dl{display:none}
-.phone .p-home .ml-box.ml{display:flex}
-/* The phone's link (.ml-box, in the hero and the download field): an address and the send, the link to share or copy, and one line that answers.
-   The form draws no box of its own, so its field and its button wrap with the share button as one row of capsules (send-link.js runs them).
-   The field is 16px or more, so iOS does not zoom the page when it takes the focus. */
-.ml-box{display:flex;flex-wrap:wrap;gap:8px;width:100%}
-.ml-form{display:contents}
-.ml-in{flex:1 1 100%;min-width:0;height:48px;margin:0;padding:0 20px;border:0;border-radius:999px;background:var(--t2);color:var(--fg);
-  font:inherit;font-size:max(16px,var(--f-text));line-height:1;-webkit-appearance:none;appearance:none}
-.ml-in::placeholder{color:var(--mut);opacity:1}
-.ml-in:focus-visible{border-radius:999px;outline-offset:3px}
-.ml-in:disabled{opacity:.6}
-.ml-box .btn.ml-go{flex:1 1 auto;min-width:0}
-.ml-box .btn.ml-share{flex:1 1 auto;gap:8px;padding:0 18px;background:var(--t2);color:var(--fg)}
-.ml-share svg{flex:none;width:18px;height:18px}
-@media (hover:hover) and (pointer:fine){.ml-box .btn.ml-share:hover{background:var(--t3)}}
-/* The answer line is always rendered (role=status is heard only when it already is); empty, it takes back the row gap above it. */
-.ml-msg{flex:1 1 100%;font-size:var(--f-ui2);font-weight:500;line-height:1.4}
-.ml-msg:empty{margin-top:-8px}
-.btn.quiet{background:var(--t2)}
-@media (hover:hover) and (pointer:fine){.btn.quiet:hover{background:var(--t3)}}
-/* A control that takes the focus stops clear of the bottom edge as well as the top, so its ring shows whole. */
-html{scroll-padding-bottom:24px}
-/* A section starts a full step below the one before it, and a link to it lands with air above. */
-.sec{padding:var(--sec) var(--m) 0;scroll-margin-top:calc(24px - var(--sec)*.55)}
-.say{max-width:24ch;font-size:var(--f-state);font-weight:500;letter-spacing:-.022em;line-height:1.14;text-wrap:balance}
-
-/* Parts arrive once, as they are first seen. Without script, with reduced motion and in print they are simply there. */
-/* A part is set back only while it waits just below the window (.arm, from motion.js), and it moves as it arrives (.is-in). */
-/* Setting back has no transition of its own, so it is never seen; only the arriving state carries one. */
-/* Words rise. A picture settles into place instead (.set). The two largest lines come up from behind their own edge (.lift). */
-/* --d is the wait before a part moves: parts that are seen together arrive in reading order. */
-.lift>span{display:block}
-@media screen and (prefers-reduced-motion:no-preference){
-  .js .rise.arm:not(.is-in){opacity:0;transform:translateY(22px)}
-  .js .rise.set.arm:not(.is-in){transform:scale(.975)}
-  .js .rise.arm.is-in{transition:opacity .7s var(--out) var(--d,0ms),transform .9s var(--expo) var(--d,0ms)}
-  /* The edge is taken away once the line is up, so nothing of it is ever cut. */
-  .js .rise.lift.arm:not(.is-in){opacity:1;transform:none;clip-path:inset(-.1em -.3em -.16em)}
-  .js .rise.lift.arm:not(.is-in)>span{transform:translateY(120%)}
-  .js .rise.lift.arm.is-in{clip-path:inset(-1em);transition:clip-path 0s linear 1.3s}
-  .js .rise.lift.arm.is-in>span{transition:transform .9s var(--expo) var(--d,0ms)}
-}
-
-/* Interface fragments: pieces of the product at true size. Tone steps set the layers: page, frame, pane, card. */
-/* Red is on one thing only in here: the count of the asks that wait for you in Inbox. */
-html:root{
-  --ic-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.2 3.2L13 4.6'/%3E%3C/svg%3E");
-  --ic-next:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='5.5'/%3E%3Cpath d='M8 5.4V8l1.8 1.3'/%3E%3C/svg%3E");
-  --ic-lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='10' height='6.5' rx='1.6'/%3E%3Cpath d='M5.4 7V5.2a2.6 2.6 0 015.2 0V7'/%3E%3C/svg%3E");
-}
-/* A file shown in a picture is paper, in dark mode as in light, with its own fixed ink (the Paper Rule): the page, a tone down for a sheet's own heads, and the line between its cells. */
-.ui{--pp:var(--paper);--pp2:var(--paper2);--pl:#CDCDC5;font-size:var(--f-ui);line-height:1.35;text-align:left}
-@supports (color:light-dark(#000,#fff)){.ui{--pp:light-dark(#fff,var(--paper));--pp2:light-dark(var(--paper),var(--paper2));--pl:light-dark(var(--paper3),#CDCDC5)}}
-.ui b{font-weight:600}
-.ui small{font-size:var(--f-small)}
-.ui-h{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:24px;font-size:var(--f-ui2);font-weight:600;letter-spacing:-.005em}
-.ui-h span{display:inline-flex;align-items:center;gap:8px;flex:none;color:var(--mut);font-size:var(--f-small);font-weight:500;letter-spacing:0}
-.cnt{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;height:22px;padding:0 8px;border-radius:999px;background:var(--dose);color:var(--dose-fg);font-size:var(--f-small);font-weight:600;line-height:1}
-/* A thread at work: three capsules that take turns, beside the word "Working". Off screen, they rest (motion.js). */
-.busy{flex:none;width:1.9em;height:.5em;fill:currentColor}
-@media (prefers-reduced-motion:no-preference){
-  .busy rect{animation:busy 1.5s ease-in-out infinite}
-  .busy rect:nth-child(2){animation-delay:.2s}
-  .busy rect:nth-child(3){animation-delay:.4s}
-  .busy.off rect{animation-play-state:paused}
-}
-@keyframes busy{0%,60%,100%{opacity:.3}30%{opacity:1}}
-
-/* A picture of the app is made of panels: a column each, and the one that holds what comes back to you is a tone step in. */
-.col{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px}
-.col.need{border-radius:var(--r);background:var(--well)}
-
-/* What was said. Yours is on the right, in the inverse tone. What reached the hive from someone else, or from the hive itself, is on the left. */
-.bub{align-self:flex-start;max-width:92%;padding:9px 14px;border-radius:18px;border-bottom-left-radius:5px;background:var(--raise)}
-.bub.me{align-self:flex-end;border-radius:18px;border-bottom-right-radius:5px;background:var(--inv);color:var(--inv-fg)}
-/* Where a job came from, when it was not typed in the app: set under the bubble, the way a phone marks a message. On the bubble's own side. */
-.via{align-self:flex-end;margin:-6px 4px 0 0;color:var(--mut);font-size:var(--f-small)}
-.via.in{align-self:flex-start;margin:-6px 0 0 4px}
-
-/* What it did, a line a step. A step still to come carries a clock instead of a tick. */
-.steps{display:flex;flex-direction:column;gap:9px}
-.steps li{position:relative;padding-left:26px;text-wrap:pretty}
-.steps li::before{content:"";position:absolute;left:0;top:1px;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic-check) center/16px no-repeat;mask:var(--ic-check) center/16px no-repeat}
-.steps .next,.steps .lock{color:var(--mut)}
-.steps .next::before{-webkit-mask-image:var(--ic-next);mask-image:var(--ic-next)}
-.steps .lock::before{-webkit-mask-image:var(--ic-lock);mask-image:var(--ic-lock)}
-
-/* The list of discussions: the ask, then where it stands. */
-.dlist{display:flex;flex-direction:column;gap:4px}
-.dlist li{padding:10px 12px;border-radius:10px;background:var(--raise)}
-.dlist b{display:block}
-.dlist p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;color:var(--mut);font-size:var(--f-small)}
-.dlist i{white-space:nowrap}
-.s-work{display:inline-flex;align-items:center;gap:.5em}
-.dlist .s-you{color:var(--fg);font-weight:600}
-/* Threads that know about each other (.xr): a thread's name and where it stands share one line, and what it is doing runs the row's whole width under them,
-   so a line that names another thread has room for that thread's capsule. */
-.dlist.xr li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 12px}
-.dlist.xr i{grid-area:1/2;color:var(--mut);font-size:var(--f-small)}
-.dlist.xr .s-you{color:var(--fg)}
-.dlist.xr .chip{grid-area:1/2}
-.dlist.xr p{grid-column:1/-1;display:block;line-height:1.5;text-wrap:pretty}
-/* A thread named inside another thread's work. A capsule, because pressing it opens that thread, and it is how one thread shows it knows about another:
-   the same name is a row in the list, or the head of the picture beside it. --t3 differs from every surface it sits on (tile, card and panel) in both themes. */
-.ref{display:inline-flex;align-items:center;height:1.54em;padding:0 .62em;border-radius:999px;background:var(--t3);color:var(--fg);font-size:max(12px,.867em);font-weight:600;letter-spacing:0;line-height:1;white-space:nowrap;vertical-align:.04em}
-.compose{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;margin-top:auto;padding:0 6px 0 16px;border-radius:999px;background:var(--raise);color:var(--mut)}
-.compose svg{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--inv);color:var(--inv-fg);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-
-/* One thing that waits for you: the finished work, what it is, and the answer you can give. */
-.asks{display:flex;flex-direction:column;gap:var(--gap)}
-.ask{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;background:var(--raise)}
-.ask b,.ask small{display:block}
-.ask small{color:var(--mut)}
-.do{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-ui2);font-weight:600;line-height:1;white-space:nowrap}
-/* The second choice. --t3 is the one neutral that differs from both the card (--raise) and the panel (--well) under it, in both themes. */
-.chip.q{background:var(--t3);color:var(--fg)}
-.calm{margin-top:auto;color:var(--mut);font-size:var(--f-small)}
-/* A kind of thing in a list, named over it: in Inbox, the asks and then the notices. It starts where the rows' words start, and stands nearer its own list than the one before. */
-.lab{margin-bottom:-6px;padding:0 12px;color:var(--mut);font-size:var(--f-small)}
-
-/* The finished thing itself, small: a fix, a message, a ledger. */
-.pic{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;background:var(--tile)}
-.sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;color:var(--mut);font-size:var(--f-small)}
-.sum b{color:var(--fg);font-size:var(--f-ui)}
-.p-books ul{display:flex;flex-direction:column;gap:4px}
-.p-books li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:7px 9px;border-radius:6px;background:var(--well);font-size:var(--f-small)}
-.p-books i{grid-column:1/-1;color:var(--mut)}
-/* A fix, as the one line that changed: what it was, struck out, and what it is now. */
-.p-fix p:not(.to){display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 9px;border-radius:6px;background:var(--well);font-size:var(--f-small)}
-.p-fix .f-was,.p-fix p:not(.to)>span{flex:none;color:var(--mut)}
-.p-fix b{text-align:right}
-.p-fix s{text-decoration-thickness:1.5px}
-/* A picture may open with one line that says what it is: which link, which app the reply went to. */
-.pic .to{color:var(--mut);font-size:var(--f-small)}
-.p-note{gap:6px}
-.p-note .bub{max-width:100%;font-size:var(--f-ui2)}
-
-/* The hero (Round 7.2): the two lines across the top with the download beside them, then six projects to choose from and the one that is open.
-   A project is drawn as every thread it holds, each a small capsule with no words on it: the page's claim is a hundred threads, so a hundred
-   are in sight, and the screen stays quiet. One thread speaks at a time, as one sentence, and only what waits for you is beside it. */
-.hero{display:grid;grid-template-columns:minmax(0,1fr);row-gap:clamp(22px,3.2vw,40px);padding:clamp(24px,5vw,44px) var(--m) 0}
-.hero h1{font-size:var(--f-display)}
-.h-a,.h-b,.h-a span,.h-b span{display:block}
-/* Each of the two lines holds one line: the columns below are sized so the longer one, "A hundred threads.", fits at every width. */
-.h-a span,.h-b span{white-space:nowrap}
-.hero-t,.hero-w{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-.hero-w{align-self:stretch}
-.hero .lede{max-width:34ch;margin-top:clamp(18px,2.2vw,26px);font-weight:500}
-/* What it is opens the sentence as its own line (.lede strong, parts.css). */
-.hero .lede strong{text-wrap:balance}
-.hero .acts{align-items:center;gap:8px;margin-top:24px}
-.hero .fine{margin-top:12px;text-wrap:balance}
-/* Where the phone apps will be. Tiles, not capsules: each names a place, and nothing there can be pressed yet. As tall as the button they stand beside. */
-.soon{display:flex;flex:none;gap:8px}
-.soon li{display:flex;flex-direction:column;justify-content:center;gap:3px;height:48px;padding:0 14px;border-radius:var(--r);background:var(--tile);line-height:1;white-space:nowrap}
-.soon b{font-size:var(--f-ui2);letter-spacing:-.01em}
-.soon span{color:var(--mut);font-size:var(--f-small)}
-/* A phone has its own composition (Round 7.4): most people meet the page there. Its first screen is the two lines, the sentence and the picture,
-   so the product is in sight before anything is asked for. The first step follows the picture, and the bar keeps one in reach (chrome.css).
-   The two wrappers step aside (display:contents), so the picture can stand between the sentence and the first step without changing their order
-   in the page; where a browser can, the keyboard follows the order that is seen (reading-flow). */
-@media (max-width:599px){
-  .hero{row-gap:0;padding-top:10px}
-  .hero-t,.hero-w{display:contents}
-  /* The longer line, "A hundred threads.", is set as wide as the measure at every width. It is 8.47 ems wide in the page's face and 8.59 in the
-     widest face that could stand in for it, so 8.65 holds either. */
-  .hero h1{font-size:calc((100vw - 2*var(--m))/8.65)}
-  .hero .lede{max-width:none;margin-top:14px;font-size:var(--f-text)}
-  .hero .lede strong{margin-bottom:.3em;font-size:20px}
-  .hive{order:1;margin-top:22px}
-  .hero .acts{order:2;margin-top:20px}
-  .hero .fine{order:3}
-  /* The first step and the two stores fill the measure: one block, one start edge. */
-  .avail{align-self:stretch}
-  .avail .btn,.avail .soon,.avail .ml-box{flex:1 1 100%}
-  .soon li{flex:1}
-}
-@supports (reading-flow:grid-order){@media (max-width:599px){.hero{reading-flow:grid-order}}}
-/* From a tablet up the two lines are the largest thing on the page. */
-@media (min-width:600px){
-  .hero h1{font-size:clamp(56px,7.6vw,80px)}
-  .hero .lede{max-width:40ch}
-}
-/* From here the words stand beside the two lines: what it is and the first step, level with the first line, and the whole measure is left for the picture.
-   The two lines grow with the window, so the space between them and the words stays in proportion on a wide screen. */
-@media (min-width:900px){
-  .hero{row-gap:clamp(24px,2.4vw,34px);padding-top:clamp(24px,2.6vw,40px)}
-  .hero-t{display:grid;grid-template-columns:max-content minmax(0,31rem);justify-content:space-between;align-items:start;column-gap:clamp(24px,4vw,72px)}
-  .hero h1{font-size:clamp(54px,6.1vw,120px)}
-  .hero-w{padding-top:.5rem}
-  .hero .lede{max-width:none;margin-top:0}
-}
-@media (min-width:1600px){.hero-t{grid-template-columns:max-content minmax(0,35rem)}}
-
-/* Six projects to choose from: a capsule each (a radio button), the chosen one in the inverse tone. Their names say how far apart they are. */
-.hive{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
-.hive .hv-tabs{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}
-.hv-tabs .row{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em;line-height:1;white-space:nowrap}
-@media (pointer:coarse){.hv-tabs .row{height:44px}}
-/* Six of them hold one row on a tablet, a step smaller. */
-@media (max-width:899px){.hv-tabs .row{padding:0 14px;font-size:var(--f-ui2)}}
-/* The row they stand in is only a row on a phone: there the six are one line that is scrolled sideways, out to the edges of the screen,
-   so the picture keeps the height three rows of capsules took. The next name is cut by the edge, which says there is more; hero.js keeps the chosen one in sight. */
-.hv-row{display:contents}
-@media (max-width:599px){
-  .hv-row{display:block;margin-inline:calc(var(--m)*-1);padding-inline:var(--m);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--m);scroll-snap-type:x proximity;scrollbar-width:none}
-  .hv-row::-webkit-scrollbar{display:none}
-  .hive .hv-tabs{flex-wrap:nowrap;width:max-content;min-width:0}
-  .hv-tabs label{scroll-snap-align:center}
-  .hv-tabs .row{height:44px;padding:0 16px;font-size:var(--f-ui)}
+@media(max-width:400px){
+  #projects .stage{--space:13px}
+  .nodes{grid-template-columns:repeat(10,1fr)}
+  .inspector{min-height:90px}
+  #asks,.kv-tabs{gap:10px;justify-content:space-between;font-size:13px}
+  .kv-tabs{width:100%}
+  .shop li b{font-size:12px}
+  .sg input{font-size:13px;padding-inline:2px}
+  .em-h{font-size:14px}
 }
 
-/* The picture: one project, in the app's two places. Only the chosen one is laid out, so it arrives each time it is chosen and never because the
-   width changed. Choosing another must move nothing below, least of all when the picture changes project by itself, so hero.js gives the picture
-   the height of its tallest project (.hv-m lays all six out at once, out of sight, for the time it takes to measure them).
-   Without script the picture is as tall as the project in it. */
-.hv-pic{display:grid;min-width:0;border-radius:20px;background:var(--tile);container-type:inline-size}
-.mind{display:none;grid-template-columns:minmax(0,1fr);align-content:start;gap:clamp(22px,4cqw,44px);min-width:0;padding:clamp(16px,2.6cqw,32px);--t0:.56s}
-.hero:has(#hv-app:checked) .m-app,.hero:has(#hv-fund:checked) .m-fund,.hero:has(#hv-studio:checked) .m-studio,.hero:has(#hv-study:checked) .m-study,.hero:has(#hv-shop:checked) .m-shop,.hero:has(#hv-home:checked) .m-home{display:grid}
-.hive.hv-m .mind{display:grid;grid-area:1/1;visibility:hidden}
-.disc,.inb{display:flex;flex-direction:column;min-width:0}
-.disc{gap:14px}
-.inb{gap:12px}
-.mind .ui-h{min-height:22px}
-
-/* The thread that is open, as one sentence at the size of a statement: its own name, then what it is doing, with the threads it names.
-   The names are capsules in the tones their threads have in the field under them: the open one inverse, a named one a tone up, one that waits for you red.
-   One line is shown: the one whose thread is chosen in the field. A thread that has something new to say once an ask is answered has a second line,
-   put away until then (hero.js). hero.js gives the lines the height of the longest, so nothing moves as they change. */
-.lines{display:grid}
-.lines li{display:none;font-size:clamp(20px,calc(11px + 1.2cqw),29px);font-weight:500;letter-spacing:-.02em;line-height:1.5;text-wrap:pretty}
-.mind:has(.fd input[value="0"]:checked) .lines [data-k="0"],.mind:has(.fd input[value="1"]:checked) .lines [data-k="1"],.mind:has(.fd input[value="2"]:checked) .lines [data-k="2"],
-.mind:has(.fd input[value="3"]:checked) .lines [data-k="3"],.mind:has(.fd input[value="4"]:checked) .lines [data-k="4"],.mind:has(.fd input[value="5"]:checked) .lines [data-k="5"],
-.mind:has(.fd input[value="6"]:checked) .lines [data-k="6"],.mind:has(.fd input[value="7"]:checked) .lines [data-k="7"],.mind:has(.fd input[value="8"]:checked) .lines [data-k="8"],
-.mind:has(.fd input[value="9"]:checked) .lines [data-k="9"],.mind:has(.fd input[value="10"]:checked) .lines [data-k="10"],.mind:has(.fd input[value="11"]:checked) .lines [data-k="11"]{display:block}
-.hive.hv-m .lines li,.hive.hv-m .lines li[hidden]{display:block!important;grid-area:1/1;visibility:hidden}
-.lines .ref{margin-inline:.08em;background:var(--mut);color:var(--bg);letter-spacing:-.01em}
-.lines b.ref{margin-inline-start:0;background:var(--inv);color:var(--inv-fg)}
-.lines .ref.ty{background:var(--dose);color:var(--dose-fg)}
-
-/* Every thread of the project, a capsule each, thirteen to a row, so a project is a block of whole rows: eight rows for a hundred and four threads, three for thirty-nine.
-   Beside Inbox the block stands at the foot of its panel and grows upward; where Inbox is under it, it stands right under its sentence.
-   A capsule carries no words: its tone says where its thread stands (done, a tone step further from the ground while it works, red when it waits for you). */
-.fd{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:var(--cg);padding-top:clamp(14px,3cqw,34px);--ch:11px;--cg:5px}
-html:root{--cap:var(--ink4)}
-@supports (color:light-dark(#000,#fff)){html:root{--cap:light-dark(var(--paper3),var(--ink4))}}
-.fd li{position:relative;height:var(--ch);border-radius:999px;background:var(--cap);transition:background-color var(--t-ui) ease,transform var(--t-ui) var(--out)}
-.fd .tw{background:color-mix(in srgb,var(--fill) 60%,var(--cap))}
-.fd .ty{background:var(--dose)}
-/* A thread with a line of its own is a radio button, and its label is the whole capsule: it is chosen with a press, the arrow keys, or without script.
-   The one that is open takes the inverse tone. The threads its line names are lit: the first line's are written in (.lit0), the rest come from hero.js (.lit). */
-.fd label{position:absolute;inset:0;border-radius:999px;cursor:pointer}
-/* Under a finger the press reaches into the gaps around a capsule: 24px tall, a capsule and a gap wide. */
-@media (pointer:coarse){.fd label{inset:-6.5px calc(var(--cg)/-2)}}
-.fd .lit,.mind:has(.fd input[value="0"]:checked) .fd .lit0{background:var(--mut);transform:scale(1.14)}
-.fd .ty.lit,.mind:has(.fd input[value="0"]:checked) .fd .ty.lit0{background:var(--dose)}
-.fd li:has(input:checked){background:var(--inv);transform:scale(1.14)}
-.fd li:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:3px}
-/* A capsule's name stays out of sight until the capsule is pointed at, focused or under a finger (.tat, hero.js): then it stands over it, as the small
-   capsule a thread's name is everywhere on the page. In the first and last columns it keeps to the capsule's own edge, so it never leaves the picture.
-   Once a finger has been on the threads (.tc) only .tat shows a name: a touch leaves a hover behind on whatever it first landed on. */
-.fd span{position:absolute;left:50%;bottom:calc(100% + 7px);z-index:2;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-.fd li:is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:hover span{display:inline-flex;align-items:center;width:auto;height:24px;padding:0 10px;overflow:visible;clip-path:none;transform:translateX(-50%);border-radius:999px;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;letter-spacing:0;line-height:1}
-.fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):hover span{left:0;transform:none}
-.fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):is(.tat,:has(input:focus-visible)) span,.hive:not(.tc) .fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):hover span{left:auto;right:0;transform:none}
-/* The capsule that is pointed at takes its name's tone, and a small point under the name joins the two. */
-.fd li:is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:hover span::after{content:"";position:absolute;left:50%;top:100%;width:10px;height:5px;margin-left:-5px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
-.fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:is(:nth-child(13n+1),:nth-child(13n+2),:nth-child(13n+3),:nth-child(13n+4)):hover span::after{left:14px}
-.fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):is(.tat,:has(input:focus-visible)) span::after,.hive:not(.tc) .fd li:is(:nth-child(13n),:nth-child(13n+12),:nth-child(13n+11),:nth-child(13n+10)):hover span::after{left:auto;right:9px}
-@media (hover:hover) and (pointer:fine){.hive:not(.tc) .fd li:hover{background:var(--inv);transform:scale(1.14)}}
-/* Under a finger the capsule grows half again, so it shows around the fingertip, and its name stands higher, clear of it. The name grows with it,
-   so it is set smaller here to read at the size of the picture's own words. */
-.fd li.tat{z-index:3;background:var(--inv);transform:scale(1.5)}
-.fd li.tat span{bottom:calc(100% + 16px);height:22px;padding:0 9px;font-size:calc(var(--f-text)/1.5)}
-.fd li.tat span::after{display:none}
-/* Inbox: only what waits for your yes. A card each, with the one answer it needs and, beside it, the deliverable that comes with it.
-   The two capsules are pictures until hero.js makes them buttons. Answered, an ask is a notice: it lies flat on the picture and says what happened,
-   the count goes down, and the one capsule left takes the answer back. */
-.inb .asks{gap:var(--gap)}
-.inb .ask{gap:0;padding:16px;border-radius:var(--r);transition:background-color var(--t-ui) ease}
-.inb .a0,.inb .a1{display:flex;flex-direction:column;gap:12px}
-.inb .ask b{font-size:var(--f-text);letter-spacing:-.01em;line-height:1.25}
-.inb .ask small{margin-top:3px}
-.inb .fin{background:none}
-.inb .a1 b{position:relative;padding-left:24px}
-.inb .a1 b::before{content:"";position:absolute;left:0;top:.08em;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic-check) center/16px no-repeat;mask:var(--ic-check) center/16px no-repeat}
-.inb .a1 small,.inb .a1 .do{padding-left:24px}
-/* While the picture is measured (.hv-m), an ask and its notice lie on each other: hero.js then makes the card as tall as the taller of the two,
-   so it keeps its place when it is answered. */
-.hive.hv-m .ask{display:grid;grid-template-columns:minmax(0,1fr)}
-.hive.hv-m .ask>div,.hive.hv-m .ask>div[hidden]{display:flex!important;grid-area:1/1}
-.inb .zero{margin-left:auto}
-.hive button.chip{cursor:pointer;transition:transform var(--t-press) var(--out),background-color var(--t-hover) ease}
-.hive button.chip:active{transform:scale(.96)}
-.hive button.chip:focus-visible{border-radius:999px;outline-offset:3px}
-@media (hover:hover) and (pointer:fine){
-  .hive button.chip:hover{background:color-mix(in srgb,var(--inv) 86%,var(--tile))}
-  .hive button.chip.q:hover{background:var(--fill)}
-}
-@media (pointer:coarse){.hive button.chip{min-height:40px;padding-inline:16px}}
-
-/* The phone's picture (Round 7.4). The threads stand close under their sentence; a capsule is a step taller; an ask's two answers share the card's
-   width and are as tall as a thumb needs. A finger on the threads reads their names (hero.js): the screen still moves up and down under it. */
-@media (max-width:599px){
-  /* The picture is as tall as its tallest project, so nothing under it moves when another is chosen. A smaller project's room is left between
-     its threads and Inbox: Inbox keeps its place at the foot, so its answers stay where the thumb left them. */
-  .mind{grid-template-rows:auto 1fr;gap:20px;padding:16px}
-  .inb{align-self:end}
-  .disc{gap:12px}
-  /* The sentence is sized to the picture's width, so it breaks the same way on every phone: no line of any project runs past two there, and the
-     threads stand right under it. Should one be shorter, its room is left over it, not under. */
-  .lines{align-items:end}
-  .lines li{font-size:clamp(15px,5.587cqw,22px)}
-  .fd{padding-top:2px;--ch:12px;--cg:6px;touch-action:pan-y pinch-zoom}
-  .inb{gap:10px}
-  .inb .ask{padding:14px}
-  .inb .a0,.inb .a1{gap:12px}
-  .hive .do{flex-wrap:nowrap;gap:8px}
-  .hive .do .chip{justify-content:center;height:46px;min-width:0;padding-inline:16px;font-size:var(--f-ui)}
-  .hive .a0 .chip{flex:1 1 auto}
-}
-/* On the narrowest phones a capsule is shorter, so it is still longer than it is tall, and two answers too long for one row take a row each. */
-@media (max-width:339px){.fd{--ch:9px;--cg:5px}}
-@media (max-width:359px){.hive .a0 .do{flex-wrap:wrap}}
-
-/* Without :has() the six capsules are put away and all six projects are shown, each with its eight lines. */
-@supports not selector(:has(*)){
-  .hive .hv-tabs{display:none}
-  .hv-pic{gap:var(--gap);background:none}
-  .mind{display:grid;border-radius:20px;background:var(--tile)}
-  .lines{gap:6px}
-  .lines li{display:block}
+#asks .done:before{content:'';display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);width:5px;height:10px;margin:0 9px 1px 3px}
+#wires .tracer{stroke:var(--dim);opacity:.37;stroke-width:1}
+#wires .tracing{opacity:1;stroke-width:2;stroke:var(--accent)}
+.nodes button:focus-visible{z-index:1}
+.sg input[aria-invalid=true]{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:900px){.shared{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:370px){
+ .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
+ .nodes .lit:after{width:21px;height:21px}
+ .kv-tabs{gap:5px}
 }
 
-/* The picture reads its own width. From 560px of picture the capsules are taller and two asks stand side by side under the threads;
-   from 900px Inbox stands beside Discussions, and the capsules are as tall as a thread's name is anywhere on the page. */
-@container (min-width:560px){
-  .fd{--ch:16px;--cg:7px}
-  .inb .asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@container (min-width:900px){
-  .mind{grid-template-columns:minmax(0,1fr) minmax(300px,29%);align-content:stretch}
-  .fd{margin-top:auto;--ch:20px;--cg:8px}
-  .inb .asks{display:flex}
-}
-/* On a wide screen a capsule is a step taller, so it keeps its shape as it grows longer. */
-@container (min-width:1500px){.fd{--ch:24px;--cg:10px}}
+/* The pages beside the home page: support, privacy, terms, and the one for an address that is not there.
+   They share the home page's tokens (--bg, --fg, --dim, --reading, --surface, --rule, --accent), so both themes come with them.
+   Their lists are named doc-*: .rows and .steps are the home page's. */
+.doc,.lost{width:min(calc(100% - 2 * var(--gutter)),1376px);margin-inline:auto}
+.doc h1,.lost h1{font-size:clamp(44px,5.2vw,84px);line-height:1;letter-spacing:-.05em}
 
-/* The first screen arrives in beats, in plain CSS, so it plays without script and the bar above it does not move:
-   the two lines come up from behind their own lower edge, then the sentence and the first step, then the six projects and the picture.
-   In the picture the threads come in as one soft wave from the first capsule, then what waits for you lands in Inbox and is counted.
-   The picture plays that again each time a project is chosen, because only then is that project laid out. */
-.fd li:nth-child(13n+2){--a:1}.fd li:nth-child(13n+3){--a:2}.fd li:nth-child(13n+4){--a:3}.fd li:nth-child(13n+5){--a:4}.fd li:nth-child(13n+6){--a:5}.fd li:nth-child(13n+7){--a:6}
-.fd li:nth-child(13n+8){--a:7}.fd li:nth-child(13n+9){--a:8}.fd li:nth-child(13n+10){--a:9}.fd li:nth-child(13n+11){--a:10}.fd li:nth-child(13n+12){--a:11}.fd li:nth-child(13n){--a:12}
-.fd li:nth-child(n+14){--b:1}.fd li:nth-child(n+27){--b:2}.fd li:nth-child(n+40){--b:3}.fd li:nth-child(n+53){--b:4}.fd li:nth-child(n+66){--b:5}.fd li:nth-child(n+79){--b:6}.fd li:nth-child(n+92){--b:7}
-/* Once a project has been chosen (.hot, hero.js) the next one does not wait for the words above it. */
-.hive.hot .mind{--t0:40ms}
-@media (prefers-reduced-motion:no-preference){
-  .h-a,.h-b{animation:edge 1.05s linear}
-  .h-a span,.h-b span{animation:line .8s var(--expo) .1s backwards}
-  .h-b span{animation-delay:.19s}
-  .hero .lede{animation:row .6s var(--out) .36s backwards}
-  .hero .acts,.hero .fine{animation:row .6s var(--out) .48s backwards}
-  .hv-tabs,.hv-pic{animation:row .7s var(--out) .5s backwards}
-  .fd li{animation:seep .6s var(--out) backwards;animation-delay:calc(var(--t0) + (var(--a,0) + var(--b,0))*30ms)}
-  /* A line arrives each time it becomes the open one. */
-  .lines li{animation:row .5s var(--out) backwards}
-  .inb .ask{animation:row .55s var(--out) backwards;animation-delay:calc(var(--t0) + .62s)}
-  .inb .ask+.ask{animation-delay:calc(var(--t0) + .72s)}
-  .inb .cnt{animation:pop .4s var(--expo) backwards;animation-delay:calc(var(--t0) + .95s)}
-}
-@keyframes edge{from,to{clip-path:inset(-.1em -.3em -.16em)}}
-@keyframes line{from{transform:translateY(120%)}}
-@keyframes pop{from{opacity:0;transform:scale(.6)}}
-@keyframes seep{from{opacity:0;transform:scale(.7)}}
+/* Support and the legal pages. The facts stay beside the text as it scrolls. */
+.doc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--gap);align-items:start;padding-block:clamp(48px,6.5vw,104px) var(--pad)}
+.doc-h{position:sticky;top:calc(var(--top-h) + 32px)}
+.doc .updated{margin-top:16px;font-size:var(--small);color:var(--dim)}
+.doc .lede{margin-top:clamp(18px,2vw,28px);max-width:30ch;font-size:clamp(19px,1.5vw,24px);line-height:1.4;color:var(--reading)}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;margin:clamp(28px,3.4vw,48px) 0 0;padding-top:22px;border-top:var(--edge);font-size:var(--small)}
+.facts dt{color:var(--dim)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.doc-b{max-width:66ch;color:var(--reading)}
+.doc-b h2{margin-top:clamp(40px,3.8vw,56px);padding-top:clamp(20px,1.8vw,28px);border-top:var(--edge);font-size:clamp(23px,1.75vw,29px);line-height:1.2;letter-spacing:-.03em;color:var(--fg)}
+.doc-b h2:first-child{margin-top:0;padding-top:0;border-top:0}
+.doc-b p{margin-top:12px}
+.doc a{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
+.doc :not(pre)>code{padding:.1em .4em;border-radius:6px;background:var(--surface);font:.9em/1.4 "JetBrains Mono",monospace}
+.doc-qa{display:grid;margin:14px 0 0}
+.doc-qa dt{font-weight:600;color:var(--fg)}
+.doc-qa dt:not(:first-child){margin-top:18px}
+.doc-qa dd{margin:3px 0 0}
+.doc-steps{counter-reset:step;display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.doc-steps li{counter-increment:step;display:flex;gap:.75em}
+.doc-steps li::before{content:counter(step);flex:none;display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-top:-.05em;border-radius:50%;background:var(--surface);color:var(--fg);font-size:.82em;font-weight:600}
 
-/* A deliverable of the hero, opened (Round 7.3). An ask's second capsule opens it as a sheet over the page: a dialog, so the keyboard stays in it,
-   Escape closes it and the focus goes back to where it was. Its bar names the file (two files are two capsules), its body is the file on paper,
-   and its foot has the same answer the ask has. Nothing of it is on the page until it is asked for, so the first screen stays as quiet as it was. */
-/* The page behind stays where it is: it does not scroll, and where its scrollbar took room that room is kept (--sbw, measured by hero.js as the
-   sheet opens), so nothing shifts sideways. A browser too old to know a dialog must not pour the files into the page. */
-html:has(dialog.dv[open]){overflow:hidden;padding-right:var(--sbw,0px)}
-.dv:not([open]){display:none}
-.dv{position:fixed;inset:0;width:min(860px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));height:fit-content;max-width:none;max-height:min(760px,calc(100svh - 16px));margin:auto;padding:var(--gap);overflow:hidden;border:0;border-radius:20px;background:var(--tile);color:var(--fg)}
-/* A column that is as tall as what is in it, up to the room there is; past that the file scrolls between its bar and its foot.
-   (A flex column, not a grid with a flexible row: WebKit gave such a grid all the height it was allowed.) */
-.dv[open]{display:flex;flex-direction:column;gap:var(--gap)}
-/* The page behind it is put back a step, flat: no blur. */
-.dv::backdrop{background:color-mix(in srgb,var(--bg) 86%,transparent)}
-.dv-bar,.dv-foot{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 12px}
-.dv-n{margin-right:auto;font-size:var(--f-ui);font-weight:600;letter-spacing:-.005em}
-.dv-tabs{display:flex;gap:6px}
-.dv-tabs .on{background:var(--inv);color:var(--inv-fg)}
-.dv-body{flex:0 1 auto;min-height:0;padding:clamp(8px,2vw,20px);overflow:auto;border-radius:var(--r);background:var(--well)}
-.dv-file{display:flex;flex-direction:column;gap:10px}
-.dv-st{margin-right:auto;color:var(--mut);font-size:var(--f-small)}
-.dv-foot .chip{height:40px;padding:0 20px;font-size:var(--f-ui)}
-/* On a phone a deliverable is a sheet from the foot of the screen (Round 7.4): as wide as the screen, the page's first lines still in sight over it,
-   with a small bar at its head. Pulled down by its head it follows the finger and goes (hero.js); --kb is the height of the keyboard while a cell
-   is being typed in, so the sheet stands on the keyboard, not under it. */
-@media (max-width:599px){
-  /* As wide as the window, the room a desktop's scrollbar keeps included: in a narrow window there the sheet still reaches both edges. */
-  .dv{inset:auto auto var(--kb,0px) 0;width:100vw;max-height:calc(100svh - 44px - var(--kb,0px));margin:0;padding:24px 8px max(8px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
-  .dv::before{content:"";position:absolute;left:50%;top:10px;width:36px;height:4px;margin-left:-18px;border-radius:999px;background:var(--t3)}
-  /* A finger on the sheet's head or foot pulls the sheet, so the screen does not take the touch for itself there; inside the file it still scrolls. */
-  .dv{touch-action:none}
-  .dv-bar{flex-wrap:wrap;row-gap:6px;padding-block:6px}
-  .dv-tabs{order:3;flex-basis:100%}
-  .dv-body{overscroll-behavior:contain;touch-action:pan-x pan-y pinch-zoom}
-  .dv-bar .chip,.dv-tabs .chip{min-height:40px}
-  /* Going: the page comes back as the sheet leaves. */
-  .dv.out::backdrop{opacity:0;transition:opacity .26s ease}
-}
-@media (prefers-reduced-motion:no-preference){
-  .dv[open]{animation:row .32s var(--out)}
-  .dv[open]::backdrop{animation:fade .24s ease}
-}
-@media (max-width:599px) and (prefers-reduced-motion:no-preference){.dv[open]{animation:sheet .36s var(--out)}}
-@keyframes fade{from{opacity:0}}
-
-/* A file is paper (the Paper Rule): its own fixed ink, in dark mode as in light. */
-.pp{border-radius:8px;background:var(--pp);color:var(--ink)}
-.pg{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin-inline:auto;padding:clamp(18px,4.4vw,40px);font-size:var(--f-ui);line-height:1.5}
-.pg-s{color:var(--graphite);font-size:var(--f-small);font-weight:600}
-.pg-h{font-size:var(--f-title);font-weight:600;letter-spacing:-.022em;line-height:1.1}
-.pg-r{display:flex;flex-direction:column;gap:4px;margin:4px 0 0}
-.pg-r div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 14px;padding:10px 12px;border-radius:6px;background:var(--pp2)}
-.pg-r dt{color:var(--graphite);font-size:var(--f-small);line-height:1.6}
-.pg-r dd{display:flex;flex-direction:column;gap:2px;margin:0}
-.pg-r dd span,.pg-f{color:var(--graphite);font-size:var(--f-ui2)}
-/* A figure that follows a cell of the spreadsheet beside it: marked, so a change is seen to arrive. */
-.pg [data-bind]{padding:.05em .34em;border-radius:6px;background:var(--pp2);font-weight:600;white-space:nowrap}
-.pg-fig{margin:4px 0 0;padding:14px;border-radius:6px;background:var(--pp2)}
-.pg-fig svg{width:100%;max-width:360px;height:auto}
-.pg-fig figcaption{margin-top:8px;color:var(--graphite);font-size:var(--f-small)}
-@media (max-width:479px){.pg-r div{grid-template-columns:minmax(0,1fr)}}
-
-/* An email: who it goes to and what it is called, over the message itself. */
-.em-h{display:flex;flex-direction:column;gap:4px;padding:2px 4px 2px;font-size:var(--f-ui2)}
-.em-h p{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px}
-.em-h span{color:var(--mut)}
-.pg-cta span{display:inline-flex;align-items:center;height:40px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:600;line-height:1}
-
-/* A spreadsheet that works (sheet.js): every cell is a field, a cell that starts with = is worked out, and the bar over the grid shows what a cell really holds.
-   The grid's lines are the paper's line tone showing between the cells, as in the file bench. */
-.sh{display:flex;flex-direction:column;gap:8px}
-.fx{display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 12px;border-radius:10px;background:var(--raise)}
-.fx-a{flex:none;min-width:2.2em;color:var(--mut);font-size:var(--f-small);font-weight:600}
-.fx-in{flex:1;min-width:0;height:40px;margin:0;padding:0 6px;border:0;border-radius:0;background:none;color:var(--fg);font:inherit;font-size:var(--f-ui)}
-.sgw{overflow:hidden;background:var(--pl)}
-.sg{width:calc(100% + 2px);margin:-1px;border-collapse:separate;border-spacing:1px;table-layout:fixed;font-size:var(--f-ui2);line-height:1.2}
-.sg th{height:26px;padding:0;background:var(--pp2);color:var(--graphite);font-size:var(--f-small);font-weight:400;text-align:center}
-.sg thead td{width:30px;background:var(--pp2)}
-.sg thead th:nth-child(2){width:42%}
-.sg td{padding:0;background:var(--pp)}
-.sg input{display:block;width:100%;height:36px;margin:0;padding:0 10px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:right;text-overflow:ellipsis}
-.sg input[data-f="t"]{text-align:left}
-.sg .hd,.sg .tt input{font-weight:600}
-.sg input:focus,.fx-in:focus{outline:0}
-.sg td:has(input:focus){outline:2px solid var(--ink);outline-offset:-2px}
-.fx:has(input:focus-visible){outline:2px solid var(--fg);outline-offset:2px}
-.sh-n{padding:0 4px;color:var(--mut);font-size:var(--f-small)}
-/* A field under 16px makes iOS zoom the page when it takes the focus. */
-@media (pointer:coarse){.sg input,.fx-in{font-size:16px}}
-@media (max-width:479px){
-  .sg thead td{width:22px}
-  .sg thead th:nth-child(2){width:39%}
-  .sg input{padding:0 5px}
-}
-/* Narrower still, the cells close up; on the narrowest phones the names give way, so that no figure is cut short. */
-@media (max-width:374px){.sg input{padding:0 3px;letter-spacing:-.02em}}
-@media (max-width:359px){.sg thead th:nth-child(2){width:29%}}
-
-/* A key visual in three routes, drawn in the brand's own neutrals: a campaign's art is a file, so it lies on paper, keeps its ink in both modes and takes
-   none of the page's red. One line, three ways to carry it: by a picture (the sun), by type (the hour it sets) and by the product (the can). */
-.kv{display:flex;flex-direction:column;gap:10px}
-.kv-tabs{display:flex;gap:6px}
-.kv-tabs label{position:relative;display:block}
-.kv-tabs span{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:999px;background:var(--raise);color:var(--mut);font-size:var(--f-ui2);font-weight:600;line-height:1;cursor:pointer;transition:background-color var(--t-ui) ease,color var(--t-ui) ease}
-.kv-tabs input:checked+span{background:var(--inv);color:var(--inv-fg)}
-.kv-tabs input:focus-visible+span{outline:2px solid var(--fg);outline-offset:3px}
-@media (pointer:coarse){.kv-tabs span{height:44px}}
-/* --cut is the sun going into the water, band by band. --can is a can's outline: a tall box with its shoulders and its foot taken off. */
-.kv-art{container-type:inline-size;padding:clamp(6px,1.6vw,12px);
-  --cut:polygon(0 0,100% 0,100% 54%,0 54%,0 57%,100% 57%,100% 65%,0 65%,0 69.5%,100% 69.5%,100% 76%,0 76%,0 82%,100% 82%,100% 86.5%,0 86.5%,0 94%,100% 94%,100% 96.5%,0 96.5%);
-  --can:polygon(17% 0,83% 0,83% 2.2%,100% 10%,100% 93%,88% 100%,12% 100%,0 93%,0 10%,17% 2.2%)}
-.kv-art>div{position:relative;display:none;aspect-ratio:16/9;overflow:hidden;border-radius:4px}
-.kv:has([value="a"]:checked) .kv-a,.kv:has([value="b"]:checked) .kv-b,.kv:has([value="c"]:checked) .kv-c{display:block}
-.kv-art p{position:absolute;margin:0;font-size:clamp(30px,10.5cqw,92px);font-weight:600;letter-spacing:-.045em;line-height:.9}
-.kv-art small{position:absolute;font-size:clamp(10px,1.7cqw,15px);font-weight:600}
-.kv-art i,.kv-art b{position:absolute}
-/* A: the low sun, cut by the water it is setting into. */
-.kv-a{background:var(--ink);color:var(--paper)}
-.kv-a i{right:7%;top:12%;width:44%;aspect-ratio:1;border-radius:50%;background:var(--paper);clip-path:var(--cut)}
-.kv-a p{left:6%;top:9%}
-.kv-a small{left:6%;bottom:8%}
-/* B: the hour the light goes on the longest day, set as large as the sheet takes. */
-.kv-b{background:var(--paper2);color:var(--ink)}
-.kv-b p{left:4.6%;top:19%;font-size:37cqw;letter-spacing:-.06em}
-.kv-b b{left:6%;bottom:8%;font-size:clamp(13px,3.5cqw,30px);letter-spacing:-.03em;line-height:1}
-.kv-b small{left:6%;top:9%}
-.kv-b small:last-child{left:auto;top:auto;right:6%;bottom:8.6%}
-/* C: the can itself, leaning into the evening, with the same sun on it and one long light down its side. */
-.kv-c{background:var(--ash);color:var(--ink)}
-.kv-c i{right:14%;top:15%;width:20%;aspect-ratio:1/1.85;background:var(--ink);clip-path:var(--can);transform:rotate(11deg)}
-.kv-c i::before{content:"";position:absolute;left:11%;top:15%;width:7%;height:70%;border-radius:999px;background:var(--graphite)}
-.kv-c b{left:27%;right:27%;top:34%;aspect-ratio:1;border-radius:50%;background:var(--paper);clip-path:var(--cut)}
-.kv-c p{left:6%;bottom:9%}
-.kv-c small{left:6%;top:9%}
-/* On a phone the three are recomposed for a square sheet, the shape a campaign is first seen in there: the same parts, set larger. */
-@media (max-width:599px){
-  .kv-art>div{aspect-ratio:1}
-  .kv-art p{font-size:13.4cqw}
-  .kv-art small{font-size:clamp(11px,3.6cqw,15px)}
-  .kv-a i{right:7%;top:35%;width:62%}
-  .kv-a p{left:7%;top:7%}
-  .kv-a small{left:7%;bottom:6.5%}
-  .kv-b p{left:5.5%;top:29%;font-size:36.5cqw}
-  .kv-b b{left:7%;bottom:7%;font-size:5.6cqw}
-  .kv-b small{left:7%;top:7.5%}
-  .kv-b small:last-child{right:7%;bottom:7.6%}
-  .kv-c i{right:11%;top:9%;width:31%}
-  .kv-c p{left:7%;bottom:7%}
-  .kv-c small{left:7%;top:7.5%}
-}
-@media (prefers-reduced-motion:no-preference){.kv-art>div{animation:fade .3s ease}}
-
-/* Three pieces of a shop, as its own page will show them: each drawn from two plain shapes. */
-.shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
-.shop li{display:flex;flex-direction:column;gap:2px;font-size:var(--f-ui2);line-height:1.3}
-.shop span{color:var(--graphite)}
-.pc{position:relative;display:block;aspect-ratio:1;margin-bottom:6px;border-radius:6px;background:var(--pp2)}
-.pc::before,.pc::after{content:"";position:absolute;background:var(--ink)}
-.pc-mug::before{left:27%;top:30%;width:36%;height:42%;border-radius:4px 4px 12px 12px}
-.pc-mug::after{left:60%;top:37%;width:16%;height:22%;border-radius:0 999px 999px 0;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 76%,62% 76%,62% 24%,0 24%)}
-.pc-bowl::before{left:19%;top:44%;width:62%;height:25%;border-radius:4px 4px 999px 999px}
-.pc-bowl::after{left:40%;top:67%;width:20%;height:5%;border-radius:0 0 4px 4px}
-.pc-vase::before{left:37%;top:30%;width:26%;height:52%;border-radius:999px 999px 12px 12px}
-.pc-vase::after{left:43%;top:17%;width:14%;height:16%;border-radius:4px 4px 0 0}
-
-/* Before and after, as one comparison: three ways to work with AI, each a statement over its picture.
-   From 900px they stand side by side, statements on one line and pictures on the next, so they are read against each other. */
-/* The heading's two lines are its own. Under 357px the heading step stops shrinking with the window (30px), and the longer line would not fit: here it keeps shrinking. */
-.minds h2{margin-bottom:clamp(28px,3.4vw,48px);font-size:min(var(--f-head),8.4vw)}
-.minds h2 span{display:block}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(36px,8vw,48px) var(--col)}
-.mrow>li{display:flex;flex-direction:column;gap:18px;min-width:0}
-.mrow .say{max-width:none;font-size:var(--f-text);font-weight:400;letter-spacing:0;line-height:1.5;text-wrap:pretty}
-.mrow .say b{display:block;max-width:19em;margin-bottom:10px;font-size:var(--f-title);letter-spacing:-.022em;line-height:1.12;text-wrap:balance}
-.mrow .say>span{display:block;max-width:42ch}
-.mfig{display:flex;flex-direction:column;flex:1;gap:var(--gap);margin:0;padding:var(--gap);border-radius:20px;background:var(--tile)}
-.mfig .ui-h{padding:8px 8px 6px}
-
-/* One chat with every job in it: what you asked and what it answered, in the order it happened, and at its foot what a long chat ends up saying.
-   The bubbles are the size of the ten beside them, so the two pictures of today weigh the same. */
-.feed{display:flex;flex:1;flex-direction:column;gap:6px;padding:2px 0}
-.feed .bub{max-width:88%;padding:8px 12px;font-size:var(--f-ui2);line-height:1.3}
-.long{margin-top:auto;padding:10px 12px;border-radius:10px;background:var(--well);color:var(--mut);font-size:var(--f-small)}
-
-/* Ten chats about one rebrand, each drawn as the message you opened it with: you start every one, and paste in what the others already knew.
-   The tail is on your side. The tone stays the quiet one, so ten of them do not outweigh the hive beside them. */
-.tens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;flex:1;gap:6px}
-.tens li{display:flex;align-items:center;padding:8px 12px;border-radius:18px;border-bottom-right-radius:5px;background:var(--raise);font-size:var(--f-ui2);line-height:1.3}
-
-/* One mind: the same four jobs as four threads, each naming the thread its work came from, over what every thread shares.
-   Its head counts what reaches you, in the words the second picture used: two, where there were ten. */
-.m-one .dlist{flex:1;gap:6px}
-.m-one .dlist li{flex:1;align-content:center;padding-block:8px}
-/* What they share: a row each, the name and then what it holds, in full ink so it is read. The names share one start edge and so do the sentences. */
-.sh-h{padding:6px 8px 0;color:var(--mut);font-size:var(--f-small)}
-.shared{display:flex;flex-direction:column;gap:6px}
-.shared li{display:grid;grid-template-columns:4.4em minmax(0,1fr);align-items:baseline;gap:12px;padding:9px 12px;border-radius:10px;background:var(--well);font-size:var(--f-ui2)}
-/* Where what is shared takes two lines, they are two of a length. */
-.shared li span{text-wrap:balance}
-
-/* On a phone the three are read one under another, so only the last keeps its picture:
-   the two ways it is done today are said in words, and Pill is the one that is shown. */
-@media (max-width:599px){
-  .mrow{row-gap:28px}
-  .m-chat,.m-ten{display:none}
-}
-/* On a tablet each statement stands beside its picture. */
-@media (min-width:600px) and (max-width:899px){
-  .mrow>li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:var(--col);align-items:center}
-}
-@media (min-width:900px){
-  .mrow{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:20px}
-  .mrow>li{grid-row:span 2;gap:20px}
-  .mrow>li:nth-child(2){--d:90ms}
-  .mrow>li:nth-child(3){--d:180ms}
-}
-/* The statements share one row and the pictures the next, so the three pictures start on one line whatever the statements run to. */
-@supports (grid-template-rows:subgrid){
-  @media (min-width:900px){.mrow>li{display:grid;grid-template-rows:subgrid}}
-}
-
-/* How the threads work together: the heading and its sentence at the start, three choices beside them, and one picture of the app at the page's full measure under both.
-   The picture is three panels read left to right: where it started, the thread that acted on it, what reached you. */
-.aware{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,3vw,40px) var(--col)}
-/* The heading holds two lines down to the narrowest phone: under 380px it shrinks with the window, where the heading step would otherwise stop at 30px. */
-.aware h2{font-size:min(var(--f-head),7.9vw)}
-.aw-say .lede{max-width:40ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
-/* The three choices are one line each, so the picture under them never moves as they change: what each is called, then the example that shows it. */
-.aw-tabs .row{align-items:center;gap:4px 16px;padding:16px 20px}
-.aw-tabs .row b{font-size:var(--f-lede);letter-spacing:-.015em;line-height:1.2}
-.aw-tabs .row i{font-size:var(--f-ui);line-height:1.3}
-/* Where the three are too narrow for both on one line (a phone, and beside the heading on a small laptop), the example stands under what it shows,
-   so no row is broken over two lines while another is not. The rule reads the rows' own width, so the three always change together. */
-.aw-tabs{container-type:inline-size}
-@container (max-width:459px){
-  .aw-tabs .row{grid-template-columns:minmax(0,1fr);padding:14px 18px}
-  .aw-tabs .row i{text-align:left}
-}
-
-.aw-pic{min-width:0;container-type:inline-size}
-.aware:has(#aw-n:checked) .scene:not(.sc-n),.aware:has(#aw-w:checked) .scene:not(.sc-w),.aware:has(#aw-f:checked) .scene:not(.sc-f){display:none}
-@supports not selector(:has(*)){
-  .aw-tabs{display:none}
-  .aw-pic{display:grid;gap:var(--gap)}
-}
-/* Three panels on one frame. Each is a window of the app, a tone step into the frame, so two threads side by side stay two. */
-.scene{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
-.scene .col{gap:12px}
-.scene .steps{gap:10px}
-/* A file in a panel stands at its foot, under the work that made it. */
-.scene .fbar{margin-top:auto;padding-top:6px}
-.scene .crop{margin:0}
-.scene .asks+.lab{margin-top:4px}
-/* The panel a job started in is the shortest: on one column it does not hold empty space for the others. */
-@container (min-width:600px){
-  .scene{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .scene .col:last-child{grid-column:1/-1}
-}
-@container (min-width:960px){
-  .scene{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr) minmax(0,1fr);min-height:372px}
-  .scene .col:last-child{grid-column:auto}
-}
-
-@media (min-width:1000px){
-  .aware{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:clamp(32px,3.6vw,48px)}
-  .aw-say{grid-column:1/7}
-  .aw-tabs{grid-column:8/13;align-self:end}
-  .aw-pic{grid-column:1/13}
-  /* Seen together, they arrive in reading order: the words, the three choices, the picture. */
-  .aw-tabs{--d:80ms}
-  .aw-pic{--d:160ms}
-}
-
-/* A picture plays once as it is first seen, and each time it is chosen: the first panel is there, the thread beside it does its steps one after another,
-   and then what reached you lands in Inbox and is counted. It is the order things happened in.
-   It plays only while the page can be seen (.vis, motion.js): in a background tab, in a capture of the page and without script, a picture is simply whole. */
-@media (prefers-reduced-motion:no-preference){
-  .vis .scene .col:nth-child(2) .steps li,.vis .scene .col:nth-child(2) .dlist li,.vis .scene .col:nth-child(2) .fbar,.vis .scene .col:nth-child(2) .crop,
-  .vis .scene .col:last-child .ask,.vis .scene .col:last-child .dlist li{animation:row .5s var(--out) backwards}
-  .vis .scene .col:last-child .cnt{animation:pop .4s var(--expo) backwards 1s}
-  /* Held back only while the picture waits just below the window, so they start as it arrives. */
-  .js .aw-pic.arm:not(.is-in) .scene *{animation:none}
-  .vis .scene .col:nth-child(2) li:nth-child(1){animation-delay:120ms}
-  .vis .scene .col:nth-child(2) li:nth-child(2){animation-delay:220ms}
-  .vis .scene .col:nth-child(2) li:nth-child(3){animation-delay:320ms}
-  .vis .scene .col:nth-child(2) li:nth-child(4){animation-delay:420ms}
-  .vis .scene .col:nth-child(2) .fbar,.vis .scene .col:nth-child(2) .crop{animation-delay:540ms}
-  .vis .scene .col:last-child .ask{animation-delay:700ms}
-  .vis .scene .col:last-child .dlist li{animation-delay:800ms}
-  .vis .scene .col:last-child .dlist li+li{animation-delay:870ms}
-}
-
-/* The letter: one column, the width of a page of writing, in the middle of the screen. It closes the argument above it (the comparison, and what threads do together), so it stands nearer to it than a new section would. */
-.letter{padding-top:calc(var(--sec)*.7)}
-.note{display:flex;flex-direction:column;gap:18px;width:min(100%,30em);margin-inline:auto;font-size:var(--f-lede);line-height:1.5;letter-spacing:-.01em}
-.face{width:64px;height:64px;margin:0 0 6px}
-.face svg{width:100%;height:100%}
-/* Its two lines hold on the narrowest phones too: under 350px the heading shrinks with the window. */
-.note h2{margin-bottom:10px;font-size:min(var(--f-head),8.6vw)}
-.note h2 span{display:block}
-.note mark{padding:.08em .34em;border-radius:6px;background:var(--t2);color:inherit;font-weight:600}
-/* The mascot leans in a moment after the letter. */
-@media screen and (prefers-reduced-motion:no-preference){
-  .js .note.rise.arm:not(.is-in) .face{transform:scale(.8) rotate(-10deg)}
-  .js .note.rise.arm.is-in .face{transition:transform .9s var(--expo) .15s}
-}
-
-/* The two places: a small index and one large picture of the app. The index is two radio rows; the picture follows them. */
-.places{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,5vw,40px)}
-.pl-say{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(28px,4vw,48px)}
-.pl-say .lede{margin-top:clamp(14px,1.6vw,22px)}
-.pl-tabs{display:flex;flex-direction:column;gap:6px}
-.pl-tabs label{position:relative;display:block;cursor:pointer}
-.pl-tabs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:6px 16px;padding:18px 20px;border-radius:16px;background:var(--tile);color:var(--mut);transition:background-color var(--t-ui) ease,color var(--t-ui) ease,transform var(--t-press) var(--out)}
-.row b{font-size:var(--f-title);letter-spacing:-.022em;line-height:1.1}
-.row i{font-size:var(--f-text);text-align:right}
-.row small{grid-column:1/-1;max-width:40ch;font-size:var(--f-text);line-height:1.45}
-.pl-tabs input:not(:checked)+.row small{display:none}
-.pl-tabs input:checked+.row{background:var(--inv);color:var(--inv-fg)}
-.pl-tabs input:checked+.row i{color:var(--inv-mut)}
-.pl-tabs label:active .row{transform:scale(.985)}
-.pl-tabs input:focus-visible+.row{outline:2px solid var(--fg);outline-offset:3px}
-@media (hover:hover) and (pointer:fine){.pl-tabs input:not(:checked):hover+.row{background:var(--t2);color:var(--fg)}}
-
-/* The picture: the app itself, with its sidebar, a list, and the one thing that is open. */
-.pl-pic{display:grid;gap:var(--gap);min-width:0;container-type:inline-size}
-.places:has(#pl-d:checked) .app-n,.places:has(#pl-n:checked) .app-d{display:none}
-.app{display:grid;grid-template-columns:156px minmax(0,.9fr) minmax(0,1.1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
-.side{display:flex;flex-direction:column;gap:2px;padding:6px 0 6px 2px;font-size:var(--f-ui2);font-weight:500}
-.side li{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 10px;border-radius:10px}
-.side li span{color:var(--mut);font-size:var(--f-small)}
-.side .cur{background:var(--raise);font-weight:600}
-.side .rest{margin-top:18px}
-.side .rest,.side .rest~li{color:var(--mut)}
-.dlist.flat li{background:none}
-.dlist.flat .cur{background:var(--raise)}
-.app .need{gap:8px}
-.app .need .ui-h{margin-bottom:4px}
-.app .compose,.app .do{margin-top:auto}
-.app .do{padding-top:4px}
-
-/* A visual under review: a pin where you pointed, and what you said out loud. */
-.art{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-height:168px;padding:14px;border-radius:10px;background:var(--inv);color:var(--inv-fg)}
-.art-logo{position:absolute;left:14px;top:12px;font-size:var(--f-small);font-weight:600}
-.art-h{max-width:10ch;font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1}
-.art-s{color:var(--inv-mut);font-size:var(--f-ui2)}
-.pin{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--inv);color:var(--inv-fg);font-size:var(--f-small);font-weight:600;line-height:1}
-.art .pin{position:absolute;left:88px;top:8px;background:var(--inv-fg);color:var(--inv)}
-.marks{display:flex;flex-direction:column;gap:4px}
-.marks li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px;padding:9px 12px;border-radius:10px;background:var(--raise);font-size:var(--f-ui2)}
-.play{flex:none;width:24px;height:24px;padding:6px;border-radius:50%;background:var(--inv);fill:var(--inv-fg)}
-.wave{flex:none;width:96px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
-.marks span{color:var(--mut)}
-.marks .pin+span{color:var(--fg)}
-.heard{flex:1 1 100%}
-
-@container (max-width:700px){
-  .app{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
-  .side{display:none}
-}
-@container (max-width:520px){
-  .app{grid-template-columns:minmax(0,1fr)}
-  .app .calm{display:none}
-}
-@media (min-width:1000px){
-  .places{grid-template-columns:minmax(0,38fr) minmax(0,62fr);column-gap:var(--col)}
-  .app{min-height:clamp(440px,60svh,580px)}
-  /* Seen together, they arrive in reading order: the words, the two buttons, the picture. */
-  .places .pl-tabs{--d:80ms}
-  .pl-pic{--d:160ms}
-}
-@media (prefers-reduced-motion:no-preference){
-  .places:has(:checked) .app{animation:swap .6s var(--expo)}
-}
-@keyframes swap{from{opacity:0;transform:translateX(20px)}}
-
-/* What comes back: a real file, open beside the discussion that made it. */
-/* From 1000px the heading and its paragraph share a row, so the picture takes the page's whole measure under them:
-   the sheet is the largest thing in the section, and it is paper. */
-.dlv{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,4vw,48px)}
-.dlv-say .lede{max-width:54ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
-.dlv-say .fine{max-width:54ch;margin-top:12px}
-.dlv-pic{min-width:0;container-type:inline-size}
-
-/* The picture: the discussion and its files on one side, the file that is open on the other.
-   A file is paper: the lightest tone there is, in dark mode as in light, with its own fixed ink. Its three tones are named once, for every picture (.ui, app.css). */
-.bench{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
-.bench .file{gap:10px}
-
-/* The files of one job, in the discussion that made them. The one open beside it is marked. The other two show the file itself, cropped. */
-.crop{display:flex;flex-direction:column;gap:5px;margin:9px 0 2px;padding:13px 15px 14px;border-radius:8px;background:var(--pp);color:var(--ink);line-height:1.35}
-.crop b{font-size:var(--f-ui);letter-spacing:-.015em}
-.crop span{font-size:var(--f-small)}
-/* A slide is set as a slide is: whose it is at its head, its title large at its foot. */
-.crop.slide{justify-content:space-between;gap:18px;min-height:92px}
-.crop.slide span{color:var(--graphite)}
-.crop.slide b{font-size:var(--f-title);letter-spacing:-.03em;line-height:1.05}
-
-/* The file's bar: its name, the revision in view, its state as a word, and the notes that wait. */
-.fbar{display:flex;align-items:center;gap:10px;min-height:28px;font-size:var(--f-ui2);letter-spacing:-.005em}
-.fbar>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rev{display:inline-flex;align-items:center;flex:none;height:24px;padding:0 10px;border-radius:999px;background:var(--raise);font-size:var(--f-small);font-weight:600;line-height:1;white-space:nowrap}
-.fbar .st{flex:none;color:var(--mut);font-size:var(--f-small);font-weight:500}
-.fbar .nt{display:inline-flex;align-items:center;flex:none;gap:8px;margin-left:auto;color:var(--mut);font-size:var(--f-small);font-weight:500}
-/* A count that is not of things waiting for you: neutral, where the Inbox's is red. */
-.num{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:var(--t3);color:var(--fg);font-size:var(--f-small);font-weight:600;line-height:1}
-
-/* A revision the agents propose while the file is open: it waits beside the file and writes over nothing. */
-.prop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:9px 10px 9px 14px;border-radius:10px;background:var(--raise)}
-.prop>span:first-child{flex:1 1 12em;min-width:0}
-.prop b,.prop small{display:block}
-.prop small{color:var(--mut)}
-
-/* The sheet. Its lines are the ground showing between the cells: a step in tone, not a rule. */
-.paper{overflow:hidden;border-radius:8px;background:var(--pl);color:var(--ink)}
-.grid{width:calc(100% + 2px);margin:-1px;border-collapse:separate;border-spacing:1px;table-layout:fixed;font-size:var(--f-ui2);line-height:1.2}
-.grid th,.grid td{position:relative;height:32px;padding:0 10px;overflow:hidden;background:var(--pp);font-weight:400;text-align:left;text-overflow:ellipsis;white-space:nowrap}
-.grid thead th{font-weight:600}
-.grid .r{text-align:right}
-/* The sheet's own heads, column letters and row numbers: a tone down, in the quiet ink. */
-.grid .ltr td,.grid .n{padding:0;background:var(--pp2);color:var(--graphite);font-size:var(--f-small);text-align:center}
-.grid .ltr td{height:24px}
-.grid .n{width:32px}
-.grid .cb{width:max(64px,12%)}
-.grid .cc{width:max(72px,15%)}
-.grid .cd{width:max(100px,19%)}
-.grid .ce{width:max(92px,19%)}
-/* The cell in hand: the one you changed. */
-.grid .sel{outline:2px solid var(--ink);outline-offset:-2px;font-weight:600}
-/* A note's place is its number, on the cell it was pinned to. On paper the number is ink. */
-.paper .pin{position:absolute;left:8px;top:50%;width:22px;height:22px;margin-top:-11px;background:var(--ink);color:var(--paper)}
-
-/* What waits to be sent: the notes by their numbers, and what you changed by its cell. */
-.marks .cell{display:inline-grid;place-items:center;flex:none;min-width:34px;height:24px;padding:0 7px;border-radius:6px;background:var(--t3);color:var(--fg);font-size:var(--f-small);font-weight:600;line-height:1}
-/* A typed note shares the line with its number and wraps beside it, so a narrow phone never leaves the number alone on a line. */
-.bench .marks .pin+span{flex:1;min-width:0}
-.marks s{text-decoration-thickness:1.5px}
-.marks b{font-weight:600}
-/* The one place that sends: everything written for the agents waits here and leaves together. */
-.tray{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:auto;padding:6px 6px 6px 16px;border-radius:999px;background:var(--raise);color:var(--mut);font-size:var(--f-ui2)}
-.tray b{color:var(--fg)}
-
-/* Under 860px of picture the file stands under the discussion, at the picture's full width,
-   and the other two files are named without their crops: the open sheet is the picture. */
-@container (max-width:860px){
-  .bench{grid-template-columns:minmax(0,1fr)}
-  .bench .crop{display:none}
-}
-/* On a phone the sheet keeps what the story needs. Column B is hidden, the way a sheet hides a column:
-   the letters keep their names, so the cell you changed is still E6. The row numbers go with it. */
-@container (max-width:520px){
-  .bench .bub.me,.bench .fbar .st{display:none}
-  .grid{font-size:var(--f-small)}
-  .grid th,.grid td{padding:0 6px}
-  .grid .n,.grid .x{display:none}
-  .grid .cc{width:66px}
-  .grid .cd{width:80px}
-  .grid .ce{width:76px}
-  .paper .pin{left:6px;width:20px;height:20px;margin-top:-10px}
-}
-/* On a narrower phone (under 378px of window) the amounts go too, so the first column keeps its words whole: what the statement says, and the two notes on it, stay.
-   The bar keeps the file's name whole there as well: its count of notes goes, and the notes themselves are just below. */
-@container (max-width:345px){.grid .amt,.bench .fbar .nt{display:none}}
-
-@media (min-width:1000px){
-  .dlv-say{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);align-items:start}
-  .dlv-say h2{grid-column:1/6}
-  /* The paragraph's first line stands on the heading's first baseline. */
-  .dlv-say .lede{grid-column:7/13;margin-top:calc(var(--f-head)*.87 - var(--f-lede)*1.06)}
-  .dlv-say .fine{grid-column:7/13}
-  /* Seen together, they arrive in reading order: the words, then the picture. */
-  .dlv-pic{--d:100ms}
-}
-
-/* The picture settles, then the two notes land on their cells in the order they are numbered. */
-@media screen and (prefers-reduced-motion:no-preference){
-  .js .dlv-pic.arm:not(.is-in) .paper .pin{opacity:0;transform:scale(.6)}
-  .js .dlv-pic.arm.is-in .paper .pin{transition:opacity .3s var(--out) .75s,transform .5s var(--expo) .75s}
-  .js .dlv-pic.arm.is-in .paper tr+tr .pin{transition-delay:.9s}
-}
-
-/* The dial: one pill, five kinds of work, in the order people let go of them. The red part runs on its own: the pill fills as you let go. */
-/* --n is how many kinds run on their own, 0 to 5. The red layer covers that many fifths of the pill, and the handle stands where it ends. */
-.dial-top{margin-bottom:clamp(22px,2.6vw,32px)}
-/* Wide enough for the reason to make three lines under its opening line, from a small laptop up. */
-.dial-top .lede{max-width:58ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
-/* What this setting does, in one sentence: directly above the pill, from the pill's own start edge, at the size of the pill's own titles. */
-/* The opening words stay and the rest changes with the dial. On a phone a long setting takes two lines, so two are kept
-   and the sentence stands on the lower one: it stays with the pill, and the pill does not move as the sentence changes. */
-.now{--d:80ms;display:grid;align-content:end;margin-bottom:14px;color:var(--mut);font-size:var(--f-title);font-weight:500;letter-spacing:-.022em;line-height:1.3}
-.now span{text-wrap:balance}
-.now b{color:var(--fg);font-weight:600}
-@media (max-width:599px){.now{min-height:2.6em}}
-/* Both layers move by a share of the pill's own size, and the dial clips them. Stacked, it clips 12px beyond the pill,
-   so the handle can stand half over the top or bottom edge when everything waits or everything runs. */
-.dial{--ic-drag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7 9 3.5 12.5 7M5.5 11 9 14.5 12.5 11'/%3E%3C/svg%3E");--ic-drag-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5.5 3.5 9 7 12.5M11 5.5 14.5 9 11 12.5'/%3E%3C/svg%3E");--n:1;--d:160ms;position:relative;margin-block:-12px;padding-block:12px;overflow:hidden;overflow:clip}
-.js .dial{-webkit-user-select:none;user-select:none}
-.caps{position:relative;overflow:hidden;overflow:clip;border-radius:44px;background:var(--tile)}
-/* The fill is as large as the pill and starts wholly outside it: each kind you let go of brings it a fifth further in, from the first kind's end. */
-.fill{position:absolute;inset:0;background:var(--dose);transform:translateY(calc((var(--n) - 5)*20%));transition:transform .7s var(--expo)}
-.kinds{position:relative;display:grid;grid-auto-rows:1fr}
-/* A kind that waits is written on the empty pill, its sentence in the quiet tone. A kind that runs is written on the red, all of it in ink. */
-.dial .c{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"k" "l";align-content:center;gap:5px;min-height:112px;padding:18px 26px;color:var(--fg);transition:color var(--t-ui) ease}
-.dial .c b{grid-area:k;font-size:var(--f-title);letter-spacing:-.022em;line-height:1.1}
-.dial .c span{grid-area:l;max-width:30ch;color:var(--mut);line-height:1.35;transition:opacity var(--t-ui) ease,color var(--t-ui) ease,visibility 0s}
-.dial .c.run,.dial .c.run span{color:var(--dose-fg)}
-.dial .c.run .w,.dial .c:not(.run) .r{opacity:0;visibility:hidden;transition:opacity var(--t-hover) ease,visibility 0s var(--t-hover)}
-
-/* The handle rides the seam: a capsule with two arrowheads, in a wide target. */
-.grip{position:absolute;inset:12px 0;pointer-events:none;transform:translateY(calc(var(--n)*20%));transition:transform .7s var(--expo)}
-html:not(.js) .grip{display:none}
-.grip i{position:absolute;left:50%;top:-22px;width:132px;height:44px;margin-left:-66px;pointer-events:auto;touch-action:none;cursor:ns-resize;transition:translate var(--t-ui) var(--out)}
-.grip i::before,.grip i::after{content:"";position:absolute;left:50%;top:50%;width:72px;height:24px;margin:-12px 0 0 -36px;border-radius:999px}
-.grip i::before{background:var(--fg);transition:transform var(--t-press) var(--out)}
-.grip i::after{background:var(--bg);-webkit-mask:var(--ic-drag) center/18px no-repeat;mask:var(--ic-drag) center/18px no-repeat}
-.dial.drag .fill,.dial.drag .grip{transition-duration:.32s}
-.dial.drag .grip i::before{transform:scaleX(1.18)}
-/* The ring is for the keyboard. A hand that has just let go of the handle (.ptr, from dial.js) does not get one. */
-.dial:not(.ptr):has(#dial-in:focus-visible) .grip i::before{outline:2px solid var(--fg);outline-offset:4px}
-@supports not selector(:has(*)){.dial:not(.ptr):focus-within .caps{outline:2px solid var(--fg);outline-offset:4px}}
-@media (hover:hover) and (pointer:fine){.js .dial .c{cursor:pointer}}
-
-@media (min-width:600px) and (max-width:1199px){
-  .dial .c{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"k l";align-items:center;column-gap:var(--col);min-height:96px;padding-inline:32px}
-  /* Beside its title a sentence takes the column's width, so each of the five holds one line once the column allows it. */
-  .dial .c span{max-width:none}
-}
-/* The pill lies down only where five titles hold one line each with room to spare: from 1200px. dial.js reads the same width. */
-@media (min-width:1200px){
-  .dial{margin-block:0;padding-block:0}
-  .grip{inset:0}
-  .caps{height:clamp(250px,37svh,360px);border-radius:999px}
-  .js .caps{touch-action:pan-y}
-  .fill{transform:translateX(calc((var(--n) - 5)*20%))}
-  .grip{transform:translateX(calc(var(--n)*20%))}
-  .kinds{grid-template-columns:repeat(5,minmax(0,1fr));height:100%}
-  /* Across, the five titles stand on one line, and what each kind does hangs from it, however many lines that takes. */
-  /* A kind starts clear of the handle on its seam: the handle reaches 12px to either side, and 6px further when it hints. */
-  .dial .c{grid-template-rows:43fr 57fr;gap:10px;min-height:0;padding:0 clamp(14px,1.2vw,18px) 0 clamp(24px,2vw,32px)}
-  .dial .c b{align-self:end}
-  .dial .c span{align-self:start}
-  /* The handle stands on the end seam of the last kind that runs, so what runs stops 6px sooner and keeps 8px clear of it. */
-  .dial .c .r{padding-right:6px}
-  .dial .c:first-child{padding-left:clamp(36px,4vw,64px)}
-  /* When everything runs the handle stands 28px in from the end, so the last kind keeps at least that much clear.
-     Its title starts where the others do, and must hold one line: the padding leaves it about 10px to spare at 1200px. */
-  .dial .c:last-child{padding-right:clamp(28px,2.4vw,40px)}
-  .grip i{left:-22px;top:50%;width:44px;height:132px;margin:-66px 0 0;cursor:ew-resize}
-  .grip i::before,.grip i::after{width:24px;height:72px;margin:-36px 0 0 -12px}
-  .grip i::after{-webkit-mask-image:var(--ic-drag-x);mask-image:var(--ic-drag-x)}
-  /* Across, the handle stays inside the pill's two ends. */
-  .dial[data-n="0"] .grip i{translate:16px 0}
-  .dial[data-n="5"] .grip i{translate:-16px 0}
-  .dial.drag .grip i::before{transform:scaleY(1.18)}
-}
-
-@media (prefers-reduced-motion:no-preference){
-  /* Once the pill has let go on its own (dial.js), the handle moves twice: it is there to be taken. */
-  .js .dial.ready:not(.used) .grip i{animation:nudge 1.5s var(--inout) .3s 2}
-  /* Only the words that changed come in again; the opening words hold still. */
-  .now b.tick{animation:tick .34s var(--out)}
-}
-@keyframes nudge{50%{translate:0 6px}}
-@media (min-width:1200px){@keyframes nudge{50%{translate:6px 0}}}
-@keyframes tick{from{opacity:0}}
-
-/* Whole outcomes: the sentence a job started from, then the timetable it worked out. Here the picture is on the left and the index on the right. */
-.uses{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(22px,3vw,30px) var(--col)}
-.uses h2 span{display:block}
-/* Its two lines hold on the narrowest phones too: under 357px the heading shrinks with the window. */
-.uses h2{font-size:min(var(--f-head),8.4vw)}
-.u-say .lede{max-width:46ch;margin-top:clamp(14px,1.6vw,22px)}
-.u-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.u-tabs label{display:grid}
-.u-tabs .row{grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:14px 16px}
-.u-tabs .row b{font-size:var(--f-lede)}
-.u-tabs .row i{font-size:var(--f-ui);line-height:1.3;text-align:left}
-/* Above the picture the four choices are a grid of tiles, where they could pass for more content.
-   So each carries the mark of a choice: a ring at its foot, filled on the one that is shown.
-   It is the face of the radio button each tile is, drawn as that control's own ring: a 2px line, a gap, a dot. */
-@media (max-width:999px){
-  .u-tabs .row{grid-template-columns:minmax(0,1fr) auto;column-gap:10px}
-  .u-tabs .row b{grid-column:1/-1}
-  .u-tabs .row::after{content:"";grid-area:2/2;align-self:end;width:20px;height:20px;border:2px solid var(--mut);border-radius:50%}
-  .u-tabs input:checked+.row::after{padding:3px;border-color:var(--inv-fg);background:var(--inv-fg) content-box}
-}
-
-/* The timetable: when, what happens, and who did it. The row that reaches you is the loud one. */
-.u-pic{min-width:0}
-.plan{display:flex;flex-direction:column;gap:12px;padding:clamp(14px,1.6vw,22px);border-radius:20px;background:var(--tile)}
-.uses:has(#u-eng:checked) .plan:not(.plan-eng),.uses:has(#u-mkt:checked) .plan:not(.plan-mkt),.uses:has(#u-fin:checked) .plan:not(.plan-fin),.uses:has(#u-me:checked) .plan:not(.plan-me){display:none}
-@supports not selector(:has(*)){
-  .u-tabs{display:none}
-  .u-pic{display:grid;gap:var(--gap)}
-}
-.plan .bub{margin-bottom:6px}
-/* A sentence that came to you is as wide as a message, not as the timetable under it: at the plan's full width its last two words sat alone on a second line. */
-.plan .bub:not(.me){max-width:min(92%,34em);text-wrap:pretty}
-/* Where the sentence came from, when it was not yours: 6px under its bubble, as in the hero, and the same space after it as after a bubble. */
-.plan .via{margin-top:-12px;margin-bottom:6px}
-.cols,.rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"at by" "tx tx";align-items:center;gap:4px 16px}
-/* The header names the columns. On a phone it names the two that share its line: when, and who did it. */
-.cols{grid-template-areas:"at by";padding:0 14px;color:var(--mut);font-size:var(--f-small)}
-.cols span:nth-child(1){grid-area:at}
-.cols span:nth-child(2){display:none;grid-area:tx}
-.cols span:nth-child(3){grid-area:by;justify-self:end}
-.rows{display:flex;flex-direction:column;gap:4px}
-.rows li{min-height:62px;padding:10px 14px;border-radius:10px;background:var(--raise)}
-.rows p{grid-area:tx}
-.rows p b,.rows small{display:block}
-.rows small{color:var(--mut)}
-.at{grid-area:at;font-size:var(--f-ui2);font-weight:600}
-.by{grid-area:by;display:inline-flex;align-items:center;justify-self:end;gap:8px;font-size:var(--f-ui2);font-weight:600;white-space:nowrap}
-.rows .you{background:var(--inv);color:var(--inv-fg)}
-.rows .you small{color:var(--inv-mut)}
-.rows .kept::after{content:"";grid-area:by;justify-self:end;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic-lock) center/16px no-repeat;mask:var(--ic-lock) center/16px no-repeat}
-
-@media (min-width:600px){
-  /* The last column is as wide as the longest name in it needs, so a name of three words holds one line. Names end at the same edge either way. */
-  .cols,.rows li{grid-template-columns:96px minmax(0,1fr) minmax(96px,max-content);grid-template-areas:"at tx by"}
-  .cols span:nth-child(2){display:block}
-}
-@media (min-width:1000px){
-  .uses{grid-template-columns:repeat(12,minmax(0,1fr));row-gap:clamp(32px,4vw,56px)}
-  .u-say{grid-column:1/9}
-  .u-pic{grid-column:1/9;grid-row:2}
-  .u-tabs{grid-column:9/13;grid-row:2;grid-template-columns:minmax(0,1fr);align-content:start}
-  .u-tabs .row{padding:16px 20px}
-  .u-tabs .row i{font-size:var(--f-text)}
-  /* Seen together, they arrive in reading order: the picture, then the list beside it. */
-  .u-pic{--d:80ms}
-  .u-tabs{--d:160ms}
-}
-
-/* The rows arrive one after another, when the picture is first seen and each time the outcome changes. */
-@media (prefers-reduced-motion:no-preference){
-  .plan .bub,.plan .via,.rows li{animation:row .55s var(--out) backwards}
-  /* Held back only while the picture waits just below the window, so they start as it arrives. */
-  .js .u-pic.arm:not(.is-in) .bub,.js .u-pic.arm:not(.is-in) .via,.js .u-pic.arm:not(.is-in) .rows li{animation:none}
-  .rows li:nth-child(1){animation-delay:90ms}
-  .rows li:nth-child(2){animation-delay:160ms}
-  .rows li:nth-child(3){animation-delay:230ms}
-  .rows li:nth-child(4){animation-delay:300ms}
-  .rows li:nth-child(5){animation-delay:370ms}
-  .rows li:nth-child(6){animation-delay:440ms}
-}
-@keyframes row{from{opacity:0;transform:translateY(12px)}}
-
-/* What it works with: the catalog of integrations, by the names people use. */
-/* The words stand at the start and the picture at the end. At the foot of the words, level with the picture's foot,
-   the two things asked at the moment of signing in: where the sign-in is kept, and what gets a way in. */
-.tools{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,40px) var(--col)}
-.tl-say .lede{max-width:38ch;margin-top:clamp(14px,1.6vw,22px);text-wrap:pretty}
-.tl-pic{min-width:0;container-type:inline-size}
-.cat{--tk:98px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:var(--gap);border-radius:20px;background:var(--tile)}
-.cat>.col{gap:16px}
-
-/* A kind of tool, then the tools of that kind. On a phone the kind stands over them; from 560px of picture it stands beside them,
-   so the four kinds share one start edge and the tools another. */
-.tl{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 16px}
-.tl dt{color:var(--mut);font-size:var(--f-small);line-height:1.3}
-.tl dd+dt{margin-top:10px}
-/* The tools of a kind are set as a line of words is, so its rows can be balanced: nine make five and four, never eight and one.
-   The row takes no size of its own (the gaps are the capsules' own margins), and a browser that cannot balance simply wraps. */
-.tl ul{margin:0 -6px -6px 0;font-size:0;text-wrap:balance}
-/* A tool is a capsule: one press connects it. The ones that are connected take the inverse tone, as what is yours does, and a tick. */
-.tl li{display:inline-flex;align-items:center;gap:7px;height:36px;margin:0 6px 6px 0;padding:0 14px;border-radius:999px;background:var(--raise);font-size:var(--f-ui);font-weight:500;line-height:1;vertical-align:top;white-space:nowrap}
-.tl .on{padding-right:11px;background:var(--inv);color:var(--inv-fg);font-weight:600}
-.tl .on::after{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--ic-check) center/15px no-repeat;mask:var(--ic-check) center/15px no-repeat}
-.cat .calm{margin-top:0}
-@container (min-width:560px){
-  .tl{grid-template-columns:var(--tk) minmax(0,1fr);row-gap:14px}
-  .tl dt{padding-top:10px}
-  .tl dd+dt{margin-top:0}
-  /* The line that closes the catalog starts where the tools start. */
-  .cat .calm{padding-left:calc(var(--tk) + 16px)}
-}
-
-/* Where a sign-in is kept (a lock) and that plugins of your own fit in (a tick): two lines, both in the full text colour because they are read.
-   .tl-keep .lock is named too, so it outranks .steps .lock (app.css), which would mute the first line. */
-.tl-keep{gap:10px;max-width:36ch}
-.tl-keep li,.tl-keep .lock{color:var(--fg);line-height:1.4}
-.tl-keep li::before{top:2px}
-
-@media (min-width:1000px){
-  .tools{grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-areas:"say pic" "keep pic";grid-template-rows:auto 1fr;row-gap:clamp(28px,3vw,40px)}
-  .tl-say{grid-area:say}
-  .tl-pic{grid-area:pic}
-  /* They stand on the picture's lower edge, so the words and the picture end together. */
-  .tl-keep{grid-area:keep;align-self:end;max-width:none;padding-bottom:6px}
-  /* Seen together, they arrive in reading order: the words, the picture, the two lines. */
-  .tl-pic{--d:100ms}
-  .tl-keep{--d:200ms}
-}
-
-/* The catalog arrives a kind at a time, in the order it is read. Then the five that are connected are ticked. */
-@media screen and (prefers-reduced-motion:no-preference){
-  .js .tl-pic.arm:not(.is-in) .tl dt,.js .tl-pic.arm:not(.is-in) .tl dd{opacity:0;transform:translateY(10px)}
-  .js .tl-pic.arm.is-in .tl dt,.js .tl-pic.arm.is-in .tl dd{transition:opacity .5s var(--out) var(--g,120ms),transform .8s var(--expo) var(--g,120ms)}
-  .tl dt:nth-of-type(2),.tl dd:nth-of-type(2){--g:190ms}
-  .tl dt:nth-of-type(3),.tl dd:nth-of-type(3){--g:260ms}
-  .tl dt:nth-of-type(4),.tl dd:nth-of-type(4){--g:330ms}
-  .js .tl-pic.arm:not(.is-in) .on::after{opacity:0;transform:scale(.5)}
-  .js .tl-pic.arm.is-in .on::after{transition:opacity .3s var(--out) .8s,transform .5s var(--expo) .8s}
-}
-
-/* Your assistant: eight tiles. The strip names the job and the app; under it is the text you sent and what came back. */
-.tx-say{margin-bottom:clamp(28px,4vw,56px)}
-.tx-say .lede{max-width:44ch;margin-top:clamp(14px,1.6vw,22px)}
-.tx-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.tx{display:flex;flex-direction:column;gap:4px;min-width:0}
-/* Two lines in every strip, so a row of tiles starts its conversations on one line. */
-.tx-cap{display:flex;flex-direction:column;gap:3px;padding:13px 16px 14px;border-radius:12px;background:var(--t2);line-height:1.2}
-.tx-cap b{font-size:var(--f-lede);letter-spacing:-.015em}
-.tx-cap span{color:var(--mut)}
-/* Red is for what reaches you, and the strip says how. Text on it is dark. */
-.tx-cap.cr{background:var(--dose);color:var(--dose-fg)}
-.tx-cap.cr span{color:inherit}
-.tx-pic{display:flex;flex:1;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:var(--tile)}
-.tx-pic .bub{max-width:88%}
-/* A photo of a receipt, as you would send it. */
-.rcpt{display:flex;flex-direction:column;align-self:flex-end;gap:2px;width:118px;padding:12px 12px 16px;border-radius:10px;background:var(--raise2);font-size:var(--f-small);line-height:1.35}
-.rcpt b{margin-bottom:6px;font-size:var(--f-ui2)}
-.rcpt span:last-child{margin-top:8px;font-weight:600}
-
-/* Each tile is as tall as the longest conversation in its row, and no taller. */
-@media (min-width:560px){.tx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1100px){.tx-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-/* Tiles arrive one after another along their row. */
-.tx:nth-child(4n+2){--d:70ms}
-.tx:nth-child(4n+3){--d:140ms}
-.tx:nth-child(4n+4){--d:210ms}
-
-/* Under the hood: six filled cells, each a claim and the piece of the app that shows it. The picture sits at the foot of one cell and the head of the next. */
-.y-say{margin-bottom:clamp(28px,4vw,56px)}
-.y-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
-.y{display:flex;flex-direction:column;gap:10px;min-width:0;padding:clamp(18px,1.8vw,26px);border-radius:20px;background:var(--tile)}
-.y h3{max-width:17ch;font-size:var(--f-title);letter-spacing:-.025em;line-height:1.08}
-.y>p{max-width:32ch}
-.y-pic{margin-top:auto;padding-top:clamp(22px,2.4vw,32px)}
-
-/* Rows of the app: a thing on the left, where it stands on the right. */
-.kv{display:flex;flex-direction:column;gap:4px}
-.kv li{display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 14px;border-radius:10px;background:var(--raise)}
-.kv span{margin-right:auto;font-weight:500}
-.kv b{text-align:right}
-.kv .not{background:var(--inv);color:var(--inv-fg)}
-.kv .ok::after{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic-check) center/16px no-repeat;mask:var(--ic-check) center/16px no-repeat}
-.y-chat{display:flex;flex-direction:column;gap:8px}
-
-@media (min-width:600px){
-  .y-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .y{min-height:300px}
-}
-/* Two across: the checkerboard is cells 2 and 3 of every four. */
-@media (min-width:600px) and (max-width:999px){
-  .y:nth-child(4n+2) .y-pic,.y:nth-child(4n+3) .y-pic{order:-1;margin:0 0 auto;padding:0 0 clamp(22px,2.4vw,32px)}
-}
-/* Three across: every other cell. */
-@media (min-width:1000px){
-  .y-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .y{min-height:clamp(320px,25vw,372px)}
-  .y:nth-child(even) .y-pic{order:-1;margin:0 0 auto;padding:0 0 clamp(22px,2.4vw,32px)}
-  .y:nth-child(3n+2){--d:80ms}
-  .y:nth-child(3n+3){--d:160ms}
-}
-
-/* Questions: the heading stays put on a wide screen while the answers scroll. Each question is a filled tile that opens. */
-.faq{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(28px,4vw,56px) var(--col)}
-.faq-say .lede{margin-top:clamp(14px,1.6vw,22px)}
-.faq-say a{color:var(--fg)}
-.faq-list{display:flex;flex-direction:column;gap:6px;min-width:0}
-.qa{border-radius:16px;background:var(--tile)}
-.qa summary{position:relative;display:flex;align-items:center;min-height:72px;padding:16px 68px 16px 24px;border-radius:16px;font-size:var(--f-lede);font-weight:500;letter-spacing:-.015em;line-height:1.2;list-style:none;cursor:pointer;transition:background-color var(--t-hover) ease}
-.qa summary::-webkit-details-marker{display:none}
-/* The plus is two bars. Open, the upright one lies down. */
-.qa summary::before,.qa summary::after{content:"";position:absolute;right:26px;top:50%;width:16px;height:3px;margin-top:-1.5px;border-radius:999px;background:currentColor;transition:transform var(--t-ui) var(--out)}
-.qa summary::after{transform:rotate(90deg)}
-.qa[open] summary::after{transform:none}
-.qa summary:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
-.qa p{max-width:58ch;padding:0 24px 24px}
-@media (hover:hover) and (pointer:fine){.qa:not([open]) summary:hover{background:var(--t2)}}
-.qa summary:active{background:var(--t3)}
-/* A link to this section shows several questions at once: they arrive down the list. */
-.qa:nth-child(2){--d:50ms}
-.qa:nth-child(3){--d:100ms}
-.qa:nth-child(4){--d:150ms}
-.qa:nth-child(n+5){--d:200ms}
-@media (min-width:1000px){
-  .faq{grid-template-columns:repeat(12,minmax(0,1fr))}
-  .faq-say{grid-column:1/5;align-self:start;position:sticky;top:calc(var(--bar) + clamp(24px,4vw,48px))}
-  .faq-list{grid-column:5/13}
-}
-@media (prefers-reduced-motion:no-preference){.qa[open] p{animation:row .4s var(--out)}}
-
-/* The download is the one field on the page in the inverse colours: dark on the light page, light on the dark one. */
-/* Its sentence has a blank, and the blank is your computer. Each name is the download for it; the red one is for this machine. */
-.take{--card:color-mix(in srgb,var(--inv-fg) 9%,var(--inv));--chip:color-mix(in srgb,var(--inv-fg) 20%,var(--inv));display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(36px,5vw,56px) var(--col);margin:var(--sec) var(--m) 0;padding:clamp(28px,5.6vw,80px) clamp(22px,4.4vw,64px);border-radius:20px;background:var(--inv);color:var(--inv-fg);scroll-margin-top:0}
-.take h2{font-size:var(--f-display);letter-spacing:-.035em}
-.take-line{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(14px,1.4vw,20px);margin-top:clamp(24px,3vw,44px)}
-.take-line .say{max-width:none}
-.take-os{display:flex;flex-wrap:wrap;gap:8px}
-.btn.os{gap:10px;height:clamp(56px,4.6vw,68px);padding:0 clamp(24px,2.1vw,34px) 0 clamp(20px,1.8vw,28px);font-size:var(--f-title);letter-spacing:-.02em}
-.btn.os svg{flex:none;width:.95em;height:.95em}
-/* Red is the pill you take. Text on it is dark. The other name takes the page's own colours, the reverse of the field it sits on. */
-.btn.dose{background:var(--dose);color:var(--dose-fg)}
-.take .os:not(.dose){background:var(--bg);color:var(--fg)}
-.take :focus-visible{outline-color:var(--inv-fg)}
-.take ::selection{background:var(--inv-fg);color:var(--inv)}
-/* Hovered, the red lightens: the dark text on it gains contrast, in dark mode and light. */
-@media (hover:hover) and (pointer:fine){
-  .btn.dose:hover{background:color-mix(in srgb,var(--dose) 86%,var(--paper))}
-  .take .os:not(.dose):hover{background:color-mix(in srgb,var(--bg) 86%,var(--inv))}
-}
-.take-note{max-width:44ch;margin-top:clamp(18px,2vw,26px)}
-.take-note.two{margin-top:6px;color:var(--inv-mut)}
-/* A link to this section shows it all at once: the line comes up, then the sentence with its two names, then the notes. */
-.take-line{--d:100ms}
-.take-note{--d:180ms}
-/* The sentence has a second wording for a phone, where neither download can be used (.ml, parts.css). */
-.take .ml{display:none}
-@media (max-width:599px){html:not(.desk) .take-line.ml{display:flex}}
-.phone .take-line.ml{display:flex}
-/* Its link, on the inverse field: the field and the share button in the field's own raised tone, the send in red as tall as its row. */
-.take .ml-in{height:56px;background:var(--chip);color:var(--inv-fg)}
-.take .ml-in::placeholder{color:color-mix(in srgb,var(--inv-fg) 74%,var(--inv))}
-.take .ml-box .btn.ml-share{height:56px;background:var(--chip);color:var(--inv-fg)}
-.take .ml-box .btn.ml-go{height:56px;padding:0 24px 0 20px;font-size:var(--f-lede)}
-.take .ml-go:disabled{background:var(--chip);color:var(--inv-mut)}
-@media (hover:hover) and (pointer:fine){.take .ml-box .btn.ml-share:hover{background:color-mix(in srgb,var(--inv-fg) 28%,var(--inv))}}
-
-/* The phone apps, said plainly: where they will be, and that they are not there yet. */
-.stores{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
-/* The name and its chip share a line; what it is for runs the tile's whole width under them. */
-.stores li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;align-content:start;gap:5px 16px;min-height:112px;padding:20px 22px;border-radius:var(--r);background:var(--card)}
-.stores b{font-size:var(--f-title);letter-spacing:-.022em;line-height:1.1}
-.stores span{grid-column:1/-1;grid-row:2}
-.stores .chip{background:var(--chip);color:var(--inv-fg)}
-/* On the narrowest phones a name and a chip do not fit one line, so the chip goes last. */
-@media (max-width:339px){
-  .stores li{grid-template-columns:minmax(0,1fr)}
-  .stores .chip{grid-row:3;justify-self:start;margin-top:5px}
-}
-.stores li:nth-child(2){--d:80ms}
-
-/* What happens after the download: three steps, counted. */
-.start{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);counter-reset:st}
-.start li{counter-increment:st;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;align-content:start;padding:20px 22px;border-radius:var(--r);background:var(--card)}
-.start li::before{content:counter(st);grid-row:span 2;min-width:.7em;color:var(--inv-mut);font-size:var(--f-title);font-weight:600;letter-spacing:-.022em;line-height:1.1}
-.start b{font-size:var(--f-title);letter-spacing:-.022em;line-height:1.1}
-.start span{grid-column:2;text-wrap:balance}
-.start li:nth-child(2){--d:80ms}
-.start li:nth-child(3){--d:160ms}
-
-@media (min-width:760px) and (max-width:999px){.stores{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:900px){.start{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (min-width:1000px){
-  .take{grid-template-columns:repeat(12,minmax(0,1fr));align-items:end}
-  .take-main{grid-column:1/9}
-  .stores{grid-column:9/13}
-  .start{grid-column:1/13}
-  .stores li{--d:180ms}
-  .stores li:nth-child(2){--d:260ms}
-}
-
-/* The pages beside the home page: privacy, terms, and the one for an address that is not there. */
-.doc h1,.lost h1{font-size:var(--f-display);letter-spacing:-.035em}
-:is(.lede,.doc-b) :not(pre)>code{padding:.1em .4em;border-radius:6px;background:var(--t2)}
-
-/* Legal pages. The company's facts stay beside the text as it scrolls, and the text runs to the right-hand margin. */
-.doc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col);align-items:start;padding:clamp(36px,6.5vw,96px) var(--m) 0}
-.doc-h{grid-column:1/6;position:sticky;top:calc(var(--bar) + 24px)}
-.doc .updated{margin-top:14px;color:var(--mut)}
-.doc .lede{margin-top:clamp(18px,2vw,28px)}
-.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 24px;margin-top:clamp(28px,3.4vw,48px)}
-.facts dt{color:var(--mut)}
-/* The first heading of the text sits on the title's baseline. */
-.doc-b{grid-column:7/13;padding-top:calc(var(--f-display)*.87 - var(--f-lede)*.96)}
-.doc-b h2{margin-top:clamp(36px,3.6vw,52px);font-size:var(--f-lede);line-height:1.2;letter-spacing:-.015em}
-.doc-b h2:first-child{margin-top:0}
-.doc-b p{margin-top:10px}
-@media (min-width:1200px){.doc-b{grid-column:8/13}}
-/* Short answers, a term over its line; and numbered steps, the number in the muted colour. Named doc-*: .rows and .steps are the home page's. */
-.doc-qa{display:grid;margin-top:14px}
-.doc-qa dt{font-weight:600}
-.doc-qa dt:not(:first-child){margin-top:16px}
-.doc-qa dd{margin-top:2px}
-.doc-steps{counter-reset:step;display:grid;gap:8px;margin-top:14px}
-.doc-steps li{counter-increment:step;display:flex;gap:.6em}
-.doc-steps li::before{content:counter(step);flex:none;min-width:1em;color:var(--mut);font-variant-numeric:tabular-nums}
-
-/* A page that is not there: its name and the way back, and the pill keeping you company. */
-.lost{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(24px,5vw,64px) var(--col);min-height:min(60svh,520px);padding:clamp(36px,6.5vw,96px) var(--m) 0}
-.lost .acts{margin-top:clamp(24px,2.6vw,36px)}
+/* A page that is not there: its name, the way back, and the pill keeping you company. */
+.lost{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(24px,5vw,64px) var(--gap);min-height:min(62svh,560px);padding-block:clamp(48px,6.5vw,104px) var(--pad)}
+.lost .acts{margin-top:clamp(24px,2.6vw,36px);display:flex}
 .lost-pal{width:clamp(128px,22vw,300px)}
 .lost-pal svg{display:block;width:100%;height:auto}
-@media (prefers-reduced-motion:no-preference){
-  .lost-say{animation:arrive .8s var(--expo) both}
-  .lost-pal{animation:arrive .9s var(--expo) .12s both}
+@media(prefers-reduced-motion:no-preference){
+  .lost-say{animation:arrive .8s cubic-bezier(.16,1,.3,1) both}
+  .lost-pal{animation:arrive .9s cubic-bezier(.16,1,.3,1) .12s both}
 }
 @keyframes arrive{from{opacity:0;transform:translateY(22px)}}
 
-@media (max-width:899px){
-  /* One column of reading, in the middle of the screen. */
+@media(max-width:899px){
+  /* One column of reading. */
   .doc{display:block}
-  .doc-h,.doc-b{max-width:34rem;margin-inline:auto}
   .doc-h{position:static}
-  .doc-b{padding-top:0;margin-top:clamp(40px,8vw,64px)}
+  .doc-b{margin-top:clamp(40px,8vw,64px);padding-top:clamp(28px,6vw,40px);border-top:var(--edge)}
 }
-@media (max-width:599px){
+@media(max-width:599px){
   .lost{grid-template-columns:minmax(0,1fr);align-content:center}
   .lost-pal{order:-1}
 }
