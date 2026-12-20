@@ -55,6 +55,9 @@ TYPES = {
     # mimetypes table says (.sh: application/x-sh on one, text/x-sh on another; .ps1: none).
     ".sh": "text/plain; charset=utf-8",
     ".ps1": "text/plain; charset=utf-8",
+    # The film and its captions: the same type on every machine (.vtt has no mimetypes entry on some).
+    ".mp4": "video/mp4",
+    ".vtt": "text/vtt; charset=utf-8",
     ".html": "text/html",
     ".css": "text/css",
     ".js": "application/javascript",

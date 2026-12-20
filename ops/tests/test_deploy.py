@@ -207,6 +207,16 @@ class Collect(unittest.TestCase):
             for name in ("/install.sh", "/install.ps1"):
                 self.assertEqual(files[name]["type"], "text/plain; charset=utf-8")
 
+    def test_film_types_are_fixed(self):
+        # The hero film and its captions: video/mp4 and text/vtt whatever this machine guesses.
+        write(os.path.join(self.root, "assets", "film.mp4"), "x")
+        write(os.path.join(self.root, "assets", "film.vtt"), "WEBVTT\n")
+        for guess in (None, ("application/octet-stream", None)):
+            with mock.patch.object(pd.mimetypes, "guess_type", return_value=guess or (None, None)):
+                files, _ = pd.collect(self.root)
+            self.assertEqual(files["/assets/film.mp4"]["type"], "video/mp4")
+            self.assertEqual(files["/assets/film.vtt"]["type"], "text/vtt; charset=utf-8")
+
     def test_refuses_missing_index(self):
         os.remove(os.path.join(self.root, "index.html"))
         self.assertRefused("index.html missing")
