@@ -407,6 +407,7 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 #get{font-size:clamp(46px,5.6vw,88px);letter-spacing:-.048em;word-spacing:.04em;margin-left:-.042em}
 .dl-lead .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 0;font-size:var(--small);line-height:1.45}
 .dl-sep{color:var(--dim);opacity:.45}
+@media(max-width:760px){.dl-lead .meta{margin-top:12px}}
 @media(max-width:1100px){
   .sheet th,.sheet td{padding:8px 6px}
   .sheet tr>:last-child{width:21%}
@@ -526,29 +527,42 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
    (the one for this machine filled, dl.js; the other drawn in outline), then the two stores, coming soon. The row is its own
    container, so the four are measured against it (cqi): full beside the field and in the download field, compact on a phone. */
 .dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px)}
-.dl-row>*{display:inline-flex;align-items:center;flex:none;font-size:clamp(13.5px,2.95cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
-.dl-row .os{justify-content:center;gap:.5em;padding:0 1.2em;border:1.5px solid var(--fg);color:var(--fg)}
+.dl-row>*{display:inline-flex;align-items:center;flex:none;font-size:clamp(14px,2.95cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
+.dl-row .os{justify-content:center;gap:.5em;padding:0 1.05em;border:1.5px solid var(--fg);color:var(--fg)}
 .dl-row .os svg{width:1.1em;height:1.1em;stroke-width:2}
 .dl-row .os.dose{background:var(--fg);color:var(--bg)}
 .hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
-.dl-store{gap:.5em;padding:0 1.05em 0 .88em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
+.dl-store{gap:.5em;padding:0 .98em 0 .8em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
 .dl-ico{width:1.1em;height:1.1em;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.82}
 .dl-store-t{display:grid;gap:1px;text-align:left}
-.dl-store-t small{font-size:.62em;font-weight:500;color:var(--dim);letter-spacing:.01em}
-.dl-store-t b{font-size:.78em;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
-/* A phone's width: the download arrows step aside and the four draw closer, so every label keeps a readable size on one line. */
-@container (max-width:455px){
-  .dl-row>*{font-size:clamp(12px,3.72cqi,15px);min-height:48px}
+/* The two lines of a store never drop under 10px and 11.5px, however narrow the row: the row draws closer around them instead. */
+.dl-store-t small{font-size:max(10px,.62em);font-weight:500;color:var(--dim);letter-spacing:.01em}
+.dl-store-t b{font-size:max(11.5px,.78em);font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
+/* A narrower row (the hero beside the field under 1280px, a tablet's half, a large phone): the download arrows step aside and the four draw closer. */
+@container (max-width:499px){
+  .dl-row>*{font-size:clamp(13px,3.4cqi,16px);min-height:48px}
   .dl-row .os{padding:0 .66em}
   .dl-store{gap:.36em;padding:0 .62em 0 .5em}
   .dl-row .os svg{display:none}
   .dl-ico{width:1.05em;height:1.05em}
-  .dl-store-t small{font-size:.7em;letter-spacing:0}
-  .dl-store-t b{font-size:.86em}
+  .dl-store-t small{font-size:max(10px,.7em);letter-spacing:0}
+  .dl-store-t b{font-size:max(11.5px,.86em)}
 }
-/* The narrowest phones: the store marks step aside too; the words carry them. */
-@container (max-width:310px){.dl-ico{display:none}.dl-store{padding-inline:.66em}}
+/* A phone's row: the store marks step aside too, so their words keep their size; the words carry them. */
+@container (max-width:359px){
+  .dl-row>*{font-size:clamp(12.5px,3.9cqi,14px)}
+  .dl-ico{display:none}
+  .dl-store{padding-inline:.62em}
+}
+/* The narrowest phones (a 280-330px window): everything a step smaller, still on one line. */
+@container (max-width:314px){
+  .dl-row>*{font-size:clamp(10.5px,4.1cqi,12px)}
+  .dl-row .os{padding:0 .5em}
+  .dl-store{padding-inline:.5em}
+  .dl-store-t small{font-size:.78em}
+  .dl-store-t b{font-size:.9em}
+}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
 .hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:94%}
 .intro .actions{margin:clamp(8px,.8vw,12px) 0 clamp(26px,2.5vw,38px)}

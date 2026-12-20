@@ -268,10 +268,16 @@ for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os=
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
 // The download is one row of four, the same in the hero and in the download field: macOS and Linux (/dl/*, workers/site-analytics),
 // then the App Store and Google Play, coming soon. Nothing on the page sends the link by email any more.
-for (const m of ['/a/send-link', 'ml-form', 'ml-box', 'ml-in', 'for-phone', 'for-desk', 'data-send-link', 'data-share-link', 'Email me the link']) if (home.includes(m)) problems.push(`index.html: ${m} is left from the emailed link`);
+{
+  // Matched as class names, attribute names and whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips it.
+  const classes = new Set([...home.matchAll(/\sclass="([^"]*)"/g)].flatMap(m => m[1].split(/\s+/)));
+  for (const c of ['ml-box', 'ml-form', 'ml-in', 'ml-go', 'ml-share', 'ml-msg', 'send-link', 'for-phone', 'for-desk']) if (classes.has(c)) problems.push(`index.html: class ${c} is left from the emailed link`);
+  for (const a of ['data-send-link', 'data-share-link']) if (new RegExp(`\\s${a}(?=[\\s=>])`).test(home)) problems.push(`index.html: ${a} is left from the emailed link`);
+  if (/(?:action|href)="\/a\/send-link"/.test(home) || /\bEmail me the link\b/.test(home)) problems.push('index.html: the emailed link is left (/a/send-link or "Email me the link")');
+}
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
-if (/\.ml-(?:box|form|in|go|share|msg)\b|\.for-(?:phone|desk)\b|\.is-(?:phone|desk)\b/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a rule for the emailed link is left');
-if (/send-link|data-share-link|ml-in/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js is left');
+if (/\.(?:ml-(?:box|form|in|go|share|msg)|for-(?:phone|desk)|is-(?:phone|desk))(?![\w-])/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a rule for the emailed link is left');
+if (/\/a\/send-link|\[data-(?:send|share)-link\]|\.ml-in(?![\w-])/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js is left');
 {
   const section = (re) => (home.match(re) || [])[1] || '';
   const parts = { hero: section(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/), download: section(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) };
@@ -280,8 +286,10 @@ if (/send-link|data-share-link|ml-in/.test(BUNDLES['assets/site.js'])) problems.
     if (!row) { problems.push(`index.html: no .dl-row in the ${where}`); continue; }
     const kids = [...row.matchAll(/<(?:a|span) class="(btn os(?: dose)?|dl-store)"/g)].map(k => k[1]);
     if (kids.join('|') !== 'btn os dose|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play (${kids.join(', ')})`);
-    for (const want of ['href="/dl/mac" data-os="mac"', 'href="/dl/linux" data-os="linux"', '<b>App Store</b>', '<b>Google Play</b>', 'aria-label="App Store — coming soon"', 'aria-label="Google Play — coming soon"'])
+    for (const want of ['href="/dl/mac" data-os="mac"', 'href="/dl/linux" data-os="linux"', '<small>Coming soon</small><b>App Store</b>', '<small>Coming soon</small><b>Google Play</b>'])
       if (!row.includes(want)) problems.push(`index.html: the ${where} .dl-row has no ${want}`);
+    // A plain <span> has no role, so an aria-label on it is not announced (ARIA 1.2 forbids naming generic); the words say it.
+    if (/<span class="dl-store"[^>]*\saria-label=/.test(row)) problems.push(`index.html: the ${where} .dl-store carries an aria-label on a roleless span`);
   }
 }
 if (!/\.dl-row\{[^}]*flex-wrap:nowrap/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .dl-row must stay on one line (flex-wrap:nowrap)');

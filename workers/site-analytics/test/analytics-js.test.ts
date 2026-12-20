@@ -574,7 +574,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const track = names("data-track");
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
-    "cta:footer-download", "cta:header-download", "cta:hero-download",
+    "cta:footer-download", "cta:header-download",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
@@ -589,13 +589,18 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
     "sorted:yes", "sorted:again",
   ]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
-  // Both share/copy buttons copy the download link, and become named CTAs where the phone can share.
-  assert.deepEqual(names("data-share-link"), ["hero", "download"]);
-  assert.equal((home.match(/<button[^>]*data-share-link="(?:hero|download)" data-track-copy="download_link"/g) ?? []).length, 2);
-  const share = ["cta:hero-share-link", "cta:download-share-link"];
-  for (const n of [...track, ...demo, ...share, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), "dl:mac", "dl:linux", "download_link"]) assert.equal(cleanTarget(n), n, n);
+  // The download is the same row in the hero and in the download field. Its clicks are named by analytics.js dlName(),
+  // from the link's id and its /dl/ path: hero-mac:mac and hero-linux:linux in the hero, dl:mac and dl:linux below.
+  // Nothing on the page sends or shares the link any more.
+  assert.deepEqual(names("data-share-link"), []);
+  assert.doesNotMatch(home, /data-track-copy="download_link"|\/a\/send-link/);
+  const dl = ["hero-mac:mac", "hero-linux:linux", "dl:mac", "dl:linux"];
+  for (const n of [...track, ...demo, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl]) assert.equal(cleanTarget(n), n, n);
+  assert.match(home, /<a class="btn os dose" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
+  assert.match(home, /<a class="btn os" id="hero-linux" href="\/dl\/linux" data-os="linux"/);
   assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" href="\/dl\/linux" data-os="linux"/);
+  assert.equal((home.match(/href="\/dl\/(?:mac|linux)"/g) ?? []).length, 4);
   assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);
   const tag = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
   for (const [p, n] of [["index.html", 1], ["privacy/index.html", 1], ["terms/index.html", 1], ["404.html", 0]] as const) {
