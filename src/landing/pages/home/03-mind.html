@@ -1,26 +1,105 @@
 <section class="paper block" id="mind" aria-labelledby="together"><div class="wrap">
 <div class="heading"><h2 id="together">One mind. <br>Many moving parts.</h2><p>A hundred threads can work at once. When one changes a price, another can stop a slide deck going out with the old number.</p></div>
-<div class="choices" role="group" aria-label="How agents coordinate">
+<div class="choices" role="group" aria-label="How threads stay in step">
   <button aria-pressed="true">Stale work catches itself</button>
   <button aria-pressed="false">Parallel work folds together</button>
   <button aria-pressed="false">One ask goes all the way</button>
 </div>
 
-<div class="scenes" data-ui>
+<!-- Three threads, each in its own window, side by side on one clock: a row is one moment, and says its time in every thread. What is said in one of them is on the same row in the others.
+     With script the moments are gone through once as the section is first seen (mind.js); without it, or with reduced motion, all of it is simply there. -->
+<div class="threads" data-ui>
   <article>
-    <div class="event"><b>Pricing <time>10:18</time></b><p>“Make Pro $39 a month.”</p><div class="price"><s>$29</s> → $39</div></div>
-    <div class="work"><b>Sales deck <time>10:19</time></b><ol><li>Pauses export. Slide 5 still says $29.</li><li>Updates the slide and price table.</li><li>Checks the other 13 slides.</li></ol></div>
-    <div class="spec"><div class="slide"><small>Pro / Monthly</small><strong>$39</strong><small>05 / 14</small></div><b>Sales deck.pptx <time>Rev 9</time></b><p>The pricing page now matches. Your customer email waits in Inbox.</p></div>
+    <div class="lanes">
+      <section class="lane">
+        <h3>Pricing<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>10:17</time><p>Pro is $29 a month.</p></li>
+          <li><time>10:18</time><p class="said"><span class="live">You: </span>Make Pro $39 a month.</p></li>
+          <li><time>10:19</time><p>The pricing page says $39.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Sales deck<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>10:17</time><p>Exporting 14 slides.</p></li>
+          <li><time>10:18</time><p>Stops the export. Slide 5 still says $29.</p></li>
+          <li><time>10:19</time><p>Slide 5 and the price table say $39.</p><div class="slide" aria-hidden="true"><small>Pro / Monthly</small><strong>$39</strong><small>05 / 14</small></div></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Customer email<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>10:17</time><p>Drafting the email.</p></li>
+          <li><time>10:18</time><p>Holds the draft. It quotes $29.</p></li>
+          <li><time>10:19</time><p>Rewritten with $39.</p></li>
+        </ol>
+      </section>
+      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Your customer email is ready to send.</span></p>
+      <i class="now" aria-hidden="true"></i>
+    </div>
   </article>
   <article hidden>
-    <div class="event"><b>Priya at Marlow <time>Email</time></b><p>“We need to go live two weeks sooner. Can you send a new proposal today?”</p></div>
-    <div class="work"><b>Marlow proposal <time>14 min</time></b><ol><li>2:46 / Scope cuts the list to six features.</li><li>Waits 14 minutes for Timeline to finish.</li><li>3:00 / Checks the new date and budget on every page.</li></ol></div>
-    <div class="spec"><div class="proposal">Marlow<small>6 features / 3 March / $48,000</small></div><b>Proposal.docx <time>Rev 5</time></b><p>Both changes in one proposal, attached to one draft for Priya.</p></div>
+    <div class="lanes">
+      <p class="came"><b>Priya at Marlow</b><span>“We need to go live two weeks sooner. Can you send a new proposal today?”</span></p>
+      <section class="lane">
+        <h3>Scope<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>2:32</time><p>Starts cutting the feature list.</p></li>
+          <li><time>2:46</time><p>Six features stay.</p></li>
+          <li><time>3:00</time><p>The budget is $48,000.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Timeline<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>2:32</time><p>Starts replanning the dates.</p></li>
+          <li><time>2:46</time><p>Still replanning.</p></li>
+          <li><time>3:00</time><p>Go-live moves to 3 March.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Proposal<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>2:32</time><p>Opens a new revision.</p></li>
+          <li><time>2:46</time><p>Waits 14 minutes for Timeline.</p></li>
+          <li><time>3:00</time><p>Takes both. Checks the date and budget on every page.</p></li>
+        </ol>
+      </section>
+      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>One draft for Priya, with one proposal attached.</span><span class="proposal" aria-hidden="true">Marlow<small>6 features / 3 March / $48,000</small></span></p>
+      <i class="now" aria-hidden="true"></i>
+    </div>
   </article>
   <article hidden>
-    <div class="event"><b>Annual billing <time>Discussions</time></b><p>“Add annual billing, with two months free.”</p></div>
-    <div class="work"><b>Agent Activity <time>4 threads</time></b><ol><li>Builds checkout. A second model reviews it. Tests pass on three devices.</li><li>Updates pricing and four help articles.</li><li>Writes release notes, an email and three posts.</li></ol></div>
-    <div class="spec"><div class="slide annual"><small>Annual plan</small><strong>2 months free</strong></div><b>Ready to go live <time>1 Ask</time></b><p>You approve the release and its announcement together.</p></div>
+    <div class="lanes">
+      <p class="came mine"><span class="live">You: </span><span>Add annual billing, with two months free.</span></p>
+      <section class="lane">
+        <h3>Checkout<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>9:10</time><p>Builds annual billing.</p></li>
+          <li><time>9:40</time><p>A second model reviews the build.</p></li>
+          <li><time>10:05</time><p>Tests pass on three devices.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Help center<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>9:10</time><p>Updates pricing and four help articles.</p></li>
+          <li><time>9:40</time><p>Retakes its screenshots from the build.</p></li>
+          <li><time>10:05</time><p>Ready to publish.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Announcement<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>9:10</time><p>Writes release notes, an email and three posts.</p></li>
+          <li><time>9:40</time><p>Waits for the review to pass.</p></li>
+          <li><time>10:05</time><p>Ready to send.</p></li>
+        </ol>
+      </section>
+      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Ready to go live. You approve the release and its announcement together.</span><span class="slide annual" aria-hidden="true"><small>Annual plan</small><strong>2 months free</strong></span></p>
+      <i class="now" aria-hidden="true"></i>
+    </div>
   </article>
 </div>
 <div class="memory">

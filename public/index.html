@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=706fd7b2">
+<link rel="stylesheet" href="/assets/site.css?v=427a30e8">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=ad72c18a"></script>
+<script defer src="/assets/site.js?v=940e7399"></script>
 <script defer src="/assets/analytics.js?v=7e3b8108"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -170,7 +170,7 @@
           "name": "Can I teach it a way of working once?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Save a workflow once in Pill as a Skill, and choose which projects, machines and Sandboxes may use it. Every AI you run in Pill gets it automatically."
+            "text": "Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically."
           }
         },
         {
@@ -272,7 +272,7 @@
       <p><span class="nm" translate="no">Pill</span> is a free, open-source AI workspace for Mac and Linux. In each project, your agents share one memory and work in parallel. What one learns, the others can use.</p>
       <div class="actions">
         <a class="button signal" href="#download" data-track="cta:hero-download"><svg aria-hidden="true"><use href="#down"/></svg>Download <span class="nm" translate="no">Pill</span></a>
-        <a class="try" href="#projects"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action</a>
+        <a class="try" href="/assets/you-say-yes.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
       </div>
       <div class="ml-box send-link js">
         <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
@@ -293,12 +293,29 @@
     </div>
     <div class="field" role="img" aria-label="Thousands of individual strands form one swirling field around a woven capsule.">
       <img class="core" src="/assets/core.webp" width="450" height="404" alt="" fetchpriority="high">
-      <svg viewBox="0 0 880 800" id="swarm" aria-hidden="true"></svg>
+      <canvas class="strands" aria-hidden="true"></canvas>
     </div>
   </section>
+  <dialog class="film" id="film" aria-labelledby="film-t">
+    <div class="film-in">
+      <div class="film-frame">
+        <template>
+          <video src="/assets/you-say-yes.mp4" poster="/assets/you-say-yes-poster.webp" width="1920" height="1080" controls playsinline preload="metadata" aria-labelledby="film-t">
+            <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
+          </video>
+        </template>
+        <a class="film-go" href="#download" data-film-go hidden><span class="vh"><span class="for-desk">Download <span class="nm" translate="no">Pill</span></span><span class="for-phone">Email me the link</span></span></a>
+      </div>
+      <div class="film-bar">
+        <h2 id="film-t">You say yes</h2>
+        <a class="link" href="#download" data-film-go><span class="for-desk">Download <span class="nm" translate="no">Pill</span></span><span class="for-phone">Email me the link</span></a>
+      </div>
+    </div>
+    <button class="icon film-x" type="button" aria-label="Close the film" data-film-x><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </dialog>
 
     <section id="projects" class="wrap block" aria-labelledby="explore">
-<div class="heading"><h2 id="explore">See it in action.</h2><p>Choose a project. Open a file or make a decision in Inbox. Watch the other threads pick it up.</p></div>
+<div class="heading"><h2 id="explore">One decision. <br>Everywhere at once.</h2><p>Approve an Ask or change a number. Every thread it touches is already up to date.</p></div>
 <div class="choices" role="group" aria-label="Example projects">
   <button type="button" data-demo-track="world:fund" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16v-4m6 4V8m6 8V4M3 8l7-5h10"/></svg>Growth Fund II</button>
   <button type="button" data-demo-track="world:software" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM10 17h4"/></svg>Booking app</button>
@@ -308,7 +325,7 @@
   <button type="button" data-demo-track="world:home" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12C-2 6 7-1 12 7c5-8 14-1 8 5z"/></svg>Our wedding</button>
 </div>
 <div class="stage">
-  <div class="shelf"><div><img src="/assets/pill-dev-mascot-small.svg" alt=""><strong id="project">Growth Fund II</strong></div><span>Interactive example</span></div>
+  <div class="shelf"><div><img src="/assets/pill-dev-mascot-small.svg" alt="" width="28" height="34"><strong id="project">Growth Fund II</strong></div></div>
   <div class="desk">
     <div class="shared" data-ui>
       <div class="hdg"><h3>Discussions</h3><span id="threadCount"></span></div>
@@ -317,10 +334,10 @@
         <div class="nodes" role="group" aria-label="Project threads. Use arrow keys to explore."></div>
       </div>
       <div class="inspector"><b id="inspected"></b><span id="context"></span></div>
-      <ol class="chain" aria-label="Linked discussions"></ol>
+      <ol class="chain" aria-label="Threads this decision reaches"></ol>
     </div>
     <div class="decisions" data-ui>
-      <div class="hdg"><h3>Inbox <span id="count">2</span></h3><span>Sample Asks</span></div>
+      <div class="hdg"><h3>Inbox <span id="count">2</span></h3></div>
       <div id="asks" role="group" aria-label="Select an Ask">
         <button type="button" data-p="0" data-n="0" data-demo-track="ask:fund:1" aria-pressed="true"></button>
         <button type="button" data-p="0" data-n="1" data-demo-track="ask:fund:2" aria-pressed="false"></button>
@@ -359,7 +376,7 @@
             <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Kestrel" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="n1" value="5" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n1" value="6.1" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="x2" value="=C4/B4" aria-label="D4"></td></tr>
             <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Tidepool" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="n1" value="2.5" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n1" value="5.8" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="x2" value="=C5/B5" aria-label="D5"></td></tr>
             <tr><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Orchard" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="n1" value="3" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n1" value="2.4" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="x2" value="=C6/B6" aria-label="D6"></td></tr>
-            <tr><th scope="row">7</th><td><input maxlength="90" type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input maxlength="90" type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars. Edit a value to update the letter.</p></div></div>
+            <tr><th scope="row">7</th><td><input maxlength="90" type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input maxlength="90" type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars</p><p class="echo"><b>Q3 letter.pdf</b><span>The portfolio was worth <span data-bind="fund-val!C8" data-f="m1">$36.2m</span> and stood at <span data-bind="fund-val!D8" data-f="x2">1.81×</span> what we paid for it.</span></p></div></div>
       </div>
       <div class="sample p0" id="doc0-1" hidden data-demo-track="file:fund:2">
         <div class="titlebar">Invoice 2041.pdf</div>
@@ -401,7 +418,7 @@
             <tr><th scope="row">2</th><td><input maxlength="90" type="text" data-c="A2" data-f="t" value="Stoneware clay" aria-label="A2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B2" data-f="i" value="6" aria-label="B2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C2" data-f="n2" value="22" aria-label="C2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D2" data-f="i" value="=B2*C2" aria-label="D2"></td></tr>
             <tr><th scope="row">3</th><td><input maxlength="90" type="text" data-c="A3" data-f="t" value="White glaze" aria-label="A3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B3" data-f="i" value="3" aria-label="B3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C3" data-f="n2" value="28" aria-label="C3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D3" data-f="i" value="=B3*C3" aria-label="D3"></td></tr>
             <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Celadon glaze" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="i" value="2" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n2" value="32" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="i" value="=B4*C4" aria-label="D4"></td></tr>
-            <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars. Change a quantity. The total and the payment follow.</p></div></div>
+            <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars</p></div></div>
       </div>
       <div class="sample p5" id="doc5-0" hidden data-demo-track="file:home:1">
         <div class="titlebar">Menu.pdf</div>
@@ -415,32 +432,108 @@
   </div>
   <div class="live" role="status" id="changes"></div>
 </div>
-<p class="hint">Each project has its own Hive Mind. Decisions stay in this demo. Nothing is sent or paid.</p>
 </section>
 
 <section class="paper block" id="mind" aria-labelledby="together"><div class="wrap">
 <div class="heading"><h2 id="together">One mind. <br>Many moving parts.</h2><p>A hundred threads can work at once. When one changes a price, another can stop a slide deck going out with the old number.</p></div>
-<div class="choices" role="group" aria-label="How agents coordinate">
+<div class="choices" role="group" aria-label="How threads stay in step">
   <button aria-pressed="true">Stale work catches itself</button>
   <button aria-pressed="false">Parallel work folds together</button>
   <button aria-pressed="false">One ask goes all the way</button>
 </div>
 
-<div class="scenes" data-ui>
+<div class="threads" data-ui>
   <article>
-    <div class="event"><b>Pricing <time>10:18</time></b><p>“Make Pro $39 a month.”</p><div class="price"><s>$29</s> → $39</div></div>
-    <div class="work"><b>Sales deck <time>10:19</time></b><ol><li>Pauses export. Slide 5 still says $29.</li><li>Updates the slide and price table.</li><li>Checks the other 13 slides.</li></ol></div>
-    <div class="spec"><div class="slide"><small>Pro / Monthly</small><strong>$39</strong><small>05 / 14</small></div><b>Sales deck.pptx <time>Rev 9</time></b><p>The pricing page now matches. Your customer email waits in Inbox.</p></div>
+    <div class="lanes">
+      <section class="lane">
+        <h3>Pricing<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>10:17</time><p>Pro is $29 a month.</p></li>
+          <li><time>10:18</time><p class="said"><span class="live">You: </span>Make Pro $39 a month.</p></li>
+          <li><time>10:19</time><p>The pricing page says $39.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Sales deck<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>10:17</time><p>Exporting 14 slides.</p></li>
+          <li><time>10:18</time><p>Stops the export. Slide 5 still says $29.</p></li>
+          <li><time>10:19</time><p>Slide 5 and the price table say $39.</p><div class="slide" aria-hidden="true"><small>Pro / Monthly</small><strong>$39</strong><small>05 / 14</small></div></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Customer email<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>10:17</time><p>Drafting the email.</p></li>
+          <li><time>10:18</time><p>Holds the draft. It quotes $29.</p></li>
+          <li><time>10:19</time><p>Rewritten with $39.</p></li>
+        </ol>
+      </section>
+      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Your customer email is ready to send.</span></p>
+      <i class="now" aria-hidden="true"></i>
+    </div>
   </article>
   <article hidden>
-    <div class="event"><b>Priya at Marlow <time>Email</time></b><p>“We need to go live two weeks sooner. Can you send a new proposal today?”</p></div>
-    <div class="work"><b>Marlow proposal <time>14 min</time></b><ol><li>2:46 / Scope cuts the list to six features.</li><li>Waits 14 minutes for Timeline to finish.</li><li>3:00 / Checks the new date and budget on every page.</li></ol></div>
-    <div class="spec"><div class="proposal">Marlow<small>6 features / 3 March / $48,000</small></div><b>Proposal.docx <time>Rev 5</time></b><p>Both changes in one proposal, attached to one draft for Priya.</p></div>
+    <div class="lanes">
+      <p class="came"><b>Priya at Marlow</b><span>“We need to go live two weeks sooner. Can you send a new proposal today?”</span></p>
+      <section class="lane">
+        <h3>Scope<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>2:32</time><p>Starts cutting the feature list.</p></li>
+          <li><time>2:46</time><p>Six features stay.</p></li>
+          <li><time>3:00</time><p>The budget is $48,000.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Timeline<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>2:32</time><p>Starts replanning the dates.</p></li>
+          <li><time>2:46</time><p>Still replanning.</p></li>
+          <li><time>3:00</time><p>Go-live moves to 3 March.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Proposal<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>2:32</time><p>Opens a new revision.</p></li>
+          <li><time>2:46</time><p>Waits 14 minutes for Timeline.</p></li>
+          <li><time>3:00</time><p>Takes both. Checks the date and budget on every page.</p></li>
+        </ol>
+      </section>
+      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>One draft for Priya, with one proposal attached.</span><span class="proposal" aria-hidden="true">Marlow<small>6 features / 3 March / $48,000</small></span></p>
+      <i class="now" aria-hidden="true"></i>
+    </div>
   </article>
   <article hidden>
-    <div class="event"><b>Annual billing <time>Discussions</time></b><p>“Add annual billing, with two months free.”</p></div>
-    <div class="work"><b>Agent Activity <time>4 threads</time></b><ol><li>Builds checkout. A second model reviews it. Tests pass on three devices.</li><li>Updates pricing and four help articles.</li><li>Writes release notes, an email and three posts.</li></ol></div>
-    <div class="spec"><div class="slide annual"><small>Annual plan</small><strong>2 months free</strong></div><b>Ready to go live <time>1 Ask</time></b><p>You approve the release and its announcement together.</p></div>
+    <div class="lanes">
+      <p class="came mine"><span class="live">You: </span><span>Add annual billing, with two months free.</span></p>
+      <section class="lane">
+        <h3>Checkout<img class="mono" src="/assets/claude.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>9:10</time><p>Builds annual billing.</p></li>
+          <li><time>9:40</time><p>A second model reviews the build.</p></li>
+          <li><time>10:05</time><p>Tests pass on three devices.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Help center<img class="mono" src="/assets/gemini.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>9:10</time><p>Updates pricing and four help articles.</p></li>
+          <li><time>9:40</time><p>Retakes its screenshots from the build.</p></li>
+          <li><time>10:05</time><p>Ready to publish.</p></li>
+        </ol>
+      </section>
+      <section class="lane">
+        <h3>Announcement<img class="mono" src="/assets/openai.svg" alt="" width="18" height="18"></h3>
+        <ol>
+          <li><time>9:10</time><p>Writes release notes, an email and three posts.</p></li>
+          <li><time>9:40</time><p>Waits for the review to pass.</p></li>
+          <li><time>10:05</time><p>Ready to send.</p></li>
+        </ol>
+      </section>
+      <p class="back"><b>Inbox</b><span class="cnt">1</span><span>Ready to go live. You approve the release and its announcement together.</span><span class="slide annual" aria-hidden="true"><small>Annual plan</small><strong>2 months free</strong></span></p>
+      <i class="now" aria-hidden="true"></i>
+    </div>
   </article>
 </div>
 <div class="memory">
@@ -520,46 +613,32 @@
 <p class="hint">Use your existing subscriptions or API keys. <span class="nm" translate="no">Pill</span> also works with OpenCode and Muse.</p>
 </section>
 
-<section id="control" class="paper block"><div class="wrap">
-<div class="split control">
-          <div class="ways">
-            <h2 id="autonomy">Take the pill. <br>Let go of control.</h2>
-            <p>You decide how much. Set the autonomy dial for each project. Let routine work run while purchases and public posts wait for your approval.</p>
-            <h3>Discussions</h3>
-            <p>Set the Outcome and steer the work across threads. <span class="nm" translate="no">Pill</span> can carry a feature from code to checks, shipping, release notes and a launch draft.</p>
-            <h3>Inbox</h3>
-            <p><b>Asks</b> hold decisions, approvals and drafts. Enter a password or API key in a sealed card so it stays out of chat.</p>
-            <p><b>Notices</b> bring you finished Deliverables and updates.</p>
-          </div>
-          <div class="console" data-ui>
-            <div class="panel-top">
-              <strong>Autonomy dial</strong>
-              <select aria-label="Sample project for autonomy settings" id="scope" class="js">
-                <option value="fund">Growth Fund II</option><option value="software">Booking app</option><option value="studio">Summer campaign</option><option value="research">Sleep study</option><option value="shop">Ceramics shop</option><option value="home">Our wedding</option></select>
-            </div>
-            <div class="gauge">
-              <svg viewBox="0 0 300 160" aria-hidden="true">
-                <path d="M18 150a132 132 0 0 1 264 0" pathLength="100" class="track"/>
-                <path d="M18 150a132 132 0 0 1 264 0" pathLength="100" class="fill" stroke-dasharray="40 100"/>
-                <path class="ticks" d="M18 150a132 132 0 0 1 264 0" pathLength="120"/><circle id="knob" cx="109" cy="24" r="8"/>
-              </svg>
-              <div><strong id="free">2 / 5</strong><span>Run on their own</span></div>
-              <input class="vh js" type="range" id="dial-in" data-demo-change="dial" min="0" max="5" step="1" value="2" aria-label="Categories that run on their own" aria-valuetext="2 of 5 run on their own">
-              <button type="button" class="js icon" id="less" aria-label="Require one more approval"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
-              <button type="button" class="js icon" id="more" aria-label="Allow one more category"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
-            </div>
-            <div class="permissions js">
-              <button type="button" aria-pressed="true">Routine tasks<span>Run</span></button>
-              <button type="button" aria-pressed="true">Creative visuals<span>Run</span></button>
-              <button type="button" aria-pressed="false">Going live<span>Ask first</span></button>
-              <button type="button" aria-pressed="false">Emails and posts<span>Ask first</span></button>
-              <button type="button" aria-pressed="false">Spending money<span>Ask first</span></button>
-            </div>
-            <p class="meta">Sample settings / <span id="policy" role="status">3 categories need approval</span></p>
-          </div>
-        </div>
-      </div>
-    </section>
+<section id="control" class="paper block" aria-labelledby="autonomy"><div class="wrap">
+<div class="heading"><h2 id="autonomy">Take the pill. <br>Let go of control.</h2><p>You decide how much. Set the autonomy dial for each project. Let routine work run while purchases and public posts wait for your approval.</p></div>
+<div class="dial-bar">
+  <p class="dial-say" id="dial-say">At this setting, <b>routine tasks and visuals run on their own.</b></p>
+  <select aria-label="Project this dial is set for" id="scope" class="js">
+    <option value="fund">Growth Fund II</option><option value="software">Booking app</option><option value="studio">Summer campaign</option><option value="research">Sleep study</option><option value="shop">Ceramics shop</option><option value="home">Our wedding</option></select>
+</div>
+<div class="dial" data-ui data-n="2">
+  <input class="vh js" type="range" id="dial-in" data-demo-change="dial" min="0" max="5" step="1" value="2" autocomplete="off" aria-label="How many kinds of work run on their own" aria-valuetext="Routine tasks and visuals run on their own.">
+  <div class="caps">
+    <span class="fill" aria-hidden="true"></span>
+    <ol class="kinds">
+      <li class="c run"><b>Routine tasks</b><span class="r">38 statements matched to the ledger overnight.</span><span class="w">“Match 38 statements?” waits for you.</span></li>
+      <li class="c run"><b>Creative visuals</b><span class="r">Annual meeting slides, built from the Q3 letter.</span><span class="w">Each slide waits for your review.</span></li>
+      <li class="c"><b>Going live</b><span class="r">The Q3 letter posts to the investor portal at nine.</span><span class="w">The Q3 letter is ready, and waits for your yes.</span></li>
+      <li class="c"><b>Emails and posts</b><span class="r">Every investor question is answered the same day.</span><span class="w">Each reply waits as a draft for you to send.</span></li>
+      <li class="c"><b>Spending money</b><span class="r">The $4,800 renewal is checked against last year, then paid.</span><span class="w">“Pay the $4,800 renewal?” waits for you.</span></li>
+    </ol>
+  </div>
+  <span class="grip js" aria-hidden="true"><i></i></span>
+</div>
+<div class="places">
+  <div><h3>Discussions</h3><p>Set the Outcome and steer the work across threads. <span class="nm" translate="no">Pill</span> can carry a feature from code to checks, shipping, release notes and a launch draft.</p></div>
+  <div><h3>Inbox</h3><p><b>Asks</b> hold decisions, approvals and drafts. Enter a password or API key in a sealed card so it stays out of chat.</p><p><b>Notices</b> bring you finished Deliverables and updates.</p></div>
+</div>
+</div></section>
 
 <section class="wrap block" id="deliverables" aria-labelledby="coedit">
 <div class="heading"><h2 id="coedit">Open the work. <br>Change it together.</h2><p>Deliverables open beside the discussion or full screen. Edit a cell, highlight text to cite it, or pin a typed or spoken note on a slide, paragraph or image. Compare revisions before accepting.</p></div>
@@ -604,7 +683,7 @@
         <div>
           <h2 id="integrations-title">220+ built-in integrations</h2>
           <p>Connect a tool with a click and a sign-in. Add multiple accounts and choose which projects can use each one. Credentials stay sealed on your computer.</p>
-          <p>Connect Google Workspace, email, calendars, bookkeeping, PDFs, Linear, AWS, Cloudflare and more. Build a custom plugin or ask <span class="nm" translate="no">Pill</span> to build the missing connection.</p>
+          <p>Connect Google Workspace, email, calendars, bookkeeping, PDFs, Linear, AWS, Cloudflare and more. Missing one? Ask in one message, and <span class="nm" translate="no">Pill</span> builds the plugin.</p>
         </div>
         <div class="catalog" data-ui>
           <div class="apps" role="group" aria-label="Explore integration examples">
@@ -618,74 +697,116 @@
             <button data-example="Check Shopify inventory before drafting a restock email." aria-pressed="false"><img src="/assets/shopify.svg" alt="Shopify"></button>
             <button data-example="Turn a Linear issue into a fix and attach the test results." aria-pressed="false"><img src="/assets/linear.svg" alt="Linear"></button>
             <button data-example="Check the Vercel preview before asking to publish." aria-pressed="false"><img src="/assets/vercel.svg" alt="Vercel"></button>
+            <button class="own" type="button" aria-pressed="false" aria-controls="plug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add your own</button>
           </div>
-          <p id="example" aria-live="polite">Match Stripe payouts to the bank statement and flag gaps in a spreadsheet.</p>
+          <div class="shown" aria-live="polite">
+            <p id="example">Match Stripe payouts to the bank statement and flag gaps in a spreadsheet.</p>
+            <div class="plug" id="plug" hidden>
+              <p class="bub me"><span class="live">You: </span><span id="plug-ask">Build a plugin for our inventory system.</span></p>
+              <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5zM3 8.5l9 4.5 9-4.5M12 13v7"/></svg><b>Inventory system</b><span>Built, tested and added to your integrations</span></p>
+            </div>
+          </div>
         </div>
       </div>
       <div class="wrap split extras">
         <div><div class="browser" data-ui aria-hidden="true"><div>Checkout<span>Test order</span></div><span>Order total <b>$28.00</b></span><b>Pay now</b><svg viewBox="0 0 24 24"><path d="M3 3l18 8-7 3-3 7z"/></svg></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18H2V3h20v15h-2M6 22h5m-3 0v-4m5-8 9 4-4 2-1 5z"/></svg>
           <h3>Built-in Computer Use</h3><p>Agents can see and operate browsers and desktop apps on connected machines. <span class="nm" translate="no">Pill</span> asks in your Inbox first and shows you which permissions to grant in your operating system.</p></div>
-        <div><div class="skillArt" data-ui aria-hidden="true"><span>Month-end close</span><b>01 &nbsp; Match receipts</b><b>02 &nbsp; Flag discrepancies</b><b>03 &nbsp; Prepare review deck</b></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h12v15H3zM8 7h3m-3 4h3M19 7h2v15H9"/></svg>
-          <h3>Teach it once with Skills</h3><p>Save your month-end checklist as a Skill. Choose the projects, machines and Sandboxes that can use it. Every AI working there gets the same instructions automatically.</p></div>
+        <div><div class="lore" data-ui aria-hidden="true">
+            <div class="wiki"><span>Project Wiki</span><b>Finance rules</b><p>Close the books by the 3rd.</p><p>Flag anything over $500.</p><p>City tax is not a fee.</p></div>
+            <div class="playbook"><span>Playbook</span><b>Month-end close</b><ol><li>Match receipts<img class="mono" src="/assets/claude.svg" alt="" width="16" height="16"></li><li>Check the match<img class="mono" src="/assets/openai.svg" alt="" width="16" height="16"></li><li>Prepare review deck<img class="mono" src="/assets/gemini.svg" alt="" width="16" height="16"></li></ol></div>
+          </div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h12v15H3zM8 7h3m-3 4h3M19 7h2v15H9"/></svg>
+          <h3>Teach it once with Playbooks and Wikis</h3><p>Save work that repeats as a Playbook: each step, and the AI that does it. Keep your rules and decisions in the project Wiki. Every thread works from both, so you never brief twice.</p></div>
       </div>
     </section>
 
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
+  <symbol id="tx-back" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8"/></symbol>
+  <symbol id="tx-chev" viewBox="0 0 6 10"><path d="m1 1 4 4-4 4"/></symbol>
+  <symbol id="tx-video" viewBox="0 0 28 20"><rect x="1.5" y="2.5" width="17" height="15" rx="4.2"/><path d="m18.5 8.4 6.3-3.6a1.1 1.1 0 0 1 1.7 1v8.4a1.1 1.1 0 0 1-1.7 1l-6.3-3.6"/></symbol>
+  <symbol id="tx-call" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.6 4.2-2.1 1.5a12 12 0 0 0 5.7 5.7l1.5-2.1 4.2 1.6v3a2 2 0 0 1-2.1 2A17 17 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1Z"/></symbol>
+  <symbol id="tx-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="tx-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="tx-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="tx-clip" viewBox="0 0 24 24"><path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l8.1-8.1a3.1 3.1 0 0 1 4.4 4.4l-8 8a1.55 1.55 0 0 1-2.2-2.2l7.2-7.2"/></symbol>
+  <symbol id="tx-stk" viewBox="0 0 24 24"><path d="M4.5 8A3.5 3.5 0 0 1 8 4.5h8A3.5 3.5 0 0 1 19.5 8v5.5l-6 6H8A3.5 3.5 0 0 1 4.5 16ZM19.5 13.5H17a3.5 3.5 0 0 0-3.5 3.5v2.5"/></symbol>
+  <symbol id="tx-sig" viewBox="0 0 18 12"><rect x="0" y="8" width="3.2" height="4" rx=".9"/><rect x="4.9" y="5.6" width="3.2" height="6.4" rx=".9"/><rect x="9.8" y="2.9" width="3.2" height="9.1" rx=".9"/><rect x="14.7" y="0" width="3.2" height="12" rx=".9"/></symbol>
+  <symbol id="tx-wifi" viewBox="0 0 16 12"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" d="M1.35 4.55a9.4 9.4 0 0 1 13.3 0M3.69 6.89a6.1 6.1 0 0 1 8.62 0"/><path d="M8 11.4 5.95 9.3a2.9 2.9 0 0 1 4.1 0Z"/></symbol>
+  <symbol id="tx-bat" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22.5" height="12" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2.1" y="2.1" width="19.3" height="8.8" rx="2.1"/><path fill-opacity=".45" d="M24.3 4.4v4.2c.9-.3 1.6-1.200 1.6-2.100s-.7-1.800-1.6-2.100Z"/></symbol>
+</svg>
 <section class="wrap block" id="assistant" aria-labelledby="personal">
 <div class="heading"><h2 id="personal">Just text it.</h2><p>Your personal messaging assistant has its own space, separate from every project. It passes work to the right hive mind, texts you first if it’s urgent and holds replies to others as editable drafts in Inbox.</p></div>
-<div class="messages">
-<div class="phone" data-ui><h3>iMessage</h3>
-
-      <p class="tx-cap cr"><b>Urgent news</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub">Checkout is failing for some customers. A fix is ready. Should it go live now?</p>
-        <p class="bub me">Yes.</p>
-        <p class="bub">It’s live. Checkout is working again.</p>
+<div class="tx-row">
+  <figure class="tx-ph">
+    <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-im" data-ui>
+      <div class="tx-sb" aria-hidden="true"><b>9:41</b><span><svg viewBox="0 0 18 12"><use href="#tx-sig"/></svg><svg viewBox="0 0 16 12"><use href="#tx-wifi"/></svg><svg viewBox="0 0 27 13"><use href="#tx-bat"/></svg></span></div>
+      <div class="tx-bar" aria-hidden="true">
+        <svg class="tx-bk" viewBox="0 0 12 20"><use href="#tx-back"/></svg>
+        <span class="tx-who"><img class="tx-av" src="/assets/pill-dev-mascot-small.svg" alt="" width="64" height="64" loading="lazy"><b><span class="nm" translate="no">Pill</span><svg viewBox="0 0 6 10"><use href="#tx-chev"/></svg></b></span>
+        <svg class="tx-act" viewBox="0 0 28 20"><use href="#tx-video"/></svg>
       </div>
-
-      <p class="tx-cap"><b>Receipts</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="rcpt"><b>City Cabs</b><span>14 Nov</span><span>Total $38.50</span></p>
-        <p class="bub me">File this in November’s books.</p>
-        <p class="bub">Filed under Travel in November’s books.</p>
+      <div class="tx-th"><ol class="tx-msgs">
+        <li class="tx-day"><b>Yesterday</b> 7:42 PM</li>
+        <li class="tx-m tx-in tx-tail"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>Checkout is failing for some customers. A fix is ready. Should it go live&nbsp;now?</li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span>Yes.</li>
+        <li class="tx-m tx-in tx-tail"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>It’s live. Checkout is working&nbsp;again.</li>
+        <li class="tx-day"><b>Today</b> 9:41 AM</li>
+        <li class="tx-m tx-me tx-pic"><span class="vh">You: a photo of a receipt. City Cabs, 14 Nov, total $38.50.</span><span class="tx-shot" aria-hidden="true"><span class="tx-pp"><span class="tx-rc"><b>City Cabs</b><span>14 Nov</span><i></i><i></i><b>Total $38.50</b></span></span></span></li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span>File this in November’s&nbsp;books.</li>
+        <li class="tx-st" aria-hidden="true">Delivered</li>
+        <li class="tx-m tx-in tx-tail tx-dots" hidden aria-hidden="true"><i></i><i></i><i></i></li>
+        <li class="tx-m tx-in tx-tail" data-late><span class="vh"><span class="nm" translate="no">Pill</span>: </span>Filed under Travel in November’s&nbsp;books.</li>
+      </ol></div>
+      <div class="tx-ib" aria-hidden="true"><i class="tx-add"><svg viewBox="0 0 24 24"><use href="#tx-plus"/></svg></i><span class="tx-fd">iMessage<svg viewBox="0 0 24 24"><use href="#tx-mic"/></svg></span></div>
+    </div></div></div>
+    <figcaption>iMessage</figcaption>
+  </figure>
+  <figure class="tx-ph">
+    <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-wa" data-ui>
+      <div class="tx-sb" aria-hidden="true"><b>9:41</b><span><svg viewBox="0 0 18 12"><use href="#tx-sig"/></svg><svg viewBox="0 0 16 12"><use href="#tx-wifi"/></svg><svg viewBox="0 0 27 13"><use href="#tx-bat"/></svg></span></div>
+      <div class="tx-bar" aria-hidden="true">
+        <svg class="tx-bk" viewBox="0 0 12 20"><use href="#tx-back"/></svg><span class="tx-n">4</span>
+        <img class="tx-av" src="/assets/pill-dev-mascot-small.svg" alt="" width="64" height="64" loading="lazy">
+        <span class="tx-who"><b><span class="nm" translate="no">Pill</span></b><small class="tx-sub">online</small></span>
+        <svg class="tx-act" viewBox="0 0 28 20"><use href="#tx-video"/></svg><svg class="tx-act" viewBox="0 0 24 24"><use href="#tx-call"/></svg>
       </div>
-    </div>
-<div class="phone" data-ui><h3>WhatsApp</h3>
-
-      <p class="tx-cap"><b>Rides</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Get me a ride to the airport at 6.</p>
-        <p class="bub">A ride at 6:00 is $34. Book it?</p>
-        <p class="bub me">Yes.</p>
+      <div class="tx-th"><ol class="tx-msgs">
+        <li class="tx-day">Yesterday</li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Get me a ride to the airport at&nbsp;6.</span><span class="tx-meta" aria-hidden="true">4:55 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail"><span class="vh"><span class="nm" translate="no">Pill</span>: </span><span class="tx-t">A ride at 6:00 is $34. Book&nbsp;it?</span><span class="tx-meta" aria-hidden="true">4:55 PM</span></li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Yes.</span><span class="tx-meta" aria-hidden="true">4:56 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-day">Today</li>
+        <li class="tx-m tx-me tx-tail" data-last><span class="vh">You: </span><span class="tx-t">Dana asked for the&nbsp;deck.</span><span class="tx-meta" aria-hidden="true">10:02 AM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail" data-late><span class="vh"><span class="nm" translate="no">Pill</span>: </span><span class="tx-t">Drafted a reply with the deck attached. Edit it in Inbox before you send&nbsp;it.</span><span class="tx-meta" aria-hidden="true">10:02 AM</span></li>
+      </ol></div>
+      <div class="tx-ib" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#tx-plus"/></svg><span class="tx-fd"><svg viewBox="0 0 24 24"><use href="#tx-stk"/></svg></span><svg viewBox="0 0 24 24"><use href="#tx-cam"/></svg><svg viewBox="0 0 24 24"><use href="#tx-mic"/></svg></div>
+    </div></div></div>
+    <figcaption>WhatsApp</figcaption>
+  </figure>
+  <figure class="tx-ph">
+    <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-tg" data-ui>
+      <div class="tx-sb" aria-hidden="true"><b>9:41</b><span><svg viewBox="0 0 18 12"><use href="#tx-sig"/></svg><svg viewBox="0 0 16 12"><use href="#tx-wifi"/></svg><svg viewBox="0 0 27 13"><use href="#tx-bat"/></svg></span></div>
+      <div class="tx-bar" aria-hidden="true">
+        <span class="tx-lead"><svg class="tx-bk" viewBox="0 0 12 20"><use href="#tx-back"/></svg><span class="tx-n">2</span></span>
+        <span class="tx-who"><b><span class="nm" translate="no">Pill</span></b><small class="tx-sub">bot</small></span>
+        <img class="tx-av" src="/assets/pill-dev-mascot-small.svg" alt="" width="64" height="64" loading="lazy">
       </div>
-
-      <p class="tx-cap cr"><b>Messages to others</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Dana asked for the deck.</p>
-        <p class="bub">Drafted a reply with the deck attached. Edit it in Inbox before you send it.</p>
-      </div>
-    </div>
-<div class="phone" data-ui><h3>Telegram</h3>
-
-      <p class="tx-cap"><b>Dinner</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Book dinner for two, Thursday at 8.</p>
-        <p class="bub">Booked. The Corner Table, 8:00. It’s in your calendar.</p>
-      </div>
-
-      <p class="tx-cap"><b>Calendar</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Move my haircut to Saturday.</p>
-        <p class="bub">Moved to Saturday at 11:00.</p>
-      </div>
-
-      <p class="tx-cap"><b>Your projects</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">How is Apple Pay going?</p>
-        <p class="bub">Reviewed and tested. It’s waiting for your yes.</p>
-        <p class="bub me">Go live.</p>
-      </div>
-    </div>
-</div></section>
+      <div class="tx-th"><ol class="tx-msgs">
+        <li class="tx-day">Yesterday</li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Book dinner for two, Thursday at&nbsp;8.</span><span class="tx-meta" aria-hidden="true">12:10 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail"><span class="vh"><span class="nm" translate="no">Pill</span>: </span><span class="tx-t">Booked. The Corner Table, 8:00. It’s in your&nbsp;calendar.</span><span class="tx-meta" aria-hidden="true">12:10 PM</span></li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Move my haircut to&nbsp;Saturday.</span><span class="tx-meta" aria-hidden="true">12:31 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail"><span class="vh"><span class="nm" translate="no">Pill</span>: </span><span class="tx-t">Moved to Saturday at&nbsp;11:00.</span><span class="tx-meta" aria-hidden="true">12:31 PM</span></li>
+        <li class="tx-day">Today</li>
+        <li class="tx-m tx-me tx-tail" data-last><span class="vh">You: </span><span class="tx-t">How is Apple Pay&nbsp;going?</span><span class="tx-meta" aria-hidden="true">9:02 AM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail" data-late><span class="vh"><span class="nm" translate="no">Pill</span>: </span><span class="tx-t">Reviewed and tested. It’s waiting for your&nbsp;yes.</span><span class="tx-meta" aria-hidden="true">9:02 AM</span></li>
+        <li class="tx-m tx-me tx-tail" data-late><span class="vh">You: </span><span class="tx-t">Go&nbsp;live.</span><span class="tx-meta" aria-hidden="true">9:03 AM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+      </ol></div>
+      <div class="tx-ib" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#tx-clip"/></svg><span class="tx-fd">Message<svg viewBox="0 0 24 24"><use href="#tx-stk"/></svg></span><svg viewBox="0 0 24 24"><use href="#tx-mic"/></svg></div>
+    </div></div></div>
+    <figcaption>Telegram</figcaption>
+  </figure>
+</div>
+</section>
 
     <section class="paper block" id="privacy" aria-labelledby="machine">
       <div class="wrap split">
@@ -739,7 +860,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:skills">Can I teach it a way of working once?</summary>
-      <p>Yes. Save a workflow once in <span class="nm" translate="no">Pill</span> as a Skill, and choose which projects, machines and Sandboxes may use it. Every AI you run in <span class="nm" translate="no">Pill</span> gets it automatically.</p>
+      <p>Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:ai">Which AI does it use?</summary>

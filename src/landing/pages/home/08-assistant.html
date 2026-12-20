@@ -1,56 +1,92 @@
+<!-- Just text it. The assistant in the three apps it lives in, each drawn as that app's own screen: its bar, its thread and its field (texts.css). -->
+<!-- A thread is a list a screen reader can read in order, with who is speaking said before each message. The apps' chrome, the times and the ticks are pictures. -->
+<!-- The last two words of a message are kept together, so no bubble ends on a word alone. -->
+<!-- Each chat ends on a reply. With script, that reply arrives as the phone comes into view (texts.js); without it, every message is simply there. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
+  <symbol id="tx-back" viewBox="0 0 12 20"><path d="M10 2 2 10l8 8"/></symbol>
+  <symbol id="tx-chev" viewBox="0 0 6 10"><path d="m1 1 4 4-4 4"/></symbol>
+  <symbol id="tx-video" viewBox="0 0 28 20"><rect x="1.5" y="2.5" width="17" height="15" rx="4.2"/><path d="m18.5 8.4 6.3-3.6a1.1 1.1 0 0 1 1.7 1v8.4a1.1 1.1 0 0 1-1.7 1l-6.3-3.6"/></symbol>
+  <symbol id="tx-call" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.6 4.2-2.1 1.5a12 12 0 0 0 5.7 5.7l1.5-2.1 4.2 1.6v3a2 2 0 0 1-2.1 2A17 17 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1Z"/></symbol>
+  <symbol id="tx-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="tx-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="tx-cam" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+  <symbol id="tx-clip" viewBox="0 0 24 24"><path d="M19.5 11.5 12 19a4.6 4.6 0 0 1-6.5-6.5l8.1-8.1a3.1 3.1 0 0 1 4.4 4.4l-8 8a1.55 1.55 0 0 1-2.2-2.2l7.2-7.2"/></symbol>
+  <symbol id="tx-stk" viewBox="0 0 24 24"><path d="M4.5 8A3.5 3.5 0 0 1 8 4.5h8A3.5 3.5 0 0 1 19.5 8v5.5l-6 6H8A3.5 3.5 0 0 1 4.5 16ZM19.5 13.5H17a3.5 3.5 0 0 0-3.5 3.5v2.5"/></symbol>
+  <symbol id="tx-sig" viewBox="0 0 18 12"><rect x="0" y="8" width="3.2" height="4" rx=".9"/><rect x="4.9" y="5.6" width="3.2" height="6.4" rx=".9"/><rect x="9.8" y="2.9" width="3.2" height="9.1" rx=".9"/><rect x="14.7" y="0" width="3.2" height="12" rx=".9"/></symbol>
+  <symbol id="tx-wifi" viewBox="0 0 16 12"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" d="M1.35 4.55a9.4 9.4 0 0 1 13.3 0M3.69 6.89a6.1 6.1 0 0 1 8.62 0"/><path d="M8 11.4 5.95 9.3a2.9 2.9 0 0 1 4.1 0Z"/></symbol>
+  <symbol id="tx-bat" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22.5" height="12" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2.1" y="2.1" width="19.3" height="8.8" rx="2.1"/><path fill-opacity=".45" d="M24.3 4.4v4.2c.9-.3 1.6-1.200 1.6-2.100s-.7-1.800-1.6-2.100Z"/></symbol>
+</svg>
 <section class="wrap block" id="assistant" aria-labelledby="personal">
 <div class="heading"><h2 id="personal">Just text it.</h2><p>Your personal messaging assistant has its own space, separate from every project. It passes work to the right hive mind, texts you first if it’s urgent and holds replies to others as editable drafts in Inbox.</p></div>
-<div class="messages">
-<div class="phone" data-ui><h3>iMessage</h3>
-
-      <p class="tx-cap cr"><b>Urgent news</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub">Checkout is failing for some customers. A fix is ready. Should it go live now?</p>
-        <p class="bub me">Yes.</p>
-        <p class="bub">It’s live. Checkout is working again.</p>
+<div class="tx-row">
+  <figure class="tx-ph">
+    <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-im" data-ui>
+      <div class="tx-sb" aria-hidden="true"><b>9:41</b><span><svg viewBox="0 0 18 12"><use href="#tx-sig"/></svg><svg viewBox="0 0 16 12"><use href="#tx-wifi"/></svg><svg viewBox="0 0 27 13"><use href="#tx-bat"/></svg></span></div>
+      <div class="tx-bar" aria-hidden="true">
+        <svg class="tx-bk" viewBox="0 0 12 20"><use href="#tx-back"/></svg>
+        <span class="tx-who"><img class="tx-av" src="/assets/pill-dev-mascot-small.svg" alt="" width="64" height="64" loading="lazy"><b>Pill<svg viewBox="0 0 6 10"><use href="#tx-chev"/></svg></b></span>
+        <svg class="tx-act" viewBox="0 0 28 20"><use href="#tx-video"/></svg>
       </div>
-
-      <p class="tx-cap"><b>Receipts</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="rcpt"><b>City Cabs</b><span>14 Nov</span><span>Total $38.50</span></p>
-        <p class="bub me">File this in November’s books.</p>
-        <p class="bub">Filed under Travel in November’s books.</p>
+      <div class="tx-th"><ol class="tx-msgs">
+        <li class="tx-day"><b>Yesterday</b> 7:42 PM</li>
+        <li class="tx-m tx-in tx-tail"><span class="vh">Pill: </span>Checkout is failing for some customers. A fix is ready. Should it go live&nbsp;now?</li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span>Yes.</li>
+        <li class="tx-m tx-in tx-tail"><span class="vh">Pill: </span>It’s live. Checkout is working&nbsp;again.</li>
+        <li class="tx-day"><b>Today</b> 9:41 AM</li>
+        <li class="tx-m tx-me tx-pic"><span class="vh">You: a photo of a receipt. City Cabs, 14 Nov, total $38.50.</span><span class="tx-shot" aria-hidden="true"><span class="tx-pp"><span class="tx-rc"><b>City Cabs</b><span>14 Nov</span><i></i><i></i><b>Total $38.50</b></span></span></span></li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span>File this in November’s&nbsp;books.</li>
+        <li class="tx-st" aria-hidden="true">Delivered</li>
+        <li class="tx-m tx-in tx-tail tx-dots" hidden aria-hidden="true"><i></i><i></i><i></i></li>
+        <li class="tx-m tx-in tx-tail" data-late><span class="vh">Pill: </span>Filed under Travel in November’s&nbsp;books.</li>
+      </ol></div>
+      <div class="tx-ib" aria-hidden="true"><i class="tx-add"><svg viewBox="0 0 24 24"><use href="#tx-plus"/></svg></i><span class="tx-fd">iMessage<svg viewBox="0 0 24 24"><use href="#tx-mic"/></svg></span></div>
+    </div></div></div>
+    <figcaption>iMessage</figcaption>
+  </figure>
+  <figure class="tx-ph">
+    <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-wa" data-ui>
+      <div class="tx-sb" aria-hidden="true"><b>9:41</b><span><svg viewBox="0 0 18 12"><use href="#tx-sig"/></svg><svg viewBox="0 0 16 12"><use href="#tx-wifi"/></svg><svg viewBox="0 0 27 13"><use href="#tx-bat"/></svg></span></div>
+      <div class="tx-bar" aria-hidden="true">
+        <svg class="tx-bk" viewBox="0 0 12 20"><use href="#tx-back"/></svg><span class="tx-n">4</span>
+        <img class="tx-av" src="/assets/pill-dev-mascot-small.svg" alt="" width="64" height="64" loading="lazy">
+        <span class="tx-who"><b>Pill</b><small class="tx-sub">online</small></span>
+        <svg class="tx-act" viewBox="0 0 28 20"><use href="#tx-video"/></svg><svg class="tx-act" viewBox="0 0 24 24"><use href="#tx-call"/></svg>
       </div>
-    </div>
-<div class="phone" data-ui><h3>WhatsApp</h3>
-
-      <p class="tx-cap"><b>Rides</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Get me a ride to the airport at 6.</p>
-        <p class="bub">A ride at 6:00 is $34. Book it?</p>
-        <p class="bub me">Yes.</p>
+      <div class="tx-th"><ol class="tx-msgs">
+        <li class="tx-day">Yesterday</li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Get me a ride to the airport at&nbsp;6.</span><span class="tx-meta" aria-hidden="true">4:55 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail"><span class="vh">Pill: </span><span class="tx-t">A ride at 6:00 is $34. Book&nbsp;it?</span><span class="tx-meta" aria-hidden="true">4:55 PM</span></li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Yes.</span><span class="tx-meta" aria-hidden="true">4:56 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-day">Today</li>
+        <li class="tx-m tx-me tx-tail" data-last><span class="vh">You: </span><span class="tx-t">Dana asked for the&nbsp;deck.</span><span class="tx-meta" aria-hidden="true">10:02 AM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail" data-late><span class="vh">Pill: </span><span class="tx-t">Drafted a reply with the deck attached. Edit it in Inbox before you send&nbsp;it.</span><span class="tx-meta" aria-hidden="true">10:02 AM</span></li>
+      </ol></div>
+      <div class="tx-ib" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#tx-plus"/></svg><span class="tx-fd"><svg viewBox="0 0 24 24"><use href="#tx-stk"/></svg></span><svg viewBox="0 0 24 24"><use href="#tx-cam"/></svg><svg viewBox="0 0 24 24"><use href="#tx-mic"/></svg></div>
+    </div></div></div>
+    <figcaption>WhatsApp</figcaption>
+  </figure>
+  <figure class="tx-ph">
+    <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-tg" data-ui>
+      <div class="tx-sb" aria-hidden="true"><b>9:41</b><span><svg viewBox="0 0 18 12"><use href="#tx-sig"/></svg><svg viewBox="0 0 16 12"><use href="#tx-wifi"/></svg><svg viewBox="0 0 27 13"><use href="#tx-bat"/></svg></span></div>
+      <div class="tx-bar" aria-hidden="true">
+        <span class="tx-lead"><svg class="tx-bk" viewBox="0 0 12 20"><use href="#tx-back"/></svg><span class="tx-n">2</span></span>
+        <span class="tx-who"><b>Pill</b><small class="tx-sub">bot</small></span>
+        <img class="tx-av" src="/assets/pill-dev-mascot-small.svg" alt="" width="64" height="64" loading="lazy">
       </div>
-
-      <p class="tx-cap cr"><b>Messages to others</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Dana asked for the deck.</p>
-        <p class="bub">Drafted a reply with the deck attached. Edit it in Inbox before you send it.</p>
-      </div>
-    </div>
-<div class="phone" data-ui><h3>Telegram</h3>
-
-      <p class="tx-cap"><b>Dinner</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Book dinner for two, Thursday at 8.</p>
-        <p class="bub">Booked. The Corner Table, 8:00. It’s in your calendar.</p>
-      </div>
-
-      <p class="tx-cap"><b>Calendar</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">Move my haircut to Saturday.</p>
-        <p class="bub">Moved to Saturday at 11:00.</p>
-      </div>
-
-      <p class="tx-cap"><b>Your projects</b></p>
-      <div class="tx-pic ui" data-ui>
-        <p class="bub me">How is Apple Pay going?</p>
-        <p class="bub">Reviewed and tested. It’s waiting for your yes.</p>
-        <p class="bub me">Go live.</p>
-      </div>
-    </div>
-</div></section>
+      <div class="tx-th"><ol class="tx-msgs">
+        <li class="tx-day">Yesterday</li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Book dinner for two, Thursday at&nbsp;8.</span><span class="tx-meta" aria-hidden="true">12:10 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail"><span class="vh">Pill: </span><span class="tx-t">Booked. The Corner Table, 8:00. It’s in your&nbsp;calendar.</span><span class="tx-meta" aria-hidden="true">12:10 PM</span></li>
+        <li class="tx-m tx-me tx-tail"><span class="vh">You: </span><span class="tx-t">Move my haircut to&nbsp;Saturday.</span><span class="tx-meta" aria-hidden="true">12:31 PM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail"><span class="vh">Pill: </span><span class="tx-t">Moved to Saturday at&nbsp;11:00.</span><span class="tx-meta" aria-hidden="true">12:31 PM</span></li>
+        <li class="tx-day">Today</li>
+        <li class="tx-m tx-me tx-tail" data-last><span class="vh">You: </span><span class="tx-t">How is Apple Pay&nbsp;going?</span><span class="tx-meta" aria-hidden="true">9:02 AM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+        <li class="tx-m tx-in tx-tail" data-late><span class="vh">Pill: </span><span class="tx-t">Reviewed and tested. It’s waiting for your&nbsp;yes.</span><span class="tx-meta" aria-hidden="true">9:02 AM</span></li>
+        <li class="tx-m tx-me tx-tail" data-late><span class="vh">You: </span><span class="tx-t">Go&nbsp;live.</span><span class="tx-meta" aria-hidden="true">9:03 AM<svg class="tx-tk" viewBox="0 0 16 11"><path d="M.9 5.9 4.3 9.4 10.6 1.6"/><path d="m7.6 8.6.8.8 6.3-7.800"/></svg></span></li>
+      </ol></div>
+      <div class="tx-ib" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#tx-clip"/></svg><span class="tx-fd">Message<svg viewBox="0 0 24 24"><use href="#tx-stk"/></svg></span><svg viewBox="0 0 24 24"><use href="#tx-mic"/></svg></div>
+    </div></div></div>
+    <figcaption>Telegram</figcaption>
+  </figure>
+</div>
+</section>

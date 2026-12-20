@@ -3,7 +3,7 @@
         <div>
           <h2 id="integrations-title">220+ built-in integrations</h2>
           <p>Connect a tool with a click and a sign-in. Add multiple accounts and choose which projects can use each one. Credentials stay sealed on your computer.</p>
-          <p>Connect Google Workspace, email, calendars, bookkeeping, PDFs, Linear, AWS, Cloudflare and more. Build a custom plugin or ask Pill to build the missing connection.</p>
+          <p>Connect Google Workspace, email, calendars, bookkeeping, PDFs, Linear, AWS, Cloudflare and more. Missing one? Ask in one message, and Pill builds the plugin.</p>
         </div>
         <div class="catalog" data-ui>
           <div class="apps" role="group" aria-label="Explore integration examples">
@@ -17,14 +17,25 @@
             <button data-example="Check Shopify inventory before drafting a restock email." aria-pressed="false"><img src="/assets/shopify.svg" alt="Shopify"></button>
             <button data-example="Turn a Linear issue into a fix and attach the test results." aria-pressed="false"><img src="/assets/linear.svg" alt="Linear"></button>
             <button data-example="Check the Vercel preview before asking to publish." aria-pressed="false"><img src="/assets/vercel.svg" alt="Vercel"></button>
+            <!-- The one that is not in the catalogue yet: its example is the one message that adds it. -->
+            <button class="own" type="button" aria-pressed="false" aria-controls="plug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add your own</button>
           </div>
-          <p id="example" aria-live="polite">Match Stripe payouts to the bank statement and flag gaps in a spreadsheet.</p>
+          <div class="shown" aria-live="polite">
+            <p id="example">Match Stripe payouts to the bank statement and flag gaps in a spreadsheet.</p>
+            <div class="plug" id="plug" hidden>
+              <p class="bub me"><span class="live">You: </span><span id="plug-ask">Build a plugin for our inventory system.</span></p>
+              <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5zM3 8.5l9 4.5 9-4.5M12 13v7"/></svg><b>Inventory system</b><span>Built, tested and added to your integrations</span></p>
+            </div>
+          </div>
         </div>
       </div>
       <div class="wrap split extras">
         <div><div class="browser" data-ui aria-hidden="true"><div>Checkout<span>Test order</span></div><span>Order total <b>$28.00</b></span><b>Pay now</b><svg viewBox="0 0 24 24"><path d="M3 3l18 8-7 3-3 7z"/></svg></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18H2V3h20v15h-2M6 22h5m-3 0v-4m5-8 9 4-4 2-1 5z"/></svg>
           <h3>Built-in Computer Use</h3><p>Agents can see and operate browsers and desktop apps on connected machines. Pill asks in your Inbox first and shows you which permissions to grant in your operating system.</p></div>
-        <div><div class="skillArt" data-ui aria-hidden="true"><span>Month-end close</span><b>01 &nbsp; Match receipts</b><b>02 &nbsp; Flag discrepancies</b><b>03 &nbsp; Prepare review deck</b></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h12v15H3zM8 7h3m-3 4h3M19 7h2v15H9"/></svg>
-          <h3>Teach it once with Skills</h3><p>Save your month-end checklist as a Skill. Choose the projects, machines and Sandboxes that can use it. Every AI working there gets the same instructions automatically.</p></div>
+        <div><div class="lore" data-ui aria-hidden="true">
+            <div class="wiki"><span>Project Wiki</span><b>Finance rules</b><p>Close the books by the 3rd.</p><p>Flag anything over $500.</p><p>City tax is not a fee.</p></div>
+            <div class="playbook"><span>Playbook</span><b>Month-end close</b><ol><li>Match receipts<img class="mono" src="/assets/claude.svg" alt="" width="16" height="16"></li><li>Check the match<img class="mono" src="/assets/openai.svg" alt="" width="16" height="16"></li><li>Prepare review deck<img class="mono" src="/assets/gemini.svg" alt="" width="16" height="16"></li></ol></div>
+          </div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h12v15H3zM8 7h3m-3 4h3M19 7h2v15H9"/></svg>
+          <h3>Teach it once with Playbooks and Wikis</h3><p>Save work that repeats as a Playbook: each step, and the AI that does it. Keep your rules and decisions in the project Wiki. Every thread works from both, so you never brief twice.</p></div>
       </div>
     </section>

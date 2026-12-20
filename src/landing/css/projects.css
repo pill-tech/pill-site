@@ -1,18 +1,17 @@
 /* One project, two Asks, real files in place. */
-.stage,.pack,.console{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
+.stage,.pack{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
 .stage{position:relative}
 .shelf,.shelf>div,.decision,.inspector,.titlebar,.kv-tabs,#asks{display:flex;gap:12px;align-items:center}
 .shelf,.decision{justify-content:space-between}
 .shelf{padding:15px var(--space);border-bottom:var(--edge);font-size:1.1em}
 .shelf img{width:28px;height:34px}
-.shelf>span{font-size:14px;color:var(--dim)}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
 .shared,.decisions{padding:var(--space)}
 .shared{border-right:var(--edge)}
 .decisions{background:var(--faint);border-radius:0 0 24px}
 .constellation{position:relative;width:100%;margin:24px 0 16px}
-.nodes{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));position:relative;min-height:clamp(215px,17vw,280px);align-content:center}
-.nodes button{position:relative;height:clamp(27px,2.22vw,36px);border-radius:9px;display:grid;place-items:center;outline-offset:-2px}
+.nodes{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));position:relative;min-height:clamp(215px,21vw,336px);align-content:center}
+.nodes button{position:relative;height:clamp(27px,2.62vw,42px);border-radius:9px;display:grid;place-items:center;outline-offset:-2px}
 .nodes button:before{content:'';width:5px;height:11px;border:1px solid light-dark(#747873,#929590);border-radius:30px;transform:rotate(31deg);transition:transform .2s,box-shadow .2s;background:var(--plate)}
 .nodes button:nth-child(4n+2):before{transform:rotate(-32deg)}
 .nodes button:nth-child(3n):before{transform:rotate(62deg)}
@@ -21,21 +20,25 @@
 .nodes .lit:after{content:'';position:absolute;width:25px;height:25px;border:1px solid var(--accent);border-radius:50%}
 .nodes button:hover:before{transform:scale(1.25) rotate(32deg)}
 #wires{position:absolute;width:100%;height:100%;pointer-events:none;stroke:var(--accent);stroke-width:1.5;overflow:visible}
-#wires path:nth-child(2){opacity:0;stroke-width:3;stroke-dasharray:.11 1;stroke:var(--fg);filter:drop-shadow(0 0 4px var(--signal))} /* taste-skill-ignore — make the single moving signal visible */
-@keyframes relay{0%{stroke-dashoffset:.11;opacity:1}94%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
-@keyframes arrive{0%{transform:translateX(0)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
-.sent #wires path:nth-child(2){animation:relay 1.18s ease-in-out}
-.sent li{animation:arrive .48s ease}
-.sent li:nth-child(2){animation-delay:.46s}
-.sent li:nth-child(3){animation-delay:.92s}
+/* One decision, everywhere at once. Nothing is passed along from thread to thread: the threads it reaches change in the same
+   instant, and the whole field turns with them, every capsule half a turn, which leaves each exactly as it was. */
+@keyframes turn{to{rotate:180deg}}
+@keyframes held{30%{stroke-width:4;opacity:1}}
+@keyframes land{0%{background-color:color-mix(in srgb,var(--signal) 30%,transparent)}}
+@keyframes ring{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.3);opacity:0}}
+.sent .nodes button:before{animation:turn .9s var(--out)}
+.sent .nodes .point:not(.lit):after,.sync .nodes .point:not(.lit):after{content:'';position:absolute;width:25px;height:25px;border:1.5px solid var(--accent);border-radius:50%;animation:ring .9s var(--out) both}
+.sent #wires .held,.sync #wires .held{animation:held .9s var(--out)}
+.sent .chain li,.sync .chain li{animation:land .9s ease-out}
 .inspector{border-block:var(--edge);font-size:.89em;min-height:74px;line-height:1.3}
 .inspector b{width:37%;flex:none}
 .inspector span{color:var(--dim)}
-.chain{padding:0;list-style:none;margin:22px 0 0}
-.chain li{position:relative;padding-left:27px}
-.chain li+li{margin-top:18px}
-.chain li:before{content:'';position:absolute;left:0;top:6px;border:2px solid var(--accent);width:8px;height:8px;border-radius:50%;background:var(--plate)}
-.chain li:not(:last-child):after{position:absolute;left:5px;top:18px;height:calc(100% + 6px);border-left:2px solid var(--accent);content:''}
+/* The threads this decision reaches, each marked with the capsule that is lit for it in the field. They are peers: no line runs from one to the next. */
+.chain{padding:0;list-style:none;margin:14px -12px 0;display:grid;gap:2px}
+.chain li{position:relative;padding:9px 12px 9px 40px;border-radius:12px}
+.chain li:before{content:'';position:absolute;left:16px;top:13px;width:7px;height:15px;border-radius:30px;background:var(--signal);transform:rotate(31deg)}
+.chain li:nth-child(2):before{transform:rotate(-32deg)}
+.chain li:nth-child(3):before{transform:rotate(62deg)}
 .chain li span{display:block;color:var(--reading);font-size:.92em}
 #count{margin-left:5px}
 #asks,.titlebar,.kv-tabs{font-size:.93em;gap:18px}
@@ -110,7 +113,7 @@ th,thead{font-weight:560;background:var(--surface)}
 .sg input:focus,#category:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
 .sh-n{font-size:14px;margin-top:14px}
 @media(max-width:1100px){
-  .stage,.pack,.console{--space:22px}
+  .stage,.pack{--space:22px}
   .dv-file{padding:14px}
   .sg input{padding-inline:3px;font-size:14px}
 }
@@ -131,7 +134,7 @@ th,thead{font-weight:560;background:var(--surface)}
   .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
 }
 @media(max-width:715px){
-  .stage,.pack,.console{--space:16px;border-radius:18px}
+  .stage,.pack{--space:16px;border-radius:18px}
   .shared{display:block}
   .nodes{grid-template-columns:repeat(11,1fr)}
   .nodes button{height:24px}
@@ -140,12 +143,11 @@ th,thead{font-weight:560;background:var(--surface)}
   .constellation{margin:14px auto}
   .shelf{font-size:16px;gap:4px}
   .shelf>div{gap:7px}
-  .shelf>span{max-width:88px;font-size:13px;text-align:right;line-height:1.2}
-  .chain{margin-top:12px;font-size:15px}
-  .chain li+li{margin-top:8px}
-  .chain li:not(:last-child):after{height:calc(100% - 4px)}
-  .chain li{padding-left:18px}
+  .chain{margin-top:8px;font-size:15px}
+  .chain li{padding:7px 12px 7px 36px}
+  .chain li:before{left:14px;top:10px;width:6px;height:13px}
   .inspector{min-height:83px;padding:9px 0;border-bottom:var(--edge)}
+  .echo{grid-template-columns:1fr;font-size:14px}
   #asks,.titlebar,.kv-tabs{font-size:14px;gap:12px}
   .titlebar{padding-inline:12px}
   .decision .button{padding-inline:15px}
@@ -168,8 +170,20 @@ th,thead{font-weight:560;background:var(--surface)}
 }
 
 #asks .done:before{content:'';display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);width:5px;height:10px;margin:0 9px 1px 3px}
-#wires .tracer{stroke:var(--dim);opacity:.37;stroke-width:1}
+#wires .tracer{stroke:var(--dim);opacity:.37;stroke-width:1;transition:opacity .3s,stroke-width .3s}
 #wires .tracing{opacity:1;stroke-width:2;stroke:var(--accent)}
+#wires .held{stroke-linecap:round}
+/* A figure that follows a cell is marked for the moment it changes. */
+@keyframes tick{0%{background-color:var(--signal);color:#121311}}
+.tick{animation:tick .9s ease-out}
+/* Under the sheet: the letter's own sentence, following the cells as they are typed. */
+.echo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;margin-top:12px;padding-top:12px;border-top:var(--edge);font-size:.93em;line-height:1.4}
+.block .echo b{font-weight:570}
+.block .echo span{color:var(--reading)}
+.block .echo [data-bind]{color:var(--fg);font-weight:620;border-radius:4px;padding:0 2px;margin:0 -2px}
+.sh-n{color:var(--dim)}
+/* The cell the bar speaks of is ringed, as a spreadsheet's is. */
+.sg input.at:not(:focus){outline:2px solid var(--accent);outline-offset:-2px}
 .nodes button:focus-visible{z-index:1}
 .sg input[aria-invalid=true]{outline:2px solid var(--accent);outline-offset:-2px}
 @media(max-width:900px){.shared{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

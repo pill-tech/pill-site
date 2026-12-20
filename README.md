@@ -27,6 +27,11 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   1200 by 630 at a pixel ratio of 1, capture it as a PNG over `og.png` and rebuild. Redraw it when the
   home page's first heading or the line under it changes; the card's `alt` text is `OG.alt` in
   `ops/build-flagship.mjs`.
+- `ops/og/stills.html` redraws the hero's still pictures (`mind-*.webp`, `tiny-*.webp`, `core-over-*.webp`) with the
+  page's own renderer, `src/landing/js/field.js`, so each still is one frame of the live field. Serve the repository
+  root, open `/ops/og/stills.html` in a browser with WebGL, save each picture over the file of its name in
+  `src/landing/static/assets/`, then redraw the share card and rebuild. Redraw them when `field.js` changes what the
+  field looks like.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy,
@@ -37,7 +42,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds
   by default, and marks the `*.pages.dev` alias `noindex`. The CSP allows only same-origin scripts
   (`script-src 'self'`, no inline scripts) and inline styles (`style-src 'self' 'unsafe-inline'`; kept,
-  though Round 5 has no `style=` attributes and sets its styles through the CSSOM).
+  though the pages have no `style=` attributes and set their styles through the CSSOM).
 - `public/install.sh` and `public/install.ps1` are `pill/scripts/install.sh` and
   `pill/scripts/install.ps1` from `pill-tech/pill`, byte for byte, never edited here.
   `node ops/sync-installers.mjs <pill checkout> <rev>` copies both at one commit and writes

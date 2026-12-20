@@ -36,6 +36,9 @@
   .lost-pal{animation:arrive .9s cubic-bezier(.16,1,.3,1) .12s both}
 }
 @keyframes arrive{from{opacity:0;transform:translateY(22px)}}
+/* It keeps you company, and blinks now and then (the build gives each eye a group of its own). */
+.lost-pal .eye{transform-box:fill-box;transform-origin:center;animation:blink 5.6s 1.4s infinite}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.06)}}
 
 @media(max-width:899px){
   /* One column of reading. */

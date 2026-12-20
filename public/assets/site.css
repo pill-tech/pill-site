@@ -1,6 +1,6 @@
 @font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
-/* The site's stylesheet (Astra Round 3): the bar is <header class="top">, every asset address starts at /, and the faces are the build's own (ops/build-flagship.mjs). */
+/* The site's stylesheet: the bar is <header class="top">, every asset address starts at /, and the faces are the build's own (ops/build-flagship.mjs). */
 :root {
   color-scheme: light dark;
   --bg:light-dark(#f9f8f4,#0d0e0e);
@@ -25,6 +25,8 @@
 body,h1,h2,h3,p,fieldset,legend{margin:0;padding:0}
 body{font:450 var(--body)/1.48 "Instrument Sans",Arial,sans-serif;background:var(--bg);color:var(--fg);letter-spacing:-.014em}
 ::selection{background:var(--signal);color:#121311}
+html{scrollbar-color:var(--control) var(--bg)}
+input{caret-color:var(--accent)}
 a,button,input{color:inherit;font:inherit;letter-spacing:inherit;touch-action:manipulation}
 a{text-underline-offset:.2em}
 button,fieldset,input{background:none;border:0}
@@ -102,7 +104,7 @@ footer{background:var(--surface)}
 footer{padding-inline:max(var(--gutter),calc((100% - 1376px)/2))}
 
 /* The shared field */
-:root{--rule:light-dark(#d6d7d1,#393a36);--reading:light-dark(#41423f,#c5c6bf);--inset:clamp(24px,3.3vw,52px)}
+:root{--rule:light-dark(#d6d7d1,#393a36);--reading:light-dark(#41423f,#c5c6bf);--inset:clamp(24px,3.3vw,52px);--out:cubic-bezier(.16,1,.3,1);--io:cubic-bezier(.65,0,.35,1)}
 body{overflow-wrap:break-word}
 main{overflow:clip}
 :where(button,a){-webkit-tap-highlight-color:transparent}
@@ -117,15 +119,6 @@ main{overflow:clip}
 .models span{gap:.33em}
 .models img{width:1.16em;height:1.16em}
 .intro .meta{margin-top:10px}
-.field{position:relative;isolation:isolate;aspect-ratio:11/10;width:116%;margin-left:-7%;display:grid;place-items:center;background:var(--bg)}
-.field:before{position:absolute;content:"";inset:0;background:url(/assets/mind-light.webp) center/contain no-repeat;z-index:-1}
-.field:before{mask-image:radial-gradient(ellipse at center,#000 62%,transparent 72%)} /* taste-skill-ignore — alpha mask feathers the rectangular WebP edge */
-[data-theme=dark] .field:before{background-image:url(/assets/mind-dark.webp);}
-@media(prefers-color-scheme:dark){
-  html:not([data-theme]) .field:before{background-image:url(/assets/mind-dark.webp);}
-}
-.core{width:40%;height:auto}
-.field svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
 .block p,.ledger p,.extras p{color:var(--reading)}
 .block p b,.block h3{color:var(--fg)}
 .split{align-items:center}
@@ -137,28 +130,7 @@ h2{font-size:clamp(40px,4.12vw,68px)}
 h3{font-size:clamp(22px,1.85vw,30px);line-height:1.15}
 .ledger>div{padding-block:24px}
 .ledger p{font-size:.96em;margin-top:.4em}
-/* Per-project permissions */
-.control{grid-template-columns:1fr .95fr}
-.console,.sheet{border-radius:24px;padding:clamp(26px,2.5vw,42px);font-size:clamp(16px,1.24vw,20px);font-variant-numeric:tabular-nums;background:var(--bg)}
-.panel-top,.permissions button{justify-content:space-between;gap:10px}
-.panel-top strong{font-size:1.1em;letter-spacing:-.02em}
 select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--surface);padding:8px;min-height:44px;cursor:pointer}
-.gauge{position:relative;width:min(100%,300px);margin:2em auto 1.5em;text-align:center}
-.gauge>svg{width:100%;height:auto;stroke-width:12;stroke-linecap:butt;fill:none}
-.track{stroke:var(--control)}
-.ticks{stroke:var(--bg);stroke-dasharray:.5 1.5;stroke-dashoffset:.25;stroke-width:14}
-.fill{stroke:var(--signal);transition:stroke-dasharray .45s ease}
-.gauge>div{position:absolute;bottom:0;width:100%;font-size:var(--small)}
-.gauge strong{display:block;font-size:clamp(32px,3.2vw,50px);letter-spacing:-.04em}
-.gauge button{position:absolute;bottom:-10px;background:var(--surface)}
-#less{left:0}
-#more{right:0}
-.gauge button:disabled{opacity:.38}
-.permissions button{font-weight:540;width:100%;min-height:48px;text-align:left}
-.permissions span{display:flex;gap:10px;align-items:center;color:var(--dim)}
-.permissions span:after{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:50%}
-.permissions [aria-pressed=true] span:after{background:var(--accent);border-color:var(--accent)}
-.console .meta{text-align:center}
 .catalog{display:grid;place-items:center;text-align:center}
 .apps{grid-template-columns:repeat(5,1fr);max-width:540px;gap:clamp(12px,1.3vw,22px)}
 #example{margin-top:32px;min-height:4.5em;max-width:35ch}
@@ -166,7 +138,7 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
 .extras svg{width:38px;height:38px;stroke-width:1.55;margin-bottom:24px}
 .extras p{font-size:.94em}
 @media(hover:hover){
-  nav a:hover,.github:hover,.try:hover,.link:hover,.permissions button:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}
+  nav a:hover,.github:hover,.try:hover,.link:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}
   a.button:hover,.button:hover{transform:translateY(-2px)}
   .icon:hover{background:var(--control)}
   .apps button:hover{transform:translateY(-4px)}
@@ -222,20 +194,8 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   h2{font-size:clamp(33px,9vw,51px);line-height:1.04}
   .intro h1+p{max-width:27em;font-size:clamp(17px,4.3vw,20px)}
   .intro .actions{margin:24px 0 25px}
-  .field{width:min(109%,480px);align-self:center;margin:0}
   .models{gap:5vw;font-size:clamp(16px,4.4vw,21px)}
   .models span{gap:.26em}
-}
-@media(max-width:540px){
-  .field:before{background-image:url(/assets/tiny-light.webp)}
-  [data-theme=dark] .field:before{background-image:url(/assets/tiny-dark.webp)}
-  @media(prefers-color-scheme:dark){html:not([data-theme]) .field:before{background-image:url(/assets/tiny-dark.webp)}}
-}
-@media(prefers-reduced-motion:no-preference){
-  #swarm circle{animation:flash 1.5s ease-in-out 2}
-  #swarm circle:nth-child(3n){animation-delay:.35s}
-  #swarm circle:nth-child(3n+1){animation-delay:.6s}
-  @keyframes flash{0%,100%{opacity:.2}50%{opacity:1}}
 }
 
 /* The hero and shared layout */
@@ -256,11 +216,6 @@ a:hover{text-underline-offset:4px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
 .intro .actions{margin:32px 0 38px}
 .intro .meta{font-size:clamp(14px,1.08vw,17px)}
-.field{width:117%;margin-left:-7%}
-
-#swarm{pointer-events:none}
-.core{transition:transform .8s cubic-bezier(.22,.65,.15,1)}
-@media(hover:hover){.field:hover .core{transform:translateY(-1.3%) rotate(-3deg)}}
 
 .heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
 .heading p{max-width:48ch}
@@ -269,7 +224,7 @@ a:hover{text-underline-offset:4px}
 #projects .heading p{font-size:.94em}
 .choices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 auto 22px;padding:5px;background:var(--surface);border-radius:19px}
 .paper .choices{background:var(--control)}
-.choices button{min-height:48px;font-size:clamp(15px,1.17vw,18px);font-weight:560;border-radius:14px;padding:9px;display:flex;justify-content:center;align-items:center;gap:.5em;line-height:1.24}
+.choices button{min-height:48px;font-size:clamp(15px,1.17vw,18px);font-weight:560;border-radius:14px;padding:9px;display:flex;justify-content:center;align-items:center;gap:.5em;line-height:1.24;transition:background-color .28s ease,color .28s ease,transform .18s}
 .choices button svg{stroke-width:1.65;width:19px;height:19px}
 .choices [aria-pressed=true],.mini{background:var(--fg);color:var(--bg)}
 .choices [aria-pressed=false]:hover,#files button:hover{background:var(--plate)}
@@ -277,30 +232,19 @@ a:hover{text-underline-offset:4px}
 h2{line-height:1.045}
 .mini{font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.2;padding:10px 18px;min-height:42px;font-weight:560;border-radius:30px;flex:none}
 .mini:hover{transform:translateY(-1px)}
-.hdg,.checks,.revision,.panel-top,.permissions button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hdg,.checks,.revision{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hdg h3{font-size:1.25em}
-.hdg>span,.instruction,.revision p,.memory p,.spec p,.scenes ol,.plans small{font-size:.94em;color:var(--dim)}
-/* Linked decisions and outcomes */
-.scenes article{display:grid;grid-template-columns:1fr 1.12fr 1fr;font-size:var(--dial)}
-.scenes article>div{padding:clamp(20px,2.7vw,46px);background:var(--plate);min-width:0}
-.scenes article>div+div{border-left:var(--edge)}
-.scenes article{border-radius:22px;overflow:hidden;border:var(--edge)}
-.scenes b{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;justify-content:space-between}
+.hdg>span,.instruction,.revision p,.memory p,.plans small{font-size:.94em;color:var(--dim)}
+/* Outcomes */
 time{font-size:.88em;font-weight:480;color:var(--dim)}
-.scenes p{margin-top:.56em}
-.scenes .event p,.askfrom .bub{font-size:1.48em;font-weight:540;line-height:1.25;letter-spacing:-.033em;color:var(--fg);margin-top:1.5em}
-.price{font-size:2em;letter-spacing:-.04em;margin-top:1em;font-weight:550}
-.price s{color:var(--dim);text-decoration-color:var(--accent)}
-.scenes ol{padding-left:1.3em;margin-bottom:0;line-height:1.42}
-.scenes li{padding-left:.25em;margin-top:14px}
-.scenes li::marker{color:var(--accent)}
-.slide,.proposal{border-radius:6px;padding:16px 20px;background:#ffc0a9 url(/assets/rings.svg) right -64px center / auto 150% no-repeat;color:#151613;display:grid;margin-bottom:22px;font-size:15px;line-height:1.1}
+.askfrom .bub{font-size:1.48em;font-weight:540;line-height:1.25;letter-spacing:-.033em;color:var(--fg);margin-top:1.5em}
+.slide,.proposal{border-radius:6px;padding:16px 20px;background:#ffc0a9 url(/assets/rings.svg) right -64px center / auto 150% no-repeat;color:#151613;display:grid;font-size:15px;line-height:1.1}
 .slide strong{font-size:3em;margin:8px 0;letter-spacing:-.055em}
 .slide.annual{background:#ffd776}
 .annual strong{font-size:2.2em;max-width:5em}
 .proposal,.pagecrop,.report{font:normal 2em Georgia,serif;background:#fbfaf3;color:#233632;border:var(--edge)}
 .proposal small{font:500 14px "Instrument Sans",sans-serif;margin-top:38px}
-.memory,.messages{display:grid;grid-template-columns:repeat(4,1fr);margin-top:clamp(54px,6.6vw,105px);gap:clamp(28px,4.1vw,66px)}
+.memory{display:grid;grid-template-columns:repeat(4,1fr);margin-top:clamp(54px,6.6vw,105px);gap:clamp(28px,4.1vw,66px)}
 .memory h3{font-size:1.2em;margin:16px 0 10px}
 .memory svg{width:80px;height:54px;stroke-width:1.55}
 .memory svg :nth-child(4){stroke:var(--accent);stroke-width:2.7}
@@ -336,17 +280,11 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
   .heading br{display:none}
   #projects .heading p,.heading p{font-size:1.01rem}
   .heading p{max-width:65ch}
-  .scenes article{grid-template-columns:1fr 1.1fr}
-  .scenes .event{grid-column:1/-1}
-  .scenes .event p,.price{display:inline-block;margin:10px 30px 0 0;font-size:22px}
-  .scenes .work,.scenes .spec{border-top:var(--edge)}
-  .scenes article .work{border-left:0}
   .hero{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:0}
   .intro h1{font-size:min(8vw,65px)}
   .intro h1+p{max-width:29em;margin:26px auto 0}
   .intro{padding:50px 0 0}
   .intro .actions,.models{justify-content:center}
-  .field{width:min(105%,620px);margin:0}
   .hero .meta{margin-top:7px}
   .intro .actions{margin-bottom:25px}
   #projects{padding-top:48px}
@@ -359,8 +297,7 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
   .hero .button{padding-inline:16px}
   .hero .models{gap:5vw}
   .hero .meta{font-size:14px}
-  .field{width:min(111%,510px)}
-  .split,.control{grid-template-columns:1fr}
+  .split{grid-template-columns:1fr}
   footer{flex-wrap:wrap;gap:24px;padding-block:40px}
   footer nav{flex-wrap:wrap;gap:18px}
   .top #menu{border:0}
@@ -381,9 +318,6 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
   .actions .try,.actions .button{gap:6px}
   .intro .try svg{width:21px;height:21px}
   .intro .meta{font-size:13px}
-  .scenes article{display:block}
-  .scenes article>div+div{border-left:0}
-  .scenes .spec{display:flex;flex-direction:column}
   .choices{border-radius:16px;gap:4px;margin-bottom:14px}
   .choices button{font-size:14px;padding:7px 3px;min-height:44px;border-radius:12px}
   .choices button svg{width:16px;height:16px}
@@ -397,7 +331,6 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
   :root{--gutter:15px}
   .intro .actions{font-size:14px;gap:10px}
   .intro .button{padding:0 11px}
-  .hero .field{width:109%}
   .hero .models{gap:12px;font-size:15px}
   .choices button{font-size:13px}
   #mind .choices button{font-size:13px}
@@ -405,18 +338,7 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
 }
 
 
-/* Project permissions */
-.console{background:var(--plate);padding:var(--space)}
-#knob{fill:var(--fg);stroke:var(--plate);stroke-width:3;transition:cx .25s,cy .25s}
-.gauge>div{pointer-events:none}
-.gauge svg{touch-action:none;cursor:pointer}
-.gauge button{z-index:1}
-.permissions button{border-top:var(--edge);font-size:.96em}
-.permissions span{font-size:.92em}
-.permissions span:after{height:10px;width:10px}
-.console select{max-width:60%}
-.console option{background:var(--surface);color:var(--fg)}
-#scope,.apps button,.phone{border:var(--edge)}
+.apps button{border:var(--edge)}
 /* Workbook and revisions */
 .pack{display:grid;grid-template-columns:30% minmax(0,1fr)}
 .book,.drawers{padding:var(--space);min-width:0}
@@ -424,8 +346,9 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
 .drawers p{margin-top:10px}
 #files{margin-top:22px}
 #files button{display:block;width:100%;text-align:left;font-weight:600;padding:16px 18px;line-height:1.35;border-radius:10px;overflow:hidden;font-size:1em;overflow-wrap:anywhere}
-#files button[aria-pressed=true],#files button:hover{background:var(--surface)}
-#files button[aria-pressed=true]{border-inline-start:3px solid var(--accent)}
+#files button:hover{background:var(--surface)}
+/* The open file is a step deeper than one that is only pointed at. */
+#files button[aria-pressed=true]{background:var(--control)}
 #files button small{display:block;color:var(--dim);font-weight:460;margin-top:3px}
 #files .pagecrop,#files .deckcrop{display:block;width:100%;max-width:100%;min-width:0;padding:14px 8%;border-radius:5px;margin-top:12px;font-size:1.12em}
 #files .pagecrop{background:#fbfaf3 url(/assets/summit.webp) center bottom/100% auto no-repeat;aspect-ratio:2.8;font-size:1.06em}
@@ -473,25 +396,11 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
 #example{max-width:32ch;font-size:1em}
 .extras>div{border-top:var(--edge)}
 .extras>div>svg{display:none}
-.browser,.skillArt{height:180px;max-width:340px;width:94%;margin:44px auto 48px;background:var(--plate);border-radius:16px;box-shadow:var(--lift);border:var(--edge);font-size:16px;padding:22px;display:grid;align-content:space-between;position:relative} /* taste-skill-ignore — give the small browser specimen its window depth */
+.browser{height:180px;max-width:340px;width:94%;margin:44px auto 48px;background:var(--plate);border-radius:16px;box-shadow:var(--lift);border:var(--edge);font-size:16px;padding:22px;display:grid;align-content:space-between;position:relative} /* taste-skill-ignore — give the small browser specimen its window depth */
 .browser div,.browser>span{display:flex;justify-content:space-between}
-.browser div,.skillArt span{color:var(--dim);border-bottom:var(--edge);padding-bottom:9px}
+.browser div{color:var(--dim);border-bottom:var(--edge);padding-bottom:9px}
 .browser>b{background:var(--fg);color:var(--bg);text-align:center;border-radius:30px;padding:9px}
 .browser svg{position:absolute;top:80%;right:30%;color:var(--fg);fill:var(--bg)}
-.skillArt{transform:rotate(-3deg);box-shadow:5px 6px 0 var(--control),11px 13px 0 var(--plate),0 20px 16px -15px #12131155} /* taste-skill-ignore — two offset sheets depict a stack of saved Skills */
-.messages{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0;gap:1.75vw}
-.phone{background:var(--faint);padding:clamp(18px,2vw,34px);border-radius:28px;font-size:clamp(16px,1.18vw,18px);line-height:1.35;--bubble:#1056bc}
-.phone:nth-child(2){--bubble:#126247}
-.phone:nth-child(3){--bubble:#156187}
-.phone h3{font-size:1.1em;text-align:center;border-bottom:var(--edge);padding:0 0 15px}
-.phone h3:before{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bubble);margin-right:9px;content:''}
-.phone .tx-cap{text-align:center;margin:22px 0 12px;font-size:14px}
-.tx-pic{display:flex;align-items:flex-start;flex-direction:column;gap:8px}
-.phone .bub{padding:11px 15px;border-radius:18px 18px 18px 5px;background:var(--control);color:var(--fg);max-width:88%}
-.phone .me{align-self:end;background:var(--bubble);color:white;border-radius:18px 18px 5px 18px}
-.phone .rcpt{display:grid;gap:6px;margin-left:auto;padding:14px 20px;background:#fff9eb;color:#20211f;font-size:15px;transform:rotate(2deg)}
-.phone .rcpt b{color:inherit}
-.rcpt span+span{border-top:2px dashed currentColor;padding-top:4px}
 .weave{max-width:72%;margin-bottom:20px}
 [data-theme=dark] .weave{filter:invert(1)}
 @media(prefers-color-scheme:dark){html:not([data-theme]) .weave{filter:invert(1)}}
@@ -503,9 +412,17 @@ time{font-size:.88em;font-weight:480;color:var(--dim)}
 .faq-list{border-top:var(--edge)}
 .qa{border-bottom:var(--edge);padding:0}
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:18px;font-size:1.03em;line-height:1.25;font-weight:560}
-summary:after{content:'+';font-size:1.3em;flex:none}
+summary:after{content:'';flex:none;width:15px;height:15px;background:linear-gradient(currentColor,currentColor) center/100% 1.8px no-repeat,linear-gradient(currentColor,currentColor) center/1.8px 100% no-repeat;transition:background-size .32s var(--out),transform .32s var(--out)} /* taste-skill-ignore — two bars of one colour draw the plus; nothing fades */
 summary::-webkit-details-marker{display:none}
-details[open] summary:after{content:'−'}
+details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(180deg)}
+/* Where the browser can measure it, an answer opens to its own height; elsewhere it is simply there. */
+@media(prefers-reduced-motion:no-preference){
+  @supports selector(::details-content){
+    :root{interpolate-size:allow-keywords}
+    .qa::details-content{block-size:0;overflow:clip;transition:block-size .42s var(--out),content-visibility .42s allow-discrete}
+    .qa[open]::details-content{block-size:auto}
+  }
+}
 .qa p{padding:0 6% 20px 0;font-size:.9em;max-width:64ch}
 #download{border-top:var(--edge);background:var(--plate)}
 #get{font-size:clamp(50px,6vw,96px);letter-spacing:-.055em}
@@ -525,16 +442,11 @@ details[open] summary:after{content:'−'}
   #files .deckcrop{min-height:122px}
 }
 @media(max-width:940px){
-  .messages{grid-template-columns:1fr 1fr}
-  .phone:last-child{grid-column:1/-1}
-  .phone:last-child .bub{max-width:60%}
   .pack{grid-template-columns:1fr}
   .book{border-left:0;border-top:var(--edge);border-radius:0 0 24px 24px}
   #files{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   #files button{font-size:15px;border:var(--edge)}
   #files button span:is(.pagecrop,.deckcrop){display:none}
-  .panel-top{flex-wrap:wrap}
-  .permissions button{font-size:15px}
   .faq{grid-template-columns:1fr;gap:32px}
   .ml-form{flex-wrap:wrap}
   .ml-form .ml-in{width:100%;flex:auto}
@@ -542,16 +454,10 @@ details[open] summary:after{content:'−'}
 }
 @media(max-width:700px){
   footer{justify-content:start}
-  .messages{grid-template-columns:1fr;gap:20px}
-  .phone{padding:24px}
-  .phone:last-child .bub{max-width:88%}
-  .phone .bub{font-size:16px}
-  .phone h3{font-size:18px}
   .extras{gap:38px}
   .apps button img{width:54%;height:54%}
   .apps{gap:12px}
   .extras>div{padding-top:10px}
-  .console .meta{font-size:14px}
   #files{grid-template-columns:1fr;margin-top:12px}
   #files button{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:12px 8px;font-size:14px}
   #files button small{font-size:12px;margin-top:0}
@@ -584,10 +490,6 @@ details[open] summary:after{content:'−'}
  .sheet .hdg{gap:5px;font-size:15px}
  .voice{font-size:14px}
  .revision{flex-wrap:wrap}
- .panel-top{font-size:14px;gap:4px}
- .console select{font-size:14px}
- .gauge>div{font-size:12px}
- .gauge button{bottom:-14px}
 }
 
 .outart{max-width:268px;margin:50px auto 12px;position:relative;font-size:15px;font-weight:540}
@@ -602,7 +504,6 @@ details[open] summary:after{content:'−'}
 .ticket{border-left:12px solid #ff4019}
 .ticket del{font-size:1.4em}
 #outcomes .bill b,#outcomes .ticket b{color:#171b19}
-.block .phone h3{text-align:center}
 @media(max-width:1050px){
  .askfrom{display:grid;grid-template-columns:minmax(0,1fr) 192px;gap:10px 7%;align-items:center}
  .askfrom .bub,.askfrom .via{margin:0}
@@ -637,7 +538,7 @@ details[open] summary:after{content:'−'}
  .intro .actions{gap:9px}
 }
 
-/* Production: what pill.dev adds to Round 3. */
+/* What the bar, the footer and the downloads need on every page. */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* The product's name, kept from a browser's translation (build-flagship.mjs keep()), reads as the text around it. */
 .nm{display:contents}
@@ -652,8 +553,6 @@ details[open] summary:after{content:'−'}
 footer{flex-wrap:wrap}
 footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px;border-top:var(--edge)}
 .ft-get{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
-/* The dial's keyboard control is the gauge's: its focus ring is drawn around the arc. */
-.gauge:has(#dial-in:focus-visible)>svg{outline:3px solid var(--accent);outline-offset:6px;border-radius:12px}
 /* Each project's Asks and answers are on the page; projects.js shows the open project's. */
 .answers{display:contents}
 /* The update check, in the ledger's last line. */
@@ -686,22 +585,123 @@ html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download
   html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install>.actions,html:not(.is-desk).ready #download .install>.command{display:none}
 }
 @media(max-width:900px){.hero .ml-box{margin-inline:auto;text-align:left}}
+/* A chosen Outcome arrives in the order it happens: the ask, then its steps, one after another. */
+@media(prefers-reduced-motion:no-preference){
+  .plans article.selected{animation:none}
+  .plans article.selected .askfrom,.plans article.selected .rows li{animation:enter .5s var(--out) both}
+  .plans article.selected .rows li:nth-child(1){animation-delay:.05s}
+  .plans article.selected .rows li:nth-child(2){animation-delay:.1s}
+  .plans article.selected .rows li:nth-child(3){animation-delay:.15s}
+  .plans article.selected .rows li:nth-child(4){animation-delay:.2s}
+  .plans article.selected .rows li:nth-child(5){animation-delay:.25s}
+  .plans article.selected .rows li:nth-child(6){animation-delay:.3s}
+}
+/* The section links glide to their section, unless motion is not wanted. */
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* Who did it, in one column: a name without a mark starts where the others' names do. */
+.by:not(:has(img)):not(:has(.cnt)){padding-left:25px}
+
+/* The hero's field: thousands of strands swirl as one around the woven capsule. Without script, or with reduced motion, it is a still picture. */
+.field{position:relative;isolation:isolate;aspect-ratio:11/10;width:117%;margin-left:-7%;display:grid;place-items:center;background:var(--bg)}
+.field:before{position:absolute;content:"";inset:0;background:url(/assets/mind-light.webp) center/contain no-repeat;z-index:-1}
+.field:before{mask-image:radial-gradient(ellipse at center,#000 66%,transparent 71%)} /* taste-skill-ignore — alpha mask feathers the rectangular WebP edge */
+[data-theme=dark] .field:before{background-image:url(/assets/mind-dark.webp)}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .field:before{background-image:url(/assets/mind-dark.webp)}
+}
+.core{width:40%;height:auto}
+/* The strands that pass in front of the capsule, in the still: a second picture, laid over the capsule's own box. */
+.field:after{position:absolute;content:"";inset:0;margin:auto;width:40%;aspect-ratio:450/404;background:url(/assets/core-over-light.webp) center/contain no-repeat;pointer-events:none}
+[data-theme=dark] .field:after{background-image:url(/assets/core-over-dark.webp)}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .field:after{background-image:url(/assets/core-over-dark.webp)}
+}
+/* The live field is drawn over the capsule (field.js): it comes in over the still, which then steps back. The capsule is moved by the script, frame by frame. */
+.strands{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .6s}
+.field:before,.field:after{transition:opacity .9s .35s}
+.field.flowing .strands{opacity:1}
+.field.flowing:before,.field.flowing:after{opacity:0}
+@media(max-width:900px){
+  .field{width:min(105%,620px);margin:0}
+}
+@media(max-width:760px){
+  .field{width:min(111%,510px);align-self:center}
+}
+@media(max-width:540px){
+  .field:before{background-image:url(/assets/tiny-light.webp)}
+  [data-theme=dark] .field:before{background-image:url(/assets/tiny-dark.webp)}
+  @media(prefers-color-scheme:dark){html:not([data-theme]) .field:before{background-image:url(/assets/tiny-dark.webp)}}
+}
+@media(max-width:370px){
+  .hero .field{width:109%}
+}
+
+/* The film. "See it in action" opens it in the page: a dark room in both themes, the picture growing from the button that was pressed. */
+.try .len{margin-left:.5em;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
+.try svg{transition:transform .32s var(--out)}
+@media(hover:hover){.try:hover svg{transform:scale(1.12)}}
+/* The page does not scroll under the film. Where a scrollbar took room, film.js keeps that room, so nothing moves. */
+html.film-open{overflow:hidden}
+.film{--room:clamp(12px,3.4vw,56px);position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:var(--room);border:0;background:none;color:#f4f4f1;color-scheme:dark;overflow:hidden;overscroll-behavior:contain;touch-action:none}
+.film[open]{display:grid;place-items:center}
+.film::backdrop{background:rgb(6 7 7 / 0);transition:background-color .34s ease,backdrop-filter .34s ease,-webkit-backdrop-filter .34s ease} /* taste-skill-ignore — the room behind the film dims and goes out of focus */
+.film.in::backdrop{background:rgb(6 7 7 / .9);-webkit-backdrop-filter:blur(18px) saturate(.7);backdrop-filter:blur(18px) saturate(.7)} /* taste-skill-ignore — the room behind the film dims and goes out of focus */
+/* As wide as the window allows, and never taller than it: the bar under the picture and the close button keep their room. */
+.film-in{width:min(1240px,100%,calc((100dvh - 2 * var(--room) - 108px) * 16 / 9));display:grid;gap:14px}
+.film-frame{position:relative;aspect-ratio:16/9;border-radius:clamp(10px,1.3vw,20px);overflow:hidden;background:#131414;box-shadow:0 0 0 1px rgb(255 255 255 / .1),0 44px 120px -24px rgb(0 0 0 / .8);opacity:0;transform:scale(.24);transition:transform .26s cubic-bezier(.5,0,.75,0),opacity .2s ease .06s} /* taste-skill-ignore — the film floats over the page: a dialog */
+.film.in .film-frame{opacity:1;transform:none;transition:transform .62s var(--out),opacity .22s ease}
+.film video{display:block;width:100%;height:100%;object-fit:contain;background:#131414}
+.film video:focus-visible{outline:0}
+/* The keyboard's place is shown on the frame, quietly: it is a whole screen of picture. */
+.film-frame:has(video:focus-visible){box-shadow:0 0 0 2px rgb(244 244 241 / .7),0 44px 120px -24px rgb(0 0 0 / .8)} /* taste-skill-ignore — the keyboard ring on a floating frame */
+.film ::cue{font:500 1em/1.35 "Instrument Sans",Arial,sans-serif;color:#f4f4f1;background:rgb(13 14 14 / .82)}
+.film-bar{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-inline:4px;font-size:16px;font-weight:550;opacity:0;transition:opacity .18s ease}
+.film.in .film-bar{opacity:1;transition:opacity .4s ease .22s}
+.film-bar h2{font-size:inherit;letter-spacing:-.014em;line-height:1.3}
+.film-bar .link{padding-block:6px;text-decoration-color:#ff6746}
+/* The film's last screen draws a Download button. This is that button, made real: it lies over the drawn one, in the picture's own
+   measures, and answers a pointer or the keyboard as a button does. */
+.film-go{position:absolute;left:31.1%;top:55.1%;width:37.8%;height:12.4%;border-radius:999px;transition:box-shadow .2s ease,backdrop-filter .2s ease,-webkit-backdrop-filter .2s ease} /* taste-skill-ignore — the drawn button answers the pointer */
+.film-go:focus-visible{outline:3px solid #f4f4f1;outline-offset:4px}
+@media(hover:hover){.film-go:hover{box-shadow:0 0 0 3px rgb(244 244 241 / .92);-webkit-backdrop-filter:brightness(1.12);backdrop-filter:brightness(1.12)}} /* taste-skill-ignore — the drawn button answers the pointer */
+.film-x{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));background:rgb(244 244 241 / .12);color:#f4f4f1;opacity:0;transition:opacity .2s ease,background-color .2s ease,transform .18s}
+.film.in .film-x{opacity:1;transition-delay:.16s,0s,0s}
+.film-x:focus-visible{outline-color:#ff6746}
+@media(hover:hover){.film-x:hover{background:rgb(244 244 241 / .22)}}
+/* The same next step as the page offers: the download on a computer, the link to send yourself on a phone or a tablet. */
+.for-phone{display:none}
+html.is-phone.ready .for-desk{display:none}
+html.is-phone.ready .for-phone{display:inline}
+@media(max-width:599px){
+  html:not(.is-desk).ready .for-desk{display:none}
+  html:not(.is-desk).ready .for-phone{display:inline}
+}
+@media(max-width:600px){
+  .film{--room:10px}
+  .film-in{gap:10px}
+  .film-bar{font-size:15px}
+}
+/* A short, wide window (a phone on its side): the picture takes the height, and the bar under it steps aside. */
+@media(max-height:480px) and (orientation:landscape){
+  .film{--room:8px}
+  .film-in{width:min(100%,calc((100dvh - 16px) * 16 / 9))}
+  .film-bar{display:none}
+}
 
 /* One project, two Asks, real files in place. */
-.stage,.pack,.console{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
+.stage,.pack{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
 .stage{position:relative}
 .shelf,.shelf>div,.decision,.inspector,.titlebar,.kv-tabs,#asks{display:flex;gap:12px;align-items:center}
 .shelf,.decision{justify-content:space-between}
 .shelf{padding:15px var(--space);border-bottom:var(--edge);font-size:1.1em}
 .shelf img{width:28px;height:34px}
-.shelf>span{font-size:14px;color:var(--dim)}
 .desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
 .shared,.decisions{padding:var(--space)}
 .shared{border-right:var(--edge)}
 .decisions{background:var(--faint);border-radius:0 0 24px}
 .constellation{position:relative;width:100%;margin:24px 0 16px}
-.nodes{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));position:relative;min-height:clamp(215px,17vw,280px);align-content:center}
-.nodes button{position:relative;height:clamp(27px,2.22vw,36px);border-radius:9px;display:grid;place-items:center;outline-offset:-2px}
+.nodes{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));position:relative;min-height:clamp(215px,21vw,336px);align-content:center}
+.nodes button{position:relative;height:clamp(27px,2.62vw,42px);border-radius:9px;display:grid;place-items:center;outline-offset:-2px}
 .nodes button:before{content:'';width:5px;height:11px;border:1px solid light-dark(#747873,#929590);border-radius:30px;transform:rotate(31deg);transition:transform .2s,box-shadow .2s;background:var(--plate)}
 .nodes button:nth-child(4n+2):before{transform:rotate(-32deg)}
 .nodes button:nth-child(3n):before{transform:rotate(62deg)}
@@ -710,21 +710,25 @@ html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download
 .nodes .lit:after{content:'';position:absolute;width:25px;height:25px;border:1px solid var(--accent);border-radius:50%}
 .nodes button:hover:before{transform:scale(1.25) rotate(32deg)}
 #wires{position:absolute;width:100%;height:100%;pointer-events:none;stroke:var(--accent);stroke-width:1.5;overflow:visible}
-#wires path:nth-child(2){opacity:0;stroke-width:3;stroke-dasharray:.11 1;stroke:var(--fg);filter:drop-shadow(0 0 4px var(--signal))} /* taste-skill-ignore — make the single moving signal visible */
-@keyframes relay{0%{stroke-dashoffset:.11;opacity:1}94%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
-@keyframes arrive{0%{transform:translateX(0)}35%{transform:translateX(5px)}100%{transform:translateX(0)}}
-.sent #wires path:nth-child(2){animation:relay 1.18s ease-in-out}
-.sent li{animation:arrive .48s ease}
-.sent li:nth-child(2){animation-delay:.46s}
-.sent li:nth-child(3){animation-delay:.92s}
+/* One decision, everywhere at once. Nothing is passed along from thread to thread: the threads it reaches change in the same
+   instant, and the whole field turns with them, every capsule half a turn, which leaves each exactly as it was. */
+@keyframes turn{to{rotate:180deg}}
+@keyframes held{30%{stroke-width:4;opacity:1}}
+@keyframes land{0%{background-color:color-mix(in srgb,var(--signal) 30%,transparent)}}
+@keyframes ring{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.3);opacity:0}}
+.sent .nodes button:before{animation:turn .9s var(--out)}
+.sent .nodes .point:not(.lit):after,.sync .nodes .point:not(.lit):after{content:'';position:absolute;width:25px;height:25px;border:1.5px solid var(--accent);border-radius:50%;animation:ring .9s var(--out) both}
+.sent #wires .held,.sync #wires .held{animation:held .9s var(--out)}
+.sent .chain li,.sync .chain li{animation:land .9s ease-out}
 .inspector{border-block:var(--edge);font-size:.89em;min-height:74px;line-height:1.3}
 .inspector b{width:37%;flex:none}
 .inspector span{color:var(--dim)}
-.chain{padding:0;list-style:none;margin:22px 0 0}
-.chain li{position:relative;padding-left:27px}
-.chain li+li{margin-top:18px}
-.chain li:before{content:'';position:absolute;left:0;top:6px;border:2px solid var(--accent);width:8px;height:8px;border-radius:50%;background:var(--plate)}
-.chain li:not(:last-child):after{position:absolute;left:5px;top:18px;height:calc(100% + 6px);border-left:2px solid var(--accent);content:''}
+/* The threads this decision reaches, each marked with the capsule that is lit for it in the field. They are peers: no line runs from one to the next. */
+.chain{padding:0;list-style:none;margin:14px -12px 0;display:grid;gap:2px}
+.chain li{position:relative;padding:9px 12px 9px 40px;border-radius:12px}
+.chain li:before{content:'';position:absolute;left:16px;top:13px;width:7px;height:15px;border-radius:30px;background:var(--signal);transform:rotate(31deg)}
+.chain li:nth-child(2):before{transform:rotate(-32deg)}
+.chain li:nth-child(3):before{transform:rotate(62deg)}
 .chain li span{display:block;color:var(--reading);font-size:.92em}
 #count{margin-left:5px}
 #asks,.titlebar,.kv-tabs{font-size:.93em;gap:18px}
@@ -799,7 +803,7 @@ th,thead{font-weight:560;background:var(--surface)}
 .sg input:focus,#category:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
 .sh-n{font-size:14px;margin-top:14px}
 @media(max-width:1100px){
-  .stage,.pack,.console{--space:22px}
+  .stage,.pack{--space:22px}
   .dv-file{padding:14px}
   .sg input{padding-inline:3px;font-size:14px}
 }
@@ -820,7 +824,7 @@ th,thead{font-weight:560;background:var(--surface)}
   .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
 }
 @media(max-width:715px){
-  .stage,.pack,.console{--space:16px;border-radius:18px}
+  .stage,.pack{--space:16px;border-radius:18px}
   .shared{display:block}
   .nodes{grid-template-columns:repeat(11,1fr)}
   .nodes button{height:24px}
@@ -829,12 +833,11 @@ th,thead{font-weight:560;background:var(--surface)}
   .constellation{margin:14px auto}
   .shelf{font-size:16px;gap:4px}
   .shelf>div{gap:7px}
-  .shelf>span{max-width:88px;font-size:13px;text-align:right;line-height:1.2}
-  .chain{margin-top:12px;font-size:15px}
-  .chain li+li{margin-top:8px}
-  .chain li:not(:last-child):after{height:calc(100% - 4px)}
-  .chain li{padding-left:18px}
+  .chain{margin-top:8px;font-size:15px}
+  .chain li{padding:7px 12px 7px 36px}
+  .chain li:before{left:14px;top:10px;width:6px;height:13px}
   .inspector{min-height:83px;padding:9px 0;border-bottom:var(--edge)}
+  .echo{grid-template-columns:1fr;font-size:14px}
   #asks,.titlebar,.kv-tabs{font-size:14px;gap:12px}
   .titlebar{padding-inline:12px}
   .decision .button{padding-inline:15px}
@@ -857,8 +860,20 @@ th,thead{font-weight:560;background:var(--surface)}
 }
 
 #asks .done:before{content:'';display:inline-block;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);width:5px;height:10px;margin:0 9px 1px 3px}
-#wires .tracer{stroke:var(--dim);opacity:.37;stroke-width:1}
+#wires .tracer{stroke:var(--dim);opacity:.37;stroke-width:1;transition:opacity .3s,stroke-width .3s}
 #wires .tracing{opacity:1;stroke-width:2;stroke:var(--accent)}
+#wires .held{stroke-linecap:round}
+/* A figure that follows a cell is marked for the moment it changes. */
+@keyframes tick{0%{background-color:var(--signal);color:#121311}}
+.tick{animation:tick .9s ease-out}
+/* Under the sheet: the letter's own sentence, following the cells as they are typed. */
+.echo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;margin-top:12px;padding-top:12px;border-top:var(--edge);font-size:.93em;line-height:1.4}
+.block .echo b{font-weight:570}
+.block .echo span{color:var(--reading)}
+.block .echo [data-bind]{color:var(--fg);font-weight:620;border-radius:4px;padding:0 2px;margin:0 -2px}
+.sh-n{color:var(--dim)}
+/* The cell the bar speaks of is ringed, as a spreadsheet's is. */
+.sg input.at:not(:focus){outline:2px solid var(--accent);outline-offset:-2px}
 .nodes button:focus-visible{z-index:1}
 .sg input[aria-invalid=true]{outline:2px solid var(--accent);outline-offset:-2px}
 @media(max-width:900px){.shared{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -866,6 +881,364 @@ th,thead{font-weight:560;background:var(--surface)}
  .nodes{grid-template-columns:repeat(10,minmax(0,1fr))}
  .nodes .lit:after{width:21px;height:21px}
  .kv-tabs{gap:5px}
+}
+
+/* One mind, many moving parts: three threads, each in its own window, side by side on one clock. A row is one moment and says
+   its time in every thread, so what happens in one stands beside what the others did in the same minute. */
+.threads{font-size:var(--dial)}
+.lanes{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto repeat(3,auto) auto;column-gap:12px}
+/* What comes in from outside, or the one thing you asked for: above the threads, belonging to none of them and known to all. */
+.came{grid-area:1/1/2/-1;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline;margin-bottom:12px;padding:16px 20px;border-radius:18px;background:var(--bg);line-height:1.35}
+.block .came b{font-weight:600;flex:none}
+.block .came span{color:var(--fg);font-size:1.12em;font-weight:520;letter-spacing:-.02em}
+.came.mine{width:fit-content;max-width:100%;background:var(--fg);border-radius:20px 20px 20px 6px}
+.block .came.mine span{color:var(--bg)}
+.lane{grid-row:2/6;display:grid;grid-template-rows:subgrid;min-width:0;border:var(--edge);border-radius:18px;background:var(--plate);overflow:hidden}
+.lane h3{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;border-bottom:var(--edge);background:var(--faint);font-size:1em;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.lane h3 img{width:18px;height:18px;flex:none}
+.lane ol{grid-row:2/-1;display:grid;grid-template-rows:subgrid;margin:0;padding:0;list-style:none}
+.lane li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:0 6px;align-items:baseline;align-content:start;min-width:0;padding:14px 18px 16px;line-height:1.38;transition:opacity .35s ease}
+.lane li+li{border-top:var(--edge)}
+.lane li>:not(time){grid-column:2}
+.lane time{font-size:.82em;font-weight:520;font-variant-numeric:tabular-nums}
+.block .lane p{color:var(--reading);font-size:.96em}
+/* What you said, in the one thread you said it in. */
+.block .lane .said{width:fit-content;margin:-4px 0 -3px -2px;padding:7px 14px;border-radius:17px 17px 17px 5px;background:var(--fg);color:var(--bg);font-weight:540;letter-spacing:-.015em}
+.lane .slide{width:min(100%,15.5em);margin-top:11px;padding:11px 15px;background-position:right -52px center}
+.lane .slide strong{font-size:1.9em;margin:3px 0}
+/* What all of it comes back to: one thing in your Inbox. */
+.back{grid-area:6/1/7/-1;display:flex;align-items:center;gap:8px 12px;margin-top:12px;padding:14px 18px;border:var(--edge);border-radius:18px;background:var(--plate);line-height:1.35;transition:opacity .35s ease}
+.block .back b{font-weight:600}
+.block .back>span:not(.cnt,.slide,.proposal){color:var(--reading);font-size:.96em;margin-left:6px}
+/* What is attached to it, or waits on it: the thing itself, small, at the end of the line. */
+.back .slide,.back .proposal{margin-left:auto;flex:none;padding:10px 16px;min-width:9.5em}
+.back .slide{background-position:right -40px center}
+.back .slide strong{font-size:1.25em;margin:2px 0 0;max-width:none;letter-spacing:-.03em}
+.back .proposal{font-size:1.3em;line-height:1.05}
+.back .proposal small{margin-top:5px;font-size:12.5px}
+/* The moment itself: one line across every thread. It is drawn only while the moments are being gone through. */
+.now{position:absolute;left:0;right:0;top:-1px;height:2px;border-radius:2px;background:var(--signal);opacity:0;pointer-events:none;transition:transform .8s var(--io),opacity .4s ease}
+/* Gone through once: what has not happened yet is faint, and a row arrives in every thread at the same instant. */
+.going .lane li:not(.on),.going .back:not(.on){opacity:.2}
+.going .now{opacity:1}
+@keyframes moment{0%{background-color:color-mix(in srgb,var(--signal) 22%,transparent)}}
+.going .lane li.on{animation:moment 1.1s ease-out}
+@keyframes count-in{0%{transform:scale(.4)}60%{transform:scale(1.25)}}
+.going .back.on .cnt{animation:count-in .5s var(--out)}
+@media(max-width:1100px){
+  .lane h3,.lane li{padding-inline:14px}
+  .lane li{grid-template-columns:2.9em minmax(0,1fr)}
+  .came{padding:14px 16px}
+}
+@media(max-width:820px){
+  /* Too narrow for three windows of sentences side by side: the threads stack. */
+  .lanes{display:block}
+  .now{display:none}
+  .lane{display:block}
+  .lane+.lane{margin-top:10px}
+  .lane ol{display:block}
+  .lane li{grid-template-columns:3.3em minmax(0,1fr);padding-block:12px}
+  .back{flex-wrap:wrap}
+  .back .slide,.back .proposal{margin-left:0;flex-basis:100%}
+}
+@media(max-width:600px){
+  .threads{font-size:16px}
+  .came,.back,.lane{border-radius:16px}
+}
+
+/* The dial: one pill, five kinds of work, in the order people let go of them. The red part runs on its own: the pill fills as you let go. */
+/* --n is how many kinds run on their own, 0 to 5. The red layer covers that many fifths of the pill, and the handle stands where it ends. */
+#control .heading{margin-bottom:clamp(30px,3.4vw,54px)}
+/* What this setting does, in one sentence, from the pill's own start edge; beside it, the project the dial is set for. */
+.dial-bar{display:flex;align-items:end;justify-content:space-between;gap:14px 28px;margin-bottom:18px}
+.block .dial-say{color:var(--dim);font-size:clamp(19px,1.62vw,26px);font-weight:500;letter-spacing:-.026em;line-height:1.28;text-wrap:balance}
+.block .dial-say b{color:var(--fg);font-weight:600}
+@keyframes say{from{opacity:0}}
+.dial-say b.tick{animation:say .34s var(--out)}
+#scope{flex:none;appearance:none;-webkit-appearance:none;min-height:44px;padding:0 40px 0 18px;border:var(--edge);border-radius:999px;font-size:16px;font-weight:550;letter-spacing:-.014em;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 16px center/12px 8px no-repeat}
+#scope option{background:var(--surface);color:var(--fg)}
+
+.dial{--n:2;--tip:30px;--ic-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5.5 3.5 9 7 12.5M11 5.5 14.5 9 11 12.5'/%3E%3C/svg%3E");--ic-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7 9 3.5 12.5 7M5.5 11 9 14.5 12.5 11'/%3E%3C/svg%3E");position:relative;font-size:var(--dial)}
+.ready .dial{-webkit-user-select:none;user-select:none}
+/* The empty pill is a well in the page: a step darker than the field it lies in, or a step lighter in light mode. */
+.caps{position:relative;height:clamp(238px,19.6vw,304px);border-radius:999px;background:var(--bg);overflow:hidden;overflow:clip;touch-action:pan-y}
+/* The fill is as large as the pill and starts wholly outside it: each kind you let go of brings it a fifth further in. Its leading
+   edge is drawn round, as the inner shell of a capsule is, so the part that runs reads as a second capsule sliding in. */
+.fill{position:absolute;inset:0;border-radius:0 var(--tip) var(--tip) 0/0 50% 50% 0;background:var(--signal);transform:translateX(calc((var(--n) - 5)*20%))}
+/* The fill and the handle travel only while the setting is changing (.move, from dial.js): a window that crosses the width at which
+   the pill stands up shows it there at once. With everything waiting, the fill has left the pill: its tip is not left standing in the end. */
+.dial.move .fill{transition:transform .75s var(--out),visibility 0s}
+.dial[data-n="0"] .fill{visibility:hidden}
+.dial.move[data-n="0"] .fill{transition:transform .75s var(--out),visibility 0s .75s}
+.kinds{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:100%;margin:0;padding:0;list-style:none}
+/* A kind that waits is written on the empty pill, its sentence in the quiet tone. A kind that runs is written on the red, all of it in ink. */
+/* Across, the five titles stand on one line and what each kind does hangs from it. A kind starts clear of the handle on its seam. */
+.dial .c{display:grid;grid-template-rows:43fr 57fr;gap:10px;min-width:0;padding:0 clamp(26px,2.5vw,40px) 0 clamp(24px,2.2vw,36px);color:var(--fg);transition:color .3s ease}
+.dial .c:first-child{padding-left:clamp(40px,4.4vw,70px)}
+.dial .c:last-child{padding-right:clamp(30px,2.8vw,46px)}
+.block .dial .c b{align-self:end;color:inherit;font-size:clamp(18px,1.56vw,24px);font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.dial .c span{grid-area:2/1;align-self:start;max-width:27ch;color:var(--dim);font-size:clamp(14px,1.08vw,16.5px);line-height:1.36;transition:opacity .3s ease,color .3s ease,visibility 0s}
+.dial .c.run,.dial .c.run span{color:#121311}
+.dial .c.run .w,.dial .c:not(.run) .r{opacity:0;visibility:hidden;transition:opacity .16s ease,visibility 0s .16s}
+@media(hover:hover) and (pointer:fine){.ready .dial .c{cursor:pointer}}
+
+/* The handle rides the seam: a capsule with two arrowheads, in a wide target. */
+.grip{position:absolute;inset:0;pointer-events:none;transform:translateX(calc(var(--n)*20%))}
+.dial.move .grip{transition:transform .75s var(--out)}
+.grip i{position:absolute;left:-22px;top:50%;width:44px;height:132px;margin-top:-66px;pointer-events:auto;touch-action:none;cursor:ew-resize;transition:translate .3s var(--out)}
+.grip i:before,.grip i:after{content:'';position:absolute;left:50%;top:50%;width:24px;height:72px;margin:-36px 0 0 -12px;border-radius:999px}
+.grip i:before{background:var(--fg);transition:transform .18s var(--out)}
+.grip i:after{background:var(--bg);-webkit-mask:var(--ic-x) center/18px no-repeat;mask:var(--ic-x) center/18px no-repeat}
+/* The handle stays inside the pill's two ends. */
+.dial[data-n="0"] .grip i{translate:17px 0}
+.dial[data-n="5"] .grip i{translate:-17px 0}
+.dial.move.drag .fill,.dial.move.drag .grip{transition-duration:.3s}
+.dial.drag .grip i:before{transform:scaleY(1.16)}
+/* Set back to empty while it waits just out of sight: nothing is drawn changing for that. */
+.dial.still .c,.dial.still .c span{transition:none}
+/* The ring is for the keyboard. A hand that has just let go of the handle (.ptr, from dial.js) does not get one. */
+.dial:not(.ptr):has(#dial-in:focus-visible) .grip i:before{outline:3px solid var(--accent);outline-offset:4px}
+/* Under the pill: the two places you spend your time in. */
+.places{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:clamp(40px,4.4vw,70px)}
+.places p{max-width:46ch;margin-top:.45em;font-size:.94em}
+.places p+p{margin-top:.8em}
+
+@media(prefers-reduced-motion:no-preference){
+  /* Once the pill has filled on its own (dial.js), the handle moves twice: it is there to be taken. */
+  @keyframes nudge{50%{translate:7px 0}}
+  .dial.shown:not(.used) .grip i{animation:nudge 1.5s var(--io) .35s 2}
+}
+/* Narrower than five titles can share a line with room to spare: the pill stands up, a kind to a row, and fills from the top. dial.js reads the same width. */
+@media(max-width:1199px){
+  .dial{--tip:22px;margin-block:-12px;padding-block:12px;overflow:hidden;overflow:clip}
+  .caps{height:auto;border-radius:56px;touch-action:auto}
+  .fill{border-radius:0 0 50% 50%/0 0 var(--tip) var(--tip);transform:translateY(calc((var(--n) - 5)*20%))}
+  .kinds{grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr}
+  .dial .c,.dial .c:first-child,.dial .c:last-child{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:none;align-items:center;gap:0 var(--gap);min-height:98px;padding:16px 36px}
+  .block .dial .c b{align-self:center}
+  .dial .c span{grid-area:1/2;align-self:center;max-width:none}
+  .grip{inset:12px 0;transform:translateY(calc(var(--n)*20%))}
+  .grip i{left:50%;top:-22px;width:132px;height:44px;margin:0 0 0 -66px;cursor:ns-resize}
+  .grip i:before,.grip i:after{width:72px;height:24px;margin:-12px 0 0 -36px}
+  .grip i:after{-webkit-mask-image:var(--ic-y);mask-image:var(--ic-y)}
+  .dial[data-n="0"] .grip i,.dial[data-n="5"] .grip i{translate:none}
+  .dial.drag .grip i:before{transform:scaleX(1.16)}
+  @media(prefers-reduced-motion:no-preference){@keyframes nudge{50%{translate:0 7px}}}
+}
+@media(max-width:760px){
+  .places{grid-template-columns:1fr;gap:28px}
+}
+@media(max-width:599px){
+  .dial-bar{flex-direction:column;align-items:stretch}
+  /* A long setting takes two lines here: two are kept, so the pill does not move as the sentence changes. */
+  .block .dial-say{min-height:2.56em;display:grid;align-content:end}
+  #scope{align-self:start}
+  .caps{border-radius:42px}
+  .dial .c,.dial .c:first-child,.dial .c:last-child{grid-template-columns:minmax(0,1fr);gap:5px;align-content:center;min-height:106px;padding:16px 26px}
+  .dial .c span{grid-area:2/1;align-self:start}
+  .block .dial .c b{align-self:end}
+}
+
+/* The catalogue: ten of the 220+ that are built in, and the one that is not there yet. Twelve places, so the rows are whole at any width. */
+.apps{grid-template-columns:repeat(6,minmax(0,1fr));max-width:600px}
+/* The one you add: an empty place in the same row, drawn as a pill. Its example is the one message that fills it. */
+.apps .own{grid-column:span 2;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .6em;border:1.5px dashed var(--dim);border-radius:999px;background:none;font-size:clamp(14px,1.16vw,17px);font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.apps .own svg{width:1.15em;height:1.15em;stroke-width:2.2;transition:transform .45s var(--out)}
+.apps .own[aria-pressed=true]{border-style:solid;border-color:transparent}
+.apps .own[aria-pressed=true] svg{transform:rotate(90deg)}
+.shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:7.4em;margin-top:30px}
+#example{margin-top:0;min-height:0}
+/* One message, and what comes of it. */
+.plug{display:grid;gap:12px;width:min(100%,21.5em);text-align:left}
+.block .plug .bub{width:fit-content;max-width:100%;margin-left:auto;padding:9px 15px;border-radius:19px 19px 6px 19px;background:var(--fg);color:var(--bg);font-weight:540;letter-spacing:-.015em;line-height:1.3;min-height:2.42em}
+.made{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:center;line-height:1.3}
+.made svg{grid-row:span 2;width:44px;height:44px;padding:11px;border-radius:50%;background:#fcfcfa;color:#121311;stroke-width:1.7}
+.block .made b{font-weight:600}
+.block .made span{color:var(--dim);font-size:.9em}
+@keyframes made{from{opacity:0;transform:translateY(8px) scale(.96)}}
+.plug.typing .made{visibility:hidden}
+.plug.done .made{animation:made .5s var(--out)}
+/* Under the catalogue: two more ways it reaches your work. The second is a Playbook lying over a page of the project Wiki. */
+.lore{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));align-items:start;width:96%;max-width:440px;min-height:180px;margin:32px auto 44px;font-size:15px;line-height:1.3}
+.lore>div{grid-row:1;display:grid;align-content:start;padding:15px 18px 14px;border:var(--edge);border-radius:14px;background:var(--plate);box-shadow:var(--lift)} /* taste-skill-ignore — two sheets lying on one another, as the browser specimen beside them floats */
+.lore span{color:var(--dim);font-size:13px}
+.block .lore b{margin:1px 0 7px;font-size:16.5px;font-weight:600;letter-spacing:-.02em;color:var(--fg)}
+.wiki{grid-column:1/12;transform:rotate(-3.5deg)}
+.block .lore .wiki p{max-width:none;margin:0;padding:5px 0;border-top:var(--edge);font-size:14px;color:var(--reading)}
+.playbook{grid-column:10/21;margin-top:34px;transform:rotate(2deg)}
+.playbook ol{display:grid;margin:0;padding:0;list-style:none}
+.playbook li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:var(--edge);font-size:14px;font-weight:540}
+.playbook img{width:16px;height:16px;flex:none}
+/* Where the catalogue's column is narrow, four to a row: the marks keep their size. */
+@media(max-width:1100px){
+  .apps{grid-template-columns:repeat(4,minmax(0,1fr));max-width:420px}
+}
+@media(max-width:700px){
+  .apps .own{font-size:15px}
+  .shown{margin-top:24px}
+}
+@media(max-width:370px){
+  .apps .own{font-size:14px;gap:.25em}
+}
+
+/* Just text it: the assistant in the three apps it lives in. Each screen is that app's own: its bar, its thread and its field, in its own light and dark. */
+/* A screen is drawn 375 points across and scales as one piece: .tx-dev is a size container, and one em inside .tx-bez is the 17 point body size at that width
+   (14.5px where a browser has no container units). The type is the system face, as in the apps themselves. */
+.tx-row{display:flex;justify-content:space-between;gap:clamp(18px,2.4vw,40px);padding-block:2px}
+.tx-ph{flex:none;width:clamp(292px,23.6vw,340px);margin:0}
+.tx-ph figcaption{margin-top:clamp(14px,1.4vw,20px);text-align:center;font-size:clamp(15px,1.17vw,18px);font-weight:560}
+.tx-dev{container-type:inline-size}
+.tx-bez{font-size:14.5px;font-size:calc(100cqw*17/393);padding:.53em;border-radius:3.24em;background:#0a0a0b;box-shadow:0 0 0 1px light-dark(#c4c3bd,#353636)} /* taste-skill-ignore — the edge of the device */
+.tx-scr{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;aspect-ratio:375/812;overflow:hidden;border-radius:2.71em;background:var(--c-bg);color:var(--c-ink);font:400 1em/1.294 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.024em;font-variant-numeric:normal;text-align:left;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;user-select:none;cursor:default}
+/* The phone's own strip: the time, the island, signal, Wi-Fi and battery. At the foot, the home indicator. */
+.tx-sb{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;height:3.18em;padding:.32em 1.82em 0 2.3em}
+.tx-sb b{font-size:.97em;font-weight:600;letter-spacing:-.02em}
+.tx-sb span{display:flex;align-items:center;gap:.37em}
+.tx-sb svg{fill:currentColor;stroke:none;width:1.02em;height:.68em}
+.tx-sb svg+svg{width:.91em}
+.tx-sb svg+svg+svg{width:1.58em;height:.76em}
+.tx-sb:after{content:"";position:absolute;left:50%;top:.68em;width:7.3em;height:2.12em;margin-left:-3.65em;border-radius:2em;background:#000}
+.tx-scr:after{content:"";position:absolute;z-index:3;left:50%;bottom:.47em;width:8em;height:.3em;margin-left:-4em;border-radius:1em;background:var(--c-ink)}
+/* What the three share: a bar over the thread, the thread held to its foot as a chat is, and a field under it. */
+.tx-bar{position:relative;z-index:2;background:var(--c-bar);box-shadow:0 1px 0 var(--c-line)} /* taste-skill-ignore — the app’s own bar */
+.tx-bk{width:.7em;height:1.17em;stroke-width:2.7}
+.tx-av{border-radius:50%;background:#f4f4f1;object-fit:contain;box-shadow:0 0 0 1px light-dark(rgb(0 0 0/.1),transparent)} /* taste-skill-ignore — the app’s own avatar edge */
+.tx-sub{font-size:.72em;letter-spacing:0;color:var(--c-dim)}
+.tx-th{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:0;overflow:hidden}
+.tx-msgs{position:relative;display:flex;flex-direction:column;align-items:flex-start;margin:0;padding:.5em .94em .6em;list-style:none;transition:transform .42s cubic-bezier(.2,.85,.25,1)}
+.tx-m{position:relative;isolation:isolate;max-width:80%;margin-top:.5em}
+.tx-m.tx-me{align-self:flex-end}
+.tx-m.tx-me+.tx-m.tx-me,.tx-m.tx-in+.tx-m.tx-in{margin-top:.12em}
+.tx-ib{position:relative;z-index:2;display:flex;align-items:center}
+.tx-ib svg{flex:none}
+.tx-fd{flex:1;display:flex;align-items:center;justify-content:space-between;min-width:0;height:2.12em;border-radius:1.1em}
+/* In WhatsApp and Telegram the time, and the ticks of a sent message, stand inside the bubble at its foot: the last line keeps room for them. */
+.tx-t:after{content:"";display:inline-block;width:3.55em;height:1px} /* taste-skill-ignore — room kept for the time, not a rule */
+.tx-me .tx-t:after{width:4.85em}
+.tx-meta{position:absolute;right:.62em;bottom:.3em;display:flex;align-items:center;gap:.28em;font-size:.68em;letter-spacing:0;white-space:nowrap;color:var(--c-dim)}
+.tx-tk{width:1.45em;height:1em;stroke-width:1.45}
+/* A sent bubble's tail, cut from the bubble's own colour: over a wallpaper there is no ground to carve it from. */
+.tx-wa .tx-tail:after,.tx-tg .tx-tail:after{content:"";position:absolute;z-index:-1;right:-.4em;bottom:0;width:.62em;height:.8em;background:inherit;-webkit-mask:var(--c-tail) 0 0/100% 100% no-repeat;mask:var(--c-tail) 0 0/100% 100% no-repeat}
+.tx-wa .tx-in.tx-tail:after,.tx-tg .tx-in.tx-tail:after{right:auto;left:-.4em;transform:scaleX(-1)}
+/* Three dots while a reply is written. */
+.tx-dots{display:flex;align-items:center;gap:.27em}
+.tx-dots i{width:.47em;height:.47em;border-radius:50%;background:var(--c-dim)}
+
+/* iMessage */
+.tx-im{--c-bg:light-dark(#fff,#000);--c-bar:light-dark(#f7f7f7,#1a1a1c);--c-line:light-dark(#d6d6d9,#2a2a2d);--c-in:light-dark(#e9e9eb,#262629);--c-out:light-dark(#007aff,#0a84ff);--c-ink:light-dark(#000,#fff);--c-dim:light-dark(#8a8a8e,#8d8d93)}
+.tx-im .tx-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:3.32em 1em .4em .7em}
+.tx-im .tx-bk,.tx-im .tx-act{stroke:var(--c-out)}
+.tx-im .tx-bk{margin-top:.88em}
+.tx-im .tx-who{display:grid;justify-items:center;gap:.14em}
+.tx-im .tx-av{width:2.94em;height:2.94em;padding:.42em}
+.tx-im .tx-who b{display:flex;align-items:center;gap:.32em;font-size:.647em;font-weight:400;letter-spacing:0}
+.tx-im .tx-who svg{width:.42em;height:.7em;stroke:var(--c-dim);stroke-width:1.7}
+.tx-im .tx-act{justify-self:end;width:1.72em;height:1.23em;margin-top:.86em;stroke-width:1.75}
+.tx-im .tx-m{max-width:74%;padding:.4em .74em .43em;border-radius:1.06em;background:var(--c-in)}
+.tx-im .tx-m.tx-me{background:var(--c-out);color:#fff}
+/* The tail is the bubble's colour drawn past its corner, then carved by the screen's own ground. */
+.tx-im .tx-tail:before,.tx-im .tx-tail:after{content:"";position:absolute;z-index:-1;bottom:0;height:1.18em}
+.tx-im .tx-tail:before{left:-.41em;width:1.18em;background:var(--c-in);border-bottom-right-radius:.94em .82em}
+.tx-im .tx-tail:after{left:-1.53em;width:1.53em;background:var(--c-bg);border-bottom-right-radius:.59em}
+.tx-im .tx-me.tx-tail:before{left:auto;right:-.41em;background:var(--c-out);border-radius:0 0 0 .94em/0 0 0 .82em}
+.tx-im .tx-me.tx-tail:after{left:auto;right:-1.53em;border-radius:0 0 0 .59em}
+.tx-im .tx-day{align-self:center;margin:1.15em 0 .15em;font-size:.647em;letter-spacing:0;color:var(--c-dim)}
+.tx-im .tx-day b{font-weight:600}
+.tx-im .tx-st{align-self:flex-end;margin:.28em .12em 0 0;font-size:.647em;font-weight:600;letter-spacing:0;color:var(--c-dim)}
+.tx-im .tx-dots{padding:.8em .84em}
+/* The receipt, as the photograph it was sent as. */
+.tx-im .tx-m.tx-pic{width:54%;padding:0;border-radius:1.06em;overflow:hidden;background:none}
+.tx-shot{display:grid;place-items:center;aspect-ratio:1/.98;background:#a39382}
+.tx-pp{display:block;width:62%;filter:drop-shadow(0 .5em .55em rgb(40 28 14/.34));transform:rotate(-5deg)} /* taste-skill-ignore — the paper lies on the table in the photograph */
+.tx-rc{display:grid;gap:.42em;padding:1.25em 1.05em 1.7em;background:#fbf9f2;color:#262624;font-size:.56em;line-height:1.2;letter-spacing:0;clip-path:polygon(0 0,100% 0,100% 100%,91.7% 95.5%,83.3% 100%,75% 95.5%,66.7% 100%,58.3% 95.5%,50% 100%,41.7% 95.5%,33.3% 100%,25% 95.5%,16.7% 100%,8.3% 95.5%,0 100%)}
+.tx-rc b{font-weight:700}
+.tx-rc b:first-child{font-size:1.2em;padding-bottom:.3em}
+.tx-rc span{color:#77746c}
+.tx-rc i{height:.2em;border-radius:1em;background:#dedad0}
+.tx-rc i+i{width:70%}
+.tx-rc b:last-child{margin-top:.35em;padding-top:.6em;border-top:1px dashed #b7b3a8} /* taste-skill-ignore — the tear line of a paper receipt */
+.tx-im .tx-ib{gap:.6em;padding:.42em .94em 1.92em .76em;background:var(--c-bg)}
+.tx-im .tx-add{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:var(--c-in);color:var(--c-dim)}
+.tx-im .tx-add svg{width:1.12em;height:1.12em;stroke-width:2.3}
+.tx-im .tx-fd{padding:0 .62em 0 .82em;border:1px solid light-dark(#cdcdd1,#3a3a3c);color:light-dark(#bdbdc2,#59595e)} /* taste-skill-ignore — the app’s own field */
+.tx-im .tx-fd svg{width:1.18em;height:1.18em;stroke:var(--c-dim);stroke-width:1.7}
+
+/* WhatsApp */
+.tx-wa{--c-bg:light-dark(#efeae2,#0b141a);--c-bar:light-dark(#fff,#111b21);--c-line:light-dark(#e3dfd8,#1b262d);--c-in:light-dark(#fff,#202c33);--c-out:light-dark(#d9fdd3,#005c4b);--c-ink:light-dark(#111b21,#e9edef);--c-dim:light-dark(#667781,#8696a0);--c-tail:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 13' preserveAspectRatio='none'%3E%3Cpath d='M0 0h3.500C3.500 5.500 5.500 10 10 13H0Z'/%3E%3C/svg%3E")}
+.tx-wa .tx-bar{display:flex;align-items:center;gap:.52em;padding:3.34em .95em .52em .62em}
+.tx-wa .tx-bk,.tx-wa .tx-act{stroke:var(--c-ink)}
+.tx-wa .tx-n{margin:0 .25em 0 -.18em}
+.tx-wa .tx-av{width:2.12em;height:2.12em;padding:.28em}
+.tx-wa .tx-who{flex:1;display:grid;min-width:0;line-height:1.17}
+.tx-wa .tx-who b{font-size:.97em}
+.tx-wa .tx-act{width:1.72em;height:1.23em;stroke-width:1.6}
+.tx-wa .tx-act+.tx-act{width:1.42em;height:1.42em;margin-left:.85em}
+/* Its wallpaper: small drawings, barely there. */
+.tx-wa .tx-th:before,.tx-tg .tx-th:before{content:"";position:absolute;inset:0;background:var(--c-paper);-webkit-mask:url(/assets/chat-wa.svg) 0 0/72% auto;mask:url(/assets/chat-wa.svg) 0 0/72% auto}
+.tx-wa .tx-th{--c-paper:light-dark(rgb(98 78 48/.13),rgb(255 255 255/.05))}
+.tx-wa .tx-m{padding:.36em .56em .42em .62em;border-radius:.94em;background:var(--c-in);font-size:.97em;box-shadow:0 1px .5px rgb(11 20 26/.13)} /* taste-skill-ignore — the app’s own bubble */
+.tx-wa .tx-m.tx-me{background:var(--c-out)}
+.tx-wa .tx-m.tx-tail{border-bottom-left-radius:0}
+.tx-wa .tx-m.tx-me.tx-tail{border-radius:.94em .94em 0}
+.tx-wa .tx-me .tx-meta{color:light-dark(#667781,#9fc3ba)}
+.tx-wa .tx-tk{stroke:#53bdeb}
+.tx-wa .tx-unread .tx-tk{stroke:light-dark(#8696a0,#8fb3aa)}
+.tx-wa .tx-day{align-self:center;margin:.9em 0 .25em;padding:.32em .85em;border-radius:.62em;background:light-dark(#fff,#182229);color:light-dark(#54656f,#8696a0);font-size:.72em;letter-spacing:0;box-shadow:0 1px .5px rgb(11 20 26/.13)} /* taste-skill-ignore — the app’s own day chip */
+.tx-wa .tx-ib{gap:.72em;padding:.42em .85em 1.92em .72em;background:var(--c-bar);box-shadow:0 -1px 0 var(--c-line)} /* taste-skill-ignore — the app’s own bar */
+.tx-wa .tx-ib svg{width:1.48em;height:1.48em;stroke:var(--c-ink);stroke-width:1.6}
+.tx-wa .tx-fd{justify-content:flex-end;padding:0 .48em;border:1px solid light-dark(#dedad3,#2a3942);background:light-dark(#fff,#1f2c34)} /* taste-skill-ignore — the app’s own field */
+.tx-wa .tx-fd svg{width:1.3em;height:1.3em;stroke:var(--c-dim)}
+
+/* Telegram */
+.tx-tg{--c-bg:light-dark(#a8c796,#0e1621);--c-bar:light-dark(#f9f9f9,#17212b);--c-line:light-dark(#d9d9d9,#0f1820);--c-in:light-dark(#fff,#182533);--c-out:light-dark(#eeffde,#2b5278);--c-ink:light-dark(#000,#fff);--c-dim:light-dark(#8d959c,#6d7f8f);--c-tint:light-dark(#3390ec,#6ab3f3);--c-tail:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 13' preserveAspectRatio='none'%3E%3Cpath d='M0 0h3.500c0 6 1.700 9.800 6.500 12.400C6.300 13.300 2.500 12.900 0 11.300Z'/%3E%3C/svg%3E")}
+.tx-tg .tx-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:3.34em .72em .46em .62em}
+.tx-tg .tx-lead{display:flex;align-items:center;gap:.5em}
+.tx-tg .tx-bk{stroke:var(--c-tint)}
+.tx-tg .tx-n{min-width:1.75em;padding:0 .5em;border-radius:1em;background:light-dark(#e4e7ea,#243140);color:var(--c-tint);font-size:.76em;font-weight:600;line-height:1.75;letter-spacing:0;text-align:center}
+.tx-tg .tx-who{display:grid;justify-items:center;line-height:1.17}
+.tx-tg .tx-sub.tx-busy{color:var(--c-tint)}
+.tx-tg .tx-av{justify-self:end;width:2.18em;height:2.18em;padding:.3em}
+/* Its wallpaper in light mode is four greens run together under the drawings; at night, the drawings alone. */
+.tx-tg .tx-th{--c-paper:light-dark(rgb(46 84 40/.2),rgb(255 255 255/.042));background:radial-gradient(at 12% 18%,light-dark(#dbddbb,transparent) 0,transparent 58%),radial-gradient(at 88% 12%,light-dark(#6ba587,transparent) 0,transparent 62%),radial-gradient(at 84% 88%,light-dark(#d5d88d,transparent) 0,transparent 58%),radial-gradient(at 16% 84%,light-dark(#88b884,transparent) 0,transparent 62%)} /* taste-skill-ignore — the app’s own wallpaper */
+.tx-tg .tx-th:before{-webkit-mask-image:url(/assets/chat-tg.svg);mask-image:url(/assets/chat-tg.svg);-webkit-mask-size:66% auto;mask-size:66% auto}
+.tx-tg .tx-m{padding:.36em .7em .42em;border-radius:1.06em;background:var(--c-in);box-shadow:0 1px 1.5px rgb(16 35 47/.16)} /* taste-skill-ignore — the app’s own bubble */
+.tx-tg .tx-m.tx-me{background:var(--c-out)}
+.tx-tg .tx-m.tx-tail{border-bottom-left-radius:.3em}
+.tx-tg .tx-m.tx-me.tx-tail{border-radius:1.06em 1.06em .3em}
+.tx-tg .tx-me .tx-meta{color:light-dark(#4fae4e,#7fb0dc)}
+.tx-tg .tx-tk{stroke:light-dark(#4fae4e,#6ab3f3);stroke-width:1.35}
+.tx-tg .tx-one .tx-tk path+path{opacity:0}
+.tx-tg .tx-day{align-self:center;margin:.9em 0 .25em;padding:.2em .82em;border-radius:1em;background:light-dark(rgb(52 84 48/.44),rgb(30 44 58/.82));color:#fff;font-size:.74em;font-weight:600;letter-spacing:0}
+.tx-tg .tx-ib{gap:.62em;padding:.42em .8em 1.92em .7em;background:var(--c-bar);box-shadow:0 -1px 0 var(--c-line)} /* taste-skill-ignore — the app’s own bar */
+.tx-tg .tx-ib svg{width:1.52em;height:1.52em;stroke:var(--c-dim);stroke-width:1.55}
+.tx-tg .tx-fd{padding:0 .5em 0 .82em;border:1px solid light-dark(#dadada,#22303d);background:light-dark(#fff,#242f3d);color:light-dark(#aeb2b7,#6d7f8f)} /* taste-skill-ignore — the app’s own field */
+.tx-tg .tx-fd svg{width:1.3em;height:1.3em}
+
+.tx-msgs .tx-day:first-child{margin-top:0}
+
+/* A reply arriving (texts.js): the thread moves up as it does in the app, and the bubble grows from its own corner. */
+@media(prefers-reduced-motion:no-preference){
+  .tx-m.tx-pop{transform-origin:0 100%;animation:tx-pop .44s cubic-bezier(.2,.9,.3,1.1) both}
+  .tx-m.tx-me.tx-pop{transform-origin:100% 100%}
+  @keyframes tx-pop{from{opacity:0;transform:scale(.6)}}
+  .tx-dots i{animation:tx-dot 1.1s infinite both}
+  .tx-dots i:nth-child(2){animation-delay:.18s}
+  .tx-dots i:nth-child(3){animation-delay:.36s}
+  @keyframes tx-dot{0%,60%,100%{opacity:.38}30%{opacity:1}}
+  .tx-tk,.tx-tk path{transition:stroke .3s,opacity .3s}
+}
+/* Below a desktop's width the three are one row drawn sideways: a phone and the edge of the next. */
+@media(max-width:1099px){
+  .tx-row{justify-content:flex-start;gap:clamp(14px,3.2vw,28px);margin-inline:calc(-1*var(--gutter));padding-inline:var(--gutter);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .tx-row::-webkit-scrollbar{display:none}
+  .tx-row:focus-visible{outline-offset:-3px}
+  .tx-ph{width:min(84vw,320px);scroll-snap-align:center}
+}
+/* A mouse has no sideways swipe, so there the row keeps a thin scrollbar. */
+@media(max-width:1099px) and (hover:hover) and (pointer:fine){
+  .tx-row{padding-bottom:14px;scrollbar-width:thin;scrollbar-color:var(--control) transparent}
+  .tx-row::-webkit-scrollbar{display:block;height:8px}
+  .tx-row::-webkit-scrollbar-thumb{border-radius:8px;background:var(--control)}
 }
 
 /* The pages beside the home page: support, privacy, terms, and the one for an address that is not there.
@@ -906,6 +1279,9 @@ th,thead{font-weight:560;background:var(--surface)}
   .lost-pal{animation:arrive .9s cubic-bezier(.16,1,.3,1) .12s both}
 }
 @keyframes arrive{from{opacity:0;transform:translateY(22px)}}
+/* It keeps you company, and blinks now and then (the build gives each eye a group of its own). */
+.lost-pal .eye{transform-box:fill-box;transform-origin:center;animation:blink 5.6s 1.4s infinite}
+@keyframes blink{0%,93%,100%{transform:none}96.5%{transform:scaleY(.06)}}
 
 @media(max-width:899px){
   /* One column of reading. */

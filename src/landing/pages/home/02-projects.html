@@ -1,5 +1,5 @@
     <section id="projects" class="wrap block" aria-labelledby="explore">
-<div class="heading"><h2 id="explore">See it in action.</h2><p>Choose a project. Open a file or make a decision in Inbox. Watch the other threads pick it up.</p></div>
+<div class="heading"><h2 id="explore">One decision. <br>Everywhere at once.</h2><p>Approve an Ask or change a number. Every thread it touches is already up to date.</p></div>
 <div class="choices" role="group" aria-label="Example projects">
   <button type="button" data-demo-track="world:fund" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 16v-4m6 4V8m6 8V4M3 8l7-5h10"/></svg>Growth Fund II</button>
   <button type="button" data-demo-track="world:software" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM10 17h4"/></svg>Booking app</button>
@@ -9,7 +9,7 @@
   <button type="button" data-demo-track="world:home" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4 12C-2 6 7-1 12 7c5-8 14-1 8 5z"/></svg>Our wedding</button>
 </div>
 <div class="stage">
-  <div class="shelf"><div><img src="/assets/pill-dev-mascot-small.svg" alt=""><strong id="project">Growth Fund II</strong></div><span>Interactive example</span></div>
+  <div class="shelf"><div><img src="/assets/pill-dev-mascot-small.svg" alt="" width="28" height="34"><strong id="project">Growth Fund II</strong></div></div>
   <div class="desk">
     <div class="shared" data-ui>
       <div class="hdg"><h3>Discussions</h3><span id="threadCount"></span></div>
@@ -18,10 +18,10 @@
         <div class="nodes" role="group" aria-label="Project threads. Use arrow keys to explore."></div>
       </div>
       <div class="inspector"><b id="inspected"></b><span id="context"></span></div>
-      <ol class="chain" aria-label="Linked discussions"></ol>
+      <ol class="chain" aria-label="Threads this decision reaches"></ol>
     </div>
     <div class="decisions" data-ui>
-      <div class="hdg"><h3>Inbox <span id="count">2</span></h3><span>Sample Asks</span></div>
+      <div class="hdg"><h3>Inbox <span id="count">2</span></h3></div>
       <!-- Each project's two Asks, and under them the answer to each: projects.js shows the open project's. -->
       <div id="asks" role="group" aria-label="Select an Ask">
         <button type="button" data-p="0" data-n="0" data-demo-track="ask:fund:1" aria-pressed="true"></button>
@@ -61,7 +61,7 @@
             <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Kestrel" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="n1" value="5" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n1" value="6.1" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="x2" value="=C4/B4" aria-label="D4"></td></tr>
             <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Tidepool" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="n1" value="2.5" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n1" value="5.8" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="x2" value="=C5/B5" aria-label="D5"></td></tr>
             <tr><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Orchard" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="n1" value="3" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n1" value="2.4" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="x2" value="=C6/B6" aria-label="D6"></td></tr>
-            <tr><th scope="row">7</th><td><input maxlength="90" type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input maxlength="90" type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars. Edit a value to update the letter.</p></div></div>
+            <tr><th scope="row">7</th><td><input maxlength="90" type="text" data-c="A7" data-f="t" value="Fathom" aria-label="A7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B7" data-f="n1" value="2" aria-label="B7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C7" data-f="n1" value="4.9" aria-label="C7"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D7" data-f="x2" value="=C7/B7" aria-label="D7"></td></tr><tr class="tt"><th scope="row">8</th><td><input maxlength="90" type="text" data-c="A8" data-f="t" value="Total" aria-label="A8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B8" data-f="n1" value="=SUM(B2:B7)" aria-label="B8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C8" data-f="n1" value="=SUM(C2:C7)" aria-label="C8"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D8" data-f="x2" value="=C8/B8" aria-label="D8"></td></tr></tbody></table></div><p class="sh-n">In millions of dollars</p><p class="echo"><b>Q3 letter.pdf</b><span>The portfolio was worth <span data-bind="fund-val!C8" data-f="m1">$36.2m</span> and stood at <span data-bind="fund-val!D8" data-f="x2">1.81×</span> what we paid for it.</span></p></div></div>
       </div>
       <div class="sample p0" id="doc0-1" hidden data-demo-track="file:fund:2">
         <div class="titlebar">Invoice 2041.pdf</div>
@@ -103,7 +103,7 @@
             <tr><th scope="row">2</th><td><input maxlength="90" type="text" data-c="A2" data-f="t" value="Stoneware clay" aria-label="A2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B2" data-f="i" value="6" aria-label="B2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C2" data-f="n2" value="22" aria-label="C2"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D2" data-f="i" value="=B2*C2" aria-label="D2"></td></tr>
             <tr><th scope="row">3</th><td><input maxlength="90" type="text" data-c="A3" data-f="t" value="White glaze" aria-label="A3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B3" data-f="i" value="3" aria-label="B3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C3" data-f="n2" value="28" aria-label="C3"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D3" data-f="i" value="=B3*C3" aria-label="D3"></td></tr>
             <tr><th scope="row">4</th><td><input maxlength="90" type="text" data-c="A4" data-f="t" value="Celadon glaze" aria-label="A4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B4" data-f="i" value="2" aria-label="B4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C4" data-f="n2" value="32" aria-label="C4"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D4" data-f="i" value="=B4*C4" aria-label="D4"></td></tr>
-            <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars. Change a quantity. The total and the payment follow.</p></div></div>
+            <tr><th scope="row">5</th><td><input maxlength="90" type="text" data-c="A5" data-f="t" value="Kiln wash" aria-label="A5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B5" data-f="i" value="2" aria-label="B5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C5" data-f="n2" value="16" aria-label="C5"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D5" data-f="i" value="=B5*C5" aria-label="D5"></td></tr><tr class="tt"><th scope="row">6</th><td><input maxlength="90" type="text" data-c="A6" data-f="t" value="Total" aria-label="A6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="B6" data-f="i" value="=SUM(B2:B5)" aria-label="B6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="C6" data-f="n2" value="" aria-label="C6"></td><td><input maxlength="90" type="text" inputmode="decimal" data-c="D6" data-f="i" value="=SUM(D2:D5)" aria-label="D6"></td></tr></tbody></table></div><p class="sh-n">In dollars</p></div></div>
       </div>
       <div class="sample p5" id="doc5-0" hidden data-demo-track="file:home:1">
         <div class="titlebar">Menu.pdf</div>
@@ -117,5 +117,4 @@
   </div>
   <div class="live" role="status" id="changes"></div>
 </div>
-<p class="hint">Each project has its own Hive Mind. Decisions stay in this demo. Nothing is sent or paid.</p>
 </section>

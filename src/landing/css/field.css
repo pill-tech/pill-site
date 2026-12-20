@@ -1,0 +1,34 @@
+/* The hero's field: thousands of strands swirl as one around the woven capsule. Without script, or with reduced motion, it is a still picture. */
+.field{position:relative;isolation:isolate;aspect-ratio:11/10;width:117%;margin-left:-7%;display:grid;place-items:center;background:var(--bg)}
+.field:before{position:absolute;content:"";inset:0;background:url(/assets/mind-light.webp) center/contain no-repeat;z-index:-1}
+.field:before{mask-image:radial-gradient(ellipse at center,#000 66%,transparent 71%)} /* taste-skill-ignore — alpha mask feathers the rectangular WebP edge */
+[data-theme=dark] .field:before{background-image:url(/assets/mind-dark.webp)}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .field:before{background-image:url(/assets/mind-dark.webp)}
+}
+.core{width:40%;height:auto}
+/* The strands that pass in front of the capsule, in the still: a second picture, laid over the capsule's own box. */
+.field:after{position:absolute;content:"";inset:0;margin:auto;width:40%;aspect-ratio:450/404;background:url(/assets/core-over-light.webp) center/contain no-repeat;pointer-events:none}
+[data-theme=dark] .field:after{background-image:url(/assets/core-over-dark.webp)}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .field:after{background-image:url(/assets/core-over-dark.webp)}
+}
+/* The live field is drawn over the capsule (field.js): it comes in over the still, which then steps back. The capsule is moved by the script, frame by frame. */
+.strands{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .6s}
+.field:before,.field:after{transition:opacity .9s .35s}
+.field.flowing .strands{opacity:1}
+.field.flowing:before,.field.flowing:after{opacity:0}
+@media(max-width:900px){
+  .field{width:min(105%,620px);margin:0}
+}
+@media(max-width:760px){
+  .field{width:min(111%,510px);align-self:center}
+}
+@media(max-width:540px){
+  .field:before{background-image:url(/assets/tiny-light.webp)}
+  [data-theme=dark] .field:before{background-image:url(/assets/tiny-dark.webp)}
+  @media(prefers-color-scheme:dark){html:not([data-theme]) .field:before{background-image:url(/assets/tiny-dark.webp)}}
+}
+@media(max-width:370px){
+  .hero .field{width:109%}
+}

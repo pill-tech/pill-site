@@ -37,13 +37,16 @@ const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/Instrument
   + '@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}';
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
-// The home page is Astra Round 3: its site.css and projects.css, then the pages beside it.
-// Its scripts run as three groups, each in a scope of its own behind its own guard, so an error in the demos can never stop
-// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; projects.js, the six
-// projects and the one formula interpreter), dl.js (this machine's download), send-link.js (the phone's link).
+// The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, the
+// projects, the threads, the dial, the catalogue, the three chats), then the pages beside it.
+// The home page's scripts run as six groups, each in a scope of its own behind its own guard, so an error in one can never stop
+// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; mind.js, the threads;
+// dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and the one formula interpreter), film.js
+// (the film, opened in the page), field.js (the hero's moving field), texts.js (the three chats), dl.js (this machine's
+// download), send-link.js (the phone's link).
 // Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.
-const CSS = ['site.css', 'projects.css', 'pages.css'];
-const JS = [['workbook.js', 'site.js', 'projects.js'], ['dl.js'], ['send-link.js']];
+const CSS = ['site.css', 'field.css', 'film.css', 'projects.css', 'mind.css', 'dial.css', 'tools.css', 'texts.css', 'pages.css'];
+const JS = [['workbook.js', 'site.js', 'mind.js', 'dial.js', 'tools.js', 'projects.js'], ['film.js'], ['field.js'], ['texts.js'], ['dl.js'], ['send-link.js']];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.flat().map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const HELPERS = 'const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];\n';

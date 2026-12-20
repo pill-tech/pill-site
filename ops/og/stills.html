@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pill.dev hero stills</title>
+<!-- The hero's still pictures, drawn by the page's own renderer (src/landing/js/field.js) so that each is one frame of the live field:
+     the strands behind the capsule in both themes and two sizes, and the strands that pass in front of it.
+     Serve the repository root (python3 -m http.server) and open /ops/og/stills.html in a browser with WebGL. Each link draws its
+     picture and saves it: put them over the files of the same name in src/landing/static/assets/, draw the share card again
+     (card.html) and run node ops/build-flagship.mjs. Draw them again whenever field.js changes what the field looks like. -->
+<style>
+body{margin:40px;background:#0d0e0e;color:#f4f4f1;font:16px/1.6 system-ui,sans-serif}
+a{display:block;color:inherit}
+</style>
+</head>
+<body>
+<img id="core" src="../../src/landing/static/assets/core.webp" width="450" height="404" alt="">
+<p id="list"></p>
+<script src="stills.js"></script>
+<script src="../../src/landing/js/field.js"></script>
+</body>
+</html>

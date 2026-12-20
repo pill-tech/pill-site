@@ -1,4 +1,4 @@
-<!-- The home page, one section to a file in reading order (Astra Round 3). -->
+<!-- The home page, one section to a file in reading order. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -13,7 +13,8 @@
       <p>Pill is a free, open-source AI workspace for Mac and Linux. In each project, your agents share one memory and work in parallel. What one learns, the others can use.</p>
       <div class="actions">
         <a class="button signal" href="#download" data-track="cta:hero-download"><svg aria-hidden="true"><use href="#down"/></svg>Download Pill</a>
-        <a class="try" href="#projects"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action</a>
+        <!-- The film. Without script this is a link to the file; with it, the film opens in the page (film.js). -->
+        <a class="try" href="/assets/you-say-yes.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
       </div>
       <!-- A phone or a tablet cannot run Pill, so there the first step is the link, sent to yourself (POST /a/send-link, send-link.js) or shared. -->
       <div class="ml-box send-link js">
@@ -35,6 +36,25 @@
     </div>
     <div class="field" role="img" aria-label="Thousands of individual strands form one swirling field around a woven capsule.">
       <img class="core" src="/assets/core.webp" width="450" height="404" alt="" fetchpriority="high">
-      <svg viewBox="0 0 880 800" id="swarm" aria-hidden="true"></svg>
+      <canvas class="strands" aria-hidden="true"></canvas>
     </div>
   </section>
+  <!-- The film, in the page: a dark room in both themes. The picture is built when it is first opened (film.js), so a visit that never opens it fetches none of it. -->
+  <dialog class="film" id="film" aria-labelledby="film-t">
+    <div class="film-in">
+      <div class="film-frame">
+        <template>
+          <video src="/assets/you-say-yes.mp4" poster="/assets/you-say-yes-poster.webp" width="1920" height="1080" controls playsinline preload="metadata" aria-labelledby="film-t">
+            <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
+          </video>
+        </template>
+        <!-- The film ends on a drawn Download button. From the moment it is on screen it can be pressed: this lies exactly over it. -->
+        <a class="film-go" href="#download" data-film-go hidden><span class="vh"><span class="for-desk">Download Pill</span><span class="for-phone">Email me the link</span></span></a>
+      </div>
+      <div class="film-bar">
+        <h2 id="film-t">You say yes</h2>
+        <a class="link" href="#download" data-film-go><span class="for-desk">Download Pill</span><span class="for-phone">Email me the link</span></a>
+      </div>
+    </div>
+    <button class="icon film-x" type="button" aria-label="Close the film" data-film-x><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </dialog>

@@ -26,10 +26,10 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, each in its own project’s mind.
 - Use our built-in tools, or build your own: 220+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Docusign, Notion, PDFs, Stripe, Shopify, Zoho CRM, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
-- If a tool is missing, ask, and Pill builds the connection.
+- If a tool is missing, ask in one message, and Pill builds the plugin.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
 - Built-in computer use: agents can see and drive the browsers and desktop apps on your connected machines. The first time on a machine, Pill asks in your Inbox for the permissions it needs, and shows you where to turn them on.
-- Teach it once: save a workflow once in Pill as a skill, and choose which projects, machines and sandboxes may use it. Every AI you run in Pill gets it automatically.
+- Teach it once with Playbooks and Wikis: write work that repeats as a Playbook, with each step and the AI that does it, and keep your rules, research and decisions in the project Wiki. Every thread in the project works from both automatically.
 
 ## Privacy and architecture
 
@@ -96,7 +96,7 @@ Yes. Agents can see and drive the browsers and desktop apps on your connected ma
 
 ### Can I teach it a way of working once?
 
-Yes. Save a workflow once in Pill as a Skill, and choose which projects, machines and Sandboxes may use it. Every AI you run in Pill gets it automatically.
+Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically.
 
 ### Which AI does it use?
 

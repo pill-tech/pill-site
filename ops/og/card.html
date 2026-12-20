@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <title>pill.dev share card</title>
 <!-- The share card (assets/og.png), 1200 by 630, in the home page's dark theme: the lockup, the home page's first heading in its three lines,
-     the Signal mark under "hive mind?", and on the right the hero's field: a thousand strands around one woven capsule (mind-dark.webp, core.webp).
+     the Signal mark under "hive mind?", and on the right the hero's field as the page shows it still: the strands (mind-dark.webp),
+     the woven capsule in them (core.webp), and the strands that pass in front of the capsule (core-over-dark.webp).
      It is a picture, drawn once in a browser. Serve the repository root (python3 -m http.server), open /ops/og/card.html in a window
      1200 by 630 at a pixel ratio of 1, capture it as a PNG into src/landing/static/assets/og.png,
      bring it under 250 KB (pngquant 192 --quality 40-90), so every messenger shows the card, and run node ops/build-flagship.mjs.
-     Draw it again whenever the home page's first heading changes.
+     Draw it again whenever the home page's first heading or the field's stills change.
      The lockup, the pictures and the typeface are the site's own files, unchanged. No script. -->
 <style>
 @font-face{font-family:"Instrument Sans";src:url(../../src/landing/static/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%}
@@ -25,11 +26,11 @@ p{position:absolute;left:88px;bottom:70px;margin:0;color:#bbbdb8;font-size:25px;
 .field{position:absolute;right:-214px;top:-24px;width:740px;height:680px;display:grid;place-items:center;
   background:url(../../src/landing/static/assets/mind-dark.webp) center/contain no-repeat;
   -webkit-mask-image:radial-gradient(ellipse at center,#000 60%,transparent 71%);mask-image:radial-gradient(ellipse at center,#000 60%,transparent 71%)}
-.core{width:40%;height:auto}
+.field img{grid-area:1/1;width:40%;height:auto}
 </style>
 </head>
 <body>
-<div class="field" aria-hidden="true"><img class="core" src="../../src/landing/static/assets/core.webp" alt=""></div>
+<div class="field" aria-hidden="true"><img src="../../src/landing/static/assets/core.webp" alt=""><img src="../../src/landing/static/assets/core-over-dark.webp" alt=""></div>
 <img class="lockup" src="../../src/landing/static/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev">
 <h1><span>What if all your</span><span>agents operated as</span><span>a singular <em>hive mind?</em></span></h1>
 <p>Free and open source, for Mac and Linux.</p>

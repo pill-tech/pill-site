@@ -870,7 +870,7 @@ const examples = [
     const v=expr();if(i<t.length)throw 0;return v;
   };
   for(const root of $$('.sh')){
-    const ins=$$('.sg input',root),raw={},by={},at=$('.fx-a',root),bar=$('.fx-in',root);let cur=ins[0],was='',memo={};
+    const ins=$$('.sg input',root),raw={},by={},at=$('.fx-a',root),bar=$('.fx-in',root);let cur=ins[0],was='',memo={},shown=false;
     for(const n of [...ins,bar]){n.autocomplete='off';n.spellcheck=false;n.setAttribute('autocapitalize','off')}
     for(const n of ins){raw[n.dataset.c]=n.value;by[n.dataset.c]=n}
     // What a cell is worth: a number ($1,200 is one), some words, or what its formula works out to, each worked out once a pass (memo).
@@ -894,9 +894,16 @@ const examples = [
         n.dataset.display=display;
         if(n!==document.activeElement)n.value=display;
       }
-      for(const b of $$(`[data-bind^="${root.dataset.sheet}!"]`))b.textContent=fmt(val(b.dataset.bind.split('!')[1]),b.dataset.f);
+      // Whatever follows a cell changes with it, in the same pass: a figure that changed is marked for a moment, wherever it is written.
+      for(const b of $$(`[data-bind^="${root.dataset.sheet}!"]`)){
+        const t=fmt(val(b.dataset.bind.split('!')[1]),b.dataset.f);
+        if(b.textContent===t)continue;
+        b.textContent=t;
+        if(shown)animate(b,'tick');
+      }
+      shown=true;
     };
-    const pick=n=>{cur=n;at.textContent=n.dataset.c;if(document.activeElement!==bar)bar.value=raw[n.dataset.c]};
+    const pick=n=>{cur.classList.remove('at');cur=n;n.classList.add('at');at.textContent=n.dataset.c;if(document.activeElement!==bar)bar.value=raw[n.dataset.c]};
     // A cell shows what it really holds while it has the focus. What it held then (was) is what Escape goes back to.
     root.addEventListener('focusin',e=>{
       const n=e.target;
@@ -924,7 +931,8 @@ const examples = [
       const to=by[c[0]+(+c.slice(1)+d)];
       if(to){e.preventDefault();to.focus()}
     });
-    show();pick(cur);
+    // The sheet opens on its first figure, ringed and ready to be changed.
+    show();pick(ins.find(n=>n.inputMode==='decimal'&&NUM.test(n.defaultValue))||cur);
   }
 }
 
@@ -941,6 +949,7 @@ const order = $('[data-sheet="shop-order"]')
 let project = 0
 let markers = []
 let route = []
+const shared = $('.shared')
 const activeProject = () => model[project]
 const artwork = () => $('[name=kv]:checked + span').textContent
 const amount = () => $('[data-c=D6]',order).dataset.display
@@ -989,28 +998,25 @@ function constellation(p) {
 }
 
 function connect() {
-  const path = route.map(i=>{
-    const b=markers[i]
-    return [b.offsetLeft+b.offsetWidth/2,b.offsetTop+b.offsetHeight/2]
-  })
+  const centre=b=>[b.offsetLeft+b.offsetWidth/2,b.offsetTop+b.offsetHeight/2]
   const wire=$('#wires')
   wire.replaceChildren()
-  const line=document.createElementNS(ns,'path')
-  const coords=path.slice(1).map(([x,y],i)=>{
-    const [px,py]=path[i]
-    const middle=(x+px)/2
-    return 'C'+middle+' '+(py-28)+' '+middle+' '+(y+28)+' '+x+' '+y
-  })
-  line.setAttribute('d','M'+path[0]+coords.join(' '))
-  line.setAttribute('pathLength',1)
-  wire.append(line,line.cloneNode())
+  // The threads a decision reaches hold it together: each is joined to the other two, and none of them comes first.
+  const at=route.map(i=>centre(markers[i]))
+  const held=document.createElementNS(ns,'path')
+  held.setAttribute('d',at.map(([x,y],i)=>{
+    const [nx,ny]=at[(i+1)%at.length]
+    return 'M'+x+' '+y+'Q'+((x+nx)/2)+' '+((y+ny)/2-26)+' '+nx+' '+ny
+  }).join(''))
+  held.classList.add('held')
+  wire.append(held)
   // Every named conversation can reference another part of the project.
   for(const [title,detail] of Object.entries(activeProject().lines)){
     const first=markers[activeProject().threads.indexOf(title)]
     const related=markers[activeProject().threads.findIndex(t=>detail.includes(t))]
     if(!first||!related||first===related)continue
     const trace=document.createElementNS(ns,'path')
-    const [x1,y1,x2,y2]=[first.offsetLeft+first.offsetWidth/2,first.offsetTop+first.offsetHeight/2,related.offsetLeft+related.offsetWidth/2,related.offsetTop+related.offsetHeight/2]
+    const [x1,y1]=centre(first),[x2,y2]=centre(related)
     trace.setAttribute('d','M'+x1+' '+y1+'Q'+((x1+x2)/2-14)+' '+((y1+y2)/2-32)+' '+x2+' '+y2)
     trace.classList.add('tracer')
     trace.classList.toggle('tracing',title===$('#inspected').textContent)
@@ -1076,16 +1082,12 @@ function display(ripple=false) {
   }))
   const saved=p.inspected
   inspect(!ripple && saved!=null?saved:route[0],true)
-  if(!ripple && saved==null){
-    p.inspected=null
-    $('#inspected').textContent='Explore the threads'
-    $('#context').textContent='Select a capsule to see the work inside.'
-  }
   connect()
-  const shared=$('.shared')
+  rest()
   shared.classList.remove('sent')
   if(ripple){
     animate($('#count'),'selected')
+    // Every thread it reaches has it in the same instant, and the whole field turns with them.
     if(done)animate(shared,'sent')
     tell($('#decision').textContent+'. '+$('#detail').textContent+'. '+$('#count').textContent+' Asks remaining. '+$('.chain').innerText)
     if(matchMedia('(max-width:900px)').matches){
@@ -1109,11 +1111,31 @@ answers.forEach(b=>b.onclick=()=>{
   display(true)
 })
 $$('[name=kv]').forEach(input=>input.onchange=describe)
+let felt=0
 $$('.sh').forEach(el=>el.addEventListener('sheet',()=>{
   describe()
   if(el===order) {
     $('.chain li span').textContent=cost(activeProject().asks[1].route[0][1])
     inspect(route[0])
   }
+  // The threads it reaches feel a change as it is typed, all at once. A run of keys is one change.
+  rest()
+  if(Date.now()-felt>900){felt=Date.now();animate(shared,'sync')}
 }))
+
+// Left alone, the field goes round the threads that have something to say, one at a time: each is busy with its own work.
+// A hand or a keyboard on it ends the round at once; it starts again a while after they have gone.
+let turn=-1, resting=0, watched=false
+function rest(){ resting=Date.now()+9000 }
+new IntersectionObserver(seen=>{watched=seen[0].isIntersecting},{threshold:.3}).observe(shared)
+for(const e of ['pointerdown','pointermove','focusin','keydown'])shared.addEventListener(e,rest,{passive:true})
+setInterval(()=>{
+  if(reduced.matches||!watched||document.hidden||Date.now()<resting||shared.contains(document.activeElement))return
+  const named=markers.map((m,i)=>m.classList.contains('named')?i:-1).filter(i=>i>=0)
+  if(!named.length)return
+  turn=(turn+1)%named.length
+  inspect(named[turn])
+  animate($('.inspector'),'selected')
+},2800)
 switchProject(0)
+resting=Date.now()+3500
