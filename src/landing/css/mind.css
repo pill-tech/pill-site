@@ -75,11 +75,6 @@
 #mind .mn-inbox .button{flex:none;min-height:46px;padding:0 26px;font-size:.96em}
 #mind .mn-inbox .link{flex:none;min-height:46px;padding:0 14px;font-size:.96em;font-weight:560;color:var(--fg)}
 
-/* Under it, how they can: one line over the four things every thread of a project works from (.memory, site.css). */
-#mind .mn-how{max-width:32em;margin-top:clamp(54px,6.6vw,105px);font-size:clamp(19px,1.62vw,26px);font-weight:500;letter-spacing:-.026em;line-height:1.28;color:var(--dim);text-wrap:balance}
-#mind .mn-how b{font-weight:600;color:var(--fg)}
-#mind .memory{margin-top:clamp(26px,2.8vw,44px)}
-
 /* Before each job is done. 0: the photographs have not reached the page. */
 #mind [data-n="0"] .mn-page img{opacity:0;transform:scale(1.05)}
 #mind [data-n="0"] .mn-page .mn-sheet:after{opacity:1}
