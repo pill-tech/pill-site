@@ -110,7 +110,7 @@ main{overflow:clip}
 .models{gap:clamp(18px,2.3vw,40px);font-size:clamp(17px,1.4vw,23px)}
 .models span{gap:.33em}
 .models img{width:1.16em;height:1.16em}
-.intro .meta{margin-top:10px}
+.hero .meta{margin-top:10px}
 .block p,.ledger p,.extras p{color:var(--reading)}
 .block p b,.block h3{color:var(--fg)}
 .split{align-items:center}
@@ -205,22 +205,26 @@ a:hover{text-underline-offset:4px}
 .intro h1+p{font-size:clamp(17px,1.41vw,22px);line-height:1.49;max-width:min(26em,94%);margin-top:30px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
 .intro .actions{margin:32px 0 38px}
-.intro .meta{font-size:clamp(14px,1.08vw,17px)}
-/* The marks. Beside the field they are one row of six, quieter than the line above them and stronger than the note under them; from 900px
-   to 1080px the column is too narrow for six, so they are two rows of three, each spaced evenly from the left. Centred (900px and under), each row
-   of three is centred on its own. The desktop queries start at 900.02px, not 901px, so a zoomed window between 900 and 901 is never in neither. */
+.hero .meta{font-size:clamp(14px,1.08vw,17px)}
+/* The marks and the note under them (.hero-models). Beside the field they leave the column and span the hero, centred under it: two rows of three,
+   each row centred on its own, stronger than the note under them. At 900px and under, the hero is one column (intro, marks, note, field) and each row
+   of three is centred on its own. The desktop query starts at 900.02px, not 901px, so a zoomed window between 900 and 901px always gets one of them. */
 .models-row{display:contents}
 .models img{flex:none;object-fit:contain}
 @media(min-width:900.02px){
-  .hero .models{flex-wrap:wrap;justify-content:flex-start;row-gap:10px;column-gap:clamp(14px,1.4vw,21px);font-size:clamp(14px,1.12vw,16.5px);font-weight:560;letter-spacing:-.02em}
+  .hero .intro{grid-area:1/1}
+  .hero .field{grid-area:1/2}
+  .hero-models{grid-area:2/1/3/-1;justify-self:center;text-align:center;padding:clamp(4px,.8vw,12px) 0 clamp(26px,2.8vw,42px)}
+  .intro{padding-block:clamp(28px,3.4vw,54px) clamp(14px,1.8vw,24px)}
+  .hero .intro .actions{margin:32px 0 0}
+  .hero .intro .ml-box{margin:28px 0 0}
+  .hero .models{flex-direction:column;align-items:center;gap:11px;font-size:clamp(15.5px,1.18vw,18px);font-weight:560;letter-spacing:-.02em}
+  .hero .models-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(24px,2.6vw,40px)}
   .hero .models span{gap:.36em;white-space:nowrap}
   .hero .models img{width:1.15em;height:1.15em}
-  .intro .meta{font-size:clamp(13.5px,.96vw,15px);margin-top:14px}
+  .hero .meta{font-size:clamp(13.5px,.96vw,15px);margin:14px auto 0;text-align:center}
 }
-@media(min-width:900.02px) and (max-width:1080px){
-  .hero .models{flex-direction:column;align-items:flex-start;gap:10px;font-size:15.5px}
-  .hero .models-row{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:22px}
-}
+@media(max-width:900px){.hero-models{width:100%}}
 
 .heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
 .heading p{max-width:48ch}
@@ -308,7 +312,7 @@ h2{line-height:1.045}
   .intro .button{padding:0 15px;min-height:49px}
   .actions .try,.actions .button{gap:6px}
   .intro .try svg{width:21px;height:21px}
-  .intro .meta{font-size:13px}
+  .hero .meta{font-size:13px}
   .choices{border-radius:16px;gap:4px;margin-bottom:14px}
   .choices button{font-size:14px;padding:7px 3px;min-height:44px;border-radius:12px}
   .choices button svg{width:16px;height:16px}
