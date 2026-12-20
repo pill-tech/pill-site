@@ -91,7 +91,6 @@ nav a,.github,.try,.link{padding-block:12px}
 .apps button[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:3px}
 .apps button:focus-visible{outline:3px dashed var(--accent);outline-offset:6px}
 :root:not(.ready) .apps{display:none}
-#download .actions{gap:12px}
 footer{padding-block:56px}
 footer small{font-size:14px;color:var(--dim)}
 footer{background:var(--surface)}
@@ -108,7 +107,6 @@ main{overflow:clip}
 .intro{padding-block:clamp(38px,4.2vw,74px)}
 .intro h1{font-size:clamp(46px,5.86vw,92px);line-height:1.015;letter-spacing:-.05em}
 .intro h1+p{max-width:min(25em,91%);font-size:clamp(18px,1.52vw,24px);line-height:1.45;color:var(--reading);margin-top:26px}
-.intro .actions{margin:34px 0 44px}
 .models{gap:clamp(18px,2.3vw,40px);font-size:clamp(17px,1.4vw,23px)}
 .models span{gap:.33em}
 .models img{width:1.16em;height:1.16em}
@@ -148,7 +146,6 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   :root{--gutter:5vw;--gap:4vw}
   .intro h1{font-size:6.08vw}
   .intro h1+p{font-size:18px;margin-top:20px}
-  .intro .actions{margin:24px 0 30px}
   .actions{font-size:16px;gap:18px}
   .button{min-height:52px;padding-inline:19px}
   .tools{gap:14px}
@@ -186,7 +183,6 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
   .intro h1{font-size:min(11.6vw,72px)}
   h2{font-size:clamp(33px,9vw,51px);line-height:1.04}
   .intro h1+p{max-width:27em;font-size:clamp(17px,4.3vw,20px)}
-  .intro .actions{margin:24px 0 25px}
   .models span{gap:.26em}
 }
 
@@ -206,7 +202,6 @@ a:hover{text-underline-offset:4px}
 .intro em:after{content:'';display:block;position:absolute;width:97%;height:.09em;left:0;bottom:-.025em;background:var(--signal);clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%)}
 .intro h1+p{font-size:clamp(17px,1.41vw,22px);line-height:1.49;max-width:min(26em,94%);margin-top:30px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
-.intro .actions{margin:32px 0 38px}
 .hero .meta{font-size:clamp(14px,1.08vw,17px)}
 /* The marks and the note under them (.hero-models). Beside the field they leave the column and span the hero, centred under it: two rows of three,
    each row centred on its own, stronger than the note under them. At 900px and under, the hero is one column (intro, marks, note, field) and each row
@@ -218,8 +213,7 @@ a:hover{text-underline-offset:4px}
   .hero .field{grid-area:1/2}
   .hero-models{grid-area:2/1/3/-1;justify-self:center;text-align:center;padding:clamp(4px,.8vw,12px) 0 clamp(26px,2.8vw,42px)}
   .intro{padding-block:clamp(28px,3.4vw,54px) clamp(14px,1.8vw,24px)}
-  .hero .intro .actions{margin:32px 0 0}
-  .hero .intro .ml-box{margin:28px 0 0}
+  .hero .intro .actions{margin:clamp(8px,.8vw,12px) 0 0}
   .hero .models{flex-direction:column;align-items:center;gap:11px;font-size:clamp(15.5px,1.18vw,18px);font-weight:560;letter-spacing:-.02em}
   .hero .models-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(24px,2.6vw,40px)}
   .hero .models span{gap:.36em;white-space:nowrap}
@@ -263,9 +257,8 @@ h2{line-height:1.045}
 @media(max-width:1050px){
   .choices button{font-size:15px}
   #projects .choices{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
-  .intro .actions{margin:26px 0;gap:16px}
+  .intro .actions{gap:16px}
   .hero{min-height:61vw}
-  .hero .button{padding-inline:18px}
   .plans article{grid-template-columns:1fr}
   .askfrom{padding:24px 0}
   .askfrom .bub{margin-top:12px}
@@ -285,14 +278,12 @@ h2{line-height:1.045}
   .hero .models{display:flex;flex-direction:column;align-items:center;gap:10px}
   .hero .models-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(16px,4.8vw,32px)}
   .hero .meta{margin:14px auto 0;text-align:center;text-wrap:balance}
-  .intro .actions{margin-bottom:25px}
 }
 @media(max-width:760px){
   :root{--top-h:70px}
   .intro{padding:32px 0 0}
   .intro h1{font-size:9.25vw}
-  .intro .actions{margin:22px 0;gap:18px;font-size:16px}
-  .hero .button{padding-inline:16px}
+  .intro .actions{gap:18px;font-size:16px}
   .hero .meta{font-size:14px}
   .split{grid-template-columns:1fr}
   footer{flex-wrap:wrap;gap:24px;padding-block:40px}
@@ -311,8 +302,7 @@ h2{line-height:1.045}
   .heading br{display:initial}
   .intro h1+p{font-size:16px;line-height:1.44;margin-top:21px}
   .intro .actions{font-size:15px;gap:14px}
-  .intro .button{padding:0 15px;min-height:49px}
-  .actions .try,.actions .button{gap:6px}
+  .actions .try{gap:6px}
   .intro .try svg{width:21px;height:21px}
   .hero .meta{font-size:13px}
   .choices{border-radius:16px;gap:4px;margin-bottom:14px}
@@ -322,7 +312,6 @@ h2{line-height:1.045}
 @media(max-width:370px){
   :root{--gutter:15px}
   .intro .actions{font-size:14px;gap:10px}
-  .intro .button{padding:0 11px}
   .hero .models{font-size:15px}
   .hero .models-row{gap:12px}
   .choices button{font-size:13px}
@@ -419,27 +408,7 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 #download{border-top:var(--edge);background:var(--plate)}
 #get{font-size:clamp(46px,5.6vw,88px);letter-spacing:-.048em;word-spacing:.04em;margin-left:-.042em}
 .dl-lead .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 0;font-size:var(--small);line-height:1.45}
-#download .actions{flex-wrap:wrap;gap:10px}
-#download .ml-box,#download .ml-form{margin-top:0}
 .dl-sep{color:var(--dim);opacity:.45}
-.dl-stores{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
-.dl-store{display:inline-flex;align-items:center;gap:9px;min-height:56px;padding:0 18px 0 15px;border-radius:50px;border:var(--edge);background:var(--surface);color:var(--reading);line-height:1.15;white-space:nowrap;user-select:none}
-.dl-ico{width:19px;height:19px;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.82}
-.dl-store-t{display:grid;gap:1px}
-.dl-store-t small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.01em}
-.dl-store-t b{font-size:14px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
-@media(max-width:760px){
-  .dl-lead .meta{margin-top:12px}
-  .dl-store{min-height:48px;padding:0 15px 0 13px}
-}
-.ml-box{display:none;font-size:16px;margin-top:18px}
-.ml-form{display:flex;gap:10px;margin:12px 0}
-.ml-form input{min-width:0}
-.ml-in{flex:1;border:1px solid var(--dim);padding:10px 14px;border-radius:15px}
-.ml-go,.ml-share,.ml-box .phone-link{display:inline-flex;align-items:center;gap:8px;justify-content:center;min-height:44px}
-.ml-go{background:var(--signal);color:#101110;font-weight:590;border-radius:30px;padding-inline:16px}
-.ml-share{margin-right:24px}
-.ml-msg{font-size:14px}
 @media(max-width:1100px){
   .sheet th,.sheet td{padding:8px 6px}
   .sheet tr>:last-child{width:21%}
@@ -454,9 +423,6 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
   #files button{font-size:15px;border:var(--edge)}
   #files button span:is(.pagecrop,.deckcrop){display:none}
   .faq{grid-template-columns:1fr;gap:32px}
-  .ml-form{flex-wrap:wrap}
-  .ml-form .ml-in{width:100%;flex:auto}
-  .ml-form .ml-go{width:100%}
 }
 @media(max-width:700px){
   footer{justify-content:start}
@@ -482,7 +448,6 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
   .sheet tr>:nth-child(2){width:21%}
   .sheet tr>:nth-child(4){width:21%}
   #category{font-size:14px}
-  .install .button{flex:1}
 }
 @media(max-width:399px){
  .book,.drawers{padding:14px 10px}
@@ -537,7 +502,6 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
  .askfrom{display:block}
  .outart{display:none}
  .intro .try svg{width:16px;height:16px}
- .intro .button{font-size:14px}
  .tools{gap:0}
  .intro .actions{gap:9px}
 }
@@ -560,37 +524,43 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* The update check, in the ledger's last line. */
 .ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
 .ledger .checks b{font-weight:inherit}
-/* The downloads: the button for this machine is filled (dl.js), the other is drawn in outline. */
-#download .os{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 22px;min-height:56px;border-radius:50px;border:1.5px solid var(--fg);font-weight:600;white-space:nowrap}
-#download .os svg{stroke-width:2}
-#download .os.dose{background:var(--fg);color:var(--bg)}
-@media(hover:hover){#download .os:hover{transform:translateY(-2px)}}
-@media(max-width:700px){#download .os{flex:1}}
-/* The link a phone sends itself (send-link.js), in the hero and the download field. */
-.ml-in{font-size:max(16px,1em);min-height:48px;background:var(--plate);color:var(--fg)}
-.ml-in::placeholder{color:var(--dim)}
-.ml-in[aria-invalid=true]{border-color:var(--accent)}
-.ml-go{min-height:48px}
-.ml-go svg,.ml-share svg{width:20px;height:20px}
-.ml-go:disabled{opacity:.6;cursor:progress}
-.ml-share{padding-block:6px;font-weight:560}
-.ml-msg[data-state=err]{color:var(--accent)}
-.ml-msg[data-state=ok]{color:var(--fg)}
-.hero .ml-box{margin:0 0 30px;max-width:30em}
-/* A phone or a tablet (dl.js .is-phone; without it, a phone-sized window that is not a known desktop) gets the link to send itself:
-   one primary action in the hero, and in the download field the form in place of the desktop downloads.
-   Those stay in the page for desktops, narrow desktop windows and a page without script. */
-html.is-phone.ready .ml-box{display:block}
-html.is-phone.ready .hero .actions a.button.signal,html.is-phone.ready #download .install .os{display:none}
-html.is-phone.ready #download .install{display:flex;flex-direction:column}
-html.is-phone.ready #download .install>.actions{order:2;margin-top:14px}
-@media(max-width:599px){
-  html:not(.is-desk).ready .ml-box{display:block}
-  html:not(.is-desk).ready .hero .actions a.button.signal,html:not(.is-desk).ready #download .install .os{display:none}
-  html:not(.is-desk).ready #download .install{display:flex;flex-direction:column}
-  html:not(.is-desk).ready #download .install>.actions{order:2;margin-top:14px}
+/* The download: one row of four, the same in the hero and in the download field, on one line at every width: macOS and Linux
+   (the one for this machine filled, dl.js; the other drawn in outline), then the two stores, coming soon. The row is its own
+   container, so the four are measured against it (cqi): full beside the field and in the download field, compact on a phone. */
+.dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px)}
+.dl-row>*{display:inline-flex;align-items:center;flex:none;font-size:clamp(13.5px,2.95cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
+.dl-row .os{justify-content:center;gap:.5em;padding:0 1.2em;border:1.5px solid var(--fg);color:var(--fg)}
+.dl-row .os svg{width:1.1em;height:1.1em;stroke-width:2}
+.dl-row .os.dose{background:var(--fg);color:var(--bg)}
+.hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
+@media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
+.dl-store{gap:.5em;padding:0 1.05em 0 .88em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
+.dl-ico{width:1.1em;height:1.1em;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.82}
+.dl-store-t{display:grid;gap:1px;text-align:left}
+.dl-store-t small{font-size:.62em;font-weight:500;color:var(--dim);letter-spacing:.01em}
+.dl-store-t b{font-size:.78em;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
+/* A phone's width: the download arrows step aside and the four draw closer, so every label keeps a readable size on one line. */
+@container (max-width:455px){
+  .dl-row>*{font-size:clamp(12px,3.72cqi,15px);min-height:48px}
+  .dl-row .os{padding:0 .66em}
+  .dl-store{gap:.36em;padding:0 .62em 0 .5em}
+  .dl-row .os svg{display:none}
+  .dl-ico{width:1.05em;height:1.05em}
+  .dl-store-t small{font-size:.7em;letter-spacing:0}
+  .dl-store-t b{font-size:.86em}
 }
-@media(max-width:900px){.hero .ml-box{margin-inline:auto;text-align:left}}
+/* The narrowest phones: the store marks step aside too; the words carry them. */
+@container (max-width:310px){.dl-ico{display:none}.dl-store{padding-inline:.66em}}
+/* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
+.hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:94%}
+.intro .actions{margin:clamp(8px,.8vw,12px) 0 clamp(26px,2.5vw,38px)}
+@media(max-width:900px){
+  .hero .dl-row{max-width:none;justify-content:center}
+}
+@media(max-width:600px){.hero .dl-row{margin-top:24px}.intro .actions{margin:8px 0 22px}}
+/* The download field: the heading beside the row while both fit, then the row under it at the full width. */
+#download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+@media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}
 /* A chosen Outcome arrives in the order it happens: the ask, then its steps, one after another. */
 @media(prefers-reduced-motion:no-preference){
   .plans article.selected{animation:none}
@@ -692,14 +662,6 @@ html.film-open{overflow:hidden}
 .film.in .film-x{opacity:1;transition-delay:.16s,0s,0s}
 .film-x:focus-visible{outline-color:#ff6746}
 @media(hover:hover){.film-x:hover{background:rgb(244 244 241 / .22)}}
-/* The same next step as the page offers: the download on a computer, the link to send yourself on a phone or a tablet. */
-.for-phone{display:none}
-html.is-phone.ready .for-desk{display:none}
-html.is-phone.ready .for-phone{display:inline}
-@media(max-width:599px){
-  html:not(.is-desk).ready .for-desk{display:none}
-  html:not(.is-desk).ready .for-phone{display:inline}
-}
 @media(max-width:600px){
   .film{--room:10px}
   .film-in{gap:10px}

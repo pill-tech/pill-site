@@ -40,14 +40,6 @@ html.film-open{overflow:hidden}
 .film.in .film-x{opacity:1;transition-delay:.16s,0s,0s}
 .film-x:focus-visible{outline-color:#ff6746}
 @media(hover:hover){.film-x:hover{background:rgb(244 244 241 / .22)}}
-/* The same next step as the page offers: the download on a computer, the link to send yourself on a phone or a tablet. */
-.for-phone{display:none}
-html.is-phone.ready .for-desk{display:none}
-html.is-phone.ready .for-phone{display:inline}
-@media(max-width:599px){
-  html:not(.is-desk).ready .for-desk{display:none}
-  html:not(.is-desk).ready .for-phone{display:inline}
-}
 @media(max-width:600px){
   .film{--room:10px}
   .film-in{gap:10px}

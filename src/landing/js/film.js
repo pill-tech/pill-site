@@ -99,10 +99,10 @@
       if(!at&&video.currentTime)video.currentTime=0;
       // Leaving for the download: the browser has just put the focus back on the link in the hero, so the download takes it after that.
       const to=go&&document.getElementById(go);go=null;
-      // The first control that is drawn takes it: the field to send the link first, where there is one, then the download for this
-      // machine (the filled one, which dl.js moves to Linux there), then any link.
+      // The first control that is drawn takes it: the download for this machine (the filled one, which dl.js moves to Linux there),
+      // then any link.
       if(to)requestAnimationFrame(()=>{
-        const first=[...to.querySelectorAll('.ml-in'),...to.querySelectorAll('.os.dose'),...to.querySelectorAll('a,button')].find(el=>el.offsetParent!==null);
+        const first=[...to.querySelectorAll('.os.dose'),...to.querySelectorAll('a,button')].find(el=>el.offsetParent!==null);
         if(first)first.focus({preventScroll:true});
       });
     });
