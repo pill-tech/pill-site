@@ -34,7 +34,7 @@ import re
 
 from . import db
 from .ghassets import normalize_arch, parse_gh_asset
-from .wae import EXCLUDED_UAS, NON_HUB_UAS
+from .wae import EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS
 from .net import GrowthError, parse_day
 
 SCOPES = ("public", "all")
@@ -49,6 +49,7 @@ CHANNEL_LABELS = {"x": "X", "github": "GitHub", "via": "Partner", "go": "Campaig
 # "pill cli"... but not pillow or spilled.
 BRAND_RE = re.compile(r"(?<![a-z0-9])pill(?![a-z0-9])")
 _NON_HUB = "(" + ", ".join(f"'{u}'" for u in NON_HUB_UAS) + ")"
+_NON_FLEET = "(" + ", ".join(f"'{u}'" for u in NON_FLEET_UAS) + ")"
 _COUNTED = "ua_version NOT IN (" + ", ".join(f"'{u}'" for u in EXCLUDED_UAS) + ")"
 SINCE_ENV = "PILL_GROWTH_SINCE"
 
@@ -280,7 +281,8 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
 
     # 3. Downloads & installs ------------------------------------------------------
     # A non-hub client (browser, curl, brew...) fetching an artifact is a new download; a
-    # hub (pill-hub/<ver>) fetching one is an auto-update of an existing install.
+    # hub (pill-hub/<ver>) or the desktop app (`desktop`) fetching one is an auto-update of
+    # an existing install.
     new_dl = f"kind = 'artifact_download' AND ua_version IN {_NON_HUB}"
     hub_dl = f"kind = 'artifact_download' AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}"
 
@@ -323,7 +325,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         # provenance, VM images and the desktop updater payload are not downloads.
         "github_release_downloads": gh_total,
         "github_release_by_repo": {k: _n(v) for k, v in sorted(gh["by_repo"].items())},
-        "github_release_excluded_assets": _n(gh["excluded"]),
+        "github_release_excluded_downloads": _n(gh["excluded"]),
         "total_downloads": new_downloads + gh_total,
         # Where the confirmed downloads came from. Homebrew's cask fetches its .dmg from
         # releases.pill.dev (ua `brew`): already inside releases_pill_dev, shown apart
@@ -356,7 +358,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         conn, f"SELECT channel, SUM(unique_hubs) n FROM wae_releases_fleet_periods WHERE "
         f"period_kind = 'day' AND period_key BETWEEN ? AND ?{chan} GROUP BY channel "
         f"ORDER BY channel", w)}
-    hub_only = f" AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}" + (
+    hub_only = f" AND ua_version NOT IN {_NON_FLEET} AND {_COUNTED}" + (
         " AND ua_version NOT LIKE '%-redpill%'" if scope == "public" else "")
     last_check = _one(conn, f"SELECT MAX(day) FROM wae_releases_daily WHERE kind = "
                       f"'channel_check' AND day BETWEEN ? AND ?{chan}{hub_only}", w) or None
@@ -368,6 +370,10 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         conn, f"SELECT os, SUM(events_count) n FROM wae_releases_daily WHERE {new_dl} AND "
         f"format = 'tar.gz' AND day BETWEEN ? AND ?{chan} GROUP BY os",
         w)}
+    # Installable GitHub Release CLI tarballs too, as in confirmed downloads.
+    for r in gh["rows"]:
+        if r["format"] == "tar.gz":
+            tar[r["os"]] = tar.get(r["os"], 0) + _n(r["n"])
     dau, wau, mau = period("day"), period("week"), period("month")
     fleet = {
         "dau": dau, "wau": wau, "mau": mau, "dau_avg": dau_avg,

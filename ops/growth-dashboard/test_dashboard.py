@@ -375,7 +375,11 @@ class TestOverview(Base):
     def test_confirmed_downloads_merge_installable_github_assets_by_source(self):
         c = db.open_db(self.path)
         for name, n in (("Pill-v1.0.0-linux-x86_64.deb", 4), ("Pill-v1.0.0-macos-universal.dmg", 2),
-                        ("SHA256SUMS", 50), ("manifest.json", 30), ("pill-vm-base-v1.0.0-aarch64.tar.gz", 9),
+                        ("SHA256SUMS", 50), ("manifest.json", 30),
+                        ("pill-vm-image-v1.0.0-linux-aarch64.tar.gz", 9),
+                        ("pill-vm-image-v1.0.0-linux-x86_64.tar.gz", 7),
+                        ("pill-vm-source-v1.0.0-linux-aarch64.json", 3),
+                        ("pill-vm-gpl-sources-v1.0.0-linux-aarch64.tar", 2),
                         ("Pill-v1.0.0-linux-x86_64.deb.sig", 8)):
             db.upsert(c, "gh_release_assets_daily", {"day": "2026-12-03", "repo": "pill-tech/pill",
                                                      "tag": "v1.0.0", "asset_name": name,

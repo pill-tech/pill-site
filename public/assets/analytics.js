@@ -86,6 +86,10 @@ on(d,'click',function(e){var t=e.target,el;if(!t||!t.closest)return;
     if((u.protocol==='https:'||u.protocol==='http:')&&u.host!==l.host)
       send('outbound',{target:u.hostname.replace(/^www\./,'')+u.pathname.split('/').slice(0,3).join('/').replace(/\/$/,'')})}
 },true);
+// A new-tab open of /dl/ (middle-click, context menu, long-press) has no click: carry on press; a middle auxclick counts.
+function opn(t){var el=t&&t.closest&&(t.closest(DL)||t.closest('[data-track]'));return el&&(el.matches(DL)||el.matches('a[href]'))&&el}
+['mousedown','contextmenu'].forEach(function(v){on(d,v,function(e){var el=opn(e.target);if(el)carry(el)},true)});
+on(d,'auxclick',function(e){var t=e.target,el=e.button===1&&t&&t.closest&&t.closest(DL);if(el){carry(el);send('click',{target:dlName(el)})}},true);
 
 // data-demo-change (the dial) sends name:value once per new value.
 var was={};

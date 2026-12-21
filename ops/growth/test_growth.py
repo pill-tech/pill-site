@@ -377,7 +377,10 @@ GH_NOISE = (
     "multiple.intoto.jsonl", "Pill-v1.0.0-macos-universal.dmg.sig",
     "Pill-v1.0.0-macos-universal.dmg.sha256", "pill-v1.0.0-linux-x86_64.tar.gz.sig",
     "pill-v1.0.0-linux-x86_64.tar.gz.sha256", "release-notes.txt", "whats-new.json",
-    "pill-vm-base-v1.0.0-aarch64.tar.gz", "pill-vm-krun-v1.0.0-linux-x86_64.tar.gz",
+    # The Isolated VM's guest images, source manifest and GPL sources (vm-image.yml,
+    # gpl-sources.sh).
+    "pill-vm-image-v1.0.0-linux-aarch64.tar.gz", "pill-vm-image-v1.0.0-linux-x86_64.tar.gz",
+    "pill-vm-source-v1.0.0-linux-aarch64.json", "pill-vm-gpl-sources-v1.0.0-linux-aarch64.tar",
     "pill-desktop-v1.0.0-macos-universal.tar.gz", "pill-desktop-v1.0.0-linux-x86_64.tar.gz",
     "pill-1.0.0.tar.gz", "Source code (zip)", "pill-v1.0.0-src.tar.gz",
     "pill-v1.0.0-linux-x86_64.deb",          # a desktop package under the CLI's stem
@@ -416,6 +419,54 @@ class TestGhAssets(TmpDir):
         rc = ghassets.parse_gh_asset("pill-v1.1.0-rc.1-macos-aarch64.tar.gz")
         self.assertEqual((rc["version"], rc["channel"]), ("1.1.0-rc.1", "stable"))
 
+    def test_classifier_versions_like_the_releases_worker(self):
+        # Dashed pre-releases and `+build` parts, as classify.ts VERSION reads them.
+        for name, want in (
+                ("pill-v1.1.0-rc-1-macos-aarch64.tar.gz",
+                 ("macos", "aarch64", "tar.gz", "1.1.0-rc-1", "stable")),
+                ("Pill-v1.0.0+build.42-macos-universal.dmg",
+                 ("macos", "universal", "dmg", "1.0.0+build.42", "stable")),
+                ("Pill-v1.1.0-rc-1+g1234-linux-x86_64.deb",
+                 ("linux", "x86_64", "deb", "1.1.0-rc-1+g1234", "stable")),
+                ("Pill-v1.1.0-redpill.2+build-linux-x86_64.AppImage",
+                 ("linux", "x86_64", "appimage", "1.1.0-redpill.2+build", "redpill"))):
+            got = ghassets.parse_gh_asset(name)
+            self.assertIsNotNone(got, name)
+            self.assertEqual((got["os"], got["arch"], got["format"], got["version"],
+                              got["channel"]), want, name)
+        # The wider version never lets a non-install in.
+        for name in GH_NOISE:
+            self.assertIsNone(ghassets.parse_gh_asset(name), name)
+        for name in ("pill-v1.1.0-rc-1-macos-aarch64.tar.gz.sig",
+                     "Pill-v1.0.0+build.42-macos-universal.dmg.sha256",
+                     "pill-desktop-v1.1.0-rc-1-macos-universal.tar.gz",
+                     "pill-vm-image-v1.1.0-rc-1-linux-aarch64.tar.gz",
+                     "Pill-v1.0.0+-macos-universal.dmg", "Pill-v1.0.0--macos-universal.dmg"):
+            self.assertIsNone(ghassets.parse_gh_asset(name), name)
+
+    def test_fleet_tarballs_count_github_cli_tarballs_too(self):
+        c = self.conn()
+        self.seed(c)
+        rel_dl(c, "2026-12-08", 5, "linux", "x86_64", "tar.gz", ua="curl")
+        rel_dl(c, "2026-12-09", 9, "macos", "universal", "tar.gz", ua="desktop")   # an update
+        c.commit()
+        m = report.metrics(c, "2026-12-08", "2026-12-09", "all")
+        f, dl = m["fleet"], m["downloads"]
+        # GitHub: pill-v1.0.0-macos-universal.tar.gz (2) and pill-v1.0.0-linux-arm64.tar.gz
+        # (2); releases.pill.dev: curl's linux tarball (5). Hub and desktop updates are not.
+        self.assertEqual((f["tarball_macos"], f["tarball_linux"]), (2, 2 + 5))
+        self.assertEqual(f["tarball_macos_linux_ratio"], report.ratio(2, 7, 2))
+        by_fmt = {x["format"]: x["downloads"] for x in dl["by_format"]}
+        self.assertEqual(by_fmt["tar.gz"], f["tarball_macos"] + f["tarball_linux"])
+        # A redpill GitHub tarball only counts in `all`.
+        gh_asset(c, "2026-12-09", "pill-v1.1.0-redpill.1-linux-x86_64.tar.gz", 4,
+                 tag="v1.1.0-redpill.1")
+        c.commit()
+        self.assertEqual(report.metrics(c, "2026-12-08", "2026-12-09", "all")["fleet"]
+                         ["tarball_linux"], 2 + 5 + 4)
+        self.assertEqual(report.metrics(c, "2026-12-08", "2026-12-09", "public")["fleet"]
+                         ["tarball_linux"], 2 + 5)
+
     def seed(self, c):
         # One launch-day release: every asset downloaded, as GitHub counts them.
         for name in GH_INSTALLS:
@@ -441,7 +492,7 @@ class TestGhAssets(TmpDir):
         gh = 2 * len(GH_INSTALLS) + 3 + 7          # installs only, redpill counted in `all`
         self.assertEqual(dl["github_release_downloads"], gh)
         self.assertEqual(dl["github_release_by_repo"], {"pill-tech/pill": gh})
-        self.assertEqual(dl["github_release_excluded_assets"],
+        self.assertEqual(dl["github_release_excluded_downloads"],
                          5 * len([n for n in GH_NOISE if n]) + 40)
         self.assertEqual(dl["releases_new_downloads"], 14)          # browser + brew, no hub
         self.assertEqual(dl["total_downloads"], 14 + gh)
@@ -722,8 +773,8 @@ class TestWaeSql(unittest.TestCase):
                      "blob8 AS country", "COUNT(DISTINCT blob9)", "_sample_interval * double1",
                      "FROM pill_releases_analytics", "LIMIT 50 OFFSET 100"):
             self.assertIn(frag, rel)
-        hub_only = ("blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other', '0.1.0', "
-                    "'internal')")
+        hub_only = ("blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other', 'desktop', "
+                    "'0.1.0', 'internal')")
         for sql, col in ((wae.fleet_daily_sql("2026-12-01"), "blob9"),
                          (wae.fleet_period_sql("week", "2026-12-07", "2026-12-14"), "blob10"),
                          (wae.fleet_period_sql("month", "2026-12-01", "2027-01-01"), "blob11")):
@@ -1770,6 +1821,39 @@ class TestLaunchAccuracy(TmpDir):
             self.assertEqual(after[part], before[part], part)
         self.assertNotIn("0.1.0", json.dumps(after["fleet"]["version_adoption"]))
         self.assertEqual(after["series"]["downloads"], before["series"]["downloads"])
+
+    def test_desktop_app_is_an_auto_update_never_a_download_or_a_hub(self):
+        c = self.conn()
+        seeded(c)
+        before = report.metrics(c, "2026-12-03", "2026-12-09")
+        rel = {"arch": "universal", "country": "FR", "bytes_sum": 0, "channel": "stable",
+               "version": "1.0.1", "ua_version": "desktop"}
+        for day, kind, os_, fmt, n in (
+                ("2026-12-08", "artifact_download", "macos", "tar.gz", 11),
+                ("2026-12-08", "artifact_download", "linux", "tar.gz", 6),
+                # A later day than any hub check: must not move version adoption's day.
+                ("2026-12-09", "channel_check", "macos", "json", 500),
+                ("2026-12-09", "whats_new_check", "macos", "json", 80)):
+            db.upsert(c, "wae_releases_daily", dict(rel, day=day, kind=kind, os=os_, format=fmt,
+                                                    events_count=n, unique_day_hashes=n))
+        c.commit()
+        after = report.metrics(c, "2026-12-03", "2026-12-09")
+        a, b = after["downloads"], before["downloads"]
+        self.assertEqual(a["releases_hub_updates"], b["releases_hub_updates"] + 11 + 6)
+        self.assertEqual(a["releases_artifact_downloads"],
+                         b["releases_artifact_downloads"] + 11 + 6)
+        for key in ("releases_new_downloads", "total_downloads", "downloads_by_source", "by_os",
+                    "by_arch", "by_format", "by_version"):
+            self.assertEqual(a[key], b[key], key)
+        self.assertEqual(after["fleet"], before["fleet"])
+        self.assertNotIn("desktop", json.dumps(after["fleet"]))
+        self.assertEqual(after["series"]["downloads"], before["series"]["downloads"])
+        # The fleet SQL never counts a desktop app's checks as a hub.
+        for sql in (wae.fleet_daily_sql("2026-12-09"),
+                    wae.fleet_period_sql("month", "2026-12-01", "2027-01-01")):
+            self.assertIn("'desktop'", sql.split("blob7 NOT IN")[1].split(")")[0])
+        self.assertEqual(wae.NON_FLEET_UAS, wae.NON_HUB_UAS + ("desktop",))
+        self.assertNotIn("desktop", wae.NON_HUB_UAS)
 
     def test_since_clamps_windows_and_cohorts(self):
         c = self.conn()

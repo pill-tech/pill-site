@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classify, countable, countryOf, isCrawler, objectKey, parseArtifact, parseUserAgent } from "../src/classify.ts";
+import { classify, countable, countryOf, isCrawler, isDesktopUpdateArtifact, objectKey, parseArtifact, parseUserAgent, recordUserAgent } from "../src/classify.ts";
 
 test("bucket keys: decoded, and nothing outside a plain key", () => {
   assert.equal(objectKey("/channels/stable.json"), "channels/stable.json");
@@ -144,6 +144,48 @@ test("User-Agent: the hub's semver version without its build, else who fetched",
   assert.equal(parseUserAgent("pill-hub/0.2.0"), "0.2.0");
 });
 
+test("User-Agent: the desktop app is desktop, its cargo-build dev shell 0.1.0", () => {
+  for (const ua of ["pill-desktop/1.0.0", "pill-desktop/1.0.1+3f9c2ab", "pill-desktop/1.1.0-redpill.2", "pill-desktop/1.0.0 (macos; aarch64)", "pill-desktop", "pill-desktop/", "pill-desktop/junk"]) {
+    assert.equal(parseUserAgent(ua), "desktop", ua);
+  }
+  assert.equal(parseUserAgent("pill-desktop/0.1.0"), "0.1.0");
+  assert.equal(parseUserAgent("pill-desktop/0.1.0+dirty"), "0.1.0");
+  assert.equal(parseUserAgent("pill-desktop/0.1.0 (macos)"), "0.1.0");
+  for (const ua of ["pill-desktops/1.0.0", "pill-desktop-helper/1.0.0", "Pill-Desktop/1.0.0", "xpill-desktop/1.0.0"]) assert.equal(parseUserAgent(ua), "other", ua);
+});
+
+test("desktop update archives by name", () => {
+  for (const name of ["pill-desktop-v1.0.1-macos-universal.tar.gz", "Pill-Desktop-v1.1.0-redpill.2-linux-x86_64.tar.gz", "pill-desktop-v1.0.1-macos-universal.tar.gz.sig"]) {
+    assert.ok(isDesktopUpdateArtifact(name), name);
+  }
+  for (const name of ["pill-v1.0.1-linux-x86_64.tar.gz", "Pill-v1.0.1-macos-universal.dmg", "pill-desktop.tar.gz", "xpill-desktop-v1.0.1.tar.gz", "manifest.json"]) {
+    assert.ok(!isDesktopUpdateArtifact(name), name);
+  }
+});
+
+test("recorded User-Agent: a desktop update fetched by a plain client is desktop", () => {
+  const desktop = classify("v1.0.1/pill-desktop-v1.0.1-macos-universal.tar.gz");
+  assert.equal(desktop.kind, "artifact_download");
+  for (const ua of ["ureq/2.12.1", "curl/8.7.1", "Wget/1.21.4", "Homebrew/4.4.0 curl/8.7.1", "Mozilla/5.0 (Macintosh)", "", null, "pill-desktop/1.0.1"]) {
+    assert.equal(recordUserAgent(desktop, ua), "desktop", String(ua));
+  }
+  // A hub or a dev build keeps what it is.
+  assert.equal(recordUserAgent(desktop, "pill-hub/1.0.1"), "1.0.1");
+  assert.equal(recordUserAgent(desktop, "pill-hub"), "hub");
+  assert.equal(recordUserAgent(desktop, "pill-desktop/0.1.0"), "0.1.0");
+  assert.equal(recordUserAgent(desktop, "pill-ci/1"), "internal");
+  // Anything else is what parseUserAgent says.
+  const cli = classify("v1.0.1/pill-v1.0.1-linux-x86_64.tar.gz");
+  assert.equal(recordUserAgent(cli, "curl/8.7.1"), "curl");
+  assert.equal(recordUserAgent(cli, "ureq/2.12.1"), "other");
+  assert.equal(recordUserAgent(cli, "pill-desktop/1.0.1"), "desktop");
+  assert.equal(recordUserAgent(classify("channels/stable.json"), "ureq/2.12.1"), "other");
+  // Not a download: never relabelled.
+  const sig = classify("v1.0.1/pill-desktop-v1.0.1-macos-universal.tar.gz.sig");
+  assert.equal(sig.kind, null);
+  assert.equal(recordUserAgent(sig, "ureq/2.12.1"), "other");
+});
+
 test("country: two letters from Cloudflare, else XX", () => {
   assert.equal(countryOf("AE"), "AE");
   assert.equal(countryOf("T1"), "T1");
@@ -168,6 +210,10 @@ test("countable: crawlers, scanners, verified bots, prefetches, internal and dev
     assert.ok(!countable(h(ua), { botManagement: { verifiedBot: false } }), ua);
   }
   assert.ok(countable(h("pill-hub/0.2.0"), undefined));
+  assert.ok(countable(h("pill-desktop/1.0.0"), undefined), "a released desktop app");
+  assert.ok(countable(h("pill-desktop/1.0.1+abc"), undefined));
+  assert.ok(!countable(h("pill-desktop/0.1.0"), undefined), "a cargo-build desktop dev shell");
+  assert.ok(!countable(h("pill-desktop/0.1.0+dirty"), undefined));
   assert.ok(countable(h("pill-nodes/1.0"), undefined), "pill-nodes is not pill-node");
   const prefetches: Record<string, string>[] = [{ "sec-purpose": "prefetch" }, { "sec-purpose": "prefetch;prerender" }, { purpose: "prefetch" }, { "x-moz": "prefetch" }];
   for (const extra of prefetches) {

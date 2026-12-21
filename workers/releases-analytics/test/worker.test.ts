@@ -596,6 +596,35 @@ test("pill-node's VM image and channel fetches are served intact and never count
   ]);
 });
 
+test("desktop auto-updates: written as desktop, edge-cached like any binary; a dev shell is never counted", async () => {
+  const h = harness();
+  const UPDATE = "v1.0.1/pill-desktop-v1.0.1-macos-universal.tar.gz";
+  const UPDATE_BYTES = randomBytes(120_000, 12);
+  const CLI = "v1.0.1/pill-v1.0.1-linux-x86_64.tar.gz";
+  const CLI_BYTES = randomBytes(90_000, 13);
+  h.objects[UPDATE] = { bytes: UPDATE_BYTES, contentType: "application/gzip", cacheControl: "public, max-age=31536000, immutable" };
+  h.objects[CLI] = { bytes: CLI_BYTES, contentType: "application/gzip", cacheControl: "public, max-age=31536000, immutable" };
+  // A v1.0.0 shell (plain ureq) and a fixed one (pill-desktop/<ver>): a miss, then a hit.
+  for (const ua of ["ureq/2.12.1", "pill-desktop/1.0.0"]) {
+    const { response, body } = await h.fetch(`/${UPDATE}`, { headers: { "user-agent": ua } });
+    assert.equal(response.status, 200, ua);
+    assert.deepEqual(body, UPDATE_BYTES, ua);
+  }
+  assert.deepEqual(h.calls, [`get ${UPDATE}`], "the second fetch came from the edge cache");
+  assert.ok(h.store.has(`https://releases.pill.dev/${UPDATE}`));
+  // A cargo-build dev shell is served the same but never counted.
+  assert.equal((await h.fetch(`/${UPDATE}`, { headers: { "user-agent": "pill-desktop/0.1.0" } })).response.status, 200);
+  // The desktop app's channel check is desktop too; a CLI tarball by curl stays curl.
+  await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-desktop/1.0.0+3f9c2ab" } });
+  await h.fetch(`/${CLI}`, { headers: { "user-agent": "curl/8.7.1" } });
+  assert.deepEqual(h.points.map((p) => [p.blobs[0], p.blobs[6], p.blobs[11]]), [
+    ["artifact_download", "desktop", "pill-desktop-v1.0.1-macos-universal.tar.gz"],
+    ["artifact_download", "desktop", "pill-desktop-v1.0.1-macos-universal.tar.gz"],
+    ["channel_check", "desktop", "stable.json"],
+    ["artifact_download", "curl", "pill-v1.0.1-linux-x86_64.tar.gz"],
+  ]);
+});
+
 test("without a usable salt or an address, hashes are empty; without the dataset, nothing breaks", async () => {
   for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31), `  ${"x".repeat(31)}\n`]) {
     const unsalted = harness({ salt });

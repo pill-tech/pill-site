@@ -191,8 +191,11 @@ export const DEV_HUB_VERSION = "0.1.0";
  * clients and pill-node (`pill-node/<ver>`, any version or none); the hub's
  * semver version from `pill-hub/<ver>` (any `+build` part cut, at most 48
  * characters); `hub` for a hub that sent no valid
- * version (plain `pill-hub`, `pill-hub/`, or junk after the slash); else
- * `curl`, `wget`, `brew`, `browser` or `other`.
+ * version (plain `pill-hub`, `pill-hub/`, or junk after the slash);
+ * `desktop` for the desktop app's own fetches (`pill-desktop/<ver>`), save a
+ * `cargo build` dev shell (`pill-desktop/0.1.0`), which reports `0.1.0` like a
+ * dev hub so `countable()` drops it; else `curl`, `wget`, `brew`, `browser` or
+ * `other`.
  */
 export function parseUserAgent(userAgent: string | null): string {
   const ua = (userAgent ?? "").trim();
@@ -202,12 +205,38 @@ export function parseUserAgent(userAgent: string | null): string {
     const version = (/^pill-hub\/(\S+)/.exec(ua)?.[1] ?? "").split("+")[0] ?? "";
     return HUB_VERSION.test(version) && version.length <= MAX_UA_VERSION ? version : "hub";
   }
+  if (/^pill-desktop(?:$|[\s/])/.test(ua)) {
+    const version = (/^pill-desktop\/(\S+)/.exec(ua)?.[1] ?? "").split("+")[0] ?? "";
+    return version === DEV_HUB_VERSION ? DEV_HUB_VERSION : "desktop";
+  }
   if (/^Homebrew\//i.test(ua)) return "brew";
   if (/^curl\//i.test(ua)) return "curl";
   if (/^Wget\//i.test(ua)) return "wget";
   if (/bot|crawl|spider|slurp|PowerShell/i.test(ua)) return "other";
   if (/^Mozilla\/\d/.test(ua)) return "browser";
   return "other";
+}
+
+/** The desktop app's own update archives (`pill-desktop-v<ver>-<os>-<arch>.tar.gz`). */
+export function isDesktopUpdateArtifact(name: string): boolean {
+  return /^pill-desktop-v/i.test(name);
+}
+
+// What a plain download client reports in `parseUserAgent`, as opposed to a hub.
+const DOWNLOAD_CLIENTS = new Set(["", "browser", "curl", "wget", "brew", "other"]);
+
+/**
+ * The `ua_version` a counted request is written with: `parseUserAgent`, except
+ * that a desktop update archive fetched by a plain HTTP client (`ureq/2.x` from a
+ * desktop shell older than its `pill-desktop/<ver>` User-Agent) is `desktop`, so
+ * desktop auto-updates are never confirmed downloads.
+ */
+export function recordUserAgent(info: Classified, userAgent: string | null): string {
+  const who = parseUserAgent(userAgent);
+  if (info.kind === "artifact_download" && isDesktopUpdateArtifact(info.artifactName) && DOWNLOAD_CLIENTS.has(who)) {
+    return "desktop";
+  }
+  return who;
 }
 
 // Search engines, AI and SEO crawlers, link unfurlers and mail-security link

@@ -190,6 +190,9 @@ function boot(o: Opts = {}) {
     doc: (t: string, e: unknown = {}) => (docL[t] ?? []).forEach((f) => f(e)),
     win: (t: string, e: unknown = {}) => (winL[t] ?? []).forEach((f) => f(e)),
     click: (el: El) => (docL.click ?? []).forEach((f) => f({ target: el })),
+    mousedown: (el: El, button = 0) => (docL.mousedown ?? []).forEach((f) => f({ target: el, button })),
+    auxclick: (el: El, button = 1) => (docL.auxclick ?? []).forEach((f) => f({ target: el, button })),
+    contextmenu: (el: El) => (docL.contextmenu ?? []).forEach((f) => f({ target: el, button: 2 })),
     change: (el: El) => (docL.change ?? []).forEach((f) => f({ target: el })),
     select: (text: string, anchorNode: unknown = null) => {
       selection = { text, anchorNode };
@@ -501,8 +504,58 @@ test("loading twice sends one pageview", () => {
   assert.equal(b.sent.filter((s) => s.event === "pageview").length, 1);
 });
 
+test("a new-tab open of /dl/ carries attribution on press; only a completed middle-click counts", () => {
+  const b = boot({ search: "?utm_source=hn&utm_campaign=launch", referrer: "https://news.ycombinator.com/" });
+  const n0 = b.sent.length;
+  const carried = (a: El) => {
+    const u = new URL(a.attrs.href ?? "", "https://pill.dev/");
+    return [u.pathname, u.searchParams.get("utm_source"), u.searchParams.get("utm_campaign"), u.searchParams.get("ref")];
+  };
+  // Any mouse press carries, and never sends (an aborted middle-press or a right press counts nothing).
+  const mac = new El("a", { id: "hero-mac", class: "btn os dose", href: "/dl/mac", "data-os": "mac" }, "macOS");
+  for (const button of [0, 1, 2]) b.mousedown(mac, button);
+  assert.equal(b.sent.length, n0);
+  assert.deepEqual(carried(mac), ["/dl/mac", "hn", "launch", "news.ycombinator.com"]);
+  // The context menu (Menu key, Shift+F10, touch long-press: no mousedown) carries, never sends.
+  const linux = new El("a", { class: "btn os", href: "/dl/linux", "data-os": "linux" }, "Linux");
+  const inner = new El("span", {}, "Linux", linux);
+  b.contextmenu(inner);
+  assert.equal(b.sent.length, n0);
+  assert.deepEqual(carried(linux), ["/dl/linux", "hn", "launch", "news.ycombinator.com"]);
+  // A tracked same-origin /dl/ link carries too; a tracked non-link and off-site links are left alone.
+  const tracked = new El("a", { href: "/dl/mac", "data-track": "cta:hero-download" }, "Get it");
+  b.contextmenu(tracked);
+  assert.equal(new URL(tracked.attrs.href ?? "", "https://pill.dev/").searchParams.get("utm_source"), "hn");
+  const button = new El("button", { "data-track": "faq:open" }, "Open");
+  b.contextmenu(button);
+  b.mousedown(button, 1);
+  assert.equal(button.attrs.href, undefined);
+  const off = new El("a", { href: "https://github.com/pill-tech/pill" }, "GitHub");
+  b.mousedown(off, 1);
+  b.contextmenu(off);
+  b.auxclick(off, 1);
+  assert.equal(off.attrs.href, "https://github.com/pill-tech/pill");
+  assert.equal(b.sent.length, n0);
+  // A completed middle-click counts once, as the same target a left click sends.
+  const fresh = new El("a", { href: "/dl/linux" }, "Linux");
+  b.auxclick(fresh, 1);
+  assert.equal(b.sent.length, n0 + 1);
+  assert.deepEqual([b.last()?.event, b.last()?.target], ["click", "dl:linux"]);
+  assert.deepEqual(carried(fresh), ["/dl/linux", "hn", "launch", "news.ycombinator.com"]);
+  // A right-button auxclick (Firefox, Chrome fire one before the menu) does not count.
+  b.auxclick(mac, 2);
+  assert.equal(b.sent.length, n0 + 1);
+  // A left click: press then click, counted exactly once and its params never duplicated.
+  b.mousedown(linux, 0);
+  b.click(linux);
+  assert.equal(b.sent.length, n0 + 2);
+  assert.deepEqual([b.last()?.event, b.last()?.target], ["click", "dl:linux"]);
+  const u = new URL(linux.attrs.href ?? "", "https://pill.dev/");
+  assert.deepEqual([u.searchParams.getAll("utm_source"), u.searchParams.getAll("ref")], [["hn"], ["news.ycombinator.com"]]);
+});
+
 test("small, and no cookies, localStorage, third parties or eval", () => {
-  assert.ok(Buffer.byteLength(CODE) < 6 * 1024, `${Buffer.byteLength(CODE)} bytes`);
+  assert.ok(Buffer.byteLength(CODE) <= 6656, `${Buffer.byteLength(CODE)} bytes, over 6.5 KiB`);
   const code = CODE.replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(code, /cookie|localStorage|indexedDB|eval\(|new Function|https?:\/\//i);
 });

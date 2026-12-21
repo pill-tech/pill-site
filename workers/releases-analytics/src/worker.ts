@@ -7,7 +7,7 @@
 // Nothing here logs. The client's address only ever leaves `hash.ts` as a
 // rotating keyed hash.
 
-import { classify, countable, countryOf, objectKey, parseUserAgent, type Classified, type Kind } from "./classify.ts";
+import { classify, countable, countryOf, objectKey, recordUserAgent, type Classified, type Kind } from "./classify.ts";
 import { periodHashes } from "./hash.ts";
 import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange, withSecurityHeaders } from "./http.ts";
 
@@ -154,7 +154,7 @@ async function record(env: Env, request: Request, info: Classified, kind: Kind, 
       info.os,
       info.arch,
       info.format,
-      parseUserAgent(request.headers.get("user-agent")),
+      recordUserAgent(info, request.headers.get("user-agent")),
       countryOf(cf?.country),
       hashes.day,
       hashes.week,

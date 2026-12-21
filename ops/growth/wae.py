@@ -21,9 +21,9 @@ WAE samples rows: every count is weighted by SUM(_sample_interval). Distinct cou
 out unsalted rows (session_hash '' or 'none').
 
 `ua_version` (blob7) follows the releases worker's taxonomy: a hub's semver (`pill-hub/<ver>`), `hub`
-(a hub with no valid version), or a non-hub client: browser, curl, wget, brew, other
-(or ''). Only hubs count toward the active fleet; non-hub artifact fetches are new
-downloads, hub fetches are auto-updates. `0.1.0` (a `cargo build` dev hub) and `internal`
+(a hub with no valid version), `desktop` (the desktop app), or a non-hub client: browser,
+curl, wget, brew, other (or ''). Only hubs count toward the active fleet; non-hub artifact
+fetches are new downloads, hub and desktop fetches are auto-updates. `0.1.0` (a `cargo build` dev hub) and `internal`
 (Pill's own CI, sandbox, test and bench clients) are never counted anywhere
 (EXCLUDED_UAS): the releases worker stops writing them, and these filters drop the rows
 it wrote before, so a re-roll cleans stored days too.
@@ -67,6 +67,11 @@ MAX_PAGES = 20               # per day and query: past this, the day is truncate
 FLEET_KINDS = ("channel_check", "whats_new_check")
 RELAY_IGNORED_CHANNELS = db.RELAY_IGNORED_CHANNELS   # relay blob5: never an active hub
 NON_HUB_UAS = ("", "browser", "curl", "wget", "brew", "other")
+# The desktop app (`pill-desktop/<ver>`, and its update archives fetched by a pre-fix
+# shell): its update fetches are auto-updates of an install, never new downloads, and
+# its channel checks are not hubs, so never in the active fleet.
+DESKTOP_UAS = ("desktop",)
+NON_FLEET_UAS = NON_HUB_UAS + DESKTOP_UAS
 EXCLUDED_UAS = ("0.1.0", "internal")  # dev builds and Pill's own CI: never counted
 PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
 SALTED = "blob12 NOT IN ('', 'none')"
@@ -202,7 +207,7 @@ def releases_rollup_sql(day, limit=PAGE, offset=0):
 
 def _fleet_where(col):
     return (f"blob1 IN {_in(FLEET_KINDS)} AND {col} != '' AND "
-            f"blob7 NOT IN {_in(NON_HUB_UAS + EXCLUDED_UAS)}")
+            f"blob7 NOT IN {_in(NON_FLEET_UAS + EXCLUDED_UAS)}")
 
 
 def fleet_daily_sql(day, limit=PAGE, offset=0):

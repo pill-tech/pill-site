@@ -33,7 +33,7 @@ _DESKTOP = {"dmg": ("macos",), "deb": ("linux",), "rpm": ("linux",), "appimage":
 _TARBALL = {"tar.gz": ("macos", "linux", "windows"), "zip": ("macos", "linux", "windows")}
 
 _ASSET_RE = re.compile(
-    r"^(?P<stem>Pill|pill)-v(?P<ver>\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)"
+    r"^(?P<stem>Pill|pill)-v(?P<ver>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)"
     r"-(?P<os>" + "|".join(_OS) + r")-(?P<arch>" + "|".join(_ARCH) + r")"
     r"\.(?P<ext>dmg|deb|rpm|AppImage|appimage|tar\.gz|tgz|zip)$")
 
