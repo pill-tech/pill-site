@@ -303,6 +303,13 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   if (/\.for-(?:phone|desk)(?![\w-])/.test(css)) problems.push('assets/site.css: a .for-phone/.for-desk rule is left');
   if (!/(?:^|[}\n])\.hero \.ml-box\{display:none/.test(css)) problems.push('assets/site.css: the hero .ml-box must be hidden unless a phone shows it');
   if (!/html\.is-phone\.ready \.hero \.ml-box\{display:block\}/.test(css)) problems.push('assets/site.css: a phone (html.is-phone) must see the hero .ml-box');
+  // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px.
+  if (!/html\.is-phone\.ready \.hero \.dl-row\{display:none\}/.test(css)) problems.push('assets/site.css: a phone (html.is-phone) must not see the hero .dl-row');
+  if (!/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.ready \.hero \.ml-box\{display:block\}[^@]*html:not\(\.is-desk\)\.ready \.hero \.dl-row\{display:none\}/.test(css)) problems.push('assets/site.css: under 600px a window that is not a known desk must swap the hero .dl-row for the .ml-box');
+  // The store marks stay on every phone's download row; only a row under 310px (a 320px-class phone) lets them go.
+  const tier = (w) => (css.match(new RegExp(`@container \\(max-width:${w}px\\)\\{([\\s\\S]*?)\\n\\}`)) || [])[1] || '';
+  for (const w of [499, 359, 314]) if (/\.dl-ico\{[^}]*display:none/.test(tier(w))) problems.push(`assets/site.css: the store marks are hidden in the ${w}px row tier`);
+  if (!/@container \(max-width:309px\)\{\.dl-ico\{display:none\}\}/.test(css)) problems.push('assets/site.css: the store marks may only step aside under a 310px row');
   if (/(?:^|[},])\s*(?:html[^{]*)?#download[^{]*\.ml-/.test(css)) problems.push('assets/site.css: a rule styles a .ml-* in the download field');
   if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
 }
