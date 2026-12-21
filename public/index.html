@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=b3a62a33">
+<link rel="stylesheet" href="/assets/site.css?v=e842f050">
 <script defer src="/assets/top.js?v=851113cb"></script>
 <script defer src="/assets/site.js?v=49cc9a45"></script>
 <script defer src="/assets/analytics.js?v=7e3b8108"></script>
@@ -262,6 +262,8 @@
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2"/></symbol>
+  <symbol id="apple" viewBox="2 2.5 19.2 19.2"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></symbol>
+  <symbol id="linux" viewBox="0 0 24 24"><path d="M12 1.6C14.3 1.6 15.6 3.4 15.6 5.6C15.6 6.9 15.9 7.9 16.6 8.9C18.1 11 19.6 13 19.6 15.6C19.6 17.6 18.8 19 17.6 19.9C16.4 20.8 14.4 21.2 12 21.2C9.6 21.2 7.6 20.8 6.4 19.9C5.2 19 4.4 17.6 4.4 15.6C4.4 13 5.9 11 7.4 8.9C8.1 7.9 8.4 6.9 8.4 5.6C8.4 3.4 9.7 1.6 12 1.6ZM4.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM12.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM8.4 15.2a3.6 5 0 1 0 7.2 0a3.6 5 0 1 0-7.2 0ZM9.45 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM12.25 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM10.1 7.8a1.9 .95 0 1 0 3.8 0a1.9 .95 0 1 0-3.8 0Z"/></symbol>
   <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></symbol>
   <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
 </svg>
@@ -271,10 +273,10 @@
       <h1 id="title"><span>What if all your</span> <span>agents operated as</span> <span>a singular <em>hive mind?</em></span></h1>
       <p><span class="nm" translate="no">Pill</span> is a free, open-source AI workspace for Mac and Linux. In each project, your agents share one memory and work in parallel. What one learns, the others can use.</p>
       <div class="dl-row">
-        <a class="btn os dose" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg aria-hidden="true"><use href="#down"/></svg>macOS</a>
-        <a class="btn os" id="hero-linux" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg aria-hidden="true"><use href="#down"/></svg>Linux</a>
+        <a class="btn os dose" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
+        <a class="btn os" id="hero-linux" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
         <span class="dl-store">
-          <svg class="dl-ico" viewBox="2 2.5 19.2 19.2" aria-hidden="true"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></svg>
+          <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
           <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>
         </span>
         <span class="dl-store">
@@ -797,10 +799,10 @@
       </div>
       <div class="install">
         <div class="dl-row">
-          <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg aria-hidden="true"><use href="#down"/></svg>macOS</a>
-          <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg aria-hidden="true"><use href="#down"/></svg>Linux</a>
+          <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
+          <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
           <span class="dl-store">
-            <svg class="dl-ico" viewBox="2 2.5 19.2 19.2" aria-hidden="true"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></svg>
+            <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
             <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>
           </span>
           <span class="dl-store">

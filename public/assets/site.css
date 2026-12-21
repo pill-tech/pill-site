@@ -531,45 +531,46 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 .dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px)}
 .dl-row>*{display:inline-flex;align-items:center;flex:none;font-size:clamp(14px,2.95cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
 .dl-row .os{justify-content:center;gap:.5em;padding:0 1.05em;border:1.5px solid var(--fg);color:var(--fg)}
-.dl-row .os svg{width:1.1em;height:1.1em;stroke-width:2}
+/* The platform marks (Apple, Tux, Apple, Play) are solid shapes in the text colour, one size in all four pills. */
+.dl-row .os .os-ico,.dl-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
 .dl-row .os.dose{background:var(--fg);color:var(--bg)}
 .hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
 .dl-store{gap:.5em;padding:0 .98em 0 .8em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
-.dl-ico{width:1.1em;height:1.1em;fill:currentColor;stroke:none;flex:none;color:var(--fg);opacity:.82}
+.dl-ico{color:var(--fg);opacity:.82}
 .dl-store-t{display:grid;gap:1px;text-align:left}
-/* The two lines of a store never drop under 10px and 11.5px, however narrow the row: the row draws closer around them instead. */
+/* The two lines of a store keep at least 10px and 11.5px (9.5px and 11.5px on a phone's row): the row draws closer around them instead. */
 .dl-store-t small{font-size:max(10px,.62em);font-weight:500;color:var(--dim);letter-spacing:.01em}
 .dl-store-t b{font-size:max(11.5px,.78em);font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
 /* A row under 500px (the hero beside the field from about 1146px down, the stacked hero and download field from about 562px down, phones):
-   the download arrows step aside and the four draw closer. */
+   the four draw closer, their marks staying. */
 @container (max-width:499px){
   .dl-row>*{font-size:clamp(13px,3.4cqi,16px);min-height:48px}
-  .dl-row .os{padding:0 .66em}
-  .dl-store{gap:.36em;padding:0 .62em 0 .5em}
-  .dl-row .os svg{display:none}
-  .dl-ico{width:1.05em;height:1.05em}
+  .dl-row .os{gap:.36em;padding:0 .5em}
+  .dl-store{gap:.36em;padding:0 .5em 0 .42em}
   .dl-store-t small{font-size:max(10px,.7em);letter-spacing:0}
   .dl-store-t b{font-size:max(11.5px,.86em)}
 }
-/* A row under 360px (a window up to about 404px wide: the download field on most phones): the four draw closer still, and the store marks
-   shrink to 11px, so the words keep at least 10px and 11.5px and the row stays on one line. */
-@container (max-width:359px){
-  .dl-row>*{font-size:clamp(12px,3.7cqi,13.5px)}
-  .dl-row .os{padding:0 .55em}
-  .dl-store{gap:4px;padding:0 .55em 0 .5em}
-  .dl-ico{width:11px;height:11px}
+/* A row under 400px (the download field on a phone, up to a window about 450px wide): closer still, every mark at 11px, the store words at
+   least 9.5px and 11.5px, all four on one line. */
+@container (max-width:399px){
+  .dl-row>*{font-size:clamp(11px,3.45cqi,13px)}
+  .dl-row .os{gap:3px;padding:0 .36em}
+  .dl-store{gap:3px;padding:0 .34em 0 .32em}
+  .dl-row .os .os-ico,.dl-ico{width:11px;height:11px}
+  .dl-store-t small{font-size:max(9.5px,.7em)}
 }
 /* A row under 315px (a window up to about 344px wide): everything a step smaller, still on one line. */
 @container (max-width:314px){
-  .dl-row>*{font-size:clamp(10.5px,4.1cqi,12px)}
-  .dl-row .os{padding:0 .5em}
-  .dl-store{padding-inline:.5em}
+  .dl-row>*{font-size:clamp(10.5px,3.6cqi,11.5px)}
+  .dl-row .os .os-ico,.dl-ico{width:10px;height:10px}
   .dl-store-t small{font-size:.78em}
   .dl-store-t b{font-size:.9em}
 }
-/* A row under 310px (a window up to about 339px wide): only here do the store marks step aside; the words carry them. */
-@container (max-width:309px){.dl-ico{display:none}}
+/* A row under 310px (a window up to about 339px wide): only here do the marks step aside; the words carry them. */
+@container (max-width:309px){.dl-row .os .os-ico,.dl-ico{display:none}}
+/* A phone's window: the pills stand 4px apart, so the marks keep their room. */
+@media(max-width:404px){.dl-row{gap:4px}}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
 .hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:94%}
 .intro .actions{margin:clamp(8px,.8vw,12px) 0 clamp(26px,2.5vw,38px)}

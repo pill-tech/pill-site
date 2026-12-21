@@ -296,6 +296,7 @@ const SEND = ['ml-box', 'ml-form', 'ml-in', 'ml-go', 'ml-share', 'ml-msg', 'ml-c
   const [row, mbox, tryAt] = [at(/<div class="dl-row">/), at(/<div class="ml-box /), at(/<a class="try"/)];
   if (!(row >= 0 && mbox > row && tryAt > mbox)) problems.push('index.html: the hero must read .dl-row, then .ml-box, then the film link');
   for (const id of ['mail', 'link']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the phone's box uses is missing`);
+  for (const id of ['apple', 'linux']) if (!new RegExp(`<symbol id="${id}" viewBox="[^"]+"><path d="`).test(home)) problems.push(`index.html: the #${id} platform mark is missing`);
 }
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
 {
@@ -306,10 +307,12 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px.
   if (!/html\.is-phone\.ready \.hero \.dl-row\{display:none\}/.test(css)) problems.push('assets/site.css: a phone (html.is-phone) must not see the hero .dl-row');
   if (!/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.ready \.hero \.ml-box\{display:block\}[^@]*html:not\(\.is-desk\)\.ready \.hero \.dl-row\{display:none\}/.test(css)) problems.push('assets/site.css: under 600px a window that is not a known desk must swap the hero .dl-row for the .ml-box');
-  // The store marks stay on every phone's download row; only a row under 310px (a 320px-class phone) lets them go.
+  // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;
+  // only a row under 310px (a 320px-class phone) lets them go.
   const tier = (w) => (css.match(new RegExp(`@container \\(max-width:${w}px\\)\\{([\\s\\S]*?)\\n\\}`)) || [])[1] || '';
-  for (const w of [499, 359, 314]) if (/\.dl-ico\{[^}]*display:none/.test(tier(w))) problems.push(`assets/site.css: the store marks are hidden in the ${w}px row tier`);
-  if (!/@container \(max-width:309px\)\{\.dl-ico\{display:none\}\}/.test(css)) problems.push('assets/site.css: the store marks may only step aside under a 310px row');
+  for (const w of [499, 399, 314]) if (!tier(w) || /display:none/.test(tier(w))) problems.push(`assets/site.css: the ${w}px row tier is missing or hides something (the marks must stay)`);
+  if (!/@container \(max-width:309px\)\{\.dl-row \.os \.os-ico,\.dl-ico\{display:none\}\}/.test(css)) problems.push('assets/site.css: the platform marks may only step aside under a 310px row');
+  if (!/\.dl-row \.os \.os-ico,\.dl-ico\{[^}]*fill:currentColor;stroke:none/.test(css)) problems.push('assets/site.css: the platform marks must be solid (fill:currentColor; stroke:none)');
   if (/(?:^|[},])\s*(?:html[^{]*)?#download[^{]*\.ml-/.test(css)) problems.push('assets/site.css: a rule styles a .ml-* in the download field');
   if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
 }
@@ -322,6 +325,9 @@ if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\[data-share-link\]/.
     if (!row) { problems.push(`index.html: no .dl-row in the ${where}`); continue; }
     const kids = [...row.matchAll(/<(?:a|span) class="(btn os(?: dose)?|dl-store)"/g)].map(k => k[1]);
     if (kids.join('|') !== 'btn os dose|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play (${kids.join(', ')})`);
+    if (!/data-os="mac"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download has no Apple mark`);
+    if (!/data-os="linux"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#linux"\/><\/svg>Linux<\/a>/.test(row)) problems.push(`index.html: the ${where} Linux download has no Tux mark`);
+    if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>Coming soon<\/small><b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);
     for (const want of ['href="/dl/mac" data-os="mac"', 'href="/dl/linux" data-os="linux"', '<small>Coming soon</small><b>App Store</b>', '<small>Coming soon</small><b>Google Play</b>'])
       if (!row.includes(want)) problems.push(`index.html: the ${where} .dl-row has no ${want}`);
     // A plain <span> has no role, so an aria-label on it is not announced (ARIA 1.2 forbids naming generic); the words say it.
