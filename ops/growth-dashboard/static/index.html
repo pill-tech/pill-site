@@ -73,7 +73,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
     <article class="card chart-card" id="trend-b">
       <header class="card-h">
         <div class="seg seg-sm" role="radiogroup" aria-label="Right chart">
-          <button type="button" role="radio" data-series="downloads" aria-checked="true">New downloads</button>
+          <button type="button" role="radio" data-series="downloads" aria-checked="true">Confirmed downloads</button>
           <button type="button" role="radio" data-series="stars" aria-checked="false">New stars</button>
         </div>
         <span class="card-total" data-total></span>
@@ -104,7 +104,10 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <div class="scroll-x"><table class="tbl" id="inbound-campaigns"></table></div>
     </article>
     <article class="card" aria-labelledby="dl-h">
-      <header class="card-h"><h2 id="dl-h">Downloads</h2><span class="card-total" id="tarball"></span></header>
+      <header class="card-h"><h2 id="dl-h">Confirmed downloads</h2><span class="card-total" id="tarball"></span></header>
+      <h3>Source</h3>
+      <ol class="bars" id="by-source"></ol>
+      <p class="caption" id="brew-share" hidden></p>
       <div class="split">
         <div><h3>OS</h3><ol class="bars" id="by-os"></ol></div>
         <div><h3>Architecture</h3><ol class="bars" id="by-arch"></ol></div>

@@ -35,6 +35,7 @@ wae = importlib.import_module(P + ".wae")
 r2 = importlib.import_module(P + ".r2")
 report = importlib.import_module(P + ".report")
 investor = importlib.import_module(P + ".investor")
+ghassets = importlib.import_module(P + ".ghassets")
 cli = importlib.import_module(P + ".cli")
 
 UTC = dt.timezone.utc
@@ -354,6 +355,144 @@ class TestGitHub(TmpDir):
         for bad in ("a", "a/b/c", "../x", "a/b?x=1"):
             with self.assertRaises(net.GrowthError):
                 sources.parse_repos(bad)
+
+
+# --- GitHub Release assets: installs only, merged with releases.pill.dev -------------------
+
+# Every asset pill-tech/pill's release workflow attaches to one release (release.yml,
+# package.sh, vm-image-release.sh): the installs, then the files that are not.
+GH_INSTALLS = {
+    "Pill-v1.0.0-macos-universal.dmg": ("macos", "universal", "dmg"),
+    "Pill-v1.0.0-linux-x86_64.deb": ("linux", "x86_64", "deb"),
+    "Pill-v1.0.0-linux-aarch64.rpm": ("linux", "aarch64", "rpm"),
+    "Pill-v1.0.0-linux-x86_64.AppImage": ("linux", "x86_64", "appimage"),
+    "Pill-v1.0.0-linux-amd64.deb": ("linux", "x86_64", "deb"),
+    "pill-v1.0.0-linux-arm64.tar.gz": ("linux", "aarch64", "tar.gz"),
+    "pill-v1.0.0-macos-universal.tar.gz": ("macos", "universal", "tar.gz"),
+    "pill-v1.0.0-darwin-x64.zip": ("macos", "x86_64", "zip"),
+    "pill-v1.0.0-windows-x86_64.zip": ("windows", "x86_64", "zip"),
+}
+GH_NOISE = (
+    "SHA256SUMS", "SHA256SUMS.sig", "manifest.json", "manifest.json.sig", "node-manifest.json",
+    "multiple.intoto.jsonl", "Pill-v1.0.0-macos-universal.dmg.sig",
+    "Pill-v1.0.0-macos-universal.dmg.sha256", "pill-v1.0.0-linux-x86_64.tar.gz.sig",
+    "pill-v1.0.0-linux-x86_64.tar.gz.sha256", "release-notes.txt", "whats-new.json",
+    "pill-vm-base-v1.0.0-aarch64.tar.gz", "pill-vm-krun-v1.0.0-linux-x86_64.tar.gz",
+    "pill-desktop-v1.0.0-macos-universal.tar.gz", "pill-desktop-v1.0.0-linux-x86_64.tar.gz",
+    "pill-1.0.0.tar.gz", "Source code (zip)", "pill-v1.0.0-src.tar.gz",
+    "pill-v1.0.0-linux-x86_64.deb",          # a desktop package under the CLI's stem
+    "Pill-v1.0.0-linux-x86_64.tar.gz",       # a tarball under the desktop's stem
+    "Pill-v1.0.0-linux-x86_64.dmg",          # a .dmg that says linux
+    "Pill-v1.0.0-macos-universal.deb", "Pill-v1.0.0-macos-sparc.dmg", "", None,
+)
+
+
+def gh_asset(c, day, name, delta, tag="v1.0.0", repo="pill-tech/pill"):
+    db.upsert(c, "gh_release_assets_daily", {"day": day, "repo": repo, "tag": tag,
+                                             "asset_name": name, "download_count": delta,
+                                             "daily_delta": delta})
+
+
+def rel_dl(c, day, n, os_, arch, fmt, version="1.0.0", channel="stable", ua="browser"):
+    db.upsert(c, "wae_releases_daily", {
+        "day": day, "kind": "artifact_download", "channel": channel, "version": version,
+        "os": os_, "arch": arch, "format": fmt, "ua_version": ua, "country": "AE",
+        "events_count": n, "unique_day_hashes": n, "bytes_sum": 0})
+
+
+class TestGhAssets(TmpDir):
+    def test_classifier_counts_installs_only(self):
+        for name, (os_, arch, fmt) in GH_INSTALLS.items():
+            got = ghassets.parse_gh_asset(name)
+            self.assertEqual((got["os"], got["arch"], got["format"], got["version"],
+                              got["channel"]), (os_, arch, fmt, "1.0.0", "stable"), name)
+            self.assertTrue(ghassets.is_installable_gh_asset(name))
+        for name in GH_NOISE:
+            self.assertIsNone(ghassets.parse_gh_asset(name), name)
+            self.assertFalse(ghassets.is_installable_gh_asset(name), name)
+        rp = ghassets.parse_gh_asset("Pill-v1.1.0-redpill.3-linux-x86_64.AppImage")
+        self.assertEqual((rp["version"], rp["channel"], rp["os"], rp["arch"]),
+                         ("1.1.0-redpill.3", "redpill", "linux", "x86_64"))
+        rc = ghassets.parse_gh_asset("pill-v1.1.0-rc.1-macos-aarch64.tar.gz")
+        self.assertEqual((rc["version"], rc["channel"]), ("1.1.0-rc.1", "stable"))
+
+    def seed(self, c):
+        # One launch-day release: every asset downloaded, as GitHub counts them.
+        for name in GH_INSTALLS:
+            gh_asset(c, "2026-12-08", name, 2)
+        for name in GH_NOISE:
+            if name:
+                gh_asset(c, "2026-12-08", name, 5)
+        gh_asset(c, "2026-12-09", "Pill-v1.0.0-linux-x86_64.deb", 3)
+        gh_asset(c, "2026-12-09", "SHA256SUMS", 40)
+        gh_asset(c, "2026-12-09", "Pill-v1.1.0-redpill.1-linux-x86_64.deb", 7, tag="v1.1.0-redpill.1")
+        gh_asset(c, "2026-12-07", "Pill-v1.0.0-linux-x86_64.deb", 100)   # outside the window
+        # releases.pill.dev: a browser .dmg, a Homebrew .dmg, a hub auto-update.
+        rel_dl(c, "2026-12-08", 10, "macos", "universal", "dmg")
+        rel_dl(c, "2026-12-09", 4, "macos", "universal", "dmg", ua="brew")
+        rel_dl(c, "2026-12-09", 6, "macos", "universal", "tar.gz", ua="1.0.0")
+        c.commit()
+
+    def test_report_merges_filtered_github_downloads_once(self):
+        c = self.conn()
+        self.seed(c)
+        m = report.metrics(c, "2026-12-08", "2026-12-09", "all")
+        dl = m["downloads"]
+        gh = 2 * len(GH_INSTALLS) + 3 + 7          # installs only, redpill counted in `all`
+        self.assertEqual(dl["github_release_downloads"], gh)
+        self.assertEqual(dl["github_release_by_repo"], {"pill-tech/pill": gh})
+        self.assertEqual(dl["github_release_excluded_assets"],
+                         5 * len([n for n in GH_NOISE if n]) + 40)
+        self.assertEqual(dl["releases_new_downloads"], 14)          # browser + brew, no hub
+        self.assertEqual(dl["total_downloads"], 14 + gh)
+        src = dl["downloads_by_source"]
+        # Homebrew is shown apart but is part of releases.pill.dev: never added on top.
+        self.assertEqual((src["releases_pill_dev"], src["github_releases"], src["homebrew_cask"],
+                          src["total"]), (14, gh, 4, 14 + gh))
+        self.assertEqual(src["releases_pill_dev"] + src["github_releases"], dl["total_downloads"])
+        # Every breakdown and the daily series add up to the same total.
+        for key in ("by_os", "by_arch", "by_format", "by_version"):
+            self.assertEqual(sum(x["downloads"] for x in dl[key]), dl["total_downloads"], key)
+        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), dl["total_downloads"])
+        self.assertEqual(m["series"]["downloads"],
+                         [["2026-12-08", 10 + 2 * len(GH_INSTALLS)], ["2026-12-09", 4 + 3 + 7]])
+        by_os = {x["os"]: x["downloads"] for x in dl["by_os"]}
+        self.assertEqual(by_os, {"macos": 14 + 2 * 3, "linux": 2 * 5 + 3 + 7, "windows": 2})
+        by_fmt = {x["format"]: x["downloads"] for x in dl["by_format"]}
+        self.assertEqual(by_fmt, {"dmg": 14 + 2, "deb": 2 * 2 + 3 + 7, "rpm": 2, "appimage": 2,
+                                  "tar.gz": 4, "zip": 4})
+        by_arch = {x["arch"]: x["downloads"] for x in dl["by_arch"]}
+        self.assertEqual(by_arch["x86_64"], 2 * 5 + 3 + 7)          # amd64 and x64 folded in
+        self.assertEqual(by_arch["aarch64"], 4)                     # arm64 folded in
+        by_ver = {x["version"]: x["downloads"] for x in dl["by_version"]}
+        self.assertEqual(by_ver, {"1.0.0": 14 + 2 * len(GH_INSTALLS) + 3, "1.1.0-redpill.1": 7})
+        md = report.render_md(report.build(c, dt.date(2026, 12, 9), 2, "all"))
+        self.assertIn("Homebrew (in releases.pill.dev)", md)
+        self.assertIn(f"| 14 | {gh} | {14 + gh} | 4 |", md)
+
+    def test_public_scope_drops_redpill_github_assets(self):
+        c = self.conn()
+        self.seed(c)
+        rel_dl(c, "2026-12-09", 9, "linux", "x86_64", "tar.gz", version="1.1.0-redpill.1",
+               channel="redpill", ua="curl")
+        c.commit()
+        m = report.metrics(c, "2026-12-08", "2026-12-09", "public")
+        dl = m["downloads"]
+        gh = 2 * len(GH_INSTALLS) + 3
+        self.assertEqual((dl["github_release_downloads"], dl["releases_new_downloads"],
+                          dl["total_downloads"]), (gh, 14, 14 + gh))
+        self.assertNotIn("redpill", json.dumps(dl))
+        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 14 + gh)
+
+    def test_since_and_window_bound_github_downloads(self):
+        c = self.conn()
+        self.seed(c)
+        m = report.metrics(c, "2026-12-07", "2026-12-09", "all", since="2026-12-09")
+        self.assertEqual(m["downloads"]["github_release_downloads"], 3 + 7)
+        self.assertEqual(m["series"]["downloads"], [["2026-12-09", 4 + 3 + 7]])
+        empty = report.metrics(c, "2026-12-01", "2026-12-02", "all")["downloads"]
+        self.assertEqual((empty["github_release_downloads"], empty["total_downloads"],
+                          empty["by_os"], empty["github_release_by_repo"]), (0, 0, [], {}))
 
 
 # --- Homebrew, Search Console, Bing, stores -------------------------------------------------

@@ -9,10 +9,11 @@ or by file with `growth.load()` semantics (see growth.py). Modules:
     net       errors, token hygiene, HTTP transport, run context (Ctx)
     db        SQLite schema, upserts, bundles, retention
     sources   GitHub, Homebrew, Search Console, Bing, store exports
+    ghassets  which GitHub Release assets are installs (os, arch, format, version)
     wae       Cloudflare Workers Analytics Engine SQL and rollups
     r2        stdlib SigV4 client and the archive / restore / rebuild flows
     report    metrics() and the founder funnel (Markdown / JSON)
     investor  investor reports (HTML / Markdown / JSON / CSV)
     cli       the growth.py subcommands
 """
-__all__ = ["net", "db", "sources", "wae", "r2", "report", "investor", "cli"]
+__all__ = ["net", "db", "sources", "ghassets", "wae", "r2", "report", "investor", "cli"]

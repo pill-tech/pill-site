@@ -11,7 +11,7 @@
   var MINUS = "−";
   var SERIES = {
     pageviews: "Pageviews", hubs: "Active remote hubs",
-    downloads: "New downloads", stars: "New GitHub stars"
+    downloads: "Confirmed downloads", stars: "New GitHub stars"
   };
   var WINDOW_TITLES = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
 
@@ -212,7 +212,9 @@
       case "visitor_days": return "Daily unique visitors, summed";
       case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate" +
         (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " links emailed" : "");
-      case "downloads": return num(k.releases_new) + " releases · " + num(k.github) + " GitHub · excludes " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
+      case "downloads": return num(k.releases_new) + " releases.pill.dev · " + num(k.github) + " GitHub" +
+        (isNum(k.homebrew) && k.homebrew > 0 ? " · " + num(k.homebrew) + " Homebrew (in releases)" : "") +
+        " · excludes " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
       case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
       case "stars": return num(k.gained) + " new";
       case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;
@@ -449,6 +451,14 @@
     var r = f.tarball_macos_linux_ratio;
     fill("tarball", "macOS : Linux tarballs ", el("b", null, num(f.tarball_macos) + " : " + num(f.tarball_linux)),
       isNum(r) ? " (" + num(r) + ")" : null);
+    var src = dl.downloads_by_source || {};
+    bars("by-source", [
+      { source: "releases.pill.dev", downloads: src.releases_pill_dev || 0 },
+      { source: "GitHub Releases", downloads: src.github_releases || 0 }
+    ], "source", "downloads");
+    var brew = isNum(src.homebrew_cask) && src.homebrew_cask > 0;
+    $("brew-share").hidden = !brew;
+    fill("brew-share", brew ? "Homebrew cask " + num(src.homebrew_cask) + " · counted in releases.pill.dev" : "");
     bars("by-os", dl.by_os, "os", "downloads");
     bars("by-arch", dl.by_arch, "arch", "downloads");
     bars("by-format", dl.by_format, "format", "downloads");

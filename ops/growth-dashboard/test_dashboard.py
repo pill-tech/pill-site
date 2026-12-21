@@ -372,6 +372,39 @@ class TestOverview(Base):
         self.assertEqual(every["downloads"]["current"], 50)   # redpill curl download counted
         self.assertEqual(every["fleet_mau"]["current"], 17)
 
+    def test_confirmed_downloads_merge_installable_github_assets_by_source(self):
+        c = db.open_db(self.path)
+        for name, n in (("Pill-v1.0.0-linux-x86_64.deb", 4), ("Pill-v1.0.0-macos-universal.dmg", 2),
+                        ("SHA256SUMS", 50), ("manifest.json", 30), ("pill-vm-base-v1.0.0-aarch64.tar.gz", 9),
+                        ("Pill-v1.0.0-linux-x86_64.deb.sig", 8)):
+            db.upsert(c, "gh_release_assets_daily", {"day": "2026-12-03", "repo": "pill-tech/pill",
+                                                     "tag": "v1.0.0", "asset_name": name,
+                                                     "download_count": n, "daily_delta": n})
+        c.commit()
+        c.close()
+        o = server.overview(self.cfg(), "30", "public")
+        k = {x["key"]: x for x in o["kpis"]}
+        # Website intent and confirmed downloads are separate, labelled KPIs.
+        self.assertEqual((k["intent"]["label"], k["downloads"]["label"], k["fleet_mau"]["label"]),
+                         ("Download intent (website)", "Confirmed downloads",
+                          "Monthly active installs"))
+        self.assertEqual(k["intent"]["current"], 5 + 12)
+        # 30 releases.pill.dev + 6 installable GitHub assets; checksums, manifests, VM
+        # images and signatures are not downloads.
+        self.assertEqual((k["downloads"]["current"], k["downloads"]["releases_new"],
+                          k["downloads"]["github"], k["downloads"]["homebrew"]), (36, 30, 6, 0))
+        dl = o["metrics"]["downloads"]
+        self.assertEqual(dl["downloads_by_source"]["github_releases"], 6)
+        self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 32, "linux": 4})
+        self.assertEqual(sum(v for _d, v in o["metrics"]["series"]["downloads"]), 36)
+        funnel = {f["stage"]: f["value"] for f in o["funnel"]}
+        self.assertEqual(funnel["Downloads"], 36)
+        with open(os.path.join(server.STATIC_DIR, "app.js")) as f:
+            js = f.read()
+        self.assertIn('bars("by-source"', js)
+        with open(os.path.join(server.STATIC_DIR, "index.html")) as f:
+            self.assertIn('id="by-source"', f.read())
+
     def test_launch_cutoff_from_env(self):
         env = {"GITHUB_TOKEN": SECRET, "PILL_GROWTH_SINCE": "2026-12-01"}
         o = server.overview(self.cfg(env=env), "30", "public")

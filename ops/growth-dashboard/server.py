@@ -403,14 +403,18 @@ def overview_kpis(cur, prev):
     return [
         _kpi("visitor_days", "Visitor-days", *both(lambda m: m["website"]["visitor_days"])),
         _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
-        _kpi("intent", "Install copies and /dl clicks",
+        # Website intent (clicks on pill.dev) vs confirmed downloads (served artifacts):
+        # never the same number, never added together.
+        _kpi("intent", "Download intent (website)",
              *both(lambda m: m["website"]["install_command_copies"]
                    + m["website"]["download_clicks"]),
              install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
              download_conversion=w["download_conversion"],
              email_links_sent=w.get("email_links_sent", 0)),
-        _kpi("downloads", "New downloads", *both(lambda m: m["downloads"]["total_downloads"]),
+        _kpi("downloads", "Confirmed downloads",
+             *both(lambda m: m["downloads"]["total_downloads"]),
              releases_new=dl["releases_new_downloads"], github=dl["github_release_downloads"],
+             homebrew=dl["downloads_by_source"]["homebrew_cask"],
              hub_updates=dl["releases_hub_updates"],
              install_script_fetches=dl["install_script_fetches"]),
         fleet_kpi(cur, prev),
@@ -430,9 +434,10 @@ def overview_funnel(m):
         {"stage": "Discovery", "detail": "Search clicks and GitHub views",
          "value": investor._search_clicks(m) + investor._gh_views(m)},
         {"stage": "Website", "detail": "Visitor-days", "value": w["visitor_days"]},
-        {"stage": "Intent", "detail": "Install copies and /dl clicks",
+        {"stage": "Intent", "detail": "Website install copies and /dl clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
-        {"stage": "Downloads", "detail": "New downloads", "value": dl["total_downloads"]},
+        {"stage": "Downloads", "detail": "Confirmed: releases.pill.dev and GitHub Releases",
+         "value": dl["total_downloads"]},
         {"stage": "Active fleet", "detail": "Monthly active installs",
          "value": m["fleet"]["mau_total"]},
         {"stage": "Remote", "detail": "Monthly active pill.link hubs",

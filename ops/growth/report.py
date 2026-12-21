@@ -33,6 +33,7 @@ import json
 import re
 
 from . import db
+from .ghassets import parse_gh_asset
 from .wae import EXCLUDED_UAS, NON_HUB_UAS
 from .net import GrowthError, parse_day
 
@@ -284,9 +285,15 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     hub_dl = f"kind = 'artifact_download' AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}"
 
     def rel_by(col):
-        return [{col: r["k"], "downloads": _n(r["n"])} for r in _rows(
-            conn, f"SELECT {col} k, SUM(events_count) n FROM wae_releases_daily WHERE {new_dl} "
-            f"AND day BETWEEN ? AND ?{chan} GROUP BY {col} ORDER BY n DESC, {col} LIMIT 15", w)]
+        # releases.pill.dev and installable GitHub Release assets, in one taxonomy.
+        got = {}
+        for r in _rows(conn, f"SELECT {col} k, SUM(events_count) n FROM wae_releases_daily "
+                       f"WHERE {new_dl} AND day BETWEEN ? AND ?{chan} GROUP BY {col}", w):
+            got[r["k"] or ""] = got.get(r["k"] or "", 0) + (r["n"] or 0)
+        for r in gh["rows"]:
+            got[r[col]] = got.get(r[col], 0) + r["n"]
+        rows = sorted(((k, _n(v)) for k, v in got.items() if v), key=lambda kv: (-kv[1], kv[0]))
+        return [{col: k, "downloads": v} for k, v in rows[:15]]
 
     new_downloads = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
                                   f"{new_dl} AND day BETWEEN ? AND ?{chan}", w))
@@ -294,23 +301,35 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
                                 f"{hub_dl} AND day BETWEEN ? AND ?{chan}", w))
     scripts = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE kind = "
                             f"'install_script' AND {_COUNTED} AND day BETWEEN ? AND ?{chan}", w))
-    gh_assets = _rows(conn, "SELECT repo, SUM(daily_delta) n FROM gh_release_assets_daily WHERE "
-                      "day BETWEEN ? AND ? GROUP BY repo ORDER BY repo", w)
+    gh = gh_release_downloads(conn, s, e, scope)
+    brew_fetches = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
+                                 f"{new_dl} AND ua_version = 'brew' AND day BETWEEN ? AND ?{chan}",
+                                 w))
     brew = _rows(conn, "SELECT cask, installs_30d, installs_90d, installs_365d FROM "
                  "homebrew_daily h WHERE day = (SELECT MAX(day) FROM homebrew_daily WHERE "
                  "cask = h.cask AND day BETWEEN ? AND ?) ORDER BY cask", w)
     stores = _rows(conn, "SELECT store, metric, SUM(value) value FROM store_daily WHERE day "
                    "BETWEEN ? AND ? GROUP BY store, metric ORDER BY store, metric", w)
-    gh_total = sum(_n(r["n"]) for r in gh_assets)
+    gh_total = _n(gh["total"])
     downloads = {
         "releases_new_downloads": new_downloads, "releases_hub_updates": hub_updates,
         "releases_artifact_downloads": new_downloads + hub_updates,
         # install.sh on pill.dev (site worker) and install scripts on releases.pill.dev (releases worker). Not
         # added to downloads: the binary each install fetches is already counted there.
         "install_script_fetches": scripts + evn("install_sh"),
+        # Installable packages only (ghassets): checksums, signatures, manifests,
+        # provenance, VM images and the desktop updater payload are not downloads.
         "github_release_downloads": gh_total,
-        "github_release_by_repo": {r["repo"]: _n(r["n"]) for r in gh_assets},
+        "github_release_by_repo": {k: _n(v) for k, v in sorted(gh["by_repo"].items())},
+        "github_release_excluded_assets": _n(gh["excluded"]),
         "total_downloads": new_downloads + gh_total,
+        # Where the confirmed downloads came from. Homebrew's cask fetches its .dmg from
+        # releases.pill.dev (ua `brew`): already inside releases_pill_dev, shown apart
+        # and never added on top.
+        "downloads_by_source": {
+            "releases_pill_dev": new_downloads, "github_releases": gh_total,
+            "homebrew_cask": brew_fetches, "homebrew_included_in": "releases_pill_dev",
+            "total": new_downloads + gh_total},
         "by_os": rel_by("os"), "by_arch": rel_by("arch"), "by_format": rel_by("format"),
         "by_version": rel_by("version"),
         "homebrew": [dict(r) for r in brew],
@@ -415,9 +434,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         "pageviews": _series(conn, "SELECT day, SUM(events_count) v FROM wae_site_totals_daily "
                              "WHERE event = 'pageview' AND day BETWEEN ? AND ? GROUP BY day", w,
                              start, end),
-        "downloads": _series(conn, f"SELECT day, SUM(events_count) v FROM wae_releases_daily "
-                             f"WHERE {new_dl} AND day BETWEEN ? AND ?{chan} GROUP BY day", w,
-                             start, end),
+        "downloads": _series_add(_series(
+            conn, f"SELECT day, SUM(events_count) v FROM wae_releases_daily WHERE {new_dl} AND "
+            f"day BETWEEN ? AND ?{chan} GROUP BY day", w, start, end), gh["by_day"]),
         "hubs": _series(conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
                         f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
         "stars": _series(conn, "SELECT day, COUNT(*) v FROM gh_stargazers WHERE day BETWEEN ? "
@@ -513,6 +532,38 @@ def inbound_campaigns(conn, start, end, limit=CAMPAIGN_LIMIT):
 def _series(conn, sql, args, start, end):
     got = {r["day"]: _n(r["v"]) for r in _rows(conn, sql, args)}
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
+
+
+def _series_add(series, by_day):
+    """A daily series with another day -> count map added in (days outside it ignored)."""
+    return [[d, _n(v + by_day.get(d, 0))] for d, v in series]
+
+
+def gh_release_downloads(conn, s, e, scope="all"):
+    """GitHub Release downloads in [s, e]: installable assets only (ghassets), by day,
+    repo, os, arch, format and version. `public` leaves out `-redpill.` prereleases like
+    it leaves the redpill channel out of releases.pill.dev. `excluded` is what the
+    filter dropped (checksums, signatures, manifests, VM images...), for diagnostics.
+
+    Every query of gh_release_assets_daily for a download count goes through here."""
+    out = {"total": 0, "excluded": 0, "by_day": {}, "by_repo": {}, "rows": []}
+    for r in _rows(conn, "SELECT day, repo, asset_name, SUM(daily_delta) n FROM "
+                   "gh_release_assets_daily WHERE day BETWEEN ? AND ? GROUP BY day, repo, "
+                   "asset_name", (s, e)):
+        n = r["n"] or 0
+        info = parse_gh_asset(r["asset_name"])
+        if info is None:
+            out["excluded"] += n
+            continue
+        if scope == "public" and info["channel"] == INTERNAL_CHANNEL:
+            continue
+        if not n:
+            continue
+        out["total"] += n
+        out["by_day"][r["day"]] = out["by_day"].get(r["day"], 0) + n
+        out["by_repo"][r["repo"]] = out["by_repo"].get(r["repo"], 0) + n
+        out["rows"].append(dict(info, n=n))
+    return out
 
 
 # --- the founder report ---------------------------------------------------------------
@@ -624,10 +675,11 @@ def render_md(m):
 
     out += ["## 3. Downloads & installs", "",
             _table(["New downloads (releases.pill.dev)", "GitHub Releases", "Total new",
-                    "Hub auto-updates", "Install-script fetches"], [[
+                    "Homebrew (in releases.pill.dev)", "Hub auto-updates",
+                    "Install-script fetches"], [[
                 fmt(dl["releases_new_downloads"]), fmt(dl["github_release_downloads"]),
-                fmt(dl["total_downloads"]), fmt(dl["releases_hub_updates"]),
-                fmt(dl["install_script_fetches"])]])]
+                fmt(dl["total_downloads"]), fmt(dl["downloads_by_source"]["homebrew_cask"]),
+                fmt(dl["releases_hub_updates"]), fmt(dl["install_script_fetches"])]])]
     for key, label in (("by_os", "os"), ("by_arch", "arch"), ("by_format", "format"),
                        ("by_version", "version")):
         if dl[key]:
