@@ -591,11 +591,15 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // The download is the same row in the hero and in the download field. Its clicks are named by analytics.js dlName(),
   // from the link's id and its /dl/ path: hero-mac:mac and hero-linux:linux in the hero, dl:mac and dl:linux below.
-  // Nothing on the page sends or shares the link any more.
-  assert.deepEqual(names("data-share-link"), []);
-  assert.doesNotMatch(home, /data-track-copy="download_link"|\/a\/send-link/);
+  // On a phone the hero also offers the link to send yourself: one share/copy button, which copies the download link,
+  // or becomes the named CTA cta:hero-share-link where the phone can share (send-link.js). The download field has none.
+  assert.deepEqual(names("data-share-link"), ["hero"]);
+  assert.equal((home.match(/<button[^>]*data-share-link="hero" data-track-copy="download_link"/g) ?? []).length, 1);
+  assert.equal((home.match(/<form class="ml-form" action="\/a\/send-link" method="post" novalidate data-send-link="hero">/g) ?? []).length, 1);
+  const dlField = home.slice(home.indexOf('id="download"'));
+  assert.doesNotMatch(dlField.slice(0, dlField.indexOf("</section>")), /data-share-link|\/a\/send-link|ml-box/);
   const dl = ["hero-mac:mac", "hero-linux:linux", "dl:mac", "dl:linux"];
-  for (const n of [...track, ...demo, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl]) assert.equal(cleanTarget(n), n, n);
+  for (const n of [...track, ...demo, "cta:hero-share-link", ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl, "download_link"]) assert.equal(cleanTarget(n), n, n);
   assert.match(home, /<a class="btn os dose" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" id="hero-linux" href="\/dl\/linux" data-os="linux"/);
   assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);

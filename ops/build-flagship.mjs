@@ -39,14 +39,14 @@ const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
 // The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, a
 // project's threads, the list they cross out, the dial, the catalogue, the three chats), then the pages beside it.
-// The home page's scripts run as five groups, each in a scope of its own behind its own guard, so an error in one can never stop
-// the download for this machine: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
+// The home page's scripts run as six groups, each in a scope of its own behind its own guard, so an error in one can never stop
+// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
 // threads cross out; dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and their threads), film.js
 // (the film, opened in the page), field.js (the hero's moving field), texts.js (the three chats), dl.js (this machine's
-// download).
+// download, and whether it is a phone), send-link.js (the phone's link, in the hero).
 // Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.
 const CSS = ['site.css', 'field.css', 'film.css', 'projects.css', 'mind.css', 'dial.css', 'tools.css', 'texts.css', 'pages.css'];
-const JS = [['workbook.js', 'site.js', 'mind.js', 'dial.js', 'tools.js', 'projects.js'], ['film.js'], ['field.js'], ['texts.js'], ['dl.js']];
+const JS = [['workbook.js', 'site.js', 'mind.js', 'dial.js', 'tools.js', 'projects.js'], ['film.js'], ['field.js'], ['texts.js'], ['dl.js'], ['send-link.js']];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.flat().map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const HELPERS = 'const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];\n';
@@ -267,17 +267,46 @@ const home = OUT['index.html'].toString();
 for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
 // The download is one row of four, the same in the hero and in the download field: macOS and Linux (/dl/*, workers/site-analytics),
-// then the App Store and Google Play, coming soon. Nothing on the page sends the link by email any more.
+// then the App Store and Google Play, coming soon. On a phone the hero adds the link to send yourself (POST /a/send-link, send-link.js),
+// between the row and the film; the download field and the film never carry it. Names are matched as class names, attribute names and
+// whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips a check.
+const classesIn = (html) => new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(m => m[1].split(/\s+/)));
+const SEND = ['ml-box', 'ml-form', 'ml-in', 'ml-go', 'ml-share', 'ml-msg', 'ml-cta-row', 'send-link'];
 {
-  // Matched as class names, attribute names and whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips it.
-  const classes = new Set([...home.matchAll(/\sclass="([^"]*)"/g)].flatMap(m => m[1].split(/\s+/)));
-  for (const c of ['ml-box', 'ml-form', 'ml-in', 'ml-go', 'ml-share', 'ml-msg', 'send-link', 'for-phone', 'for-desk']) if (classes.has(c)) problems.push(`index.html: class ${c} is left from the emailed link`);
-  for (const a of ['data-send-link', 'data-share-link']) if (new RegExp(`\\s${a}(?=[\\s=>])`).test(home)) problems.push(`index.html: ${a} is left from the emailed link`);
-  if (/(?:action|href)="\/a\/send-link"/.test(home) || /\bEmail me the link\b/.test(home)) problems.push('index.html: the emailed link is left (/a/send-link or "Email me the link")');
+  const hero = (home.match(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
+  const download = (home.match(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
+  const film = (home.match(/<dialog class="film"[^>]*>([\s\S]*?)<\/dialog>/) || [])[1] || '';
+  for (const [where, html] of [['download field', download], ['film', film]]) {
+    for (const c of SEND) if (classesIn(html).has(c)) problems.push(`index.html: the ${where} carries the emailed link (${c})`);
+    if (/\sdata-(?:send|share)-link(?=[\s=>])|(?:action|href)="\/a\/send-link"|\bEmail me the link\b/.test(html)) problems.push(`index.html: the ${where} carries the emailed link`);
+  }
+  for (const c of ['for-phone', 'for-desk']) if (classesIn(home).has(c)) problems.push(`index.html: class ${c} is left (the film always says Download Pill)`);
+  if ((home.match(/<form\b[^>]*\saction="\/a\/send-link"/g) || []).length !== 1) problems.push('index.html: exactly one form posts to /a/send-link (the hero\'s)');
+  const box = (hero.match(/<div class="ml-box send-link js">([\s\S]*?)<p class="ml-msg" role="status" aria-live="polite"><\/p>\s*<\/div>/) || [])[1];
+  if (!box) problems.push('index.html: no phone link box (.ml-box.send-link.js with its .ml-msg status line) in the hero');
+  else {
+    if (!/<form class="ml-form" action="\/a\/send-link" method="post" novalidate data-send-link="hero">/.test(box)) problems.push('index.html: the hero form does not post to /a/send-link as data-send-link="hero"');
+    if (!/<input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email"[^>]* required>/.test(box)) problems.push('index.html: the hero form has no email field');
+    if (!/<input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">/.test(box)) problems.push('index.html: the hero form has no hidden hp field');
+    if (!/<button class="ml-go" type="submit">[\s\S]*?<span>Email me the link<\/span><\/button>/.test(box)) problems.push('index.html: the hero form has no "Email me the link" button');
+    if (!/<button class="ml-share" type="button" data-share-link="hero" data-track-copy="download_link" aria-label="Copy link" title="Copy link">[\s\S]*?<span class="vh">Copy link<\/span><\/button>/.test(box)) problems.push('index.html: the hero share button is not the icon-only Copy link button (aria-label, title, hidden words)');
+  }
+  // The phone's box stands between the row and the film's link, so a phone reads: words, row, link, film.
+  const at = (re) => { const m = re.exec(hero); return m ? m.index : -1; };
+  const [row, mbox, tryAt] = [at(/<div class="dl-row">/), at(/<div class="ml-box /), at(/<a class="try"/)];
+  if (!(row >= 0 && mbox > row && tryAt > mbox)) problems.push('index.html: the hero must read .dl-row, then .ml-box, then the film link');
+  for (const id of ['mail', 'link']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the phone's box uses is missing`);
 }
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
-if (/\.(?:ml-(?:box|form|in|go|share|msg)|for-(?:phone|desk)|is-(?:phone|desk))(?![\w-])/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: a rule for the emailed link is left');
-if (/\/a\/send-link|\[data-(?:send|share)-link\]|\.ml-in(?![\w-])/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js is left');
+{
+  const css = BUNDLES['assets/site.css'];
+  if (/\.for-(?:phone|desk)(?![\w-])/.test(css)) problems.push('assets/site.css: a .for-phone/.for-desk rule is left');
+  if (!/(?:^|[}\n])\.hero \.ml-box\{display:none/.test(css)) problems.push('assets/site.css: the hero .ml-box must be hidden unless a phone shows it');
+  if (!/html\.is-phone\.ready \.hero \.ml-box\{display:block\}/.test(css)) problems.push('assets/site.css: a phone (html.is-phone) must see the hero .ml-box');
+  if (/(?:^|[},])\s*(?:html[^{]*)?#download[^{]*\.ml-/.test(css)) problems.push('assets/site.css: a rule styles a .ml-* in the download field');
+  if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
+}
+if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\[data-share-link\]/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js (the phone\'s link) is missing');
 {
   const section = (re) => (home.match(re) || [])[1] || '';
   const parts = { hero: section(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/), download: section(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) };

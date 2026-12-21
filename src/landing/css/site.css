@@ -539,7 +539,8 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* The two lines of a store never drop under 10px and 11.5px, however narrow the row: the row draws closer around them instead. */
 .dl-store-t small{font-size:max(10px,.62em);font-weight:500;color:var(--dim);letter-spacing:.01em}
 .dl-store-t b{font-size:max(11.5px,.78em);font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
-/* A narrower row (the hero beside the field under 1280px, a tablet's half, a large phone): the download arrows step aside and the four draw closer. */
+/* A row under 500px (the hero beside the field from about 1146px down, the stacked hero and download field from about 545px down, phones):
+   the download arrows step aside and the four draw closer. */
 @container (max-width:499px){
   .dl-row>*{font-size:clamp(13px,3.4cqi,16px);min-height:48px}
   .dl-row .os{padding:0 .66em}
@@ -549,13 +550,14 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
   .dl-store-t small{font-size:max(10px,.7em);letter-spacing:0}
   .dl-store-t b{font-size:max(11.5px,.86em)}
 }
-/* A phone's row: the store marks step aside too, so their words keep their size; the words carry them. */
+/* A row under 360px (a window up to about 404px wide; from 405px the marks are back): the store marks step aside too, so their words keep
+   their size; the words carry them. */
 @container (max-width:359px){
   .dl-row>*{font-size:clamp(12.5px,3.9cqi,14px)}
   .dl-ico{display:none}
   .dl-store{padding-inline:.62em}
 }
-/* The narrowest phones (a 280-330px window): everything a step smaller, still on one line. */
+/* A row under 315px (a window up to about 344px wide): everything a step smaller, still on one line. */
 @container (max-width:314px){
   .dl-row>*{font-size:clamp(10.5px,4.1cqi,12px)}
   .dl-row .os{padding:0 .5em}
@@ -570,6 +572,32 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
   .hero .dl-row{max-width:none;justify-content:center}
 }
 @media(max-width:600px){.hero .dl-row{margin-top:24px}.intro .actions{margin:8px 0 22px}}
+/* The link a phone sends itself (send-link.js), in the hero under the row: phones only (dl.js .is-phone; without it, a window under 600px that is
+   not a known desk). A tablet and a computer never see it, and it takes no room there. Where it shows, it is the one signal-coloured action:
+   the hero's filled download turns to the plain fill the download field uses. */
+.hero .ml-box{display:none;width:100%;max-width:420px;margin:16px auto 2px;font-size:16px;text-align:left}
+html.is-phone.ready .hero .ml-box{display:block}
+html.is-phone.ready .hero .dl-row .os.dose{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+@media(max-width:599px){
+  html:not(.is-desk).ready .hero .ml-box{display:block}
+  html:not(.is-desk).ready .hero .dl-row .os.dose{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+}
+.ml-form{display:grid;gap:10px;margin:0}
+.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--rule);border-radius:15px;background:var(--plate);color:var(--fg);transition:border-color .18s}
+.ml-in::placeholder{color:var(--dim)}
+.ml-in:focus{border-color:var(--fg)}
+.ml-in[aria-invalid=true]{border-color:var(--accent)}
+.ml-cta-row{display:flex;align-items:center;gap:10px;width:100%}
+.ml-go{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding-inline:18px;border-radius:999px;background:var(--signal);color:#101110;font-weight:590;white-space:nowrap}
+.ml-go:disabled{opacity:.6;cursor:progress}
+.ml-share{flex:0 0 48px;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--fg) 34%,transparent);color:var(--fg);transition:background-color .2s,border-color .2s,transform .18s}
+.ml-go svg,.ml-share svg{width:20px;height:20px}
+.ml-share[data-copied=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+@media(hover:hover){.ml-share:hover{border-color:var(--fg)}}
+.ml-msg{margin:0;font-size:14px;line-height:1.4;text-align:center;color:var(--dim)}
+.ml-msg:not(:empty){margin-top:8px}
+.ml-msg[data-state=err]{color:var(--accent)}
+.ml-msg[data-state=ok]{color:var(--fg)}
 /* The download field: the heading beside the row while both fit, then the row under it at the full width. */
 #download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
 @media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}
