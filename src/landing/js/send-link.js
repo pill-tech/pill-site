@@ -15,7 +15,7 @@
   const viewport=()=>{const x=innerWidth||0;return !x?'unknown':x<640?'phone':x<1024?'tablet':'desktop'};
   // A plain check before anything is sent: one @, no spaces, a dot in the domain. The Worker checks it properly.
   const valid=e=>e.length<=254&&/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e);
-  const BAD='Enter a valid email address.',FALLBACK='Could not send right now. Try Copy link instead.';
+  const BAD='Enter a valid email address.',FALLBACK='Could not send right now. Use the link button instead.';
 
   for(const box of $$('.send-link')){
     const form=$('form[data-send-link]',box),input=$('.ml-in',box),go=$('.ml-go',box),share=$('[data-share-link]',box),msg=$('.ml-msg',box);
@@ -72,10 +72,11 @@
       // After a send the focus waits on the button, not the field, so a phone does not raise its keyboard again.
       if(ok){input.value='';invalid(false);say('Sent. Check your email for the download link.','ok');go.focus();return}
       // Only words the visitor can act on are shown as the Worker wrote them: a bad address, or too many sends.
-      // Anything else (403, 413, another 400, 5xx, no answer) gets the fallback, naming the button this phone shows.
+      // Anything else (403, 413, another 400, 5xx, no answer) gets the fallback. The button beside the send shows only its icon,
+      // so a Worker's own words that name it ("Try Copy link instead.") are said the way the fallback says them.
       const bad=status===400&&error===BAD;
       if(bad)invalid(true);
-      say((bad||(status===429&&error)?error:FALLBACK).replace('Copy link',shareText),'err');
+      say((bad||(status===429&&error)?error:FALLBACK).replace('Try Copy link instead.','Use the link button instead.'),'err');
       // Disabling the field during the send dropped the focus: it goes back to the field.
       input.focus();
     });

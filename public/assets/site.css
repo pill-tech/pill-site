@@ -541,7 +541,7 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* The two lines of a store never drop under 10px and 11.5px, however narrow the row: the row draws closer around them instead. */
 .dl-store-t small{font-size:max(10px,.62em);font-weight:500;color:var(--dim);letter-spacing:.01em}
 .dl-store-t b{font-size:max(11.5px,.78em);font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
-/* A row under 500px (the hero beside the field from about 1146px down, the stacked hero and download field from about 545px down, phones):
+/* A row under 500px (the hero beside the field from about 1146px down, the stacked hero and download field from about 562px down, phones):
    the download arrows step aside and the four draw closer. */
 @container (max-width:499px){
   .dl-row>*{font-size:clamp(13px,3.4cqi,16px);min-height:48px}
@@ -577,7 +577,9 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* The link a phone sends itself (send-link.js), in the hero under the row: phones only (dl.js .is-phone; without it, a window under 600px that is
    not a known desk). A tablet and a computer never see it, and it takes no room there. Where it shows, it is the one signal-coloured action:
    the hero's filled download turns to the plain fill the download field uses. */
-.hero .ml-box{display:none;width:100%;max-width:420px;margin:16px auto 2px;font-size:16px;text-align:left}
+/* Beside the field (a large phone on its side) the box lines up with the row on the left; in one column it is centred under it. */
+.hero .ml-box{display:none;width:100%;max-width:420px;margin:16px 0 18px;font-size:16px;text-align:left}
+@media(max-width:900px){.hero .ml-box{margin:16px auto 2px}}
 html.is-phone.ready .hero .ml-box{display:block}
 html.is-phone.ready .hero .dl-row .os.dose{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 @media(max-width:599px){
@@ -585,7 +587,7 @@ html.is-phone.ready .hero .dl-row .os.dose{background:var(--fg);border-color:var
   html:not(.is-desk).ready .hero .dl-row .os.dose{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 }
 .ml-form{display:grid;gap:10px;margin:0}
-.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--rule);border-radius:15px;background:var(--plate);color:var(--fg);transition:border-color .18s}
+.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--dim);border-radius:15px;background:var(--plate);color:var(--fg);transition:border-color .18s}
 .ml-in::placeholder{color:var(--dim)}
 .ml-in:focus{border-color:var(--fg)}
 .ml-in[aria-invalid=true]{border-color:var(--accent)}
