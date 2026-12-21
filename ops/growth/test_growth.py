@@ -469,6 +469,15 @@ class TestGhAssets(TmpDir):
         md = report.render_md(report.build(c, dt.date(2026, 12, 9), 2, "all"))
         self.assertIn("Homebrew (in releases.pill.dev)", md)
         self.assertIn(f"| 14 | {gh} | {14 + gh} | 4 |", md)
+        # A releases.pill.dev row under an alias folds into the same arch row.
+        rel_dl(c, "2026-12-09", 5, "macos", "arm64", "dmg", version="1.0.1")
+        c.commit()
+        again = {x["arch"]: x["downloads"] for x in
+                 report.metrics(c, "2026-12-08", "2026-12-09", "all")["downloads"]["by_arch"]}
+        self.assertEqual((again["aarch64"], "arm64" in again), (4 + 5, False))
+        self.assertEqual((ghassets.normalize_arch("AMD64"), ghassets.normalize_arch("x64"),
+                          ghassets.normalize_arch("riscv64"), ghassets.normalize_arch("")),
+                         ("x86_64", "x86_64", "riscv64", ""))
 
     def test_public_scope_drops_redpill_github_assets(self):
         c = self.conn()

@@ -213,8 +213,8 @@
       case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate" +
         (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " links emailed" : "");
       case "downloads": return num(k.releases_new) + " releases.pill.dev · " + num(k.github) + " GitHub" +
-        (isNum(k.homebrew) && k.homebrew > 0 ? " · " + num(k.homebrew) + " Homebrew (in releases)" : "") +
-        " · excludes " + num(k.hub_updates) + " hub updates, " + num(k.install_script_fetches) + " script fetches";
+        (isNum(k.homebrew) && k.homebrew > 0 ? " · " + num(k.homebrew) + " via Homebrew" : "") +
+        (k.hub_updates || k.install_script_fetches ? " · excl. " + num(k.hub_updates) + " hub updates · " + num(k.install_script_fetches) + " script fetches" : "");
       case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
       case "stars": return num(k.gained) + " new";
       case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;

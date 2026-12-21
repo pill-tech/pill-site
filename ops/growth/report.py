@@ -33,7 +33,7 @@ import json
 import re
 
 from . import db
-from .ghassets import parse_gh_asset
+from .ghassets import normalize_arch, parse_gh_asset
 from .wae import EXCLUDED_UAS, NON_HUB_UAS
 from .net import GrowthError, parse_day
 
@@ -289,7 +289,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         got = {}
         for r in _rows(conn, f"SELECT {col} k, SUM(events_count) n FROM wae_releases_daily "
                        f"WHERE {new_dl} AND day BETWEEN ? AND ?{chan} GROUP BY {col}", w):
-            got[r["k"] or ""] = got.get(r["k"] or "", 0) + (r["n"] or 0)
+            k = r["k"] or ""
+            k = normalize_arch(k) if col == "arch" else k   # arm64/amd64 rows fold in
+            got[k] = got.get(k, 0) + (r["n"] or 0)
         for r in gh["rows"]:
             got[r[col]] = got.get(r[col], 0) + r["n"]
         rows = sorted(((k, _n(v)) for k, v in got.items() if v), key=lambda kv: (-kv[1], kv[0]))

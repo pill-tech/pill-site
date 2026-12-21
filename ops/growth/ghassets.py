@@ -38,6 +38,12 @@ _ASSET_RE = re.compile(
     r"\.(?P<ext>dmg|deb|rpm|AppImage|appimage|tar\.gz|tgz|zip)$")
 
 
+def normalize_arch(arch):
+    """An arch alias as the taxonomy names it (arm64 -> aarch64, amd64/x64 -> x86_64);
+    anything unknown comes back unchanged."""
+    return _ARCH.get((arch or "").lower(), arch)
+
+
 def parse_gh_asset(name):
     """{os, arch, format, version, channel} for an installable release asset; None for
     anything else (checksums, signatures, manifests, provenance, VM images, the desktop
