@@ -406,6 +406,16 @@ class TestOverview(Base):
         with open(os.path.join(server.STATIC_DIR, "app.js")) as f:
             js = f.read()
         self.assertIn('bars("by-source"', js)
+        # Homebrew is part of releases.pill.dev: the subline nests it there, never as a
+        # third source beside GitHub.
+        sub = js[js.index('case "downloads":'):js.index('case "fleet_mau":')]
+        self.assertIn('num(k.releases_new) + " releases.pill.dev" +', sub)
+        self.assertIn('(isNum(k.homebrew) && k.homebrew > 0 ? " (incl. " + num(k.homebrew) + '
+                      '" Homebrew)" : "")', sub)
+        self.assertIn('" · " + num(k.github) + " GitHub" +', sub)
+        self.assertLess(sub.index("Homebrew)"), sub.index('" GitHub"'))
+        self.assertNotIn("via Homebrew", js)
+        self.assertIn('" · excl. " + num(k.hub_updates) + " hub updates · "', sub)
         with open(os.path.join(server.STATIC_DIR, "index.html")) as f:
             self.assertIn('id="by-source"', f.read())
 

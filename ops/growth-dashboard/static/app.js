@@ -212,8 +212,10 @@
       case "visitor_days": return "Daily unique visitors, summed";
       case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate" +
         (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " links emailed" : "");
-      case "downloads": return num(k.releases_new) + " releases.pill.dev · " + num(k.github) + " GitHub" +
-        (isNum(k.homebrew) && k.homebrew > 0 ? " · " + num(k.homebrew) + " via Homebrew" : "") +
+      // Homebrew's cask fetches from releases.pill.dev: shown inside that figure, never beside it.
+      case "downloads": return num(k.releases_new) + " releases.pill.dev" +
+        (isNum(k.homebrew) && k.homebrew > 0 ? " (incl. " + num(k.homebrew) + " Homebrew)" : "") +
+        " · " + num(k.github) + " GitHub" +
         (k.hub_updates || k.install_script_fetches ? " · excl. " + num(k.hub_updates) + " hub updates · " + num(k.install_script_fetches) + " script fetches" : "");
       case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
       case "stars": return num(k.gained) + " new";
