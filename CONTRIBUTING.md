@@ -21,6 +21,7 @@ python3 -I ops/tests/test_deploy.py
 node --test ops/tests/csp.test.mjs
 node --test ops/tests/installers.test.mjs
 node --test ops/tests/cimd.test.mjs
+node --test ops/tests/film.test.mjs
 
 # Workers (each folder on its own)
 cd workers/site-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
@@ -32,6 +33,7 @@ python3 -I -B -m unittest discover -s ops/growth-dashboard -p 'test_*.py'
 
 # Repository guards
 scripts/test-commit-identity.sh
+scripts/test-verify-oss-hygiene.sh
 scripts/verify-oss-hygiene.sh
 ```
 
