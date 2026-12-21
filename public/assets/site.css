@@ -578,6 +578,27 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
   .hero .dl-row{max-width:none;justify-content:center}
 }
 @media(max-width:600px){.hero .dl-row{margin-top:24px}.intro .actions{margin:8px 0 22px}}
+/* A phone's window (under 600px): the four stand two by two, macOS and Linux over the two stores, each pill half the row and the
+   same width, so the words and marks have room inside the rounded ends. Placed after the row tiers above, so it wins over them here;
+   a desk and a tablet keep the one line of four. */
+@media(max-width:599px){
+  .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:420px}
+  .hero .dl-row{margin-inline:auto;max-width:420px}
+  .dl-row>*{justify-content:center;width:100%;font-size:clamp(14px,3.9cqi,16px);min-height:48px}
+  .dl-row .os{gap:.48em;padding:0 16px}
+  .dl-store{gap:.48em;padding:0 14px}
+  .dl-row .os .os-ico,.dl-ico{display:block;width:1em;height:1em}
+  .dl-store-t small{font-size:10.5px;letter-spacing:.01em}
+  .dl-store-t b{font-size:13px;letter-spacing:-.015em}
+}
+/* A 320px-class phone: the same two by two, a step tighter, every mark kept. */
+@media(max-width:359px){
+  .dl-row{gap:8px}
+  .dl-row>*{font-size:13.5px}
+  .dl-row .os,.dl-store{gap:6px;padding:0 10px}
+  .dl-store-t small{font-size:10px}
+  .dl-store-t b{font-size:12px}
+}
 /* The link a phone sends itself (send-link.js), in the hero: phones only (dl.js .is-phone; without it, a window under 600px that is not a known
    desk). There it takes the download row's place in the hero (a phone cannot run Pill; the row stays in the download field), and its button
    is the one signal-coloured action. A tablet and a computer never see it, and it takes no room there.

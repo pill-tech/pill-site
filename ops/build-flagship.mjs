@@ -335,6 +335,12 @@ if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\[data-share-link\]/.
   }
 }
 if (!/\.dl-row\{[^}]*flex-wrap:nowrap/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .dl-row must stay on one line (flex-wrap:nowrap)');
+// Under 600px the row stands two by two (macOS and Linux over the stores), every pill the same width and at least 48px tall.
+{
+  const phone = (BUNDLES['assets/site.css'].match(/@media\(max-width:599px\)\{\n([\s\S]*?)\n\}/) || [])[1] || '';
+  if (!/(?:^|\n)\s*\.dl-row\{[^}]*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(phone)) problems.push('assets/site.css: under 600px the .dl-row must stand two by two (grid-template-columns:repeat(2,minmax(0,1fr)))');
+  if (!/(?:^|\n)\s*\.dl-row>\*\{[^}]*min-height:48px/.test(phone)) problems.push('assets/site.css: under 600px every .dl-row pill must be at least 48px tall');
+}
 if (!/\$\$\('\.os\[data-os\]'\)/.test(BUNDLES['assets/site.js'])) problems.push("assets/site.js: dl.js must move the filled download in both rows ($$('.os[data-os]'))");
 // The site-wide policy: exactly one Content-Security-Policy line in _headers, under `/*`, never detached
 // (`! Content-Security-Policy`) for any path, checked directive by directive: no plugins, no <base> to
