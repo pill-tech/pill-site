@@ -57,7 +57,7 @@ h3{font-size:1.25em;letter-spacing:-.022em}
 .skip:focus-visible{position:absolute;left:20px;top:20px;background:var(--fg);color:var(--bg);padding:12px;z-index:30}
 .wrap{width:min(calc(100% - 2 * var(--gutter)),1376px);margin-inline:auto}
 .block{padding-block:var(--pad)}
-.paper{--plate:light-dark(#fff,#222323);background:var(--surface)}
+.paper{--plate:light-dark(#fff,#222323);--control:light-dark(#e1e0db,#303131);background:var(--surface)}
 .split{display:grid;grid-template-columns:1fr 1.07fr;gap:var(--gap)}
 #integrations p{max-width:48ch}
 .meta{font-size:var(--small);color:var(--dim);margin-top:16px}

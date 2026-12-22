@@ -79,6 +79,12 @@ const Harp=(()=>{
   const label=i=>{
     const t=THREADS[i],q=S[i],[file,ai]=MARK[t.ai];
     $('img',say).src='/assets/'+file+'.svg';$('img',say).alt=ai;$('b',say).textContent=t.name;$('span',say).textContent=t.said;
+    // As wide as its longest line: words that wrap leave no empty end.
+    say.style.width='';
+    const r=document.createRange(),edges=[];
+    for(const n of $$('b,span',say)){r.selectNodeContents(n.firstChild);for(const q of r.getClientRects())edges.push(q.right)}
+    const spare=$('p',say).getBoundingClientRect().right-Math.max(...edges);
+    if(spare>1)say.style.width=Math.ceil(say.offsetWidth-spare)+1+'px';
     const w=say.offsetWidth,x=Math.max(left,Math.min(right-w,q.x1-w/2));
     say.style.transform=`translateX(${Math.round(x)}px)`;
   };
