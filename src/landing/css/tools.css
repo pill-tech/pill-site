@@ -1,11 +1,10 @@
 /* The catalogue: ten of the 220+ that are built in, and the one that is not there yet. Twelve places, so the rows are whole at any width. */
 .apps{grid-template-columns:repeat(6,minmax(0,1fr));max-width:600px}
-/* The one you add: an empty place in the same row, drawn as a pill. Its example is the one message that fills it. */
-.apps .own{grid-column:span 2;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .6em;border:1.5px dashed var(--dim);border-radius:999px;background:none;font-size:clamp(14px,1.16vw,17px);font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+/* The one you add: an open place in the same row, a step of tone and not yet a tool. Its example is the one message that fills it. */
+.apps .own{grid-column:span 2;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .6em;border-radius:999px;background:var(--control);font-size:clamp(14px,1.16vw,17px);font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
 .apps .own svg{width:1.15em;height:1.15em;stroke-width:2.2;transition:transform .45s var(--out)}
-.apps .own[aria-pressed=true]{border-style:solid;border-color:transparent}
 .apps .own[aria-pressed=true] svg{transform:rotate(90deg)}
-.catalog .shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:7.4em;margin-top:30px}
+.catalog .shown{display:grid;justify-items:center;align-content:start;width:100%;min-height:6em;margin-top:28px}
 #example{margin-top:0;min-height:0}
 /* One message, and what comes of it. */
 .plug{display:grid;gap:12px;width:min(100%,21.5em);text-align:left}
@@ -40,23 +39,28 @@
   .apps .own{font-size:14px;gap:.25em}
 }
 
-/* The whole catalogue, by name. The kind of work that is chosen is lit; the rest stay readable round it. */
-#integrations .wl{margin-top:clamp(44px,5vw,84px)}
-#integrations .wl-by{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:clamp(20px,2vw,30px)}
+/* The whole catalogue, by name: one kind of work at a time, set as an index is, or all of it at once. */
+#integrations .wl{margin-top:clamp(36px,3.9vw,64px)}
+#integrations .wl-by{display:flex;flex-wrap:wrap;gap:6px 5px;margin-bottom:clamp(20px,1.9vw,30px)}
 :root:not(.ready) #integrations .wl-by{display:none}
-#integrations .wl-by button{min-height:44px;padding:0 clamp(12px,1.05vw,16px);border-radius:999px;background:var(--control);font-size:clamp(14.5px,1.06vw,16px);font-weight:560;transition:background-color .25s ease,color .25s ease,transform .18s}
-#integrations .wl-by span{margin-left:.3em;font-weight:450;color:var(--dim)}
+#integrations .wl-by button{min-height:44px;padding:0 clamp(9px,.96vw,16px);border-radius:999px;background:var(--control);font-size:clamp(13.5px,1.04vw,16px);font-weight:560;letter-spacing:-.012em;white-space:nowrap;transition:background-color .25s ease,color .25s ease,transform .18s}
+#integrations .wl-by span{margin-left:.25em;font-weight:450;color:var(--dim)}
 #integrations .wl-by [aria-pressed=true]{background:var(--fg);color:var(--bg)}
 #integrations .wl-by [aria-pressed=true] span{color:inherit;opacity:.72}
-#integrations .wl-all{margin:0;padding:0;list-style:none;font-size:clamp(15.5px,1.18vw,17px);font-weight:500;line-height:1.62;color:var(--mute)}
-#integrations .wl-all li{display:inline-block;transition:color .35s ease}
+#integrations .wl-all{margin:0;padding:0;list-style:none;font-size:clamp(16px,1.2vw,18px);font-weight:500;line-height:1.62;color:var(--fg)}
+#integrations .wl-all li{display:inline-block}
 #integrations .wl-all li:not(:last-child):after{content:","}
-#integrations .wl-all .on{color:var(--fg)}
+.ready #integrations .wl-all li:not(.on){display:none}
+.ready #integrations .wl-all .on:not(:has(~.on)):after{content:none}
 :root:not(.ready) #integrations .wl-all{color:var(--reading)}
 @media(hover:hover){#integrations .wl-by [aria-pressed=false]:hover{background:var(--plate)}}
+@media(min-width:761px){
+  .ready #integrations .wl-all{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:.42em clamp(16px,1.7vw,28px);line-height:1.3;letter-spacing:-.008em}
+  .ready #integrations .wl-all li:after{content:none}
+}
 @media(max-width:760px){
-  /* A phone reads one kind at a time. */
   #integrations .wl-by button{padding:0 14px;font-size:15px}
-  .ready #integrations .wl-all li:not(.on){display:none}
-  .ready #integrations .wl-all .on:not(:has(+.on)):after{content:none}
+}
+@media(min-width:761px) and (max-width:1200px){
+  #integrations .wl-by button{padding:0 14px;font-size:14.5px}
 }

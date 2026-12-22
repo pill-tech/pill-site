@@ -13,7 +13,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Parallel work folds together: when two pieces of work finish minutes apart, the thread that needs both waits, so they go out as one release, or one email, and not two.
 - One ask goes all the way: Pill builds, has a different AI check the work, updates what would be out of date, writes the release notes and drafts the announcement, and asks you once, at the end.
 - You ask in plain words and approve results. You do not need to know how to code.
-- One decision reaches everything: move a release from Thursday to Monday in Inbox, and every thread that knew the day, the project’s Wiki and the drafts say Monday.
+- One decision reaches everything: move a release from Thursday to Monday in its thread or in Inbox, and every thread that knew the day, the Project Wiki and the drafts say Monday.
 - Pill has no managers: inside a project, every agent sees what every thread is doing, shares the same memory and can ask another directly.
 
 ## How it works
@@ -30,7 +30,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - If a tool is missing, ask in one message, and Pill builds the plugin.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
 - Built-in computer use: agents can see and drive the browsers and desktop apps on your connected machines. The first time on a machine, Pill asks in your Inbox for the permissions it needs, and shows you where to turn them on.
-- Teach it once with Playbooks and Wikis: write work that repeats as a Playbook, with each step and the AI that does it, and keep your rules, research and decisions in the project Wiki. Every thread in the project works from both automatically.
+- Teach it once with Playbooks and Wikis: write work that repeats as a Playbook, with each step and the AI that does it, and keep your rules, research and decisions in the Project Wiki. Every thread in the project works from both automatically.
 
 ## Privacy and architecture
 

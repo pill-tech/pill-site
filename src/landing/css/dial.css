@@ -13,7 +13,7 @@
 .dial{--n:2;--tip:30px;--ic-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5.5 3.5 9 7 12.5M11 5.5 14.5 9 11 12.5'/%3E%3C/svg%3E");--ic-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7 9 3.5 12.5 7M5.5 11 9 14.5 12.5 11'/%3E%3C/svg%3E");position:relative;font-size:var(--dial)}
 .ready .dial{-webkit-user-select:none;user-select:none}
 /* The empty pill is a well in the page: a step darker than the field it lies in, or a step lighter in light mode. */
-.caps{position:relative;height:clamp(238px,19.6vw,304px);border-radius:999px;background:var(--bg);overflow:hidden;overflow:clip;touch-action:pan-y}
+.caps{position:relative;height:clamp(232px,18.4vw,292px);border-radius:999px;background:var(--bg);overflow:hidden;overflow:clip;touch-action:pan-y}
 /* The fill is as large as the pill and starts wholly outside it: each kind you let go of brings it a fifth further in. Its leading
    edge is drawn round, as the inner shell of a capsule is, so the part that runs reads as a second capsule sliding in. */
 .fill{position:absolute;inset:0;border-radius:0 var(--tip) var(--tip) 0/0 50% 50% 0;background:var(--signal);transform:translateX(calc((var(--n) - 5)*20%))}

@@ -37,7 +37,8 @@ const SVG = {
 // once, from a fixed list of numbers.
 const CATALOG = JSON.parse(read('data/integrations.json')).kinds;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-SVG.KINDS = CATALOG.map((k, i) => `<button type="button" aria-pressed="${!i}" data-kind="${i}">${esc(k.kind)} <span>${k.names.length}</span></button>`).join('');
+SVG.KINDS = CATALOG.map((k, i) => `<button type="button" aria-pressed="${!i}" data-kind="${i}">${esc(k.kind)} <span>${k.names.length}</span></button>`).join('')
+  + `<button type="button" aria-pressed="false" data-kind="all">All <span>${CATALOG.reduce((n, k) => n + k.names.length, 0)}</span></button>`;
 SVG.WALL = CATALOG.map((k, i) => k.names.map(n => `<li data-kind="${i}"${i ? '' : ' class="on"'}>${esc(n)}</li>`).join(' ')).join(' ');
 SVG.STRANDS = Array.from({length: 34}, (_, i) => {
   const r = n => { const x = Math.sin((i + 1) * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };

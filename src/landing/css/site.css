@@ -9,7 +9,7 @@
   --accent:light-dark(#b82a0c,#ff6746);
   --signal:#ff4019;
   --gutter:clamp(20px,6.3vw,120px);
-  --pad:clamp(72px,7vw,118px);
+  --pad:clamp(66px,5.3vw,100px);
   --gap:clamp(36px,6vw,108px);
   --body:clamp(17px,1.36vw,22px);
   --small:clamp(14px,1.05vw,16px);
@@ -191,7 +191,9 @@ a:hover{text-underline-offset:4px}
 .top .icon{background:var(--surface)}
 .top.stuck .icon{background:var(--control)}
 .top a{white-space:nowrap}
-.hero{padding:0;min-height:min(50vw,800px);grid-template-columns:53% 47%;grid-template-rows:1fr auto}
+/* The hero takes the first screen whole, so the fold falls on the strands and never through a heading: the height of the window under the bar,
+   held between what the words need and what the field can fill. */
+.hero{padding:0;min-height:clamp(min(40vw,640px),calc(100svh - var(--top-h)),min(64vw,1000px));grid-template-columns:53% 47%;grid-template-rows:1fr auto}
 .intro h1{font-size:min(5.05vw,79px);letter-spacing:-.042em;word-spacing:.03em;line-height:1.03}
 .intro h1 span{display:block;white-space:nowrap}
 .intro em{font-style:normal;position:relative}
@@ -215,10 +217,20 @@ a:hover{text-underline-offset:4px}
   .hero .models img{width:1.2em;height:1.2em}
   .hero .meta{font-size:clamp(13.5px,.98vw,15px);margin:13px 0 0}
 }
+/* A laptop's window, short of its bars: the same words a little closer, so all of them are on the first screen. */
+@media(min-width:900.02px) and (max-height:830px){
+  .intro{padding-block:clamp(10px,1vw,18px) 4px}
+  .intro h1+p{margin-top:22px}
+  .hero .dl-row{margin-top:26px}
+  .hero-models{padding-bottom:26px}
+  /* The field is as tall as the window leaves it, so it never pushes a line of words under the fold. */
+  .hero .field{width:min(142%,1000px,max(600px,calc((100svh - var(--top-h))*1.1)))}
+}
 @media(max-width:900px){.hero-models{width:100%}}
 
-.heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
+.heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,2.8vw,48px)}
 .heading p{max-width:48ch}
+@media(min-width:900.02px){.heading p{text-wrap:balance}}
 .choices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 auto 22px;padding:5px;background:var(--surface);border-radius:999px}
 .paper .choices{background:var(--control)}
 .choices button{min-height:48px;font-size:clamp(15px,1.17vw,18px);font-weight:560;border-radius:999px;padding:9px;display:flex;justify-content:center;align-items:center;gap:.5em;line-height:1.24;transition:background-color .28s ease,color .28s ease,transform .18s}
@@ -292,14 +304,14 @@ h2{line-height:1.045}
 .pack{display:grid;grid-template-columns:30% minmax(0,1fr)}
 .book,.drawers{padding:var(--space);min-width:0}
 .book{border-radius:24px;background:var(--plate)}
-.drawers p{margin-top:10px}
+.drawers p{margin-top:10px;text-wrap:balance}
 #files{margin-top:22px}
-#files button{display:block;width:100%;text-align:left;font-weight:600;padding:16px 18px;line-height:1.35;border-radius:10px;overflow:hidden;font-size:1em;overflow-wrap:anywhere}
+#files button{display:block;width:100%;text-align:left;font-weight:600;padding:16px 18px;line-height:1.35;border-radius:16px;overflow:hidden;font-size:1em;overflow-wrap:anywhere}
 #files button:hover{background:var(--surface)}
 /* The open file takes the tone of the sheet it opens. */
 #files button[aria-pressed=true]{background:var(--plate)}
 #files button small{display:block;color:var(--dim);font-weight:460;margin-top:3px}
-#files .pagecrop,#files .deckcrop{display:block;width:100%;max-width:100%;min-width:0;padding:14px 8%;border-radius:5px;margin-top:12px;font-size:1.12em}
+#files .pagecrop,#files .deckcrop{display:block;width:100%;max-width:100%;min-width:0;padding:14px 8%;border-radius:8px;margin-top:12px;font-size:1.12em}
 #files .pagecrop{background:#fbfaf3 url(/assets/summit.webp) center bottom/100% auto no-repeat;aspect-ratio:2.8;font-size:1.06em}
 #files .deckcrop,.deck{background:#1b3632 url(/assets/summit.webp) center bottom/100% auto no-repeat;color:#fffcf5;line-height:1.04}
 #files .deckcrop{aspect-ratio:2;font-size:1.34em}
@@ -316,7 +328,7 @@ h2{line-height:1.045}
 .sheet .instruction{margin:12px 0 18px;color:var(--dim)}
 .short-heading{display:none}
 .sheet table{background:var(--plate);font-size:clamp(14px,1.07vw,17px)}
-.sheet td,.sheet th{padding:8px 10px;text-align:right}
+.sheet td,.sheet th{padding:7px 10px;text-align:right}
 .sheet tr>:is(:first-child,:nth-child(2),:last-child){text-align:left}
 .sheet tr>:first-child{width:4%;padding-inline:7px;color:var(--dim);font-size:13px;text-align:center}
 .sheet tr>:last-child{width:24%}
@@ -342,7 +354,7 @@ h2{line-height:1.045}
 /* Tools, personal messages and ownership */
 .apps button{transition:transform .22s}
 .apps button[aria-pressed=true]{outline-color:var(--fg)}
-#example{max-width:32ch;font-size:1em}
+#example{max-width:32ch;font-size:1em;text-wrap:balance}
 .extras>div{display:grid;grid-template-rows:minmax(228px,auto) auto 1fr;padding:clamp(20px,2.2vw,34px);border-radius:24px;background:var(--plate)}
 .extras>div>svg{display:none}
 .browser{position:relative;display:grid;align-content:space-between;width:min(94%,340px);height:180px;margin:0 auto 28px;align-self:center;padding:22px;border-radius:16px;background:var(--control);font-size:16px}
@@ -350,12 +362,12 @@ h2{line-height:1.045}
 .browser div{color:var(--dim)}
 .browser>b{background:var(--fg);color:var(--bg);text-align:center;border-radius:30px;padding:9px}
 .browser svg{position:absolute;top:80%;right:30%;color:var(--fg);fill:var(--bg)}
-.faq-say{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px var(--gap);margin-bottom:clamp(26px,3vw,48px)}
-.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px}
-.faq-list>div{display:grid;gap:6px}
+.faq-say{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px var(--gap);margin-bottom:clamp(24px,2.5vw,42px)}
+.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5px}
+.faq-list>div{display:grid;gap:5px}
 .qa{padding:0 clamp(18px,1.9vw,28px);border-radius:18px;background:var(--surface);transition:background-color .3s ease}
 .qa[open]{background:var(--plate)}
-summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:18px;font-size:1.03em;line-height:1.25;font-weight:560}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:16px;font-size:1.03em;line-height:1.25;font-weight:560}
 summary:after{content:'';flex:none;width:15px;height:15px;background:linear-gradient(currentColor,currentColor) center/100% 1.8px no-repeat,linear-gradient(currentColor,currentColor) center/1.8px 100% no-repeat;transition:background-size .32s var(--out),transform .32s var(--out)} /* taste-skill-ignore — two bars of one colour draw the plus; nothing fades */
 summary::-webkit-details-marker{display:none}
 details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(180deg)}
@@ -450,23 +462,22 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 .top.open{background:var(--bg)}
 .get{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:30px;background:var(--fg);color:var(--bg);font-weight:600}
 @media(hover:hover){.get:hover{transform:translateY(-1px)}}
-@media(min-width:761px) and (max-width:1240px){.top .github{font-size:0;gap:0;padding:11px}.top .github svg{display:none}}
+@media(min-width:761px) and (max-width:1340px){.top .github{font-size:0;gap:0;padding:11px}.top .github svg{display:none}}
 @media(max-width:760px){.top .get{display:none}}
 footer{flex-wrap:wrap}
 footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px}
 .ft-get{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
 /* The download: one row of four, the same in the hero and in the download field, on one line at every width: macOS and Linux
-   (the one for this machine filled, dl.js; the other drawn in outline), then the two stores, coming soon. The row is its own
+   (the one for this machine in Signal, dl.js; the other in the text colour), then the two stores, coming soon, a step of tone. The row is its own
    container, so the four are measured against it (cqi): full beside the field and in the download field, compact on a phone. */
 .dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px)}
 .dl-row>*{display:inline-flex;align-items:center;flex:none;font-size:clamp(14px,2.95cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
-.dl-row .os{justify-content:center;gap:.5em;padding:0 1.05em;border:1.5px solid var(--fg);color:var(--fg)}
+.dl-row .os{justify-content:center;gap:.5em;padding:0 1.15em;background:var(--fg);color:var(--bg)}
 /* The platform marks (Apple, Tux, Apple, Play) are solid shapes in the text colour, one size in all four pills. */
 .dl-row .os .os-ico,.dl-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
-.dl-row .os.dose{background:var(--fg);color:var(--bg)}
-.hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
+.hero .dl-row .os.dose{background:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
-.dl-store{gap:.5em;padding:0 .98em 0 .8em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
+.dl-store{gap:.5em;padding:0 .98em 0 .8em;background:var(--surface);color:var(--reading);user-select:none}
 .dl-ico{color:var(--fg);opacity:.82}
 .dl-store-t{display:grid;gap:1px;text-align:left}
 /* The two lines of a store keep at least 10px and 11.5px (9.5px and 11.5px on a phone's row): the row draws closer around them instead. */
@@ -541,18 +552,20 @@ html.is-phone.ready .hero .dl-row{display:none}
   html:not(.is-desk).ready .hero .ml-box{display:block}
   html:not(.is-desk).ready .hero .dl-row{display:none}
 }
-.ml-form{display:grid;gap:10px;margin:0}
-.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 20px;font-size:max(16px,1em);border:1px solid var(--dim);border-radius:999px;background:var(--plate);color:var(--fg);transition:border-color .18s} /* taste-skill-ignore — the edge of the page's one field: 3:1 against the page, so it is seen to be a field */
+/* One container a step of tone off the page holds the field and what sends it, as every field in Pill does: nothing in it is outlined. */
+.ml-form{display:grid;gap:4px;margin:0;padding:8px;border-radius:32px;background:var(--control)}
+.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border-radius:999px;background:none;color:var(--fg)}
+.ml-in:focus-visible{outline:none}
+.ml-form:has(.ml-in:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
 .ml-in::placeholder{color:var(--dim)}
-.ml-in:focus{border-color:var(--fg)}
-.ml-in[aria-invalid=true]{border-color:var(--accent)}
-.ml-cta-row{display:flex;align-items:center;gap:10px;width:100%}
+.ml-form:has(.ml-in[aria-invalid=true]){outline:2px solid var(--accent)}
+.ml-cta-row{display:flex;align-items:center;gap:6px;width:100%}
 .ml-go{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding-inline:18px;border-radius:999px;background:var(--signal);color:#101110;font-weight:590;white-space:nowrap}
 .ml-go:disabled{opacity:.6;cursor:progress}
-.ml-share{flex:0 0 48px;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--fg) 34%,transparent);color:var(--fg);transition:background-color .2s,border-color .2s,transform .18s}
+.ml-share{flex:0 0 48px;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:color-mix(in srgb,var(--fg) 10%,var(--control));color:var(--fg);transition:background-color .2s,transform .18s}
 .ml-go svg,.ml-share svg{width:20px;height:20px}
-.ml-share[data-copied=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-@media(hover:hover){.ml-share:hover{border-color:var(--fg)}}
+.ml-share[data-copied=true]{background:var(--fg);color:var(--bg)}
+@media(hover:hover){.ml-share:not([data-copied=true]):hover{background:color-mix(in srgb,var(--fg) 20%,var(--control))}}
 .ml-msg{margin:0;font-size:14px;line-height:1.4;text-align:center;color:var(--dim)}
 .ml-msg:not(:empty){margin-top:8px}
 .ml-msg[data-state=err]{color:var(--accent)}

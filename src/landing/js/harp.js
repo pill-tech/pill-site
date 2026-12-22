@@ -85,7 +85,8 @@ const Harp=(()=>{
     for(const n of $$('b,span',say)){r.selectNodeContents(n.firstChild);for(const q of r.getClientRects())edges.push(q.right)}
     const spare=$('p',say).getBoundingClientRect().right-Math.max(...edges);
     if(spare>1)say.style.width=Math.ceil(say.offsetWidth-spare)+1+'px';
-    const w=say.offsetWidth,x=Math.max(left,Math.min(right-w,q.x1-w/2));
+    // It stands over its strand and clear of the window's two corners; on a phone it keeps to the middle and only leans toward it.
+    const w=say.offsetWidth,edge=W>760?28:10,lean=W>760?q.x1-w/2:(W-w)/2+(q.x1-W/2)*.3,x=Math.max(left+edge,Math.min(right-edge-w,lean));
     say.style.transform=`translateX(${Math.round(x)}px)`;
   };
   const point=(i,force=0)=>{

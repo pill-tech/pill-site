@@ -1,5 +1,6 @@
-<!-- Different strengths. One Outcome, laid out in time: every step is a capsule that starts when it started, so the two that run
-     at once are seen running at once, and the one that is yours is the red one. The AI that does a step is at its head.
+<!-- Different strengths. One Outcome, read from the top: what was asked, then every step of it, hung from the ask on a strand of its
+     own and laid out in time. A step is a capsule that starts when it started, so the two that run at once are seen running at once,
+     and the one that is yours is the red one. The AI that does a step is at its head.
      Written whole: without script the first Outcome is simply there (plans.css draws it, site.js changes it). -->
 <section class="wrap block" id="outcomes" aria-labelledby="roles">
 <div class="heading"><h2 id="roles">Different strengths. <br>One Outcome.</h2><p>One AI account is enough. With several, give each role the model that is best at it, and let another check the work. They ask each other directly. No middle managers.</p></div>
@@ -12,8 +13,8 @@
 <div class="plans" data-ui>
 <article>
   <div class="askfrom">
-    <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
     <p class="bub me">Add Apple Pay to our checkout.</p>
+    <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Designs and builds the checkout</b><small>A second model reviews the payment code.</small></p><span class="at">9:10</span></li>
@@ -23,13 +24,12 @@
     <li class="you" style="--a:45;--w:36"><span class="by">You</span><p><b>Ready to go live</b><small>Waits in your Inbox for your yes.</small></p><span class="at">10:05</span></li>
     <li style="--a:57;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/openai.svg" alt="Codex" width="20" height="20"></span><p><b>Watches for bugs</b><small>A bug report in Slack becomes a fix.</small></p><span class="at">After</span></li>
   </ol>
-  <div aria-hidden="true" class="outart wallet"><div>Personal<span>•••• 0248</span></div><div>Business<span>•••• 1042</span></div></div>
 </article>
 <article hidden>
   <div class="askfrom">
-    <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
     <p class="bub">Orders are down 14%. Last spring a 20% sale turned the same dip around. I’m preparing one for Friday.</p>
     <p class="via">Suggested by Pill, from your shop’s analytics</p>
+    <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Reads your brand guide and last spring’s sale</b><small>It already has both. Nobody has to brief it.</small></p><span class="at">Wed 9:00</span></li>
@@ -39,12 +39,11 @@
     <li class="you" style="--a:45;--w:38"><span class="by">You</span><p><b>Ready to review</b><small>Pin a note on a visual, or say what to change.</small></p><span class="at">Wed 15:00</span></li>
     <li style="--a:64;--w:36"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>The posts go out</b><small>On schedule, once you have said yes.</small></p><span class="at">Fri 9:00</span></li>
   </ol>
-  <div aria-hidden="true" class="outart sale">Spring sale<br>20% off</div>
 </article>
 <article hidden>
   <div class="askfrom">
-    <p class="ui-h">November books <span>Accounting and finance</span></p>
     <p class="bub me">Close the books for November.</p>
+    <p class="ui-h">November books <span>Accounting and finance</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Collects receipts, statements and invoices</b><small>From your email and your folders.</small></p><span class="at">8:00</span></li>
@@ -54,12 +53,11 @@
     <li class="you" style="--a:46;--w:40"><span class="by">You</span><p><b>Ready to sign off</b><small>Change a number, or pin a note on the sheet.</small></p><span class="at">9:30</span></li>
     <li class="kept" style="--a:59;--w:41"><span class="by by-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><p><b>Kept on your own computer</b><small>AI requests go directly to your providers.</small></p><span class="at">Always</span></li>
   </ol>
-  <div aria-hidden="true" class="outart bill"><b>November</b><span>212 receipts</span><span>2 flagged</span></div>
 </article>
 <article hidden>
   <div class="askfrom">
-    <p class="ui-h">My week <span>Personal assistant</span></p>
     <p class="bub me">Sort out my week.</p>
+    <p class="ui-h">My week <span>Personal assistant</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your email.</small></p><span class="at">Mon 8:30</span></li>
@@ -69,8 +67,6 @@
     <li class="you" style="--a:45;--w:39"><span class="by">You</span><p><b>Message to Dana waits as a draft</b><small>It tells her the new time. Sent when you say yes.</small></p><span class="at">Thu 14:15</span></li>
     <li style="--a:60;--w:40"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Texts you only when it is urgent</b><small>Everything else waits in your Inbox.</small></p><span class="at">Any time</span></li>
   </ol>
-  <div aria-hidden="true" class="outart ticket">Departure<del>14:10</del><b>16:10</b></div>
 </article>
 </div>
-<p class="hint">Works with Claude, ChatGPT, Gemini, Muse, OpenCode and Pi, on the subscriptions or API keys you have.</p>
 </section>

@@ -1,16 +1,25 @@
-/* One Outcome in time. Every step is a capsule: where it starts is when it started (--a, in hundredths of the row), how long it is
-   is --w. They fall from the first to the last, and the ask stands over the space they leave at the top, what it is about under
-   the space they leave at the foot. Every rule is under .plans. */
+/* One Outcome in time. The ask is the bar at the top, and every step hangs from it on a strand of its own, as a project's threads hang
+   over the window (app.css). A step is a capsule: where it starts is when it started (--a, in hundredths of the row), how long it is is
+   --w. Every rule is under .plans. */
 .plans article{position:relative;font-size:var(--dial)}
-.plans .askfrom{position:absolute;top:0;right:0;width:41%;display:grid;justify-items:end;text-align:right}
-.plans .ui-h{font-weight:600;color:var(--fg);line-height:1.35}
-.plans .ui-h span{display:block;font-weight:450;color:var(--dim)}
-.block .plans .bub{width:fit-content;margin-top:14px;padding:.72em 1.1em .78em;border-radius:26px 26px 26px 8px;background:var(--surface);color:var(--fg);font-size:clamp(17px,1.5vw,22px);font-weight:500;letter-spacing:-.014em;line-height:1.3;text-align:left;text-wrap:pretty}
-.block .plans .bub.me{border-radius:26px 26px 8px 26px;background:var(--fg);color:var(--bg);font-weight:560}
-.block .plans .via{margin-top:9px;font-size:.92em;color:var(--dim)}
-.plans .rows{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.plans li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:76px;margin-left:calc(var(--a)*1%);width:calc(var(--w)*1%);padding:10px 26px 11px 14px;border-radius:999px;background:var(--surface)}
-.plans .by{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--control);font-weight:600}
+/* The examples are a small switch at the start edge, so the wide bar under it is read as what it is: what was asked, and what it is for. */
+@media(min-width:761px){
+  #outcomes .choices{width:fit-content;margin-left:0}
+  #outcomes .choices button{padding-inline:clamp(18px,1.75vw,28px)}
+}
+.plans .askfrom{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 32px;min-height:72px;padding:10px 28px 10px 11px;border-radius:36px;background:var(--control)}
+.block .plans .bub{width:fit-content;margin:0;padding:.7em 1.15em .76em;border-radius:999px;color:var(--fg);font-size:clamp(17px,1.42vw,21px);font-weight:560;letter-spacing:-.016em;line-height:1.3;text-wrap:pretty}
+.block .plans .bub.me{background:var(--fg);color:var(--bg)}
+.block .plans .bub:not(.me){max-width:39em;padding:7px 17px 2px}
+.block .plans .via{grid-area:2/1;padding:0 17px 7px;font-size:.92em;color:var(--reading)}
+.plans .ui-h{grid-area:1/2/span 2;text-align:right;font-weight:600;color:var(--fg);line-height:1.35}
+.plans .ui-h span{display:block;font-weight:450;color:var(--reading)}
+/* The strands run from the top of this box to the capsule each of them holds, behind the capsules between: the box cuts them at the bar. */
+.plans .rows{position:relative;isolation:isolate;display:grid;gap:8px;margin:0;padding:22px 0 0;list-style:none;overflow:hidden;overflow:clip}
+.plans li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:66px;margin-left:calc(var(--a)*1%);width:calc(var(--w)*1%);padding:7px 26px 8px 10px;border-radius:999px;background:var(--surface)}
+.plans li:before{content:'';position:absolute;z-index:-1;left:32px;bottom:50%;width:2px;height:900px;background:var(--strand,light-dark(#bdbeb7,#454744))}
+.plans .you{--strand:var(--signal)}
+.plans .by{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--control);font-weight:600}
 .plans .by img{width:21px;height:21px}
 .plans .by svg{width:21px;height:21px}
 .block .plans li p{min-width:0;color:var(--fg);line-height:1.3}
@@ -21,47 +30,40 @@
 .plans .you{background:var(--signal)}
 .block .plans .you :is(p,b,small),.plans .you .at{color:#121311}
 .plans .you .by{background:#121311;color:#f4f4f1;font-size:.92em}
-/* What the Outcome is about, in the corner the capsules leave. */
-.plans .outart{position:absolute;left:0;bottom:6px;width:19%;max-width:none;margin:0;font-size:clamp(12px,1vw,15px)}
-.outart{position:relative;font-weight:540}
-.wallet{aspect-ratio:1.24}
-.wallet div{position:absolute;width:85%;aspect-ratio:1.62;display:flex;flex-direction:column;justify-content:space-between;background:#c9c8c0;color:#181a17;top:0;left:0;transform:rotate(-8deg);border-radius:12px;padding:8%}
-.wallet div+div{background:light-dark(#121311,#2f3130);color:#f6f6f1;top:auto;left:auto;right:3%;bottom:0;transform:rotate(4deg)}
-.wallet div+div:before{content:'';position:absolute;width:15%;height:17%;border-radius:4px;right:8%;background:#e3c28d}
-.plans .sale{padding:8% 7%;border-radius:12px;font-size:clamp(17px,1.55vw,23px);line-height:1.08;letter-spacing:-.02em;aspect-ratio:1.6;background:#ff7031 url(/assets/sun0.webp) center/cover;color:#151914;transform:rotate(-3deg)}
-.bill,.ticket{display:grid;gap:10px;padding:9%;border-radius:12px;background:#fffff9;color:#171b19;transform:rotate(-3deg)}
-.block .bill b,.block .ticket b{font-size:1.7em;font-weight:600;letter-spacing:-.02em;color:#171b19}
-.ticket del{font-size:1.4em;color:#171b19a6}
 @media(prefers-reduced-motion:no-preference){
-  /* A chosen Outcome falls into place, a step at a time. */
-  @keyframes pl-fall{from{opacity:0;transform:translateX(-26px)}}
-  .plans .selected li{animation:pl-fall .55s var(--out) both}
-  .plans .selected li:nth-child(2){animation-delay:60ms}
-  .plans .selected li:nth-child(3){animation-delay:150ms}
-  .plans .selected li:nth-child(4){animation-delay:220ms}
-  .plans .selected li:nth-child(5){animation-delay:320ms}
-  .plans .selected li:nth-child(6){animation-delay:420ms}
+  /* A chosen Outcome is let down a step at a time: the strand falls, then what hangs from it is there. (A capsule is not moved itself: that
+     would lift its strand over the capsules before it.) */
+  @keyframes pl-drop{from{transform:translateY(-100%)}}
+  @keyframes pl-lit{from{background-color:transparent}}
+  @keyframes pl-in{from{opacity:0;transform:translateX(-14px)}}
+  .plans .selected li{--t:0ms;animation:pl-lit .5s ease var(--t) backwards}
+  .plans .selected li:before{animation:pl-drop .7s var(--out) var(--t) backwards}
+  .plans .selected li>*{animation:pl-in .5s var(--out) calc(var(--t) + 60ms) backwards}
+  .plans .selected li:nth-child(2){--t:60ms}
+  .plans .selected li:nth-child(3){--t:150ms}
+  .plans .selected li:nth-child(4){--t:220ms}
+  .plans .selected li:nth-child(5){--t:320ms}
+  .plans .selected li:nth-child(6){--t:420ms}
 }
 @media(min-width:1101px) and (max-width:1290px){
-  .plans li{min-height:72px;padding-right:20px;gap:0 11px;letter-spacing:-.01em}
+  .plans li{padding-right:20px;gap:0 11px;letter-spacing:-.01em}
   .plans .by{width:42px;height:42px}
+  .plans li:before{left:30px}
 }
-/* Where a capsule cannot hold its words on its own share of the row, the ask stands over them and they step in by less. */
+/* Where a capsule cannot hold its words on its own share of the row, it takes more of it, and they step in by less. */
 @media(max-width:1100px){
-  .plans .askfrom{position:static;width:auto;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 24px;margin-bottom:22px;text-align:left}
-  .plans .ui-h{align-self:start}
-  .block .plans .bub{margin:0;justify-self:end}
-  .block .plans .via{grid-column:2;margin:0}
   .plans li{width:calc(100% - 26%);margin-left:calc(var(--a)*.4%)}
-  .plans .outart{display:none}
 }
 @media(max-width:700px){
-  .plans .askfrom{grid-template-columns:minmax(0,1fr);justify-items:start;gap:10px}
-  .block .plans .bub{justify-self:end;font-size:18px}
-  .block .plans .via{grid-column:1;justify-self:end}
+  .plans .askfrom{grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 12px 12px;border-radius:28px}
+  .plans .ui-h{grid-area:1/1;padding:0 8px;text-align:left}
+  .block .plans .bub{justify-self:start;border-radius:24px;font-size:17px}
+  .block .plans .bub:not(.me){padding:0 8px}
+  .block .plans .via{grid-area:auto;padding:0 8px 4px}
   .plans li{width:auto;margin-left:calc(var(--a)*.12%);min-height:72px;padding:11px 20px 12px 11px;gap:0 11px;border-radius:36px}
+  .plans li:before{left:32px;bottom:auto;top:-900px;height:930px}
   .plans .by{width:44px;height:44px}
   .plans .at{grid-area:1/3;align-self:start;padding-top:.3em;font-size:13px}
   .plans li small{font-size:14px}
-  .plans .rows{gap:8px;font-size:15.5px}
+  .plans .rows{gap:8px;padding-top:18px;font-size:15.5px}
 }

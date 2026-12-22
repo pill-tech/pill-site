@@ -13,11 +13,19 @@
   <div class="book" data-ui>
     <div class="sheet">
       <div class="hdg"><strong>November close.xlsx</strong><button id="export" class="mini"><svg aria-hidden="true"><use href="#down"/></svg>.xlsx</button></div>
-      <p class="instruction">Try changing the printer category in E6. Then compare Rev 13.</p>
+      <p class="instruction js">Try changing the printer category in E6. Then compare Rev 13.</p>
       <table><caption class="live">November receipts, in dollars</caption>
       <thead><tr><td></td><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
       <tr><td>1</td><th>Receipt</th><th>Date</th><th>Amount</th><th><span class="wide-heading">Statement</span><abbr class="short-heading" title="Bank statement">Bank</abbr></th><th>Category</th></tr></thead>
-      <tbody id="entries"></tbody></table>
+      <!-- Written as it first stands; site.js draws the same rows with a cell to change. -->
+      <tbody id="entries">
+      <tr><td>2</td><td>Taxi</td><td>14 Nov</td><td>38.50</td><td class="flag"></td><td>Travel</td></tr>
+      <tr><td>3</td><td>Hotel</td><td>21 Nov</td><td>412.00</td><td class="flag">400.00</td><td>Travel</td></tr>
+      <tr><td>4</td><td>Hosting</td><td>1 Nov</td><td>29.00</td><td>29.00</td><td>Software</td></tr>
+      <tr><td>5</td><td>Courier</td><td>3 Nov</td><td>86.00</td><td>86.00</td><td>Shipping</td></tr>
+      <tr><td>6</td><td>Printer</td><td>9 Nov</td><td>240.00</td><td>240.00</td><td>Office</td></tr>
+      <tr><td>7</td><td>Boxes</td><td>12 Nov</td><td>164.20</td><td>164.20</td><td>Supplies</td></tr>
+      </tbody></table>
       <div class="marks">
         <button id="pin" aria-controls="annotation" aria-expanded="false"><b>D2</b> <span id="saved">Paid in cash. Take it from petty cash.</span><u>Edit note</u></button>
         <form id="annotation" hidden><label for="note">Note on D2</label><input id="note" maxlength="180" autocomplete="off" required><button class="mini">Pin note</button></form>

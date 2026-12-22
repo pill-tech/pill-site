@@ -40,13 +40,12 @@
 #mind .mn-how b{font-weight:600;color:var(--fg)}
 #mind .mn-how code{justify-self:start;padding:.16em .55em;border-radius:6px;background:var(--surface);color:var(--fg);font:500 .84em/1.4 "JetBrains Mono",monospace;letter-spacing:-.01em}
 #mind .mn-how span{color:var(--reading);text-wrap:pretty}
-#mind .mn-how li:last-child code{background:var(--signal);color:#121311}
 #mind .mn-of img{flex:none;width:26px;height:32px}
 #mind .mn-of strong{font-size:1.06em;color:var(--fg)}
 #mind .mn-of p span{margin-left:4px;font-size:.92em;white-space:nowrap}
 #mind .mn-pieces{display:grid;grid-template-columns:1.22fr 1fr 1fr .96fr;gap:0 clamp(10px,1.2vw,18px);padding-top:var(--space)}
 #mind .mn-p{min-width:0;margin:0;transition:transform .8s var(--out)}
-#mind .mn-sheet{position:relative;display:flex;flex-direction:column;align-items:flex-start;height:clamp(150px,13.4vw,198px);padding:clamp(11px,1vw,15px);border-radius:8px;overflow:hidden;background:#fffcf5;color:#151914;font-size:clamp(12.5px,1vw,15px);font-weight:520;line-height:1.2;transition:background-color .45s ease,box-shadow .45s ease} /* taste-skill-ignore — the edge of a sheet */
+#mind .mn-sheet{position:relative;display:flex;flex-direction:column;align-items:flex-start;height:clamp(150px,13.4vw,198px);padding:clamp(11px,1vw,15px);border-radius:8px;overflow:hidden;background:light-dark(#f4f0e6,#fffcf5);color:#151914;font-size:clamp(12.5px,1vw,15px);font-weight:520;line-height:1.2;transition:background-color .45s ease,box-shadow .45s ease} /* taste-skill-ignore — the edge of a sheet */
 #mind .mn-sheet b{font-weight:640;letter-spacing:-.03em;color:inherit}
 #mind .mn-sheet small{font-size:1em;font-weight:480;color:#151914b3}
 #mind .mn-p figcaption{margin-top:10px;font-size:.88em;font-weight:560;line-height:1.25;color:var(--fg);transition:color .45s ease}

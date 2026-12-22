@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=52a0a5ab">
+<link rel="stylesheet" href="/assets/site.css?v=01e23b82">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=b6c31321"></script>
+<script defer src="/assets/site.js?v=f8a401e2"></script>
 <script defer src="/assets/analytics.js?v=43480053"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -170,7 +170,7 @@
           "name": "Can I teach it a way of working once?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically."
+            "text": "Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the Project Wiki. Every thread in the project works from both, automatically."
           }
         },
         {
@@ -271,7 +271,7 @@
   <section class="wrap hero" aria-labelledby="title">
     <div class="intro">
       <h1 id="title"><span>What if all your</span> <span>agents operated as</span> <span>a singular <em>hive mind?</em></span></h1>
-      <p><span class="nm" translate="no">Pill</span> is a free, open-source app for your Mac or Linux computer. Give it a project and open as many chats as you need, all at once. They share one mind: tell one, and they all know.</p>
+      <p><span class="nm" translate="no">Pill</span> is a free, open-source AI app for Mac and Linux. Give it a project and open as many chats as you need, all at once. They share one mind: tell one, and they all know.</p>
       <div class="dl-row">
         <a class="btn os dose" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
         <a class="btn os" id="hero-linux" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
@@ -377,11 +377,11 @@
     <div class="ap-main" id="ap-main">
       <div class="ap-bar"><h3 id="ap-title">Release 4.2</h3><span class="ap-by" id="ap-by"><img class="mono" src="/assets/claude.svg" alt="" width="16" height="16">Claude</span></div>
       <div class="ap-body" id="ap-body">
-        <p class="ap-me"><span class="vh">You: </span>Get 4.2 ready to ship, and everything that goes out with it.</p>
+        <p class="ap-me"><span class="vh">You: </span>Get 4.2 ready, and everything that ships with it.</p>
         <p class="ap-act">Asked Launch email, App Store page and Help center where they are</p>
-        <p class="ap-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>The app is built, tested, and read by a second AI. The launch email, both stores and the home page are ready. They wait for each other, so it all goes out together.</p>
+        <p class="ap-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>Built, tested, and read by a second AI. The launch email, both stores and the home page are waiting for it, so it all goes out together.</p>
         <button type="button" class="ap-file" data-file="email" data-demo-track="app:file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6m-6 4h6"/></svg><span><b>Launch email</b><small>Document, revision 4</small></span></button>
-        <p class="ap-it"><span class="vh"><span class="nm" translate="no">Pill</span>: </span>Shipping is your call, so I have asked in your Inbox.</p>
+        <div class="ap-q"><h4>Ship 4.2 on Thursday at 9:00?</h4><p>Shipping is your call. This is in your Inbox too.</p><div class="ap-row js"><button type="button" class="ap-b ap-yes" data-demo-track="app:yes">Ship Thursday</button><button type="button" class="ap-b" data-demo-track="app:move">Make it Monday</button></div></div>
       </div>
       <form class="ap-ask js" id="ap-ask"><p id="ap-q">When does 4.2 ship?</p><button type="submit" aria-label="Send: When does 4.2 ship?" data-demo-track="app:send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></form>
     </div>
@@ -389,7 +389,7 @@
       <div class="ap-bar"><h3 id="ap-doc-t">Launch email</h3><span class="ap-by" id="ap-doc-r">Revision 4</span><button type="button" class="ap-x js" aria-label="Close the Deliverable" id="ap-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="ap-paper" id="ap-paper">
         <h4>Bookings that work on a plane.</h4>
-        <p>From <span data-day>Thursday</span>, you can book, change and cancel a table without a connection.</p>
+        <p>From <span class="ap-day">Thursday</span>, you can book, change and cancel a table without a connection.</p>
         <p>In a tunnel, on a flight, at the back of the restaurant. It saves on your phone, and catches up when you are back.</p>
         <p class="ap-pin"><i>1</i><span><b>You</b> Lead with the plane. It is the line people repeat.</span></p>
         <p>$12 a month. Nothing to turn on.</p>
@@ -527,8 +527,8 @@
 <div class="plans" data-ui>
 <article>
   <div class="askfrom">
-    <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
     <p class="bub me">Add Apple Pay to our checkout.</p>
+    <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Designs and builds the checkout</b><small>A second model reviews the payment code.</small></p><span class="at">9:10</span></li>
@@ -538,13 +538,12 @@
     <li class="you" style="--a:45;--w:36"><span class="by">You</span><p><b>Ready to go live</b><small>Waits in your Inbox for your yes.</small></p><span class="at">10:05</span></li>
     <li style="--a:57;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/openai.svg" alt="Codex" width="20" height="20"></span><p><b>Watches for bugs</b><small>A bug report in Slack becomes a fix.</small></p><span class="at">After</span></li>
   </ol>
-  <div aria-hidden="true" class="outart wallet"><div>Personal<span>•••• 0248</span></div><div>Business<span>•••• 1042</span></div></div>
 </article>
 <article hidden>
   <div class="askfrom">
-    <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
     <p class="bub">Orders are down 14%. Last spring a 20% sale turned the same dip around. I’m preparing one for Friday.</p>
     <p class="via">Suggested by <span class="nm" translate="no">Pill</span>, from your shop’s analytics</p>
+    <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Reads your brand guide and last spring’s sale</b><small>It already has both. Nobody has to brief it.</small></p><span class="at">Wed 9:00</span></li>
@@ -554,12 +553,11 @@
     <li class="you" style="--a:45;--w:38"><span class="by">You</span><p><b>Ready to review</b><small>Pin a note on a visual, or say what to change.</small></p><span class="at">Wed 15:00</span></li>
     <li style="--a:64;--w:36"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>The posts go out</b><small>On schedule, once you have said yes.</small></p><span class="at">Fri 9:00</span></li>
   </ol>
-  <div aria-hidden="true" class="outart sale">Spring sale<br>20% off</div>
 </article>
 <article hidden>
   <div class="askfrom">
-    <p class="ui-h">November books <span>Accounting and finance</span></p>
     <p class="bub me">Close the books for November.</p>
+    <p class="ui-h">November books <span>Accounting and finance</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Collects receipts, statements and invoices</b><small>From your email and your folders.</small></p><span class="at">8:00</span></li>
@@ -569,12 +567,11 @@
     <li class="you" style="--a:46;--w:40"><span class="by">You</span><p><b>Ready to sign off</b><small>Change a number, or pin a note on the sheet.</small></p><span class="at">9:30</span></li>
     <li class="kept" style="--a:59;--w:41"><span class="by by-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><p><b>Kept on your own computer</b><small>AI requests go directly to your providers.</small></p><span class="at">Always</span></li>
   </ol>
-  <div aria-hidden="true" class="outart bill"><b>November</b><span>212 receipts</span><span>2 flagged</span></div>
 </article>
 <article hidden>
   <div class="askfrom">
-    <p class="ui-h">My week <span>Personal assistant</span></p>
     <p class="bub me">Sort out my week.</p>
+    <p class="ui-h">My week <span>Personal assistant</span></p>
   </div>
   <ol class="rows">
     <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your email.</small></p><span class="at">Mon 8:30</span></li>
@@ -584,10 +581,8 @@
     <li class="you" style="--a:45;--w:39"><span class="by">You</span><p><b>Message to Dana waits as a draft</b><small>It tells her the new time. Sent when you say yes.</small></p><span class="at">Thu 14:15</span></li>
     <li style="--a:60;--w:40"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Texts you only when it is urgent</b><small>Everything else waits in your Inbox.</small></p><span class="at">Any time</span></li>
   </ol>
-  <div aria-hidden="true" class="outart ticket">Departure<del>14:10</del><b>16:10</b></div>
 </article>
 </div>
-<p class="hint">Works with Claude, ChatGPT, Gemini, Muse, OpenCode and Pi, on the subscriptions or API keys you have.</p>
 </section>
 
 <section id="control" class="paper block" aria-labelledby="autonomy"><div class="wrap">
@@ -628,11 +623,18 @@
   <div class="book" data-ui>
     <div class="sheet">
       <div class="hdg"><strong>November close.xlsx</strong><button id="export" class="mini"><svg aria-hidden="true"><use href="#down"/></svg>.xlsx</button></div>
-      <p class="instruction">Try changing the printer category in E6. Then compare Rev 13.</p>
+      <p class="instruction js">Try changing the printer category in E6. Then compare Rev 13.</p>
       <table><caption class="live">November receipts, in dollars</caption>
       <thead><tr><td></td><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
       <tr><td>1</td><th>Receipt</th><th>Date</th><th>Amount</th><th><span class="wide-heading">Statement</span><abbr class="short-heading" title="Bank statement">Bank</abbr></th><th>Category</th></tr></thead>
-      <tbody id="entries"></tbody></table>
+      <tbody id="entries">
+      <tr><td>2</td><td>Taxi</td><td>14 Nov</td><td>38.50</td><td class="flag"></td><td>Travel</td></tr>
+      <tr><td>3</td><td>Hotel</td><td>21 Nov</td><td>412.00</td><td class="flag">400.00</td><td>Travel</td></tr>
+      <tr><td>4</td><td>Hosting</td><td>1 Nov</td><td>29.00</td><td>29.00</td><td>Software</td></tr>
+      <tr><td>5</td><td>Courier</td><td>3 Nov</td><td>86.00</td><td>86.00</td><td>Shipping</td></tr>
+      <tr><td>6</td><td>Printer</td><td>9 Nov</td><td>240.00</td><td>240.00</td><td>Office</td></tr>
+      <tr><td>7</td><td>Boxes</td><td>12 Nov</td><td>164.20</td><td>164.20</td><td>Supplies</td></tr>
+      </tbody></table>
       <div class="marks">
         <button id="pin" aria-controls="annotation" aria-expanded="false"><b>D2</b> <span id="saved">Paid in cash. Take it from petty cash.</span><u>Edit note</u></button>
         <form id="annotation" hidden><label for="note">Note on D2</label><input id="note" maxlength="180" autocomplete="off" required><button class="mini">Pin note</button></form>
@@ -662,7 +664,7 @@
           <div class="apps" role="group" aria-label="Explore integration examples">
             <button data-example="Match Stripe payouts to the bank statement and flag gaps in a spreadsheet." aria-pressed="true"><img src="/assets/stripe.svg" alt="Stripe"></button>
             <button data-example="Check a pull request on GitHub and draft release notes from the merged changes." aria-pressed="false"><img src="/assets/github.svg" alt="GitHub"></button>
-            <button data-example="Turn a Slack discussion into a decision in the project Wiki." aria-pressed="false"><img src="/assets/slack.svg" alt="Slack"></button>
+            <button data-example="Turn a Slack discussion into a decision in the Project Wiki." aria-pressed="false"><img src="/assets/slack.svg" alt="Slack"></button>
             <button data-example="Check the launch checklist in Notion against the latest release." aria-pressed="false"><img src="/assets/notion.svg" alt="Notion"></button>
             <button data-example="Find a supplier invoice in Google Workspace and prepare a reply for approval." aria-pressed="false"><img src="/assets/gmail.svg" alt="Google Workspace Mail"></button>
             <button data-example="Find an open slot in Google Calendar for the final design review." aria-pressed="false"><img src="/assets/google-calendar.svg" alt="Google Calendar"></button>
@@ -682,7 +684,7 @@
         </div>
       </div>
       <div class="wrap wl" id="wall">
-        <div class="wl-by js" role="group" aria-label="Kinds of integration"><button type="button" aria-pressed="true" data-kind="0">Everyday <span>19</span></button><button type="button" aria-pressed="false" data-kind="1">Money and sales <span>54</span></button><button type="button" aria-pressed="false" data-kind="2">Files and notes <span>17</span></button><button type="button" aria-pressed="false" data-kind="3">Design and media <span>32</span></button><button type="button" aria-pressed="false" data-kind="4">Projects <span>8</span></button><button type="button" aria-pressed="false" data-kind="5">Research <span>33</span></button><button type="button" aria-pressed="false" data-kind="6">Software and cloud <span>49</span></button><button type="button" aria-pressed="false" data-kind="7">Security <span>19</span></button></div>
+        <div class="wl-by js" role="group" aria-label="Kinds of integration"><button type="button" aria-pressed="true" data-kind="0">Everyday <span>19</span></button><button type="button" aria-pressed="false" data-kind="1">Money and sales <span>54</span></button><button type="button" aria-pressed="false" data-kind="2">Files and notes <span>17</span></button><button type="button" aria-pressed="false" data-kind="3">Design and media <span>32</span></button><button type="button" aria-pressed="false" data-kind="4">Projects <span>8</span></button><button type="button" aria-pressed="false" data-kind="5">Research <span>33</span></button><button type="button" aria-pressed="false" data-kind="6">Software and cloud <span>49</span></button><button type="button" aria-pressed="false" data-kind="7">Security <span>19</span></button><button type="button" aria-pressed="false" data-kind="all">All <span>231</span></button></div>
         <ul class="wl-all"><li data-kind="0" class="on">Email</li> <li data-kind="0" class="on">Google Workspace</li> <li data-kind="0" class="on">Calendar &amp; Contacts</li> <li data-kind="0" class="on">Slack</li> <li data-kind="0" class="on">iMessage</li> <li data-kind="0" class="on">WhatsApp</li> <li data-kind="0" class="on">Telegram</li> <li data-kind="0" class="on">Apple Calendar</li> <li data-kind="0" class="on">Cal.com</li> <li data-kind="0" class="on">Fastmail</li> <li data-kind="0" class="on">Flighty</li> <li data-kind="0" class="on">Google Places</li> <li data-kind="0" class="on">InBody</li> <li data-kind="0" class="on">Kiwi.com</li> <li data-kind="0" class="on">Nextcloud Talk</li> <li data-kind="0" class="on">Uber</li> <li data-kind="0" class="on">WHOOP</li> <li data-kind="0" class="on">Zoho Cliq</li> <li data-kind="0" class="on">Zoho Mail</li> <li data-kind="1">Stripe</li> <li data-kind="1">Shopify</li> <li data-kind="1">QuickBooks</li> <li data-kind="1">Xero</li> <li data-kind="1">PayPal</li> <li data-kind="1">HubSpot</li> <li data-kind="1">Docusign</li> <li data-kind="1">Alpha Vantage</li> <li data-kind="1">Amazon Selling Partner</li> <li data-kind="1">Amplitude</li> <li data-kind="1">Ashby</li> <li data-kind="1">Attio</li> <li data-kind="1">Beancount</li> <li data-kind="1">Bigcapital</li> <li data-kind="1">Brex</li> <li data-kind="1">Buffer</li> <li data-kind="1">Close CRM</li> <li data-kind="1">CoinGecko</li> <li data-kind="1">Deel</li> <li data-kind="1">E-Invoice Validator</li> <li data-kind="1">FRED</li> <li data-kind="1">Front</li> <li data-kind="1">Google Analytics</li> <li data-kind="1">Google Search Console</li> <li data-kind="1">Greenhouse</li> <li data-kind="1">GrowthBook</li> <li data-kind="1">Help Scout</li> <li data-kind="1">HiBob</li> <li data-kind="1">hledger</li> <li data-kind="1">Hospitable</li> <li data-kind="1">Intercom</li> <li data-kind="1">Klaviyo</li> <li data-kind="1">Mercury</li> <li data-kind="1">Mixpanel</li> <li data-kind="1">Monarch</li> <li data-kind="1">Pendo</li> <li data-kind="1">Personio</li> <li data-kind="1">PostHog</li> <li data-kind="1">Pylon</li> <li data-kind="1">Ramp</li> <li data-kind="1">Remote.com</li> <li data-kind="1">Resend</li> <li data-kind="1">Sanity</li> <li data-kind="1">SEC Filings</li> <li data-kind="1">ShipHero</li> <li data-kind="1">Shippo</li> <li data-kind="1">Statsig</li> <li data-kind="1">Stripe Link</li> <li data-kind="1">Typefully</li> <li data-kind="1">WordPress</li> <li data-kind="1">Workable</li> <li data-kind="1">Zoho Books</li> <li data-kind="1">Zoho CRM</li> <li data-kind="1">Zoho Desk</li> <li data-kind="2">Notion</li> <li data-kind="2">Apple Notes</li> <li data-kind="2">Confluence</li> <li data-kind="2">Document Converter</li> <li data-kind="2">Searchable PDFs</li> <li data-kind="2">Fathom</li> <li data-kind="2">Fireflies</li> <li data-kind="2">Granola</li> <li data-kind="2">Local Notes</li> <li data-kind="2">Nextcloud Files</li> <li data-kind="2">PDF Comparison</li> <li data-kind="2">PDF Print Check</li> <li data-kind="2">PDF Split &amp; Merge</li> <li data-kind="2">Readwise</li> <li data-kind="2">Text from Images</li> <li data-kind="2">Word Redlining</li> <li data-kind="2">Zoho WorkDrive</li> <li data-kind="3">Figma</li> <li data-kind="3">Web Browser</li> <li data-kind="3">Blender</li> <li data-kind="3">ElevenLabs</li> <li data-kind="3">Runway</li> <li data-kind="3">Audio &amp; Video Converter</li> <li data-kind="3">Automatic Silence Cutter</li> <li data-kind="3">Browser Use Cloud</li> <li data-kind="3">CadQuery</li> <li data-kind="3">Color Pipeline Checks</li> <li data-kind="3">ComfyUI</li> <li data-kind="3">Descript</li> <li data-kind="3">Dia Browser</li> <li data-kind="3">Excalidraw</li> <li data-kind="3">fal.ai</li> <li data-kind="3">Figma Code Connect</li> <li data-kind="3">Frame.io</li> <li data-kind="3">FreeCAD</li> <li data-kind="3">glTF Checker</li> <li data-kind="3">Image Editor &amp; Resizer</li> <li data-kind="3">KiCad</li> <li data-kind="3">Lighthouse</li> <li data-kind="3">Media File Inspector</li> <li data-kind="3">Offline Transcription</li> <li data-kind="3">OpenSCAD</li> <li data-kind="3">OpenTimelineIO</li> <li data-kind="3">Replicate</li> <li data-kind="3">Riverside</li> <li data-kind="3">Terminal Demo Recorder</li> <li data-kind="3">Transistor</li> <li data-kind="3">Webflow</li> <li data-kind="3">Your Browser</li> <li data-kind="4">Linear</li> <li data-kind="4">Jira</li> <li data-kind="4">Todoist</li> <li data-kind="4">Apple Reminders</li> <li data-kind="4">Canny</li> <li data-kind="4">Dovetail</li> <li data-kind="4">Productboard</li> <li data-kind="4">Zoho Projects</li> <li data-kind="5">Perplexity</li> <li data-kind="5">Zotero</li> <li data-kind="5">Local Data &amp; CSV Queries</li> <li data-kind="5">Australian Legislation</li> <li data-kind="5">BioMCP</li> <li data-kind="5">Canada Federal Laws</li> <li data-kind="5">CourtListener</li> <li data-kind="5">Dune</li> <li data-kind="5">EUR-Lex</li> <li data-kind="5">European National Law</li> <li data-kind="5">Exa</li> <li data-kind="5">GLEIF</li> <li data-kind="5">GovInfo</li> <li data-kind="5">Hugging Face</li> <li data-kind="5">Japan e-Gov Laws</li> <li data-kind="5">Jupyter</li> <li data-kind="5">Korea National Law</li> <li data-kind="5">Lean</li> <li data-kind="5">Legal Citation Extractor</li> <li data-kind="5">marimo</li> <li data-kind="5">MLflow</li> <li data-kind="5">NCBI Datasets</li> <li data-kind="5">OpenAlex</li> <li data-kind="5">Quarto</li> <li data-kind="5">RCSB PDB &amp; AlphaFold</li> <li data-kind="5">Samtools</li> <li data-kind="5">SeqKit</li> <li data-kind="5">Taiwan Laws &amp; Regulations</li> <li data-kind="5">Tectonic</li> <li data-kind="5">Typst</li> <li data-kind="5">UK Legislation</li> <li data-kind="5">Uruguay IMPO</li> <li data-kind="5">Women, Business and the Law</li> <li data-kind="6">GitHub</li> <li data-kind="6">AWS</li> <li data-kind="6">Cloudflare</li> <li data-kind="6">Google Cloud</li> <li data-kind="6">Vercel</li> <li data-kind="6">Supabase</li> <li data-kind="6">Alibaba Cloud</li> <li data-kind="6">AppDrop</li> <li data-kind="6">Argo CD</li> <li data-kind="6">Azure</li> <li data-kind="6">Better Stack</li> <li data-kind="6">Bruno</li> <li data-kind="6">Buildkite</li> <li data-kind="6">CircleCI</li> <li data-kind="6">Contabo</li> <li data-kind="6">Datadog</li> <li data-kind="6">DigitalOcean</li> <li data-kind="6">Docker</li> <li data-kind="6">Firebase</li> <li data-kind="6">Fly.io</li> <li data-kind="6">Forgejo</li> <li data-kind="6">GitLab</li> <li data-kind="6">Grafana</li> <li data-kind="6">Helm</li> <li data-kind="6">Heroku</li> <li data-kind="6">Hetzner Cloud</li> <li data-kind="6">Honeycomb</li> <li data-kind="6">Hostinger</li> <li data-kind="6">incident.io</li> <li data-kind="6">Kubernetes</li> <li data-kind="6">LaunchDarkly</li> <li data-kind="6">Linode</li> <li data-kind="6">Microsoft Sentinel</li> <li data-kind="6">Neon</li> <li data-kind="6">Netlify</li> <li data-kind="6">New Relic</li> <li data-kind="6">OpenTofu</li> <li data-kind="6">PagerDuty</li> <li data-kind="6">PlanetScale</li> <li data-kind="6">Playwright</li> <li data-kind="6">Proxmox VE</li> <li data-kind="6">Railway</li> <li data-kind="6">Rootly</li> <li data-kind="6">Run Cloud</li> <li data-kind="6">Sentry</li> <li data-kind="6">Splunk</li> <li data-kind="6">Squawk</li> <li data-kind="6">Vultr</li> <li data-kind="6">Workflow File Checks</li> <li data-kind="7">Bitwarden</li> <li data-kind="7">Tailscale</li> <li data-kind="7">Betterleaks</li> <li data-kind="7">Burp Suite</li> <li data-kind="7">Conftest</li> <li data-kind="7">Cosign</li> <li data-kind="7">DefectDojo</li> <li data-kind="7">Dependency-Track</li> <li data-kind="7">Foundry</li> <li data-kind="7">License Audit</li> <li data-kind="7">Open Policy Agent</li> <li data-kind="7">OpenBao</li> <li data-kind="7">Opengrep</li> <li data-kind="7">OSV-Scanner</li> <li data-kind="7">Prowler</li> <li data-kind="7">Trivy</li> <li data-kind="7">Vanta</li> <li data-kind="7">YARA-X</li> <li data-kind="7">zizmor</li></ul>
       </div>
       <div class="wrap split extras">
@@ -833,7 +835,7 @@
   <details data-in="vault"><summary><b>Vault</b><span>Keys, sign-ins and cards</span></summary><p>Sealed on your hub. An agent learns a secret’s name, never the secret. A payment card is used only as its own policy allows.</p></details>
   <div class="in-bar"></div>
   <p class="in-head"><b>Inactive ingredients</b></p>
-  <dl class="in-none"><div><dt>Telemetry</dt><dd>None</dd></div><div><dt>Crash reports</dt><dd>None</dd></div><div><dt>Inbound webhooks</dt><dd>None</dd></div><div><dt>Bundled browser</dt><dd>None</dd></div></dl>
+  <dl class="in-none"><div><dt>Telemetry</dt><dd>None</dd></div><div><dt>Crash reports</dt><dd>None</dd></div><div><dt>Inbound webhooks</dt><dd>None</dd></div><div><dt>Bundled Electron</dt><dd>None</dd></div></dl>
   <div class="in-bar in-thin"></div>
   <p><b>Directions</b> Take one per project. Add machines as you need them.</p>
   <p><b>Warnings</b> Your AI providers charge for what you use. Agents work only while the computer they run on is on.</p>
@@ -887,7 +889,7 @@
     <div>
     <details class="qa" name="faq">
       <summary data-track="faq:skills">Can I teach it a way of working once?</summary>
-      <p>Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically.</p>
+      <p>Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the Project Wiki. Every thread in the project works from both, automatically.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:ai">Which AI does it use?</summary>

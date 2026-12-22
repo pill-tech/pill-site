@@ -31,11 +31,12 @@
     };
   }
 }
-// The whole catalogue by name: a kind of work lights its own.
+// The whole catalogue by name: a kind of work shows its own, and the last button shows every one.
 {
-  const kinds=$$('.wl-by button'),names=$$('.wl-all li');
+  const kinds=$$('.wl-by button'),wall=$('.wl-all'),names=$$('li',wall);
   for(const k of kinds)k.onclick=()=>{
     for(const o of kinds)o.setAttribute('aria-pressed',String(o===k));
-    for(const n of names)n.classList.toggle('on',n.dataset.kind===k.dataset.kind);
+    for(const n of names)n.classList.toggle('on',k.dataset.kind==='all'||n.dataset.kind===k.dataset.kind);
+    animate(wall,'selected');
   };
 }
