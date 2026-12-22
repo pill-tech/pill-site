@@ -1,11 +1,62 @@
-    <section class="paper block" id="privacy" aria-labelledby="machine">
-      <div class="wrap split">
-        <div class="ways">
-          <img class="weave" alt="" src="/assets/weave.svg"><h2 id="machine">Your machines. <br>Your rules.</h2>
-          <p>Run Pill on a Mac or Linux computer. Add more computers in Places, or run parallel threads in isolated microVMs and cloud Sandboxes.</p>
-          <p>Local sync keeps Views fast to switch. Work in dark mode or light mode.</p>
-        </div>
-        <div class="ledger">
-          <div><h3>Direct to your AI provider</h3><p>Requests go from your machine to the providers you choose. Connected tools and Sandboxes receive the work you give them.</p></div>
-          <div><h3>Zero telemetry</h3><p>No analytics, crash reporting or inbound webhooks in the app. <a href="{{p}}privacy/">Privacy policy</a></p></div>
-          <div><h3>Free and open source</h3><p>Pill is self-hosted and <a href="https://github.com/pill-tech/pill/blob/main/LICENSE">MIT licensed</a>. You pay your providers for any paid services you use.</p></div><p class="checks"><span>Update check</span><b>Every 6 hours</b></p></div></div></section>
+<!-- Open the capsule. Pill is built round one split, and a capsule has two halves: the hub keeps the mind, the machines do the work.
+     Beside it is the label, which says what is in it the way a label does: ingredients and what each is for, what it does not hold,
+     directions, warnings, storage. Each line opens for the detail (plain <details>, so it works without script). With script
+     (inside.js) a word pressed in the capsule opens its line on the label, and an open line is lit in the capsule. -->
+<section class="paper block" id="inside" aria-labelledby="capsule"><div class="wrap in-split">
+<div class="in-left">
+  <h2 id="capsule">Open the capsule. <br>Read the label.</h2>
+  <p class="in-p">One half remembers. The hub keeps every project’s mind on a computer you own. The other half works. Each machine you connect dials out to the hub, so nothing has to be open to the internet.</p>
+  <div class="in-cap" data-ui>
+    <div class="in-half in-hub">
+      <h3>Hub</h3>
+      <ul>
+        <li><button type="button" data-in="recall">Recall</button></li>
+        <li><button type="button" data-in="wiki">Project Wiki</button></li>
+        <li><button type="button" data-in="board">Agent Board</button></li>
+        <li><button type="button" data-in="live">Live state</button></li>
+        <li><button type="button" data-in="vault">Vault</button></li>
+        <li><button type="button" data-in="plugins">Plugins</button></li>
+        <li><button type="button" data-in="views">Views</button></li>
+      </ul>
+    </div>
+    <svg class="in-strands" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><!--STRANDS--></svg>
+    <div class="in-half in-work">
+      <ul>
+        <li><button type="button" data-in="peers">Threads</button></li>
+        <li><button type="button" data-in="ai">Your AI</button></li>
+        <li><button type="button" data-in="where">Worktrees</button></li>
+        <li><button type="button" data-in="where">MicroVMs</button></li>
+        <li><button type="button" data-in="where">Sandboxes</button></li>
+      </ul>
+      <h3>Your machines</h3>
+    </div>
+  </div>
+</div>
+<div class="in-label" id="privacy" data-ui>
+  <p class="in-title">Pill 1.0 facts</p>
+  <p class="in-serv">One hive mind per project. As many threads as you like.</p>
+  <div class="in-bar"></div>
+  <p class="in-head"><b>Active ingredients</b><b>Purpose</b></p>
+  <details data-in="recall" open><summary><b>Recall</b><span>Remembers what was said</span></summary><p>Searches the words themselves, never a summary of them, so it cannot drift. Sessions you import from the agents you already use are in it too.</p></details>
+  <details data-in="wiki"><summary><b>Project Wiki</b><span>Keeps what was settled</span></summary><p>Specs, decisions and rules as Wiki docs, kept current by the agents that change them. When the files a doc describes change, it is flagged for another look.</p></details>
+  <details data-in="board"><summary><b>Agent Board</b><span>Shows who is doing what</span></summary><p>Each Task is claimed on a lease that is numbered and runs out. A run that comes back late holds an old number and is refused, so it never undoes newer work.</p></details>
+  <details data-in="live"><summary><b>Live state</b><span>Shows what exists right now</span></summary><p>Branches, worktrees, Deliverables and files, on every machine you connect. A thread sees a change in another as it happens.</p></details>
+  <details data-in="peers"><summary><b>Threads</b><span>Ask each other directly</span></summary><p>With the same mind in each, there is nothing for a manager to pass on. A thread with a question asks the thread that knows.</p></details>
+  <div class="in-bar in-thin"></div>
+  <details data-in="ai"><summary><b>Your AI</b><span>On the accounts you have</span></summary><p>Claude Code, Codex, Antigravity, OpenCode, Pi and Muse Code. Sign in, add an API key, or point it at a router of your own. Each role names its model and how hard it should think.</p></details>
+  <details data-in="where"><summary><b>Where it works</b><span>A place for every thread</span></summary><p>Its own Git worktree, so a hundred can change one codebase at once. Or an isolated microVM, or a cloud Sandbox on boat.dev, instabox.sh, daytona.io, e2b.dev, boxd.sh, sprites.dev, modal.com, blaxel.ai or morph.so. Two of them run macOS on Apple silicon.</p></details>
+  <details data-in="plugins"><summary><b>Plugins</b><span>One open format</span></summary><p>Every built-in integration is a folder with a <code>pill-plugin.json</code> and an <code>AUDIT.md</code>. Yours use the same format. Events come in by stream or by timed check. Nothing calls in.</p></details>
+  <details data-in="views"><summary><b>Views</b><span>Screens of your own</span></summary><p>Ask for a dashboard, a tracker or a form, and an agent builds it into the project’s sidebar. Each runs in an isolated frame, and reaches only what a thread of its project could.</p></details>
+  <details data-in="vault"><summary><b>Vault</b><span>Keys, sign-ins and cards</span></summary><p>Sealed on your hub. An agent learns a secret’s name, never the secret. A payment card is used only as its own policy allows.</p></details>
+  <div class="in-bar"></div>
+  <p class="in-head"><b>Inactive ingredients</b></p>
+  <dl class="in-none"><div><dt>Telemetry</dt><dd>None</dd></div><div><dt>Crash reports</dt><dd>None</dd></div><div><dt>Inbound webhooks</dt><dd>None</dd></div><div><dt>Bundled browser</dt><dd>None</dd></div></dl>
+  <div class="in-bar in-thin"></div>
+  <p><b>Directions</b> Take one per project. Add machines as you need them.</p>
+  <p><b>Warnings</b> Your AI providers charge for what you use. Agents work only while the computer they run on is on.</p>
+  <p><b>Storage</b> On your own Mac or Linux computer. Requests go from there to the AI providers you choose. Connected tools and Sandboxes receive the work you give them.</p>
+  <p class="checks"><span>Update check</span><b>Every 6 hours</b></p>
+  <div class="in-bar in-thin"></div>
+  <p class="in-foot"><b>Free and open source, MIT. Rust, with a SolidJS client.</b> <a href="https://github.com/pill-tech/pill">Read the source</a> <a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md">Every outbound call</a> <a href="{{p}}privacy/">Privacy policy</a></p>
+</div>
+</div></section>

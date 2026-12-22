@@ -18,15 +18,15 @@
 .plug.typing .made{visibility:hidden}
 .plug.done .made{animation:made .5s var(--out)}
 /* Under the catalogue: two more ways it reaches your work. The second is a Playbook lying over a page of the project Wiki. */
-.lore{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));align-items:start;width:96%;max-width:440px;min-height:180px;margin:32px auto 44px;font-size:15px;line-height:1.3}
-.lore>div{grid-row:1;display:grid;align-content:start;padding:15px 18px 14px;border:var(--edge);border-radius:14px;background:var(--plate);box-shadow:var(--lift)} /* taste-skill-ignore — two sheets lying on one another, as the browser specimen beside them floats */
+.lore{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));align-items:start;width:96%;max-width:440px;min-height:180px;margin:0 auto 26px;align-self:center;font-size:15px;line-height:1.3}
+.lore>div{grid-row:1;display:grid;align-content:start;padding:16px 18px 14px;border-radius:14px;background:var(--control)}
 .lore span{color:var(--dim);font-size:13px}
 .block .lore b{margin:1px 0 7px;font-size:16.5px;font-weight:600;letter-spacing:-.02em;color:var(--fg)}
 .wiki{grid-column:1/12;transform:rotate(-3.5deg)}
-.block .lore .wiki p{max-width:none;margin:0;padding:5px 0;border-top:var(--edge);font-size:14px;color:var(--reading)}
-.playbook{grid-column:10/21;margin-top:34px;transform:rotate(2deg)}
+.block .lore .wiki p{max-width:none;margin:0;padding:4px 0;font-size:14px;color:var(--reading)}
+.playbook{grid-column:10/21;outline:7px solid var(--plate);margin-top:34px;transform:rotate(2deg)}
 .playbook ol{display:grid;margin:0;padding:0;list-style:none}
-.playbook li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:var(--edge);font-size:14px;font-weight:540}
+.playbook li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;font-weight:540}
 .playbook img{width:16px;height:16px;flex:none}
 /* Where the catalogue's column is narrow, four to a row: the marks keep their size. */
 @media(max-width:1100px){
@@ -38,4 +38,25 @@
 }
 @media(max-width:370px){
   .apps .own{font-size:14px;gap:.25em}
+}
+
+/* The whole catalogue, by name. The kind of work that is chosen is lit; the rest stay readable round it. */
+#integrations .wl{margin-top:clamp(44px,5vw,84px)}
+#integrations .wl-by{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:clamp(20px,2vw,30px)}
+:root:not(.ready) #integrations .wl-by{display:none}
+#integrations .wl-by button{min-height:44px;padding:0 clamp(12px,1.05vw,16px);border-radius:999px;background:var(--control);font-size:clamp(14.5px,1.06vw,16px);font-weight:560;transition:background-color .25s ease,color .25s ease,transform .18s}
+#integrations .wl-by span{margin-left:.3em;font-weight:450;color:var(--dim)}
+#integrations .wl-by [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#integrations .wl-by [aria-pressed=true] span{color:inherit;opacity:.72}
+#integrations .wl-all{margin:0;padding:0;list-style:none;font-size:clamp(15.5px,1.18vw,17px);font-weight:500;line-height:1.62;color:var(--mute)}
+#integrations .wl-all li{display:inline-block;transition:color .35s ease}
+#integrations .wl-all li:not(:last-child):after{content:","}
+#integrations .wl-all .on{color:var(--fg)}
+:root:not(.ready) #integrations .wl-all{color:var(--reading)}
+@media(hover:hover){#integrations .wl-by [aria-pressed=false]:hover{background:var(--plate)}}
+@media(max-width:760px){
+  /* A phone reads one kind at a time. */
+  #integrations .wl-by button{padding:0 14px;font-size:15px}
+  .ready #integrations .wl-all li:not(.on){display:none}
+  .ready #integrations .wl-all .on:not(:has(+.on)):after{content:none}
 }

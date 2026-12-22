@@ -1,0 +1,163 @@
+/* Every strand is a thread: the strands of the hero's field, strung over Pill's own window. The canvas (harp.js) runs from inside the hero to
+   the window's top edge, behind everything; the zone over it is what the hand plays. Every rule is under .ap or .hp-*. */
+.ap{position:relative;padding-bottom:var(--pad)}
+.ap-head{position:relative;z-index:1;padding-top:clamp(20px,2.4vw,40px)}
+.ap-head h2{max-width:max-content}
+.ap-head p{color:var(--reading)}
+.ap-head p{max-width:27em;margin-top:22px}
+.hp-c{position:absolute;left:0;top:0;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)} /* taste-skill-ignore — alpha mask: the strands come out of the field above from nothing */
+.hp-zone{position:relative;height:clamp(190px,19vw,290px);cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* Who a strand is: a capsule the strand runs into, and on out of. */
+.hp-say{position:absolute;left:0;bottom:clamp(38px,4.2vw,64px);z-index:1;display:flex;align-items:center;gap:13px;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 26px 13px 14px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:clamp(15px,1.13vw,17px);line-height:1.3;opacity:0;transition:opacity .3s ease;will-change:transform}
+.hp-on .hp-say{opacity:1}
+.hp-say img{flex:none;width:42px;height:42px;padding:11px;border-radius:50%;background:color-mix(in srgb,var(--bg) 12%,var(--fg))}
+[data-theme=light] .hp-say img{filter:invert(1);background:#d9d8d4}
+@media(prefers-color-scheme:light){html:not([data-theme]) .hp-say img{filter:invert(1);background:#d9d8d4}}
+.hp-say b{display:block;letter-spacing:-.012em}
+.hp-say span{display:block;text-wrap:balance}
+.hp-key .hp-say{outline:3px solid var(--accent);outline-offset:4px}
+
+/* The window: Pill's rail of projects, the project's own list, a thread, and the Deliverable beside it. Four tones, no lines. */
+.ap-win{--w1:light-dark(#efeee9,#131414);--w2:light-dark(#fff,#1c1d1d);--w3:light-dark(#f4f3ef,#242525);--w4:light-dark(#e5e4df,#2d2e2e);position:relative;z-index:1;display:grid;grid-template-columns:62px 252px minmax(0,1fr) minmax(0,.82fr);height:clamp(560px,43vw,630px);border-radius:20px;background:var(--w2);font-size:15.5px;line-height:1.45;overflow:hidden;overflow:clip}
+.ap-win.ap-solo{grid-template-columns:62px 252px minmax(0,1fr)}
+.ap-rail{display:grid;align-content:start;justify-items:center;gap:8px;padding:18px 0;background:light-dark(#e5e4df,#0a0b0b)}
+.ap-rail img{margin-bottom:10px}
+.ap-rail i{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:var(--mute)}
+.ap-rail .on{background:var(--w2);color:var(--fg)}
+.ap-rail svg{width:20px;height:20px;stroke-width:1.7}
+.ap-side{display:flex;flex-direction:column;min-width:0;padding:20px 12px 16px;background:var(--w1)}
+.ap-proj{padding:0 12px 14px;font-size:18px;font-weight:620;letter-spacing:-.02em}
+.ap-side h3{margin:20px 12px 7px;font-size:13.5px;font-weight:500;letter-spacing:0;color:var(--dim)}
+.ap-side :is(button,.ap-goal,.ap-more){display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 12px;border-radius:999px;font-weight:500;text-align:left;line-height:1.2}
+.ap-side button{transition:background-color .2s ease,transform .18s}
+.ap-side button span,.ap-goal{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ap-goal{display:block;min-height:30px;padding-top:6px;color:var(--fg)}
+.ap-side button svg{width:17px;height:17px;stroke-width:1.8}
+.ap-side button img{flex:none;width:16px;height:16px}
+.ap-side .cnt{margin-left:auto}
+.ap-side [aria-pressed=true]{background:var(--w4)}
+.ap-list{margin:0;padding:0;list-style:none}
+.ap-more{min-height:32px;color:var(--dim)}
+.ap .ap-to-list{display:none}
+.ap-bar{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 22px 6px 26px}
+.ap-bar h3{min-width:0;overflow:hidden;font-size:18px;font-weight:620;letter-spacing:-.02em;white-space:nowrap;text-overflow:ellipsis}
+.ap-by{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:14px;color:var(--dim);white-space:nowrap}
+.ap-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ap-body{display:flex;flex-direction:column;flex:1;gap:14px;min-height:0;padding:10px 26px 20px;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--w4) transparent}
+.ap-me{align-self:flex-end;max-width:88%;padding:9px 16px 10px;border-radius:20px 20px 6px 20px;background:var(--fg);color:var(--bg);font-weight:520;text-wrap:pretty}
+.ap-it{max-width:34em;text-wrap:pretty}
+.ap-act{position:relative;padding-left:22px;font-size:14px;color:var(--dim)}
+.ap-act:before{content:'';position:absolute;left:0;top:.33em;width:6px;height:13px;border-radius:9px;background:var(--mute);transform:rotate(28deg)}
+.ap-file{display:flex;align-items:center;align-self:flex-start;gap:12px;padding:9px 22px 10px 12px;border-radius:999px;background:var(--w3);text-align:left;line-height:1.25;transition:background-color .2s ease,transform .18s}
+.ap-file svg{width:36px;height:36px;padding:8px;border-radius:50%;background:var(--w4);stroke-width:1.7}
+.ap-file b,.ap-file small{display:block}
+.ap-file small{font-size:13.5px;color:var(--dim)}
+/* What to ask next is already written: one press sends it. */
+.ap-ask{display:flex;align-items:center;gap:12px;margin:0 18px 18px;padding:8px 8px 8px 20px;border-radius:26px;background:var(--w3)}
+.ap-ask p{flex:1;min-width:0}
+.ap-ask button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--fg);color:var(--bg);flex:none}
+.ap-ask button svg{width:19px;height:19px;stroke-width:2.2}
+.ap-dots{display:flex;gap:5px;padding:8px 0}
+.ap-dots i{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+/* Inbox */
+.ap-body h5{margin:6px 0 -4px;font-size:14px;font-weight:500;color:var(--dim)}
+.ap-card{padding:16px 20px 17px;border-radius:18px;background:var(--w3)}
+.ap-card h4{margin:0;font-size:17px;font-weight:620;letter-spacing:-.015em;line-height:1.25}
+.ap-card p{margin-top:5px;color:var(--reading)}
+.ap-card small{display:block;margin-top:10px;font-size:13.5px;color:var(--dim)}
+.ap-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.ap-b{min-height:42px;padding:0 19px;border-radius:999px;background:var(--w4);font-weight:580}
+.ap-yes{background:var(--signal);color:#121311}
+.ap-go{background:var(--fg);color:var(--bg)}
+/* Wiki */
+.ap-wiki h4{margin:0 0 14px;font-size:26px;letter-spacing:-.03em;line-height:1.1}
+.ap-wiki dl{margin:0 0 18px}
+.ap-wiki dl div{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:14px;padding:8px 14px;border-radius:12px}
+.ap-wiki dl div:nth-child(odd){background:var(--w3)}
+.ap-wiki dt{color:var(--dim)}
+.ap-wiki dd{margin:0;font-weight:560}
+.ap-wiki p{max-width:34em;color:var(--reading)}
+/* The Deliverable */
+.ap-doc{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--w3)}
+.ap-doc .ap-bar{padding-right:12px}
+.ap-x{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
+:root:not(.ready) .ap-x{display:none}
+.ap-x svg{width:18px;height:18px;stroke-width:2}
+.ap-paper{flex:1;min-height:0;margin:6px 22px 22px;padding:clamp(22px,2.2vw,34px);border-radius:12px;background:light-dark(#fff,#f4f4f1);color:#121311;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#cfcec8 transparent}
+.ap-paper h4{margin:0 0 .6em;font-size:clamp(25px,2.2vw,32px);font-weight:640;letter-spacing:-.035em;line-height:1.06}
+.ap-paper p+p{margin-top:.8em}
+.ap-paper .ap-pin{display:grid;grid-template-columns:26px minmax(0,1fr);gap:11px;margin:1.1em -10px 1.1em;padding:12px 14px 13px 12px;border-radius:16px;background:#e2e1db;font-size:14.5px;line-height:1.4}
+.ap-pin i{display:grid;place-items:center;width:26px;height:26px;border-radius:50% 50% 50% 6px;background:#121311;color:#f4f4f1;font-size:13px;font-style:normal;font-weight:600}
+.ap-pin b{margin-right:.2em}
+.ap-paper table{font-size:15px}
+.ap-paper :is(td,th){padding:9px 10px;border:0;background:none;text-align:right}
+.ap-paper :is(td,th):first-child{text-align:left}
+.ap-paper th{font-weight:500;color:#50524e}
+.ap-paper .ap-best td{background:#121311;color:#f4f4f1;font-weight:600}
+.ap-paper .ap-best td:first-child{border-radius:999px 0 0 999px;padding-left:16px}
+.ap-paper .ap-best td:last-child{border-radius:0 999px 999px 0;padding-right:16px}
+.ap-paper[data-kind=deck]{display:grid;align-content:start;gap:12px;padding:0;background:none}
+.ap-slide{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:2.1;padding:18px 20px;border-radius:12px;background:light-dark(#fff,#f4f4f1);color:#121311}
+.ap-slide:first-child{background:var(--signal)}
+.ap-slide b{font-size:clamp(20px,1.8vw,26px);letter-spacing:-.03em;line-height:1.08}
+.ap-slide span{font-size:14.5px}
+@media(hover:hover){
+  .ap-side button:not([aria-pressed=true]):hover{background:var(--w2)}
+  .ap-file:hover{background:var(--w4)}
+  .ap-x:hover{background:var(--w4)}
+  .ap-b:hover{transform:translateY(-1px)}
+}
+@media(pointer:coarse){.ap-side button,.ap-b{min-height:44px}.ap-x{width:44px;height:44px}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes ap-rise{from{opacity:0;transform:translateY(9px)}}
+  .ap-in>*{animation:ap-rise .42s var(--out) both}
+  .ap-in>:nth-child(2){animation-delay:50ms}.ap-in>:nth-child(3){animation-delay:100ms}.ap-in>:nth-child(4){animation-delay:150ms}.ap-in>:nth-child(n+5){animation-delay:200ms}
+  .ap-in>.ap-new,.ap-new{animation:ap-rise .36s var(--out) both;animation-delay:0s}
+  @keyframes ap-dot{0%,60%,100%{opacity:.4}30%{opacity:1}}
+  .ap-dots i{animation:ap-dot 1s infinite both}.ap-dots i:nth-child(2){animation-delay:.16s}.ap-dots i:nth-child(3){animation-delay:.32s}
+}
+/* What the window's three parts are for. */
+.ap-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.4vw,60px);margin-top:clamp(28px,2.8vw,44px)}
+.ap-three h3{font-size:clamp(19px,1.5vw,23px);letter-spacing:-.022em}
+.ap-three p{margin-top:8px;font-size:.92em;color:var(--reading)}
+@media(max-width:1180px){
+  /* The Deliverable opens over the thread, where the two would crowd each other. */
+  .ap-win,.ap-win.ap-solo{grid-template-columns:58px 226px minmax(0,1fr);height:620px}
+  .ap-doc{position:absolute;inset:0 0 0 auto;width:min(420px,60%);transform:translateX(102%);visibility:hidden;transition:transform .5s var(--out),visibility 0s .5s}
+  .ap-open .ap-doc{transform:none;visibility:visible;transition:transform .5s var(--out)}
+}
+@media(max-width:900px){
+  .ap-head{text-align:center;padding-top:clamp(34px,6vw,60px)}
+  .ap-head :is(h2,p){margin-inline:auto}
+  .hp-zone{height:clamp(200px,34vw,270px)}
+  .hp-c{-webkit-mask-image:linear-gradient(transparent,#000 12%);mask-image:linear-gradient(transparent,#000 12%)} /* taste-skill-ignore — the same, over a shorter fall */
+}
+@media(max-width:760px){
+  /* On a phone the window is one place at a time, and the project's list is one of them. */
+  .ap-win,.ap-win.ap-solo{display:flex;flex-direction:column;height:min(620px,calc(100svh - var(--top-h) - 20px));min-height:500px;border-radius:22px;font-size:16px}
+  .ap-win{width:calc(100% + 2*var(--gutter) - 20px);margin-inline:calc(10px - var(--gutter))}
+  .ap-rail{display:none}
+  .ap-side{flex:none;padding:10px;background:var(--w1)}
+  .ap-side :is(.ap-proj,h3,.ap-goal,.ap-more){display:none}
+  .ap-nav{display:flex;gap:4px}
+  .ap .ap-nav button{display:flex;flex:1;justify-content:center;gap:7px;min-height:44px;padding:0 8px}
+  .ap-nav svg{display:none}
+  .ap .ap-nav .cnt{margin-left:0}
+  .ap-list{display:none}
+  [data-pane=list] .ap-side{flex:1;overflow-y:auto}
+  [data-pane=list] .ap-list{display:block;margin-top:8px}
+  [data-pane=list] .ap-side .ap-more{display:flex}
+  [data-pane=list] .ap-main{display:none}
+  [data-pane=list] .ap-list button{min-height:52px}
+  .ap-main{flex:1}
+  .ap-bar{min-height:56px;padding:12px 18px 4px 20px}
+  .ap-body{padding:8px 20px 16px}
+  .ap-ask{margin:0 12px 12px}
+  .ap-doc{width:100%}
+  .ap-wiki dl div{grid-template-columns:minmax(0,1fr);gap:0}
+  .ap-three{grid-template-columns:minmax(0,1fr);gap:22px}
+  .hp-zone{height:236px}
+  .hp-say{padding:9px 20px 10px 10px;bottom:30px;font-size:14.5px}
+  .hp-say img{width:38px;height:38px;padding:10px}
+}
+@media print{.hp-c,.hp-zone{display:none}}

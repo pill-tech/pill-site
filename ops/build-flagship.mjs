@@ -32,21 +32,36 @@ const SVG = {
   PAL: quiet(eye(svg('pill-dev-mascot.svg'))),
 };
 
+// What the home page writes out from data. The catalogue's names (src/landing/data/integrations.json, read from the manifests in pill-tech/pill
+// at the commit it names) stand in the integrations section by kind; the strands between the capsule's halves (09-privacy.html) are drawn here
+// once, from a fixed list of numbers.
+const CATALOG = JSON.parse(read('data/integrations.json')).kinds;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+SVG.KINDS = CATALOG.map((k, i) => `<button type="button" aria-pressed="${!i}" data-kind="${i}">${esc(k.kind)} <span>${k.names.length}</span></button>`).join('');
+SVG.WALL = CATALOG.map((k, i) => k.names.map(n => `<li data-kind="${i}"${i ? '' : ' class="on"'}>${esc(n)}</li>`).join(' ')).join(' ');
+SVG.STRANDS = Array.from({length: 34}, (_, i) => {
+  const r = n => { const x = Math.sin((i + 1) * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const x = 26 + i * 348 / 33, a = (x + (r(1) - .5) * 70).toFixed(1), b = (x + (r(2) - .5) * 70).toFixed(1);
+  return `<path d="M${x.toFixed(1)} -4C${a} 50 ${b} 100 ${x.toFixed(1)} 154" opacity="${(.45 + .55 * r(3)).toFixed(2)}" class="${r(4) < .62 ? 'st-r' : 'st-n'}"/>`;
+}).join('');
+
 // Two faces ship: Instrument Sans for everything, and the brand's code face, JetBrains Mono, for the install command.
 const face = '@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}\n'
   + '@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}';
 const cat = (dir, files) => files.map(f => read(`${dir}/${f}`)).join('\n');
 const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n})();\n';
-// The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, a
-// project's threads, the list they cross out, the dial, the catalogue, the three chats), then the pages beside it.
-// The home page's scripts run as six groups, each in a scope of its own behind its own guard, so an error in one can never stop
+// The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, the app's
+// window and the strands over it, a project's threads, the list they cross out, an Outcome in time, the dial, the catalogue, the three
+// chats, the capsule and its label, the close), then the pages beside it.
+// The home page's scripts run as seven groups, each in a scope of its own behind its own guard, so an error in one can never stop
 // the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
-// threads cross out; dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and their threads), film.js
+// threads cross out; dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and their threads; inside.js, the
+// capsule and its label), the window (threads.data.js, a project's 104 threads; harp.js, the strands strung over it; app.js, the window), film.js
 // (the film, opened in the page), field.js (the hero's moving field), texts.js (the three chats), dl.js (this machine's
 // download, and whether it is a phone), send-link.js (the phone's link, in the hero).
 // Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.
-const CSS = ['site.css', 'field.css', 'film.css', 'projects.css', 'mind.css', 'dial.css', 'tools.css', 'texts.css', 'pages.css'];
-const JS = [['workbook.js', 'site.js', 'mind.js', 'dial.js', 'tools.js', 'projects.js'], ['film.js'], ['field.js'], ['texts.js'], ['dl.js'], ['send-link.js']];
+const CSS = ['site.css', 'field.css', 'film.css', 'app.css', 'projects.css', 'mind.css', 'plans.css', 'dial.css', 'tools.css', 'texts.css', 'inside.css', 'close.css', 'pages.css'];
+const JS = [['workbook.js', 'site.js', 'mind.js', 'dial.js', 'tools.js', 'projects.js', 'inside.js'], ['threads.data.js', 'harp.js', 'app.js'], ['film.js'], ['field.js'], ['texts.js'], ['dl.js'], ['send-link.js']];
 const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.flat().map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const HELPERS = 'const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];\n';
@@ -264,6 +279,12 @@ for (const pg of PAGES) {
   }
 }
 const home = OUT['index.html'].toString();
+// "220+ built-in integrations" stands over their names: there are never fewer names than the heading says, and none twice.
+{
+  const names = CATALOG.flatMap(k => k.names);
+  if (names.length < 220 || new Set(names).size !== names.length) problems.push(`data/integrations.json: ${names.length} names (${new Set(names).size} different), wants 220 or more, each once`);
+  if (!home.includes('220+ built-in integrations')) problems.push('index.html: the integrations heading is not "220+ built-in integrations"');
+}
 for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
 // The download is one row of four, the same in the hero and in the download field: macOS and Linux (/dl/*, workers/site-analytics),

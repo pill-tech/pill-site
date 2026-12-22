@@ -1,69 +1,76 @@
+<!-- Different strengths. One Outcome, laid out in time: every step is a capsule that starts when it started, so the two that run
+     at once are seen running at once, and the one that is yours is the red one. The AI that does a step is at its head.
+     Written whole: without script the first Outcome is simply there (plans.css draws it, site.js changes it). -->
 <section class="wrap block" id="outcomes" aria-labelledby="roles">
-<div class="heading"><h2 id="roles">Different strengths. <br>One Outcome.</h2><p>One AI account is enough. With several, pick a model for each role and let a peer check the work. Agents work directly with each other. No middle managers.</p></div>
+<div class="heading"><h2 id="roles">Different strengths. <br>One Outcome.</h2><p>One AI account is enough. With several, give each role the model that is best at it, and let another check the work. They ask each other directly. No middle managers.</p></div>
 <div class="choices" role="group" aria-label="Example Outcomes">
-  <button aria-pressed="true">Add Apple Pay</button>
-  <button aria-pressed="false">Launch the sale</button>
-  <button aria-pressed="false">Close November</button>
-  <button aria-pressed="false">Run my week</button>
+  <button type="button" aria-pressed="true">Add Apple Pay</button>
+  <button type="button" aria-pressed="false">Launch the sale</button>
+  <button type="button" aria-pressed="false">Close November</button>
+  <button type="button" aria-pressed="false">Run my week</button>
 </div>
 <div class="plans" data-ui>
-<article><div class="askfrom">
-      <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
-      <p class="bub me">Add Apple Pay to our checkout.</p>
-      <div aria-hidden="true" class="outart wallet"><div>Personal<span>•••• 0248</span></div><div>Business<span>•••• 1042</span></div></div>
-      </div><div><p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
-      <ol class="rows">
-        <li><span class="at">9:10</span><p><b>Designs and builds the checkout</b><small>A second model reviews the checkout and payment flow.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li><span class="at">9:10</span><p><b>Writes every word the customer reads</b><small>In parallel, writes the button label, error messages and receipt.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/muse.svg" alt="">Muse</span></li>
-        <li><span class="at">9:40</span><p><b>Tests it as a customer would</b><small>Checks out on mobile and desktop, with screenshots.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex Computer Use</span></li>
-        <li><span class="at">9:50</span><p><b>Updates the help center and writes the release notes</b><small>Uses the changes that passed review.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex</span></li>
-        <li class="you"><span class="at">10:05</span><p><b>Ready to go live</b><small>Waits in your Inbox for your yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li><span class="at">After</span><p><b>Watches for bugs</b><small>A bug report in Slack becomes a fix.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex</span></li>
-      </ol>
-    </div></article>
-<article hidden><div class="askfrom">
-      <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
-      <p class="bub">Orders are down 14% in three weeks. Last spring, a 20% sale turned the same dip around. I’m preparing one for Friday.</p>
-      <p class="via in">Suggested by Pill, from your shop’s analytics</p>
-      <div aria-hidden="true" class="outart sale">Spring sale<br>20% off</div>
-      </div><div><p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
-      <ol class="rows">
-        <li><span class="at">Wed 9:00</span><p><b>Reads your brand guide and last spring’s sale</b><small>It already has both, so nobody has to brief it.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/gemini.svg" alt="">Gemini</span></li>
-        <li><span class="at">Wed 9:40</span><p><b>Writes the email and 4 posts</b><small>One for each channel.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li><span class="at">Wed 9:40</span><p><b>Makes the visuals</b><small>Designs six sizes in parallel, using your colors and photos.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/gemini.svg" alt="">Gemini</span></li>
-        <li><span class="at">Wed 11:20</span><p><b>Puts the sale prices on your new pricing page</b><small>Another thread is building it. Now both say 20% off.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li class="you"><span class="at">Wed 15:00</span><p><b>Ready to review</b><small>Pin a note on a visual, or say what to change.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li><span class="at">Fri 9:00</span><p><b>Posts go out</b><small>On schedule, once you have approved them.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-      </ol>
-    </div></article>
-<article hidden><div class="askfrom">
-      <p class="ui-h">November books <span>Accounting and finance</span></p>
-      <p class="bub me">Close the books for November.</p>
-      <div aria-hidden="true" class="outart bill"><b>November</b><span>212 receipts</span><span>2 flagged</span></div>
-      </div><div><p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
-      <ol class="rows">
-        <li><span class="at">1 Dec 8:00</span><p><b>Collects receipts, statements and invoices</b><small>From your email and your folders.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/gemini.svg" alt="">Gemini</span></li>
-        <li><span class="at">1 Dec 8:20</span><p><b>Matches 212 receipts to the bank statement</b><small>Line by line.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li><span class="at">1 Dec 9:05</span><p><b>A different AI checks it and flags 2</b><small>With the reason for each.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">ChatGPT</span></li>
-        <li><span class="at">1 Dec 9:10</span><p><b>Brings the review deck up to date</b><small>It was built last week. Two slides change with the new numbers.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/gemini.svg" alt="">Gemini</span></li>
-        <li class="you"><span class="at">1 Dec 9:30</span><p><b>Ready to sign off</b><small>Change a number or pin a note on the spreadsheet.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li class="kept"><span class="at">Always</span><p><b>Kept on your own computer</b><small>AI requests go directly to your providers.</small></p></li>
-      </ol>
-    </div></article>
-<article hidden><div class="askfrom">
-      <p class="ui-h">My week <span>Personal assistant</span></p>
-      <p class="bub me">Sort out my week.</p>
-      <div aria-hidden="true" class="outart ticket">Departure<del>14:10</del><b>16:10</b></div>
-      </div><div><p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
-      <ol class="rows">
-        <li><span class="at">Mon 8:30</span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your email.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li><span class="at">Tue 12:10</span><p><b>Books dinner for two, Thursday at 8</b><small>It checked your calendar first.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li><span class="at">Wed 9:00</span><p><b>Moves your haircut to Saturday</b><small>It clashed with your flight.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li><span class="at">Thu 14:10</span><p><b>Your flight is two hours late, so dinner moves to 9</b><small>Checks availability before moving the reservation.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-        <li class="you"><span class="at">Thu 14:15</span><p><b>Message to Dana waits as a draft</b><small>It tells her the new time. It is sent when you say yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li><span class="at">Any time</span><p><b>Texts you only when it is urgent</b><small>Everything else waits in your Inbox.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
-      </ol>
-    </div></article>
+<article>
+  <div class="askfrom">
+    <p class="ui-h">Apple Pay checkout <span>Engineering and product</span></p>
+    <p class="bub me">Add Apple Pay to our checkout.</p>
+  </div>
+  <ol class="rows">
+    <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Designs and builds the checkout</b><small>A second model reviews the payment code.</small></p><span class="at">9:10</span></li>
+    <li style="--a:0;--w:37"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/muse.svg" alt="Muse" width="20" height="20"></span><p><b>Writes every word the customer reads</b><small>The button, the errors and the receipt.</small></p><span class="at">9:10</span></li>
+    <li style="--a:21;--w:42"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/openai.svg" alt="Codex Computer Use" width="20" height="20"></span><p><b>Tests it as a customer would</b><small>On a phone and a laptop, with screenshots.</small></p><span class="at">9:40</span></li>
+    <li style="--a:29;--w:45"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/openai.svg" alt="Codex" width="20" height="20"></span><p><b>Updates the help center and release notes</b><small>From the changes that passed review.</small></p><span class="at">9:50</span></li>
+    <li class="you" style="--a:45;--w:36"><span class="by">You</span><p><b>Ready to go live</b><small>Waits in your Inbox for your yes.</small></p><span class="at">10:05</span></li>
+    <li style="--a:57;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/openai.svg" alt="Codex" width="20" height="20"></span><p><b>Watches for bugs</b><small>A bug report in Slack becomes a fix.</small></p><span class="at">After</span></li>
+  </ol>
+  <div aria-hidden="true" class="outart wallet"><div>Personal<span>•••• 0248</span></div><div>Business<span>•••• 1042</span></div></div>
+</article>
+<article hidden>
+  <div class="askfrom">
+    <p class="ui-h">Spring sale launch <span>Marketing and brand</span></p>
+    <p class="bub">Orders are down 14%. Last spring a 20% sale turned the same dip around. I’m preparing one for Friday.</p>
+    <p class="via">Suggested by Pill, from your shop’s analytics</p>
+  </div>
+  <ol class="rows">
+    <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Reads your brand guide and last spring’s sale</b><small>It already has both. Nobody has to brief it.</small></p><span class="at">Wed 9:00</span></li>
+    <li style="--a:10;--w:34"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Writes the email and 4 posts</b><small>One for each channel.</small></p><span class="at">Wed 9:40</span></li>
+    <li style="--a:10;--w:40"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Makes the visuals</b><small>Six sizes, from your colors and photos.</small></p><span class="at">Wed 9:40</span></li>
+    <li style="--a:27;--w:46"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Puts the sale prices on your new pricing page</b><small>Another thread is building it. Both now say 20% off.</small></p><span class="at">Wed 11:20</span></li>
+    <li class="you" style="--a:45;--w:38"><span class="by">You</span><p><b>Ready to review</b><small>Pin a note on a visual, or say what to change.</small></p><span class="at">Wed 15:00</span></li>
+    <li style="--a:64;--w:36"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>The posts go out</b><small>On schedule, once you have said yes.</small></p><span class="at">Fri 9:00</span></li>
+  </ol>
+  <div aria-hidden="true" class="outart sale">Spring sale<br>20% off</div>
+</article>
+<article hidden>
+  <div class="askfrom">
+    <p class="ui-h">November books <span>Accounting and finance</span></p>
+    <p class="bub me">Close the books for November.</p>
+  </div>
+  <ol class="rows">
+    <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Collects receipts, statements and invoices</b><small>From your email and your folders.</small></p><span class="at">8:00</span></li>
+    <li style="--a:13;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Matches 212 receipts to the bank statement</b><small>Line by line.</small></p><span class="at">8:20</span></li>
+    <li style="--a:27;--w:41"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/openai.svg" alt="ChatGPT" width="20" height="20"></span><p><b>A different AI checks it and flags 2</b><small>With the reason for each.</small></p><span class="at">9:05</span></li>
+    <li style="--a:31;--w:44"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/gemini.svg" alt="Gemini" width="20" height="20"></span><p><b>Brings the review deck up to date</b><small>Two slides change with the new numbers.</small></p><span class="at">9:10</span></li>
+    <li class="you" style="--a:46;--w:40"><span class="by">You</span><p><b>Ready to sign off</b><small>Change a number, or pin a note on the sheet.</small></p><span class="at">9:30</span></li>
+    <li class="kept" style="--a:59;--w:41"><span class="by by-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><p><b>Kept on your own computer</b><small>AI requests go directly to your providers.</small></p><span class="at">Always</span></li>
+  </ol>
+  <div aria-hidden="true" class="outart bill"><b>November</b><span>212 receipts</span><span>2 flagged</span></div>
+</article>
+<article hidden>
+  <div class="askfrom">
+    <p class="ui-h">My week <span>Personal assistant</span></p>
+    <p class="bub me">Sort out my week.</p>
+  </div>
+  <ol class="rows">
+    <li style="--a:0;--w:43"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Finds 3 meetings, a dinner and a flight</b><small>In your calendar and your email.</small></p><span class="at">Mon 8:30</span></li>
+    <li style="--a:12;--w:42"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Books dinner for two, Thursday at 8</b><small>It checked your calendar first.</small></p><span class="at">Tue 12:10</span></li>
+    <li style="--a:24;--w:38"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Moves your haircut to Saturday</b><small>It clashed with your flight.</small></p><span class="at">Wed 9:00</span></li>
+    <li style="--a:31;--w:46"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Your flight is two hours late, so dinner moves to 9</b><small>It checks for a table before it moves the booking.</small></p><span class="at">Thu 14:10</span></li>
+    <li class="you" style="--a:45;--w:39"><span class="by">You</span><p><b>Message to Dana waits as a draft</b><small>It tells her the new time. Sent when you say yes.</small></p><span class="at">Thu 14:15</span></li>
+    <li style="--a:60;--w:40"><span class="by"><span class="vh">Done by </span><img class="mono" src="/assets/claude.svg" alt="Claude" width="20" height="20"></span><p><b>Texts you only when it is urgent</b><small>Everything else waits in your Inbox.</small></p><span class="at">Any time</span></li>
+  </ol>
+  <div aria-hidden="true" class="outart ticket">Departure<del>14:10</del><b>16:10</b></div>
+</article>
 </div>
-<p class="hint">Use your existing subscriptions or API keys. Pill also works with Muse, OpenCode and Pi.</p>
+<p class="hint">Works with Claude, ChatGPT, Gemini, Muse, OpenCode and Pi, on the subscriptions or API keys you have.</p>
 </section>

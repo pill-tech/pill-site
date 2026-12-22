@@ -3,9 +3,17 @@
    (14.5px where a browser has no container units). The type is the system face, as in the apps themselves. */
 .tx-row{display:flex;justify-content:space-between;gap:clamp(18px,2.4vw,40px);padding-block:2px}
 .tx-ph{flex:none;width:clamp(292px,23.6vw,340px);margin:0}
+@media(min-width:1100px){
+  /* The words stand beside the phones, and the phones a little apart in height, as three people hold them. */
+  #assistant{display:grid;grid-template-columns:minmax(0,3.1fr) minmax(0,8.9fr);gap:clamp(28px,3vw,52px);align-items:center}
+  #assistant .heading{display:block;margin:0}
+  #assistant .heading p{margin-top:24px}
+  .tx-row{gap:clamp(14px,1.5vw,24px)}
+  .tx-ph{flex:1 1 0;width:auto;min-width:0}
+}
 .tx-ph figcaption{margin-top:clamp(14px,1.4vw,20px);text-align:center;font-size:clamp(15px,1.17vw,18px);font-weight:560}
 .tx-dev{container-type:inline-size}
-.tx-bez{font-size:14.5px;font-size:calc(100cqw*17/393);padding:.53em;border-radius:3.24em;background:#0a0a0b;box-shadow:0 0 0 1px light-dark(#c4c3bd,#353636)} /* taste-skill-ignore — the edge of the device */
+.tx-bez{font-size:14.5px;font-size:calc(100cqw*17/393);padding:.53em;border-radius:3.24em;background:light-dark(#121311,#2d2e2e)}
 .tx-scr{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;aspect-ratio:375/812;overflow:hidden;border-radius:2.71em;background:var(--c-bg);color:var(--c-ink);font:400 1em/1.294 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.024em;font-variant-numeric:normal;text-align:left;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;user-select:none;cursor:default}
 /* The phone's own strip: the time, the island, signal, Wi-Fi and battery. At the foot, the home indicator. */
 .tx-sb{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;height:3.18em;padding:.32em 1.82em 0 2.3em}
@@ -42,7 +50,7 @@
 .tx-dots i{width:.47em;height:.47em;border-radius:50%;background:var(--c-dim)}
 
 /* iMessage */
-.tx-im{--c-bg:light-dark(#fff,#000);--c-bar:light-dark(#f7f7f7,#1a1a1c);--c-line:light-dark(#d6d6d9,#2a2a2d);--c-in:light-dark(#e9e9eb,#262629);--c-out:light-dark(#007aff,#0a84ff);--c-ink:light-dark(#000,#fff);--c-dim:light-dark(#8a8a8e,#8d8d93)}
+.tx-im{--c-bg:light-dark(#fff,#000);--c-bar:light-dark(#f7f7f7,#1a1a1c);--c-line:light-dark(#d6d6d9,#2a2a2d);--c-in:light-dark(#e9e9eb,#262629);--c-out:light-dark(#006fe6,#0a6cdb);--c-ink:light-dark(#000,#fff);--c-dim:light-dark(#8a8a8e,#8d8d93)}
 .tx-im .tx-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:3.32em 1em .4em .7em}
 .tx-im .tx-bk,.tx-im .tx-act{stroke:var(--c-out)}
 .tx-im .tx-bk{margin-top:.88em}
@@ -77,7 +85,7 @@
 .tx-im .tx-ib{gap:.6em;padding:.42em .94em 1.92em .76em;background:var(--c-bg)}
 .tx-im .tx-add{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:var(--c-in);color:var(--c-dim)}
 .tx-im .tx-add svg{width:1.12em;height:1.12em;stroke-width:2.3}
-.tx-im .tx-fd{padding:0 .62em 0 .82em;border:1px solid light-dark(#cdcdd1,#3a3a3c);color:light-dark(#bdbdc2,#59595e)} /* taste-skill-ignore — the app’s own field */
+.tx-im .tx-fd{padding:0 .62em 0 .82em;border:1px solid light-dark(#cdcdd1,#3a3a3c);color:light-dark(#737378,#8e8e93)} /* taste-skill-ignore — the app’s own field */
 .tx-im .tx-fd svg{width:1.18em;height:1.18em;stroke:var(--c-dim);stroke-width:1.7}
 
 /* WhatsApp */
@@ -128,7 +136,7 @@
 .tx-tg .tx-day{align-self:center;margin:.9em 0 .25em;padding:.2em .82em;border-radius:1em;background:light-dark(rgb(52 84 48/.44),rgb(30 44 58/.82));color:#fff;font-size:.74em;font-weight:600;letter-spacing:0}
 .tx-tg .tx-ib{gap:.62em;padding:.42em .8em 1.92em .7em;background:var(--c-bar);box-shadow:0 -1px 0 var(--c-line)} /* taste-skill-ignore — the app’s own bar */
 .tx-tg .tx-ib svg{width:1.52em;height:1.52em;stroke:var(--c-dim);stroke-width:1.55}
-.tx-tg .tx-fd{padding:0 .5em 0 .82em;border:1px solid light-dark(#dadada,#22303d);background:light-dark(#fff,#242f3d);color:light-dark(#aeb2b7,#6d7f8f)} /* taste-skill-ignore — the app’s own field */
+.tx-tg .tx-fd{padding:0 .5em 0 .82em;border:1px solid light-dark(#dadada,#22303d);background:light-dark(#fff,#242f3d);color:light-dark(#6b7075,#93a4b3)} /* taste-skill-ignore — the app’s own field */
 .tx-tg .tx-fd svg{width:1.3em;height:1.3em}
 
 .tx-msgs .tx-day:first-child{margin-top:0}

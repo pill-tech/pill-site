@@ -103,12 +103,37 @@
       });
       sayEl.textContent=SAY[way](w);
       moreEl.textContent=w.more.join(', ')+' and '+(w.n-4-w.more.length)+' more';
+      tie();
+    }
+    // The red thread: from the thing said in the first thread to each place it is known, under the words on the way and through the
+    // gap between two threads. Only as one mind, and only where the four stand in a row.
+    const NS='http://www.w3.org/2000/svg',lineEl=document.createElementNS(NS,'svg');
+    lineEl.setAttribute('class','pj-line');lineEl.setAttribute('aria-hidden','true');threadsEl.before(lineEl);
+    function tie(d){
+      lineEl.classList.remove('pj-run');lineEl.replaceChildren();
+      if(way!=='mind'||!matchMedia('(min-width:1181px)').matches)return;
+      const s=stage.getBoundingClientRect(),at=cols.map(c=>{
+        const k=$('.pj-k',c),r=k&&k.getBoundingClientRect(),b=c.getBoundingClientRect();
+        return r&&{l:r.left-s.left,r:r.right-s.left,y:r.bottom-s.top+r.height*.12,a:b.left-s.left,z:b.right-s.left};
+      });
+      if(at.some(p=>!p))return;
+      lineEl.setAttribute('width',Math.round(s.width));lineEl.setAttribute('height',Math.round(s.height));
+      at.slice(1).forEach((q,i)=>{
+        const p=at[i],path=document.createElementNS(NS,'path'),x0=p.r+1,x1=p.z-14,x2=q.a+14,x3=q.l-1,m=(x1+x2)/2;
+        // Under the rest of the line, into the gap, and up to where the next one starts.
+        path.setAttribute('d',`M${x0} ${p.y}L${Math.max(x0,x1)} ${p.y}C${m+10} ${p.y} ${m-10} ${q.y} ${Math.min(x2,x3)} ${q.y}L${x3} ${q.y}`);
+        path.setAttribute('pathLength','1');
+        if(d!=null)path.style.setProperty('--d',Math.round(d+i*90)+'ms');
+        lineEl.append(path);
+      });
+      if(d!=null&&!reduced.matches)lineEl.classList.add('pj-run');
     }
     // What has just been said arrives in order (--d, projects.css): you say it in one thread, then you ask in the others. As one
     // mind they answer in the same instant; as separate chats they ask back, and you say it again in each, one after another.
     // After a change of mind, only what follows from it arrives. The first time through is unhurried (pace 1); a press is brisker.
     function arrive(changed,pace=.62){
       if(reduced.matches)return;
+      tie(changed?760:2300*pace);
       const go=(n,d)=>{if(!n)return;n.style.setProperty('--d',Math.round(d)+'ms');n.classList.add('pj-go')};
       if(isLong()){
         const li=$$('.pj-msgs>li',oneEl),last=li.length-1;
@@ -145,6 +170,9 @@
       animate(sayEl,'selected');
     });
     draw();
+    // Measured again when the window changes, and once the page's own face has arrived.
+    addEventListener('resize',()=>tie(),{passive:true});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>tie());
     // As the window is first seen, what it holds is said in order, once. Its lines are only held back while it waits just out of
     // sight, so a page that is captured whole, or read without motion, shows all of it.
     if(!reduced.matches&&'IntersectionObserver' in window&&stage.getBoundingClientRect().top>innerHeight){

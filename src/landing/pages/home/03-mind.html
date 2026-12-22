@@ -4,7 +4,7 @@
      The page is written with the four jobs done and the ask waiting. With script (mind.js) they are gone through once as the
      section is first seen, and then the one thing to do is the one thing that is yours: say yes. -->
 <section class="paper block" id="mind" aria-labelledby="together"><div class="wrap">
-<div class="heading"><h2 id="together">They sort it out. <br>You say yes.</h2><p>Between your chats, the go-between was you. In a Pill project the threads see each other’s work: what is out of date gets put right, and what belongs together goes out together. Only the decision comes back to you.</p></div>
+<div class="heading"><h2 id="together">They sort it out. <br>You say yes.</h2><p>Between your chats, the go-between was you. In a Pill project the threads see each other’s work. What is out of date gets put right, what belongs together goes out together, and only the decision comes back to you.</p></div>
 <div class="mn-work" data-n="4">
   <div class="mn-list">
     <h3>To do before Friday</h3>
@@ -17,7 +17,21 @@
     </ol>
   </div>
   <div class="mn-scene" data-ui>
-    <p class="mn-of"><img src="/assets/pill-dev-mascot-small.svg" alt="" width="26" height="32" loading="lazy"><strong>Ceramics shop</strong><span>4 of 78 threads</span></p>
+    <div class="mn-of"><p><img src="/assets/pill-dev-mascot-small.svg" alt="" width="26" height="32" loading="lazy"><strong>Ceramics shop</strong><span>4 of 78 threads</span></p>
+      <!-- The same two minutes, seen twice: what the threads made, and how they did it. -->
+      <div class="mn-ways js" role="group" aria-label="What to look at"><button type="button" aria-pressed="true" data-demo-track="look:made">What they made</button><button type="button" aria-pressed="false" data-demo-track="look:how">How they did it</button></div>
+    </div>
+    <!-- How it went, line by line: which thread, what it called (Pill's own tools, by their names) and what came of it. -->
+    <ol class="mn-how" hidden>
+      <li><b>Product photos</b><code>deliverable_commit</code><span>Saves 18 photos as revision 3.</span></li>
+      <li><b>Shop page</b><code>deliverables_get</code><span>Sees revision 3 arrive, and puts it on the page.</span></li>
+      <li><b>Prices</b><code>wiki_write</code><span>The speckled mug is $32 from today.</span></li>
+      <li><b>Newsletter</b><code>wiki_read</code><span>Finds $28 in its own draft. Changes it to $32.</span></li>
+      <li><b>Newsletter</b><code>thread_ask_peer</code><span>Asks the page and the posts when they go out. Friday, 9:00.</span></li>
+      <li><b>All three</b><code>board_task_claim</code><span>Hold that time together, so none goes out alone.</span></li>
+      <li><b>Wholesale list</b><code>recall_search</code><span>Finds what you said in March: cafés pay 40% less. Writes the list.</span></li>
+      <li><b>Hive</b><code>ask_raise</code><span>Puts one question in your Inbox.</span></li>
+    </ol>
     <div class="mn-pieces">
       <figure class="mn-p mn-page">
         <div class="mn-sheet"><img src="/assets/clay.webp" alt="" width="1440" height="520" loading="lazy"><b>Autumn collection</b><small>18 pieces</small></div>

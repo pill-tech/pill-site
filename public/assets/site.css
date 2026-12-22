@@ -23,11 +23,11 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,fieldset,legend{margin:0;padding:0}
-body{font:450 var(--body)/1.48 "Instrument Sans",Arial,sans-serif;background:var(--bg);color:var(--fg);letter-spacing:-.014em}
+body{font:450 var(--body)/1.48 "Instrument Sans",Arial,sans-serif;background:var(--bg);color:var(--fg);letter-spacing:-.006em;text-rendering:geometricPrecision}
 ::selection{background:var(--signal);color:#121311}
 html{scrollbar-color:var(--control) var(--bg)}
 input{caret-color:var(--accent)}
-a,button,input{color:inherit;font:inherit;letter-spacing:inherit;touch-action:manipulation}
+a,button,input,select{color:inherit;font:inherit;letter-spacing:inherit;text-rendering:inherit;touch-action:manipulation}
 a{text-underline-offset:.2em}
 button,fieldset,input{background:none;border:0}
 button{padding:0}
@@ -41,10 +41,10 @@ img,svg{display:block;max-width:100%}
 svg{width:1.22em;height:1.22em;flex:none;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85}
 h1,h2,h3,strong,b{font-weight:600}
 h1,h2,h3,p{ text-wrap:pretty}
-h1,h2{line-height:1;letter-spacing:-.046em}
+h1,h2{line-height:1;letter-spacing:-.036em;word-spacing:.03em}
 h1{font-size:clamp(58px,5.85vw,102px);line-height:.99;margin-left:-.045em}
 h2{font-size:clamp(44px,4.45vw,72px)}
-h3{font-size:1.25em;letter-spacing:-.03em}
+h3{font-size:1.25em;letter-spacing:-.022em}
 [hidden],:root:not(.ready) .js,#menu,.phone-link,.on-dark,[data-theme=dark] .on-light{display:none}
 [data-theme=dark] .on-dark{display:block}
 [data-theme=dark] .mono{filter:invert(1)}
@@ -57,10 +57,9 @@ h3{font-size:1.25em;letter-spacing:-.03em}
 .skip:focus-visible{position:absolute;left:20px;top:20px;background:var(--fg);color:var(--bg);padding:12px;z-index:30}
 .wrap{width:min(calc(100% - 2 * var(--gutter)),1376px);margin-inline:auto}
 .block{padding-block:var(--pad)}
-.paper{background:var(--surface)}
+.paper{--plate:light-dark(#fff,#222323);background:var(--surface)}
 .split{display:grid;grid-template-columns:1fr 1.07fr;gap:var(--gap)}
 #integrations p{max-width:48ch}
-.split>p{align-self:center}
 .meta{font-size:var(--small);color:var(--dim);margin-top:16px}
 .top,.tools,nav,.github,.actions,.button,.try,.icon,footer,.models,.models span{display:flex;align-items:center}
 .top,footer{justify-content:space-between;gap:24px;font-size:16px;font-weight:550}
@@ -111,22 +110,19 @@ main{overflow:clip}
 .models span{gap:.33em}
 .models img{width:1.16em;height:1.16em}
 .hero .meta{margin-top:10px}
-.block p,.ledger p,.extras p{color:var(--reading)}
+.block p,.extras p{color:var(--reading)}
 .block p b,.block h3{color:var(--fg)}
 .split{align-items:center}
 .split>*,.project>*{min-width:0}
-.ways>p,#integrations .split p,.extras p{max-width:45ch;margin-top:1em}
-.ways h3{margin-top:1.55em}
-.ways h3+p,.extras p{margin-top:.45em}
+#integrations .split p,.extras p{max-width:45ch;margin-top:1em}
+.extras p{margin-top:.45em}
 h2{font-size:clamp(40px,4.12vw,68px)}
 h3{font-size:clamp(22px,1.85vw,30px);line-height:1.15}
-.ledger>div{padding-block:24px}
-.ledger p{font-size:.96em;margin-top:.4em}
 select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--surface);padding:8px;min-height:44px;cursor:pointer}
 .catalog{display:grid;place-items:center;text-align:center}
 .apps{grid-template-columns:repeat(5,1fr);max-width:540px;gap:clamp(12px,1.3vw,22px)}
 #example{margin-top:32px;min-height:4.5em;max-width:35ch}
-.extras{margin-top:calc(.8 * var(--pad));align-items:start}
+.extras{margin-top:calc(.8 * var(--pad));align-items:stretch;gap:clamp(12px,1.4vw,22px)}
 .extras svg{width:38px;height:38px;stroke-width:1.55;margin-bottom:24px}
 .extras p{font-size:.94em}
 @media(hover:hover){
@@ -159,7 +155,8 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
 @media(min-width:761px) and (max-width:930px){
   .github{font-size:0;gap:0;padding:11px}
   .github svg{display:none}
-  .top nav{left:50%}
+  nav{gap:clamp(13px,1.9vw,18px)}
+  .top nav{left:46%}
   .tools{gap:4px}
   .intro .actions{gap:16px}
   .intro h1+p{max-width:98%;font-size:17px}
@@ -187,46 +184,46 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
 }
 
 /* The hero and shared layout */
-:root{--plate:light-dark(#fff,#1a1b1b);--faint:light-dark(#f3f2ef,#121313);--edge:1px solid var(--rule);--lift:0 18px 42px -28px rgb(0 0 0 / .35);--dial:clamp(16px,1.2vw,18px)}
+:root{--plate:light-dark(#fff,#1c1d1d);--faint:light-dark(#f3f2ef,#141515);--edge:0 solid transparent;--lift:none;--mute:light-dark(#63655e,#8f918a);--dial:clamp(16px,1.2vw,18px)}
 [hidden]{display:none!important}
 body{font-variant-numeric:tabular-nums}
 a:hover{text-underline-offset:4px}
 .block p a{text-decoration:underline}
 .top{border-bottom:var(--edge)}
-.top .icon{border:var(--edge);background:transparent}
+.top .icon{background:var(--surface)}
+.top.stuck .icon{background:var(--control)}
 .top a{white-space:nowrap}
-.hero{padding:0;min-height:min(50vw,780px);grid-template-columns:53% 47%}
-.intro h1{font-size:min(5.02vw,78px);letter-spacing:-.055em;line-height:1.035}
+.hero{padding:0;min-height:min(50vw,800px);grid-template-columns:53% 47%;grid-template-rows:1fr auto}
+.intro h1{font-size:min(5.05vw,79px);letter-spacing:-.042em;word-spacing:.03em;line-height:1.03}
 .intro h1 span{display:block;white-space:nowrap}
 .intro em{font-style:normal;position:relative}
 .intro em:after{content:'';display:block;position:absolute;width:97%;height:.09em;left:0;bottom:-.025em;background:var(--signal);clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%)}
 .intro h1+p{font-size:clamp(17px,1.41vw,22px);line-height:1.49;max-width:min(26em,94%);margin-top:30px}
 .hero .models{font-size:clamp(16px,1.32vw,21px)}
 .hero .meta{font-size:clamp(14px,1.08vw,17px)}
-/* The marks and the note under them (.hero-models). Beside the field they leave the column and span the hero, centred under it: two rows of three,
-   each row centred on its own, stronger than the note under them. At 900px and under, the hero is one column (intro, marks, note, field) and each row
-   of three is centred on its own. The desktop query starts at 900.02px, not 901px, so a zoomed window between 900 and 901px always gets one of them. */
+/* The AIs that can run it (.hero-models): one line of six under the words, from their own start edge, with what it takes beside it. At 900px and
+   under, the hero is one column (intro, marks, note, field) and the six stand three and three. The desktop query starts at 900.02px, not 901px,
+   so a zoomed window between 900 and 901px always gets one of them. */
 .models-row{display:contents}
 .models img{flex:none;object-fit:contain}
 @media(min-width:900.02px){
   .hero .intro{grid-area:1/1}
-  .hero .field{grid-area:1/2}
-  .hero-models{grid-area:2/1/3/-1;justify-self:center;text-align:center;padding:clamp(4px,.8vw,12px) 0 clamp(26px,2.8vw,42px)}
-  .intro{padding-block:clamp(28px,3.4vw,54px) clamp(14px,1.8vw,24px)}
+  .hero .field{grid-area:1/2/3/3}
+  .hero-models{grid-area:2/1;position:relative;z-index:1;padding:0 0 clamp(30px,3.4vw,56px)}
+  .intro{padding-block:clamp(28px,3.6vw,58px) clamp(10px,1.4vw,20px)}
   .hero .intro .actions{margin:clamp(8px,.8vw,12px) 0 0}
-  .hero .models{flex-direction:column;align-items:center;gap:11px;font-size:clamp(15.5px,1.18vw,18px);font-weight:560;letter-spacing:-.02em}
-  .hero .models-row{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(24px,2.6vw,40px)}
-  .hero .models span{gap:.36em;white-space:nowrap}
-  .hero .models img{width:1.15em;height:1.15em}
-  .hero .meta{font-size:clamp(13.5px,.96vw,15px);margin:14px auto 0;text-align:center}
+  .hero .models{gap:clamp(13px,1.6vw,26px);font-size:clamp(13.5px,1.08vw,16.5px);font-weight:560;letter-spacing:-.008em}
+  .hero .models span{gap:.38em;white-space:nowrap}
+  .hero .models img{width:1.2em;height:1.2em}
+  .hero .meta{font-size:clamp(13.5px,.98vw,15px);margin:13px 0 0}
 }
 @media(max-width:900px){.hero-models{width:100%}}
 
 .heading{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);align-items:center;margin-bottom:clamp(28px,3.1vw,50px)}
 .heading p{max-width:48ch}
-.choices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 auto 22px;padding:5px;background:var(--surface);border-radius:19px}
+.choices{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 auto 22px;padding:5px;background:var(--surface);border-radius:999px}
 .paper .choices{background:var(--control)}
-.choices button{min-height:48px;font-size:clamp(15px,1.17vw,18px);font-weight:560;border-radius:14px;padding:9px;display:flex;justify-content:center;align-items:center;gap:.5em;line-height:1.24;transition:background-color .28s ease,color .28s ease,transform .18s}
+.choices button{min-height:48px;font-size:clamp(15px,1.17vw,18px);font-weight:560;border-radius:999px;padding:9px;display:flex;justify-content:center;align-items:center;gap:.5em;line-height:1.24;transition:background-color .28s ease,color .28s ease,transform .18s}
 .choices button svg{stroke-width:1.65;width:19px;height:19px}
 .choices [aria-pressed=true],.mini{background:var(--fg);color:var(--bg)}
 .choices [aria-pressed=false]:hover,#files button:hover{background:var(--plate)}
@@ -236,37 +233,17 @@ h2{line-height:1.045}
 .mini:hover{transform:translateY(-1px)}
 .hdg,.checks,.revision{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .instruction,.revision p,.plans small{font-size:.94em;color:var(--dim)}
-/* Outcomes */
-.askfrom .bub{font-size:1.48em;font-weight:540;line-height:1.25;letter-spacing:-.033em;color:var(--fg);margin-top:1.5em}
-.pagecrop,.report{font:normal 2em Georgia,serif;background:#fbfaf3;color:#233632;border:var(--edge)}
-.plans article{display:grid;grid-template-columns:30% 1fr;border-block:var(--edge);font-size:var(--dial)}
-.askfrom{padding:2em 14% 2em 0}
-.askfrom .ui-h{font-weight:600;color:var(--fg);line-height:1.4}
-.askfrom .ui-h span,.via{display:block;color:var(--dim);font-size:.93em;font-weight:450}
-.via{margin-top:1em}
-.askfrom .bub{font-size:clamp(22px,1.9vw,32px);margin-top:2em;text-wrap:balance}
-.rows{margin:0;padding:0}
-.rows li,.cols{display:grid;align-items:center;grid-template-columns:16% 1fr 23%;gap:8px;line-height:1.36;padding:16px 0}
-.rows li{border-top:var(--edge)}
-.rows small{display:block;margin-top:3px}
-.rows .at,.by,.cols{font-size:.87em;font-weight:510}
-.by{display:flex;align-items:center;gap:7px}
-.by img{width:18px;height:18px}
+.pagecrop,.report{background:light-dark(#fff,#f4f4f1);color:#121311}
 .cnt{background:var(--signal);color:#101110;display:inline-grid;place-items:center;min-width:1.65em;line-height:1.65;border-radius:30px;font-size:14px;vertical-align:middle}
-.askfrom+.cols{display:none}
 @media(max-width:1050px){
   .choices button{font-size:15px}
-  #projects .choices{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+  #projects .choices{border-radius:30px;grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
   .intro .actions{gap:16px}
   .hero{min-height:61vw}
-  .plans article{grid-template-columns:1fr}
-  .askfrom{padding:24px 0}
-  .askfrom .bub{margin-top:12px}
-  .plans .rows li,.cols{grid-template-columns:17% 1fr 21%}
 }
 @media(max-width:900px){
   .heading{grid-template-columns:1fr;gap:18px}
-  .heading br{display:none}
+  h2{font-size:clamp(33px,6.4vw,56px)}
   .heading p{font-size:1.01rem}
   .heading p{max-width:65ch}
   .hero{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:0}
@@ -289,13 +266,7 @@ h2{line-height:1.045}
   footer{flex-wrap:wrap;gap:24px;padding-block:40px}
   footer nav{flex-wrap:wrap;gap:18px}
   .top #menu{border:0}
-  #outcomes .choices,#projects .choices{grid-template-columns:1fr 1fr;grid-auto-flow:row}
-  .plans .rows li{grid-template-columns:1fr auto;gap:7px}
-  .cols{display:none}
-  .rows li:first-child{border-top:var(--edge)}
-  .by{justify-self:end}
-  .rows p{grid-area:2/1/3/3}
-  .plans .rows li{padding:18px 0}
+  #outcomes .choices,#projects .choices{border-radius:28px;grid-template-columns:1fr 1fr;grid-auto-flow:row}
 }
 @media(max-width:600px){
   .intro h1{font-size:9.6vw}
@@ -305,8 +276,8 @@ h2{line-height:1.045}
   .actions .try{gap:6px}
   .intro .try svg{width:21px;height:21px}
   .hero .meta{font-size:13px}
-  .choices{border-radius:16px;gap:4px;margin-bottom:14px}
-  .choices button{font-size:14px;padding:7px 3px;min-height:44px;border-radius:12px}
+  .choices{gap:4px;margin-bottom:14px}
+  .choices button{font-size:14px;padding:7px 3px;min-height:44px}
   .choices button svg{width:16px;height:16px}
 }
 @media(max-width:370px){
@@ -319,23 +290,22 @@ h2{line-height:1.045}
 }
 
 
-.apps button{border:var(--edge)}
 /* Workbook and revisions */
 .pack{display:grid;grid-template-columns:30% minmax(0,1fr)}
 .book,.drawers{padding:var(--space);min-width:0}
-.book{background:var(--faint);border-radius:0 24px 24px 0;border-left:var(--edge)}
+.book{border-radius:24px;background:var(--plate)}
 .drawers p{margin-top:10px}
 #files{margin-top:22px}
 #files button{display:block;width:100%;text-align:left;font-weight:600;padding:16px 18px;line-height:1.35;border-radius:10px;overflow:hidden;font-size:1em;overflow-wrap:anywhere}
 #files button:hover{background:var(--surface)}
-/* The open file is a step deeper than one that is only pointed at. */
-#files button[aria-pressed=true]{background:var(--control)}
+/* The open file takes the tone of the sheet it opens. */
+#files button[aria-pressed=true]{background:var(--plate)}
 #files button small{display:block;color:var(--dim);font-weight:460;margin-top:3px}
 #files .pagecrop,#files .deckcrop{display:block;width:100%;max-width:100%;min-width:0;padding:14px 8%;border-radius:5px;margin-top:12px;font-size:1.12em}
 #files .pagecrop{background:#fbfaf3 url(/assets/summit.webp) center bottom/100% auto no-repeat;aspect-ratio:2.8;font-size:1.06em}
 #files .deckcrop,.deck{background:#1b3632 url(/assets/summit.webp) center bottom/100% auto no-repeat;color:#fffcf5;line-height:1.04}
 #files .deckcrop{aspect-ratio:2;font-size:1.34em}
-.report,.deck{margin:auto;max-width:640px;padding:7%;border-radius:6px;box-shadow:var(--lift)} /* taste-skill-ignore — distinguish the printed sample from the working sheet */
+.report,.deck{margin:auto;max-width:640px;padding:7%;border-radius:8px}
 .report h3,.deck h3{color:inherit;margin:9% 0;font-size:2em}
 .report{font-size:20px}
 .report p,.deck p{color:inherit;line-height:1.45;margin-top:1.3em}
@@ -366,32 +336,27 @@ h2{line-height:1.045}
 #annotation{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-block:8px}
 #note{flex:1;min-width:10ch;background:var(--plate)}
 #saved,#kept{overflow-wrap:anywhere}
-.revision,#compare{border-top:var(--edge);padding-top:16px;font-size:.96em}
+.revision,#compare{padding-top:14px;font-size:.96em}
 .revision p{color:var(--dim);font-size:.9em}
 #compare{margin-top:16px}
 .changes{display:flex;gap:10%;margin-bottom:16px}
 .added td{background:var(--control)}
 /* Tools, personal messages and ownership */
 .apps button{transition:transform .22s}
-.apps button[aria-pressed=true]{outline-color:var(--accent)}
+.apps button[aria-pressed=true]{outline-color:var(--fg)}
 #example{max-width:32ch;font-size:1em}
-.extras>div{border-top:var(--edge)}
+.extras>div{display:grid;grid-template-rows:minmax(228px,auto) auto 1fr;padding:clamp(20px,2.2vw,34px);border-radius:24px;background:var(--plate)}
 .extras>div>svg{display:none}
-.browser{height:180px;max-width:340px;width:94%;margin:44px auto 48px;background:var(--plate);border-radius:16px;box-shadow:var(--lift);border:var(--edge);font-size:16px;padding:22px;display:grid;align-content:space-between;position:relative} /* taste-skill-ignore — give the small browser specimen its window depth */
+.browser{position:relative;display:grid;align-content:space-between;width:min(94%,340px);height:180px;margin:0 auto 28px;align-self:center;padding:22px;border-radius:16px;background:var(--control);font-size:16px}
 .browser div,.browser>span{display:flex;justify-content:space-between}
-.browser div{color:var(--dim);border-bottom:var(--edge);padding-bottom:9px}
+.browser div{color:var(--dim)}
 .browser>b{background:var(--fg);color:var(--bg);text-align:center;border-radius:30px;padding:9px}
 .browser svg{position:absolute;top:80%;right:30%;color:var(--fg);fill:var(--bg)}
-.weave{max-width:72%;margin-bottom:20px}
-[data-theme=dark] .weave{filter:invert(1)}
-@media(prefers-color-scheme:dark){html:not([data-theme]) .weave{filter:invert(1)}}
-.ledger>div{border-bottom:var(--edge)}
-.checks{margin:18px 0 0;font-weight:560}
-.checks dd{margin:0}
-.faq{display:grid;grid-template-columns:36% minmax(0,1fr);gap:5%}
-.faq-say p{margin-top:20px;font-size:.95em}
-.faq-list{border-top:var(--edge)}
-.qa{border-bottom:var(--edge);padding:0}
+.faq-say{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px var(--gap);margin-bottom:clamp(26px,3vw,48px)}
+.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px}
+.faq-list>div{display:grid;gap:6px}
+.qa{padding:0 clamp(18px,1.9vw,28px);border-radius:18px;background:var(--surface);transition:background-color .3s ease}
+.qa[open]{background:var(--plate)}
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:18px;font-size:1.03em;line-height:1.25;font-weight:560}
 summary:after{content:'';flex:none;width:15px;height:15px;background:linear-gradient(currentColor,currentColor) center/100% 1.8px no-repeat,linear-gradient(currentColor,currentColor) center/1.8px 100% no-repeat;transition:background-size .32s var(--out),transform .32s var(--out)} /* taste-skill-ignore — two bars of one colour draw the plus; nothing fades */
 summary::-webkit-details-marker{display:none}
@@ -404,9 +369,7 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
     .qa[open]::details-content{block-size:auto}
   }
 }
-.qa p{padding:0 6% 20px 0;font-size:.9em;max-width:64ch}
-#download{border-top:var(--edge);background:var(--plate)}
-#get{font-size:clamp(46px,5.6vw,88px);letter-spacing:-.048em;word-spacing:.04em;margin-left:-.042em}
+.qa p{padding:0 6% 22px 0;font-size:.94em;max-width:62ch}
 .dl-lead .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:20px 0 0;font-size:var(--small);line-height:1.45}
 .dl-sep{color:var(--dim);opacity:.45}
 @media(max-width:760px){.dl-lead .meta{margin-top:12px}}
@@ -419,11 +382,10 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 }
 @media(max-width:940px){
   .pack{grid-template-columns:1fr}
-  .book{border-left:0;border-top:var(--edge);border-radius:0 0 24px 24px}
   #files{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  #files button{font-size:15px;border:var(--edge)}
+  #files button{font-size:15px}
   #files button span:is(.pagecrop,.deckcrop){display:none}
-  .faq{grid-template-columns:1fr;gap:32px}
+  .faq-list{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:700px){
   footer{justify-content:start}
@@ -462,23 +424,7 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
  .revision{flex-wrap:wrap}
 }
 
-.outart{max-width:268px;margin:50px auto 12px;position:relative;font-size:15px;font-weight:540}
-.wallet{aspect-ratio:1.24}
-.wallet div{position:absolute;width:85%;aspect-ratio:1.62;display:flex;flex-direction:column;justify-content:space-between;background:#ff5c38;color:#181a17;top:0;left:0;transform:rotate(-10deg);border-radius:12px;padding:8%}
-.wallet div+div{background:#202426;color:#f6f6f1;top:auto;left:auto;right:3%;bottom:0;border:1px solid #5e625d;transform:rotate(4deg)}
-.wallet div+div:before{content:'';position:absolute;width:15%;height:17%;border-radius:4px;right:8%;background:#e3c28d}
-.sale{font-size:24px;line-height:1.05;padding:8% 6%;letter-spacing:-.04em;aspect-ratio:1.6;background:#ff7031 url(/assets/sun0.webp) center/cover;color:#151914}
-.bill,.ticket{display:grid;gap:12px;background:#fffff9;color:#171b19;padding:24px;transform:rotate(3deg);border:var(--edge)}
-.bill b,.ticket b{font-size:1.7em;color:inherit}
-.bill span{border-top:2px dashed #adafae;padding-top:6px}
-.ticket{border-left:12px solid #ff4019}
-.ticket del{font-size:1.4em}
-#outcomes .bill b,#outcomes .ticket b{color:#171b19}
 @media(max-width:1050px){
- .askfrom{display:grid;grid-template-columns:minmax(0,1fr) 192px;gap:10px 7%;align-items:center}
- .askfrom .bub,.askfrom .via{margin:0}
- .outart{grid-column:2;grid-row:1/4;width:94%;margin:0 auto}
- .ticket,.bill{font-size:13px;gap:4px;padding:14px}
  #files button{padding:12px 10px;font-size:15px}
 }
 @media(min-width:941px) and (max-width:1100px){
@@ -487,21 +433,10 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
  #files .pagecrop,#files .deckcrop{font-size:16px}
 }
 @media(max-width:600px){
- .askfrom{grid-template-columns:1fr 30%;column-gap:14px}
- .askfrom .bub{font-size:20px}
- .outart{font-size:12px}
- .wallet{font-size:10px}
- .bill,.ticket{padding:9px;font-size:11px}
- .bill b{font-size:13px}
- .sale{font-size:14px;aspect-ratio:1;background-position:30% center}
- .ticket{border-left-width:6px}
  .intro h1+p{color:var(--reading)}
- .plans .rows{font-size:16px}
  .hero .actions{white-space:nowrap}
 }
 @media(max-width:359px){
- .askfrom{display:block}
- .outart{display:none}
  .intro .try svg{width:16px;height:16px}
  .tools{gap:0}
  .intro .actions{gap:9px}
@@ -511,20 +446,17 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* The product's name, kept from a browser's translation (build-flagship.mjs keep()), reads as the text around it. */
 .nm{display:contents}
-/* The bar stays at the top of every page; once the page moves under it (top.js), it frosts. */
+/* The bar stays at the top of every page; once the page moves under it (top.js), it takes one step of tone. */
 .top{position:sticky;top:0;z-index:20;height:var(--top-h);background:var(--bg);padding-inline:max(var(--gutter),calc((100% - 1376px)/2));transition:background-color .2s}
-.top.stuck{background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)}
+.top.stuck{background:var(--surface)}
 .top.open{background:var(--bg)}
 .get{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:30px;background:var(--fg);color:var(--bg);font-weight:600}
 @media(hover:hover){.get:hover{transform:translateY(-1px)}}
 @media(min-width:761px) and (max-width:1240px){.top .github{font-size:0;gap:0;padding:11px}.top .github svg{display:none}}
 @media(max-width:760px){.top .get{display:none}}
 footer{flex-wrap:wrap}
-footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px;border-top:var(--edge)}
+footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px}
 .ft-get{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
-/* The update check, in the ledger's last line. */
-.ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
-.ledger .checks b{font-weight:inherit}
 /* The download: one row of four, the same in the hero and in the download field, on one line at every width: macOS and Linux
    (the one for this machine filled, dl.js; the other drawn in outline), then the two stores, coming soon. The row is its own
    container, so the four are measured against it (cqi): full beside the field and in the download field, compact on a phone. */
@@ -612,7 +544,7 @@ html.is-phone.ready .hero .dl-row{display:none}
   html:not(.is-desk).ready .hero .dl-row{display:none}
 }
 .ml-form{display:grid;gap:10px;margin:0}
-.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--dim);border-radius:15px;background:var(--plate);color:var(--fg);transition:border-color .18s}
+.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 20px;font-size:max(16px,1em);border:1px solid var(--dim);border-radius:999px;background:var(--plate);color:var(--fg);transition:border-color .18s} /* taste-skill-ignore — the edge of the page's one field: 3:1 against the page, so it is seen to be a field */
 .ml-in::placeholder{color:var(--dim)}
 .ml-in:focus{border-color:var(--fg)}
 .ml-in[aria-invalid=true]{border-color:var(--accent)}
@@ -627,35 +559,21 @@ html.is-phone.ready .hero .dl-row{display:none}
 .ml-msg:not(:empty){margin-top:8px}
 .ml-msg[data-state=err]{color:var(--accent)}
 .ml-msg[data-state=ok]{color:var(--fg)}
-/* The download field: the heading beside the row while both fit, then the row under it at the full width. */
-#download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
-@media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}
-/* A chosen Outcome arrives in the order it happens: the ask, then its steps, one after another. */
-@media(prefers-reduced-motion:no-preference){
-  .plans article.selected{animation:none}
-  .plans article.selected .askfrom,.plans article.selected .rows li{animation:enter .5s var(--out) both}
-  .plans article.selected .rows li:nth-child(1){animation-delay:.05s}
-  .plans article.selected .rows li:nth-child(2){animation-delay:.1s}
-  .plans article.selected .rows li:nth-child(3){animation-delay:.15s}
-  .plans article.selected .rows li:nth-child(4){animation-delay:.2s}
-  .plans article.selected .rows li:nth-child(5){animation-delay:.25s}
-  .plans article.selected .rows li:nth-child(6){animation-delay:.3s}
-}
 /* The section links glide to their section, unless motion is not wanted. */
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 /* The workbook's frame, its table and its two fields. They follow everything above, so a field is never set under 16px (a phone would zoom into it). */
-.pack{border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
+.pack{gap:clamp(10px,1.2vw,20px);font-size:var(--dial);--space:clamp(22px,2.5vw,40px)}
 #category,#note{min-width:0;width:100%;border-radius:4px;padding:6px;font-size:16px}
-#note{background:var(--faint);border:var(--edge)}
+#note{border-radius:999px;padding:9px 16px;background:var(--control)}
 table{border-collapse:collapse;font-size:15px;width:100%;font-variant-numeric:tabular-nums}
-td,th{padding:6px;border:var(--edge);text-align:left;white-space:nowrap}
+td,th{padding:6px;border:1px solid var(--rule);text-align:left;white-space:nowrap}
 th,thead{font-weight:560;background:var(--surface)}
 #category:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--bg)}
 @media(max-width:1100px){.pack{--space:22px}}
 @media(max-width:715px){.pack{--space:16px;border-radius:18px}}
 
 /* The hero's field: thousands of strands swirl as one around the woven capsule. Without script, or with reduced motion, it is a still picture. */
-.field{position:relative;isolation:isolate;aspect-ratio:11/10;width:117%;margin-left:-7%;display:grid;place-items:center;background:var(--bg)}
+.field{position:relative;isolation:isolate;aspect-ratio:11/10;width:min(142%,1000px);margin:-2% 0 0 -8%;display:grid;place-items:center;background:var(--bg)}
 .field:before{position:absolute;content:"";inset:0;background:url(/assets/mind-light.webp) center/contain no-repeat;z-index:-1}
 .field:before{mask-image:radial-gradient(ellipse at center,#000 66%,transparent 71%)} /* taste-skill-ignore — alpha mask feathers the rectangular WebP edge */
 [data-theme=dark] .field:before{background-image:url(/assets/mind-dark.webp)}
@@ -675,7 +593,7 @@ th,thead{font-weight:560;background:var(--surface)}
 .field.flowing .strands{opacity:1}
 .field.flowing:before,.field.flowing:after{opacity:0}
 @media(max-width:900px){
-  .field{width:min(105%,620px);margin:0}
+  .field{width:min(105%,620px);margin:0;-webkit-mask-image:linear-gradient(#000 84%,transparent 99%);mask-image:linear-gradient(#000 84%,transparent 99%)} /* taste-skill-ignore — alpha mask: the strands run out before the picture's edge */
 }
 @media(max-width:760px){
   .field{width:min(111%,510px);align-self:center}
@@ -748,13 +666,177 @@ html.film-open{overflow:hidden}
   .film-in:has(.film-help:not([hidden])){width:min(100%,calc((100vh - 16px) * 16 / 9));width:min(100%,calc((100dvh - 16px) * 16 / 9))}
 }
 
-/* Say it once: four of a project's threads, side by side in one window. One mind is one slab, divided; separate chats are
-   four islands; one long chat is a single column. Every rule here is under #projects, and its keyframes are named pj-*. */
-#projects{border-top:var(--edge);padding-top:clamp(46px,4.4vw,72px)}
+/* Every strand is a thread: the strands of the hero's field, strung over Pill's own window. The canvas (harp.js) runs from inside the hero to
+   the window's top edge, behind everything; the zone over it is what the hand plays. Every rule is under .ap or .hp-*. */
+.ap{position:relative;padding-bottom:var(--pad)}
+.ap-head{position:relative;z-index:1;padding-top:clamp(20px,2.4vw,40px)}
+.ap-head h2{max-width:max-content}
+.ap-head p{color:var(--reading)}
+.ap-head p{max-width:27em;margin-top:22px}
+.hp-c{position:absolute;left:0;top:0;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%)} /* taste-skill-ignore — alpha mask: the strands come out of the field above from nothing */
+.hp-zone{position:relative;height:clamp(190px,19vw,290px);cursor:pointer;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+/* Who a strand is: a capsule the strand runs into, and on out of. */
+.hp-say{position:absolute;left:0;bottom:clamp(38px,4.2vw,64px);z-index:1;display:flex;align-items:center;gap:13px;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:12px 26px 13px 14px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:clamp(15px,1.13vw,17px);line-height:1.3;opacity:0;transition:opacity .3s ease;will-change:transform}
+.hp-on .hp-say{opacity:1}
+.hp-say img{flex:none;width:42px;height:42px;padding:11px;border-radius:50%;background:color-mix(in srgb,var(--bg) 12%,var(--fg))}
+[data-theme=light] .hp-say img{filter:invert(1);background:#d9d8d4}
+@media(prefers-color-scheme:light){html:not([data-theme]) .hp-say img{filter:invert(1);background:#d9d8d4}}
+.hp-say b{display:block;letter-spacing:-.012em}
+.hp-say span{display:block;text-wrap:balance}
+.hp-key .hp-say{outline:3px solid var(--accent);outline-offset:4px}
+
+/* The window: Pill's rail of projects, the project's own list, a thread, and the Deliverable beside it. Four tones, no lines. */
+.ap-win{--w1:light-dark(#efeee9,#131414);--w2:light-dark(#fff,#1c1d1d);--w3:light-dark(#f4f3ef,#242525);--w4:light-dark(#e5e4df,#2d2e2e);position:relative;z-index:1;display:grid;grid-template-columns:62px 252px minmax(0,1fr) minmax(0,.82fr);height:clamp(560px,43vw,630px);border-radius:20px;background:var(--w2);font-size:15.5px;line-height:1.45;overflow:hidden;overflow:clip}
+.ap-win.ap-solo{grid-template-columns:62px 252px minmax(0,1fr)}
+.ap-rail{display:grid;align-content:start;justify-items:center;gap:8px;padding:18px 0;background:light-dark(#e5e4df,#0a0b0b)}
+.ap-rail img{margin-bottom:10px}
+.ap-rail i{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:var(--mute)}
+.ap-rail .on{background:var(--w2);color:var(--fg)}
+.ap-rail svg{width:20px;height:20px;stroke-width:1.7}
+.ap-side{display:flex;flex-direction:column;min-width:0;padding:20px 12px 16px;background:var(--w1)}
+.ap-proj{padding:0 12px 14px;font-size:18px;font-weight:620;letter-spacing:-.02em}
+.ap-side h3{margin:20px 12px 7px;font-size:13.5px;font-weight:500;letter-spacing:0;color:var(--dim)}
+.ap-side :is(button,.ap-goal,.ap-more){display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 12px;border-radius:999px;font-weight:500;text-align:left;line-height:1.2}
+.ap-side button{transition:background-color .2s ease,transform .18s}
+.ap-side button span,.ap-goal{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ap-goal{display:block;min-height:30px;padding-top:6px;color:var(--fg)}
+.ap-side button svg{width:17px;height:17px;stroke-width:1.8}
+.ap-side button img{flex:none;width:16px;height:16px}
+.ap-side .cnt{margin-left:auto}
+.ap-side [aria-pressed=true]{background:var(--w4)}
+.ap-list{margin:0;padding:0;list-style:none}
+.ap-more{min-height:32px;color:var(--dim)}
+.ap .ap-to-list{display:none}
+.ap-bar{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 22px 6px 26px}
+.ap-bar h3{min-width:0;overflow:hidden;font-size:18px;font-weight:620;letter-spacing:-.02em;white-space:nowrap;text-overflow:ellipsis}
+.ap-by{display:flex;align-items:center;gap:7px;margin-left:auto;font-size:14px;color:var(--dim);white-space:nowrap}
+.ap-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ap-body{display:flex;flex-direction:column;flex:1;gap:14px;min-height:0;padding:10px 26px 20px;overflow-y:auto;overscroll-behavior:auto;scrollbar-width:thin;scrollbar-color:var(--w4) transparent}
+.ap-me{align-self:flex-end;max-width:88%;padding:9px 16px 10px;border-radius:20px 20px 6px 20px;background:var(--fg);color:var(--bg);font-weight:520;text-wrap:pretty}
+.ap-it{max-width:34em;text-wrap:pretty}
+.ap-act{position:relative;padding-left:22px;font-size:14px;color:var(--dim)}
+.ap-act:before{content:'';position:absolute;left:0;top:.33em;width:6px;height:13px;border-radius:9px;background:var(--mute);transform:rotate(28deg)}
+.ap-file{display:flex;align-items:center;align-self:flex-start;gap:12px;padding:9px 22px 10px 12px;border-radius:999px;background:var(--w3);text-align:left;line-height:1.25;transition:background-color .2s ease,transform .18s}
+.ap-file svg{width:36px;height:36px;padding:8px;border-radius:50%;background:var(--w4);stroke-width:1.7}
+.ap-file b,.ap-file small{display:block}
+.ap-file small{font-size:13.5px;color:var(--dim)}
+/* What to ask next is already written: one press sends it. */
+.ap-ask{display:flex;align-items:center;gap:12px;margin:0 18px 18px;padding:8px 8px 8px 20px;border-radius:26px;background:var(--w3)}
+.ap-ask p{flex:1;min-width:0}
+.ap-ask button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--fg);color:var(--bg);flex:none}
+.ap-ask button svg{width:19px;height:19px;stroke-width:2.2}
+.ap-dots{display:flex;gap:5px;padding:8px 0}
+.ap-dots i{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+/* Inbox */
+.ap-body h5{margin:6px 0 -4px;font-size:14px;font-weight:500;color:var(--dim)}
+.ap-card{padding:16px 20px 17px;border-radius:18px;background:var(--w3)}
+.ap-card h4{margin:0;font-size:17px;font-weight:620;letter-spacing:-.015em;line-height:1.25}
+.ap-card p{margin-top:5px;color:var(--reading)}
+.ap-card small{display:block;margin-top:10px;font-size:13.5px;color:var(--dim)}
+.ap-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.ap-b{min-height:42px;padding:0 19px;border-radius:999px;background:var(--w4);font-weight:580}
+.ap-yes{background:var(--signal);color:#121311}
+.ap-go{background:var(--fg);color:var(--bg)}
+/* Wiki */
+.ap-wiki h4{margin:0 0 14px;font-size:26px;letter-spacing:-.03em;line-height:1.1}
+.ap-wiki dl{margin:0 0 18px}
+.ap-wiki dl div{display:grid;grid-template-columns:8.6em minmax(0,1fr);gap:14px;padding:8px 14px;border-radius:12px}
+.ap-wiki dl div:nth-child(odd){background:var(--w3)}
+.ap-wiki dt{color:var(--dim)}
+.ap-wiki dd{margin:0;font-weight:560}
+.ap-wiki p{max-width:34em;color:var(--reading)}
+/* The Deliverable */
+.ap-doc{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--w3)}
+.ap-doc .ap-bar{padding-right:12px}
+.ap-x{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
+:root:not(.ready) .ap-x{display:none}
+.ap-x svg{width:18px;height:18px;stroke-width:2}
+.ap-paper{flex:1;min-height:0;margin:6px 22px 22px;padding:clamp(22px,2.2vw,34px);border-radius:12px;background:light-dark(#fff,#f4f4f1);color:#121311;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#cfcec8 transparent}
+.ap-paper h4{margin:0 0 .6em;font-size:clamp(25px,2.2vw,32px);font-weight:640;letter-spacing:-.035em;line-height:1.06}
+.ap-paper p+p{margin-top:.8em}
+.ap-paper .ap-pin{display:grid;grid-template-columns:26px minmax(0,1fr);gap:11px;margin:1.1em -10px 1.1em;padding:12px 14px 13px 12px;border-radius:16px;background:#e2e1db;font-size:14.5px;line-height:1.4}
+.ap-pin i{display:grid;place-items:center;width:26px;height:26px;border-radius:50% 50% 50% 6px;background:#121311;color:#f4f4f1;font-size:13px;font-style:normal;font-weight:600}
+.ap-pin b{margin-right:.2em}
+.ap-paper table{font-size:15px}
+.ap-paper :is(td,th){padding:9px 10px;border:0;background:none;text-align:right}
+.ap-paper :is(td,th):first-child{text-align:left}
+.ap-paper th{font-weight:500;color:#50524e}
+.ap-paper .ap-best td{background:#121311;color:#f4f4f1;font-weight:600}
+.ap-paper .ap-best td:first-child{border-radius:999px 0 0 999px;padding-left:16px}
+.ap-paper .ap-best td:last-child{border-radius:0 999px 999px 0;padding-right:16px}
+.ap-paper[data-kind=deck]{display:grid;align-content:start;gap:12px;padding:0;background:none}
+.ap-slide{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:2.1;padding:18px 20px;border-radius:12px;background:light-dark(#fff,#f4f4f1);color:#121311}
+.ap-slide:first-child{background:var(--signal)}
+.ap-slide b{font-size:clamp(20px,1.8vw,26px);letter-spacing:-.03em;line-height:1.08}
+.ap-slide span{font-size:14.5px}
+@media(hover:hover){
+  .ap-side button:not([aria-pressed=true]):hover{background:var(--w2)}
+  .ap-file:hover{background:var(--w4)}
+  .ap-x:hover{background:var(--w4)}
+  .ap-b:hover{transform:translateY(-1px)}
+}
+@media(pointer:coarse){.ap-side button,.ap-b{min-height:44px}.ap-x{width:44px;height:44px}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes ap-rise{from{opacity:0;transform:translateY(9px)}}
+  .ap-in>*{animation:ap-rise .42s var(--out) both}
+  .ap-in>:nth-child(2){animation-delay:50ms}.ap-in>:nth-child(3){animation-delay:100ms}.ap-in>:nth-child(4){animation-delay:150ms}.ap-in>:nth-child(n+5){animation-delay:200ms}
+  .ap-in>.ap-new,.ap-new{animation:ap-rise .36s var(--out) both;animation-delay:0s}
+  @keyframes ap-dot{0%,60%,100%{opacity:.4}30%{opacity:1}}
+  .ap-dots i{animation:ap-dot 1s infinite both}.ap-dots i:nth-child(2){animation-delay:.16s}.ap-dots i:nth-child(3){animation-delay:.32s}
+}
+/* What the window's three parts are for. */
+.ap-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.4vw,60px);margin-top:clamp(28px,2.8vw,44px)}
+.ap-three h3{font-size:clamp(19px,1.5vw,23px);letter-spacing:-.022em}
+.ap-three p{margin-top:8px;font-size:.92em;color:var(--reading)}
+@media(max-width:1180px){
+  /* The Deliverable opens over the thread, where the two would crowd each other. */
+  .ap-win,.ap-win.ap-solo{grid-template-columns:58px 226px minmax(0,1fr);height:620px}
+  .ap-doc{position:absolute;inset:0 0 0 auto;width:min(420px,60%);transform:translateX(102%);visibility:hidden;transition:transform .5s var(--out),visibility 0s .5s}
+  .ap-open .ap-doc{transform:none;visibility:visible;transition:transform .5s var(--out)}
+}
+@media(max-width:900px){
+  .ap-head{text-align:center;padding-top:clamp(34px,6vw,60px)}
+  .ap-head :is(h2,p){margin-inline:auto}
+  .hp-zone{height:clamp(200px,34vw,270px)}
+  .hp-c{-webkit-mask-image:linear-gradient(transparent,#000 12%);mask-image:linear-gradient(transparent,#000 12%)} /* taste-skill-ignore — the same, over a shorter fall */
+}
+@media(max-width:760px){
+  /* On a phone the window is one place at a time, and the project's list is one of them. */
+  .ap-win,.ap-win.ap-solo{display:flex;flex-direction:column;height:min(620px,calc(100svh - var(--top-h) - 20px));min-height:500px;border-radius:22px;font-size:16px}
+  .ap-win{width:calc(100% + 2*var(--gutter) - 20px);margin-inline:calc(10px - var(--gutter))}
+  .ap-rail{display:none}
+  .ap-side{flex:none;padding:10px;background:var(--w1)}
+  .ap-side :is(.ap-proj,h3,.ap-goal,.ap-more){display:none}
+  .ap-nav{display:flex;gap:4px}
+  .ap .ap-nav button{display:flex;flex:1;justify-content:center;gap:7px;min-height:44px;padding:0 8px}
+  .ap-nav svg{display:none}
+  .ap .ap-nav .cnt{margin-left:0}
+  .ap-list{display:none}
+  [data-pane=list] .ap-side{flex:1;overflow-y:auto}
+  [data-pane=list] .ap-list{display:block;margin-top:8px}
+  [data-pane=list] .ap-side .ap-more{display:flex}
+  [data-pane=list] .ap-main{display:none}
+  [data-pane=list] .ap-list button{min-height:52px}
+  .ap-main{flex:1}
+  .ap-bar{min-height:56px;padding:12px 18px 4px 20px}
+  .ap-body{padding:8px 20px 16px}
+  .ap-ask{margin:0 12px 12px}
+  .ap-doc{width:100%}
+  .ap-wiki dl div{grid-template-columns:minmax(0,1fr);gap:0}
+  .ap-three{grid-template-columns:minmax(0,1fr);gap:22px}
+  .hp-zone{height:236px}
+  .hp-say{padding:9px 20px 10px 10px;bottom:30px;font-size:14.5px}
+  .hp-say img{width:38px;height:38px;padding:10px}
+}
+@media print{.hp-c,.hp-zone{display:none}}
+
+/* Say it once: four of a project's threads, side by side. One mind is one surface, and one red thread runs through all four;
+   separate chats are four islands; one long chat is a single column. Every rule here is under #projects, and its keyframes are named pj-*. */
+#projects{padding-top:clamp(64px,7vw,118px)}
 #projects .heading{margin-bottom:clamp(26px,2.6vw,40px)}
-#projects .pj-stage{--space:clamp(18px,1.9vw,30px);border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);overflow:hidden;overflow:clip}
+#projects .pj-stage{--space:clamp(18px,1.9vw,30px);position:relative;border-radius:24px;background:var(--plate);font-size:var(--dial);overflow:hidden;overflow:clip;transition:background-color .4s ease}
 /* The window's bar: whose mind this is, and the three ways to work. */
-#projects .pj-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:70px;padding:12px var(--space);border-bottom:var(--edge)}
+#projects .pj-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:76px;padding:16px var(--space) 8px}
 #projects .pj-of{display:flex;align-items:center;gap:12px;min-width:0;font-size:1.1em;line-height:1.2;color:var(--fg)}
 /* The one face is Pill's: it is there while the threads are one mind, and steps out for the two ways that are not Pill. */
 #projects .pj-of img{flex:none;width:28px;height:34px;transition:opacity .3s ease,margin .45s var(--out),transform .45s var(--out)}
@@ -763,13 +845,13 @@ html.film-open{overflow:hidden}
 #projects .pj-ways button{min-height:42px;padding:0 17px;border-radius:999px;font-size:.92em;font-weight:560;white-space:nowrap;transition:background-color .28s ease,color .28s ease,transform .18s}
 #projects .pj-ways [aria-pressed=true]{background:var(--fg);color:var(--bg)}
 #projects .pj-ways [aria-pressed=false]:hover{background:var(--plate)}
-/* The threads. As one mind they share their edges: one surface, and a line where one thread ends and the next begins. */
+/* The threads. As one mind they share one surface, with room between them and nothing else. */
 #projects .pj-threads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;transition:gap .55s var(--out),padding .55s var(--out)}
-#projects .pj-t{display:flex;flex-direction:column;min-width:0;min-height:13.4em;border:1px solid transparent;border-radius:0;transition:border-color .4s ease,border-radius .55s var(--out),background-color .4s ease} /* taste-skill-ignore — the edge of a chat's own window, inside the product's frame */
-#projects .pj-t+.pj-t{border-left-color:var(--rule)}
+#projects .pj-t{position:relative;display:flex;flex-direction:column;min-width:0;min-height:13.4em;border-radius:0;transition:border-radius .55s var(--out),background-color .4s ease}
 /* As separate chats they stand apart, each a window of its own that knows only what it was told. */
 #projects [data-way=apart] .pj-threads{gap:10px;padding:10px}
-#projects [data-way=apart] .pj-t{border-color:var(--rule);border-radius:15px;background:var(--faint)}
+#projects [data-way=apart] .pj-t{border-radius:16px;background:var(--plate)}
+#projects [data-way=apart].pj-stage{background:var(--faint)}
 /* A thread's name, and the AI that runs it: different agents, and in Pill one mind. */
 #projects .pj-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px var(--space) 0}
 #projects .pj-h h3{min-width:0;font-size:1em;font-weight:600;letter-spacing:-.02em;line-height:1.25;color:var(--fg)}
@@ -782,23 +864,27 @@ html.film-open{overflow:hidden}
 /* The thing that was said once is underlined wherever it is known, with the stroke that underlines "hive mind" at the top of the page. */
 #projects .pj-k{position:relative;font-weight:640;white-space:nowrap}
 #projects .pj-k:after{content:'';position:absolute;left:-.12em;right:-.12em;bottom:-.2em;height:.26em;background:var(--signal);clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%);transform-origin:0 50%}
+/* As one mind, with the four in a row, the underlines are one thread: it leaves the first, runs under the words and through the gap into the
+   next (projects.js measures them and draws it). As separate chats there is nothing between them to draw. */
+#projects .pj-line{position:absolute;left:0;top:0;z-index:2;overflow:visible;pointer-events:none;fill:none;stroke:var(--signal);stroke-width:2.4;stroke-linecap:round}
+#projects .pj-line path{stroke-dasharray:1;stroke-dashoffset:0}
 /* Change your mind in the thread you said it in. */
 #projects .pj-or{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 var(--space) 18px;font-size:.92em;color:var(--dim)}
 #projects .pj-or span{margin-right:2px}
-#projects .pj-or button{min-height:38px;padding:0 14px;border:var(--edge);border-radius:999px;background:var(--plate);color:var(--fg);font-weight:560;transition:background-color .2s ease,transform .18s}
+#projects .pj-or button{min-height:40px;padding:0 15px;border-radius:999px;background:var(--control);color:var(--fg);font-weight:560;transition:background-color .2s ease,transform .18s}
 /* One long chat: a single column, as a chat is, where the asks pile up. */
 #projects .pj-one{min-height:13.4em;padding:6px var(--space) 2px}
 #projects .pj-one .pj-msgs{width:min(100%,31em);margin-inline:auto;padding-inline:0}
 #projects .pj-one .pj-or{justify-content:center;padding-inline:0}
 /* Under the threads: what this way of working comes to, and some of the project's other threads by name. */
-#projects .pj-foot{display:flex;align-items:baseline;justify-content:space-between;gap:4px 32px;padding:15px var(--space) 16px;border-top:var(--edge);line-height:1.35}
+#projects .pj-foot{display:flex;align-items:baseline;justify-content:space-between;gap:4px 32px;padding:12px var(--space) 22px;line-height:1.35}
 #projects .pj-say{flex:none;font-weight:580;letter-spacing:-.018em;color:var(--fg)}
 #projects .pj-more{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.92em;color:var(--dim)}
 #projects [data-way=long] .pj-more{visibility:hidden}
 /* Without script the window is a still picture of one mind: what would only work with it is not drawn. */
 :root:not(.ready) #projects :is(.pj-ways,.pj-or){display:none}
 @media(hover:hover){
-  #projects .pj-or button:hover{background:var(--surface)}
+  #projects .pj-or button:hover{background:var(--fg);color:var(--bg)}
 }
 /* Under a finger, at any width, each is as tall as a fingertip. */
 @media(pointer:coarse){
@@ -811,17 +897,17 @@ html.film-open{overflow:hidden}
   @keyframes pj-draw{from{transform:scaleX(0)}}
   #projects .pj-go{animation:pj-arrive .5s var(--out) both;animation-delay:var(--d,0ms)}
   #projects .pj-me.pj-go{transform-origin:100% 100%;animation-name:pj-pop;animation-duration:.42s}
+  #projects .pj-line.pj-run path{animation:pj-thread .9s var(--io) both;animation-delay:var(--d,0ms)}
+  @keyframes pj-thread{from{stroke-dashoffset:1}}
+  #projects .pj-held .pj-line{opacity:0}
   #projects .pj-go .pj-k:after{animation:pj-draw .55s var(--out) both;animation-delay:calc(var(--d,0ms) + 180ms)}
   /* Held back while the window waits out of sight (projects.js): not drawn, but still there to be read out or found. */
   #projects .pj-held .pj-msgs>li{opacity:0}
 }
 @media(max-width:1180px){
-  /* Two by two, where four across would crowd what is said. The lines between threads follow them. */
+  /* Two by two, where four across would crowd what is said. */
   #projects .pj-threads{grid-template-columns:repeat(2,minmax(0,1fr))}
   #projects .pj-t{min-height:11.6em}
-  #projects .pj-t:nth-child(odd){border-left-color:transparent}
-  #projects .pj-t:nth-child(n+3){border-top-color:var(--rule)}
-  #projects [data-way=apart] .pj-t{border-color:var(--rule)}
   #projects .pj-one{min-height:0;padding-bottom:8px}
 }
 @media(max-width:980px){
@@ -839,9 +925,6 @@ html.film-open{overflow:hidden}
   /* One thread under another, as a list of chats is. */
   #projects .pj-threads{grid-template-columns:minmax(0,1fr)}
   #projects .pj-t{min-height:0}
-  #projects .pj-t:nth-child(n){border-left-color:transparent}
-  #projects .pj-t+.pj-t{border-top-color:var(--rule)}
-  #projects [data-way=apart] .pj-t:nth-child(n){border-color:var(--rule)}
   #projects [data-way=apart] .pj-threads{gap:8px;padding:8px}
   #projects .pj-h{padding-top:15px}
   #projects .pj-msgs{gap:9px;padding-block:11px 17px}
@@ -863,12 +946,12 @@ html.film-open{overflow:hidden}
 #mind .mn-work{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:center;gap:clamp(30px,4.4vw,72px)}
 
 /* The list is a sheet of your own paper, the same in both themes: paper is paper. */
-#mind .mn-list{padding:clamp(24px,2.5vw,38px) clamp(22px,2.4vw,36px) clamp(14px,1.5vw,22px);background:#fffcf5;color:#191d19;font:400 clamp(17px,1.28vw,19.5px)/1.3 Georgia,serif;letter-spacing:0;transform:rotate(-1.3deg);box-shadow:0 0 0 1px #0000000f,0 14px 34px -22px #00000073} /* taste-skill-ignore — a sheet of paper lying on the page */
-#mind .mn-list h3{font:italic 400 1.34em/1.15 Georgia,serif;letter-spacing:-.01em;color:inherit}
+#mind .mn-list{padding:clamp(26px,2.7vw,42px) clamp(24px,2.5vw,38px) clamp(22px,2.2vw,34px);border-radius:16px;background:light-dark(#fff,#f4f4f1);color:#121311;font-size:clamp(17px,1.28vw,19.5px);line-height:1.3;letter-spacing:-.01em;transform:rotate(-1.3deg)}
+#mind .mn-list h3{font-size:1.5em;line-height:1.1;letter-spacing:-.032em;color:inherit}
 #mind .mn-list ol{margin:clamp(12px,1.2vw,18px) 0 0;padding:0;list-style:none}
-#mind .mn-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 .7em;min-height:3.15em;padding:.55em 0;border-top:1px solid #191d191f;line-height:1.28} /* taste-skill-ignore — a ruled sheet: the page's own lists are ruled the same way */
+#mind .mn-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 .75em;min-height:2.9em;padding:.4em 0;line-height:1.28}
 /* A box to tick, as a list has. */
-#mind .mn-box{position:relative;width:.92em;height:.92em;border:1.5px solid currentColor;border-radius:3px;transition:color .45s ease}
+#mind .mn-box{position:relative;width:.92em;height:.92em;border:1.8px solid currentColor;border-radius:.3em;transition:color .45s ease}
 #mind .mn-box:after{content:'';position:absolute;left:28%;top:2%;width:32%;height:62%;border:solid currentColor;border-width:0 2px 2px 0;opacity:0;transform:rotate(42deg) scale(.6);transform-origin:70% 80%;transition:transform .3s var(--out) .12s,opacity .2s ease .12s}
 /* A job that is done is crossed out along its own words, line by line, and its box is ticked. */
 #mind .mn-what>span{background:linear-gradient(currentColor,currentColor) 0 58%/0 1.5px no-repeat;transition:background-size .55s var(--io),color .45s ease} /* taste-skill-ignore — one bar of one colour is the stroke through a done line; nothing fades */
@@ -876,7 +959,7 @@ html.film-open{overflow:hidden}
 #mind .mn-done .mn-box:after{opacity:1;transform:rotate(42deg) scale(1)}
 #mind .mn-done .mn-box{color:#191d19a8}
 /* Who did it, in the page's own hand. */
-#mind .mn-who{font:560 max(13px,.72em)/1.2 "Instrument Sans",Arial,sans-serif;letter-spacing:-.012em;white-space:nowrap;color:#191d19;transition:opacity .4s ease .25s}
+#mind .mn-who{font-size:max(13px,.74em);font-weight:560;line-height:1.2;white-space:nowrap;color:#191d19;transition:opacity .4s ease .25s}
 #mind li:not(.mn-done):not(.mn-yours) .mn-who{opacity:0;visibility:hidden;transition:none}
 /* The one line that is yours. Red is what reaches you. */
 #mind .mn-yours .mn-what{font-weight:700}
@@ -885,13 +968,27 @@ html.film-open{overflow:hidden}
 
 /* What four of the project's threads made, at the same time. */
 #mind .mn-scene{--space:clamp(18px,2.1vw,32px);padding:0 var(--space) var(--space);border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial)}
-#mind .mn-of{display:flex;align-items:center;gap:11px;min-height:62px;margin-inline:calc(-1*var(--space));padding:10px var(--space);border-bottom:var(--edge);line-height:1.2}
+#mind .mn-of{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:72px;padding:14px 0 0;line-height:1.2}
+#mind .mn-of p{display:flex;align-items:center;gap:11px;min-width:0;color:var(--dim)}
+#mind .mn-ways{display:flex;flex:none;gap:4px;padding:4px;border-radius:999px;background:var(--surface)}
+#mind .mn-ways button{min-height:40px;padding:0 16px;border-radius:999px;font-size:.92em;font-weight:560;white-space:nowrap;transition:background-color .28s ease,color .28s ease,transform .18s}
+#mind .mn-ways [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+:root:not(.ready) #mind .mn-ways{display:none}
+@media(hover:hover){#mind .mn-ways [aria-pressed=false]:hover{background:var(--control)}}
+@media(pointer:coarse){#mind .mn-ways button{min-height:44px}}
+/* How they did it: a line for each thing a thread did, with the tool it called. */
+#mind .mn-how{display:grid;gap:2px;margin:0;padding:calc(var(--space) - 8px) 0 0;list-style:none;line-height:1.36}
+#mind .mn-how li{display:grid;grid-template-columns:7.4em 10.6em minmax(0,1fr);align-items:baseline;gap:2px 12px;padding:4px 0;font-size:.96em}
+#mind .mn-how b{font-weight:600;color:var(--fg)}
+#mind .mn-how code{justify-self:start;padding:.16em .55em;border-radius:6px;background:var(--surface);color:var(--fg);font:500 .84em/1.4 "JetBrains Mono",monospace;letter-spacing:-.01em}
+#mind .mn-how span{color:var(--reading);text-wrap:pretty}
+#mind .mn-how li:last-child code{background:var(--signal);color:#121311}
 #mind .mn-of img{flex:none;width:26px;height:32px}
 #mind .mn-of strong{font-size:1.06em;color:var(--fg)}
-#mind .mn-of span{margin-left:auto;font-size:.92em;white-space:nowrap;color:var(--dim)}
+#mind .mn-of p span{margin-left:4px;font-size:.92em;white-space:nowrap}
 #mind .mn-pieces{display:grid;grid-template-columns:1.22fr 1fr 1fr .96fr;gap:0 clamp(10px,1.2vw,18px);padding-top:var(--space)}
 #mind .mn-p{min-width:0;margin:0;transition:transform .8s var(--out)}
-#mind .mn-sheet{position:relative;display:flex;flex-direction:column;align-items:flex-start;height:clamp(150px,13.4vw,198px);padding:clamp(11px,1vw,15px);border-radius:8px;overflow:hidden;background:#fffcf5;color:#151914;font-size:clamp(12.5px,1vw,15px);font-weight:520;line-height:1.2;box-shadow:0 0 0 1px #0000001a;transition:background-color .45s ease,box-shadow .45s ease} /* taste-skill-ignore — the edge of a sheet */
+#mind .mn-sheet{position:relative;display:flex;flex-direction:column;align-items:flex-start;height:clamp(150px,13.4vw,198px);padding:clamp(11px,1vw,15px);border-radius:8px;overflow:hidden;background:#fffcf5;color:#151914;font-size:clamp(12.5px,1vw,15px);font-weight:520;line-height:1.2;transition:background-color .45s ease,box-shadow .45s ease} /* taste-skill-ignore — the edge of a sheet */
 #mind .mn-sheet b{font-weight:640;letter-spacing:-.03em;color:inherit}
 #mind .mn-sheet small{font-size:1em;font-weight:480;color:#151914b3}
 #mind .mn-p figcaption{margin-top:10px;font-size:.88em;font-weight:560;line-height:1.25;color:var(--fg);transition:color .45s ease}
@@ -905,7 +1002,7 @@ html.film-open{overflow:hidden}
 /* The newsletter: one piece, and its price. */
 #mind .mn-mail b{margin-top:.55em;font-size:1.1em;line-height:1.1}
 #mind .mn-mail strong{margin-top:.12em;font-size:1.75em;font-weight:650;letter-spacing:-.05em;line-height:1.08;white-space:nowrap}
-#mind .mn-old{margin-right:.06em;text-decoration:line-through;text-decoration-thickness:.07em;color:#15191480}
+#mind .mn-old{margin-right:.06em;text-decoration:line-through;text-decoration-thickness:.07em;color:#151914a8}
 #mind .mn-cta{margin-top:auto;padding:.36em .85em .42em;border-radius:99px;background:#151914;color:#fffcf5;font-size:.9em;font-weight:600;white-space:nowrap}
 /* Three posts: the same photograph, cut three ways. Each is a picture of its own, so the sheet under them is not drawn. */
 #mind .mn-posts .mn-sheet{display:grid;grid-template:minmax(0,1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:4px;padding:0;border-radius:0;background:none;box-shadow:none}
@@ -916,9 +1013,9 @@ html.film-open{overflow:hidden}
 #mind .mn-posts span:nth-child(2) img{object-position:6% 50%;transform:scale(1.14);transform-origin:50% 56%}
 #mind .mn-posts span:nth-child(3) img{object-position:95% 50%;transform:scale(1.12);transform-origin:50% 47%}
 /* What the cafés are sent. */
-#mind .mn-cafes b{margin-top:.4em;font:400 1.22em/1.1 Georgia,serif;letter-spacing:-.01em}
+#mind .mn-cafes b{margin-top:.4em;font-size:1.16em;line-height:1.1;letter-spacing:-.02em}
 #mind .mn-cafes dl{width:100%;margin:auto 0 0;font-size:.97em}
-#mind .mn-cafes dl div{display:flex;justify-content:space-between;gap:8px;padding:.36em 0;border-top:1px solid #1519141f} /* taste-skill-ignore — the rows of a price list */
+#mind .mn-cafes dl div{display:flex;justify-content:space-between;gap:8px;padding:.3em 0} /* taste-skill-ignore — the rows of a price list */
 #mind .mn-cafes dl div:last-child{padding-bottom:0}
 #mind .mn-cafes dt,#mind .mn-cafes dd{margin:0}
 #mind .mn-cafes dd{font-weight:620}
@@ -962,6 +1059,10 @@ html.film-open{overflow:hidden}
   @keyframes mn-land{0%{transform:scale(.86);opacity:.2}}
   #mind .mn-new.mn-in{display:inline-block;animation:mn-land .5s var(--out)}
   #mind .mn-inbox :is(.cnt,.button).mn-in{animation:mn-land .5s var(--out)}
+  @keyframes mn-line{from{opacity:0;transform:translateX(-10px)}}
+  #mind .mn-how:not([hidden]) li{animation:mn-line .45s var(--out) both}
+  #mind .mn-how li:nth-child(2){animation-delay:60ms}#mind .mn-how li:nth-child(3){animation-delay:120ms}#mind .mn-how li:nth-child(4){animation-delay:180ms}
+  #mind .mn-how li:nth-child(5){animation-delay:240ms}#mind .mn-how li:nth-child(6){animation-delay:300ms}#mind .mn-how li:nth-child(7){animation-delay:360ms}#mind .mn-how li:nth-child(8){animation-delay:420ms}
 }
 @media(max-width:1180px){
   /* The list over what was made, both in the middle: side by side, the pieces would be too small to read. */
@@ -972,7 +1073,11 @@ html.film-open{overflow:hidden}
 }
 @media(max-width:640px){
   #mind .mn-scene{--space:14px;border-radius:18px}
-  #mind .mn-of{min-height:56px}
+  #mind .mn-of{flex-direction:column;align-items:stretch;gap:10px;padding-top:16px}
+  #mind .mn-ways button{flex:1;padding:0 6px}
+  #mind .mn-how li{grid-template-columns:minmax(0,1fr) auto;padding:9px 0}
+  #mind .mn-how code{font-size:12px}
+  #mind .mn-how span{grid-column:1/-1}
   /* Two by two, and the moment said in a line of its own. */
   #mind .mn-pieces{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
   #mind .mn-sheet{height:clamp(136px,40vw,180px);padding:11px;font-size:13.5px}
@@ -988,6 +1093,74 @@ html.film-open{overflow:hidden}
   #mind .mn-list{padding:22px 20px 14px;font-size:17px}
 }
 
+/* One Outcome in time. Every step is a capsule: where it starts is when it started (--a, in hundredths of the row), how long it is
+   is --w. They fall from the first to the last, and the ask stands over the space they leave at the top, what it is about under
+   the space they leave at the foot. Every rule is under .plans. */
+.plans article{position:relative;font-size:var(--dial)}
+.plans .askfrom{position:absolute;top:0;right:0;width:41%;display:grid;justify-items:end;text-align:right}
+.plans .ui-h{font-weight:600;color:var(--fg);line-height:1.35}
+.plans .ui-h span{display:block;font-weight:450;color:var(--dim)}
+.block .plans .bub{width:fit-content;margin-top:14px;padding:.72em 1.1em .78em;border-radius:26px 26px 26px 8px;background:var(--surface);color:var(--fg);font-size:clamp(17px,1.5vw,22px);font-weight:500;letter-spacing:-.014em;line-height:1.3;text-align:left;text-wrap:pretty}
+.block .plans .bub.me{border-radius:26px 26px 8px 26px;background:var(--fg);color:var(--bg);font-weight:560}
+.block .plans .via{margin-top:9px;font-size:.92em;color:var(--dim)}
+.plans .rows{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.plans li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:76px;margin-left:calc(var(--a)*1%);width:calc(var(--w)*1%);padding:10px 26px 11px 14px;border-radius:999px;background:var(--surface)}
+.plans .by{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--control);font-weight:600}
+.plans .by img{width:21px;height:21px}
+.plans .by svg{width:21px;height:21px}
+.block .plans li p{min-width:0;color:var(--fg);line-height:1.3}
+.plans li b{display:block;font-weight:600;letter-spacing:-.012em}
+.plans li small{display:block;margin-top:2px;font-size:.9em;color:var(--dim)}
+.plans .at{align-self:center;font-size:.88em;font-weight:500;color:var(--dim);white-space:nowrap}
+/* The one that is yours. */
+.plans .you{background:var(--signal)}
+.block .plans .you :is(p,b,small),.plans .you .at{color:#121311}
+.plans .you .by{background:#121311;color:#f4f4f1;font-size:.92em}
+/* What the Outcome is about, in the corner the capsules leave. */
+.plans .outart{position:absolute;left:0;bottom:6px;width:19%;max-width:none;margin:0;font-size:clamp(12px,1vw,15px)}
+.outart{position:relative;font-weight:540}
+.wallet{aspect-ratio:1.24}
+.wallet div{position:absolute;width:85%;aspect-ratio:1.62;display:flex;flex-direction:column;justify-content:space-between;background:#c9c8c0;color:#181a17;top:0;left:0;transform:rotate(-8deg);border-radius:12px;padding:8%}
+.wallet div+div{background:light-dark(#121311,#2f3130);color:#f6f6f1;top:auto;left:auto;right:3%;bottom:0;transform:rotate(4deg)}
+.wallet div+div:before{content:'';position:absolute;width:15%;height:17%;border-radius:4px;right:8%;background:#e3c28d}
+.plans .sale{padding:8% 7%;border-radius:12px;font-size:clamp(17px,1.55vw,23px);line-height:1.08;letter-spacing:-.02em;aspect-ratio:1.6;background:#ff7031 url(/assets/sun0.webp) center/cover;color:#151914;transform:rotate(-3deg)}
+.bill,.ticket{display:grid;gap:10px;padding:9%;border-radius:12px;background:#fffff9;color:#171b19;transform:rotate(-3deg)}
+.block .bill b,.block .ticket b{font-size:1.7em;font-weight:600;letter-spacing:-.02em;color:#171b19}
+.ticket del{font-size:1.4em;color:#171b19a6}
+@media(prefers-reduced-motion:no-preference){
+  /* A chosen Outcome falls into place, a step at a time. */
+  @keyframes pl-fall{from{opacity:0;transform:translateX(-26px)}}
+  .plans .selected li{animation:pl-fall .55s var(--out) both}
+  .plans .selected li:nth-child(2){animation-delay:60ms}
+  .plans .selected li:nth-child(3){animation-delay:150ms}
+  .plans .selected li:nth-child(4){animation-delay:220ms}
+  .plans .selected li:nth-child(5){animation-delay:320ms}
+  .plans .selected li:nth-child(6){animation-delay:420ms}
+}
+@media(min-width:1101px) and (max-width:1290px){
+  .plans li{min-height:72px;padding-right:20px;gap:0 11px;letter-spacing:-.01em}
+  .plans .by{width:42px;height:42px}
+}
+/* Where a capsule cannot hold its words on its own share of the row, the ask stands over them and they step in by less. */
+@media(max-width:1100px){
+  .plans .askfrom{position:static;width:auto;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 24px;margin-bottom:22px;text-align:left}
+  .plans .ui-h{align-self:start}
+  .block .plans .bub{margin:0;justify-self:end}
+  .block .plans .via{grid-column:2;margin:0}
+  .plans li{width:calc(100% - 26%);margin-left:calc(var(--a)*.4%)}
+  .plans .outart{display:none}
+}
+@media(max-width:700px){
+  .plans .askfrom{grid-template-columns:minmax(0,1fr);justify-items:start;gap:10px}
+  .block .plans .bub{justify-self:end;font-size:18px}
+  .block .plans .via{grid-column:1;justify-self:end}
+  .plans li{width:auto;margin-left:calc(var(--a)*.12%);min-height:72px;padding:11px 20px 12px 11px;gap:0 11px;border-radius:36px}
+  .plans .by{width:44px;height:44px}
+  .plans .at{grid-area:1/3;align-self:start;padding-top:.3em;font-size:13px}
+  .plans li small{font-size:14px}
+  .plans .rows{gap:8px;font-size:15.5px}
+}
+
 /* The dial: one pill, five kinds of work, in the order people let go of them. The red part runs on its own: the pill fills as you let go. */
 /* --n is how many kinds run on their own, 0 to 5. The red layer covers that many fifths of the pill, and the handle stands where it ends. */
 #control .heading{margin-bottom:clamp(30px,3.4vw,54px)}
@@ -997,7 +1170,7 @@ html.film-open{overflow:hidden}
 .block .dial-say b{color:var(--fg);font-weight:600}
 @keyframes say{from{opacity:0}}
 .dial-say b.tick{animation:say .34s var(--out)}
-#scope{flex:none;appearance:none;-webkit-appearance:none;min-height:44px;padding:0 40px 0 18px;border:var(--edge);border-radius:999px;font-size:16px;font-weight:550;letter-spacing:-.014em;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 16px center/12px 8px no-repeat}
+#scope{flex:none;appearance:none;-webkit-appearance:none;min-height:44px;padding:0 40px 0 18px;border-radius:999px;font-size:16px;font-weight:550;letter-spacing:-.014em;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 16px center/12px 8px no-repeat}
 #scope option{background:var(--surface);color:var(--fg)}
 
 .dial{--n:2;--tip:30px;--ic-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5.5 3.5 9 7 12.5M11 5.5 14.5 9 11 12.5'/%3E%3C/svg%3E");--ic-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7 9 3.5 12.5 7M5.5 11 9 14.5 12.5 11'/%3E%3C/svg%3E");position:relative;font-size:var(--dial)}
@@ -1040,11 +1213,6 @@ html.film-open{overflow:hidden}
 .dial.still .c,.dial.still .c span{transition:none}
 /* The ring is for the keyboard. A hand that has just let go of the handle (.ptr, from dial.js) does not get one. */
 .dial:not(.ptr):has(#dial-in:focus-visible) .grip i:before{outline:3px solid var(--accent);outline-offset:4px}
-/* Under the pill: the two places you spend your time in. */
-.places{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:clamp(40px,4.4vw,70px)}
-.places p{max-width:46ch;margin-top:.45em;font-size:.94em}
-.places p+p{margin-top:.8em}
-
 @media(prefers-reduced-motion:no-preference){
   /* Once the pill has filled on its own (dial.js), the handle moves twice: it is there to be taken. */
   @keyframes nudge{50%{translate:7px 0}}
@@ -1066,9 +1234,6 @@ html.film-open{overflow:hidden}
   .dial[data-n="0"] .grip i,.dial[data-n="5"] .grip i{translate:none}
   .dial.drag .grip i:before{transform:scaleX(1.16)}
   @media(prefers-reduced-motion:no-preference){@keyframes nudge{50%{translate:0 7px}}}
-}
-@media(max-width:760px){
-  .places{grid-template-columns:1fr;gap:28px}
 }
 @media(max-width:599px){
   .dial-bar{flex-direction:column;align-items:stretch}
@@ -1101,15 +1266,15 @@ html.film-open{overflow:hidden}
 .plug.typing .made{visibility:hidden}
 .plug.done .made{animation:made .5s var(--out)}
 /* Under the catalogue: two more ways it reaches your work. The second is a Playbook lying over a page of the project Wiki. */
-.lore{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));align-items:start;width:96%;max-width:440px;min-height:180px;margin:32px auto 44px;font-size:15px;line-height:1.3}
-.lore>div{grid-row:1;display:grid;align-content:start;padding:15px 18px 14px;border:var(--edge);border-radius:14px;background:var(--plate);box-shadow:var(--lift)} /* taste-skill-ignore — two sheets lying on one another, as the browser specimen beside them floats */
+.lore{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));align-items:start;width:96%;max-width:440px;min-height:180px;margin:0 auto 26px;align-self:center;font-size:15px;line-height:1.3}
+.lore>div{grid-row:1;display:grid;align-content:start;padding:16px 18px 14px;border-radius:14px;background:var(--control)}
 .lore span{color:var(--dim);font-size:13px}
 .block .lore b{margin:1px 0 7px;font-size:16.5px;font-weight:600;letter-spacing:-.02em;color:var(--fg)}
 .wiki{grid-column:1/12;transform:rotate(-3.5deg)}
-.block .lore .wiki p{max-width:none;margin:0;padding:5px 0;border-top:var(--edge);font-size:14px;color:var(--reading)}
-.playbook{grid-column:10/21;margin-top:34px;transform:rotate(2deg)}
+.block .lore .wiki p{max-width:none;margin:0;padding:4px 0;font-size:14px;color:var(--reading)}
+.playbook{grid-column:10/21;outline:7px solid var(--plate);margin-top:34px;transform:rotate(2deg)}
 .playbook ol{display:grid;margin:0;padding:0;list-style:none}
-.playbook li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:var(--edge);font-size:14px;font-weight:540}
+.playbook li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;font-weight:540}
 .playbook img{width:16px;height:16px;flex:none}
 /* Where the catalogue's column is narrow, four to a row: the marks keep their size. */
 @media(max-width:1100px){
@@ -1123,14 +1288,43 @@ html.film-open{overflow:hidden}
   .apps .own{font-size:14px;gap:.25em}
 }
 
+/* The whole catalogue, by name. The kind of work that is chosen is lit; the rest stay readable round it. */
+#integrations .wl{margin-top:clamp(44px,5vw,84px)}
+#integrations .wl-by{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:clamp(20px,2vw,30px)}
+:root:not(.ready) #integrations .wl-by{display:none}
+#integrations .wl-by button{min-height:44px;padding:0 clamp(12px,1.05vw,16px);border-radius:999px;background:var(--control);font-size:clamp(14.5px,1.06vw,16px);font-weight:560;transition:background-color .25s ease,color .25s ease,transform .18s}
+#integrations .wl-by span{margin-left:.3em;font-weight:450;color:var(--dim)}
+#integrations .wl-by [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#integrations .wl-by [aria-pressed=true] span{color:inherit;opacity:.72}
+#integrations .wl-all{margin:0;padding:0;list-style:none;font-size:clamp(15.5px,1.18vw,17px);font-weight:500;line-height:1.62;color:var(--mute)}
+#integrations .wl-all li{display:inline-block;transition:color .35s ease}
+#integrations .wl-all li:not(:last-child):after{content:","}
+#integrations .wl-all .on{color:var(--fg)}
+:root:not(.ready) #integrations .wl-all{color:var(--reading)}
+@media(hover:hover){#integrations .wl-by [aria-pressed=false]:hover{background:var(--plate)}}
+@media(max-width:760px){
+  /* A phone reads one kind at a time. */
+  #integrations .wl-by button{padding:0 14px;font-size:15px}
+  .ready #integrations .wl-all li:not(.on){display:none}
+  .ready #integrations .wl-all .on:not(:has(+.on)):after{content:none}
+}
+
 /* Just text it: the assistant in the three apps it lives in. Each screen is that app's own: its bar, its thread and its field, in its own light and dark. */
 /* A screen is drawn 375 points across and scales as one piece: .tx-dev is a size container, and one em inside .tx-bez is the 17 point body size at that width
    (14.5px where a browser has no container units). The type is the system face, as in the apps themselves. */
 .tx-row{display:flex;justify-content:space-between;gap:clamp(18px,2.4vw,40px);padding-block:2px}
 .tx-ph{flex:none;width:clamp(292px,23.6vw,340px);margin:0}
+@media(min-width:1100px){
+  /* The words stand beside the phones, and the phones a little apart in height, as three people hold them. */
+  #assistant{display:grid;grid-template-columns:minmax(0,3.1fr) minmax(0,8.9fr);gap:clamp(28px,3vw,52px);align-items:center}
+  #assistant .heading{display:block;margin:0}
+  #assistant .heading p{margin-top:24px}
+  .tx-row{gap:clamp(14px,1.5vw,24px)}
+  .tx-ph{flex:1 1 0;width:auto;min-width:0}
+}
 .tx-ph figcaption{margin-top:clamp(14px,1.4vw,20px);text-align:center;font-size:clamp(15px,1.17vw,18px);font-weight:560}
 .tx-dev{container-type:inline-size}
-.tx-bez{font-size:14.5px;font-size:calc(100cqw*17/393);padding:.53em;border-radius:3.24em;background:#0a0a0b;box-shadow:0 0 0 1px light-dark(#c4c3bd,#353636)} /* taste-skill-ignore — the edge of the device */
+.tx-bez{font-size:14.5px;font-size:calc(100cqw*17/393);padding:.53em;border-radius:3.24em;background:light-dark(#121311,#2d2e2e)}
 .tx-scr{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;aspect-ratio:375/812;overflow:hidden;border-radius:2.71em;background:var(--c-bg);color:var(--c-ink);font:400 1em/1.294 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.024em;font-variant-numeric:normal;text-align:left;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;user-select:none;cursor:default}
 /* The phone's own strip: the time, the island, signal, Wi-Fi and battery. At the foot, the home indicator. */
 .tx-sb{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;height:3.18em;padding:.32em 1.82em 0 2.3em}
@@ -1167,7 +1361,7 @@ html.film-open{overflow:hidden}
 .tx-dots i{width:.47em;height:.47em;border-radius:50%;background:var(--c-dim)}
 
 /* iMessage */
-.tx-im{--c-bg:light-dark(#fff,#000);--c-bar:light-dark(#f7f7f7,#1a1a1c);--c-line:light-dark(#d6d6d9,#2a2a2d);--c-in:light-dark(#e9e9eb,#262629);--c-out:light-dark(#007aff,#0a84ff);--c-ink:light-dark(#000,#fff);--c-dim:light-dark(#8a8a8e,#8d8d93)}
+.tx-im{--c-bg:light-dark(#fff,#000);--c-bar:light-dark(#f7f7f7,#1a1a1c);--c-line:light-dark(#d6d6d9,#2a2a2d);--c-in:light-dark(#e9e9eb,#262629);--c-out:light-dark(#006fe6,#0a6cdb);--c-ink:light-dark(#000,#fff);--c-dim:light-dark(#8a8a8e,#8d8d93)}
 .tx-im .tx-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:3.32em 1em .4em .7em}
 .tx-im .tx-bk,.tx-im .tx-act{stroke:var(--c-out)}
 .tx-im .tx-bk{margin-top:.88em}
@@ -1202,7 +1396,7 @@ html.film-open{overflow:hidden}
 .tx-im .tx-ib{gap:.6em;padding:.42em .94em 1.92em .76em;background:var(--c-bg)}
 .tx-im .tx-add{display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:var(--c-in);color:var(--c-dim)}
 .tx-im .tx-add svg{width:1.12em;height:1.12em;stroke-width:2.3}
-.tx-im .tx-fd{padding:0 .62em 0 .82em;border:1px solid light-dark(#cdcdd1,#3a3a3c);color:light-dark(#bdbdc2,#59595e)} /* taste-skill-ignore — the app’s own field */
+.tx-im .tx-fd{padding:0 .62em 0 .82em;border:1px solid light-dark(#cdcdd1,#3a3a3c);color:light-dark(#737378,#8e8e93)} /* taste-skill-ignore — the app’s own field */
 .tx-im .tx-fd svg{width:1.18em;height:1.18em;stroke:var(--c-dim);stroke-width:1.7}
 
 /* WhatsApp */
@@ -1253,7 +1447,7 @@ html.film-open{overflow:hidden}
 .tx-tg .tx-day{align-self:center;margin:.9em 0 .25em;padding:.2em .82em;border-radius:1em;background:light-dark(rgb(52 84 48/.44),rgb(30 44 58/.82));color:#fff;font-size:.74em;font-weight:600;letter-spacing:0}
 .tx-tg .tx-ib{gap:.62em;padding:.42em .8em 1.92em .7em;background:var(--c-bar);box-shadow:0 -1px 0 var(--c-line)} /* taste-skill-ignore — the app’s own bar */
 .tx-tg .tx-ib svg{width:1.52em;height:1.52em;stroke:var(--c-dim);stroke-width:1.55}
-.tx-tg .tx-fd{padding:0 .5em 0 .82em;border:1px solid light-dark(#dadada,#22303d);background:light-dark(#fff,#242f3d);color:light-dark(#aeb2b7,#6d7f8f)} /* taste-skill-ignore — the app’s own field */
+.tx-tg .tx-fd{padding:0 .5em 0 .82em;border:1px solid light-dark(#dadada,#22303d);background:light-dark(#fff,#242f3d);color:light-dark(#6b7075,#93a4b3)} /* taste-skill-ignore — the app’s own field */
 .tx-tg .tx-fd svg{width:1.3em;height:1.3em}
 
 .tx-msgs .tx-day:first-child{margin-top:0}
@@ -1282,6 +1476,105 @@ html.film-open{overflow:hidden}
   .tx-row::-webkit-scrollbar{display:block;height:8px}
   .tx-row::-webkit-scrollbar-thumb{border-radius:8px;background:var(--control)}
 }
+
+/* Open the capsule: Pill's two halves, pulled apart, and the label that says what is in it. Every rule is under #inside. */
+#inside .in-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(40px,6vw,100px);align-items:start}
+#inside .in-p{max-width:36em;margin-top:26px;color:var(--reading)}
+/* The capsule. Its two halves meet until it is seen, then come apart as far as the strands between them reach (--gap). */
+#inside .in-cap{--gap:clamp(96px,9vw,136px);display:grid;width:min(100%,400px);margin:clamp(34px,3.6vw,56px) auto 0}
+#inside .in-half{position:relative;z-index:1;display:grid;justify-items:center;align-content:space-between;gap:20px;min-height:clamp(300px,25vw,350px);text-align:center}
+#inside .in-hub{padding:clamp(56px,5vw,72px) 34px 30px;border-radius:200px 200px 26px 26px;background:var(--signal);color:#121311}
+#inside .in-work{padding:30px 34px clamp(56px,5vw,72px);border-radius:26px 26px 200px 200px;background:light-dark(#fff,#f4f4f1);color:#121311}
+#inside .in-half h3{font-size:clamp(26px,2.2vw,34px);letter-spacing:-.03em;color:#121311}
+#inside .in-half ul{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:300px;margin:0;padding:0;list-style:none}
+#inside .in-half button{min-height:40px;padding:0 15px;border-radius:999px;color:#121311;font-size:clamp(16px,1.22vw,18px);font-weight:560;transition:background-color .22s ease,color .22s ease,transform .18s}
+#inside .in-half button[data-lit]{background:#121311;color:#f4f4f1}
+#inside .in-strands{display:block;width:100%;height:var(--gap);overflow:visible;stroke-width:1.3;stroke-linecap:butt}
+#inside .in-strands path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--signal)}
+#inside .in-strands .st-n{stroke:light-dark(#121311,#f4f4f1)}
+@media(hover:hover){
+  #inside .in-hub button:not([data-lit]):hover{background:#e2330d}
+  #inside .in-work button:not([data-lit]):hover{background:#dddcd6}
+}
+@media(pointer:coarse){#inside .in-half button{min-height:44px}}
+#inside .in-half button:focus-visible{outline-color:#121311;outline-offset:2px}
+:root:not(.ready) #inside .in-half button{pointer-events:none}
+/* The label: paper in both themes, ruled with bars as a label is. */
+#inside .in-label{padding:clamp(24px,2.7vw,42px);border-radius:16px;background:light-dark(#fff,#f4f4f1);color:#121311;font-size:clamp(15.5px,1.13vw,17px);line-height:1.42;scroll-margin-top:calc(var(--top-h) + 20px)}
+#inside .in-label p{color:#121311}
+#inside .in-label b{font-weight:680;color:#121311}
+#inside .in-title{font-size:clamp(38px,4.5vw,66px);font-weight:700;letter-spacing:-.045em;line-height:1}
+#inside .in-serv{margin-top:10px}
+#inside .in-bar{height:12px;margin:18px 0 14px;border-radius:99px;background:#121311}
+#inside .in-thin{height:5px;margin:12px 0}
+#inside .in-head{display:flex;justify-content:space-between;gap:16px;padding:0 0 4px}
+#inside details{border-radius:12px;margin-inline:-14px;padding-inline:14px;transition:background-color .25s ease}
+#inside details[open]{background:light-dark(#eeede8,#e2e1db)}
+#inside summary{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:4px 14px;min-height:46px;padding:8px 0;font-size:inherit;font-weight:450;line-height:1.3}
+#inside summary span{text-align:right}
+#inside summary:after{width:13px;height:13px;justify-self:end}
+#inside summary:focus-visible{outline-color:#121311;outline-offset:3px;border-radius:8px}
+#inside details p{max-width:58ch;padding:0 32px 14px 0;color:#2f312d}
+#inside code{padding:.08em .36em;border-radius:5px;background:light-dark(#dddcd6,#d2d1ca);font:500 .88em/1.3 "JetBrains Mono",monospace;letter-spacing:0}
+#inside .in-none{display:grid;grid-template-columns:1fr 1fr;gap:2px clamp(24px,3vw,48px);margin:0}
+#inside .in-none div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+#inside .in-none dd{margin:0;font-weight:680}
+#inside .in-label>p:not([class])+p{margin-top:8px}
+#inside .in-label>p:not([class])>b:first-child{margin-right:.35em}
+#inside .checks{display:flex;justify-content:space-between;gap:12px;margin:8px 0 0;font-weight:450}
+#inside .in-foot{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+#inside .in-foot b{flex-basis:100%}
+#inside .in-foot a{padding-block:6px;text-underline-offset:.2em}
+#inside a:focus-visible{outline-color:#121311}
+@media(prefers-reduced-motion:no-preference){
+  @supports selector(::details-content){
+    #inside details::details-content{block-size:0;overflow:clip;transition:block-size .38s var(--out),content-visibility .38s allow-discrete}
+    #inside details[open]::details-content{block-size:auto}
+  }
+  /* Closed until it is seen (inside.js): the halves stand together over the strands, then part. */
+  #inside .in-half,#inside .in-strands{transition:transform 1.15s var(--out)}
+  #inside .in-shut .in-hub{transform:translateY(calc(var(--gap)/2))}
+  #inside .in-shut .in-work{transform:translateY(calc(var(--gap)/-2))}
+  #inside .in-shut .in-strands{transform:scaleY(.02)}
+}
+@media(min-width:1000px){#inside .in-left{position:sticky;top:calc(var(--top-h) + 28px)}}
+@media(min-width:1000px) and (max-height:1080px){#inside .in-left{position:static}}
+@media(max-width:999px){
+  #inside .in-split{grid-template-columns:minmax(0,1fr)}
+  #inside .in-left br{display:initial}
+}
+@media(max-width:600px){
+  #inside .in-cap{width:min(100%,330px)}
+  #inside .in-half{min-height:286px}
+  #inside .in-half ul{max-width:250px}
+  #inside .in-label{padding:24px 20px}
+  #inside details{margin-inline:-10px;padding-inline:10px}
+  #inside summary{grid-template-columns:auto minmax(0,1fr) 18px;gap:4px 10px}
+  #inside details p{padding-right:12px}
+  #inside .in-none{grid-template-columns:minmax(0,1fr)}
+}
+@media print{#inside .in-shut :is(.in-half,.in-strands){transform:none}}
+
+/* The close: the page's one field of Signal, edge to edge, and the largest words on it. Text on it is dark in both themes. */
+#download{--fg:#121311;--bg:#ff4019;--dim:#121311;--reading:#121311;--surface:#ff6b4d;--rule:#121311;--accent:#121311;background:var(--signal);color:#121311;padding-block:clamp(64px,6.4vw,108px) clamp(48px,4.6vw,76px);overflow:clip}
+#download .meta{color:#121311}
+#get{font-size:calc(100cqi/5.88);font-weight:640;letter-spacing:-.034em;word-spacing:-.03em;line-height:.86;margin-left:-.058em;white-space:nowrap;color:#121311}
+#download .cl-in{display:grid;gap:clamp(30px,3.6vw,60px)}
+#download .wrap{container-type:inline-size}
+#download .dl-lead{display:contents}
+#download .install{order:2;max-width:760px}
+#download .dl-lead .meta{order:3;display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:clamp(15px,1.2vw,18px);font-weight:560}
+#download .dl-sep{color:#121311;opacity:.5}
+#download .dl-row .os.dose{border-color:#121311;background:#121311;color:#f4f4f1}
+#download .dl-store{background:var(--surface)}
+#download .dl-store-t small,#download .dl-store-t b,#download .dl-ico{color:#121311;opacity:1}
+@media(min-width:1000px){
+  #download .cl-in{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+  #get{grid-column:1/-1}
+  #download .install{min-width:660px}
+  #download .dl-lead .meta{justify-self:end}
+}
+footer.foot{background:var(--bg)}
 
 /* The pages beside the home page: support, privacy, terms, and the one for an address that is not there.
    They share the home page's tokens (--bg, --fg, --dim, --reading, --surface, --rule, --accent), so both themes come with them.

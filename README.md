@@ -6,7 +6,8 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   brand files kept at their public addresses; the pages inline their SVGs from `src/landing/brand/` instead.
 - `src/landing/` is the site source: one
   home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/support.html`, `pages/terms.html`,
-  `pages/404.html`, the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
+  `pages/404.html`, the header and footer in `partials/`, `css/`, `js/`, `data/` (the names in the
+  integrations catalogue, read from the manifests in pill-tech/pill), `brand/` (inlined SVGs) and
   `static/` (favicons, icons, manifest, font, `og.png`, copied as they are).
   `node ops/build-flagship.mjs` builds all of it into `public/`: the five pages, `public/assets/site.css`,
   `public/assets/site.js` and the static files (Node 18+, no dependencies); commit the output with the

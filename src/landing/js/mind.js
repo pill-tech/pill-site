@@ -85,3 +85,14 @@
     addEventListener('beforeprint',()=>{wake();if(n<ALL){stop();show(ALL)}});
   }
 }
+// The same scene seen the other way: what the threads made, or the calls they made to do it.
+{
+  const ways=$$('.mn-ways button'),how=$('.mn-how'),pieces=$('.mn-pieces'),scene=$('.mn-scene');
+  ways.forEach((b,i)=>b.onclick=()=>{
+    // The scene keeps its height, so nothing under it moves as the two change places.
+    if(!scene.style.minHeight)scene.style.minHeight=scene.offsetHeight+'px';
+    ways.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+    how.hidden=!i;pieces.hidden=!!i;
+  });
+  addEventListener('resize',()=>{if(scene)scene.style.minHeight=''},{passive:true});
+}

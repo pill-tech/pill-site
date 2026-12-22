@@ -630,15 +630,18 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
     "cta:footer-download", "cta:header-download",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
-  // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
+  // Under the hero, in the order of the page: the window (a strand played over it, its list on a phone, Inbox, the Wiki, six threads by
+  // name, a Deliverable, what is sent; the two answers to its ask, app:yes and app:move, are drawn by app.js), then the six projects, the three ways to work, and the two other things that can be
   // said (their words are drawn by projects.js for each project, so both carry one name). Then, in the section after it, the
-  // one thing left to the visitor and the way to see it again.
+  // scene seen as what was made or as how it was done, the one thing left to the visitor and the way to see it again.
   // Round 7.4: the fund is the first project, the software product the second.
   const worlds = ["fund", "software", "studio", "research", "shop", "home"];
   assert.deepEqual(demo, [
+    "app:strand", "app:list", "app:inbox", "app:wiki", ...Array<string>(6).fill("app:thread"), "app:file", "app:send",
     ...worlds.map((w) => `world:${w}`),
     "way:one-chat", "way:separate", "way:one-mind",
     "say:change", "say:change",
+    "look:made", "look:how",
     "sorted:yes", "sorted:again",
   ]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
@@ -652,7 +655,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const dlField = home.slice(home.indexOf('id="download"'));
   assert.doesNotMatch(dlField.slice(0, dlField.indexOf("</section>")), /data-share-link|\/a\/send-link|ml-box/);
   const dl = ["hero-mac:mac", "hero-linux:linux", "dl:mac", "dl:linux"];
-  for (const n of [...track, ...demo, "cta:hero-share-link", ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl, "download_link"]) assert.equal(cleanTarget(n), n, n);
+  for (const n of [...track, ...demo, "app:yes", "app:move", "cta:hero-share-link", ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl, "download_link"]) assert.equal(cleanTarget(n), n, n);
   assert.match(home, /<a class="btn os dose" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" id="hero-linux" href="\/dl\/linux" data-os="linux"/);
   assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);

@@ -1,10 +1,10 @@
-/* Say it once: four of a project's threads, side by side in one window. One mind is one slab, divided; separate chats are
-   four islands; one long chat is a single column. Every rule here is under #projects, and its keyframes are named pj-*. */
-#projects{border-top:var(--edge);padding-top:clamp(46px,4.4vw,72px)}
+/* Say it once: four of a project's threads, side by side. One mind is one surface, and one red thread runs through all four;
+   separate chats are four islands; one long chat is a single column. Every rule here is under #projects, and its keyframes are named pj-*. */
+#projects{padding-top:clamp(64px,7vw,118px)}
 #projects .heading{margin-bottom:clamp(26px,2.6vw,40px)}
-#projects .pj-stage{--space:clamp(18px,1.9vw,30px);border:var(--edge);border-radius:24px;background:var(--plate);font-size:var(--dial);overflow:hidden;overflow:clip}
+#projects .pj-stage{--space:clamp(18px,1.9vw,30px);position:relative;border-radius:24px;background:var(--plate);font-size:var(--dial);overflow:hidden;overflow:clip;transition:background-color .4s ease}
 /* The window's bar: whose mind this is, and the three ways to work. */
-#projects .pj-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:70px;padding:12px var(--space);border-bottom:var(--edge)}
+#projects .pj-top{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:76px;padding:16px var(--space) 8px}
 #projects .pj-of{display:flex;align-items:center;gap:12px;min-width:0;font-size:1.1em;line-height:1.2;color:var(--fg)}
 /* The one face is Pill's: it is there while the threads are one mind, and steps out for the two ways that are not Pill. */
 #projects .pj-of img{flex:none;width:28px;height:34px;transition:opacity .3s ease,margin .45s var(--out),transform .45s var(--out)}
@@ -13,13 +13,13 @@
 #projects .pj-ways button{min-height:42px;padding:0 17px;border-radius:999px;font-size:.92em;font-weight:560;white-space:nowrap;transition:background-color .28s ease,color .28s ease,transform .18s}
 #projects .pj-ways [aria-pressed=true]{background:var(--fg);color:var(--bg)}
 #projects .pj-ways [aria-pressed=false]:hover{background:var(--plate)}
-/* The threads. As one mind they share their edges: one surface, and a line where one thread ends and the next begins. */
+/* The threads. As one mind they share one surface, with room between them and nothing else. */
 #projects .pj-threads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0;transition:gap .55s var(--out),padding .55s var(--out)}
-#projects .pj-t{display:flex;flex-direction:column;min-width:0;min-height:13.4em;border:1px solid transparent;border-radius:0;transition:border-color .4s ease,border-radius .55s var(--out),background-color .4s ease} /* taste-skill-ignore — the edge of a chat's own window, inside the product's frame */
-#projects .pj-t+.pj-t{border-left-color:var(--rule)}
+#projects .pj-t{position:relative;display:flex;flex-direction:column;min-width:0;min-height:13.4em;border-radius:0;transition:border-radius .55s var(--out),background-color .4s ease}
 /* As separate chats they stand apart, each a window of its own that knows only what it was told. */
 #projects [data-way=apart] .pj-threads{gap:10px;padding:10px}
-#projects [data-way=apart] .pj-t{border-color:var(--rule);border-radius:15px;background:var(--faint)}
+#projects [data-way=apart] .pj-t{border-radius:16px;background:var(--plate)}
+#projects [data-way=apart].pj-stage{background:var(--faint)}
 /* A thread's name, and the AI that runs it: different agents, and in Pill one mind. */
 #projects .pj-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:17px var(--space) 0}
 #projects .pj-h h3{min-width:0;font-size:1em;font-weight:600;letter-spacing:-.02em;line-height:1.25;color:var(--fg)}
@@ -32,23 +32,27 @@
 /* The thing that was said once is underlined wherever it is known, with the stroke that underlines "hive mind" at the top of the page. */
 #projects .pj-k{position:relative;font-weight:640;white-space:nowrap}
 #projects .pj-k:after{content:'';position:absolute;left:-.12em;right:-.12em;bottom:-.2em;height:.26em;background:var(--signal);clip-path:polygon(0 72%,17% 29%,37% 9%,68% 0,90% 22%,100% 60%,70% 50%,38% 74%,3% 94%);transform-origin:0 50%}
+/* As one mind, with the four in a row, the underlines are one thread: it leaves the first, runs under the words and through the gap into the
+   next (projects.js measures them and draws it). As separate chats there is nothing between them to draw. */
+#projects .pj-line{position:absolute;left:0;top:0;z-index:2;overflow:visible;pointer-events:none;fill:none;stroke:var(--signal);stroke-width:2.4;stroke-linecap:round}
+#projects .pj-line path{stroke-dasharray:1;stroke-dashoffset:0}
 /* Change your mind in the thread you said it in. */
 #projects .pj-or{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 var(--space) 18px;font-size:.92em;color:var(--dim)}
 #projects .pj-or span{margin-right:2px}
-#projects .pj-or button{min-height:38px;padding:0 14px;border:var(--edge);border-radius:999px;background:var(--plate);color:var(--fg);font-weight:560;transition:background-color .2s ease,transform .18s}
+#projects .pj-or button{min-height:40px;padding:0 15px;border-radius:999px;background:var(--control);color:var(--fg);font-weight:560;transition:background-color .2s ease,transform .18s}
 /* One long chat: a single column, as a chat is, where the asks pile up. */
 #projects .pj-one{min-height:13.4em;padding:6px var(--space) 2px}
 #projects .pj-one .pj-msgs{width:min(100%,31em);margin-inline:auto;padding-inline:0}
 #projects .pj-one .pj-or{justify-content:center;padding-inline:0}
 /* Under the threads: what this way of working comes to, and some of the project's other threads by name. */
-#projects .pj-foot{display:flex;align-items:baseline;justify-content:space-between;gap:4px 32px;padding:15px var(--space) 16px;border-top:var(--edge);line-height:1.35}
+#projects .pj-foot{display:flex;align-items:baseline;justify-content:space-between;gap:4px 32px;padding:12px var(--space) 22px;line-height:1.35}
 #projects .pj-say{flex:none;font-weight:580;letter-spacing:-.018em;color:var(--fg)}
 #projects .pj-more{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.92em;color:var(--dim)}
 #projects [data-way=long] .pj-more{visibility:hidden}
 /* Without script the window is a still picture of one mind: what would only work with it is not drawn. */
 :root:not(.ready) #projects :is(.pj-ways,.pj-or){display:none}
 @media(hover:hover){
-  #projects .pj-or button:hover{background:var(--surface)}
+  #projects .pj-or button:hover{background:var(--fg);color:var(--bg)}
 }
 /* Under a finger, at any width, each is as tall as a fingertip. */
 @media(pointer:coarse){
@@ -61,17 +65,17 @@
   @keyframes pj-draw{from{transform:scaleX(0)}}
   #projects .pj-go{animation:pj-arrive .5s var(--out) both;animation-delay:var(--d,0ms)}
   #projects .pj-me.pj-go{transform-origin:100% 100%;animation-name:pj-pop;animation-duration:.42s}
+  #projects .pj-line.pj-run path{animation:pj-thread .9s var(--io) both;animation-delay:var(--d,0ms)}
+  @keyframes pj-thread{from{stroke-dashoffset:1}}
+  #projects .pj-held .pj-line{opacity:0}
   #projects .pj-go .pj-k:after{animation:pj-draw .55s var(--out) both;animation-delay:calc(var(--d,0ms) + 180ms)}
   /* Held back while the window waits out of sight (projects.js): not drawn, but still there to be read out or found. */
   #projects .pj-held .pj-msgs>li{opacity:0}
 }
 @media(max-width:1180px){
-  /* Two by two, where four across would crowd what is said. The lines between threads follow them. */
+  /* Two by two, where four across would crowd what is said. */
   #projects .pj-threads{grid-template-columns:repeat(2,minmax(0,1fr))}
   #projects .pj-t{min-height:11.6em}
-  #projects .pj-t:nth-child(odd){border-left-color:transparent}
-  #projects .pj-t:nth-child(n+3){border-top-color:var(--rule)}
-  #projects [data-way=apart] .pj-t{border-color:var(--rule)}
   #projects .pj-one{min-height:0;padding-bottom:8px}
 }
 @media(max-width:980px){
@@ -89,9 +93,6 @@
   /* One thread under another, as a list of chats is. */
   #projects .pj-threads{grid-template-columns:minmax(0,1fr)}
   #projects .pj-t{min-height:0}
-  #projects .pj-t:nth-child(n){border-left-color:transparent}
-  #projects .pj-t+.pj-t{border-top-color:var(--rule)}
-  #projects [data-way=apart] .pj-t:nth-child(n){border-color:var(--rule)}
   #projects [data-way=apart] .pj-threads{gap:8px;padding:8px}
   #projects .pj-h{padding-top:15px}
   #projects .pj-msgs{gap:9px;padding-block:11px 17px}

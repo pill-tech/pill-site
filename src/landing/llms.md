@@ -13,6 +13,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Parallel work folds together: when two pieces of work finish minutes apart, the thread that needs both waits, so they go out as one release, or one email, and not two.
 - One ask goes all the way: Pill builds, has a different AI check the work, updates what would be out of date, writes the release notes and drafts the announcement, and asks you once, at the end.
 - You ask in plain words and approve results. You do not need to know how to code.
+- One decision reaches everything: move a release from Thursday to Monday in Inbox, and every thread that knew the day, the project’s Wiki and the drafts say Monday.
 - Pill has no managers: inside a project, every agent sees what every thread is doing, shares the same memory and can ask another directly.
 
 ## How it works
@@ -33,6 +34,13 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ## Privacy and architecture
 
+- Pill has two halves. The hub keeps every project’s mind on a computer you own. The machines you connect do the work, and each dials out to the hub, so nothing has to be open to the internet.
+- A project’s mind is made of Recall (searches the words that were said, never a summary of them, with sessions imported from the agents you already use), the Project Wiki (specs, decisions and rules as Wiki docs, flagged when the files they describe change), the Agent Board (each Task claimed on a numbered lease that runs out, so a late run never undoes newer work) and live state (branches, worktrees, Deliverables and files on every connected machine).
+- It runs Claude Code, Codex, Antigravity, OpenCode, Pi and Muse Code, on your own account, an API key or a router of your own. Each role names its model and how hard it should think.
+- A thread works in its own Git worktree, in an isolated microVM, or in a cloud Sandbox from nine built-in providers: boat.dev, instabox.sh, daytona.io, e2b.dev, boxd.sh, sprites.dev, modal.com, blaxel.ai and morph.so. Two of them run macOS on Apple silicon.
+- Every built-in integration is a folder with a pill-plugin.json and an AUDIT.md, and your own plugins use the same format. Events come in by stream or by timed check: there are no inbound webhooks.
+- Views are screens of your own: ask for a dashboard, a tracker or a form, and an agent builds it into the project’s sidebar, in an isolated frame that reaches only what a thread of its project could.
+- The Vault seals keys, sign-ins and payment cards on your hub. An agent learns a secret’s name, never the secret, and a card is used only as its own policy allows.
 - It runs on your computer, not ours. Conversations, files, passwords and keys stay on your computer and are never sent to us.
 - A request to an AI goes straight from your computer to the company that runs it, never through us.
 - Your sign-ins stay sealed on your computer.

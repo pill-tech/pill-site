@@ -1,0 +1,20 @@
+/* The close: the page's one field of Signal, edge to edge, and the largest words on it. Text on it is dark in both themes. */
+#download{--fg:#121311;--bg:#ff4019;--dim:#121311;--reading:#121311;--surface:#ff6b4d;--rule:#121311;--accent:#121311;background:var(--signal);color:#121311;padding-block:clamp(64px,6.4vw,108px) clamp(48px,4.6vw,76px);overflow:clip}
+#download .meta{color:#121311}
+#get{font-size:calc(100cqi/5.88);font-weight:640;letter-spacing:-.034em;word-spacing:-.03em;line-height:.86;margin-left:-.058em;white-space:nowrap;color:#121311}
+#download .cl-in{display:grid;gap:clamp(30px,3.6vw,60px)}
+#download .wrap{container-type:inline-size}
+#download .dl-lead{display:contents}
+#download .install{order:2;max-width:760px}
+#download .dl-lead .meta{order:3;display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:clamp(15px,1.2vw,18px);font-weight:560}
+#download .dl-sep{color:#121311;opacity:.5}
+#download .dl-row .os.dose{border-color:#121311;background:#121311;color:#f4f4f1}
+#download .dl-store{background:var(--surface)}
+#download .dl-store-t small,#download .dl-store-t b,#download .dl-ico{color:#121311;opacity:1}
+@media(min-width:1000px){
+  #download .cl-in{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+  #get{grid-column:1/-1}
+  #download .install{min-width:660px}
+  #download .dl-lead .meta{justify-self:end}
+}
+footer.foot{background:var(--bg)}

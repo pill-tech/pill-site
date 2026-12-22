@@ -239,6 +239,17 @@ $('#export').onclick=()=>{
     addEventListener('beforeprint',()=>{wake();if(n<ALL){stop();show(ALL)}});
   }
 }
+// The same scene seen the other way: what the threads made, or the calls they made to do it.
+{
+  const ways=$$('.mn-ways button'),how=$('.mn-how'),pieces=$('.mn-pieces'),scene=$('.mn-scene');
+  ways.forEach((b,i)=>b.onclick=()=>{
+    // The scene keeps its height, so nothing under it moves as the two change places.
+    if(!scene.style.minHeight)scene.style.minHeight=scene.offsetHeight+'px';
+    ways.forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+    how.hidden=!i;pieces.hidden=!!i;
+  });
+  addEventListener('resize',()=>{if(scene)scene.style.minHeight=''},{passive:true});
+}
 
 // dial.js
 // The dial. The range input is the control and the pill follows it: drag the seam, or tap a kind of work to flip it.
@@ -425,6 +436,14 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
     };
   }
 }
+// The whole catalogue by name: a kind of work lights its own.
+{
+  const kinds=$$('.wl-by button'),names=$$('.wl-all li');
+  for(const k of kinds)k.onclick=()=>{
+    for(const o of kinds)o.setAttribute('aria-pressed',String(o===k));
+    for(const n of names)n.classList.toggle('on',n.dataset.kind===k.dataset.kind);
+  };
+}
 
 // projects.js
 // Say it once. Four of a project's threads stand side by side, and the thing said in the first is marked wherever another
@@ -532,12 +551,37 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
       });
       sayEl.textContent=SAY[way](w);
       moreEl.textContent=w.more.join(', ')+' and '+(w.n-4-w.more.length)+' more';
+      tie();
+    }
+    // The red thread: from the thing said in the first thread to each place it is known, under the words on the way and through the
+    // gap between two threads. Only as one mind, and only where the four stand in a row.
+    const NS='http://www.w3.org/2000/svg',lineEl=document.createElementNS(NS,'svg');
+    lineEl.setAttribute('class','pj-line');lineEl.setAttribute('aria-hidden','true');threadsEl.before(lineEl);
+    function tie(d){
+      lineEl.classList.remove('pj-run');lineEl.replaceChildren();
+      if(way!=='mind'||!matchMedia('(min-width:1181px)').matches)return;
+      const s=stage.getBoundingClientRect(),at=cols.map(c=>{
+        const k=$('.pj-k',c),r=k&&k.getBoundingClientRect(),b=c.getBoundingClientRect();
+        return r&&{l:r.left-s.left,r:r.right-s.left,y:r.bottom-s.top+r.height*.12,a:b.left-s.left,z:b.right-s.left};
+      });
+      if(at.some(p=>!p))return;
+      lineEl.setAttribute('width',Math.round(s.width));lineEl.setAttribute('height',Math.round(s.height));
+      at.slice(1).forEach((q,i)=>{
+        const p=at[i],path=document.createElementNS(NS,'path'),x0=p.r+1,x1=p.z-14,x2=q.a+14,x3=q.l-1,m=(x1+x2)/2;
+        // Under the rest of the line, into the gap, and up to where the next one starts.
+        path.setAttribute('d',`M${x0} ${p.y}L${Math.max(x0,x1)} ${p.y}C${m+10} ${p.y} ${m-10} ${q.y} ${Math.min(x2,x3)} ${q.y}L${x3} ${q.y}`);
+        path.setAttribute('pathLength','1');
+        if(d!=null)path.style.setProperty('--d',Math.round(d+i*90)+'ms');
+        lineEl.append(path);
+      });
+      if(d!=null&&!reduced.matches)lineEl.classList.add('pj-run');
     }
     // What has just been said arrives in order (--d, projects.css): you say it in one thread, then you ask in the others. As one
     // mind they answer in the same instant; as separate chats they ask back, and you say it again in each, one after another.
     // After a change of mind, only what follows from it arrives. The first time through is unhurried (pace 1); a press is brisker.
     function arrive(changed,pace=.62){
       if(reduced.matches)return;
+      tie(changed?760:2300*pace);
       const go=(n,d)=>{if(!n)return;n.style.setProperty('--d',Math.round(d)+'ms');n.classList.add('pj-go')};
       if(isLong()){
         const li=$$('.pj-msgs>li',oneEl),last=li.length-1;
@@ -574,6 +618,9 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
       animate(sayEl,'selected');
     });
     draw();
+    // Measured again when the window changes, and once the page's own face has arrived.
+    addEventListener('resize',()=>tie(),{passive:true});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>tie());
     // As the window is first seen, what it holds is said in order, once. Its lines are only held back while it waits just out of
     // sight, so a page that is captured whole, or read without motion, shows all of it.
     if(!reduced.matches&&'IntersectionObserver' in window&&stage.getBoundingClientRect().top>innerHeight){
@@ -596,6 +643,491 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
     // A page being printed shows every line as written.
     addEventListener('beforeprint',wake);
   }
+}
+
+// inside.js
+// The capsule and its label are one thing: a word pressed in the capsule opens its line on the label, and the line that is open is
+// lit in the capsule. The lines open one at a time, as the page is written with one open. The capsule is shut until it is seen.
+{
+  const cap=$('#inside .in-cap'),lines=$$('#inside details'),words=$$('#inside .in-cap button');
+  if(cap&&lines.length){
+    const light=()=>{
+      const on=lines.find(d=>d.open);
+      for(const w of words){
+        const lit=!!on&&w.dataset.in===on.dataset.in;
+        w.toggleAttribute('data-lit',lit);w.setAttribute('aria-pressed',String(lit));
+      }
+    };
+    for(const d of lines)d.addEventListener('toggle',()=>{
+      if(d.open)for(const o of lines)if(o!==d)o.open=false;
+      light();
+    });
+    for(const w of words)w.onclick=()=>{
+      const line=lines.find(d=>d.dataset.in===w.dataset.in);
+      line.open=true;
+      // Under one another, the label is out of sight: it comes to the line that was opened.
+      if(matchMedia('(max-width:999px)').matches)line.scrollIntoView({block:'center',behavior:reduced.matches?'auto':'smooth'});
+    };
+    light();
+    if(!reduced.matches&&'IntersectionObserver' in window&&cap.getBoundingClientRect().top>innerHeight){
+      const whole=()=>innerHeight>=document.documentElement.scrollHeight-4;
+      const near=new IntersectionObserver(([e])=>{
+        const below=e.boundingClientRect.top>0;
+        if(e.isIntersecting&&below&&e.boundingClientRect.top>=innerHeight&&!whole())cap.classList.add('in-shut');
+        else if(!e.isIntersecting&&below)cap.classList.remove('in-shut');
+      },{rootMargin:'0px 0px 70% 0px'});
+      const seen=new IntersectionObserver(([e])=>{if(e.isIntersecting){near.disconnect();seen.disconnect();cap.classList.remove('in-shut')}},{threshold:.42});
+      near.observe(cap);seen.observe(cap);
+      addEventListener('beforeprint',()=>cap.classList.remove('in-shut'));
+    }
+  }
+}
+
+}catch(e){setTimeout(()=>{throw e})}
+})();
+(function(){'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+try{
+// threads.data.js
+// The threads of one project, the Booking app: every strand of the harp is one of these (harp.js), and each opens in the window
+// under it (app.js). A line is: title | the AI that runs it | what it last said. They are one mind, so they agree: version 4.2,
+// offline mode, Thursday at 9:00, $12 a month. Change one of those here and change it everywhere it is said.
+// The AI: c Claude, o ChatGPT, g Gemini, m Muse, n OpenCode, p Pi.
+const THREADS=`
+Offline mode|c|It is in. A booking saves without a connection and syncs when it is back.
+Sync conflicts|c|Two people take the last table: the first keeps it, the second is told at once.
+Crash on older phones|o|Found it, in how a date was read. Fixed, and tried on six phones.
+Slow search|c|Searching a year of bookings now takes a tenth of a second.
+Calendar export|n|Works with Google, Apple and Outlook.
+Apple Pay|c|Built. Another AI is reading the payment code before it goes in.
+Card retries|c|A card that fails is tried again after 3 days, then after 7.
+Quiet hours|o|No alerts after ten at night, unless the booking is for tomorrow.
+Passkey sign-in|c|Done. Passwords still work for anyone who prefers them.
+Dark mode|g|Every screen checked. Two greys were too close, and are fixed.
+Large text|o|31 of 34 places hold at the largest size. The map is left.
+Database move|c|Rehearsed twice on a copy. Planned for Sunday at 4:00.
+Website widget|n|A restaurant can paste one line and take bookings.
+Table planner|m|You can drag two tables together, and the count follows.
+Waiting list|c|A cancelled table goes to the first in line within a minute.
+Photo loading|p|Photos now arrive small first, then sharp.
+Test run 4.2|o|All tests pass. Two that failed by chance were rewritten.
+Checkout walkthrough|o|Paid as a customer would, on a phone and a laptop. It works.
+Second opinion|g|Read the whole of 4.2. One question, answered by Sync conflicts.
+Beta build|p|With 40 testers since Monday. Three reports, all fixed.
+iPhone build|c|Signed, and waiting for 4.2 to be released.
+Android build|c|Signed, and waiting for 4.2 to be released.
+Release 4.2|c|Everything is in. Ship it on Thursday at 9:00?
+Rollback plan|c|If 4.2 misbehaves, the last version is back in four minutes.
+Uptime alerts|n|Watching. Thursday morning is marked as a release.
+Release notes|g|Written from what was merged: offline mode first, then the fixes.
+Help center|g|Nine pages now cover offline mode. Two old pictures replaced.
+Support replies|m|Told 23 people who asked for offline mode that it arrives Thursday.
+Refund rules|c|Rewritten in plain words. Legal wording kept underneath.
+Bug inbox|o|Six reports today. Four were one bug, and it is fixed in 4.2.
+Common questions|g|“Does it work on a plane?” From Thursday, yes.
+Setup guide|m|Cut from twelve steps to five.
+Video captions|g|In English, Spanish and German.
+Restaurant training|m|A ten-minute lesson for new staff, with a quiz.
+App Store page|g|New pictures are in, and appear on Thursday with 4.2.
+Google Play page|g|The same pictures, cut to its sizes.
+App icon|m|Three to choose from. The second reads best when it is small.
+Launch email|m|Ready for 8,200 people. Goes at 9:05 on Thursday, once 4.2 is live.
+Launch post|m|“Bookings that work on a plane.” Waits for your yes.
+Launch film|g|40 seconds, no voice. Opens in a tunnel, with no signal.
+Press note|c|One page, with two pictures. Held until Thursday.
+Home page|c|The first line now says offline. Goes live with 4.2.
+Pricing page|c|$12 a month, on the page and in both stores.
+Search words|g|“Offline booking app” has room. The new page is written for it.
+Newsletter|m|May’s letter leads with offline mode, and links to the film.
+Partner emails|m|Eleven drafts, each naming the partner’s own city.
+Social pictures|g|Six sizes, from the same phone picture as the store.
+Ads|g|Paused until Thursday, so nobody sees the old screens.
+Brand guide|m|Added: say “without a connection”, never “offline-first”.
+Translations|g|Spanish and German are done. French is being read by a person.
+Podcast notes|m|Five points for Friday, and one honest answer about price.
+Customer stories|c|Two people said yes to being named. Drafts are with them.
+Spring pricing|c|$12 a month keeps the most people. The working is in the sheet.
+Yearly plan|c|$120 a year, two months free. The page says the same.
+Pricing survey|o|212 answers. Most would pay more for offline mode.
+May forecast|c|Redone with the $12 price. Cash lasts four months longer.
+April books|c|Closed. Two receipts still need you.
+Invoices|o|Three are late. Polite reminders are drafted.
+Sales tax|c|Registered in two more states. Filings are in the calendar.
+Server costs|n|Down by a fifth since Photo loading was finished.
+Payroll dates|o|Paid on the 28th, because the 30th is a Saturday.
+Investor update|c|Four slides, with the $12 price and Thursday’s release.
+Board deck|g|Slide 6 follows the May forecast. It changed this morning.
+Grant form|c|Two of nine questions need your own words.
+Subscriptions we pay for|n|Found three nobody uses. Cancel them?
+Terms of use|c|Offline copies are covered now. The change is marked.
+Privacy page|c|Says what is kept on the phone, and for how long.
+Restaurant contract|c|Their lawyer changed clause 4. Here is what that means.
+Trademark|o|Nothing close in the US or the EU. The search is attached.
+Cookie check|n|None set before you agree. Checked on every page.
+Data requests|c|One person asked for their data. The file is ready to send.
+Accessibility report|o|Written for the contract with the city.
+Home screen|m|Tonight’s table comes first. Tried on five people.
+Empty screens|m|Each one now says what to do next.
+Booking flow|c|Four taps, down from seven.
+Icons|m|Redrawn on one grid, 48 of them.
+Colors for the map|g|Readable by people who do not see red and green apart.
+Design review|g|Offline screens match the rest. One button moved.
+Sound|m|A small one when a table is confirmed. Off by default.
+Onboarding|m|Asks for one thing at a time now.
+Print menu|g|A page a restaurant can print, with its booking code.
+User interviews|c|Nine so far. The word they all use is “tunnel”.
+Why people leave|o|The top reason was losing a booking with no signal.
+Rivals|g|Two of five work offline. Neither can change a booking.
+Usage report|o|Friday at seven is the busiest hour of the week.
+Feature requests|c|Sorted into nine groups. Offline was first for a year.
+City list|g|Lisbon and Austin next, by how many already ask.
+Restaurant interviews|c|They want fewer phone calls. Waiting list answers that.
+Survey for May|o|Six questions. Sent two weeks after 4.2, not before.
+Prices elsewhere|g|Between $9 and $19 a month. $12 sits where you want it.
+Lisbon launch|m|Forty restaurants to write to, in Portuguese.
+Austin launch|m|Waits for Lisbon. The plan is the same, one month later.
+Restaurant sign-ups|c|Seven this week. Each has had a welcome and a guide.
+Hotel partnership|c|They want offline mode before they sign. Told them Thursday.
+Festival week|g|Extra servers are booked for the 12th to the 19th.
+Hiring a designer|c|Eleven applied. Four are worth your hour.
+Contractor hours|o|April is added up and matches the invoices.
+Team handbook|m|New page: how a release works, taken from this one.
+Meeting notes|g|Tuesday’s decisions are in the Wiki. There were three.
+Office move|o|The internet is booked for the day before.
+Password clean-up|n|Two shared logins replaced with one for each person.
+Backups|n|Restored one to be sure. It took nine minutes.
+Security check|o|Read all of 4.2. Nothing to fix before Thursday.
+After the release|c|From 9:00 on Thursday, watches for bugs and writes the fixes.
+`.trim().split('\n').map(l=>{const [name,ai,said]=l.split('|');return {name,ai,said}});
+
+// harp.js
+// Every strand is a thread. The strands of the hero's field come down the page and are strung over the window, one for each of the
+// project's threads (threads.data.js). Drawn across, they read out who each one is; pressed, one opens in the window (app.js).
+// They are drawn as far down as the page has been read, and touch the window as it comes into view. With reduced motion they are
+// simply there, and they do not move. Without this script the window stands on its own.
+const Harp=(()=>{
+  const sec=$('#app'),zone=$('.hp-zone'),canvas=$('.hp-c'),win=$('.ap-win'),say=$('.hp-say'),range=$('#hp-in');
+  if(!sec||!zone||!canvas||!win||!canvas.getContext)return null;
+  const g=canvas.getContext('2d'),root=document.documentElement;
+  const still=matchMedia('(prefers-reduced-motion: reduce)'),dark=matchMedia('(prefers-color-scheme: dark)'),wide=matchMedia('(min-width:900.02px)');
+  const N=THREADS.length,SEG=36,TONES=4,WEIGHTS=3;
+  const MARK={c:['claude','Claude'],o:['openai','ChatGPT'],g:['gemini','Gemini'],m:['muse','Muse'],n:['opencode','OpenCode'],p:['pi','Pi']};
+  // The same numbers every time, so the strands hang the same way on every visit.
+  let seed=104;
+  const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const S=THREADS.map((_,i)=>({u:(i+.5)/N,top:R(),bend:R(),drop:R(),kind:Math.floor(R()*TONES)*WEIGHTS+Math.floor(R()**1.3*WEIGHTS),late:R(),amp:0,since:0,lit:0,hz:4.6+3.6*R()}));
+  let W=0,H=0,K=1,left=0,right=0,grown=0,at=-1,open=-1,raf=0,last=null,settled=false,ink=[],strong='#fff',hot='#ff4019';
+  const paint=()=>{
+    const light=(root.dataset.theme||(dark.matches?'dark':'light'))==='light';
+    const pal=light?['196,43,8','255,64,25','90,92,84','40,41,38']:['255,64,25','255,102,58','255,184,148','244,244,241'];
+    strong=light?'#121311':'#f4f4f1';
+    // A strand is one of four colours in one of three weights, so the hundred are drawn as twelve strokes. (They come out of the field above
+    // from nothing: the canvas is masked at its top, app.css.)
+    ink=pal.flatMap(c=>[[.4,.9],[.6,1.15],[.85,1.5]].map(([al,w])=>[`rgba(${c},${al})`,w]));
+  };
+  const layout=()=>{
+    const s=sec.getBoundingClientRect(),z=zone.getBoundingClientRect(),b=win.getBoundingClientRect(),f=$('.hero .field').getBoundingClientRect();
+    const over=wide.matches?Math.min(230,f.height*.27):0;
+    W=root.clientWidth;left=b.left;right=b.right;
+    const top=wide.matches?-over:z.top-s.top;
+    H=Math.round(b.top-s.top-top);
+    K=Math.min(devicePixelRatio||1,2);
+    canvas.style.top=top+'px';canvas.style.width=W+'px';canvas.style.height=H+'px';
+    canvas.width=Math.round(W*K);canvas.height=Math.round(H*K);
+    const cx=wide.matches?f.left+f.width*.5:W/2,r=wide.matches?f.width*.33:W*.2,pad=Math.min(30,b.width*.05);
+    for(const q of S){
+      const x1=b.left+pad+(b.width-2*pad)*q.u,x0=cx+r*((q.u*2-1)*.5+(q.top-.5)*1.05);
+      // Where the words are, on the left, they stay with the fall for longer and cross under them.
+      const far=1-q.u,a=wide.matches?.5+.05*q.bend+.33*far:.3+.16*q.bend,c=wide.matches?.7+.05*q.drop+.13*far:.56+.16*q.drop,sway=(q.bend-.5)*r*.7;
+      q.x=new Float32Array(SEG+1);q.y=new Float32Array(SEG+1);q.x1=x1;
+      for(let k=0;k<=SEG;k++){
+        const t=k/SEG,m=1-t,A=m*m*m,B=3*m*m*t,C=3*m*t*t,D=t*t*t;
+        q.x[k]=A*x0+B*(x0+sway)+C*x1+D*x1;q.y[k]=(B*a+C*c+D)*H;
+      }
+    }
+    paint();
+  };
+  const trace=(q,now)=>{
+    const end=Math.max(0,Math.min(1,grown*1.22-q.late*.22))*SEG,n=Math.floor(end);
+    if(end<=0)return;
+    const s=(now-q.since)/1000,swing=q.amp&&s>0?q.amp*Math.exp(-2.7*s)*Math.cos(6.283*q.hz*s):0;
+    const px=k=>q.x[k]+(swing?swing*Math.sin(Math.PI*Math.pow(k/SEG,1.7)):0);
+    g.moveTo(px(0),q.y[0]);
+    for(let k=1;k<=n;k++)g.lineTo(px(k),q.y[k]);
+    if(n<SEG){const f=end-n;g.lineTo(px(n)+(px(n+1)-px(n))*f,q.y[n]+(q.y[n+1]-q.y[n])*f)}
+  };
+  const strand=(q,now,color,width,alpha)=>{g.beginPath();trace(q,now);g.globalAlpha=alpha;g.strokeStyle=color;g.lineWidth=width;g.stroke();g.globalAlpha=1};
+  const draw=now=>{
+    g.setTransform(K,0,0,K,0,0);g.clearRect(0,0,W,H);g.lineJoin='round';g.lineCap='butt';
+    ink.forEach(([color,width],k)=>{g.beginPath();for(const q of S)if(q.kind===k)trace(q,now);g.strokeStyle=color;g.lineWidth=width;g.stroke()});
+    for(const q of S)if(q.lit>now)strand(q,now,hot,2.2,Math.min(1,(q.lit-now)/700));
+    const i=at<0?open:at;
+    if(i>=0&&grown>=1){if(open>=0&&open!==i)strand(S[open],now,strong,1.6,.9);strand(S[i],now,strong,2.4,1)}
+  };
+  // Drawn only while something moves: a strand that is plucked rings for about two seconds and is still again. A machine that cannot keep up
+  // with that (ten frames in a row over 34ms) stops ringing them: they still light, and still say who they are.
+  let before=0,late=0,tired=false;
+  const frame=now=>{
+    raf=0;draw(now);
+    if(!tired&&before&&now-before<400){late=now-before>34?late+1:0;if(late===10){tired=true;for(const q of S)q.amp=0;draw(now)}}
+    before=now;
+    let busy=false;
+    for(const q of S)if(q.amp){if(now-q.since>1900)q.amp=0;else busy=true}
+    for(const q of S)if(q.lit>now)busy=true;
+    if(busy)raf=requestAnimationFrame(frame);else before=0;
+  };
+  const ask=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+  const pluck=(i,force)=>{if(still.matches||tired)return;const q=S[i];q.amp=(i%2?-1:1)*force;q.since=performance.now()};
+  // Who the strand is, and what it last said, on a capsule the strand runs through.
+  const label=i=>{
+    const t=THREADS[i],q=S[i],[file,ai]=MARK[t.ai];
+    $('img',say).src='/assets/'+file+'.svg';$('img',say).alt=ai;$('b',say).textContent=t.name;$('span',say).textContent=t.said;
+    const w=say.offsetWidth,x=Math.max(left,Math.min(right-w,q.x1-w/2));
+    say.style.transform=`translateX(${Math.round(x)}px)`;
+  };
+  const point=(i,force=0)=>{
+    if(i===at&&!force)return;
+    at=i;label(i<0?open:i);
+    if(i>=0){range.value=i;range.setAttribute('aria-valuetext',THREADS[i].name+'. '+THREADS[i].said)}
+    if(force)pluck(i,force);
+    ask();
+  };
+  const nearest=(x,y)=>{
+    let best=0,d=1e9;
+    S.forEach((q,i)=>{let k=1;while(k<SEG&&q.y[k]<y)k++;const e=Math.abs(q.x[k]-x);if(e<d){d=e;best=i}});
+    return best;
+  };
+  const where=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,Math.max(e.clientY-r.top,H*.8)]};
+  let down=null;
+  zone.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'&&!down)return;
+    const [x,y]=where(e),i=nearest(x,y);
+    // Every strand the hand passed over rings, harder for a quicker hand.
+    if(last!==null&&last!==i){
+      const force=Math.min(9,2.2+Math.abs(i-last)*.8),dir=i>last?1:-1;
+      for(let k=last+dir;k!==i+dir;k+=dir)pluck(k,force);
+    }
+    last=i;point(i);
+  });
+  zone.addEventListener('pointerdown',e=>{
+    if(e.button)return;
+    const [x,y]=where(e),i=nearest(x,y);
+    down={x:e.clientX,y:e.clientY};last=i;point(i,5);
+  });
+  addEventListener('pointerup',e=>{
+    if(!down)return;
+    const tap=Math.hypot(e.clientX-down.x,e.clientY-down.y)<9,on=e.target instanceof Node&&zone.contains(e.target);
+    down=null;
+    if(tap&&on&&at>=0)choose(at);
+  });
+  addEventListener('pointercancel',()=>{down=null});
+  zone.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){last=null;point(-1)}});
+  // By keyboard it is one control: the arrows go from strand to strand, Enter opens the one it is on.
+  range.addEventListener('input',()=>point(+range.value,5));
+  range.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();choose(+range.value)}});
+  range.addEventListener('focus',()=>zone.classList.add('hp-key'));
+  range.addEventListener('blur',()=>{zone.classList.remove('hp-key');point(-1)});
+  let onOpen=()=>{};
+  const choose=i=>{
+    pluck(i,8);set(i);onOpen(i);
+    // The page's counter reads this press off the strands as one (analytics.js, data-demo-track).
+  };
+  const set=i=>{open=i;if(at<0)label(i);range.value=i;range.setAttribute('aria-valuetext',THREADS[i].name+'. '+THREADS[i].said);ask()};
+  // As far down as the page has been read. The first of them already hang out of the field.
+  const read=()=>{
+    if(grown>=1)return;
+    const vh=innerHeight,top=win.getBoundingClientRect().top;
+    const p=still.matches||vh>=root.scrollHeight-4?1:Math.max(.34,Math.min(1,(vh*1.1-top)/(vh*.36)));
+    if(p<=grown)return;
+    grown=p;
+    if(p===1){
+      zone.classList.add('hp-on');
+      // Strung: they ring once from one end to the other, and it comes to rest on the one that is open.
+      if(!still.matches&&!settled)S.forEach((q,i)=>{q.amp=(i%2?-1:1)*5;q.since=performance.now()+i*5});
+      settled=true;
+    }
+    ask();
+  };
+  // These know something that has just changed: each lights and rings, one after another from where it was said.
+  const ring=(list,moved)=>{const now=performance.now();list.forEach((i,k)=>{S[i].lit=now+(moved?3200:2200);if(!still.matches&&!tired){S[i].amp=(k%2?-1:1)*(moved?9:6);S[i].since=now+k*28}});label(at<0?open:at);ask()};
+  const redo=()=>{layout();if(open>=0)label(at<0?open:at);draw(performance.now());read()};
+  layout();read();
+  addEventListener('scroll',read,{passive:true});
+  if('ResizeObserver' in window)new ResizeObserver(redo).observe(sec);else addEventListener('resize',redo,{passive:true});
+  new MutationObserver(()=>{paint();ask()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  dark.addEventListener('change',()=>{paint();ask()});
+  addEventListener('beforeprint',()=>{grown=1;zone.classList.add('hp-on');draw(performance.now())});
+  return {set,label,ring,MARK,on:f=>{onOpen=f}};
+})();
+
+// app.js
+// The window under the strands: the Booking app, in Pill. Every one of its 104 threads opens (threads.data.js), six of them in full.
+// They are one mind, and the window is honest about it: there is one release day, kept once (day), and every thread, the Wiki and the
+// Deliverables read it from there. Move it in Inbox, and the strands that knew the old day ring as they change.
+if(Harp){
+  const win=$('.ap-win'),main=$('#ap-main'),title=$('#ap-title'),by=$('#ap-by'),body=$('#ap-body'),form=$('#ap-ask'),q=$('#ap-q');
+  const doc=$('#ap-doc'),paper=$('#ap-paper'),docT=$('#ap-doc-t'),docR=$('#ap-doc-r'),count=$('#ap-n'),live=$('#ap-live'),list=$('#ap-list');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),narrow=matchMedia('(max-width:760px)');
+  const RAW=THREADS.map(t=>t.said),KNOWS=RAW.map((s,i)=>/Thursday/.test(s)?i:-1).filter(i=>i>=0);
+  let day='Thursday',shipped=false,sent=false,at=THREADS.findIndex(t=>t.name==='Release 4.2'),pane='thread',file='email',asked=0,timer=0;
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+  const say=s=>s.replace(/Thursday/g,day);
+  const line=(who,text)=>{const p=el('p',who==='You'?'ap-me':'ap-it');p.append(el('span','vh',who+': '),say(text));return p};
+  const icon=d=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);s.append(p);return s};
+  const FILES={
+    email:['Launch email','Document, revision 4','Revision 4'],
+    sheet:['Spring pricing','Spreadsheet, revision 9','Revision 9'],
+    deck:['Investor update','4 slides, revision 2','Revision 2'],
+  };
+  const chip=k=>{
+    const b=el('button','ap-file');b.type='button';b.dataset.demoTrack='app:file';
+    const s=el('span');s.append(el('b','',FILES[k][0]),el('small','',FILES[k][1]));
+    b.append(icon('M6 3h8l4 4v14H6zM14 3v4h4M9 12h6m-6 4h6'),s);b.onclick=()=>show(k,true);
+    return b;
+  };
+  // Six threads in full: what you said, what it did first, what it answered, and the Deliverable it made.
+  const FULL={
+    'Release 4.2':[['You','Get 4.2 ready to ship, and everything that goes out with it.'],['act','Asked Launch email, App Store page and Help center where they are'],['Pill','The app is built, tested, and read by a second AI. The launch email, both stores and the home page are ready. They wait for each other, so it all goes out together.'],['file','email'],['end']],
+    'Launch email':[['You','Write the email for 4.2. Short, and no jargon.'],['act','Read Offline mode, Brand guide and Spring pricing'],['Pill','Here it is. It says “without a connection”, as your brand guide asks, and it has the new price.'],['file','email'],['Pill','It goes at 9:05 on Thursday, once 4.2 is live. Not before.']],
+    'Spring pricing':[['You','Should we go from $9 to $12?'],['act','Read Pricing survey, Prices elsewhere and Why people leave'],['Pill','Yes. At $12 a month you lose 3 people in every 100 and earn 29% more. At $15 you lose too many. The working is in the sheet.'],['file','sheet'],['Pill','The pricing page, both stores and the May forecast already use it.']],
+    'App Store page':[['You','Are the new pictures in?'],['act','Took six screens from Beta build'],['Pill','In, for both stores. They appear on Thursday with 4.2, so nobody sees a screen that is not there yet.']],
+    'Support replies':[['You','What are people asking about today?'],['act','Read 31 messages'],['Pill','23 asked for offline mode. I told each of them it arrives on Thursday.'],['Pill','One wanted a refund. It was within the rules, so it is done.']],
+    'Investor update':[['You','Draft this month’s update for investors.'],['act','Read Spring pricing, May forecast and Release 4.2'],['Pill','Four slides. The forecast uses the $12 price, and the release is on slide 2, on Thursday.'],['file','deck']],
+  };
+  // What any thread can be asked. The first answer is the one thing they all know, as it stands now.
+  const ASK=[
+    ['When does 4.2 ship?',()=>shipped?`On ${day} at 9:00. You said yes to it in Inbox.`:`On ${day} at 9:00, if you say yes. The ask is in your Inbox.`],
+    ['And what will it cost?',()=>'$12 a month. Spring pricing has the working.'],
+    ['Who else is on this?',()=>'103 other threads. Release 4.2 holds back everything that has to go out together.'],
+  ];
+  const mark=pressed=>{
+    for(const b of $$('button',list))b.setAttribute('aria-pressed',String(pane==='thread'&&b.dataset.thread===THREADS[at].name));
+    for(const b of $$('.ap-nav button',win))b.setAttribute('aria-pressed',String(b.dataset.to===(pane==='thread'?'':pane)));
+    win.dataset.pane=pane;
+    if(pressed)live.textContent=title.textContent+'. '+[...body.children].map(n=>n.textContent).join(' ');
+  };
+  const enter=()=>{body.scrollTop=0;if(!reduced.matches){body.classList.remove('ap-in');void body.offsetWidth;body.classList.add('ap-in')}};
+  const who=ai=>{const [f,n]=Harp.MARK[ai],i=el('img','mono');i.src='/assets/'+f+'.svg';i.alt='';i.width=i.height=16;by.replaceChildren(i,n);by.hidden=false};
+  function thread(i,pressed){
+    clearTimeout(timer);
+    const t=THREADS[i],full=FULL[t.name];
+    at=i;pane='thread';asked=0;
+    title.textContent=t.name;who(t.ai);form.hidden=false;
+    const out=[];
+    if(full)for(const [k,v] of full){
+      if(k==='act')out.push(el('p','ap-act',v));
+      else if(k==='file')out.push(chip(v));
+      else if(k==='end')out.push(line('Pill',shipped?'You said yes. It all goes out on Thursday at 9:00.':'Shipping is your call, so I have asked in your Inbox.'));
+      else out.push(line(k,v));
+    }else out.push(line('You','Where are we with this?'),line('Pill',RAW[i]));
+    body.replaceChildren(...out);
+    ask();enter();Harp.set(i);
+    const f=full&&full.find(x=>x[0]==='file');
+    if(f&&!narrow.matches)show(f[1]);
+    mark(pressed);
+  }
+  const ask=()=>{const [text]=ASK[asked%ASK.length];q.textContent=text;$('button',form).setAttribute('aria-label','Send: '+text)};
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    clearTimeout(timer);$('.ap-dots',body)?.remove();
+    const [text,answer]=ASK[asked%ASK.length],mine=line('You',text),dots=el('p','ap-dots');
+    dots.append(el('i'),el('i'),el('i'));
+    mine.classList.add('ap-new');body.append(mine);
+    asked++;ask();
+    const reply=()=>{dots.remove();const r=line('Pill',answer());r.classList.add('ap-new');body.append(r);live.textContent=r.textContent;down()};
+    if(reduced.matches)reply();else{body.append(dots);timer=setTimeout(reply,620)}
+    down();
+  });
+  const down=()=>body.scrollTo({top:body.scrollHeight,behavior:reduced.matches?'auto':'smooth'});
+  // ---------- Inbox
+  const button=(text,cls,track,f)=>{const b=el('button',cls,text);b.type='button';if(track)b.dataset.demoTrack=track;b.onclick=f;return b};
+  const card=(head,text,from,...acts)=>{
+    const c=el('div','ap-card'),row=el('div','ap-row');
+    c.append(el('h4','',say(head)),el('p','',say(text)));
+    if(acts.length){row.append(...acts);c.append(row)}
+    if(from)c.append(el('small','','From '+from));
+    return c;
+  };
+  function inbox(pressed){
+    clearTimeout(timer);
+    pane='inbox';title.textContent='Inbox';by.hidden=true;form.hidden=true;
+    const out=[el('h5','','Asks')];
+    out.push(shipped
+      ?card('4.2 ships on Thursday at 9:00',`${KNOWS.length} threads were waiting to hear. All of them know.`,'',button('See what changed','ap-b','',()=>thread(THREADS.findIndex(t=>t.name==='Launch email'),true)))
+      :card('Ship 4.2 on Thursday at 9:00?','It is built, tested and reviewed. The email, both stores and the home page go out with it.','Release 4.2',
+        button('Yes','ap-b ap-yes','app:yes',()=>decide(day)),button('Make it Monday','ap-b','app:move',()=>decide('Monday'))));
+    out.push(sent
+      ?card('The launch email is approved','It goes to 8,200 people at 9:05 on Thursday.','')
+      :card('Send the launch email to 8,200 people?','It goes five minutes after 4.2 is live. Change any word of it first.','Launch email',
+        button('Approve','ap-b ap-go','',()=>{sent=true;tally();inbox(true)}),button('Open it','ap-b','app:file',()=>show('email',true))));
+    out.push(el('h5','','Notices'),
+      card('Investor update is ready','Four slides, with the $12 price.','Investor update',button('Open it','ap-b','app:file',()=>show('deck',true))),
+      card('The help center is up to date','Nine pages now cover offline mode.','Help center'));
+    body.replaceChildren(...out);
+    enter();mark(pressed);
+  }
+  const tally=()=>{const n=(shipped?0:1)+(sent?0:1);count.textContent=n;count.hidden=!n};
+  // One decision. What was kept once is changed once, and everything that reads it follows.
+  function decide(d){
+    const moved=d!==day;
+    day=d;shipped=true;
+    THREADS.forEach((t,i)=>{t.said=say(RAW[i])});
+    tally();inbox();show(file);
+    // The strand that is named is one that has just changed.
+    Harp.set(THREADS.findIndex(t=>t.name==='Launch email'));
+    Harp.ring(KNOWS,moved);
+    live.textContent=`4.2 ships on ${day} at 9:00. ${KNOWS.length} threads know.`;
+  }
+  // ---------- Wiki
+  function wiki(pressed){
+    clearTimeout(timer);
+    pane='wiki';title.textContent='Wiki';by.hidden=true;form.hidden=true;
+    const d=el('div','ap-wiki'),dl=el('dl');
+    for(const [k,v] of [['Ships','Thursday at 9:00'+(shipped?'':', if you say yes')],['What is new','Offline mode'],['Price','$12 a month, from $9'],['We say','“without a connection”'],['We never say','“offline-first”'],['Goes out together','The app, both stores, the email, the home page']]){
+      const r=el('div');r.append(el('dt','',k),el('dd','',say(v)));dl.append(r);
+    }
+    d.append(el('h4','','Release 4.2'),dl,el('p','','Written by the threads that settled each line, and read by all 104. You can change it too.'));
+    body.replaceChildren(d);
+    enter();mark(pressed);
+  }
+  // ---------- Deliverables
+  const cells=(row,tag)=>{const tr=el('tr');row.forEach(c=>tr.append(el(tag,'',c)));return tr};
+  const DRAW={
+    email(){
+      const pin=el('p','ap-pin'),s=el('span');s.append(el('b','','You'),' Lead with the plane. It is the line people repeat.');pin.append(el('i','','1'),s);
+      return [el('h4','','Bookings that work on a plane.'),el('p','',say('From Thursday, you can book, change and cancel a table without a connection.')),
+        el('p','','In a tunnel, on a flight, at the back of the restaurant. It saves on your phone, and catches up when you are back.'),pin,
+        el('p','','$12 a month. Nothing to turn on.')];
+    },
+    sheet(){
+      const t=el('table'),h=el('thead'),b=el('tbody');
+      h.append(cells(['Price','People','A month'],'th'));
+      [['$9','4,100','$36,900'],['$12','3,977','$47,724'],['$15','2,952','$44,280']].forEach((r,i)=>{const tr=cells(r,'td');if(i===1)tr.className='ap-best';b.append(tr)});
+      t.append(h,b);
+      const pin=el('p','ap-pin'),s=el('span');s.append(el('b','','Pill'),' 3 in 100 leave at $12. 28 in 100 leave at $15.');pin.append(el('i','','1'),s);
+      return [el('h4','','What each price brings in'),t,pin];
+    },
+    deck(){
+      const one=(a,b)=>{const s=el('div','ap-slide');s.append(el('b','',a),el('span','',say(b)));return s};
+      return [one('May in four slides','Booking app'),one('4.2 ships on '+day,'Bookings that work without a connection'),one('$12 a month','29% more, for 3 people in every 100')];
+    },
+  };
+  function show(k,pressed){
+    file=k;docT.textContent=FILES[k][0];docR.textContent=FILES[k][2];
+    paper.dataset.kind=k;paper.replaceChildren(...DRAW[k]());
+    doc.hidden=false;win.classList.remove('ap-solo');
+    if(pressed){win.classList.add('ap-open');live.textContent=FILES[k][0]+', '+FILES[k][2];if(narrow.matches||matchMedia('(max-width:1180px)').matches)$('#ap-x').focus({preventScroll:true})}
+  }
+  $('#ap-x').onclick=()=>{win.classList.remove('ap-open');win.classList.add('ap-solo');doc.hidden=!matchMedia('(max-width:1180px)').matches;title.scrollIntoView({block:'nearest'})};
+  // ----------
+  for(const b of $$('button',list))b.onclick=()=>thread(THREADS.findIndex(t=>t.name===b.dataset.thread),true);
+  for(const b of $$('.ap-nav button',win))b.onclick=()=>{
+    if(b.dataset.to==='inbox')inbox(true);else if(b.dataset.to==='wiki')wiki(true);
+    else{pane='list';mark()}
+  };
+  for(const b of $$('.ap-file',body))b.onclick=()=>show(b.dataset.file,true);
+  Harp.on(i=>thread(i,true));
+  Harp.set(at);
 }
 
 }catch(e){setTimeout(()=>{throw e})}

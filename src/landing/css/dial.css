@@ -7,7 +7,7 @@
 .block .dial-say b{color:var(--fg);font-weight:600}
 @keyframes say{from{opacity:0}}
 .dial-say b.tick{animation:say .34s var(--out)}
-#scope{flex:none;appearance:none;-webkit-appearance:none;min-height:44px;padding:0 40px 0 18px;border:var(--edge);border-radius:999px;font-size:16px;font-weight:550;letter-spacing:-.014em;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 16px center/12px 8px no-repeat}
+#scope{flex:none;appearance:none;-webkit-appearance:none;min-height:44px;padding:0 40px 0 18px;border-radius:999px;font-size:16px;font-weight:550;letter-spacing:-.014em;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23888a84' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") right 16px center/12px 8px no-repeat}
 #scope option{background:var(--surface);color:var(--fg)}
 
 .dial{--n:2;--tip:30px;--ic-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5.5 3.5 9 7 12.5M11 5.5 14.5 9 11 12.5'/%3E%3C/svg%3E");--ic-y:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 7 9 3.5 12.5 7M5.5 11 9 14.5 12.5 11'/%3E%3C/svg%3E");position:relative;font-size:var(--dial)}
@@ -50,11 +50,6 @@
 .dial.still .c,.dial.still .c span{transition:none}
 /* The ring is for the keyboard. A hand that has just let go of the handle (.ptr, from dial.js) does not get one. */
 .dial:not(.ptr):has(#dial-in:focus-visible) .grip i:before{outline:3px solid var(--accent);outline-offset:4px}
-/* Under the pill: the two places you spend your time in. */
-.places{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-top:clamp(40px,4.4vw,70px)}
-.places p{max-width:46ch;margin-top:.45em;font-size:.94em}
-.places p+p{margin-top:.8em}
-
 @media(prefers-reduced-motion:no-preference){
   /* Once the pill has filled on its own (dial.js), the handle moves twice: it is there to be taken. */
   @keyframes nudge{50%{translate:7px 0}}
@@ -76,9 +71,6 @@
   .dial[data-n="0"] .grip i,.dial[data-n="5"] .grip i{translate:none}
   .dial.drag .grip i:before{transform:scaleX(1.16)}
   @media(prefers-reduced-motion:no-preference){@keyframes nudge{50%{translate:0 7px}}}
-}
-@media(max-width:760px){
-  .places{grid-template-columns:1fr;gap:28px}
 }
 @media(max-width:599px){
   .dial-bar{flex-direction:column;align-items:stretch}
