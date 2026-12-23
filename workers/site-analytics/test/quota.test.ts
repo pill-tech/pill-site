@@ -34,19 +34,19 @@ function fresh() {
   return { sql, rows, n };
 }
 
-test("the caps are 90 a day in all, 10 per client, 3 per recipient", () => {
-  assert.equal(GLOBAL_DAILY_CAP, 90);
+test("the caps are 5,000 a day in all, 10 per client, 3 per recipient", () => {
+  assert.equal(GLOBAL_DAILY_CAP, 5_000);
   assert.equal(IP_DAILY_CAP, 10);
   assert.equal(RCPT_DAILY_CAP, 3);
 });
 
-test("global cap: the 91st send of the day is refused, and counts nothing", () => {
+test("global cap: the 5,001st send of the day is refused, and counts nothing", () => {
   const q = fresh();
-  for (let i = 0; i < 90; i++) assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(i), rcptKey: rcpt(i) }), "ok", String(i));
-  assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(500), rcptKey: rcpt(500) }), "global");
-  assert.equal(q.n("global"), 90);
-  assert.equal(q.n(`ip:${ip(500)}`), 0);
-  assert.equal(q.n(`rcpt:${rcpt(500)}`), 0);
+  for (let i = 0; i < 5_000; i++) assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(i), rcptKey: rcpt(i) }), "ok", String(i));
+  assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(9000), rcptKey: rcpt(9000) }), "global");
+  assert.equal(q.n("global"), 5_000);
+  assert.equal(q.n(`ip:${ip(9000)}`), 0);
+  assert.equal(q.n(`rcpt:${rcpt(9000)}`), 0);
 });
 
 test("per-client cap: the 11th send from one client is refused", () => {
@@ -77,10 +77,10 @@ test("a refused request never spends the global allowance", () => {
     assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(3000 + i), rcptKey: rcpt(1000) }), "rcpt");
   }
   assert.equal(q.n("global"), 13);
-  // Everyone else still gets the rest of the day's 90.
-  for (let i = 0; i < 77; i++) assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(4000 + i), rcptKey: rcpt(4000 + i) }), "ok");
+  // Everyone else still gets the rest of the day's 5,000.
+  for (let i = 0; i < 4_987; i++) assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(4000 + i), rcptKey: rcpt(4000 + i) }), "ok");
   assert.equal(checkAndCount(q.sql, { day: DAY, ipKey: ip(9000), rcptKey: rcpt(9000) }), "global");
-  assert.equal(q.n("global"), 90);
+  assert.equal(q.n("global"), 5_000);
 });
 
 test("UTC day rollover: the first request of a new day deletes every earlier row", () => {

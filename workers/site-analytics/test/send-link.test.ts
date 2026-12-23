@@ -573,15 +573,16 @@ test("daily per-client cap: the 11th send from one client gets 429, Retry-After 
   assert.equal((await h.run(send({ email: "other@example.com" }, { "CF-Connecting-IP": "198.51.100.78" }))).status, 200);
 });
 
-test("daily global cap: the 91st send of the UTC day gets 503; the next day it resets", async () => {
+test("daily global cap: the 5,001st send of the UTC day gets 503; the next day it resets", async () => {
   const r = resend();
   const h = harness({}, r.fetchImpl);
-  for (let i = 0; i < 90; i++) {
-    const res = await h.run(send({ email: `u${i}@example.com` }, { "CF-Connecting-IP": `10.0.${Math.floor(i / 9)}.${i % 9}` }));
-    assert.equal(res.status, 200, String(i));
-  }
+  assert.equal((await h.run(send({ email: "first@example.com" }, { "CF-Connecting-IP": "10.0.0.1" }))).status, 200);
+  // The day is moved on to its 4,999th send (quota.test.ts counts all 5,000 one by one).
+  h.quota.db.prepare("UPDATE counts SET n = 4999 WHERE day = '2026-12-12' AND bucket = 'global'").run();
+  assert.equal((await h.run(send({ email: "last@example.com" }, { "CF-Connecting-IP": "10.0.0.2" }))).status, 200);
+  assert.equal(h.quota.count("2026-12-12", "global"), 5_000);
   await expectError(await h.run(send({ email: "late@example.com" }, { "CF-Connecting-IP": "10.9.9.9" })), 503, UNAVAILABLE);
-  assert.equal(r.sent.length, 90);
+  assert.equal(r.sent.length, 2);
   const tomorrow = new Date("2026-12-13T00:00:01Z");
   assert.equal((await h.run(send({ email: "late@example.com" }, { "CF-Connecting-IP": "10.9.9.9" }), tomorrow)).status, 200);
   const days = h.quota.db.prepare("SELECT DISTINCT day FROM counts").all() as { day: string }[];

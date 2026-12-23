@@ -2,16 +2,16 @@
 // (wrangler.toml binds it as EMAIL_QUOTA; the Worker always talks to idFromName("global")).
 //
 // EMAIL_LIMITER (3 a minute) stops bursts; this stops the slow drip a per-minute limiter
-// lets through: at most 90 send attempts a UTC day in all, 10 per client, 3 per recipient
-// (counted before Resend is called, so a failed delivery still counts). Only keyed HMACs
-// (24 hex, src/email.ts) are stored, never an address or an IP. They are kept until the
-// end of that day (UTC), cleared by a UTC-midnight Durable Object alarm set on every
-// counted send; any request also prunes earlier days first.
+// lets through: at most 5,000 send attempts a UTC day in all, 10 per client, 3 per
+// recipient (counted before Resend is called, so a failed delivery still counts). Only
+// keyed HMACs (24 hex, src/email.ts) are stored, never an address or an IP. They are kept
+// until the end of that day (UTC), cleared by a UTC-midnight Durable Object alarm set on
+// every counted send; any request also prunes earlier days first.
 //
 // Written without `cloudflare:workers` so node --test can load it: a Durable Object
 // class needs only a constructor(state, env), fetch() and alarm().
 
-export const GLOBAL_DAILY_CAP = 90;
+export const GLOBAL_DAILY_CAP = 5_000;
 export const IP_DAILY_CAP = 10;
 export const RCPT_DAILY_CAP = 3;
 
