@@ -144,7 +144,7 @@
       <dt>What it stores</dt><dd>Nothing. It has no database, KV, R2 or Durable Objects. Authorization codes, OAuth tokens and your QuickBooks company ID pass through it only for as long as each request takes, and we never store them.</dd>
       <dt>What it never receives</dt><dd>Your QuickBooks financial data. It never calls QuickBooks accounting APIs: those requests go directly from your Hub to Intuit.</dd>
       <dt>Logs and limits</dt><dd>oauth.pill.dev runs on Cloudflare, with Workers Logs and invocation logs turned off. To block abuse, Cloudflare counts requests per IP address (for IPv6, only the network part) for a minute at a time.</dd>
-      <dt>Cloudflare’s own records</dt><dd>Cloudflare may also keep brief technical security records of requests its protections act on or flag, which can include your IP address and the full web address requested. On the way back from Intuit, that web address carries the authorization code and company ID.</dd>
+      <dt>Cloudflare’s own records</dt><dd>Cloudflare may also keep technical security records of requests its protections act on or flag, for up to about a month. They can include your IP address and the full web address requested. On the way back from Intuit, that web address carries the authorization code and company ID.</dd>
     </dl>
     <p>We do this because you connect QuickBooks.</p>
 
@@ -152,7 +152,7 @@
     <dl class="doc-qa">
       <dt>Where it is kept</dt><dd>QuickBooks data you use in <span class="nm" translate="no">Pill</span> is kept on your Hub and the machines you connect to it.</dd>
       <dt>Where it goes</dt><dd>It leaves them only for services you set up: the AI model providers your agents run on, and any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with that data. Each handles it under your own terms with them.</dd>
-      <dt>AI training</dt><dd>We never use it to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf.</dd>
+      <dt>AI training</dt><dd>We never use it to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI model provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
       <dt>When you disconnect</dt><dd>Disconnecting QuickBooks in <span class="nm" translate="no">Pill</span> revokes its tokens with Intuit and immediately deletes the tokens stored on your Hub. Conversations and files you made with QuickBooks data stay on your Hub until you delete them. See <a href="/integrations/quickbooks/disconnect/">how to disconnect</a>.</dd>
       <dt>At Intuit</dt><dd>Intuit handles your QuickBooks account under <a href="https://www.intuit.com/privacy/statement/">its own privacy statement</a>.</dd>
     </dl>
