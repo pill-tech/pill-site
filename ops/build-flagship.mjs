@@ -89,7 +89,7 @@ const PAGES = [
   {key: '404', file: '404.html', title: 'Page not found: Pill', desc: 'This page does not exist.', noindex: true},
 ];
 // The pages above a page, nearest last: /integrations/quickbooks/ for /integrations/quickbooks/disconnect/.
-const above = pg => PAGES.filter(p => pg.key.startsWith(p.key + '/'));
+const above = pg => PAGES.filter(p => pg.key.startsWith(p.key + '/')).sort((a, b) => a.key.length - b.key.length);
 // The home page is written one section to a file, in the order the page reads. A page with pages under it is a folder's index.html,
 // and so is every page inside a folder.
 const source = key => key === 'home'
