@@ -76,7 +76,7 @@ function keep(html) {
 // A note for whoever edits a page stays in the source: every comment but a placeholder is left out of what ships.
 const bare = html => html.replace(/[ \t]*<!--(?![A-Z]+-->)[\s\S]*?-->\n?/g, '');
 
-const DESC = 'What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, and 220+ built-in integrations, from Google Workspace to GitHub.';
+const DESC = 'What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, and 200+ built-in integrations, from Google Workspace to GitHub.';
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: what if all your agents operated as a singular hive mind?', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
