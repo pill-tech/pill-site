@@ -6,14 +6,16 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   brand files kept at their public addresses; the pages inline their SVGs from `src/landing/brand/` instead.
 - `src/landing/` is the site source: one
   home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/support.html`, `pages/terms.html`,
-  `pages/404.html`, the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
+  `pages/404.html`, the QuickBooks pages in `pages/integrations/quickbooks/` (a page inside a folder is that folder's
+  `index.html`), the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
   `static/` (favicons, icons, manifest, font, `og.png`, copied as they are).
-  `node ops/build-flagship.mjs` builds all of it into `public/`: the five pages, `public/assets/site.css`,
+  `node ops/build-flagship.mjs` builds all of it into `public/`: every page, `public/assets/site.css`,
   `public/assets/site.js` and the static files (Node 18+, no dependencies); commit the output with the
   source. Every local address is root-relative (`/assets/...`), so `404.html` works on any path.
   `node ops/build-flagship.mjs --check` exits non-zero when any of that output is out of date, a page
   has an inline script, a relative or missing local address, or the analytics tag is not exactly once
-  on the home, privacy, support and terms pages and absent from `404.html`. It also checks `public/_headers`:
+  on the home, privacy, support and terms pages and absent from `404.html` and the QuickBooks pages, which
+  open around an OAuth sign-in. It also checks `public/_headers`:
   exactly one `Content-Security-Policy` line, under `/*`, no `! Content-Security-Policy` line on any
   path, no directive named twice (browsers enforce the first), and `object-src 'none'`,
   `base-uri 'none'`, `frame-ancestors 'none'` and `form-action 'self'`. It reads the file the way
@@ -35,8 +37,15 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy,
-  support and terms pages (not `404.html`); `ops/build-flagship.mjs` stamps its `?v=` into all four, and
+  support and terms pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into all four, and
   `--check` fails if one drifts.
+- `workers/oauth-broker/` is `oauth.pill.dev`, the stateless OAuth broker for QuickBooks Online (Intuit). It
+  holds Pill's Intuit client secret, adds it to a Hub's token, refresh and revocation requests, and sends
+  Intuit's browser callback on to the device the browser runs on, and nowhere else (`src/return-url.ts`): a Hub
+  there finishes the sign-in, and for any other Hub the person pastes the address into Pill. It stores and logs nothing, as `privacy.html` says and `test/config.test.ts` holds it to; keep the three in step. Its
+  `wrangler.toml` lists the secrets and the DNS record it needs. Deployed with wrangler, separate from Pages.
+- `ops/quickbooks-app-logo-100x100.png` is the app logo uploaded to the Intuit Developer portal (100 by 100,
+  drawn from `src/landing/static/icon-512.png`). It is not served by the site.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
   `/assets/*` (1 h) and `/fonts/*` (1 year, immutable) cache headers. HTML gets the Pages default
   `public, max-age=0, must-revalidate`. It also removes the `Access-Control-Allow-Origin: *` Pages adds

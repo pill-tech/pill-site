@@ -1,0 +1,53 @@
+# oauth.pill.dev: Pill's stateless OAuth broker for QuickBooks Online (Intuit).
+# Check changes with `wrangler deploy --dry-run`; maintainers deploy.
+name = "pill-oauth-broker"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+# Never send wrangler usage metrics to Cloudflare (CI also sets WRANGLER_SEND_METRICS=false).
+send_metrics = false
+workers_dev = false
+preview_urls = false
+
+# A route needs a proxied DNS record for oauth.pill.dev in the zone (any target: the
+# Worker answers every path, and nothing is behind it).
+routes = [{ pattern = "oauth.pill.dev/*", zone_name = "pill.dev" }]
+
+# No storage, by design: no KV, D1, R2, Durable Objects, queues or Analytics Engine.
+# The privacy policy says so (src/landing/pages/privacy.html) and test/config.test.ts
+# fails if a binding is added.
+
+# Two allowances a minute, each per client (an IPv4 address or IPv6 /64) and per Cloudflare
+# location, so they slow one client down but are no global cap. Over one: 429, Retry-After 60.
+# A binding that fails refuses (503); the code runs without them only in unit tests.
+# OAUTH_LIMITER: GET /intuit/client and /intuit/callback.
+[[ratelimits]]
+name = "OAUTH_LIMITER"
+namespace_id = "7301"
+simple = { limit = 60, period = 60 }
+
+# OAUTH_TOKEN_LIMITER: POST /intuit/token, /refresh and /revoke, which use the client secret.
+# A sign-in is one of them, and a Hub refreshes each company about once an hour.
+[[ratelimits]]
+name = "OAUTH_TOKEN_LIMITER"
+namespace_id = "7302"
+simple = { limit = 20, period = 60 }
+
+# Secrets, from the app's Keys & OAuth page in the Intuit Developer portal:
+#   wrangler secret put INTUIT_CLIENT_ID                # production keys
+#   wrangler secret put INTUIT_CLIENT_SECRET
+#   wrangler secret put INTUIT_SANDBOX_CLIENT_ID        # optional: development keys (env=sandbox)
+#   wrangler secret put INTUIT_SANDBOX_CLIENT_SECRET
+# An environment without both of its values answers 503.
+# The redirect URI registered at Intuit is https://oauth.pill.dev/intuit/callback.
+
+# Zero request logs: an invocation log would keep the callback's URL, which carries
+# the authorization code and the company ID. This covers Workers Logs only. Cloudflare's own
+# security events can still record a request it acts on or flags, URL and address included
+# (the privacy policy says so). Before the first deploy, check that the zone has no Logpush
+# job, Web Analytics injection or Network Error Logging for oauth.pill.dev.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false

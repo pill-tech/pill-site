@@ -5,26 +5,50 @@
 .doc h1,.lost h1{font-size:clamp(44px,5.2vw,84px);line-height:1;letter-spacing:-.05em}
 
 /* Support and the legal pages. The facts stay beside the text as it scrolls. */
-.doc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--gap);align-items:start;padding-block:clamp(48px,6.5vw,104px) var(--pad)}
+/* main clips what leaves it (site.css), which would cut the round side of an h1 that starts with C or Q: it hangs .045em into the margin. */
+.doc{overflow:visible;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--gap);align-items:start;padding-block:clamp(48px,6.5vw,104px) var(--pad)}
 .doc-h{position:sticky;top:calc(var(--top-h) + 32px)}
 .doc .updated{margin-top:16px;font-size:var(--small);color:var(--dim)}
-.doc .lede{margin-top:clamp(18px,2vw,28px);max-width:30ch;font-size:clamp(19px,1.5vw,24px);line-height:1.4;color:var(--reading)}
+.doc .lede{margin-top:clamp(18px,2vw,28px);max-width:32ch;text-wrap:balance;font-size:clamp(19px,1.5vw,24px);line-height:1.4;color:var(--reading)}
+/* The pages of one integration: a track with the page you are on filled. */
+.doc-nav{display:flex;width:fit-content;max-width:100%;gap:2px;margin-top:clamp(22px,2.2vw,32px);padding:4px;border-radius:999px;background:var(--surface)}
+.doc .doc-nav a{display:flex;align-items:center;min-height:44px;padding:0 clamp(10px,3.6vw,18px);border-radius:999px;font-size:var(--small);font-weight:560;text-decoration:none;white-space:nowrap}
+.doc .doc-nav [aria-current=page]{background:var(--fg);color:var(--bg)}
+@media(hover:hover){.doc .doc-nav a:not([aria-current]):hover{background:var(--control)}}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;margin:clamp(28px,3.4vw,48px) 0 0;padding-top:22px;border-top:var(--edge);font-size:var(--small)}
 .facts dt{color:var(--dim)}
 .facts dd{margin:0;overflow-wrap:anywhere}
-.doc-b{max-width:66ch;color:var(--reading)}
+.doc-b{container-type:inline-size;max-width:66ch;color:var(--reading)}
 .doc-b h2{margin-top:clamp(40px,3.8vw,56px);padding-top:clamp(20px,1.8vw,28px);border-top:var(--edge);font-size:clamp(23px,1.75vw,29px);line-height:1.2;letter-spacing:-.03em;color:var(--fg)}
 .doc-b h2:first-child{margin-top:0;padding-top:0;border-top:0}
 .doc-b p{margin-top:12px}
+.doc-b :is(.doc-steps,.doc-qa)+p{margin-top:20px}
+.doc-b b{color:var(--fg)}
+.doc-b .fine{margin-top:20px;text-wrap:balance;font-size:var(--small);color:var(--dim)}
 .doc a{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
 .doc :not(pre)>code{padding:.1em .4em;border-radius:6px;background:var(--surface);font:.9em/1.4 "JetBrains Mono",monospace}
-.doc-qa{display:grid;margin:14px 0 0}
-.doc-qa dt{font-weight:600;color:var(--fg)}
+.doc-qa{display:grid;grid-template-columns:minmax(0,1fr);margin:14px 0 0}
+.doc-qa dt{font-weight:600;color:var(--fg);text-wrap:balance}
+.doc-qa code{overflow-wrap:anywhere}
 .doc-qa dt:not(:first-child){margin-top:18px}
 .doc-qa dd{margin:3px 0 0}
+/* Where the column has room, the labels stand beside the text, so the page can be read down its labels. */
+@container (min-width:600px){
+  .doc-qa{grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:18px 28px;margin-top:18px}
+  .doc-qa :is(dt,dd),.doc-qa dt:not(:first-child){margin:0}
+}
 .doc-steps{counter-reset:step;display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
 .doc-steps li{counter-increment:step;display:flex;gap:.75em}
-.doc-steps li::before{content:counter(step);flex:none;display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-top:-.05em;border-radius:50%;background:var(--surface);color:var(--fg);font-size:.82em;font-weight:600}
+.doc-steps li::before{content:counter(step);flex:none;display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-top:.12em;border-radius:50%;background:var(--surface);color:var(--fg);font-size:.82em;font-weight:600}
+/* The one thing most people came to the page for, on a tone of its own. */
+.doc-note{margin-top:24px;padding:clamp(18px,1.7vw,24px) clamp(18px,1.8vw,26px);border-radius:16px;background:var(--surface)}
+.doc-note:first-child{margin-top:0}
+.doc-note :is(h2,h3),.doc-note h2:first-child{margin:0;padding:0;border:0;color:var(--fg)}
+.doc-note h3{font-size:1em;line-height:1.4;letter-spacing:-.014em}
+.doc-note h3+p{margin-top:4px}
+/* Things to ask Pill, each as the message it would be. */
+.doc-asks{display:grid;justify-items:start;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.doc-asks li{padding:.55em 1em;border-radius:20px;background:var(--surface);color:var(--fg);line-height:1.4}
 
 /* A page that is not there: its name, the way back, and the pill keeping you company. */
 .lost{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(24px,5vw,64px) var(--gap);min-height:min(62svh,560px);padding-block:clamp(48px,6.5vw,104px) var(--pad)}
@@ -44,7 +68,9 @@
   /* One column of reading. */
   .doc{display:block}
   .doc-h{position:static}
-  .doc-b{margin-top:clamp(40px,8vw,64px);padding-top:clamp(28px,6vw,40px);border-top:var(--edge)}
+  .doc-b{max-width:none;margin-top:clamp(40px,5vw,48px);padding-top:clamp(20px,1.8vw,28px);border-top:var(--edge)}
+  .doc-b:has(>.doc-note:first-child){padding-top:0;border-top:0}
+  .doc-b>p{max-width:66ch}
 }
 @media(max-width:599px){
   .lost{grid-template-columns:minmax(0,1fr);align-content:center}

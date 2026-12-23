@@ -81,13 +81,20 @@ const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: what if all your agents operated as a singular hive mind?', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
   {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
-  {key: 'terms', file: 'terms/index.html', title: 'Terms of use: Pill', crumb: 'Terms of use', desc: 'The terms for using the pill.dev website.', analytics: true},
+  {key: 'terms', file: 'terms/index.html', title: 'Terms of use and End-User License Agreement (EULA): Pill', crumb: 'Terms of use and EULA', desc: 'The terms for using Pill and pill.dev, and the End-User License Agreement (EULA) for the Pill software.', analytics: true},
+  // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
+  {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
+  {key: 'integrations/quickbooks/disconnect', file: 'integrations/quickbooks/disconnect/index.html', title: 'Disconnect QuickBooks Online: Pill', crumb: 'Disconnect QuickBooks', desc: 'How to disconnect QuickBooks Online from Pill, in Pill or in QuickBooks.'},
+  {key: 'integrations/quickbooks/reconnect', file: 'integrations/quickbooks/reconnect/index.html', title: 'Connect or reconnect QuickBooks Online: Pill', crumb: 'Connect or reconnect QuickBooks', desc: 'How to connect QuickBooks Online to Pill, or sign in again when access has ended.'},
   {key: '404', file: '404.html', title: 'Page not found: Pill', desc: 'This page does not exist.', noindex: true},
 ];
-// The home page is written one section to a file, in the order the page reads.
+// The pages above a page, nearest last: /integrations/quickbooks/ for /integrations/quickbooks/disconnect/.
+const above = pg => PAGES.filter(p => pg.key.startsWith(p.key + '/')).sort((a, b) => a.key.length - b.key.length);
+// The home page is written one section to a file, in the order the page reads. A page with pages under it is a folder's index.html,
+// and so is every page inside a folder.
 const source = key => key === 'home'
   ? readdirSync(join(src, 'pages/home')).filter(f => f.endsWith('.html')).sort().map(f => read('pages/home/' + f)).join('\n')
-  : read(`pages/${key}.html`);
+  : read(key.includes('/') ? `pages/${key}/index.html` : `pages/${key}.html`);
 
 const SITE = 'https://pill.dev';
 const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.'};
@@ -125,7 +132,7 @@ function graph(pg, url) {
     {'@type': 'WebPage', '@id': url, url, name: pg.crumb, description: pg.desc, inLanguage: 'en', isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID}, breadcrumb: {'@id': url + '#breadcrumb'}},
     {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
       {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
-      {'@type': 'ListItem', position: 2, name: pg.crumb, item: url},
+      ...[...above(pg), pg].map((p, i) => ({'@type': 'ListItem', position: i + 2, name: p.crumb, item: pageUrl(p)})),
     ]},
   ];
 }
@@ -185,7 +192,7 @@ function page(pg) {
     '<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">',
     pg.noindex ? '' : ld(pg, url),
   ].filter(Boolean).join('\n');
-  return `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body class="p-${pg.key}">\n${nav}\n${body}\n${foot}\n</body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body class="p-${pg.key.replaceAll('/', '-')}">\n${nav}\n${body}\n${foot}\n</body>\n</html>\n`;
 }
 
 // Everything in src/landing/static/ is copied as it is: favicons, icons, manifest, fonts, og.png.
@@ -261,6 +268,11 @@ for (const pg of PAGES) {
     const p = m[1].endsWith('/') ? m[1] + 'index.html' : m[1];
     if (p.startsWith('/dl/')) continue; // served by workers/site-analytics
     if (!OUT[p.slice(1)] && !existsSync(join(pub, p))) problems.push(`${pg.file}: ${m[1]} does not exist`);
+  }
+  // A link into a page (/privacy/#quickbooks) lands on a part that is there.
+  for (const m of html.matchAll(/\bhref="(\/[^"#?]*)?#([^"]+)"/g)) {
+    const to = m[1] ? OUT[m[1].slice(1) + 'index.html'] : html;
+    if (to && !to.toString().includes(` id="${m[2]}"`)) problems.push(`${pg.file}: ${m[1] || ''}#${m[2]} does not exist`);
   }
 }
 const home = OUT['index.html'].toString();
@@ -396,6 +408,22 @@ if (!/\bResend\b/.test(OUT['privacy/index.html'].toString())) problems.push('pri
   for (const w of ['pill.link/v1/push/send', 'push_wake', 'Firebase Cloud Messaging', 'Firebase installation ID', 'Camera', 'Microphone', 'Face ID', 'App Group keychain'])
     if (!privacy.includes(w)) problems.push(`privacy/index.html: does not mention ${w}`);
 }
+// What Intuit's review of the QuickBooks app reads: the sign-in broker (workers/oauth-broker) in the policy, the EULA in the terms,
+// and three pages that load no analytics and link to the policy, the terms and support.
+{
+  const privacy = text(OUT['privacy/index.html'].toString());
+  for (const w of ['oauth.pill.dev', 'Intuit', 'Workers Logs', 'to train'])
+    if (!privacy.includes(w)) problems.push(`privacy/index.html: does not mention ${w}`);
+  const terms = text(OUT['terms/index.html'].toString());
+  for (const w of ['End-User License Agreement', 'QuickBooks Online', 'Estonian law'])
+    if (!terms.includes(w)) problems.push(`terms/index.html: does not mention ${w}`);
+  for (const pg of PAGES) if (pg.key.startsWith('integrations/')) {
+    const html = OUT[pg.file].toString();
+    if (html.includes('/assets/analytics.js')) problems.push(`${pg.file}: loads analytics`);
+    for (const w of ['href="/privacy/"', 'href="/terms/"', 'href="mailto:support@pill.dev"'])
+      if (!(html.match(/<main[\s\S]*<\/main>/) || [''])[0].includes(w)) problems.push(`${pg.file}: no ${w} in the page`);
+  }
+}
 // The support page the apps link to: the address, the issue tracker and the pairing steps.
 {
   const support = OUT['support/index.html'].toString();
@@ -449,7 +477,8 @@ for (const pg of PAGES) {
     if (!home.includes(`Pill ${app?.softwareVersion}`)) problems.push(`index.html: SoftwareApplication says version ${app?.softwareVersion}, the page does not offer "Pill ${app?.softwareVersion}"`);
   } else {
     const items = by('BreadcrumbList')?.itemListElement || [];
-    if (items.map(i => i.item).join() !== [SITE + '/', pageUrl(pg)].join() || items[1]?.name !== pg.crumb) problems.push(`${pg.file}: BreadcrumbList is not Home -> ${pg.crumb}`);
+    const trail = [...above(pg), pg];
+    if (items.map(i => i.item).join() !== [SITE + '/', ...trail.map(pageUrl)].join() || items.slice(1).map(i => i.name).join() !== trail.map(p => p.crumb).join()) problems.push(`${pg.file}: BreadcrumbList is not Home -> ${trail.map(p => p.crumb).join(' -> ')}`);
   }
 }
 // Social cards: every page names the image with its size and its alt text, for Open Graph and for X.

@@ -63,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [site-analytics, releases-analytics]
+        worker: [site-analytics, releases-analytics, oauth-broker]
     defaults:
       run:
         working-directory: workers/${{ matrix.worker }}
