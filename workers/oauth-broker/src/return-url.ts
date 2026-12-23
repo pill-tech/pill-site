@@ -1,23 +1,17 @@
-// Where Intuit's callback may send the browser on to. The authorization code travels in
-// that address, so this list is what stands between a sign-in and an open redirect.
+// Where Intuit's callback may send the browser on to: the device it runs on, and nowhere
+// else. The authorization code travels in that address and /intuit/token trades a code for
+// whoever holds it, so any host a stranger can get a name on (a *.ts.net Funnel, a hosted
+// subdomain) would let them collect someone else's sign-in. Never add one here.
 
-/** The Hub's own callback path, on every host. */
-const HUB_PATH = "/oauth/remote-mcp/callback";
-/** Loopback alone also takes the short path a local client listens on. */
-const LOOPBACK_PATHS = [HUB_PATH, "/callback"];
+/** The Hub's own callback, and the short path a local client listens on. */
+const LOOPBACK_PATHS = ["/oauth/remote-mcp/callback", "/callback"];
 const LOOPBACK_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
 /**
  * The Hub's paste-back address (PASTE_PORT, the one public/oauth/client.json lists too):
- * nothing answers there, and the person copies the address back into Pill. A Hub on any
- * host not listed below (a private name, its own domain) signs in this way.
+ * nothing answers there, and the person copies the address back into Pill. Every Hub that
+ * is not on the browser's own device signs in this way.
  */
 const PASTE_BACK = "http://127.0.0.1:51180/";
-
-const LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
-const HTTPS_HOSTS = [
-  new RegExp(`^${LABEL}\\.pill\\.link$`), // app.pill.link too
-  new RegExp(`^${LABEL}(?:\\.${LABEL})?\\.ts\\.net$`), // <machine>.<tailnet>.ts.net
-];
 
 const MAX_URL = 512;
 const MAX_STATE = 2048;
@@ -39,18 +33,13 @@ export function isAllowedReturnUrl(value: string): boolean {
   if (url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") return false;
   if (/[?#@]/.test(value)) return false;
   if (value === PASTE_BACK) return true;
-  if (url.protocol === "http:") {
-    return LOOPBACK_HOSTS.includes(url.hostname) && url.port !== "" && LOOPBACK_PATHS.includes(url.pathname);
-  }
-  if (url.protocol === "https:") {
-    return url.port === "" && url.pathname === HUB_PATH && HTTPS_HOSTS.some((host) => host.test(url.hostname));
-  }
-  return false;
+  // The parser refuses a port over 65535 and drops a default one, so "" and 0 are what is left.
+  return url.protocol === "http:" && LOOPBACK_HOSTS.includes(url.hostname) && Number(url.port) > 0 && LOOPBACK_PATHS.includes(url.pathname);
 }
 
 /**
  * The return address in a sign-in's `state`: "pill1." and the unpadded base64url of
- * {"n": a nonce of 16 to 128 characters, "r": the return address}. Null for anything
+ * {"n": a nonce of 16 to 128 visible ASCII characters, "r": the return address}. Null for anything
  * else. The nonce is the Hub's: it checks the whole state when the browser is back.
  */
 export function returnUrlOf(state: string): string | null {
@@ -66,6 +55,6 @@ export function returnUrlOf(state: string): string | null {
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
   const { n, r } = parsed as { n?: unknown; r?: unknown };
-  if (typeof n !== "string" || n.length < 16 || n.length > 128) return null;
+  if (typeof n !== "string" || !/^[\x21-\x7e]{16,128}$/.test(n)) return null;
   return typeof r === "string" && isAllowedReturnUrl(r) ? r : null;
 }

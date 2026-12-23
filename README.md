@@ -41,8 +41,8 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `--check` fails if one drifts.
 - `workers/oauth-broker/` is `oauth.pill.dev`, the stateless OAuth broker for QuickBooks Online (Intuit). It
   holds Pill's Intuit client secret, adds it to a Hub's token, refresh and revocation requests, and sends
-  Intuit's browser callback on to the Hub, only to the return addresses in `src/return-url.ts`. It stores and
-  logs nothing, as `privacy.html` says and `test/config.test.ts` holds it to; keep the three in step. Its
+  Intuit's browser callback on to the device the browser runs on, and nowhere else (`src/return-url.ts`): a Hub
+  there finishes the sign-in, and for any other Hub the person pastes the address into Pill. It stores and logs nothing, as `privacy.html` says and `test/config.test.ts` holds it to; keep the three in step. Its
   `wrangler.toml` lists the secrets and the DNS record it needs. Deployed with wrangler, separate from Pages.
 - `ops/quickbooks-app-logo-100x100.png` is the app logo uploaded to the Intuit Developer portal (100 by 100,
   drawn from `src/landing/static/icon-512.png`). It is not served by the site.

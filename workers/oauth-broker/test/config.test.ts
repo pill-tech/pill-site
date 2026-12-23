@@ -15,14 +15,19 @@ test("src/index.ts exports only the default handler", () => {
   assert.equal(typeof entry.default.fetch, "function");
 });
 
-test("wrangler.toml: the rate limiter is the only binding", () => {
+test("wrangler.toml: the two rate limiters are the only bindings", () => {
   const tables = [...toml.matchAll(/^\s*\[+\s*([^\]]+?)\s*\]+/gm)].map((m) => m[1]);
-  assert.deepEqual(tables, ["ratelimits", "observability", "observability.logs"]);
+  assert.deepEqual(tables, ["ratelimits", "ratelimits", "observability", "observability.logs"]);
   const keys = [...toml.matchAll(/^\s*([\w.]+)\s*=/gm)].map((m) => m[1]);
   assert.deepEqual(
     [...new Set(keys)].sort(),
     ["compatibility_date", "enabled", "invocation_logs", "main", "name", "namespace_id", "preview_urls", "routes", "send_metrics", "simple", "workers_dev"],
   );
+});
+
+test("wrangler.toml: the POSTs that use the secret have the tighter limit", () => {
+  const limiters = [...toml.matchAll(/name = "(\w+_LIMITER)"\s+namespace_id = "(\d+)"\s+simple = \{ limit = (\d+), period = 60 \}/g)].map((m) => m.slice(1));
+  assert.deepEqual(limiters, [["OAUTH_LIMITER", "7301", "60"], ["OAUTH_TOKEN_LIMITER", "7302", "20"]]);
 });
 
 test("wrangler.toml: no logs, no metrics, one route, no other address", () => {

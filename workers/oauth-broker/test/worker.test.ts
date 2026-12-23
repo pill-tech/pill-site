@@ -21,6 +21,8 @@ function safe(response: Response): void {
   assert.equal(response.headers.get("Pragma"), "no-cache");
   assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
   assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(response.headers.get("Content-Security-Policy"), "default-src 'none'; frame-ancestors 'none'");
+  assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000; includeSubDomains");
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
   assert.equal(response.headers.get("Set-Cookie"), null);
 }
@@ -54,7 +56,7 @@ test("/intuit/client: the public half for each environment, never a secret", asy
     assert.deepEqual(JSON.parse(raw), {
       client_id: id,
       redirect_uri: "https://oauth.pill.dev/intuit/callback",
-      discovery_url: "https://developer.api.intuit.com/.well-known/openid_configuration",
+      discovery_url: `https://developer.api.intuit.com/.well-known/${env === "sandbox" ? "openid_sandbox_configuration" : "openid_configuration"}`,
       scopes: ["com.intuit.quickbooks.accounting"],
       env,
     });
@@ -83,12 +85,12 @@ test("/intuit/callback: an empty 302 to the Hub with only the allowlisted parame
 });
 
 test("/intuit/callback: a refused consent goes back too", async () => {
-  const state = stateFor("https://hub.tail1234.ts.net/oauth/remote-mcp/callback");
+  const state = stateFor("http://127.0.0.1:51180/");
   const response = await handle(callback({ error: "access_denied", error_description: "The user said no & left", state }), ENV, unused().deps);
   assert.equal(response.status, 302);
   assert.equal(
     response.headers.get("Location"),
-    `https://hub.tail1234.ts.net/oauth/remote-mcp/callback?state=${state}&error=access_denied&error_description=The%20user%20said%20no%20%26%20left`,
+    `http://127.0.0.1:51180/?state=${state}&error=access_denied&error_description=The%20user%20said%20no%20%26%20left`,
   );
 });
 
@@ -109,7 +111,11 @@ test("/intuit/callback: 400 in plain text, never the code, for anything else", a
     callback({ code: CODE, state: "" }),
     callback({ code: CODE, state: "plain-state" }),
     callback({ code: CODE, state: stateFor("https://evil.com/oauth/remote-mcp/callback") }),
-    callback({ code: CODE, state: stateFor("https://pill.link.evil.com/oauth/remote-mcp/callback") }),
+    callback({ code: CODE, state: stateFor("https://attacker.tail99999.ts.net/oauth/remote-mcp/callback") }),
+    callback({ code: CODE, state: stateFor("https://app.pill.link/oauth/remote-mcp/callback") }),
+    callback({ code: CODE, state: stateFor("https://hub-1.pill.link/oauth/remote-mcp/callback") }),
+    callback({ code: CODE, state: stateFor("http://127.0.0.1:0/callback") }),
+    callback({ code: CODE, state: stateFor(LOOPBACK, " ".repeat(16)) }),
     callback({ code: CODE, state: stateFor("http://127.0.0.1@evil.com/callback") }),
     callback({ code: CODE, state: stateFor("javascript:alert(1)") }),
     callback({ code: CODE, state: stateFor("http://127.0.0.1:7777/callback/../evil") }),
@@ -127,6 +133,20 @@ test("/intuit/callback: 400 in plain text, never the code, for anything else", a
     const body = await response.text();
     assert.ok(!body.includes(CODE) && !body.includes("evil"), body);
   }
+});
+
+test("/intuit/callback: each value has a longest length", async () => {
+  const state = stateFor(LOOPBACK);
+  const longest = { code: 2048, realmId: 128, error: 256, error_description: 512 };
+  for (const [name, length] of Object.entries(longest)) {
+    const send = (value: string): Promise<Response> => handle(callback({ code: CODE, state, [name]: value }), ENV, unused().deps);
+    assert.equal((await send("x".repeat(length))).status, 302, name);
+    const over = await send("x".repeat(length + 1));
+    assert.equal(over.status, 400, name);
+    assert.equal(over.headers.get("Location"), null);
+  }
+  const huge = "pill1." + Buffer.from(JSON.stringify({ n: "nonce-0123456789abcdef", r: LOOPBACK, pad: "x".repeat(2048) })).toString("base64url");
+  assert.equal((await handle(callback({ code: CODE, state: huge }), ENV, unused().deps)).status, 400);
 });
 
 // ---- /intuit/token
@@ -188,8 +208,20 @@ test("bodies that are missing, malformed, oversized or not JSON are refused, nev
 });
 
 test("a JSON content type with a charset is taken", async () => {
-  const response = await handle(post("/intuit/token", { code: CODE }, { "Content-Type": "Application/JSON; charset=utf-8" }), ENV, intuit(tokens).deps);
-  assert.equal(response.status, 200);
+  for (const type of ["Application/JSON; charset=utf-8", 'application/json;charset="UTF-8"', "application/json; charset=utf8", "application/json; profile=x"]) {
+    assert.equal((await handle(post("/intuit/token", { code: CODE }, { "Content-Type": type }), ENV, intuit(tokens).deps)).status, 200, type);
+  }
+});
+
+test("another charset is 415, and bytes that are not UTF-8 are 400", async () => {
+  for (const charset of ["iso-8859-1", "utf-16", "utf-7", '"utf-8', "", "utf-8; charset=utf-16"]) {
+    await errorOf(await handle(post("/intuit/token", { code: CODE }, { "Content-Type": `application/json; charset=${charset}` }), ENV, unused().deps), 415, "unsupported_media_type");
+  }
+  const bytes = (...tail: number[]) => new Uint8Array([...Buffer.from('{"code":"x","pad":"'), ...tail]);
+  for (const body of [bytes(0xff, 0x22, 0x7d), bytes(0xc3)]) {
+    const request = new Request("https://oauth.pill.dev/intuit/token", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+    await errorOf(await handle(request, ENV, unused().deps), 400, "invalid_request");
+  }
 });
 
 // ---- discovery
@@ -205,6 +237,58 @@ test("discovery is kept an hour, then read again", async () => {
   advance(1);
   await send();
   assert.equal(discoveries(), 2);
+});
+
+test("each environment reads and keeps its own discovery document", async () => {
+  const PRODUCTION = "https://developer.api.intuit.com/.well-known/openid_configuration";
+  const SANDBOX = "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration";
+  const { deps, calls } = intuit(tokens, (url) =>
+    Response.json(url === SANDBOX ? { ...DISCOVERY, token_endpoint: "https://sandbox.platform.intuit.com/token" } : DISCOVERY),
+  );
+  for (const env of ["production", "sandbox", "production", "sandbox"]) await handle(post("/intuit/token", { code: CODE, env }), ENV, deps);
+  assert.deepEqual(calls.map((c) => c.url), [
+    PRODUCTION,
+    DISCOVERY.token_endpoint,
+    SANDBOX,
+    "https://sandbox.platform.intuit.com/token",
+    DISCOVERY.token_endpoint,
+    "https://sandbox.platform.intuit.com/token",
+  ]);
+});
+
+test("when discovery fails after its hour, the last checked endpoints are used, and it is retried a minute later", async () => {
+  const broken = [() => new Response("no", { status: 503 }), () => Response.json({ ...DISCOVERY, token_endpoint: "https://evil.com/token" })];
+  for (const failure of broken) {
+    forgetEndpoints();
+    let down = false;
+    const { deps, calls, advance } = intuit(tokens, () => (down ? failure() : Response.json(DISCOVERY)));
+    const discoveries = (): number => calls.filter((c) => c.url.includes("/.well-known/")).length;
+    const send = (env = "production"): Promise<Response> => handle(post("/intuit/token", { code: CODE, env }), ENV, deps);
+    await send();
+    down = true;
+    advance(60 * 60 * 1000);
+    assert.equal((await send()).status, 200);
+    assert.equal((await send()).status, 200);
+    assert.equal(discoveries(), 2, "not tried again on every call");
+    assert.ok(calls.every((c) => !c.url.includes("evil")));
+    assert.equal((await send("sandbox")).status, 502, "the other environment has nothing to fall back on");
+    advance(60 * 1000);
+    down = false;
+    assert.equal((await send()).status, 200);
+    assert.equal(discoveries(), 4);
+    advance(60 * 60 * 1000 - 1);
+    await send();
+    assert.equal(discoveries(), 4, "kept for a full hour again");
+  }
+});
+
+test("answers that are not read are let go", async () => {
+  const cancelled: string[] = [];
+  const body = (name: string): ReadableStream => new ReadableStream({ cancel: () => void cancelled.push(name) });
+  await handle(post("/intuit/token", { code: CODE }), ENV, intuit(tokens, () => new Response(body("discovery"), { status: 500 })).deps);
+  await handle(post("/intuit/token", { code: CODE }), ENV, intuit(() => new Response(body("redirect"), { status: 307 })).deps);
+  await handle(post("/intuit/revoke", { token: "x" }), ENV, intuit(() => new Response(body("revoked"), { status: 200 })).deps);
+  assert.deepEqual(cancelled, ["discovery", "redirect", "revoked"]);
 });
 
 test("the secret goes only to https addresses on intuit.com", async () => {
@@ -276,7 +360,7 @@ test("a redirect, a timeout or a broken connection is 502, without the reason", 
 });
 
 test("an unexpected error is a plain 500", async () => {
-  const env = new Proxy({} as Env, { get: (_, name) => { if (name === "OAUTH_LIMITER") return undefined; throw new Error("prod-secret"); } });
+  const env = new Proxy({} as Env, { get: (_, name) => { if (String(name).endsWith("_LIMITER")) return undefined; throw new Error("prod-secret"); } });
   assert.doesNotMatch(await errorOf(await handle(get("/intuit/client"), env, unused().deps), 500, "server_error"), /prod-secret/);
 });
 
@@ -330,21 +414,49 @@ test("another method is 405 with Allow; another path is 404", async () => {
   }
 });
 
-test("over the limit is 429 with Retry-After, keyed by the client's network", async () => {
-  const keys: string[] = [];
-  const env: Env = { ...ENV, OAUTH_LIMITER: { limit: async ({ key }) => (keys.push(key), { success: false }) } };
-  const from = { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" };
-  const requests = [get("/intuit/client", from), get(`/intuit/callback?code=${CODE}&state=${stateFor(LOOPBACK)}`, from), post("/intuit/token", { code: CODE }, from), post("/intuit/refresh", { refresh_token: "x" }, from), post("/intuit/revoke", { token: "x" }, from)];
-  for (const request of requests) {
-    const response = await handle(request, env, unused().deps);
-    assert.equal(response.headers.get("Retry-After"), "60");
-    assert.ok(!(await errorOf(response, 429, "rate_limited")).includes(CODE));
+const from = { "CF-Connecting-IP": "2001:db8:1:2:3:4:5:6" };
+const gets = (): Request[] => [get("/intuit/client", from), get(`/intuit/callback?code=${CODE}&state=${stateFor(LOOPBACK)}`, from)];
+const posts = (): Request[] => [post("/intuit/token", { code: CODE }, from), post("/intuit/refresh", { refresh_token: "x" }, from), post("/intuit/revoke", { token: "x" }, from)];
+
+test("each limiter covers its own routes, keyed by the client's network", async () => {
+  for (const [name, limited, free] of [["OAUTH_LIMITER", gets, posts], ["OAUTH_TOKEN_LIMITER", posts, gets]] as const) {
+    const keys: string[] = [];
+    const env: Env = { ...ENV, [name]: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: false }) } };
+    for (const request of limited()) {
+      const response = await handle(request, env, unused().deps);
+      assert.equal(response.headers.get("Retry-After"), "60");
+      assert.equal(response.headers.get("Location"), null);
+      assert.ok(!(await errorOf(response, 429, "rate_limited")).includes(CODE));
+    }
+    assert.deepEqual(keys, limited().map(() => "2001:db8:1:2::/64"));
+    for (const request of [...free(), get("/health", from)]) {
+      assert.ok((await handle(request, env, intuit(tokens).deps)).status < 400, `${name} ${request.url}`);
+    }
+    assert.equal(keys.length, limited().length);
   }
-  assert.deepEqual(new Set(keys), new Set(["2001:db8:1:2::/64"]));
-  assert.equal((await handle(get("/health", from), env, unused().deps)).status, 200, "health is not limited");
 });
 
-test("a limiter that fails lets the request through", async () => {
-  const env: Env = { ...ENV, OAUTH_LIMITER: { limit: () => Promise.reject(new Error("down")) } };
-  assert.equal((await handle(get("/intuit/client"), env, unused().deps)).status, 200);
+test("a limiter that fails refuses, before Intuit is called", async () => {
+  const down = { limit: () => Promise.reject(new Error("SENTINEL")) };
+  const env: Env = { ...ENV, OAUTH_LIMITER: down, OAUTH_TOKEN_LIMITER: down };
+  for (const request of [...gets(), ...posts()]) {
+    const response = await handle(request, env, unused().deps);
+    assert.equal(response.headers.get("Retry-After"), "60");
+    assert.doesNotMatch(await errorOf(response, 503, "unavailable"), /SENTINEL/);
+  }
+  assert.equal((await handle(get("/health"), env, unused().deps)).status, 200);
+});
+
+test("plain http is refused, except on this machine, which gets no HSTS", async () => {
+  for (const path of ["/health", `/intuit/callback?code=${CODE}&state=${stateFor(LOOPBACK)}`]) {
+    const response = await handle(new Request(`http://oauth.pill.dev${path}`), ENV, unused().deps);
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get("Location"), null);
+    assert.equal(((await response.json()) as { error: string }).error, "https_required");
+  }
+  for (const host of ["localhost:8787", "127.0.0.1:8787", "[::1]:8787"]) {
+    const response = await handle(new Request(`http://${host}/health`), ENV, unused().deps);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Strict-Transport-Security"), null);
+  }
 });

@@ -11,7 +11,7 @@
   "scripts": {
     "test": "node --experimental-strip-types --no-warnings --test test/return-url.test.ts test/client.test.ts test/worker.test.ts test/config.test.ts",
     "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --host localhost",
     "build": "wrangler deploy --dry-run --outdir dist"
   },
   "devDependencies": {

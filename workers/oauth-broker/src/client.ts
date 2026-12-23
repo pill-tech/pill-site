@@ -1,5 +1,6 @@
-// The address a client is rate limited under. The same reading as
-// workers/site-analytics/src/client.ts: each Worker is its own package.
+// The address a client is rate limited under. Stricter than workers/site-analytics' reading:
+// an IPv6 zone or a dotted IPv4 tail (other than ::ffff:) is "unknown", since Cloudflare's
+// CF-Connecting-IP carries neither.
 
 /**
  * An IPv4 address as is, an IPv6 address cut to its /64 (one household or host, however

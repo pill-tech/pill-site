@@ -26,14 +26,14 @@ export interface Call {
 }
 
 /** A stand-in for Intuit: serves `discovery`, answers every other call with `answer`, keeps each call. */
-export function intuit(answer: () => Response | Promise<Response>, discovery: () => Response = () => Response.json(DISCOVERY)) {
+export function intuit(answer: () => Response | Promise<Response>, discovery: (url: string) => Response = () => Response.json(DISCOVERY)) {
   const calls: Call[] = [];
   let time = 1_800_000_000_000;
   const deps: Deps = {
     now: () => time,
     fetch: async (url, init) => {
       calls.push({ url, init });
-      return url.endsWith("/.well-known/openid_configuration") ? discovery() : answer();
+      return url.includes("/.well-known/") ? discovery(url) : answer();
     },
   };
   return { deps, calls, advance: (ms: number) => void (time += ms) };

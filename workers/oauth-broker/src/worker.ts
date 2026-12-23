@@ -7,7 +7,8 @@ import {
   type Client,
   clientFor,
   type Deps,
-  DISCOVERY_URL,
+  discard,
+  DISCOVERY_URLS,
   type Environment,
   type IntuitSecrets,
   IntuitUnavailable,
@@ -24,13 +25,17 @@ export interface RateLimit {
 }
 
 export interface Env extends IntuitSecrets {
+  /** The browser's and the Hub's GETs. */
   OAUTH_LIMITER?: RateLimit;
+  /** The POSTs that use the client secret: a tighter allowance of their own. */
+  OAUTH_TOKEN_LIMITER?: RateLimit;
 }
 
 export const MAX_BODY_BYTES = 16 * 1024;
 
 const SECURITY_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
   Pragma: "no-cache",
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
@@ -59,30 +64,41 @@ class Refusal extends Error {
   }
 }
 
+type Limiter = "OAUTH_LIMITER" | "OAUTH_TOKEN_LIMITER";
 type Handler = (request: Request, env: Env, deps: Deps) => Response | Promise<Response>;
 
-const ROUTES: Record<string, { method: "GET" | "POST"; handler: Handler }> = {
+const ROUTES: Record<string, { method: "GET" | "POST"; limiter?: Limiter; handler: Handler }> = {
   "/health": { method: "GET", handler: () => json(200, { ok: true, service: "pill-oauth-broker", providers: ["intuit"] }) },
-  "/intuit/client": { method: "GET", handler: publicClient },
-  "/intuit/callback": { method: "GET", handler: callback },
-  "/intuit/token": { method: "POST", handler: token },
-  "/intuit/refresh": { method: "POST", handler: refresh },
-  "/intuit/revoke": { method: "POST", handler: revoke },
+  "/intuit/client": { method: "GET", limiter: "OAUTH_LIMITER", handler: publicClient },
+  "/intuit/callback": { method: "GET", limiter: "OAUTH_LIMITER", handler: callback },
+  "/intuit/token": { method: "POST", limiter: "OAUTH_TOKEN_LIMITER", handler: token },
+  "/intuit/refresh": { method: "POST", limiter: "OAUTH_TOKEN_LIMITER", handler: refresh },
+  "/intuit/revoke": { method: "POST", limiter: "OAUTH_TOKEN_LIMITER", handler: revoke },
 };
 
 const DEPS: Deps = { fetch: (url, init) => fetch(url, init), now: () => Date.now() };
 
+/** Where plain http is allowed: `wrangler dev` on this machine. */
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"];
+
 export async function handle(request: Request, env: Env, deps: Deps = DEPS): Promise<Response> {
+  const response = await answer(request, env, deps);
+  if (new URL(request.url).protocol === "https:") {
+    response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  return response;
+}
+
+async function answer(request: Request, env: Env, deps: Deps): Promise<Response> {
   try {
-    const { pathname } = new URL(request.url);
+    const { protocol, hostname, pathname } = new URL(request.url);
+    if (protocol !== "https:" && !LOCAL.includes(hostname)) throw new Refusal(400, "https_required", "Use https.");
     const route = Object.hasOwn(ROUTES, pathname) ? ROUTES[pathname] : undefined;
     if (route === undefined) throw new Refusal(404, "not_found", "There is nothing at this address.");
     if (request.method !== route.method) {
       throw new Refusal(405, "method_not_allowed", `Use ${route.method}.`, { Allow: route.method });
     }
-    if (pathname !== "/health" && !(await underLimit(request, env))) {
-      throw new Refusal(429, "rate_limited", "Too many requests. Try again in a minute.", { "Retry-After": "60" });
-    }
+    await limit(request, route.limiter === undefined ? undefined : env[route.limiter]);
     return await route.handler(request, env, deps);
   } catch (error) {
     if (error instanceof Refusal) {
@@ -96,13 +112,16 @@ export async function handle(request: Request, env: Env, deps: Deps = DEPS): Pro
   }
 }
 
-async function underLimit(request: Request, env: Env): Promise<boolean> {
-  if (!env.OAUTH_LIMITER) return true;
+/** Refuses a client over its allowance. No binding (unit tests): no limit. One that fails refuses. */
+async function limit(request: Request, limiter: RateLimit | undefined): Promise<void> {
+  if (limiter === undefined) return;
+  let success: boolean;
   try {
-    return (await env.OAUTH_LIMITER.limit({ key: clientAddress(request) })).success;
+    ({ success } = await limiter.limit({ key: clientAddress(request) }));
   } catch {
-    return true;
+    throw new Refusal(503, "unavailable", "Not available right now. Try again in a minute.", { "Retry-After": "60" });
   }
+  if (!success) throw new Refusal(429, "rate_limited", "Too many requests. Try again in a minute.", { "Retry-After": "60" });
 }
 
 function environmentOf(value: unknown): Environment {
@@ -120,11 +139,11 @@ function clientOr503(env: Env, environment: Environment): Client {
 function publicClient(request: Request, env: Env): Response {
   const environment = environmentOf(new URL(request.url).searchParams.get("env"));
   const { id } = clientOr503(env, environment);
-  return json(200, { client_id: id, redirect_uri: REDIRECT_URI, discovery_url: DISCOVERY_URL, scopes: SCOPES, env: environment });
+  return json(200, { client_id: id, redirect_uri: REDIRECT_URI, discovery_url: DISCOVERY_URLS[environment], scopes: SCOPES, env: environment });
 }
 
-/** Everything Intuit sends back that a Hub needs; anything else is dropped. */
-const FORWARDED = ["code", "state", "realmId", "error", "error_description"];
+/** Everything Intuit sends back that a Hub needs, each with its longest value; anything else is dropped. */
+const FORWARDED = { code: 2048, state: 2048, realmId: 128, error: 256, error_description: 512 };
 
 /**
  * Intuit's browser redirect: checked, then sent on with an empty 302. No page is drawn,
@@ -133,13 +152,15 @@ const FORWARDED = ["code", "state", "realmId", "error", "error_description"];
 function callback(request: Request): Response {
   const query = new URL(request.url).searchParams;
   const refused = (): Response => text(400, "This sign-in link is not valid. Go back to Pill and connect QuickBooks again.");
-  if (FORWARDED.some((name) => query.getAll(name).length > 1)) return refused();
+  const forwarded: string[] = [];
+  for (const [name, longest] of Object.entries(FORWARDED)) {
+    const [value, ...more] = query.getAll(name);
+    if (value === undefined) continue;
+    if (more.length > 0 || value.length > longest) return refused();
+    forwarded.push(`${name}=${encodeURIComponent(value)}`);
+  }
   const to = returnUrlOf(query.get("state") ?? "");
   if (to === null || (!query.get("code") && !query.get("error"))) return refused();
-  const forwarded = FORWARDED.flatMap((name) => {
-    const value = query.get(name);
-    return value === null ? [] : [`${name}=${encodeURIComponent(value)}`];
-  });
   return new Response(null, { status: 302, headers: { ...SECURITY_HEADERS, Location: `${to}?${forwarded.join("&")}` } });
 }
 
@@ -165,7 +186,9 @@ async function revoke(request: Request, env: Env, deps: Deps): Promise<Response>
   const ended = credential(body, "token");
   const client = clientOr503(env, environmentOf(body.env));
   const response = await revokeToken(deps, client, ended);
-  return response.status === 200 ? json(200, { revoked: true }, passedOn(response)) : relay(response);
+  if (response.status !== 200) return relay(response);
+  await discard(response);
+  return json(200, { revoked: true }, passedOn(response));
 }
 
 /** Intuit's answer as it came: its status, its JSON and its transaction ID, nothing else. */
@@ -177,7 +200,7 @@ async function relay(response: Response): Promise<Response> {
   } catch {
     throw new IntuitUnavailable();
   }
-  if (isJsonObject(body)) return rawJson(response.status, body, extra);
+  if (jsonObject(body) !== null) return rawJson(response.status, body, extra);
   // Not JSON (an error page, an empty body): an error keeps its status, a success is not one.
   return json(
     response.ok ? 502 : response.status,
@@ -186,12 +209,12 @@ async function relay(response: Response): Promise<Response> {
   );
 }
 
-function isJsonObject(body: string): boolean {
+function jsonObject(body: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(body);
-    return typeof value === "object" && value !== null && !Array.isArray(value);
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -210,11 +233,20 @@ function passedOn(response: Response): Extra {
 
 /** The request's JSON object, read no further than MAX_BODY_BYTES. */
 async function jsonBody(request: Request): Promise<Record<string, unknown>> {
-  const type = (request.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase();
-  if (type !== "application/json") throw new Refusal(415, "unsupported_media_type", "Send application/json.");
+  const [type, ...parameters] = (request.headers.get("Content-Type") ?? "").toLowerCase().split(";").map((part) => part.trim());
+  const charsets = parameters.filter((parameter) => /^charset\s*=/.test(parameter));
+  if (type !== "application/json" || !charsets.every((charset) => /^charset\s*=\s*("?)utf-?8\1$/.test(charset))) throw new Refusal(415, "unsupported_media_type", "Send application/json in UTF-8.");
   const tooLarge = (): Refusal => new Refusal(413, "request_too_large", "The request is too large.");
   if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) throw tooLarge();
-  const decoder = new TextDecoder();
+  const invalid = (): Refusal => new Refusal(400, "invalid_request", "The body must be a JSON object.");
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
+  const decode = (chunk?: Uint8Array): string => {
+    try {
+      return chunk === undefined ? decoder.decode() : decoder.decode(chunk, { stream: true });
+    } catch {
+      throw invalid();
+    }
+  };
   let body = "";
   let size = 0;
   const reader = request.body?.getReader();
@@ -226,11 +258,11 @@ async function jsonBody(request: Request): Promise<Record<string, unknown>> {
       await reader.cancel();
       throw tooLarge();
     }
-    body += decoder.decode(value, { stream: true });
+    body += decode(value);
   }
-  body += decoder.decode();
-  if (!isJsonObject(body)) throw new Refusal(400, "invalid_request", "The body must be a JSON object.");
-  return JSON.parse(body) as Record<string, unknown>;
+  const parsed = jsonObject(body + decode());
+  if (parsed === null) throw invalid();
+  return parsed;
 }
 
 /** A code or token the request must carry: visible ASCII. Never quoted back. */

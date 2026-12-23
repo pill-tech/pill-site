@@ -4,8 +4,6 @@ import { test } from "node:test";
 import { isAllowedReturnUrl, returnUrlOf } from "../src/return-url.ts";
 import { stateFor } from "./fixtures.ts";
 
-const LONG = "a".repeat(63);
-
 const ALLOWED = [
   "http://127.0.0.1:7777/oauth/remote-mcp/callback",
   "http://127.0.0.1:7777/callback",
@@ -13,27 +11,32 @@ const ALLOWED = [
   "http://localhost:5173/callback",
   "http://[::1]:8080/oauth/remote-mcp/callback",
   "http://[::1]:8080/callback",
+  "http://127.0.0.1:1/callback",
+  "http://[::1]:65535/callback",
   "http://127.0.0.1:51180/",
-  "https://app.pill.link/oauth/remote-mcp/callback",
-  "https://hub-1.pill.link/oauth/remote-mcp/callback",
-  `https://${LONG}.pill.link/oauth/remote-mcp/callback`,
-  "https://hub.ts.net/oauth/remote-mcp/callback",
-  "https://hub.tail1234.ts.net/oauth/remote-mcp/callback",
 ];
 
 const REFUSED: Record<string, string[]> = {
+  // Anyone can get a public *.ts.net name (Tailscale Funnel), and no pill.link host is a Hub.
+  "a hosted name, ours included": [
+    "https://hub.ts.net/oauth/remote-mcp/callback",
+    "https://hub.tail1234.ts.net/oauth/remote-mcp/callback",
+    "https://attacker.tail99999.ts.net/oauth/remote-mcp/callback",
+    "https://app.pill.link/oauth/remote-mcp/callback",
+    "https://hub-1.pill.link/oauth/remote-mcp/callback",
+    "https://cards.pill.link/oauth/remote-mcp/callback",
+    "https://xn--80ak6aa92e.pill.link/oauth/remote-mcp/callback",
+    "https://pill.link/oauth/remote-mcp/callback",
+    "https://pill.dev/oauth/remote-mcp/callback",
+    "https://oauth.pill.dev/intuit/callback",
+  ],
   "another domain": [
     "https://evil.com/oauth/remote-mcp/callback",
     "https://evil.com/callback",
     "https://pill.link.evil.com/oauth/remote-mcp/callback",
     "https://app.pill.link.evil.com/oauth/remote-mcp/callback",
-    "https://evilpill.link/oauth/remote-mcp/callback",
-    "https://evil-pill.link/oauth/remote-mcp/callback",
-    "https://evilts.net/oauth/remote-mcp/callback",
-    "https://a.b.ts.net.evil.com/oauth/remote-mcp/callback",
     "https://hub.tail/oauth/remote-mcp/callback",
     "https://hub.example.com/oauth/remote-mcp/callback",
-    "https://pill.dev/oauth/remote-mcp/callback",
     "//evil.com/oauth/remote-mcp/callback",
   ],
   "userinfo": [
@@ -53,6 +56,9 @@ const REFUSED: Record<string, string[]> = {
     "ftp://127.0.0.1:7777/callback",
     "pill://127.0.0.1:7777/callback",
     "https://127.0.0.1:7777/callback",
+    "https://127.0.0.1:7777/oauth/remote-mcp/callback",
+    "https://localhost:7777/callback",
+    "https://127.0.0.1:51180/",
     "http://app.pill.link/oauth/remote-mcp/callback",
     "http://hub.tail1234.ts.net/oauth/remote-mcp/callback",
   ],
@@ -67,21 +73,27 @@ const REFUSED: Record<string, string[]> = {
     "http://127.0.0.1:7777/evil/%2e%2e/callback",
     "http://127.0.0.1:7777//callback",
     "http://127.0.0.1:7777/%63allback",
-    "https://app.pill.link/callback",
-    "https://app.pill.link/oauth/remote-mcp/callback/../../../evil",
-    "https://app.pill.link/oauth/remote-mcp/../evil",
-    "https://app.pill.link/",
+    "http://127.0.0.1:7777/oauth/remote-mcp/callback/../../../evil",
+    "http://127.0.0.1:7777/oauth/remote-mcp/../evil",
   ],
   "a query or fragment": [
     "http://127.0.0.1:7777/callback?next=https://evil.com",
     "http://127.0.0.1:7777/callback?",
     "http://127.0.0.1:7777/callback#x",
     "http://127.0.0.1:7777/callback#",
-    "https://app.pill.link/oauth/remote-mcp/callback?x=1",
+    "http://127.0.0.1:51180/?x=1",
   ],
   "another spelling of a host or port": [
     "http://127.0.0.1/callback",
     "http://127.0.0.1:80/callback",
+    "http://127.0.0.1:0/callback",
+    "http://localhost:0/callback",
+    "http://[::1]:0/oauth/remote-mcp/callback",
+    "http://127.0.0.1:00/callback",
+    "http://127.0.0.1:07777/callback",
+    "http://127.0.0.1:65536/callback",
+    "http://127.0.0.1:-1/callback",
+    "http://127.0.0.1:/callback",
     "http://127.1:7777/callback",
     "http://2130706433:7777/callback",
     "http://0x7f.0.0.1:7777/callback",
@@ -94,23 +106,11 @@ const REFUSED: Record<string, string[]> = {
     "http://[::]:7777/callback",
     "http://[::ffff:127.0.0.1]:7777/callback",
     "HTTP://127.0.0.1:7777/callback",
-    "https://APP.pill.link/oauth/remote-mcp/callback",
-    "https://app.pill.link:443/oauth/remote-mcp/callback",
-    "https://app.pill.link:8443/oauth/remote-mcp/callback",
-    "https://app.pill.link./oauth/remote-mcp/callback",
-    "https://pill.link/oauth/remote-mcp/callback",
-    "https://ts.net/oauth/remote-mcp/callback",
-    "https://a.b.pill.link/oauth/remote-mcp/callback",
-    "https://a.b.c.ts.net/oauth/remote-mcp/callback",
-    "https://-a.pill.link/oauth/remote-mcp/callback",
-    "https://a-.pill.link/oauth/remote-mcp/callback",
-    "https://a_b.pill.link/oauth/remote-mcp/callback",
-    "https://.pill.link/oauth/remote-mcp/callback",
-    `https://${LONG}a.pill.link/oauth/remote-mcp/callback`,
+    "http://LOCALHOST:7777/callback",
   ],
   "backslashes, whitespace and control characters": [
     "http:\\\\127.0.0.1:7777\\callback",
-    "https://evil.com\\.pill.link/oauth/remote-mcp/callback",
+    "http://evil.com\\@127.0.0.1:7777/callback",
     "http:/127.0.0.1:7777/callback",
     " http://127.0.0.1:7777/callback",
     "http://127.0.0.1:7777/callback\n",
@@ -137,10 +137,10 @@ for (const [why, urls] of Object.entries(REFUSED)) {
   });
 }
 
-test("state: the nonce is 16 to 128 characters", () => {
+test("state: the nonce is 16 to 128 visible ASCII characters", () => {
   const r = "http://127.0.0.1:7777/callback";
-  for (const n of ["n".repeat(16), "n".repeat(128)]) assert.equal(returnUrlOf(stateFor(r, n)), r);
-  for (const n of ["", "n".repeat(15), "n".repeat(129), 1234567890123456, null]) assert.equal(returnUrlOf(stateFor(r, n)), null, String(n));
+  for (const n of ["n".repeat(16), "n".repeat(128), "!~-_".repeat(4)]) assert.equal(returnUrlOf(stateFor(r, n)), r);
+  for (const n of ["", "n".repeat(15), "n".repeat(129), 1234567890123456, null, " ".repeat(16), "0123456789 abcdef", "\u0000".repeat(16), "0123456789abcde\n", "0123456789abcdef\n", "\u007f".repeat(16), "é".repeat(16)]) assert.equal(returnUrlOf(stateFor(r, n)), null, String(n));
 });
 
 test("state: only pill1. and the base64url of a JSON object", () => {

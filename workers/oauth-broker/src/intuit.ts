@@ -11,6 +11,7 @@ export interface IntuitSecrets {
 }
 
 export interface Client {
+  environment: Environment;
   id: string;
   secret: string;
 }
@@ -22,10 +23,16 @@ export interface Deps {
 }
 
 export const REDIRECT_URI = "https://oauth.pill.dev/intuit/callback";
-export const DISCOVERY_URL = "https://developer.api.intuit.com/.well-known/openid_configuration";
+/** Intuit's discovery documents, one for each environment. */
+export const DISCOVERY_URLS: Record<Environment, string> = {
+  production: "https://developer.api.intuit.com/.well-known/openid_configuration",
+  sandbox: "https://developer.api.intuit.com/.well-known/openid_sandbox_configuration",
+};
 export const SCOPES = ["com.intuit.quickbooks.accounting"];
 
 const DISCOVERY_TTL_MS = 60 * 60 * 1000;
+/** How long a document past its hour is used before discovery is tried again. */
+const DISCOVERY_RETRY_MS = 60 * 1000;
 const TIMEOUT_MS = 15_000;
 
 /** The environment's client, or null unless both of its secrets are set. */
@@ -34,7 +41,7 @@ export function clientFor(env: IntuitSecrets, environment: Environment): Client 
     environment === "sandbox"
       ? [env.INTUIT_SANDBOX_CLIENT_ID, env.INTUIT_SANDBOX_CLIENT_SECRET]
       : [env.INTUIT_CLIENT_ID, env.INTUIT_CLIENT_SECRET];
-  const client = { id: id?.trim() ?? "", secret: secret?.trim() ?? "" };
+  const client = { environment, id: id?.trim() ?? "", secret: secret?.trim() ?? "" };
   return client.id !== "" && client.secret !== "" ? client : null;
 }
 
@@ -46,11 +53,11 @@ interface Endpoints {
   revocation: string;
 }
 
-let cached: { endpoints: Endpoints; until: number } | null = null;
+const cache = new Map<Environment, { endpoints: Endpoints; until: number }>();
 
-/** Forget the discovery document this isolate holds (tests). */
+/** Forget the discovery documents this isolate holds (tests). */
 export function forgetEndpoints(): void {
-  cached = null;
+  cache.clear();
 }
 
 /** An https address on intuit.com itself or under it: the client secret is sent nowhere else. */
@@ -67,6 +74,15 @@ function intuitUrl(value: unknown): string {
   throw new IntuitUnavailable();
 }
 
+/** Let go of an answer nobody will read, so its connection is freed. */
+export async function discard(response: Response): Promise<void> {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // Already closed.
+  }
+}
+
 /** Every call to Intuit: bounded in time, and never following a redirect with the secret on it. */
 async function call(deps: Deps, url: string, init: RequestInit): Promise<Response> {
   let response: Response;
@@ -75,30 +91,51 @@ async function call(deps: Deps, url: string, init: RequestInit): Promise<Respons
   } catch {
     throw new IntuitUnavailable();
   }
-  if (response.status < 200 || (response.status >= 300 && response.status < 400)) throw new IntuitUnavailable();
+  if (response.status < 200 || (response.status >= 300 && response.status < 400)) {
+    await discard(response);
+    throw new IntuitUnavailable();
+  }
   return response;
 }
 
-async function endpoints(deps: Deps): Promise<Endpoints> {
-  if (cached !== null && deps.now() < cached.until) return cached.endpoints;
-  const response = await call(deps, DISCOVERY_URL, { headers: { Accept: "application/json" } });
-  if (response.status !== 200) throw new IntuitUnavailable();
+/**
+ * The environment's endpoints, read at most once an hour. When reading them again fails, the
+ * last ones that passed the checks are used: an outage of discovery alone ends no sign-in.
+ */
+async function endpoints(deps: Deps, environment: Environment): Promise<Endpoints> {
+  const kept = cache.get(environment);
+  if (kept !== undefined && deps.now() < kept.until) return kept.endpoints;
+  try {
+    const found = await discover(deps, environment);
+    cache.set(environment, { endpoints: found, until: deps.now() + DISCOVERY_TTL_MS });
+    return found;
+  } catch (error) {
+    if (kept === undefined) throw error;
+    cache.set(environment, { endpoints: kept.endpoints, until: deps.now() + DISCOVERY_RETRY_MS });
+    return kept.endpoints;
+  }
+}
+
+async function discover(deps: Deps, environment: Environment): Promise<Endpoints> {
+  const response = await call(deps, DISCOVERY_URLS[environment], { headers: { Accept: "application/json" } });
+  if (response.status !== 200) {
+    await discard(response);
+    throw new IntuitUnavailable();
+  }
   let doc: { token_endpoint?: unknown; revocation_endpoint?: unknown } | null;
   try {
     doc = await response.json();
   } catch {
     throw new IntuitUnavailable();
   }
-  const found = { token: intuitUrl(doc?.token_endpoint), revocation: intuitUrl(doc?.revocation_endpoint) };
-  cached = { endpoints: found, until: deps.now() + DISCOVERY_TTL_MS };
-  return found;
+  return { token: intuitUrl(doc?.token_endpoint), revocation: intuitUrl(doc?.revocation_endpoint) };
 }
 
 const basic = (client: Client): string => `Basic ${btoa(`${client.id}:${client.secret}`)}`;
 
 /** A token request (authorization_code or refresh_token): form-encoded, Basic auth. */
 export async function requestTokens(deps: Deps, client: Client, form: Record<string, string>): Promise<Response> {
-  const { token } = await endpoints(deps);
+  const { token } = await endpoints(deps, client.environment);
   return call(deps, token, {
     method: "POST",
     headers: {
@@ -112,7 +149,7 @@ export async function requestTokens(deps: Deps, client: Client, form: Record<str
 
 /** End the grant a refresh or access token belongs to. */
 export async function revokeToken(deps: Deps, client: Client, token: string): Promise<Response> {
-  const { revocation } = await endpoints(deps);
+  const { revocation } = await endpoints(deps, client.environment);
   return call(deps, revocation, {
     method: "POST",
     headers: { Accept: "application/json", Authorization: basic(client), "Content-Type": "application/json" },
