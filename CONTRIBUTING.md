@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with pill.dev. This repository is the public site, its two Cloudflare
+Thanks for helping with pill.dev. This repository is the public site, its three Cloudflare
 Workers and a small self-hosted growth kit. Keep changes small and focused, with tests.
 
 ## Requirements
@@ -26,6 +26,7 @@ node --test ops/tests/film.test.mjs
 # Workers (each folder on its own)
 cd workers/site-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
 cd workers/releases-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
+cd workers/oauth-broker && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
 
 # Growth kit
 python3 -I -B -m unittest discover -s ops/growth -p 'test_*.py'
