@@ -24,7 +24,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Just text it: alongside your projects, a personal assistant lives in iMessage, WhatsApp or Telegram. It handles your own life in a space of its own, and texts you when something in a project is urgent; the rest waits in your Inbox.
 - Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. It also works with Muse, OpenCode and Pi. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
 - Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, each in its own project’s mind.
-- Use our built-in tools, or build your own: 220+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Docusign, Notion, PDFs, Stripe, Shopify, Zoho CRM, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
+- Use our built-in tools, or build your own: 220+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Notion, PDFs, Stripe, Shopify, Zoho CRM, Bookkeeping, GitHub, GitLab, Linear, Jira, Figma, Cloudflare, AWS, Vercel and Supabase.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
 - If a tool is missing, ask in one message, and Pill builds the plugin.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
