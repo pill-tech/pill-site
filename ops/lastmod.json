@@ -4,7 +4,7 @@
     "date": "2026-12-21"
   },
   "privacy": {
-    "sha": "c818874c",
+    "sha": "44851abf",
     "date": "2026-12-23"
   },
   "support": {
@@ -12,19 +12,19 @@
     "date": "2026-12-20"
   },
   "terms": {
-    "sha": "8cb08f72",
+    "sha": "f69078d2",
     "date": "2026-12-23"
   },
   "integrations/quickbooks": {
-    "sha": "2801738b",
+    "sha": "191cab9a",
     "date": "2026-12-23"
   },
   "integrations/quickbooks/disconnect": {
-    "sha": "fb72a12d",
+    "sha": "a37b4b9c",
     "date": "2026-12-23"
   },
   "integrations/quickbooks/reconnect": {
-    "sha": "d8ef8ba7",
+    "sha": "aeff84a0",
     "date": "2026-12-23"
   }
 }

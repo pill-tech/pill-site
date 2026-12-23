@@ -269,6 +269,11 @@ for (const pg of PAGES) {
     if (p.startsWith('/dl/')) continue; // served by workers/site-analytics
     if (!OUT[p.slice(1)] && !existsSync(join(pub, p))) problems.push(`${pg.file}: ${m[1]} does not exist`);
   }
+  // A link into a page (/privacy/#quickbooks) lands on a part that is there.
+  for (const m of html.matchAll(/\bhref="(\/[^"#?]*)?#([^"]+)"/g)) {
+    const to = m[1] ? OUT[m[1].slice(1) + 'index.html'] : html;
+    if (to && !to.toString().includes(` id="${m[2]}"`)) problems.push(`${pg.file}: ${m[1] || ''}#${m[2]} does not exist`);
+  }
 }
 const home = OUT['index.html'].toString();
 for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);

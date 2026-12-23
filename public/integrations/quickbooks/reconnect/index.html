@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=80ef1298">
+<link rel="stylesheet" href="/assets/site.css?v=54ea3836">
 <script defer src="/assets/top.js?v=851113cb"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -111,6 +111,11 @@
     <h1>Connect or reconnect QuickBooks</h1>
     <p class="updated">Updated 23 December 2026</p>
     <p class="lede">Sign in for the first time, or again when access has ended.</p>
+    <nav class="doc-nav" aria-label="QuickBooks pages">
+      <a href="/integrations/quickbooks/">Overview</a>
+      <a href="/integrations/quickbooks/reconnect/" aria-current="page">Connect</a>
+      <a href="/integrations/quickbooks/disconnect/">Disconnect</a>
+    </nav>
     <dl class="facts">
       <dt>In <span class="nm" translate="no">Pill</span></dt><dd>Settings › Integrations</dd>
       <dt>You need</dt><dd>A QuickBooks Online admin sign-in</dd>
@@ -120,14 +125,23 @@
   <article class="doc-b">
     <h2>Connect</h2>
     <ol class="doc-steps">
-      <li><span>In <span class="nm" translate="no">Pill</span>, open Settings › Integrations › QuickBooks.</span></li>
-      <li><span>Choose Connect. Intuit’s sign-in page opens in your browser.</span></li>
+      <li><span>In <span class="nm" translate="no">Pill</span>, open <b>Settings › Integrations › QuickBooks</b>.</span></li>
+      <li><span>Choose <b>Connect</b>. Intuit’s sign-in page opens in your browser.</span></li>
       <li><span>Sign in with Intuit, pick your company and approve access.</span></li>
-      <li><span>If <span class="nm" translate="no">Pill</span> runs on the same computer as your browser, you are done. If not, your browser stops on a page that does not load: copy its address from the address bar and paste it into <span class="nm" translate="no">Pill</span>.</span></li>
     </ol>
+    <p>If you did this on your Hub, the computer you run <span class="nm" translate="no">Pill</span> on, you are done.</p>
+    <section class="doc-note">
+      <h3>Did this on another device?</h3>
+      <p>Then your browser stops on a page that does not load. Copy its address from the address bar and paste it into <span class="nm" translate="no">Pill</span>. It carries a one-time sign-in code, so paste it nowhere else.</p>
+    </section>
 
     <h2>Reconnect</h2>
-    <p>When access has ended, <span class="nm" translate="no">Pill</span> shows QuickBooks as signed out. Open Settings › Integrations › QuickBooks, choose Reconnect and sign in the same way. Your QuickBooks settings on your Hub stay as they were.</p>
+    <p>When access has ended, <span class="nm" translate="no">Pill</span> shows QuickBooks as signed out.</p>
+    <ol class="doc-steps">
+      <li><span>Open <b>Settings › Integrations › QuickBooks</b>.</span></li>
+      <li><span>Choose <b>Reconnect</b>, and sign in the same way.</span></li>
+    </ol>
+    <p>Your QuickBooks settings on your Hub stay as they were.</p>
 
     <h2>Why access ends</h2>
     <dl class="doc-qa">
@@ -137,7 +151,8 @@
     </dl>
 
     <h2>Help</h2>
-    <p>Still signed out? Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. To end access instead, see <a href="/integrations/quickbooks/disconnect/">Disconnect QuickBooks</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p>Still signed out? Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">Intuit and QuickBooks are trademarks of Intuit Inc. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not part of Intuit.</p>
   </article>
 </main>
 
