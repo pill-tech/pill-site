@@ -4,15 +4,27 @@
     "date": "2026-12-21"
   },
   "privacy": {
-    "sha": "9c543622",
-    "date": "2026-12-22"
+    "sha": "f655a66a",
+    "date": "2026-12-23"
   },
   "support": {
     "sha": "a3bf6617",
     "date": "2026-12-20"
   },
   "terms": {
-    "sha": "fbc232f0",
-    "date": "2026-12-20"
+    "sha": "8cb08f72",
+    "date": "2026-12-23"
+  },
+  "integrations/quickbooks": {
+    "sha": "3284c8e0",
+    "date": "2026-12-23"
+  },
+  "integrations/quickbooks/disconnect": {
+    "sha": "fb72a12d",
+    "date": "2026-12-23"
+  },
+  "integrations/quickbooks/reconnect": {
+    "sha": "b2ea1810",
+    "date": "2026-12-23"
   }
 }

@@ -52,8 +52,11 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Home](https://pill.dev/): what Pill is, how it works, and the download
 - [Download](https://pill.dev/#download): Pill 1.0 for macOS and Linux
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
-- [Terms of use](https://pill.dev/terms/): the terms for using the pill.dev website
+- [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
 - [Support](https://pill.dev/support/): email, GitHub issues, docs, and pairing the mobile app with your Hub
+- [QuickBooks Online](https://pill.dev/integrations/quickbooks/): how sign-in works, what Pill can reach, and where the data goes
+- [Disconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/disconnect/): from Pill or from QuickBooks
+- [Connect or reconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/reconnect/): the first sign-in, and signing in again
 - [Source code on GitHub](https://github.com/pill-tech/pill)
 - [Docs](https://github.com/pill-tech/pill/tree/main/pill/docs)
 - [Security policy](https://github.com/pill-tech/pill/blob/main/SECURITY.md)
