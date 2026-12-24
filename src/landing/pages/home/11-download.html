@@ -1,14 +1,39 @@
 <!-- The download. Each button is /dl/mac or /dl/linux: the analytics Worker counts the download and redirects (workers/site-analytics). -->
-<!-- The filled button is the one for this machine; dl.js moves it to Linux there. The same row of four stands in the hero. -->
+<!-- The filled button is the one for this machine (dl.js); where Pill does not run, neither is filled. The same row of four stands in the hero.
+     The box before it is the hero's, for a device that is not the computer Pill will run on: first on a phone, where the files come under
+     "Desktop downloads"; after the row, behind "Send to my computer", on a tablet, a Windows PC and a Chromebook (dl.js moves it there). -->
 <section class="block" id="download" aria-labelledby="get">
   <div class="wrap">
     <div class="split">
       <div class="dl-lead">
-        <h2 id="get">Download Pill</h2>
+        <h2 id="get" tabindex="-1">Download Pill</h2>
         <p class="meta"><span>Pill 1.0</span><span class="dl-sep" aria-hidden="true">/</span><span>Free</span><span class="dl-sep" aria-hidden="true">/</span><span>Self-hosted</span><span class="dl-sep" aria-hidden="true">/</span><span>MIT</span></p>
       </div>
       <div class="install">
+        <div class="ml-box send-link js" data-slot="download">
+          <button class="ml-open" type="button" aria-expanded="false" aria-controls="ml-panel-download"><svg aria-hidden="true"><use href="#mail"/></svg><span>Send to my computer</span><svg class="ml-chev" aria-hidden="true"><use href="#chev"/></svg></button>
+          <div class="ml-panel" id="ml-panel-download">
+            <p class="ml-lead">Open Pill on your Mac or Linux computer.</p>
+            <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="download">
+              <label for="ml-email-download">Email address</label>
+              <input id="ml-email-download" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="ml-note-download" required>
+              <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <div class="ml-cta-row">
+                <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
+                <button class="ml-copy" type="button" data-copy-link="download"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+              </div>
+            </form>
+            <input class="ml-url" type="text" value="https://pill.dev/#download" aria-label="Download link" readonly hidden>
+            <div class="ml-foot">
+              <p class="ml-msg" id="ml-msg-download" role="status" aria-live="polite"></p>
+              <p class="ml-note" id="ml-note-download">One email. No mailing list.</p>
+              <button class="ml-share" type="button" data-share-link="download" data-track="cta:download-share-link" hidden>Share…</button>
+            </div>
+          </div>
+        </div>
+        <noscript><p class="ml-plain">On a phone or tablet? Open <b>pill.dev/#download</b> on your Mac or Linux computer.</p></noscript>
         <div class="dl-row">
+          <h3 class="dl-files">Desktop downloads</h3>
           <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
           <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
           <span class="dl-store">
@@ -20,6 +45,7 @@
             <span class="dl-store-t"><small>Coming soon</small><b>Google Play</b></span>
           </span>
         </div>
+        <p class="dl-help"><a href="{{p}}support/" data-track="cta:download-support">Setup help</a><a href="https://pill.dev/discord" data-outbound="download:discord">Join the Pill Discord</a></p>
       </div>
     </div>
   </div>

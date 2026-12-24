@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { cleanTarget } from "../src/schema.ts";
+import { cleanTarget, eventTarget, HANDOFF_TARGETS } from "../src/schema.ts";
 import { resolveTarget } from "../src/targets.ts";
 
 const CODE = readFileSync(new URL("../../../public/assets/analytics.js", import.meta.url), "utf8");
@@ -193,6 +193,8 @@ function boot(o: Opts = {}) {
     mousedown: (el: El, button = 0) => (docL.mousedown ?? []).forEach((f) => f({ target: el, button })),
     auxclick: (el: El, button = 1) => (docL.auxclick ?? []).forEach((f) => f({ target: el, button })),
     contextmenu: (el: El) => (docL.contextmenu ?? []).forEach((f) => f({ target: el, button: 2 })),
+    // What send-link.js and film.js dispatch: a CustomEvent on the document.
+    track: (detail: unknown) => (docL["pill:track"] ?? []).forEach((f) => f({ detail })),
     change: (el: El) => (docL.change ?? []).forEach((f) => f({ target: el })),
     select: (text: string, anchorNode: unknown = null) => {
       selection = { text, anchorNode };
@@ -555,7 +557,8 @@ test("a new-tab open of /dl/ carries attribution on press; only a completed midd
 });
 
 test("small, and no cookies, localStorage, third parties or eval", () => {
-  assert.ok(Buffer.byteLength(CODE) <= 6656, `${Buffer.byteLength(CODE)} bytes, over 6.5 KiB`);
+  // Raised from 6.5 KiB for the funnel's named ways out and results (data-outbound, pill:track).
+  assert.ok(Buffer.byteLength(CODE) <= 7424, `${Buffer.byteLength(CODE)} bytes, over 7.25 KiB`);
   const code = CODE.replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(code, /cookie|localStorage|indexedDB|eval\(|new Function|https?:\/\//i);
 });
@@ -581,11 +584,12 @@ test("Round 5: named CTAs, share links, example switcher and FAQ opens", () => {
     [new El("a", { href: "#download", "data-dl": "", "data-track": "cta:hero-download" }, "Download for macOS"), "click", "cta:hero-download"],
     [new El("a", { href: "/#download", "data-track": "cta:header-download" }, "Download"), "click", "cta:header-download"],
     [new El("a", { href: "/#download", "data-track": "cta:footer-download" }, "Download Pill 1.0"), "click", "cta:footer-download"],
-    // Where the phone has a share sheet, send-link.js renames the share buttons as CTAs.
+    // Share is an intent; how it turned out is a "handoff" of its own (pill:track).
     [new El("button", { "data-share-link": "hero", "data-track": "cta:hero-share-link" }), "click", "cta:hero-share-link"],
     [new El("button", { "data-share-link": "download", "data-track": "cta:download-share-link" }), "click", "cta:download-share-link"],
-    // Without one they copy, and count as a copy of the download link.
-    [new El("button", { "data-share-link": "hero", "data-track-copy": "download_link" }), "copy", "download_link"],
+    [new El("a", { href: "/#projects", "data-track": "cta:nav-demo" }, "Demo"), "click", "cta:nav-demo"],
+    [new El("a", { href: "/assets/you-say-yes-v2.mp4", "data-film": "", "data-track": "cta:film-open" }, "Watch the film"), "click", "cta:film-open"],
+    [new El("a", { href: "#download", "data-film-go": "", "data-track": "cta:film-end-download" }, "Download Pill"), "click", "cta:film-end-download"],
     // The hero's six projects are radio tiles: the name is on the input, so one choice is one event.
     [new El("input", { id: "hv-studio", "data-demo-track": "world:studio" }), "demo", "world:studio"],
     [new El("summary", { "data-track": "faq:stay-on" }, "", new El("details")), "click", "faq:stay-on"],
@@ -621,13 +625,75 @@ test("Round 5: the dial sends one demo event per committed setting", () => {
   assert.equal(demos().length, 3);
 });
 
+test("a named way out counts once by its name, whichever button opens it, and never by where it goes", () => {
+  const b = boot();
+  for (const [href, name] of [
+    ["https://github.com/pill-tech/pill", "header:github"],
+    ["https://github.com/pill-tech/pill", "footer:github"],
+    ["https://x.com/pilldotdev", "footer:x"],
+    ["https://pill.dev/discord", "download:discord"],
+    ["https://pill.dev/discord", "support:discord"],
+  ] as const) {
+    const a = new El("a", { href, "data-outbound": name });
+    const n = b.sent.length;
+    b.mousedown(a, 0);
+    b.click(new El("svg", {}, "", a));
+    assert.equal(b.sent.length, n + 1, name);
+    assert.deepEqual([b.last()?.event, b.last()?.target], ["outbound", name]);
+    // A middle-click opens a tab: one count, on the completed click only.
+    b.mousedown(a, 1);
+    assert.equal(b.sent.length, n + 1, name);
+    b.auxclick(a, 1);
+    assert.equal(b.sent.length, n + 2, name);
+    assert.deepEqual([b.last()?.event, b.last()?.target], ["outbound", name]);
+    b.auxclick(a, 2);
+    assert.equal(b.sent.length, n + 2, name);
+    assert.equal(a.attrs.href, href, "never rewritten");
+    assert.equal(cleanTarget(name), name);
+  }
+  assert.ok(!JSON.stringify(b.sent).includes("pill.dev/discord"));
+});
+
+test("a press on Copy link sends nothing; what came of it does, by fixed names only", () => {
+  const b = boot({ search: "?utm_source=go&utm_campaign=show-hn" });
+  const n = b.sent.length;
+  b.click(new El("button", { class: "ml-copy", "data-copy-link": "hero" }, "Copy link"));
+  assert.equal(b.sent.length, n);
+  const good: [string, string][] = [
+    ["copy", "hero:download_link"], ["copy", "download:download_link"],
+    ["click", "cta:hero-email-submit"], ["click", "cta:download-email-submit"],
+    ["demo", "film:playing"], ["demo", "film:ended"],
+    ...HANDOFF_TARGETS.map((t): [string, string] => ["handoff", t]),
+  ];
+  for (const [event, target] of good) {
+    const before = b.sent.length;
+    b.track({ event, target });
+    assert.equal(b.sent.length, before + 1, target);
+    assert.deepEqual([b.last()?.event, b.last()?.target, b.last()?.utm_campaign], [event, target, "show-hn"]);
+    assert.equal(cleanTarget(target), target);
+    assert.equal(eventTarget(event as "handoff", target), target);
+  }
+  const before = b.sent.length;
+  for (const detail of [
+    undefined, null, "copy", {}, { event: "copy" }, { event: "copy", target: "me@example.com" }, { event: "handoff", target: "hero:cancelled" },
+    { event: "handoff", target: "hero:send-error:NetworkError" }, { event: "download", target: "mac" }, { event: "email_link", target: "hero" },
+    { event: "constructor", target: "x" }, { event: "click", target: "cta:footer-email-submit" }, { event: "demo", target: "film:paused" },
+  ]) b.track(detail);
+  assert.equal(b.sent.length, before);
+  // Muted or automated, the page's own events go nowhere either.
+  const muted = boot({ search: "?pill_ignore=1" });
+  muted.track({ event: "copy", target: "hero:download_link" });
+  assert.equal(muted.sent.length, 0);
+});
+
 test("Landing pages: every tracked name is clean and known, /dl/ wired, analytics on three pages only", () => {
   const home = PUBLIC("index.html");
   const names = (attr: string) => [...home.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((m) => m[1] ?? "");
   const track = names("data-track");
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
-    "cta:footer-download", "cta:header-download",
+    "cta:download-share-link", "cta:download-support", "cta:film-bar-download", "cta:film-direct", "cta:film-end-download", "cta:film-open",
+    "cta:footer-download", "cta:footer-support", "cta:header-download", "cta:hero-share-link", "cta:nav-demo",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
@@ -644,15 +710,19 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // The download is the same row in the hero and in the download field. Its clicks are named by analytics.js dlName(),
   // from the link's id and its /dl/ path: hero-mac:mac and hero-linux:linux in the hero, dl:mac and dl:linux below.
-  // On a phone the hero also offers the link to send yourself: one share/copy button, which copies the download link,
-  // or becomes the named CTA cta:hero-share-link where the phone can share (send-link.js). The download field has none.
-  assert.deepEqual(names("data-share-link"), ["hero"]);
-  assert.equal((home.match(/<button[^>]*data-share-link="hero" data-track-copy="download_link"/g) ?? []).length, 1);
-  assert.equal((home.match(/<form class="ml-form" action="\/a\/send-link" method="post" novalidate data-send-link="hero">/g) ?? []).length, 1);
-  const dlField = home.slice(home.indexOf('id="download"'));
-  assert.doesNotMatch(dlField.slice(0, dlField.indexOf("</section>")), /data-share-link|\/a\/send-link|ml-box/);
+  // Both also carry the box that sends the link to a computer, under the slot's own names: nothing in it counts a copy on the press.
+  const slots = ["hero", "download"];
+  assert.deepEqual(names("data-share-link"), slots);
+  assert.deepEqual(names("data-copy-link"), slots);
+  assert.deepEqual(names("data-send-link"), slots);
+  assert.deepEqual(names("data-track-copy"), []);
+  const outbound = names("data-outbound");
+  assert.deepEqual(outbound, ["header:github", "download:discord", "footer:github", "footer:discord", "footer:x"]);
+  assert.equal((home.match(/href="https:\/\/pill\.dev\/discord"/g) ?? []).length, 2);
+  const support = [...PUBLIC("support/index.html").matchAll(/data-outbound="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(support, ["header:github", "support:issues", "support:docs", "support:discord", "support:issues", "footer:github", "footer:discord", "footer:x"]);
   const dl = ["hero-mac:mac", "hero-linux:linux", "dl:mac", "dl:linux"];
-  for (const n of [...track, ...demo, "cta:hero-share-link", ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl, "download_link"]) assert.equal(cleanTarget(n), n, n);
+  for (const n of [...track, ...demo, ...outbound, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl]) assert.equal(cleanTarget(n), n, n);
   assert.match(home, /<a class="btn os dose" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" id="hero-linux" href="\/dl\/linux" data-os="linux"/);
   assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);

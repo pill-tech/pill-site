@@ -1,11 +1,16 @@
 <footer class="foot">
   <a href="{{p}}" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
   <nav aria-label="Footer">
-    <a href="https://github.com/pill-tech/pill">GitHub</a>
-    <a href="https://x.com/pilldotdev" aria-label="@pilldotdev on X">X</a>
-    <a href="{{p}}support/">Support</a>
-    <a href="{{p}}privacy/">Privacy</a>
-    <a href="{{p}}terms/">Terms</a>
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="{{p}}support/" data-track="cta:footer-support">Support</a>
+      <a href="{{p}}privacy/">Privacy</a>
+      <a href="{{p}}terms/">Terms</a>
+    </div>
   </nav>
   <a class="ft-get" href="{{h}}#download" data-track="cta:footer-download">Download Pill 1.0</a>
   <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>

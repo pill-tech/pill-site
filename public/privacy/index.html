@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=54ea3836">
+<link rel="stylesheet" href="/assets/site.css?v=1418b9d1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/analytics.js?v=43480053"></script>
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -84,13 +84,13 @@
   <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
   <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
   <nav aria-label="Main" id="nav">
-    <a href="/#projects">Demo</a>
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
     <a href="/#mind">How it works</a>
     <a href="/#integrations">Integrations</a>
     <a href="/#privacy">Privacy</a>
   </nav>
   <div class="tools">
-    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <a class="get" href="/#download" data-track="cta:header-download">Download</a>
     <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
     <button class="icon js" id="theme" type="button" aria-label="Change appearance">
@@ -104,7 +104,7 @@
 <main id="main" class="doc">
   <header class="doc-h">
     <h1>Privacy policy</h1>
-    <p class="updated">Updated 23 December 2026</p>
+    <p class="updated">Updated 24 December 2026</p>
     <p class="lede">What we collect, why, and what you can ask of us.</p>
     <dl class="facts">
       <dt>Company</dt><dd>Pill Technologies OÜ</dd>
@@ -118,7 +118,7 @@
     <p>Pill Technologies OÜ (registry code 17658519), Ahtri tn 12, 15551 Tallinn, Estonia, makes <span class="nm" translate="no">Pill</span> and runs this website. We are the controller of the personal data described here. Reach us at <a href="mailto:support@pill.dev">support@pill.dev</a>.</p>
 
     <h2>This website</h2>
-    <p><span class="nm" translate="no">pill.dev</span> sets no cookies and runs no third-party analytics, advertising or tracking scripts. We count visits ourselves, in aggregate, so we know which pages and links people use. A small script from <span class="nm" translate="no">pill.dev</span> records page views, how far you scroll, how long the page is in view, which buttons, links and controls you use (such as the questions you open and where you set the dial), a fixed category label when you copy text on the page (such as an install command, a code snippet or plain text, never the copied text itself), and which site or campaign brought you here. Downloads through <span class="nm" translate="no">pill.dev</span> and fetches of our install script are counted the same way; for the install script we also record which kind of program fetched it (such as curl or a browser).</p>
+    <p><span class="nm" translate="no">pill.dev</span> sets no cookies and runs no third-party analytics, advertising or tracking scripts. We count visits ourselves, in aggregate, so we know which pages and links people use. A small script from <span class="nm" translate="no">pill.dev</span> records page views, how far you scroll, how long the page is in view, which buttons, links and controls you use (such as the questions you open, where you set the dial and whether the film plays to its end), whether copying, sharing or emailing yourself the download link worked, a fixed category label when you copy text on the page (such as an install command, a code snippet or plain text, never the copied text itself), and which site or campaign brought you here. Downloads through <span class="nm" translate="no">pill.dev</span> and fetches of our install script are counted the same way; for the install script we also record which kind of program fetched it (such as curl or a browser).</p>
     <p>Each count carries only the event, the page, the button, link, control or copy label, the referring site’s name, the campaign tags in the link you followed (utm_source, utm_medium and utm_campaign), scroll depth, time in view, the country (worked out from your IP address), your operating system, light or dark mode, screen size, and a scrambled visitor value. To count unique visitors without cookies, that value is made from your IP address (for IPv6, only the network part) and your browser and operating system family, together with the day’s date and a secret key. We never store your IP address. The scrambled value changes every day and is made with a secret key used only by our counting service, so the stored counts alone cannot be traced back to your IP address or linked across days, and we do not use the key to try. We never record what you type. The script remembers where you came from only for as long as your browser tab is open.</p>
     <p>Individual counts are kept in Cloudflare Analytics Engine for about 90 days (three months). After that we keep only daily totals, with no scrambled visitor values, in our private Cloudflare R2 archive, with no end date. We do this on the basis of our legitimate interest in knowing how the site is used.</p>
     <p>Cloudflare, which delivers the site, processes technical request data such as your IP address and browser type to serve pages and block abuse. We have turned off Cloudflare’s request logs for the counting service.</p>
@@ -191,11 +191,16 @@
 <footer class="foot">
   <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
   <nav aria-label="Footer">
-    <a href="https://github.com/pill-tech/pill">GitHub</a>
-    <a href="https://x.com/pilldotdev" aria-label="@pilldotdev on X">X</a>
-    <a href="/support/">Support</a>
-    <a href="/privacy/">Privacy</a>
-    <a href="/terms/">Terms</a>
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
   </nav>
   <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
   <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>

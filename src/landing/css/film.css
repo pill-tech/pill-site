@@ -1,4 +1,4 @@
-/* The film. "See it in action" opens it in the page: a dark room in both themes. The picture itself is never scaled or faded:
+/* The film. "Watch the film" opens it in the page: a dark room in both themes. The picture itself is never scaled or faded:
    WebKit can leave a moving <video> layer blank on a phone, so the frame holds still at its size and the room fades in around it. */
 .try .len{margin-left:.5em;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
 .try svg{transition:transform .32s var(--out)}

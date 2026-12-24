@@ -1,4 +1,4 @@
-// The film. "See it in action" is a link to the file; here it opens the film in the page instead, in a <dialog>:
+// The film. "Watch the film" is a link to the file; here it opens the film in the page instead, in a <dialog>:
 // the browser keeps the focus inside it, closes it on Escape and gives the focus back to the link afterwards.
 // The player is one <video> that stays in the page, never rebuilt and never emptied, so a phone's WebKit keeps the same element
 // and what it has already loaded. The press opens the room and asks the film to play, with its sound, in the same moment.
@@ -15,6 +15,11 @@
     const still=matchMedia('(prefers-reduced-motion: reduce)');
     // attempt: each opening and each retry is a new attempt; an answer from an older one (a play() that settles late) is ignored.
     let at=0,leaving=false,go=null,attempt=0,slow=0,shown='',saying=0;
+    // Told to analytics.js once per opening each: that the picture really ran, and that it reached its end.
+    let told={};
+    const tell=what=>{if(!room.open||told[what])return;told[what]=true;document.dispatchEvent(new CustomEvent('pill:track',{detail:{event:'demo',target:'film:'+what}}))};
+    video.addEventListener('playing',()=>tell('playing'));
+    video.addEventListener('ended',()=>tell('ended'));
     for(const e of ['timeupdate','seeked','ended','emptied'])video.addEventListener(e,()=>{press.hidden=!(video.currentTime>=DRAWN)});
     // After a retry the film is loaded again from its start: it goes back to where it was left.
     video.addEventListener('loadedmetadata',()=>{if(at>0&&at<video.duration-1)video.currentTime=at});
@@ -70,7 +75,7 @@
       if(room.open)return true;
       warm();
       try{room.showModal()}catch(err){return false}
-      attempt++;press.hidden=!(video.currentTime>=DRAWN);leaving=false;go=null;quiet();
+      attempt++;press.hidden=!(video.currentTime>=DRAWN);leaving=false;go=null;told={};quiet();
       // The room a scrollbar took is kept while the page is held still, so the page under the film does not shift.
       const bar=innerWidth-root.clientWidth;
       root.classList.add('film-open');
@@ -99,11 +104,11 @@
       if(!at&&video.currentTime)video.currentTime=0;
       // Leaving for the download: the browser has just put the focus back on the link in the hero, so the download takes it after that.
       const to=go&&document.getElementById(go);go=null;
-      // The first control that is drawn takes it: the download for this machine (the filled one, which dl.js moves to Linux there),
-      // then any link.
+      // The download for this machine takes it, the filled one (dl.js). Where Pill does not run none is filled, and the heading takes it:
+      // the box under it comes next, and no field has the focus, so no keyboard comes up.
       if(to)requestAnimationFrame(()=>{
-        const first=[...to.querySelectorAll('.os.dose'),...to.querySelectorAll('a,button')].find(el=>el.offsetParent!==null);
-        if(first)first.focus({preventScroll:true});
+        const mine=$('.os.dose',to),next=mine&&mine.offsetParent!==null?mine:$('h2',to);
+        if(next)next.focus({preventScroll:true});
       });
     });
     link.addEventListener('click',e=>{

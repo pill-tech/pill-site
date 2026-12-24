@@ -1,12 +1,13 @@
-// The phone's first step (.ml-box, in the hero, on phones only): email yourself the download link, or share it, or copy it.
+// The way from a device Pill does not run on to a computer it does (.ml-box, in the hero and in the download field): email yourself the
+// download link, copy it, or share it. A phone sees the box; a tablet, a Windows PC and a Chromebook open it (dl.js, site.css).
 // The address goes once to POST /a/send-link (workers/site-analytics, src/email.ts), which sends it through Resend and keeps nothing of it.
 // Where the visitor came from is read from the tab's attribution (sessionStorage pill_attr, analytics.js), as every other count is.
+// What happened is told to analytics.js as a fixed name (`pill:track`): it is counted there or, if that script is not running, not at all.
 {
-  const LINK='https://pill.dev/#download';
-  const canShare=typeof navigator.share==='function',shareText=canShare?'Share link':'Copy link';
-  // Set a button's words and leave its icon: the words are its <span> where it has one. The share button shows only its icon,
-  // so its words are also its accessible name and its tooltip.
-  const label=(b,t)=>{const s=b.querySelector('span');(s||b).textContent=t;if(b.hasAttribute('aria-label')){b.setAttribute('aria-label',t);b.title=t}};
+  // A link that is passed on says only that it was copied or shared: never by whom, or where they came from.
+  const link=how=>'https://pill.dev/?utm_source=handoff&utm_medium=link&utm_campaign='+how+'#download';
+  const tell=(event,target)=>document.dispatchEvent(new CustomEvent('pill:track',{detail:{event,target}}));
+  const label=(b,t)=>{$('span',b).textContent=t};
   const attr=()=>{try{const a=JSON.parse(sessionStorage.getItem('pill_attr')||'null');return a&&typeof a==='object'?a:{}}catch{return {}}};
   // The same names analytics.js sends, so the Worker counts a sent link the way it counts the rest.
   const ua=navigator.userAgent||'',pf=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
@@ -15,50 +16,60 @@
   const viewport=()=>{const x=innerWidth||0;return !x?'unknown':x<640?'phone':x<1024?'tablet':'desktop'};
   // A plain check before anything is sent: one @, no spaces, a dot in the domain. The Worker checks it properly.
   const valid=e=>e.length<=254&&/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e);
-  const BAD='Enter a valid email address.',FALLBACK='Could not send right now. Use the link button instead.';
+  const BAD='Enter a valid email address.',FAILED='Couldn’t send. Copy the link instead.';
+  // One send at a time, whichever box asks.
+  let busy=false;
 
   for(const box of $$('.send-link')){
-    const form=$('form[data-send-link]',box),input=$('.ml-in',box),go=$('.ml-go',box),share=$('[data-share-link]',box),msg=$('.ml-msg',box);
-    if(!form||!input||!go||!msg)continue;
-    const source=form.dataset.sendLink,goText=go.textContent.trim();
+    const slot=box.dataset.slot,open=$('.ml-open',box),form=$('.ml-form',box),input=$('.ml-in',box),go=$('.ml-go',box);
+    const copyBtn=$('.ml-copy',box),share=$('.ml-share',box),url=$('.ml-url',box),msg=$('.ml-msg',box),note=$('.ml-note',box);
     // The line is always rendered, so a screen reader hears each change to it; only its words change.
     const say=(t,state)=>{msg.textContent=t||'';msg.dataset.state=state||''};
     // A bad address is marked on the field and described by the line, until the field changes or a send works.
-    if(!msg.id)msg.id='ml-msg-'+source;
-    const invalid=on=>{if(on){input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',msg.id)}
-      else{input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby')}};
-    input.addEventListener('input',()=>invalid(false));
+    const invalid=on=>{if(on)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
+      input.setAttribute('aria-describedby',on?msg.id:note.id)};
+    input.addEventListener('input',()=>{if(input.hasAttribute('aria-invalid')){invalid(false);say('')}});
 
-    // Share where the phone has a share sheet; copy where it does not, or where sharing fails for any reason but the visitor's own cancel.
-    if(share){
-      if(canShare){
-        label(share,shareText);
-        share.removeAttribute('data-track-copy');
-        share.setAttribute('data-track','cta:'+share.dataset.shareLink+'-share-link');
+    // Opening the box leaves the focus on its button: no field takes it, so no keyboard comes up unasked.
+    open.addEventListener('click',()=>{const on=box.classList.toggle('open');open.setAttribute('aria-expanded',String(on))});
+
+    let back=0;
+    const copyLink=async how=>{
+      if(await copy(link(how))){
+        tell('copy',slot+':download_link');
+        url.hidden=true;label(copyBtn,'Copied');copyBtn.dataset.copied='true';say('Paste it on your computer.','ok');clearTimeout(back);
+        back=setTimeout(()=>{label(copyBtn,'Copy link');delete copyBtn.dataset.copied;if(msg.textContent==='Paste it on your computer.')say('')},4000);
+        return;
       }
-      let back=0;
-      const copied=()=>{label(share,'Link copied');share.dataset.copied='true';say('Link copied. Paste it on your computer.','ok');clearTimeout(back);
-        back=setTimeout(()=>{label(share,shareText);delete share.dataset.copied;if(msg.dataset.state==='ok'&&/^Link copied/.test(msg.textContent))say('')},2500)};
+      // The clipboard said no: the address itself, short enough to type, selected and ready to be copied by hand.
+      tell('handoff',slot+':copy-error');
+      say('Couldn’t copy. Select and copy the link above.','err');
+      url.hidden=false;url.focus({preventScroll:true});url.setSelectionRange(0,url.value.length);
+    };
+    copyBtn.addEventListener('click',()=>copyLink('copy'));
+    url.addEventListener('focus',()=>url.setSelectionRange(0,url.value.length));
+
+    // Sharing is offered only where the device can. Closing its sheet is an answer, not an error; any other failure copies the link instead.
+    if(typeof navigator.share==='function'){
+      share.hidden=false;
       share.addEventListener('click',async()=>{
-        if(canShare){
-          try{await navigator.share({title:'Pill for Mac or Linux',text:'Download Pill for Mac or Linux',url:LINK});return}
-          catch(e){if(e&&e.name==='AbortError')return}
-        }
-        if(await copy(LINK))copied();else say('Could not copy. The link is '+LINK,'err');
+        try{await navigator.share({title:'Pill for Mac or Linux',text:'Download Pill for Mac or Linux',url:link('share')});tell('handoff',slot+':shared')}
+        catch(e){if(!e||e.name!=='AbortError')copyLink('share')}
       });
     }
 
-    let busy=false;
     form.addEventListener('submit',async e=>{
       e.preventDefault();
       if(busy)return;
       const email=input.value.trim();
       if(!valid(email)){say(BAD,'err');invalid(true);input.focus();return}
       busy=true;
+      tell('click','cta:'+slot+'-email-submit');
       const a=attr();
-      const body={email,source,hp:(form.elements.hp&&form.elements.hp.value)||'',path:location.pathname,
+      const body={email,source:slot,hp:form.elements.hp.value,path:location.pathname,
         ref:a.ref,utm_source:a.utm_source,utm_medium:a.utm_medium,utm_campaign:a.utm_campaign,os,theme:theme(),viewport:viewport()};
-      form.setAttribute('aria-busy','true');input.disabled=go.disabled=true;label(go,'Sending…');say('');
+      // Held, not disabled: a disabled control drops the focus, and `busy` already refuses a second press.
+      form.setAttribute('aria-busy','true');input.readOnly=true;go.setAttribute('aria-disabled','true');label(go,'Sending…');say('');
       let ok=false,error='',status=0;
       try{
         const r=await fetch('/a/send-link',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
@@ -68,17 +79,15 @@
         ok=r.ok&&!!j&&j.ok===true;
         if(!ok&&j&&typeof j.error==='string')error=j.error;
       }catch{}
-      busy=false;form.removeAttribute('aria-busy');input.disabled=go.disabled=false;label(go,goText);
-      // After a send the focus waits on the button, not the field, so a phone does not raise its keyboard again.
-      if(ok){input.value='';invalid(false);say('Sent. Check your email for the download link.','ok');go.focus();return}
-      // Only words the visitor can act on are shown as the Worker wrote them: a bad address, or too many sends.
-      // Anything else (403, 413, another 400, 5xx, no answer) gets the fallback. The button beside the send shows only its icon,
-      // so a Worker's own words that name it ("Try Copy link instead.") are said the way the fallback says them.
-      const bad=status===400&&error===BAD;
-      if(bad)invalid(true);
-      say((bad||(status===429&&error)?error:FALLBACK).replace('Try Copy link instead.','Use the link button instead.'),'err');
-      // Disabling the field during the send dropped the focus: it goes back to the field.
-      input.focus();
+      busy=false;form.removeAttribute('aria-busy');input.readOnly=false;go.removeAttribute('aria-disabled');label(go,'Email me the link');
+      // The focus goes to a button, never to the field, so a phone's keyboard goes away and stays away.
+      if(ok){input.value='';invalid(false);say('Sent. Open the email on your computer.','ok');go.focus({preventScroll:true});return}
+      // The Worker says no to the address itself: that is the field's to put right.
+      if(status===400&&error===BAD){say(BAD,'err');invalid(true);input.focus();return}
+      tell('handoff',slot+':send-error');
+      // Too many sends says when to try again, in the Worker's own words. Anything else (403, 413, 5xx, no answer) has one way on: the button beside it.
+      say(status===429&&error?error:FAILED,'err');
+      copyBtn.focus({preventScroll:true});
     });
   }
 

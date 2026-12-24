@@ -77,6 +77,8 @@ on(d,'click',function(e){var t=e.target,el;if(!t||!t.closest)return;
     return send('copy',{target:c?c:label(at(el,'data-copy')||el.textContent,el)})}
   if((el=t.closest(DEMO)))return send('demo',{target:at(el,'data-demo-track')||el.id});
   if((el=t.closest(DL))){carry(el);return send('click',{target:dlName(el)})}
+  // A named way out (footer:discord) counts by its name, never by where it goes.
+  if((el=t.closest('[data-outbound]')))return send('outbound',{target:at(el,'data-outbound')});
   if((el=t.closest('[data-track]'))){if(el.matches&&el.matches('a[href]'))carry(el);
     // A FAQ <summary> counts when it opens.
     if(el.matches&&el.matches('summary')&&el.parentElement&&el.parentElement.open)return;
@@ -89,7 +91,13 @@ on(d,'click',function(e){var t=e.target,el;if(!t||!t.closest)return;
 // A new-tab open of /dl/ (middle-click, context menu, long-press) has no click: carry on press; a middle auxclick counts.
 function opn(t){var el=t&&t.closest&&(t.closest(DL)||t.closest('[data-track]'));return el&&(el.matches(DL)||el.matches('a[href]'))&&el}
 ['mousedown','contextmenu'].forEach(function(v){on(d,v,function(e){var el=opn(e.target);if(el)carry(el)},true)});
-on(d,'auxclick',function(e){var t=e.target,el=e.button===1&&t&&t.closest&&t.closest(DL);if(el){carry(el);send('click',{target:dlName(el)})}},true);
+on(d,'auxclick',function(e){var t=e.target,m=e.button===1&&t&&t.closest,el=m&&t.closest(DL);if(el){carry(el);send('click',{target:dlName(el)})}
+  else if((el=m&&t.closest('[data-outbound]')))send('outbound',{target:at(el,'data-outbound')})},true);
+
+// How a copy, share, send or the film turned out (send-link.js, film.js): these fixed names only.
+var R={click:/^cta:(hero|download)-email-submit$/,copy:/^(hero|download):download_link$/,demo:/^film:(playing|ended)$/,
+  handoff:/^(hero|download):(shared|copy-error|send-error)$/};
+on(d,'pill:track',function(e){var x=e.detail||{},r=R.hasOwnProperty(x.event)&&R[x.event];if(r&&r.test(x.target))send(x.event,{target:x.target})});
 
 // data-demo-change (the dial) sends name:value once per new value.
 var was={};
