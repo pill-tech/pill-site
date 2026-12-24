@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Better Stack integration: Pill</title>
+<meta name="description" content="Connect Better Stack to Pill. Uptime checks, on-call incidents and logs. Runs on your Hub with credentials kept local.">
+<link rel="canonical" href="https://pill.dev/integrations/better-stack/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/better-stack/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Better Stack integration: Pill">
+<meta property="og:description" content="Connect Better Stack to Pill. Uptime checks, on-call incidents and logs. Runs on your Hub with credentials kept local.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Better Stack integration: Pill">
+<meta name="twitter:description" content="Connect Better Stack to Pill. Uptime checks, on-call incidents and logs. Runs on your Hub with credentials kept local.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/better-stack/",
+      "url": "https://pill.dev/integrations/better-stack/",
+      "name": "Better Stack",
+      "description": "Connect Better Stack to Pill. Uptime checks, on-call incidents and logs. Runs on your Hub with credentials kept local.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/better-stack/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "Better Stack"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/better-stack/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/better-stack/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Better Stack",
+          "item": "https://pill.dev/integrations/better-stack/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/better-stack/#setup",
+      "name": "Open Better Stack in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › Better Stack."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Connect, sign in with Better Stack and approve the access level you want."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-better-stack">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#software-cloud">Software &amp; cloud</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.18 10.9L1.51 16.71A1.83 1.83 0 0 0 2.12 18.3L3.78 19.76C4.35 20.26 5.23 19.77 5.11 19.03L3.78 10.87C3.63 9.94 2.29 9.97 2.18 10.9ZM13.01 18.53L9.05 7.13C8.61 5.86 6.77 5.92 6.41 7.21L5.2 11.51C5.07 12 5.02 12.29 5.2 12.76L5.66 12.76L7.32 18.07C7.58 18.71 8.11 19.21 8.78 19.43L11.26 20.25C12.34 20.62 13.38 19.6 13.01 18.53ZM22.31 17.63L15.32 4.51C14.71 3.37 13.06 3.4 12.49 4.56L10.77 8.03C10.57 8.45 10.66 8.6 10.83 8.85C10.97 9.05 11.3 9.07 11.43 8.86C11.55 8.66 11.85 8.68 11.96 8.89L16.45 18.25A2.39 2.39 0 0 0 18.33 19.65L20.7 19.95C21.98 20.12 22.92 18.77 22.31 17.63Z"/></svg></span>
+    <h1 class="ig-h1">Better Stack in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Uptime checks, on-call incidents and logs. Queries production logs and metrics, checks who is on call, and helps triage or resolve incidents.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#software-cloud">Software &amp; cloud</a></dd>
+        <dt>Sign-in</dt><dd>OAuth 2.0</dd>
+        <dt>Runs on</dt><dd>Remote MCP from your Hub</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard, Admin</dd>
+        <dt>Accounts</dt><dd>Multiple accounts</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Open Better Stack in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › Better Stack</b>.</span></li>
+      <li><span>Choose Connect, sign in with Better Stack and approve the access level you want.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>Which uptime monitors had downtime or slow responses in the last 7 days?</li>
+      <li>Who is on call for the API escalation policy tonight?</li>
+      <li>Search production logs for 502 errors on the webhook gateway in the last 30 minutes.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>You sign in on Better Stack’s own page and approve what <span class="nm" translate="no">Pill</span> gets. It never sees your password.</dd>
+      <dt>Access</dt><dd>Read-only, Standard or Admin, set for each project. An agent that needs more asks in your Inbox.</dd>
+      <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects directly to Better Stack’s hosted MCP server, never through a <span class="nm" translate="no">Pill</span> proxy.</dd>
+      <dt>Where it is kept</dt><dd>Your sign-in token and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Better Stack data or credentials on its servers.</dd>
+      <dt>Where it goes</dt><dd>Requests go from your Hub to Better Stack’s MCP server under your own terms with Better Stack. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it.</dd>
+      <dt>AI training</dt><dd>We never use your Better Stack data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how Better Stack and your AI provider handle what they receive.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › Better Stack</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/bruno/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D2800C" d="M9.72 9.89C9.72 9.89 9.07 10.33 8.73 10.13C8.39 9.92 8.28 9.48 8.49 9.14C8.7 8.8 9.14 8.69 9.48 8.9C9.82 9.1 9.72 9.89 9.72 9.89M11.01 12.72L10.75 13.44L11.25 13.65C11.29 13.46 11.48 13.33 11.67 13.36C11.87 13.4 12 13.58 11.96 13.78C11.88 14.23 11.4 14.49 10.98 14.32L10.15 13.97A.36 .36 0 0 1 9.95 13.52L10.34 12.47C10.45 12.19 10.71 12.01 11.01 12.01L13.22 12.01L13.43 12.04C13.5 12.06 13.56 12.09 13.62 12.13A.71 .71 0 0 1 13.89 12.44L14.3 13.42C14.37 13.6 14.3 13.79 14.14 13.88L13.35 14.29C12.91 14.53 12.37 14.25 12.31 13.75A.36 .36 0 0 1 12.62 13.35A.36 .36 0 0 1 13.02 13.66L13.51 13.4L13.22 12.72ZM9.68 17.23C8.84 16.78 7.77 15.89 7.97 14.41C7.99 14.22 8.17 14.08 8.37 14.11C8.57 14.13 8.71 14.31 8.68 14.51C8.53 15.62 9.4 16.27 10.03 16.6C10.34 16.77 10.71 16.74 10.98 16.52L11.77 15.9L11.77 14.99C11.77 14.79 11.93 14.63 12.13 14.63C12.33 14.63 12.49 14.79 12.49 14.99L12.49 15.9L13.28 16.52C13.44 16.66 13.65 16.72 13.85 16.71A.39 .39 0 0 1 13.92 16.69A.37 .37 0 0 1 14 16.69C14.08 16.67 14.15 16.64 14.22 16.6C14.86 16.27 15.72 15.62 15.58 14.51A.36 .36 0 0 1 15.89 14.11C16.08 14.08 16.26 14.22 16.29 14.42C16.48 15.89 15.4 16.79 14.56 17.24C14.5 17.27 14.44 17.3 14.37 17.33C14.5 18.57 14.25 19.57 13.98 20.16C13.83 20.48 13.67 20.7 13.55 20.8C13.38 20.95 13.1 21.07 12.73 21.12C12.27 21.19 11.66 21.16 11.03 20.96C10.53 20.81 10.18 20.36 9.97 19.79C9.66 18.9 9.66 17.71 9.68 17.23M13.66 17.42A1.58 1.58 0 0 1 12.83 17.09L12.13 16.54L11.42 17.09C11.12 17.32 10.76 17.44 10.4 17.43C10.39 17.82 10.4 18.49 10.53 19.11C10.59 19.4 10.68 19.68 10.82 19.9C10.92 20.08 11.06 20.22 11.24 20.27C11.75 20.43 12.25 20.46 12.63 20.41C12.83 20.38 12.99 20.33 13.08 20.26C13.18 20.17 13.31 19.94 13.43 19.6C13.61 19.08 13.75 18.33 13.66 17.42M6.06 16.58L5.89 16.94C5.56 17.64 4.6 17.77 4.1 17.17C3.39 16.33 2.39 14.98 1.87 13.61C1.49 12.64 1.36 11.65 1.68 10.81C4.03 4.61 6.97 4.1 7.61 4.06C8.78 3.31 12.49 1.61 16.73 4.36C17.42 4.32 20.27 4.54 22.35 10.71C22.63 11.55 22.49 12.53 22.12 13.49C21.6 14.86 20.62 16.2 19.93 17.03C19.43 17.64 18.47 17.52 18.13 16.81L18.01 16.56C17.82 16.88 17.55 17.29 17.22 17.68C16.72 18.28 16.08 18.84 15.34 19.08A.36 .36 0 0 1 14.88 18.85A.36 .36 0 0 1 15.11 18.4C15.73 18.19 16.26 17.71 16.67 17.22C17.16 16.64 17.49 16.03 17.63 15.76L17.42 15.31C17.31 15.08 17.28 14.82 17.35 14.57C17.57 13.76 18.21 11.06 17.41 9.28A.36 .36 0 1 1 18.07 8.99C18.94 10.93 18.28 13.88 18.05 14.76A.35 .35 0 0 0 18.07 15L18.78 16.5C18.89 16.73 19.21 16.78 19.38 16.58C20.03 15.79 20.95 14.52 21.45 13.24C21.76 12.44 21.9 11.63 21.67 10.94C19.53 4.6 16.71 5.09 16.71 5.09A.36 .36 0 0 1 16.44 5.03C12.42 2.35 8.9 4.05 7.92 4.72A.36 .36 0 0 1 7.7 4.78C7.7 4.78 4.77 4.69 2.35 11.07C2.09 11.75 2.23 12.56 2.54 13.35C3.03 14.64 3.98 15.91 4.64 16.71C4.81 16.91 5.13 16.86 5.24 16.63L5.96 15.12A.35 .35 0 0 0 5.98 14.88C5.74 13.99 5.09 11.04 5.96 9.11A.36 .36 0 0 1 6.43 8.93C6.61 9.01 6.69 9.22 6.61 9.4C5.82 11.18 6.46 13.88 6.67 14.69C6.74 14.94 6.72 15.2 6.61 15.43L6.43 15.8C6.53 16 7.52 17.86 9.02 18.35C9.21 18.41 9.31 18.61 9.25 18.8A.36 .36 0 0 1 8.79 19.03C7.49 18.61 6.51 17.3 6.06 16.58M15.02 9.89C15.02 9.89 14.93 9.1 15.26 8.9A.72 .72 0 0 1 16.25 9.14C16.46 9.48 16.35 9.92 16.01 10.13C15.67 10.33 15.02 9.89 15.02 9.89"/></svg></span><span class="ig-t"><b>Bruno</b><span>Runs saved API requests and checks the responses</span></span></a></li>
+      <li><a class="ig" href="/integrations/datadog/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7C4DAB" d="M18.62 16.41L16.88 15.26L15.42 17.69L13.72 17.2L12.23 19.48L12.31 20.19L20.42 18.7L19.95 13.63ZM11.06 14.22L12.36 14.05C12.57 14.14 12.72 14.18 12.97 14.24C13.36 14.34 13.82 14.44 14.49 14.1C14.65 14.02 14.97 13.72 15.11 13.55L20.44 12.59L20.99 19.17L11.85 20.82ZM20.97 11.85L20.44 11.95L19.43 1.5L2.19 3.5L4.31 20.73L6.33 20.44C6.17 20.21 5.92 19.93 5.49 19.57C4.9 19.08 5.11 18.24 5.46 17.71C5.92 16.82 8.31 15.68 8.18 14.25C8.13 13.73 8.04 13.05 7.56 12.59C7.54 12.78 7.58 12.97 7.58 12.97C7.58 12.97 7.38 12.71 7.28 12.37C7.18 12.24 7.1 12.2 7 12.02C6.93 12.22 6.94 12.46 6.94 12.46C6.94 12.46 6.77 12.08 6.75 11.75C6.65 11.9 6.63 12.17 6.63 12.17C6.63 12.17 6.42 11.57 6.46 11.24C6.37 10.96 6.08 10.4 6.16 9.12C6.69 9.49 7.85 9.4 8.3 8.74C8.45 8.52 8.55 7.92 8.22 6.73C8.01 5.97 7.49 4.84 7.29 4.41L7.27 4.43C7.37 4.78 7.59 5.5 7.68 5.85C7.93 6.92 8 7.29 7.88 7.78C7.78 8.21 7.53 8.49 6.91 8.8C6.29 9.11 5.47 8.35 5.41 8.31C4.81 7.83 4.34 7.04 4.29 6.66C4.24 6.24 4.53 5.99 4.68 5.65C4.47 5.71 4.23 5.82 4.23 5.82C4.23 5.82 4.51 5.53 4.86 5.27C5.01 5.18 5.09 5.12 5.24 4.99A8.54 8.54 0 0 0 4.85 4.99C4.85 4.99 5.21 4.8 5.59 4.65C5.32 4.64 5.05 4.65 5.05 4.65C5.05 4.65 5.87 4.28 6.52 4.01C6.96 3.83 7.4 3.88 7.64 4.24C7.96 4.7 8.3 4.95 9.01 5.11C9.45 4.91 9.59 4.81 10.14 4.66C10.62 4.13 11 4.06 11 4.06C11 4.06 10.82 4.24 10.76 4.51C11.04 4.29 11.34 4.11 11.34 4.11C11.34 4.11 11.22 4.25 11.12 4.48L11.14 4.52C11.46 4.33 11.84 4.18 11.84 4.18C11.84 4.18 11.73 4.31 11.6 4.49C11.85 4.49 12.34 4.5 12.53 4.52C13.65 4.55 13.89 3.32 14.32 3.17C14.86 2.97 15.1 2.86 16.02 3.76C16.81 4.54 17.43 5.93 17.12 6.24C16.87 6.5 16.36 6.14 15.8 5.44A3.03 3.03 0 0 1 15.17 4.07A1.34 1.34 0 0 0 14.74 3.33C14.74 3.33 14.94 3.77 14.94 4.17C14.94 4.38 14.96 5.19 15.31 5.64C15.27 5.7 15.26 5.96 15.22 6.01C14.82 5.53 13.96 5.18 13.82 5.08C14.29 5.47 15.39 6.36 15.81 7.22C16.2 8.03 15.97 8.78 16.17 8.97C16.23 9.03 17.02 10.02 17.18 10.52C17.44 11.39 17.19 12.3 16.84 12.87L15.86 13.02C15.72 12.98 15.63 12.96 15.5 12.88C15.57 12.76 15.71 12.45 15.71 12.38L15.65 12.29C15.35 12.72 14.84 13.13 14.42 13.38C13.86 13.69 13.22 13.64 12.81 13.51C11.63 13.15 10.51 12.35 10.25 12.14C10.25 12.14 10.24 12.31 10.29 12.35C10.59 12.68 11.27 13.29 11.93 13.71L10.52 13.87L11.19 19.04C10.89 19.08 10.84 19.1 10.52 19.14C10.24 18.14 9.7 17.49 9.1 17.1C8.58 16.77 7.86 16.69 7.16 16.83L7.12 16.88A2.49 2.49 0 0 1 8.75 17.27C9.32 17.63 9.78 18.57 9.95 19.13C10.17 19.85 10.32 20.62 9.74 21.43C9.32 22.01 8.11 22.33 7.12 21.64C7.39 22.06 7.74 22.4 8.22 22.47C8.93 22.57 9.6 22.44 10.06 21.97C10.46 21.56 10.66 20.71 10.61 19.82L11.24 19.73L11.46 21.33L21.81 20.09ZM14.67 7.49C14.64 7.56 14.59 7.6 14.66 7.82L14.67 7.83L14.68 7.86L14.71 7.92C14.83 8.17 14.96 8.41 15.19 8.53C15.25 8.52 15.31 8.51 15.37 8.51C15.58 8.5 15.72 8.53 15.8 8.58C15.81 8.54 15.81 8.47 15.8 8.38C15.79 8.07 15.87 7.53 15.26 7.24C15.03 7.13 14.7 7.17 14.59 7.3A.26 .26 0 0 1 14.65 7.31C14.81 7.37 14.7 7.42 14.67 7.49M16.38 10.46C16.3 10.42 15.93 10.43 15.66 10.46C15.16 10.52 14.62 10.7 14.5 10.79C14.29 10.96 14.38 11.25 14.54 11.37C14.99 11.7 15.38 11.93 15.8 11.87C16.05 11.84 16.27 11.44 16.43 11.07C16.54 10.82 16.54 10.55 16.38 10.46M11.94 7.89C12.08 7.75 11.24 7.58 10.58 8.02C10.09 8.35 10.08 9.06 10.54 9.46C10.59 9.5 10.63 9.53 10.66 9.55A4.17 4.17 0 0 1 11.88 9.19C11.98 9.08 12.1 8.89 12.07 8.54C12.03 8.07 11.67 8.14 11.94 7.89"/></svg></span><span class="ig-t"><b>Datadog</b><span>Metrics, logs, traces and alerts</span></span></a></li>
+      <li><a class="ig" href="/integrations/grafana/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F46800" d="M21.64 10.77A7.51 7.51 0 0 0 20.89 8.11A7.8 7.8 0 0 0 19.32 5.97C19.62 4.8 18.96 3.78 18.96 3.78C17.83 3.71 17.11 4.13 16.85 4.32C16.8 4.31 16.76 4.28 16.71 4.27C16.52 4.19 16.32 4.12 16.12 4.05C15.92 3.99 15.71 3.93 15.5 3.88A8.63 8.63 0 0 0 14.73 3.74C14.24 2.16 12.82 1.5 12.82 1.5C11.24 2.5 10.94 3.9 10.94 3.9L10.93 3.98C10.84 4.01 10.75 4.03 10.67 4.06C10.55 4.1 10.43 4.14 10.31 4.18C10.19 4.23 10.07 4.28 9.95 4.33A7.76 7.76 0 0 0 8.58 5.09L8.53 5.07C6.34 4.23 4.4 5.24 4.4 5.24C4.23 7.56 5.27 9.03 5.48 9.29A10.16 10.16 0 0 0 4.95 11.6C2.93 12.59 2.33 14.64 2.33 14.64C4.02 16.57 5.98 16.69 5.98 16.69C5.99 16.69 5.99 16.69 5.99 16.69C6.24 17.14 6.53 17.56 6.85 17.96C6.99 18.12 7.13 18.28 7.28 18.43C6.66 20.19 7.37 21.65 7.37 21.65C9.24 21.72 10.47 20.83 10.73 20.63A8.56 8.56 0 0 0 13.5 21.07L13.57 21.07L13.62 21.06L13.71 21.06L13.8 21.06L13.81 21.06C14.69 22.32 16.25 22.5 16.25 22.5C17.35 21.33 17.42 20.18 17.42 19.93L17.42 19.88C17.42 19.86 17.41 19.84 17.41 19.82C17.64 19.66 17.87 19.49 18.08 19.3A6.89 6.89 0 0 0 19.31 17.81C20.57 17.88 21.45 17.04 21.45 17.04C21.24 15.73 20.5 15.1 20.34 14.98L20.32 14.97L20.31 14.95A.19 .19 0 0 1 20.28 14.94C20.29 14.86 20.3 14.78 20.3 14.7C20.31 14.56 20.32 14.42 20.32 14.28L20.32 14.06L20.31 13.97L20.3 13.86A1.65 1.65 0 0 0 20.3 13.74C20.29 13.71 20.29 13.67 20.28 13.63L20.27 13.52L20.25 13.42A5.44 5.44 0 0 0 18.48 10.15A5.26 5.26 0 0 0 15.66 8.88A5.51 5.51 0 0 0 14.91 8.83L14.82 8.84L14.76 8.84L14.73 8.84L14.63 8.85A4.18 4.18 0 0 0 11.72 10.33C11.43 10.68 11.2 11.06 11.04 11.46A4.02 4.02 0 0 0 10.77 13.05L10.77 13.13C10.78 13.18 10.78 13.23 10.79 13.28A3.16 3.16 0 0 0 11.4 14.87A3.09 3.09 0 0 0 12.99 15.99C13.28 16.08 13.57 16.11 13.84 16.11C13.88 16.11 13.91 16.11 13.94 16.11L14 16.11C14.02 16.11 14.04 16.1 14.05 16.1C14.08 16.1 14.11 16.1 14.14 16.09C14.15 16.09 14.16 16.09 14.16 16.09L14.19 16.09L14.24 16.08A1.03 1.03 0 0 0 14.34 16.06C14.37 16.06 14.41 16.05 14.44 16.04A2.3 2.3 0 0 0 15.24 15.68C15.26 15.66 15.29 15.64 15.31 15.62A.22 .22 0 0 0 15.35 15.32A.21 .21 0 0 0 15.08 15.26L15.01 15.3C14.93 15.34 14.85 15.37 14.76 15.4A2.17 2.17 0 0 1 14.34 15.49C14.32 15.49 14.3 15.49 14.27 15.49L14.2 15.49C14.18 15.49 14.15 15.49 14.13 15.49L14.04 15.49L14.03 15.49L14.01 15.49C13.99 15.49 13.98 15.49 13.97 15.49C13.94 15.48 13.92 15.48 13.89 15.48A2.27 2.27 0 0 1 13.26 15.29A2.24 2.24 0 0 1 12.67 14.91A2.21 2.21 0 0 1 11.97 13.62A2.02 2.02 0 0 1 11.94 13.23L11.95 13.12L11.95 13.1L11.95 13.07C11.95 13.06 11.95 13.04 11.95 13.02A2.77 2.77 0 0 1 13.14 11.02A2.73 2.73 0 0 1 13.96 10.64A2.58 2.58 0 0 1 14.64 10.55L14.69 10.55L14.75 10.56L14.79 10.56L14.81 10.56L14.87 10.56A3.54 3.54 0 0 1 16.3 10.99A3.45 3.45 0 0 1 17.71 12.45A3.3 3.3 0 0 1 18.05 13.68L18.06 13.75L18.06 13.81C18.06 13.84 18.06 13.86 18.06 13.88C18.06 13.9 18.06 13.93 18.06 13.94L18.06 14L18.06 14.06L18.05 14.21A5.42 5.42 0 0 1 17.98 14.77A4.46 4.46 0 0 1 17.75 15.58A4.65 4.65 0 0 1 17.2 16.57A4.42 4.42 0 0 1 14.37 18.34A4.22 4.22 0 0 1 13.8 18.39L13.77 18.4L13.52 18.4A5.78 5.78 0 0 1 12.02 18.16A5.93 5.93 0 0 1 9.04 16.17A5.91 5.91 0 0 1 8.39 15.17A5.79 5.79 0 0 1 7.76 12.9L7.76 12.82L7.76 12.81L7.76 12.76L7.76 12.69L7.76 12.61L7.75 12.52L7.75 12.46L7.76 12.31C7.76 12.12 7.78 11.92 7.8 11.72A7.62 7.62 0 0 1 8.05 10.54C8.16 10.15 8.3 9.77 8.46 9.42A6.16 6.16 0 0 1 9.74 7.58A5.18 5.18 0 0 1 10.57 6.91C10.72 6.82 10.87 6.73 11.03 6.65C11.11 6.6 11.19 6.57 11.27 6.53C11.31 6.51 11.35 6.49 11.39 6.47A6.28 6.28 0 0 1 12.01 6.24L12.14 6.2C12.18 6.19 12.22 6.18 12.27 6.16C12.35 6.14 12.44 6.12 12.53 6.1C12.57 6.09 12.62 6.08 12.66 6.07L12.79 6.04L12.92 6.02L12.99 6.01L13.05 6L13.19 5.98C13.24 5.97 13.29 5.96 13.34 5.96L13.49 5.94C13.52 5.93 13.55 5.93 13.58 5.93L13.64 5.92L13.67 5.92L13.71 5.92C13.76 5.91 13.81 5.91 13.86 5.91L13.94 5.9L13.96 5.9L13.99 5.9L14.11 5.89A7 7 0 0 1 15.61 6A6.93 6.93 0 0 1 17.4 6.6A7.22 7.22 0 0 1 18.86 7.55L18.94 7.62L19.02 7.69C19.07 7.73 19.12 7.78 19.17 7.83C19.22 7.87 19.27 7.92 19.32 7.97C19.36 8.02 19.41 8.06 19.46 8.11A7.59 7.59 0 0 1 20.69 9.84C20.7 9.86 20.71 9.89 20.72 9.91L20.76 9.98L20.82 10.11C20.84 10.16 20.87 10.2 20.89 10.25L20.94 10.38A7.74 7.74 0 0 1 21.34 11.55A.17 .17 0 0 0 21.51 11.68A.16 .16 0 0 0 21.66 11.52C21.67 11.3 21.66 11.05 21.64 10.77Z"/></svg></span><span class="ig-t"><b>Grafana</b><span>Dashboards, metrics, logs and alerts in one place</span></span></a></li>
+      <li><a class="ig" href="/integrations/honeycomb/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#CC8309" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 3.5 3.5 2v4l-3.5 2-3.5-2v-4z" fill="#F5A623" stroke="#F5A623"/><path d="m16.5 3.5 3.5 2v4l-3.5 2-3.5-2v-4z" stroke="#0298EC" fill="#0298EC" fill-opacity=".18"/><path d="m12 12.5 3.5 2v4l-3.5 2-3.5-2v-4z"/></g></svg></span><span class="ig-t"><b>Honeycomb</b><span>Traces, events, SLOs and the queries behind them</span></span></a></li>
+      <li><a class="ig" href="/integrations/incident-io/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#F25533" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-6a5 5 0 0 1 10 0v6"/><path d="M5 18h14v3H5z" fill="#F25533" stroke="#F25533"/><path d="M12 11v3"/><path d="M12 3V2"/><path d="m4.2 6.2-.9-.9"/><path d="m19.8 6.2.9-.9"/></g></svg></span><span class="ig-t"><b>incident.io</b><span>Incidents, alerts and on-call in incident.io</span></span></a></li>
+      <li><a class="ig" href="/integrations/launchdarkly/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#405BFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5" fill="#405BFF" fill-opacity=".18"/></g></svg></span><span class="ig-t"><b>LaunchDarkly</b><span>Feature flags, rollouts and experiments</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">Better Stack is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Better Stack.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Cloudflare integration: Pill</title>
+<meta name="description" content="Connect Cloudflare to Pill. Domains, DNS, tunnels, Workers and storage. Runs on your Hub with credentials kept local.">
+<link rel="canonical" href="https://pill.dev/integrations/cloudflare/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/cloudflare/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Cloudflare integration: Pill">
+<meta property="og:description" content="Connect Cloudflare to Pill. Domains, DNS, tunnels, Workers and storage. Runs on your Hub with credentials kept local.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Cloudflare integration: Pill">
+<meta name="twitter:description" content="Connect Cloudflare to Pill. Domains, DNS, tunnels, Workers and storage. Runs on your Hub with credentials kept local.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/cloudflare/",
+      "url": "https://pill.dev/integrations/cloudflare/",
+      "name": "Cloudflare",
+      "description": "Connect Cloudflare to Pill. Domains, DNS, tunnels, Workers and storage. Runs on your Hub with credentials kept local.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/cloudflare/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "Cloudflare"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/cloudflare/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/cloudflare/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Cloudflare",
+          "item": "https://pill.dev/integrations/cloudflare/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/cloudflare/#setup",
+      "name": "Open Cloudflare in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › Cloudflare."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Connect and sign in with a one-time code in your browser or with an API key, token or app password."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-cloudflare">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#software-cloud">Software &amp; cloud</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F38020" d="M15.95 16.24C16.07 15.8 16.02 15.39 15.81 15.09C15.61 14.81 15.28 14.65 14.88 14.63L7.3 14.53A.14 .14 0 0 1 7.19 14.47C7.16 14.44 7.16 14.39 7.17 14.34C7.19 14.26 7.27 14.21 7.35 14.2L14.99 14.1C15.9 14.06 16.88 13.33 17.23 12.43L17.66 11.29C17.68 11.24 17.69 11.19 17.67 11.14C17.18 8.91 15.19 7.25 12.82 7.25C10.63 7.25 8.77 8.67 8.1 10.63C7.67 10.31 7.13 10.14 6.53 10.19C5.48 10.3 4.64 11.14 4.53 12.19C4.51 12.46 4.53 12.73 4.59 12.98C2.87 13.02 1.5 14.43 1.5 16.16C1.5 16.31 1.51 16.47 1.53 16.62C1.54 16.69 1.6 16.75 1.68 16.75L15.66 16.75C15.74 16.75 15.82 16.69 15.84 16.61L15.95 16.24Z"/><path fill="#FAAE40" d="M18.36 11.37C18.29 11.37 18.22 11.37 18.15 11.38C18.1 11.38 18.06 11.42 18.04 11.47L17.74 12.49C17.61 12.94 17.66 13.34 17.88 13.65C18.07 13.92 18.41 14.08 18.81 14.1L20.42 14.2C20.47 14.2 20.51 14.22 20.54 14.26C20.56 14.3 20.57 14.35 20.56 14.4C20.53 14.47 20.46 14.53 20.38 14.53L18.7 14.63C17.78 14.67 16.81 15.41 16.46 16.31L16.34 16.62C16.31 16.68 16.36 16.74 16.43 16.74L22.2 16.74C22.27 16.74 22.33 16.7 22.35 16.63C22.44 16.28 22.5 15.9 22.5 15.51C22.5 13.24 20.64 11.38 18.36 11.38"/></svg></span>
+    <h1 class="ig-h1">Cloudflare in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Domains, DNS, tunnels, Workers and storage. Covers every Cloudflare product, from DNS records and cache purges to Workers deploys, R2 buckets and firewall rules.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#software-cloud">Software &amp; cloud</a></dd>
+        <dt>Sign-in</dt><dd>Browser device code, API key or token</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard, Admin</dd>
+        <dt>Accounts</dt><dd>Multiple accounts</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Open Cloudflare in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › Cloudflare</b>.</span></li>
+      <li><span>Choose Connect and sign in with a one-time code in your browser or with an API key, token or app password.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>List all DNS records for <span class="nm" translate="no">pill.dev</span> and verify our SPF, DKIM and DMARC entries.</li>
+      <li>Check our Workers error rate and recent deployments for the site-analytics worker.</li>
+      <li>Purge the cached assets for /assets/site.css after confirming the new deploy is live.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>You choose how: with a one-time code in your browser or with an API key, token or app password. What you allow there is the most <span class="nm" translate="no">Pill</span> can do.</dd>
+      <dt>Access</dt><dd>Read-only, Standard or Admin, set for each project. An agent that needs more asks in your Inbox.</dd>
+      <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to Cloudflare, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
+      <dt>Where it is kept</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Cloudflare data or credentials on its servers.</dd>
+      <dt>Where it goes</dt><dd>When an agent works with Cloudflare, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your Cloudflare data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › Cloudflare</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/contabo/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#00AAEB" d="M11.42 3.09A6.08 6.08 0 0 0 5.4 8.24A6.89 6.89 0 0 1 7.36 7.88A4.25 4.25 0 0 1 11.41 4.93A4.25 4.25 0 0 1 14.43 6.19A4.19 4.19 0 0 1 15.48 7.95A6.68 6.68 0 0 1 16.25 7.89L16.53 7.89A7.27 7.27 0 0 1 17.39 7.96A6.08 6.08 0 0 0 11.42 3.09ZM7.62 8.7A6.11 6.11 0 0 0 1.5 14.8A6.11 6.11 0 0 0 7.6 20.9A6.1 6.1 0 0 0 11.92 19.13A605 605 0 0 0 13.29 17.74L11.98 16.44L10.63 17.83A4.25 4.25 0 0 1 7.61 19.08A4.27 4.27 0 0 1 3.34 14.8A4.27 4.27 0 0 1 7.61 10.54A4.25 4.25 0 0 1 10.07 11.33L10.11 11.29L11.39 10.01A6.1 6.1 0 0 0 7.62 8.7ZM16.4 8.7A6.1 6.1 0 0 0 12.08 10.49L10.69 11.86L11.99 13.17L13.38 11.78A4.27 4.27 0 0 1 20.66 14.8A4.27 4.27 0 0 1 16.4 19.07A4.25 4.25 0 0 1 13.92 18.27L13.88 18.31C13.88 18.31 12.94 19.27 12.62 19.6A6.08 6.08 0 0 0 16.4 20.91A6.11 6.11 0 0 0 22.5 14.8A6.08 6.08 0 0 0 20.71 10.49A6.09 6.09 0 0 0 16.4 8.7Z"/></svg></span><span class="ig-t"><b>Contabo</b><span>Cloud servers, firewalls, snapshots and object storage</span></span></a></li>
+      <li><a class="ig" href="/integrations/digitalocean/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#0080FF" d="M12.04 1.5C6.23 1.48 1.5 6.2 1.5 11.99L5.56 11.99C5.56 7.69 9.83 4.35 14.37 5.99A6.08 6.08 0 0 1 18 9.62C19.65 14.15 16.31 18.42 12.01 18.43L12.01 14.4L7.97 14.4L7.97 18.44L12 18.44L12 22.5C18.88 22.5 24.22 15.86 21.97 8.65C21 5.51 18.49 3.01 15.35 2.02A11.2 11.2 0 0 0 12.03 1.5ZM7.97 18.44L4.85 18.44L4.85 21.56L7.97 21.56ZM4.85 18.44L4.85 15.84L2.24 15.84L2.24 18.44Z"/></svg></span><span class="ig-t"><b>DigitalOcean</b><span>Cloud servers, apps and managed databases</span></span></a></li>
+      <li><a class="ig" href="/integrations/docker/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2496ED" d="M19.44 5.88A2.19 2.19 0 0 0 17.25 8.06A2.19 2.19 0 0 0 15.06 5.88L12 5.88L12 7.62A2.62 2.62 0 0 0 14.62 10.25L15.94 10.25L15.94 11.56L14.62 11.56A3.94 3.94 0 0 1 10.69 7.62L10.69 5.88L5 5.88A3.5 3.5 0 0 0 1.5 9.38L1.5 14.62A3.5 3.5 0 0 0 5 18.12L14.62 18.12A3.5 3.5 0 0 0 18.12 14.62L18.12 10.25L19.88 10.25A2.62 2.62 0 0 0 22.5 7.62L22.5 5.88Z"/></svg></span><span class="ig-t"><b>Docker</b><span>Containers and images on one machine</span></span></a></li>
+      <li><a class="ig" href="/integrations/gcp/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#4285F4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path stroke="#34A853" d="M7 19h10.5"/><path stroke="#4285F4" d="M17.5 19a4.5 4.5 0 0 0 .5-8.97"/><path stroke="#EA4335" d="M18 10.03A6 6 0 0 0 6.34 9.06"/><path stroke="#FBBC04" d="M6.34 9.06A5 5 0 0 0 7 19"/></g></svg></span><span class="ig-t"><b>Google Cloud</b><span>Projects, servers, Kubernetes and logs on Google's cloud</span></span></a></li>
+      <li><a class="ig" href="/integrations/helm/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#277A9F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5" fill="#277A9F" fill-opacity=".18"/><circle cx="12" cy="12" r="2" fill="#277A9F" stroke="none"/><path d="M14 12h7"/><path d="M10 12H3"/><path d="M12 14v7"/><path d="M12 10V3"/><path d="m13.41 13.41 4.95 4.95"/><path d="m10.59 13.41-4.95 4.95"/><path d="M10.59 10.59 5.64 5.64"/><path d="m13.41 10.59 4.95-4.95"/></g></svg></span><span class="ig-t"><b>Helm</b><span>Installs and updates apps on a Kubernetes cluster</span></span></a></li>
+      <li><a class="ig" href="/integrations/hetzner-cloud/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D50C2D" d="M1.5 1.5L1.5 22.5L22.5 22.5L22.5 1.5L1.5 1.5ZM5.53 5.02L7.49 5.02C7.94 5.02 8.12 5.21 8.12 5.65L8.12 10.58L15.89 10.58L15.89 5.65C15.89 5.2 16.08 5.02 16.52 5.02L18.47 5.02C18.9 5.02 19.09 5.22 19.1 5.65L19.1 18.35C19.1 18.8 18.91 18.98 18.47 18.98L16.52 18.98C16.08 18.98 15.89 18.79 15.89 18.35L15.89 13.33L8.12 13.33L8.12 18.35C8.12 18.8 7.93 18.98 7.49 18.98L5.53 18.98C5.08 18.98 4.9 18.8 4.9 18.35L4.9 5.65C4.9 5.2 5.08 5.02 5.53 5.02Z"/></svg></span><span class="ig-t"><b>Hetzner Cloud</b><span>Cloud servers, volumes and networks</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">Cloudflare is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Cloudflare.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

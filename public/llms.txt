@@ -54,6 +54,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
 - [Support](https://pill.dev/support/): email, GitHub issues, docs, and pairing the mobile app with your Hub
+- [Integrations](https://pill.dev/integrations/): all 231 built-in integrations, each with its setup, what Pill can reach and where the data goes
 - [QuickBooks Online](https://pill.dev/integrations/quickbooks/): how sign-in works, what Pill can reach, and where the data goes
 - [Disconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/disconnect/): from Pill or from QuickBooks
 - [Connect or reconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/reconnect/): the first sign-in, and signing in again
@@ -62,6 +63,265 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Security policy](https://github.com/pill-tech/pill/blob/main/SECURITY.md)
 - [MIT License](https://github.com/pill-tech/pill/blob/main/LICENSE)
 - Contact: support@pill.dev, [@pilldotdev on X](https://x.com/pilldotdev)
+
+## Integrations
+
+The 231 built-in integrations, by category. Each page says how to connect it, what to ask with it, what Pill can reach and where the data goes.
+
+### Business & finance
+
+- [Alpha Vantage](https://pill.dev/integrations/alpha-vantage/): Stock, forex and crypto prices, fundamentals, indicators
+- [Beancount](https://pill.dev/integrations/beancount/): Balance checks and reports from plain-text books
+- [Bigcapital](https://pill.dev/integrations/bigcapital/): Accounts, statements and journals in your Bigcapital
+- [Brex](https://pill.dev/integrations/brex/): Company cards, expenses, reimbursements and bills
+- [CoinGecko](https://pill.dev/integrations/coingecko/): Crypto prices, market data, exchanges and coin details
+- [E-Invoice Validator](https://pill.dev/integrations/mustang/): Validates EU e-invoices: ZUGFeRD, Factur-X, XRechnung
+- [FRED](https://pill.dev/integrations/fred/): US and international economic data, graphs and downloads
+- [hledger](https://pill.dev/integrations/hledger/): Balances and reports from plain-text account books
+- [Mercury](https://pill.dev/integrations/mercury/): Business bank balances, transactions and payments
+- [Monarch](https://pill.dev/integrations/monarch/): Accounts, transactions, budgets and net worth
+- [Ramp](https://pill.dev/integrations/ramp/): Company cards, spend, bills and approvals
+- [SEC Filings](https://pill.dev/integrations/edgartools/): Public company filings, financials and insider trades
+- [Xero](https://pill.dev/integrations/xero/): Invoices, contacts, payments and accounting reports
+- [Zoho Books](https://pill.dev/integrations/zoho-books/): Invoices, bills, payments and accounting reports
+- [Amplitude](https://pill.dev/integrations/amplitude/): Product analytics, charts and experiments
+- [Attio](https://pill.dev/integrations/attio/): People, companies, deals and lists in your workspace
+- [Buffer](https://pill.dev/integrations/buffer/): Social post queue, scheduling and analytics
+- [Close CRM](https://pill.dev/integrations/close-crm/): Leads, opportunities, calls and emails in your CRM
+- [Front](https://pill.dev/integrations/front/): Shared inbox conversations, drafts and contacts
+- [GrowthBook](https://pill.dev/integrations/growthbook/): Feature flags, experiments and results
+- [Help Scout](https://pill.dev/integrations/help-scout/): Support conversations, customers and reports
+- [Hospitable](https://pill.dev/integrations/hospitable/): Short-term rental bookings, calendars and guest inbox
+- [HubSpot](https://pill.dev/integrations/hubspot/): Contacts, companies, deals and tickets in your CRM
+- [Intercom](https://pill.dev/integrations/intercom/): Customer conversations, contacts and help articles
+- [Klaviyo](https://pill.dev/integrations/klaviyo/): Email and text marketing, flows and audiences
+- [Mixpanel](https://pill.dev/integrations/mixpanel/): Product analytics: events, funnels and retention
+- [PandaDoc](https://pill.dev/integrations/pandadoc/): Proposals, contracts and e-signatures
+- [Pendo](https://pill.dev/integrations/pendo/): Product usage, guides, feedback and NPS
+- [Pipedrive](https://pill.dev/integrations/pipedrive/): Deals, leads, contacts and activities in your CRM
+- [PostHog](https://pill.dev/integrations/posthog/): Product analytics, flags and experiments
+- [Pylon](https://pill.dev/integrations/pylon/): Support issues, customer accounts and help articles
+- [Resend](https://pill.dev/integrations/resend/): Sends email from your own domain
+- [Sanity](https://pill.dev/integrations/sanity/): The content behind your sites and apps
+- [Statsig](https://pill.dev/integrations/statsig/): Feature gates, experiments and product analytics
+- [Typefully](https://pill.dev/integrations/typefully/): Social post drafts, threads and scheduling
+- [WordPress](https://pill.dev/integrations/wp-cli/): Posts, pages, plugins and settings of a site
+- [Zendesk](https://pill.dev/integrations/zendesk/): Support tickets, customers and organizations
+- [Zoho CRM](https://pill.dev/integrations/zoho-crm/): Leads, contacts, deals and sales activity
+- [Zoho Desk](https://pill.dev/integrations/zoho-desk/): Support tickets, customers and help articles
+- [Amazon Selling Partner](https://pill.dev/integrations/amazon-sp/): Amazon seller sales, stock, listings and FBA
+- [PayPal](https://pill.dev/integrations/paypal/): Invoices, orders, disputes and transactions
+- [ShipHero](https://pill.dev/integrations/shiphero/): Warehouse inventory, orders, shipments and returns
+- [Shippo](https://pill.dev/integrations/shippo/): Shipping rates, labels and parcel tracking
+- [Shopify](https://pill.dev/integrations/shopify/): Orders, products, customers and inventory in your store
+- [Stripe](https://pill.dev/integrations/stripe/): Payments, customers and invoices
+- [Stripe Link](https://pill.dev/integrations/stripe-link/): Pay with your Link wallet, one approved card at a time
+- [Ashby](https://pill.dev/integrations/ashby/): Candidates, interviews and hiring pipelines
+- [Deel](https://pill.dev/integrations/deel/): Contracts, people, time off and employment costs
+- [Greenhouse](https://pill.dev/integrations/greenhouse/): Candidates, applications, jobs and scorecards
+- [Gusto](https://pill.dev/integrations/gusto/): Payroll, employees, contractors, pay and time off
+- [HiBob](https://pill.dev/integrations/hibob/): People, time off, org chart and HR reports
+- [Personio](https://pill.dev/integrations/personio/): Employees, absences, reviews and applicants
+- [Remote.com](https://pill.dev/integrations/remote-com/): Employees, contracts, payroll runs and time off
+- [Rippling](https://pill.dev/integrations/rippling/): People, org chart, time off and company data
+- [Workable](https://pill.dev/integrations/workable/): Candidates, job postings, employees and time off
+
+### Software & cloud
+
+- [Alibaba Cloud](https://pill.dev/integrations/alibaba-cloud/): Cloud servers, storage and networks on Alibaba's cloud
+- [Argo CD](https://pill.dev/integrations/argocd/): Kubernetes apps kept in sync with Git, and their health
+- [AWS](https://pill.dev/integrations/aws/): Servers, storage and the rest of Amazon's cloud
+- [Azure](https://pill.dev/integrations/azure/): Microsoft's cloud: machines, apps and storage
+- [Cloudflare](https://pill.dev/integrations/cloudflare/): Domains, DNS, tunnels, Workers and storage
+- [Contabo](https://pill.dev/integrations/contabo/): Cloud servers, firewalls, snapshots and object storage
+- [DigitalOcean](https://pill.dev/integrations/digitalocean/): Cloud servers, apps and managed databases
+- [Docker](https://pill.dev/integrations/docker/): Containers and images on one machine
+- [Google Cloud](https://pill.dev/integrations/gcp/): Projects, servers, Kubernetes and logs on Google's cloud
+- [Helm](https://pill.dev/integrations/helm/): Installs and updates apps on a Kubernetes cluster
+- [Hetzner Cloud](https://pill.dev/integrations/hetzner-cloud/): Cloud servers, volumes and networks
+- [Hostinger](https://pill.dev/integrations/hostinger/): VPS, web hosting, domains and DNS
+- [Kubernetes](https://pill.dev/integrations/kubectl/): Checks and changes the workloads on your clusters
+- [Linode](https://pill.dev/integrations/linode/): Cloud servers, Kubernetes, volumes and firewalls
+- [OpenTofu](https://pill.dev/integrations/opentofu/): Cloud setups written as files, planned, then applied
+- [Proxmox VE](https://pill.dev/integrations/proxmox/): Virtual machines and containers on your own servers
+- [Vultr](https://pill.dev/integrations/vultr/): Cloud servers, bare metal, block storage and DNS
+- [Better Stack](https://pill.dev/integrations/better-stack/): Uptime checks, on-call incidents and logs
+- [Bruno](https://pill.dev/integrations/bruno/): Runs saved API requests and checks the responses
+- [Datadog](https://pill.dev/integrations/datadog/): Metrics, logs, traces and alerts
+- [Grafana](https://pill.dev/integrations/grafana/): Dashboards, metrics, logs and alerts in one place
+- [Honeycomb](https://pill.dev/integrations/honeycomb/): Traces, events, SLOs and the queries behind them
+- [incident.io](https://pill.dev/integrations/incident-io/): Incidents, alerts and on-call in incident.io
+- [LaunchDarkly](https://pill.dev/integrations/launchdarkly/): Feature flags, rollouts and experiments
+- [Microsoft Sentinel](https://pill.dev/integrations/microsoft-sentinel/): Hunt through security incidents, alerts and logs
+- [New Relic](https://pill.dev/integrations/new-relic/): Apps, alerts, logs and the queries behind them
+- [PagerDuty](https://pill.dev/integrations/pagerduty/): Who is on call, and the incidents paging them
+- [Playwright](https://pill.dev/integrations/playwright/): Tests a website in a real browser
+- [Rootly](https://pill.dev/integrations/rootly/): Incidents, on-call schedules, alerts and retrospectives
+- [Run Cloud](https://pill.dev/integrations/run-cloud/): Cloud iOS simulators and Android emulators
+- [Sentry](https://pill.dev/integrations/sentry/): Errors and slow pages in your apps
+- [Splunk](https://pill.dev/integrations/splunk/): Search your Splunk logs, indexes and alerts
+- [Buildkite](https://pill.dev/integrations/buildkite/): Pipelines, builds and jobs, and why they broke
+- [CircleCI](https://pill.dev/integrations/circleci/): Pipelines, runs, job output and flaky tests
+- [Forgejo](https://pill.dev/integrations/forgejo/): Repositories, issues and pull requests on your own forge
+- [GitHub](https://pill.dev/integrations/github/): Repositories, pull requests, issues and checks
+- [GitLab](https://pill.dev/integrations/gitlab/): Repositories, merge requests and pipelines
+- [Workflow File Checks](https://pill.dev/integrations/actionlint/): Finds mistakes in CI workflow files before they run
+- [AppDrop](https://pill.dev/integrations/appdrop/): Share your own apps with one install link
+- [Vercel](https://pill.dev/integrations/vercel/): Deploys, domains and logs for web apps
+- [Firebase](https://pill.dev/integrations/firebase/): App hosting, sign-in and databases from Google
+- [Neon](https://pill.dev/integrations/neon/): Postgres databases that branch like code
+- [Squawk](https://pill.dev/integrations/squawk/): Catches database migrations that would lock tables
+- [Supabase](https://pill.dev/integrations/supabase/): Postgres, sign-in and storage for an app
+
+### Research & data
+
+- [Australian Legislation](https://pill.dev/integrations/australia-legislation/): Australian Commonwealth Acts and legislative instruments
+- [BioMCP](https://pill.dev/integrations/biomcp/): PubMed papers, clinical trials, genes and variants
+- [Canada Federal Laws](https://pill.dev/integrations/canada-laws/): Canadian federal laws in English and French
+- [CourtListener](https://pill.dev/integrations/courtlistener/): Court opinions, dockets and case law search
+- [EUR-Lex](https://pill.dev/integrations/eur-lex/): EU regulations, directives, treaties and EU case law
+- [European National Law](https://pill.dev/integrations/european-law/): National statutes of nine European countries
+- [Exa](https://pill.dev/integrations/exa/): Web, code and company search built for agents
+- [GLEIF](https://pill.dev/integrations/gleif/): Legal entity identifiers and their registration status
+- [GovInfo](https://pill.dev/integrations/govinfo/): US federal laws, regulations and the Federal Register
+- [Japan e-Gov Laws](https://pill.dev/integrations/japan-laws/): Japanese national laws, cabinet orders and ordinances
+- [Korea National Law](https://pill.dev/integrations/korea-law/): South Korean national statutes, article by article
+- [Legal Citation Extractor](https://pill.dev/integrations/citeurl/): Finds and links the legal citations in a brief
+- [OpenAlex](https://pill.dev/integrations/openalex/): Search papers, authors and citations worldwide
+- [Perplexity](https://pill.dev/integrations/perplexity/): Web answers with sources, and deep research
+- [Quarto](https://pill.dev/integrations/quarto/): Turns notebooks and notes into reports and slides
+- [Taiwan Laws & Regulations](https://pill.dev/integrations/taiwan-laws/): Taiwan's central laws and regulations, in Chinese
+- [Tectonic](https://pill.dev/integrations/tectonic/): Builds TeX papers and theses into PDFs
+- [Typst](https://pill.dev/integrations/typst/): Typesets papers and reports as polished PDFs
+- [UK Legislation](https://pill.dev/integrations/uk-legislation/): UK Acts and statutory instruments, section by section
+- [Uruguay IMPO](https://pill.dev/integrations/uruguay-impo/): Uruguayan national laws, article by article
+- [Women, Business and the Law](https://pill.dev/integrations/women-business-law/): Women's legal equality scores in 190 economies
+- [Zotero](https://pill.dev/integrations/zotero/): Search your reference library and read saved papers
+- [Dune](https://pill.dev/integrations/dune/): Onchain data tables, queries, charts and dashboards
+- [Hugging Face](https://pill.dev/integrations/huggingface/): Open-source AI models, datasets and demo apps
+- [Jupyter](https://pill.dev/integrations/jupyter/): Runs notebooks and exports them as reports
+- [Lean](https://pill.dev/integrations/lean4/): Checks mathematical proofs, step by step
+- [Local Data & CSV Queries](https://pill.dev/integrations/duckdb/): Fast answers from CSV and data files
+- [marimo](https://pill.dev/integrations/marimo/): Interactive notebooks for data work in Python
+- [MLflow](https://pill.dev/integrations/mlflow/): Compare machine learning runs, metrics and traces
+- [NCBI Datasets](https://pill.dev/integrations/ncbi-datasets/): Genomes, genes and taxonomy from NCBI databases
+- [RCSB PDB & AlphaFold](https://pill.dev/integrations/rcsb-pdb/): Protein structures, AlphaFold models and UniProt data
+- [Samtools](https://pill.dev/integrations/samtools/): Inspects, sorts and indexes SAM, BAM and CRAM files
+- [SeqKit](https://pill.dev/integrations/seqkit/): Fast FASTA and FASTQ sequence filtering and stats
+
+### Web, media & design
+
+- [Audio & Video Converter](https://pill.dev/integrations/ffmpeg/): Converts, trims and joins video and audio
+- [Automatic Silence Cutter](https://pill.dev/integrations/auto-editor/): Cuts silence and dead air out of video and audio
+- [Color Pipeline Checks](https://pill.dev/integrations/opencolorio/): Checks color configs, looks and display transforms
+- [ComfyUI](https://pill.dev/integrations/comfyui/): Runs image and video workflows on your ComfyUI server
+- [Descript](https://pill.dev/integrations/descript/): Edits video and podcasts by editing the transcript
+- [ElevenLabs](https://pill.dev/integrations/elevenlabs/): Expressive voices, sound effects, music and dubbing
+- [fal.ai](https://pill.dev/integrations/fal-ai/): Image, video, audio and 3D generation from many models
+- [Frame.io](https://pill.dev/integrations/frame-io/): Video review, timed comments and share links
+- [Image Editor & Resizer](https://pill.dev/integrations/imagemagick/): Resizes, converts and edits images in bulk
+- [Media File Inspector](https://pill.dev/integrations/mediainfo/): Shows codecs, frame rates, color tags and audio tracks
+- [Offline Transcription](https://pill.dev/integrations/whisper-cpp/): Transcribes speech on your machine, word by word
+- [OpenTimelineIO](https://pill.dev/integrations/opentimelineio/): Reads, reshapes and checks editorial timelines
+- [Replicate](https://pill.dev/integrations/replicate/): Runs image, video and audio AI models in the cloud
+- [Riverside](https://pill.dev/integrations/riverside/): Searches recordings, edits clips and schedules posts
+- [Runway](https://pill.dev/integrations/runway/): AI video, image and audio generation and editing
+- [Terminal Demo Recorder](https://pill.dev/integrations/vhs/): Records scripted terminal demos as GIFs and videos
+- [Transistor](https://pill.dev/integrations/transistor/): Podcast episodes, transcripts and download stats
+- [Blender](https://pill.dev/integrations/blender/): Builds and renders 3D scenes without opening the app
+- [CadQuery](https://pill.dev/integrations/cadquery/): Python-scripted CAD parts exported as exact STEP solids
+- [Excalidraw](https://pill.dev/integrations/excalidraw/): Hand-drawn style diagrams, saved as images
+- [Figma](https://pill.dev/integrations/figma/): Reads Figma frames: layout, styles, text and components
+- [Figma Code Connect](https://pill.dev/integrations/figma-code-connect/): Links Figma components to their code
+- [FreeCAD](https://pill.dev/integrations/freecad/): Parametric 3D parts, STEP and STL export, FEM checks
+- [glTF Checker](https://pill.dev/integrations/gltf-tools/): Checks and slims glTF and GLB 3D files for web and AR
+- [KiCad](https://pill.dev/integrations/kicad/): Checks circuit boards and exports fab files from KiCad
+- [OpenSCAD](https://pill.dev/integrations/openscad/): Code-built 3D parts, fit checks and print-ready exports
+- [Browser Use Cloud](https://pill.dev/integrations/browser-use-cloud/): Hosted browser agents that run web tasks for you
+- [Dia Browser](https://pill.dev/integrations/dia/): Lets agents use your Dia profiles, signed in as you
+- [Lighthouse](https://pill.dev/integrations/lighthouse/): Page speed, SEO and accessibility audits
+- [Web Browser](https://pill.dev/integrations/agent-browser/): Gives agents their own browser, separate from yours
+- [Webflow](https://pill.dev/integrations/webflow/): Sites, pages, CMS collections and publishing
+- [Your Browser](https://pill.dev/integrations/your-browser/): Lets agents use your Chrome or Edge, signed in as you
+
+### Everyday & personal
+
+- [Apple Calendar](https://pill.dev/integrations/apple-calendar/): Events in Calendar on a Mac: read, add and change
+- [Cal.com](https://pill.dev/integrations/cal-com/): Bookings, event types and availability
+- [Email](https://pill.dev/integrations/emails/): Read, search and send mail from your own inbox
+- [Fastmail](https://pill.dev/integrations/fastmail/): Mail, contacts and calendars in your Fastmail account
+- [Google Workspace](https://pill.dev/integrations/google-workspace/): Gmail, Drive, Docs, Calendar, Chat, Tasks and contacts
+- [Zoho Mail](https://pill.dev/integrations/zoho-mail/): Read, search and send email
+- [iMessage](https://pill.dev/integrations/imessage/): Read and send iMessage and SMS from your Mac
+- [Nextcloud Talk](https://pill.dev/integrations/nextcloud-talk/): Chats and group conversations on your own Nextcloud
+- [Slack](https://pill.dev/integrations/slack/): Channels, threads and direct messages
+- [Telegram](https://pill.dev/integrations/telegram/): Chats, groups and channels, read and answered as you
+- [WhatsApp](https://pill.dev/integrations/wacli/): Your chats, read and answered at a person's pace
+- [Zoho Cliq](https://pill.dev/integrations/zoho-cliq/): Team chats, channels and messages
+- [Flighty](https://pill.dev/integrations/flighty/): Flight status, gates, delays and friend flights
+- [Google Places](https://pill.dev/integrations/google-places/): Places, opening hours, reviews and directions
+- [InBody](https://pill.dev/integrations/inbody/): Body composition scans, muscle, body fat and impedance
+- [Kiwi.com](https://pill.dev/integrations/kiwi/): Flight search with prices, routes and booking links
+- [Uber](https://pill.dev/integrations/uber/): Ride fares, bookings, live trips and receipts
+- [WHOOP](https://pill.dev/integrations/whoop/): Recovery, sleep, strain and workouts
+
+### Files & documents
+
+- [Apple Notes](https://pill.dev/integrations/apple-notes/): Notes on a Mac: list folders and read notes
+- [Box](https://pill.dev/integrations/box/): Company files, folders and comments
+- [Dropbox](https://pill.dev/integrations/dropbox/): Files, folders, shared links and file requests
+- [Fathom](https://pill.dev/integrations/fathom/): Call recordings, transcripts and summaries
+- [Fireflies](https://pill.dev/integrations/fireflies/): Meeting transcripts, summaries and action items
+- [Granola](https://pill.dev/integrations/granola/): Meeting notes and transcripts from your calls
+- [Local Notes](https://pill.dev/integrations/notesmd/): A folder of notes, such as an Obsidian vault
+- [Nextcloud Files](https://pill.dev/integrations/nextcloud-files/): Read, write, search and organize your Nextcloud files
+- [Notion](https://pill.dev/integrations/notion/): Pages, databases and comments in your workspace
+- [Readwise](https://pill.dev/integrations/readwise/): Highlights, daily review and the Reader reading queue
+- [Word Redlining](https://pill.dev/integrations/adeu/): Reads, edits and cleans Word files as tracked changes
+- [Zoho WorkDrive](https://pill.dev/integrations/zoho-workdrive/): Team folders and shared files
+- [Document Converter](https://pill.dev/integrations/pandoc/): Turns documents into Word, web pages, e-books and more
+- [PDF Comparison](https://pill.dev/integrations/diff-pdf/): Shows what changed between two PDFs
+- [PDF Print Check](https://pill.dev/integrations/pdfcpu/): Checks print PDFs: page boxes, fonts, images, validity
+- [PDF Split & Merge](https://pill.dev/integrations/qpdf/): Splits, merges, unlocks and repairs PDFs
+- [Searchable PDFs](https://pill.dev/integrations/ocrmypdf/): Lets you search and copy text in scanned PDFs
+- [Text from Images](https://pill.dev/integrations/tesseract-ocr/): Reads text from photos of receipts and statements
+
+### Security & privacy
+
+- [Betterleaks](https://pill.dev/integrations/betterleaks/): Finds leaked passwords, tokens and keys in your code
+- [Burp Suite](https://pill.dev/integrations/burp-suite/): Lets agents use your open Burp Suite, with your approval
+- [Conftest](https://pill.dev/integrations/conftest/): Tests config files against your own rules
+- [Cosign](https://pill.dev/integrations/cosign/): Proves who built your containers and files
+- [DefectDojo](https://pill.dev/integrations/defectdojo/): Security findings, engagements and scan imports
+- [Dependency-Track](https://pill.dev/integrations/dependency-track/): Vulnerable components and policy violations by project
+- [Foundry](https://pill.dev/integrations/foundry/): Builds, tests and audits Ethereum smart contracts
+- [License Audit](https://pill.dev/integrations/scancode-toolkit/): Finds the licenses and copyrights in your code
+- [Open Policy Agent](https://pill.dev/integrations/opa/): Checks settings and requests against your rules
+- [Opengrep](https://pill.dev/integrations/opengrep/): Finds security bugs in source code with your own rules
+- [OSV-Scanner](https://pill.dev/integrations/osv-scanner/): Checks your dependencies for known vulnerabilities
+- [Prowler](https://pill.dev/integrations/prowler/): Checks your cloud accounts for risky settings
+- [Trivy](https://pill.dev/integrations/trivy/): Checks your software for known security problems
+- [Vanta](https://pill.dev/integrations/vanta/): Compliance tests, controls, evidence and vendor risk
+- [YARA-X](https://pill.dev/integrations/yara-x/): Finds malware and suspicious files with pattern rules
+- [zizmor](https://pill.dev/integrations/zizmor/): Finds security holes in your build and release workflows
+- [Bitwarden](https://pill.dev/integrations/bitwarden/): Passwords from your vault, one item at a time
+- [OpenBao](https://pill.dev/integrations/openbao/): Passwords and keys from your team's Vault server
+- [Tailscale](https://pill.dev/integrations/tailscale/): Your private network and the devices on it
+
+### Projects & tasks
+
+- [Airtable](https://pill.dev/integrations/airtable/): Bases, tables, records and interfaces
+- [Apple Reminders](https://pill.dev/integrations/apple-reminders/): Reminders on a Mac: read, add, edit and complete
+- [Asana](https://pill.dev/integrations/asana/): Team tasks, projects and status updates
+- [Canny](https://pill.dev/integrations/canny/): Customer feedback, feature requests and roadmap
+- [ClickUp](https://pill.dev/integrations/clickup/): Tasks, docs, chat and time tracking
+- [Dovetail](https://pill.dev/integrations/dovetail/): Customer research, interviews, highlights and docs
+- [Linear](https://pill.dev/integrations/linear/): Issues, projects and cycles
+- [monday.com](https://pill.dev/integrations/monday-com/): Boards, items, docs and dashboards
+- [Productboard](https://pill.dev/integrations/productboard/): Product roadmap, features and customer insights
+- [Todoist](https://pill.dev/integrations/todoist/): Tasks, projects and due dates
+- [Trello](https://pill.dev/integrations/trello/): Boards, lists, cards and checklists
+- [Zoho Projects](https://pill.dev/integrations/zoho-projects/): Projects, tasks, milestones and timesheets
 
 ## Questions
 

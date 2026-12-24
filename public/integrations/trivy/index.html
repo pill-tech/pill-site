@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Trivy integration: Pill</title>
+<meta name="description" content="Use Trivy in Pill. Checks your software for known security problems. No account needed, and it runs on your own computer.">
+<link rel="canonical" href="https://pill.dev/integrations/trivy/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/trivy/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Trivy integration: Pill">
+<meta property="og:description" content="Use Trivy in Pill. Checks your software for known security problems. No account needed, and it runs on your own computer.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Trivy integration: Pill">
+<meta name="twitter:description" content="Use Trivy in Pill. Checks your software for known security problems. No account needed, and it runs on your own computer.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/trivy/",
+      "url": "https://pill.dev/integrations/trivy/",
+      "name": "Trivy",
+      "description": "Use Trivy in Pill. Checks your software for known security problems. No account needed, and it runs on your own computer.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/trivy/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "Trivy"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/trivy/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/trivy/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Trivy",
+          "item": "https://pill.dev/integrations/trivy/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/trivy/#setup",
+      "name": "Use Trivy in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › Trivy."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Add Trivy and pick which projects can use it. There is nothing to sign in to."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-trivy">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#security-privacy">Security &amp; privacy</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#5445F3" d="M5.33 7.9L3.22 6.68A.09 .09 0 0 1 3.22 6.53L11.85 1.54A.3 .3 0 0 1 12.15 1.54L20.78 6.53A.09 .09 0 0 1 20.78 6.68L18.67 7.9A.84 .84 0 0 1 18.63 7.83C17.83 6.54 16.77 5.56 15.48 4.94C11.9 3.19 7.46 4.49 5.33 7.9ZM12.23 22.41L12.23 19.66C17.21 17.84 20.11 12.87 18.87 8.3L21 7.06A.09 .09 0 0 1 21.13 7.14L21.13 17.33A.09 .09 0 0 1 21.09 17.4L12.36 22.49A.09 .09 0 0 1 12.23 22.41ZM11.74 19.66L11.74 22.41A.09 .09 0 0 1 11.61 22.49L2.92 17.4A.1 .1 0 0 1 2.87 17.32L2.87 7.13A.09 .09 0 0 1 3 7.06L5.13 8.29C3.86 12.93 6.75 17.91 11.74 19.66ZM7.64 9.23L5.71 8.12C7.72 4.91 11.91 3.68 15.29 5.33C16.5 5.92 17.5 6.84 18.25 8.06L18.29 8.12L16.37 9.23A4.87 4.87 0 0 0 14.24 7.21C11.96 6.1 9.08 6.99 7.63 9.23ZM15.81 13.78C16.52 12.58 16.76 11.16 16.5 9.68L18.48 8.53C19.57 12.78 16.85 17.43 12.23 19.2L12.23 16.51C13.86 15.92 15.09 14.98 15.81 13.78ZM5.52 8.52L7.51 9.66C7.31 11.04 7.61 12.47 8.34 13.69C9.15 15.04 10.29 15.99 11.74 16.54L11.74 19.2C7.04 17.47 4.38 12.91 5.53 8.51ZM10.17 10.69L8.01 9.45C9.34 7.4 11.98 6.59 14.05 7.6A4.44 4.44 0 0 1 15.99 9.45L13.83 10.69A2.02 2.02 0 0 0 12.05 9.65C11.33 9.65 10.61 10.02 10.17 10.69ZM13.96 11.15L16.1 9.92C16.29 11.24 16.06 12.49 15.43 13.56C14.79 14.64 13.68 15.5 12.23 16.06L12.23 13.75C13.32 13.15 13.95 12.2 13.96 11.15ZM8.72 13.47A5.75 5.75 0 0 1 7.92 9.9L10.06 11.14C10.05 12.25 10.7 13.27 11.74 13.76L11.74 16.05A6.1 6.1 0 0 1 8.72 13.47ZM12.09 13.34L11.97 13.4L11.83 13.34C10.94 12.89 10.5 11.93 10.47 11.22A1.74 1.74 0 0 1 10.47 11.02A1.88 1.88 0 0 1 11.49 10.18C11.94 10.03 12.4 10.05 12.76 10.24C13.28 10.53 13.49 10.94 13.51 11C13.51 11.13 13.51 11.22 13.51 11.22C13.48 12.08 12.96 12.85 12.09 13.34Z"/></svg></span>
+    <h1 class="ig-h1">Trivy in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Checks your software for known security problems. Scans container images, folders and repositories for known vulnerabilities, leaked secrets and risky settings.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#security-privacy">Security &amp; privacy</a></dd>
+        <dt>Sign-in</dt><dd>None required</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Use Trivy in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › Trivy</b>.</span></li>
+      <li><span>Choose Add Trivy and pick which projects can use it. There is nothing to sign in to.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>Scan our production container image for Critical and High CVEs and list available fixes.</li>
+      <li>Audit our Terraform and Kubernetes manifests for risky permissions or exposed secrets.</li>
+      <li>Check this repository for leaked secrets and vulnerable dependencies before we cut a release.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>No account. Trivy works with what you point it at.</dd>
+      <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> runs it</dt><dd>When work you started or set up needs it. Trivy runs on your Hub or connected machine, and anything it looks up online goes straight from there, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
+      <dt>Where it is kept</dt><dd>Files and results stay on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores them.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads from Trivy goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › Trivy</b> and choose Disconnect. Anything it already made for you stays until you delete it.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/vanta/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#7A5AF8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6z" fill="#7A5AF8" fill-opacity=".18"/><path d="m9 12 2 2 4-4"/></g></svg></span><span class="ig-t"><b>Vanta</b><span>Compliance tests, controls, evidence and vendor risk</span></span></a></li>
+      <li><a class="ig" href="/integrations/yara-x/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#C2185B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><circle cx="13.5" cy="10.5" r="4.5" stroke="#9A27CB"/><path d="m16.7 13.7 4.8 4.8" stroke="#9A27CB"/><path d="M12 10.5h3"/></g></svg></span><span class="ig-t"><b>YARA-X</b><span>Finds malware and suspicious files with pattern rules</span></span></a></li>
+      <li><a class="ig" href="/integrations/zizmor/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#8B5CF6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 5.5v6c0 4.5 3.2 8.3 7.5 10 4.3-1.7 7.5-5.5 7.5-10v-6z" fill="#8B5CF6" fill-opacity=".18"/><circle cx="9" cy="9" r="1.5" stroke="#E5484D"/><circle cx="15" cy="15" r="1.5" stroke="#2EA043"/><path d="M10.5 9H13a2 2 0 0 1 2 2v2.5" stroke="#8B5CF6"/></g></svg></span><span class="ig-t"><b>zizmor</b><span>Finds security holes in your build and release workflows</span></span></a></li>
+      <li><a class="ig" href="/integrations/betterleaks/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#E5484D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.6 4.3 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.5 2.9-7.2 6.5-11.5Z" fill="#E5484D" fill-opacity=".18"/><circle cx="12" cy="13.25" r="1.75"/><path d="M12 15v2.75"/></g></svg></span><span class="ig-t"><b>Betterleaks</b><span>Finds leaked passwords, tokens and keys in your code</span></span></a></li>
+      <li><a class="ig" href="/integrations/burp-suite/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF6633" d="M1.5 1.5L1.5 22.5L22.5 22.5L22.5 1.5ZM11.18 4.44L12.82 4.44L12.82 6.85L10.61 9.55L12.82 9.55L12.82 12.83L16.83 12.83L12.82 17.72L12.82 19.56L11.18 19.56L11.18 17.15L13.39 14.45L11.18 14.45L11.18 11.17L7.17 11.17L11.18 6.28Z"/></svg></span><span class="ig-t"><b>Burp Suite</b><span>Lets agents use your open Burp Suite, with your approval</span></span></a></li>
+      <li><a class="ig" href="/integrations/conftest/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#6D5BD0" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="#6D5BD0" fill-opacity=".18"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4.5" stroke="#2EA043"/></g></svg></span><span class="ig-t"><b>Conftest</b><span>Tests config files against your own rules</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">Trivy is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Trivy.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

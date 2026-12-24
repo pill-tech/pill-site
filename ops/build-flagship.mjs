@@ -15,6 +15,7 @@ import {readFileSync as rd, writeFileSync as wr, mkdirSync, existsSync, readdirS
 import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {esc, integrations} from './integrations-pages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src/landing');
@@ -51,11 +52,20 @@ const TOP = ['top.js'];
 for (const f of [...CSS.map(f => 'css/' + f), ...JS.flat().map(f => 'js/' + f), ...TOP.map(f => 'js/' + f)]) if (!existsSync(join(src, f))) throw new Error(`src/landing/${f} is missing`);
 const HELPERS = 'const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];\n';
 const guarded = (dir, files) => "(function(){'use strict';\n" + HELPERS + 'try{\n' + files.map(f => `// ${f}\n` + read(`${dir}/${f}`)).join('\n') + '\n}catch(e){setTimeout(()=>{throw e})}\n})();\n';
+// The pages under /integrations/ (all but QuickBooks', written by hand) are made from src/landing/data/integrations-*.json and two
+// templates by ops/integrations-pages.mjs. Their stylesheet and the directory's script are files of their own, which no other page loads.
+const DATA = f => JSON.parse(read(`data/integrations-${f}.json`));
+const INT = integrations({manifest: DATA('manifest'), icons: DATA('icons'), copy: DATA('copy'), hub: read('pages/integrations/index.html'), detail: read('pages/integrations/_detail.html')});
 const BUNDLES = {
   'assets/site.css': face + '\n' + cat('css', CSS),
   'assets/site.js': JS.map(g => guarded('js', g)).join(''),
   'assets/top.js': iife('js', TOP),
+  'assets/integrations.css': read('css/integrations.css'),
+  'assets/integrations.js': guarded('js', ['integrations.js']),
+  'assets/integrations.svg': INT.sprite,
+  'assets/integrations.json': INT.index,
 };
+const versioned = f => `/${f}?v=${sha(BUNDLES[f])}`;
 // The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
 const ANALYTICS = `<script defer src="/assets/analytics.js?v=${sha(rd(join(pub, 'assets/analytics.js'), 'utf8'))}"></script>`;
 
@@ -82,6 +92,7 @@ const PAGES = [
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
   {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
   {key: 'terms', file: 'terms/index.html', title: 'Terms of use and End-User License Agreement (EULA): Pill', crumb: 'Terms of use and EULA', desc: 'The terms for using Pill and pill.dev, and the End-User License Agreement (EULA) for the Pill software.', analytics: true},
+  ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
   {key: 'integrations/quickbooks/disconnect', file: 'integrations/quickbooks/disconnect/index.html', title: 'Disconnect QuickBooks Online: Pill', crumb: 'Disconnect QuickBooks', desc: 'How to disconnect QuickBooks Online from Pill, in Pill or in QuickBooks.'},
@@ -128,12 +139,18 @@ function graph(pg, url) {
     {'@type': 'FAQPage', '@id': SITE + '/#faq', url: SITE + '/', isPartOf: {'@id': SITE_ID},
       mainEntity: FAQ.map(f => ({'@type': 'Question', name: f.q, acceptedAnswer: {'@type': 'Answer', text: f.a}}))},
   ];
+  // The directory lists every integration. A page of one says what it is about, and its steps as a HowTo, word for word as it shows them.
+  const list = {'@type': 'ItemList', '@id': url + '#list', numberOfItems: INT.count, itemListElement: (pg.items || []).map((e, i) => ({'@type': 'ListItem', position: i + 1, name: e.name, url: `${url}${e.slug}/`}))};
+  const extra = pg.ig === 'hub' ? {'@type': 'CollectionPage', mainEntity: list}
+    : pg.ig ? {about: [{'@id': SITE + '/#software'}, {'@type': 'Thing', name: pg.crumb}], mainEntity: {'@id': url + '#setup'}} : {};
+  const howTo = {'@type': 'HowTo', '@id': url + '#setup', name: pg.setup, inLanguage: 'en', step: (pg.steps || []).map((t, i) => ({'@type': 'HowToStep', position: i + 1, text: t}))};
   return [
-    {'@type': 'WebPage', '@id': url, url, name: pg.crumb, description: pg.desc, inLanguage: 'en', isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID}, breadcrumb: {'@id': url + '#breadcrumb'}},
+    {'@type': 'WebPage', '@id': url, url, name: pg.crumb, description: pg.desc, inLanguage: 'en', isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID}, breadcrumb: {'@id': url + '#breadcrumb'}, ...extra},
     {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
       {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
       ...[...above(pg), pg].map((p, i) => ({'@type': 'ListItem', position: i + 2, name: p.crumb, item: pageUrl(p)})),
     ]},
+    ...(pg.ig === 'detail' ? [howTo] : []),
   ];
 }
 // JSON in a <script> element: "<" is written as \u003c, so no string in it can close the element.
@@ -144,42 +161,45 @@ function page(pg) {
   const ogTitle = pg.key === 'home' ? 'Pill' : pg.title;
   const url = pageUrl(pg);
   const fill = s => {
-    let t = s.replaceAll('{{p}}', '/');
+    let t = s.replaceAll('{{p}}', '/').replaceAll('{{count}}', INT.count).replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
     for (const [k, v] of Object.entries(SVG)) t = t.replaceAll(`<!--${k}-->`, v);
     return t;
   };
   // A section link is a plain anchor on the home page and a link back to it from anywhere else.
   const home = pg.key === 'home' ? '' : '/';
-  const nav = fill(keep(read('partials/header.html')).replaceAll('{{h}}', home));
-  const body = fill(keep(bare(source(pg.key))));
+  // "Integrations" in the bar is that section on the home page, and the directory from anywhere else.
+  const nav = fill(keep(read('partials/header.html')).replaceAll('{{i}}', home ? '/integrations/' : '#integrations').replaceAll('{{h}}', home));
+  const body = fill(keep(bare(pg.body ?? source(pg.key))));
   const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home));
   const head = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     // Says both modes are drawn before the stylesheet has arrived, so a first load in dark mode does not start on a white page.
     '<meta name="color-scheme" content="light dark">',
-    `<title>${pg.title}</title>`,
-    `<meta name="description" content="${pg.desc}">`,
+    `<title>${esc(pg.title)}</title>`,
+    `<meta name="description" content="${esc(pg.desc)}">`,
     pg.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
     '<meta property="og:type" content="website">',
     `<meta property="og:url" content="${url}">`,
     '<meta property="og:site_name" content="Pill">',
     '<meta property="og:locale" content="en_US">',
-    `<meta property="og:title" content="${ogTitle}">`,
-    `<meta property="og:description" content="${pg.desc}">`,
+    `<meta property="og:title" content="${esc(ogTitle)}">`,
+    `<meta property="og:description" content="${esc(pg.desc)}">`,
     `<meta property="og:image" content="${OG.image}">`,
     `<meta property="og:image:width" content="${OG.width}">`,
     `<meta property="og:image:height" content="${OG.height}">`,
     `<meta property="og:image:alt" content="${OG.alt}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:site" content="@pilldotdev">',
-    `<meta name="twitter:title" content="${ogTitle}">`,
-    `<meta name="twitter:description" content="${pg.desc}">`,
+    `<meta name="twitter:title" content="${esc(ogTitle)}">`,
+    `<meta name="twitter:description" content="${esc(pg.desc)}">`,
     `<meta name="twitter:image" content="${OG.image}">`,
     `<meta name="twitter:image:alt" content="${OG.alt}">`,
     '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
     `<link rel="stylesheet" href="/assets/site.css?v=${sha(BUNDLES['assets/site.css'])}">`,
     `<script defer src="/assets/top.js?v=${sha(BUNDLES['assets/top.js'])}"></script>`,
+    pg.ig ? `<link rel="stylesheet" href="${versioned('assets/integrations.css')}">` : '',
+    pg.ig === 'hub' ? `<script defer src="${versioned('assets/integrations.js')}"></script>` : '',
     pg.js ? `<script defer src="/assets/site.js?v=${sha(BUNDLES['assets/site.js'])}"></script>` : '',
     pg.analytics ? ANALYTICS : '',
     '<link rel="icon" href="/favicon.ico" sizes="48x48">',
@@ -225,7 +245,7 @@ OUT['robots.txt'] = Buffer.from(['User-agent: *', 'Allow: /', '', ...BOTS.flatMa
 // llms.txt (llmstxt.org): src/landing/llms.md as written, with the FAQ's questions and answers in place of <!--FAQ-->.
 // A function replacer, so a "$&" or "$'" in an answer is written as it is.
 const faqMd = FAQ.map(f => `### ${f.q}\n\n${f.a}`).join('\n\n');
-OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', () => faqMd));
+OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', () => faqMd).replaceAll('{{count}}', INT.count).replace('<!--INTEGRATIONS-->', () => INT.llms));
 
 // What must hold of what ships, checked before anything is written.
 const problems = [];
@@ -456,6 +476,15 @@ if (!/\bResend\b/.test(OUT['privacy/index.html'].toString())) problems.push('pri
   for (const w of ['pill.link/v1/push/send', 'push_wake', 'Firebase Cloud Messaging', 'Firebase installation ID', 'Camera', 'Microphone', 'Face ID', 'App Group keychain'])
     if (!privacy.includes(w)) problems.push(`privacy/index.html: does not mention ${w}`);
 }
+// Intuit reviewed the three QuickBooks pages and that part of the privacy policy as they stand, so a change to a word, a link, a title or
+// a description of theirs fails here. After a change Intuit has been told of, put the hash it prints in REVIEWED.
+const QUICKBOOKS = key => key === 'integrations/quickbooks' || key.startsWith('integrations/quickbooks/');
+{
+  const REVIEWED = {'integrations/quickbooks': '8384c3cf', 'integrations/quickbooks/disconnect': '3947ecc7', 'integrations/quickbooks/reconnect': '27b33dcd', 'privacy/#quickbooks': '340cdbe2'};
+  const now = {'privacy/#quickbooks': sha((OUT['privacy/index.html'].toString().match(/<h2 id="quickbooks">[\s\S]*?<h2>Your QuickBooks data<\/h2>[\s\S]*?(?=<h2\b|<\/article>)/) || [''])[0])};
+  for (const pg of PAGES) if (QUICKBOOKS(pg.key)) now[pg.key] = sha([pg.title, pg.desc, (OUT[pg.file].toString().match(/<main[\s\S]*<\/main>/) || [''])[0]].join('\n'));
+  for (const k of new Set([...Object.keys(REVIEWED), ...Object.keys(now)])) if (now[k] !== REVIEWED[k]) problems.push(`${k}: not as Intuit reviewed it (${now[k]}, was ${REVIEWED[k]})`);
+}
 // What Intuit's review of the QuickBooks app reads: the sign-in broker (workers/oauth-broker) in the policy, the EULA in the terms,
 // and three pages that load no analytics and link to the policy, the terms and support.
 {
@@ -467,7 +496,7 @@ if (!/\bResend\b/.test(OUT['privacy/index.html'].toString())) problems.push('pri
     if (!terms.includes(w)) problems.push(`terms/index.html: does not mention ${w}`);
   for (const pg of PAGES) if (pg.key.startsWith('integrations/')) {
     const html = OUT[pg.file].toString();
-    if (html.includes('/assets/analytics.js')) problems.push(`${pg.file}: loads analytics`);
+    if (QUICKBOOKS(pg.key) && html.includes('/assets/analytics.js')) problems.push(`${pg.file}: loads analytics`);
     for (const w of ['href="/privacy/"', 'href="/terms/"', 'href="mailto:support@pill.dev"'])
       if (!(html.match(/<main[\s\S]*<\/main>/) || [''])[0].includes(w)) problems.push(`${pg.file}: no ${w} in the page`);
   }
@@ -511,7 +540,8 @@ for (const pg of PAGES) {
   let data;
   try { data = JSON.parse(blocks[0][1]); } catch (e) { problems.push(`${pg.file}: JSON-LD does not parse: ${e.message}`); continue; }
   const types = (data['@graph'] || []).map(n => n['@type']);
-  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : ['WebPage', 'BreadcrumbList'];
+  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']
+    : pg.ig === 'hub' ? ['CollectionPage', 'BreadcrumbList'] : pg.ig ? ['WebPage', 'BreadcrumbList', 'HowTo'] : ['WebPage', 'BreadcrumbList'];
   if (data['@context'] !== 'https://schema.org' || types.join() !== want.join()) problems.push(`${pg.file}: JSON-LD @graph is ${types.join(', ')}, wants ${want.join(', ')}`);
   const by = t => data['@graph'].find(n => n['@type'] === t);
   if (pg.key === 'home') {
@@ -527,6 +557,49 @@ for (const pg of PAGES) {
     const items = by('BreadcrumbList')?.itemListElement || [];
     const trail = [...above(pg), pg];
     if (items.map(i => i.item).join() !== [SITE + '/', ...trail.map(pageUrl)].join() || items.slice(1).map(i => i.name).join() !== trail.map(p => p.crumb).join()) problems.push(`${pg.file}: BreadcrumbList is not Home -> ${trail.map(p => p.crumb).join(' -> ')}`);
+  }
+}
+// The integrations. Every one the hub offers has its page, and none it holds back does; the directory, its JSON-LD, the sitemap and
+// llms.txt name the same ones; and nothing of how the hub installs, confines or signs in to a tool is in anything that ships.
+{
+  const made = PAGES.filter(pg => pg.ig === 'detail'), hub = OUT['integrations/index.html'].toString(), slugs = made.map(pg => pg.key.slice('integrations/'.length));
+  if (made.length !== INT.count || new Set(slugs).size !== INT.count) problems.push(`integrations: ${made.length} pages for ${INT.count} integrations`);
+  const listed = [...((hub.match(/<div class="ig-lists">[\s\S]*?<section class="block paper"/) || [''])[0]).matchAll(/<a class="ig" href="\/integrations\/([^"\/]+)\/">/g)].map(m => m[1]);
+  if (listed.join() !== slugs.join()) problems.push('integrations/index.html: does not list each integration once, in the order of its pages');
+  const ld = JSON.parse((hub.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/) || [, '{}'])[1])['@graph']?.[0]?.mainEntity;
+  if (ld?.numberOfItems !== INT.count || ld.itemListElement.map(i => i.url).join() !== made.map(pageUrl).join()) problems.push('integrations/index.html: its ItemList is not the integrations');
+  for (const s of INT.held) if (s !== 'quickbooks')
+    for (const f of ['sitemap.xml', 'llms.txt', 'integrations/index.html', 'assets/integrations.json', 'assets/integrations.svg'])
+      if (new RegExp(`/integrations/${s}/|"s":"${s}"|id="${s}"`).test(OUT[f].toString())) problems.push(`${f}: names ${s}, which the hub holds back`);
+  // A page that is no longer made stays in public/ until someone deletes it, and would still be served.
+  if (existsSync(join(pub, 'integrations'))) for (const f of walk(join(pub, 'integrations')).map(f => relative(pub, f))) if (!OUT[f]) problems.push(`public/${f}: nothing makes it; delete it`);
+  const seen = {title: new Map(), desc: new Map()};
+  for (const pg of INDEXED) for (const k of ['title', 'desc']) {
+    if (!pg[k]?.trim()) problems.push(`${pg.file}: no ${k}`);
+    else if (seen[k].has(pg[k])) problems.push(`${pg.file}: the same ${k} as ${seen[k].get(pg[k])}`);
+    else seen[k].set(pg[k], pg.file);
+    if (pg.ig && pg[k].length > (k === 'title' ? 65 : 158)) problems.push(`${pg.file}: a ${k} of ${pg[k].length} characters`);
+  }
+  const INSIDE = new RegExp([
+    'dev\\.pill\\.', 'pill-plugin', '\\{endpoint\\}', '~/\\.', '~/Library', '/var/run/', '\\.sock\\b',
+    '\\b(?:isolate_home|config_dir_\\w+|extra_dir_envs|file_envs|secret_config_file|seed_files|arg_bindings|profile_flag|multi_profile)\\b',
+    '\\b(?:blocked_\\w+|block_(?:bare_env_vars|coder_paths|dotted_flags)|non_path_flags|normalize_blocked_flags|env_overrides|output_redaction|allow_read_only_stdin|exec_helpers|tier_(?:runtime|subcommands)|proxy_(?:allowed|max_tier|opt_in)|requires_socket_gate|capability_tiers|execution_locality|os_support)\\b',
+    '\\b(?:download_urls|sha256|package_spec|git_url|git_rev|asset_pattern|max_(?:download|unpacked)_bytes|binary_name)\\b',
+    '\\b(?:login_(?:complete_)?args|logout_args|test_(?:args|cleanup_args|json_match|mcp_tool)|legacy_provider|remote_mcp_\\w+|api_key_guided|oauth_pkce|agent_hints|setup_note)\\b',
+  ].join('|'), 'i');
+  // The names some of these programs go by inside Pill, which nobody looks for and the app does not show.
+  const WRAPPER = /\b(?:Baku|BrowserSkill|Comfy CLI|Nextcloud MCP Server|Himalaya)\b/;
+  for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|xml|json|css|js|svg)$/.test(f)) {
+    const t = b.toString(), m = INSIDE.exec(t) || (/integrations|llms/.test(f) && (WRAPPER.exec(t) || /\b[0-9a-f]{40,64}\b/.exec(t)));
+    if (m) problems.push(`${f}: says "${m[0]}", which is internal to Pill`);
+  }
+  for (const pg of made) {
+    const main = (OUT[pg.file].toString().match(/<main[\s\S]*<\/main>/) || [''])[0], count = re => (main.match(re) || []).length;
+    // The prompts are a person's words: a cluster has nodes, and a paper undefined references.
+    const own = main.replace(/<ul class="doc-asks">[\s\S]*?<\/ul>/, '');
+    if (/\{\{|\{\w+\}/.test(main) || /\bundefined\b|\[object/.test(own)) problems.push(`${pg.file}: a placeholder is left in it`);
+    if (count(/<li><a class="ig" /g) < 4 || count(/<ul class="doc-asks">\n(?:\s*<li>[^\n]+<\/li>\n){3}\s*<\/ul>/g) !== 1 || count(/<ol class="doc-steps">\n(?:\s*<li>[^\n]+<\/li>\n){3}\s*<\/ol>/g) !== 1) problems.push(`${pg.file}: wants three steps, three prompts and at least four related integrations`);
+    if (/\bnodes?\b/i.test(text(own).replace(/Node\.js/g, ''))) problems.push(`${pg.file}: says "node" (it is a Hub, or a connected machine)`);
   }
 }
 // Social cards: every page names the image with its size and its alt text, for Open Graph and for X.

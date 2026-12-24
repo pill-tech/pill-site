@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Cosign integration: Pill</title>
+<meta name="description" content="Use Cosign in Pill. Proves who built your containers and files. No account needed, and it runs on your own computer.">
+<link rel="canonical" href="https://pill.dev/integrations/cosign/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/cosign/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Cosign integration: Pill">
+<meta property="og:description" content="Use Cosign in Pill. Proves who built your containers and files. No account needed, and it runs on your own computer.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Cosign integration: Pill">
+<meta name="twitter:description" content="Use Cosign in Pill. Proves who built your containers and files. No account needed, and it runs on your own computer.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/cosign/",
+      "url": "https://pill.dev/integrations/cosign/",
+      "name": "Cosign",
+      "description": "Use Cosign in Pill. Proves who built your containers and files. No account needed, and it runs on your own computer.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/cosign/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "Cosign"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/cosign/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/cosign/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Cosign",
+          "item": "https://pill.dev/integrations/cosign/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/cosign/#setup",
+      "name": "Use Cosign in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › Cosign."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Add Cosign and pick which projects can use it. There is nothing to sign in to."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-cosign">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#security-privacy">Security &amp; privacy</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#5856C4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9.5" r="6.5" fill="#5856C4" fill-opacity=".18"/><path d="m9 9.5 2 2 4-4" stroke="#ED6F0D"/><path d="M8.5 15 7 21.5l5-2.5 5 2.5-1.5-6.5" stroke="#ED6F0D"/></g></svg></span>
+    <h1 class="ig-h1">Cosign in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Proves who built your containers and files. Verifies and makes signatures and attestations for container images and files, keyed or keyless.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#security-privacy">Security &amp; privacy</a></dd>
+        <dt>Sign-in</dt><dd>None required</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard, Admin</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Use Cosign in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › Cosign</b>.</span></li>
+      <li><span>Choose Add Cosign and pick which projects can use it. There is nothing to sign in to.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>Verify the keyless Cosign signature and provenance attestation on our latest container image.</li>
+      <li>Sign the release checksums file with our release key and output the bundle.</li>
+      <li>Check whether every image referenced in deploy/prod.yaml has a valid Cosign signature.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>No account. Cosign works with what you point it at.</dd>
+      <dt>Access</dt><dd>Read-only, Standard or Admin, set for each project. An agent that needs more asks in your Inbox.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> runs it</dt><dd>When work you started or set up needs it. Cosign runs on your Hub or connected machine, and anything it looks up online goes straight from there, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
+      <dt>Where it is kept</dt><dd>Files and results stay on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores them.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads from Cosign goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › Cosign</b> and choose Disconnect. Anything it already made for you stays until you delete it.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/defectdojo/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#E5582E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="7" width="8" height="12" rx="4" fill="#E5582E" fill-opacity=".18"/><path d="M12 7V5"/><path d="M9 4l1.5 1.5"/><path d="M15 4l-1.5 1.5"/><path d="M8 11H4"/><path d="M8 15H4"/><path d="M16 11h4"/><path d="M16 15h4"/></g></svg></span><span class="ig-t"><b>DefectDojo</b><span>Security findings, engagements and scan imports</span></span></a></li>
+      <li><a class="ig" href="/integrations/dependency-track/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#3F7BEA" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1" fill="#3F7BEA" fill-opacity=".18"/><rect x="3" y="16" width="6" height="5" rx="1" fill="#3F7BEA" fill-opacity=".18"/><rect x="15" y="16" width="6" height="5" rx="1" fill="#3F7BEA" fill-opacity=".18"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></g></svg></span><span class="ig-t"><b>Dependency-Track</b><span>Vulnerable components and policy violations by project</span></span></a></li>
+      <li><a class="ig" href="/integrations/foundry/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#E2622E" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7H21v3.5h-4V14h-6v-3.5H8.5C5.5 10.5 3.5 9.5 2.5 7Z" fill="#E2622E" fill-opacity=".18"/><path d="M11 14 9.5 20"/><path d="m17 14 1.5 6"/><path d="M7 20h14"/><path d="M14 4V2.5" stroke="#CC8309"/><path d="m17.5 4.5.75-.75" stroke="#CC8309"/><path d="m10.5 4.5-.75-.75" stroke="#CC8309"/></g></svg></span><span class="ig-t"><b>Foundry</b><span>Builds, tests and audits Ethereum smart contracts</span></span></a></li>
+      <li><a class="ig" href="/integrations/scancode-toolkit/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#1E88E5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="M8 7h6"/><path d="M8 10.5h4"/><circle cx="17" cy="14" r="3" stroke="#CC8308"/><path d="M15.5 16.6 15 21l2-1 2 1-.5-4.4" stroke="#CC8308"/></g></svg></span><span class="ig-t"><b>License Audit</b><span>Finds the licenses and copyrights in your code</span></span></a></li>
+      <li><a class="ig" href="/integrations/opa/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#5A6B78" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 0 0-2.5 2.5c0 1.5 1 2.5 1 4.5h3c0-2 1-3 1-4.5A2.5 2.5 0 0 0 12 3z" stroke="#7D9199"/><path d="M5 13a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3H5z" fill="#5A6B78" fill-opacity=".18"/><path d="M10 10h4v2h-4"/><path d="M6 20h12"/></g></svg></span><span class="ig-t"><b>Open Policy Agent</b><span>Checks settings and requests against your rules</span></span></a></li>
+      <li><a class="ig" href="/integrations/opengrep/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#16A34A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/><path d="M8 7.5 5.5 10 8 12.5" stroke="#0D9CDD"/><path d="m12 7.5 2.5 2.5-2.5 2.5" stroke="#0D9CDD"/></g></svg></span><span class="ig-t"><b>Opengrep</b><span>Finds security bugs in source code with your own rules</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">Cosign is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Cosign.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Web Browser integration: Pill</title>
+<meta name="description" content="Use Web Browser in Pill. Gives agents their own browser, separate from yours. No account needed, and it runs on your own computer.">
+<link rel="canonical" href="https://pill.dev/integrations/agent-browser/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/agent-browser/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Web Browser integration: Pill">
+<meta property="og:description" content="Use Web Browser in Pill. Gives agents their own browser, separate from yours. No account needed, and it runs on your own computer.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Web Browser integration: Pill">
+<meta name="twitter:description" content="Use Web Browser in Pill. Gives agents their own browser, separate from yours. No account needed, and it runs on your own computer.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/agent-browser/",
+      "url": "https://pill.dev/integrations/agent-browser/",
+      "name": "Web Browser",
+      "description": "Use Web Browser in Pill. Gives agents their own browser, separate from yours. No account needed, and it runs on your own computer.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/agent-browser/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "Web Browser"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/agent-browser/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/agent-browser/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Web Browser",
+          "item": "https://pill.dev/integrations/agent-browser/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/agent-browser/#setup",
+      "name": "Use Web Browser in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › Web Browser."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Add Web Browser and pick which projects can use it. There is nothing to sign in to."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-agent-browser">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#web-media-design">Web, media &amp; design</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#2563EB" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" fill="#2563EB" fill-opacity=".18"/><path d="M3 9h18"/><path d="M6 6.5h.01" stroke="#FF5F57"/><path d="M9 6.5h.01" stroke="#FEBC2E"/></g></svg></span>
+    <h1 class="ig-h1">Web Browser in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Gives agents their own browser, separate from yours. It starts with none of your sign-ins.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#web-media-design">Web, media &amp; design</a></dd>
+        <dt>Sign-in</dt><dd>None required</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard, Admin</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Use Web Browser in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › Web Browser</b>.</span></li>
+      <li><span>Choose Add Web Browser and pick which projects can use it. There is nothing to sign in to.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>Open our pricing page in a clean browser and check whether the annual toggle updates every tier.</li>
+      <li>Walk through the public signup flow on staging and flag any broken form validation.</li>
+      <li>Capture full-page screenshots of the checkout flow on desktop and mobile viewports.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>No account. Web Browser works with what you point it at.</dd>
+      <dt>Access</dt><dd>Read-only, Standard or Admin, set for each project. An agent that needs more asks in your Inbox.</dd>
+    </dl>
+    <div class="doc-note"><p>To let agents use your own Chrome or Edge, signed in as you, use <a href="/integrations/your-browser/">Your Browser</a>.</p></div>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> runs it</dt><dd>When work you started or set up needs it. Web Browser runs on your Hub or connected machine, and anything it looks up online goes straight from there, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
+      <dt>Where it is kept</dt><dd>Files and results stay on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores them.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads from Web Browser goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › Web Browser</b> and choose Disconnect. Anything it already made for you stays until you delete it.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/webflow/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#146EF5" d="M22.5 5.45L15.8 18.55L9.51 18.55L12.31 13.12L12.18 13.12C9.87 16.12 6.42 18.1 1.5 18.55L1.5 13.2C1.5 13.2 4.65 13.01 6.5 11.07L1.5 11.07L1.5 5.45L7.11 5.45L7.11 10.07L7.24 10.07L9.54 5.45L13.78 5.45L13.78 10.04L13.91 10.04L16.29 5.45L22.5 5.45Z"/></svg></span><span class="ig-t"><b>Webflow</b><span>Sites, pages, CMS collections and publishing</span></span></a></li>
+      <li><a class="ig" href="/integrations/your-browser/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#0057E6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" fill="#0057E6" fill-opacity=".18"/><path d="M3 8.5h18"/><circle cx="12" cy="13" r="2" stroke="#00A870"/><path d="M8.5 19a3.5 3.5 0 0 1 7 0" stroke="#00A870"/></g></svg></span><span class="ig-t"><b>Your Browser</b><span>Lets agents use your Chrome or Edge, signed in as you</span></span></a></li>
+      <li><a class="ig" href="/integrations/browser-use-cloud/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#F46806" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H7a5 5 0 1 1 1.2-9.86A6 6 0 0 1 19.6 11 4 4 0 0 1 17.5 19z" fill="#F97316" fill-opacity=".18"/><circle cx="12" cy="14" r="2.5" stroke="#2563EB"/><path d="M12 11.5V10" stroke="#2563EB"/><path d="M14.5 14H16" stroke="#2563EB"/></g></svg></span><span class="ig-t"><b>Browser Use Cloud</b><span>Hosted browser agents that run web tasks for you</span></span></a></li>
+      <li><a class="ig" href="/integrations/dia/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#5B5BFF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" fill="#5B5BFF" fill-opacity=".18"/><path d="M3 8.5h18"/><circle cx="6" cy="6.25" r="1.2" fill="#E2479C" stroke="none"/><path d="M8.5 15.5a3.5 3.5 0 0 1 7 0" stroke="#E2479C"/><path d="M12 15.5V12" stroke="#E2479C"/><circle cx="12" cy="12" r="1.25" fill="#E2479C" stroke="none"/></g></svg></span><span class="ig-t"><b>Dia Browser</b><span>Lets agents use your Dia profiles, signed in as you</span></span></a></li>
+      <li><a class="ig" href="/integrations/lighthouse/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F44B21" d="M12 1.5L16.81 4.56L16.81 8.94L19 8.94L19 11.56L17.03 11.56L18.78 22.5L5.22 22.5L6.97 11.56L5 11.56L5 8.94L7.19 8.94L7.19 4.59ZM14.57 13.09L9.13 15.07L8.5 19.04L15.06 16.63ZM12 4.62L9.81 6.02L9.81 8.94L14.19 8.94L14.19 6.01Z"/></svg></span><span class="ig-t"><b>Lighthouse</b><span>Page speed, SEO and accessibility audits</span></span></a></li>
+      <li><a class="ig" href="/integrations/ffmpeg/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#007808" d="M20.5 17.17L20.5 7.19L20.04 6.76L9.42 17.7L8.29 17.65L22.5 2.84L22.21 2.01L11.77 2.88L6.74 8.66L6.74 8.46L10.85 3.74L9.65 3.07L1.68 3.74L1.68 6.23L3.35 6.64L3.35 6.64L3.51 6.64L3.02 7.21L3.02 16.49C3.56 16.38 4.09 16.28 4.62 16.17L13.85 6.07L14.58 6.03L1.5 20.26L9.96 20.98L11.14 20.3L17.11 14.41L17.11 16.29L12.11 21.16L21.96 21.99L22.26 21.17L22.26 18.41L19.39 18.25C19.76 17.89 20.14 17.53 20.51 17.17Z"/></svg></span><span class="ig-t"><b>Audio &amp; Video Converter</b><span>Converts, trims and joins video and audio</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

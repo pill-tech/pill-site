@@ -8,7 +8,7 @@
   },
   "hub": {
     "title": "{count} built-in integrations: Pill",
-    "description": "Connect {count} built-in tools to Pill — from GitHub, Slack and Google Workspace to QuickBooks, AWS and Postgres. Runs on your Hub with credentials kept local.",
+    "description": "Connect {count} built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.",
     "h1": "Integrations",
     "lede": "Connect {count} built-in tools to Pill with a click and a sign-in. Credentials stay sealed on your computer, and you choose which projects can use each account.",
     "facts": [
@@ -41,7 +41,10 @@
     "h1": "{name} in Pill",
     "descriptionNetworked": "Connect {name} to Pill. {summary}. Runs on your Hub with credentials kept local.",
     "descriptionLocalOffline": "Use {name} in Pill. {summary}. Runs on your own computer with zero telemetry.",
-    "askHeading": "Then ask Pill"
+    "askHeading": "Then ask Pill",
+    "descriptionLocalOpen": "Use {name} in Pill. {summary}. No account needed, and it runs on your own computer.",
+    "descriptionRemoteOpen": "Use {name} in Pill. {summary}. No account needed, straight from your Hub.",
+    "descriptionMac": "Use {name} in Pill. {summary}. It runs on your own Mac, with your permission."
   },
   "categories": {
     "business_finance": {
@@ -285,12 +288,12 @@
     "none": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Turn on {name} and pick which projects can use it. No account sign-in is needed."
+      "Choose Add {name} and pick which projects can use it. There is nothing to sign in to."
     ],
     "session_vault": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Sign in to your vault session. Pill keeps credentials sealed on your Hub."
+      "Choose Connect and sign in to your vault. Pill asks in your Inbox before it opens an item."
     ],
     "browser_session": [
       "Open Pill. New here? Install Pill first.",
@@ -300,12 +303,17 @@
     "qr_code": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Choose Connect and scan the QR code from {name} on your phone."
+      "Choose Connect and scan the code Pill shows with {name} on your phone."
     ],
     "extension_pair": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Install the companion browser extension and pair it with Pill."
+      "Choose Connect, add the extension to Chrome or Edge and pair it with Pill."
+    ],
+    "several": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect and sign in {ways}."
     ]
   },
   "whereDataGoes": {
@@ -402,12 +410,30 @@
         "term": "Revoking access",
         "detail": "Turn off the permission at any time in macOS System Settings › Privacy & Security, or disconnect {name} in Pill."
       }
+    ],
+    "local_open": [
+      {
+        "term": "When Pill runs it",
+        "detail": "When work you started or set up needs it. {name} runs on your Hub or connected machine, and anything it looks up online goes straight from there, never through Pill’s servers."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "Files and results stay on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores them."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "What an agent reads from {name} goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      }
     ]
   },
   "disconnectCopy": {
     "authenticated": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the saved credentials from your Hub’s encrypted store straight away.",
     "local_permission": "Open Settings › Integrations › {name} and choose Disconnect, or revoke access at any time in macOS System Settings › Privacy & Security.",
-    "none": "Turn off {name} any time in Settings › Integrations › {name}. Files you already created stay on your Hub until you delete them."
+    "none": "Open Settings › Integrations › {name} and choose Disconnect. Anything it already made for you stays until you delete it."
   },
   "toolAliases": {
     "actionlint": "actionlint",
@@ -502,8 +528,46 @@
       "zoho-mail": "Zoho and Zoho Mail are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
       "zoho-projects": "Zoho and Zoho Projects are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
       "zoho-workdrive": "Zoho and Zoho WorkDrive are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho."
-    }
+    },
+    "toolTemplate": "{alias} is a project of its own authors. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by {alias}."
   },
+  "signInWays": {
+    "remote_mcp_oauth": "through your browser",
+    "oauth_pkce": "through your browser",
+    "device_code": "with a one-time code in your browser",
+    "api_key_guided": "with an API key, token or app password",
+    "qr_code": "with a QR code"
+  },
+  "reach": {
+    "signIn": {
+      "remote_mcp_oauth": "You sign in on {name}’s own page and approve what Pill gets. It never sees your password.",
+      "oauth_pkce": "You sign in on {name}’s own page and approve what Pill gets. It never sees your password.",
+      "api_key_guided": "You give Pill an API key or token. What that key allows is the most Pill can do.",
+      "device_code": "You approve a one-time code in your browser. Pill never sees your password.",
+      "local_permission": "No account. macOS asks you before Pill can use {name}.",
+      "none": "No account. {name} works with what you point it at.",
+      "session_vault": "You sign in to your own vault. It opens for one item at a time, from your Inbox, then locks again.",
+      "browser_session": "You sign in to {name} yourself, in a browser window Pill opens.",
+      "qr_code": "You link Pill as a device by scanning a code with your phone.",
+      "extension_pair": "You pair your own browser. Agents work in a window of their own that you can watch or close.",
+      "several": "You choose how: {ways}. What you allow there is the most Pill can do."
+    },
+    "levels": {
+      "read_only": "Read-only, in the projects you choose. Agents can look things up, not change them.",
+      "one": "{levels}, in the projects you choose.",
+      "many": "{levels}, set for each project. An agent that needs more asks in your Inbox."
+    },
+    "accounts": "Add more than one, such as work and personal, and choose which projects use each.",
+    "macPermissions": "{permissions}. You can turn it off in System Settings › Privacy & Security."
+  },
+  "onlineTools": [
+    "bruno",
+    "helm",
+    "kubectl",
+    "lighthouse",
+    "mlflow",
+    "tailscale"
+  ],
   "prompts": {
     "actionlint": [
       "Check every workflow in .github/workflows for broken expressions or invalid action inputs.",
@@ -1017,7 +1081,7 @@
     ],
     "help-scout": [
       "Summarize the most common bug reports in our Help Scout inbox over the last 14 days.",
-      "Pull the full conversation history for customer@acme.io before our account call.",
+      "Pull the full conversation history for customer@example.com before our account call.",
       "Which Help Scout Docs articles are linked most often in support replies this month?"
     ],
     "heroku": [
@@ -1507,7 +1571,7 @@
     ],
     "stripe": [
       "Summarize net Stripe revenue, failed charges and new subscriptions over the last 30 days.",
-      "Look up customer billing@acme.io and list their recent invoices and payment status.",
+      "Look up customer billing@example.com and list their recent invoices and payment status.",
       "Issue a refund for duplicate charge ch_3Q... after I confirm the amount."
     ],
     "stripe-link": [

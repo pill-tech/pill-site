@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>CadQuery integration: Pill</title>
+<meta name="description" content="Use CadQuery in Pill. Python-scripted CAD parts exported as exact STEP solids. Runs on your own computer with zero telemetry.">
+<link rel="canonical" href="https://pill.dev/integrations/cadquery/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/cadquery/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="CadQuery integration: Pill">
+<meta property="og:description" content="Use CadQuery in Pill. Python-scripted CAD parts exported as exact STEP solids. Runs on your own computer with zero telemetry.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="CadQuery integration: Pill">
+<meta name="twitter:description" content="Use CadQuery in Pill. Python-scripted CAD parts exported as exact STEP solids. Runs on your own computer with zero telemetry.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/cadquery/",
+      "url": "https://pill.dev/integrations/cadquery/",
+      "name": "CadQuery",
+      "description": "Use CadQuery in Pill. Python-scripted CAD parts exported as exact STEP solids. Runs on your own computer with zero telemetry.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/cadquery/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "CadQuery"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/cadquery/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/cadquery/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "CadQuery",
+          "item": "https://pill.dev/integrations/cadquery/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/cadquery/#setup",
+      "name": "Use CadQuery in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › CadQuery."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Add CadQuery and pick which projects can use it. There is nothing to sign in to."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-cadquery">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#web-media-design">Web, media &amp; design</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#2E7DD7" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8 3 11.5 6 15" stroke="#E1760E"/><path d="M10 4.5h9.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H10a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 10 4.5z" fill="#2E7DD7" fill-opacity=".18"/><circle cx="14.75" cy="12" r="2.5" stroke="#E1760E"/></g></svg></span>
+    <h1 class="ig-h1">CadQuery in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Python-scripted CAD parts exported as exact STEP solids. Runs a CadQuery script with the dimensions you give and writes STEP, STL, glTF, SVG or DXF, with no CAD app open.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#web-media-design">Web, media &amp; design</a></dd>
+        <dt>Sign-in</dt><dd>None required</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Standard</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Stays on your computer</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Use CadQuery in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › CadQuery</b>.</span></li>
+      <li><span>Choose Add CadQuery and pick which projects can use it. There is nothing to sign in to.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>Generate a 60×40×18 mm aluminum enclosure with M3 corner standoffs and export STEP.</li>
+      <li>Update the USB-C cutout width to 9.4 mm in enclosure.py and export both STEP and STL.</li>
+      <li>Create a flat DXF mounting plate drawing with 4.2 mm mounting holes on a 50 mm pitch.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>No account. CadQuery works with what you point it at.</dd>
+      <dt>Access</dt><dd>Standard, in the projects you choose.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> runs it</dt><dd>When work you started or set up needs it. CadQuery runs directly on your Hub or connected machine against the local files or apps you choose.</dd>
+      <dt>Where it is kept</dt><dd>Files and results stay on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores them.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads from CadQuery goes only to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › CadQuery</b> and choose Disconnect. Anything it already made for you stays until you delete it.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/excalidraw/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#6965DB" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.6c4-.5 8.3-.7 12.8-.3"/><path d="M15.1 4.3c.4 3.4.5 6.8.2 10.3"/><path d="M16 13.9c-4.1.5-8.3.6-12.4.3"/><path d="M4.4 15.2c-.6-3.4-.7-6.9-.4-10.5"/><path d="M11 18c2.6 2 5.6 2.2 9 1.2" stroke="#E5484D"/><path d="m17.5 17.4 2.5 1.8-2 2" stroke="#E5484D"/></g></svg></span><span class="ig-t"><b>Excalidraw</b><span>Hand-drawn style diagrams, saved as images</span></span></a></li>
+      <li><a class="ig" href="/integrations/figma/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#F24E1E" d="M12 3H9a3 3 0 0 0 0 6h3z"/><path fill="#FF7262" d="M12 3h3a3 3 0 0 1 0 6h-3z"/><path fill="#A259FF" d="M12 9H9a3 3 0 0 0 0 6h3z"/><circle fill="#1ABCFE" cx="15" cy="12" r="3"/><path fill="#0ACF83" d="M12 15H9a3 3 0 1 0 3 3z"/></svg></span><span class="ig-t"><b>Figma</b><span>Reads Figma frames: layout, styles, text and components</span></span></a></li>
+      <li><a class="ig" href="/integrations/figma-code-connect/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#A259FF" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5 11 7l-3.5 3.5L4 7z" fill="#F24E1E" stroke="#F24E1E"/><path d="M11 7h3a2.5 2.5 0 0 1 2.5 2.5V12" stroke="#019DDC"/><path d="m14 15-3 3 3 3" stroke="#08A86A"/><path d="m19 15 3 3-3 3" stroke="#08A86A"/></g></svg></span><span class="ig-t"><b>Figma Code Connect</b><span>Links Figma components to their code</span></span></a></li>
+      <li><a class="ig" href="/integrations/freecad/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#CB333B" d="M6.75 1.5L20.75 1.5L20.75 8.5A.61 .61 0 0 1 20.5 8.99L18.6 10.37A.61 .61 0 0 0 18.34 10.87L18.34 11.38C18.34 11.58 18.44 11.76 18.6 11.88L20.25 13.08A.61 .61 0 0 1 20.48 13.77L19.91 15.51A.61 .61 0 0 1 19.33 15.94L17.28 15.94A.61 .61 0 0 0 16.78 16.19L16.48 16.6A.61 .61 0 0 0 16.39 17.15L17.03 19.1A.61 .61 0 0 1 16.8 19.79L15.32 20.87A.61 .61 0 0 1 14.6 20.87L12.94 19.66A.61 .61 0 0 0 12.39 19.58L11.9 19.73A.61 .61 0 0 0 11.51 20.13L10.88 22.08A.61 .61 0 0 1 10.29 22.5L3.25 22.5L3.25 5Z"/><path fill="#418FDE" d="M17.25 8.5L17.25 5L6.75 5L6.75 19L10.25 19L10.25 14.62L13.75 14.62L13.75 11.12L10.25 11.12L10.25 8.5Z"/></svg></span><span class="ig-t"><b>FreeCAD</b><span>Parametric 3D parts, STEP and STL export, FEM checks</span></span></a></li>
+      <li><a class="ig" href="/integrations/gltf-tools/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#4A8F28" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8 17 6.8v7.4"/><path d="M3 6.8 10 2.8"/><path d="M3 6.8v8L10 18.8"/><path d="M3 6.8l7 4 7-4"/><path d="M10 10.8v8"/><path d="m14 18.5 2.5 2.5 4.5-5" stroke="#2E7DD7"/></g></svg></span><span class="ig-t"><b>glTF Checker</b><span>Checks and slims glTF and GLB 3D files for web and AR</span></span></a></li>
+      <li><a class="ig" href="/integrations/kicad/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#3C5AC9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" fill="#3C5AC9" fill-opacity=".18"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#FF7700" stroke="#FF7700"/><path d="M12 9V6"/><path d="M15 12h3"/><path d="M12 15v3"/><path d="M9 12H6"/><circle cx="12" cy="5.5" r=".5"/><circle cx="18.5" cy="12" r=".5"/><circle cx="12" cy="18.5" r=".5"/><circle cx="5.5" cy="12" r=".5"/></g></svg></span><span class="ig-t"><b>KiCad</b><span>Checks circuit boards and exports fab files from KiCad</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">CadQuery is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by CadQuery.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

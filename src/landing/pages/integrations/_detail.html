@@ -1,0 +1,49 @@
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="{{p}}integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="{{p}}integrations/#{{anchor}}">{{cat}}</a>
+    </nav>
+    <span class="ig-ic big">{{icon}}</span>
+    <h1 class="ig-h1{{size}}">{{name}} in Pill</h1>
+    <p class="lede">{{lede}}</p>
+    <div class="ig-box">
+      <a class="button signal" href="{{p}}#download" data-track="cta:integration-install">Install Pill</a>
+      <dl class="facts">
+{{facts}}
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>{{setup}}</h2>
+    <ol class="doc-steps">
+{{steps}}
+    </ol>
+
+    <h2>{{askHeading}}</h2>
+    <ul class="doc-asks">
+{{asks}}
+    </ul>
+
+    <h2>What Pill can reach</h2>
+    <dl class="doc-qa">
+{{reach}}
+    </dl>{{instead}}
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+{{data}}
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>{{disconnect}}</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+{{related}}
+    </ul>
+    <p><a href="{{p}}integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="{{p}}support/">Support</a>. How we handle data is in the <a href="{{p}}privacy/">privacy policy</a>, and the <a href="{{p}}terms/">terms of use and EULA</a> apply.</p>{{fine}}
+  </article>
+</main>

@@ -1,0 +1,58 @@
+<main id="main" class="ig-hub">
+  <header class="wrap ig-top">
+    <div class="ig-intro">
+      <h1>{{h1}}</h1>
+      <p class="lede">{{lede}}</p>
+      <a class="button" href="{{p}}#download" data-track="cta:integrations-install">Install Pill</a>
+      <dl class="facts">
+{{facts}}
+      </dl>
+    </div>
+    <!-- One mark for each integration, in the order of the list below, which is what a reader without a pointer uses. A mark says what
+         you could ask with it; a search or a category lights the ones it finds. -->
+    <div class="ig-map" aria-hidden="true">
+      <div class="ig-wall">
+      {{wall}}
+      </div>
+      <div class="ig-say"><span class="ig-ic">{{shownIcon}}</span><div><b>{{shownName}}</b><p>{{shownAsk}}</p></div></div>
+    </div>
+  </header>
+
+  <div class="wrap ig-all" id="all">
+    <div class="ig-rail">
+      <form class="ig-find js" action="{{p}}integrations/" role="search" data-index="{{index}}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+        <input id="ig-q" type="search" name="q" aria-label="Search integrations" placeholder="A tool, or a job" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </form>
+      <nav class="ig-cats" aria-label="Categories">
+        <ul>
+        <li class="js"><a href="#all" data-c="" aria-current="true">All<span>{{count}}</span></a></li>
+{{cats}}
+        </ul>
+      </nav>
+    </div>
+    <div class="ig-lists">
+      <div class="ig-found" hidden>
+        <h2>Search results</h2>
+        <p id="ig-n" role="status"></p>
+        <ul class="ig-list"></ul>
+        <div class="ig-none" hidden><p>Ask for it in one message, and Pill builds the plugin.</p><button class="mini" type="button">Clear search</button></div>
+      </div>
+{{list}}
+    </div>
+  </div>
+
+  <section class="block paper" aria-labelledby="own-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="own-title">Missing one?</h2>
+        <p>Ask in one message. Pill builds the plugin, tests it and adds it to your integrations.</p>
+        <a class="button signal" href="{{p}}#download" data-track="cta:integrations-install-end">Install Pill</a>
+      </div>
+      <div class="plug" data-ui aria-hidden="true">
+        <p class="bub me">Build a plugin for our inventory system.</p>
+        <p class="made"><svg viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5zM3 8.5l9 4.5 9-4.5M12 13v7"/></svg><b>Inventory system</b><span>Built, tested and added to your integrations</span></p>
+      </div>
+    </div>
+  </section>
+</main>

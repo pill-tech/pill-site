@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>OpenBao integration: Pill</title>
+<meta name="description" content="Connect OpenBao to Pill. Passwords and keys from your team's Vault server. Runs on your Hub with credentials kept local.">
+<link rel="canonical" href="https://pill.dev/integrations/openbao/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/openbao/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="OpenBao integration: Pill">
+<meta property="og:description" content="Connect OpenBao to Pill. Passwords and keys from your team's Vault server. Runs on your Hub with credentials kept local.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="OpenBao integration: Pill">
+<meta name="twitter:description" content="Connect OpenBao to Pill. Passwords and keys from your team's Vault server. Runs on your Hub with credentials kept local.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/openbao/",
+      "url": "https://pill.dev/integrations/openbao/",
+      "name": "OpenBao",
+      "description": "Connect OpenBao to Pill. Passwords and keys from your team's Vault server. Runs on your Hub with credentials kept local.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/openbao/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "OpenBao"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/openbao/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/openbao/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "OpenBao",
+          "item": "https://pill.dev/integrations/openbao/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/openbao/#setup",
+      "name": "Open OpenBao in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › OpenBao."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Choose Connect and sign in to your vault. Pill asks in your Inbox before it opens an item."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-openbao">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#security-privacy">Security &amp; privacy</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#3E9C7F" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4" fill="#3E9C7F" fill-opacity=".18"/><path d="m11 11 9-9"/><path d="m16 6 3 3" stroke="#C18700"/><path d="m14 8 2 2" stroke="#C18700"/></g></svg></span>
+    <h1 class="ig-h1">OpenBao in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Passwords and keys from your team's Vault server. Reads and writes team secrets, issues TLS certificates and encrypts data; works with HashiCorp Vault too.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#security-privacy">Security &amp; privacy</a></dd>
+        <dt>Sign-in</dt><dd>Vault session</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard, Admin</dd>
+        <dt>Accounts</dt><dd>Multiple accounts</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Open OpenBao in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › OpenBao</b>.</span></li>
+      <li><span>Choose Connect and sign in to your vault. <span class="nm" translate="no">Pill</span> asks in your Inbox before it opens an item.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>List which secret paths under kv/prod/ are due for rotation this quarter.</li>
+      <li>Issue a short-lived internal TLS certificate from our OpenBao PKI mount for staging.</li>
+      <li>Verify that the new service role only has read access to its own secret prefix.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>You sign in to your own vault. It opens for one item at a time, from your Inbox, then locks again.</dd>
+      <dt>Access</dt><dd>Read-only, Standard or Admin, set for each project. An agent that needs more asks in your Inbox.</dd>
+      <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to OpenBao, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
+      <dt>Where it is kept</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your OpenBao data or credentials on its servers.</dd>
+      <dt>Where it goes</dt><dd>When an agent works with OpenBao, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your OpenBao data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › OpenBao</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/tailscale/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22.5 12A2.62 2.62 0 1 1 17.25 12A2.62 2.62 0 0 1 22.5 12ZM14.62 19.88A2.62 2.62 0 1 1 9.38 19.88A2.62 2.62 0 0 1 14.62 19.88ZM14.62 12A2.62 2.62 0 1 1 9.38 12A2.62 2.62 0 0 1 14.62 12ZM19.88 6.75A2.62 2.62 0 1 1 19.88 1.5A2.62 2.62 0 0 1 19.88 6.75ZM19.88 6.31A2.19 2.19 0 1 0 19.88 1.94A2.19 2.19 0 0 0 19.88 6.31ZM4.12 22.5A2.62 2.62 0 1 1 4.12 17.25A2.62 2.62 0 0 1 4.12 22.5ZM4.12 22.06A2.19 2.19 0 1 0 4.12 17.69A2.19 2.19 0 0 0 4.12 22.06ZM19.88 22.5A2.62 2.62 0 1 1 19.88 17.25A2.62 2.62 0 0 1 19.88 22.5ZM19.88 22.06A2.19 2.19 0 1 0 19.88 17.69A2.19 2.19 0 0 0 19.88 22.06ZM6.75 12A2.62 2.62 0 1 1 1.5 12A2.62 2.62 0 0 1 6.75 12ZM14.62 4.12A2.62 2.62 0 1 1 9.38 4.12A2.62 2.62 0 0 1 14.62 4.12ZM12 6.31A2.19 2.19 0 1 0 12 1.94A2.19 2.19 0 0 0 12 6.31ZM6.75 4.12A2.62 2.62 0 1 1 1.5 4.12A2.62 2.62 0 0 1 6.75 4.12ZM4.12 6.31A2.19 2.19 0 1 0 4.12 1.94A2.19 2.19 0 0 0 4.12 6.31Z"/></svg></span><span class="ig-t"><b>Tailscale</b><span>Your private network and the devices on it</span></span></a></li>
+      <li><a class="ig" href="/integrations/bitwarden/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#175DDC" d="M20.51 1.76A.84 .84 0 0 0 19.89 1.5L4.11 1.5A.84 .84 0 0 0 3.49 1.76A.84 .84 0 0 0 3.23 2.37L3.23 12.87C3.23 13.66 3.39 14.43 3.69 15.21C4 15.98 4.38 16.66 4.83 17.26C5.28 17.85 5.82 18.43 6.45 19A19.08 19.08 0 0 0 8.18 20.41C8.71 20.78 9.26 21.13 9.84 21.47C10.41 21.8 10.82 22.03 11.06 22.14C11.3 22.26 11.5 22.36 11.64 22.42A.8 .8 0 0 0 12.35 22.42C12.5 22.35 12.69 22.26 12.94 22.14C13.18 22.03 13.59 21.8 14.16 21.47A22.14 22.14 0 0 0 15.82 20.41A19.15 19.15 0 0 0 17.55 19C18.18 18.43 18.72 17.85 19.17 17.26C19.62 16.66 20 15.98 20.31 15.2C20.61 14.44 20.77 13.66 20.77 12.87L20.77 2.38A.83 .83 0 0 0 20.51 1.76ZM18.47 12.97C18.47 16.77 12 20.05 12 20.05L12 3.75L18.47 3.75L18.47 12.97Z"/></svg></span><span class="ig-t"><b>Bitwarden</b><span>Passwords from your vault, one item at a time</span></span></a></li>
+      <li><a class="ig" href="/integrations/betterleaks/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#E5484D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.6 4.3 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.5 2.9-7.2 6.5-11.5Z" fill="#E5484D" fill-opacity=".18"/><circle cx="12" cy="13.25" r="1.75"/><path d="M12 15v2.75"/></g></svg></span><span class="ig-t"><b>Betterleaks</b><span>Finds leaked passwords, tokens and keys in your code</span></span></a></li>
+      <li><a class="ig" href="/integrations/burp-suite/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#FF6633" d="M1.5 1.5L1.5 22.5L22.5 22.5L22.5 1.5ZM11.18 4.44L12.82 4.44L12.82 6.85L10.61 9.55L12.82 9.55L12.82 12.83L16.83 12.83L12.82 17.72L12.82 19.56L11.18 19.56L11.18 17.15L13.39 14.45L11.18 14.45L11.18 11.17L7.17 11.17L11.18 6.28Z"/></svg></span><span class="ig-t"><b>Burp Suite</b><span>Lets agents use your open Burp Suite, with your approval</span></span></a></li>
+      <li><a class="ig" href="/integrations/conftest/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#6D5BD0" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="#6D5BD0" fill-opacity=".18"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4.5" stroke="#2EA043"/></g></svg></span><span class="ig-t"><b>Conftest</b><span>Tests config files against your own rules</span></span></a></li>
+      <li><a class="ig" href="/integrations/cosign/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#5856C4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9.5" r="6.5" fill="#5856C4" fill-opacity=".18"/><path d="m9 9.5 2 2 4-4" stroke="#ED6F0D"/><path d="M8.5 15 7 21.5l5-2.5 5 2.5-1.5-6.5" stroke="#ED6F0D"/></g></svg></span><span class="ig-t"><b>Cosign</b><span>Proves who built your containers and files</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">OpenBao is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by OpenBao.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

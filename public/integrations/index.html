@@ -1,0 +1,1921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>231 built-in integrations: Pill</title>
+<meta name="description" content="Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.">
+<link rel="canonical" href="https://pill.dev/integrations/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="231 built-in integrations: Pill">
+<meta property="og:description" content="Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="231 built-in integrations: Pill">
+<meta name="twitter:description" content="Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/integrations.js?v=e7e3f455"></script>
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "@id": "https://pill.dev/integrations/",
+      "url": "https://pill.dev/integrations/",
+      "name": "Integrations",
+      "description": "Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/#breadcrumb"
+      },
+      "mainEntity": {
+        "@type": "ItemList",
+        "@id": "https://pill.dev/integrations/#list",
+        "numberOfItems": 231,
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Alpha Vantage",
+            "url": "https://pill.dev/integrations/alpha-vantage/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Beancount",
+            "url": "https://pill.dev/integrations/beancount/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Bigcapital",
+            "url": "https://pill.dev/integrations/bigcapital/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Brex",
+            "url": "https://pill.dev/integrations/brex/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "name": "CoinGecko",
+            "url": "https://pill.dev/integrations/coingecko/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "name": "E-Invoice Validator",
+            "url": "https://pill.dev/integrations/mustang/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 7,
+            "name": "FRED",
+            "url": "https://pill.dev/integrations/fred/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 8,
+            "name": "hledger",
+            "url": "https://pill.dev/integrations/hledger/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 9,
+            "name": "Mercury",
+            "url": "https://pill.dev/integrations/mercury/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 10,
+            "name": "Monarch",
+            "url": "https://pill.dev/integrations/monarch/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 11,
+            "name": "Ramp",
+            "url": "https://pill.dev/integrations/ramp/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 12,
+            "name": "SEC Filings",
+            "url": "https://pill.dev/integrations/edgartools/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 13,
+            "name": "Xero",
+            "url": "https://pill.dev/integrations/xero/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 14,
+            "name": "Zoho Books",
+            "url": "https://pill.dev/integrations/zoho-books/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 15,
+            "name": "Amplitude",
+            "url": "https://pill.dev/integrations/amplitude/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 16,
+            "name": "Attio",
+            "url": "https://pill.dev/integrations/attio/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 17,
+            "name": "Buffer",
+            "url": "https://pill.dev/integrations/buffer/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 18,
+            "name": "Close CRM",
+            "url": "https://pill.dev/integrations/close-crm/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 19,
+            "name": "Front",
+            "url": "https://pill.dev/integrations/front/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 20,
+            "name": "GrowthBook",
+            "url": "https://pill.dev/integrations/growthbook/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 21,
+            "name": "Help Scout",
+            "url": "https://pill.dev/integrations/help-scout/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 22,
+            "name": "Hospitable",
+            "url": "https://pill.dev/integrations/hospitable/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 23,
+            "name": "HubSpot",
+            "url": "https://pill.dev/integrations/hubspot/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 24,
+            "name": "Intercom",
+            "url": "https://pill.dev/integrations/intercom/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 25,
+            "name": "Klaviyo",
+            "url": "https://pill.dev/integrations/klaviyo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 26,
+            "name": "Mixpanel",
+            "url": "https://pill.dev/integrations/mixpanel/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 27,
+            "name": "PandaDoc",
+            "url": "https://pill.dev/integrations/pandadoc/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 28,
+            "name": "Pendo",
+            "url": "https://pill.dev/integrations/pendo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 29,
+            "name": "Pipedrive",
+            "url": "https://pill.dev/integrations/pipedrive/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 30,
+            "name": "PostHog",
+            "url": "https://pill.dev/integrations/posthog/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 31,
+            "name": "Pylon",
+            "url": "https://pill.dev/integrations/pylon/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 32,
+            "name": "Resend",
+            "url": "https://pill.dev/integrations/resend/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 33,
+            "name": "Sanity",
+            "url": "https://pill.dev/integrations/sanity/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 34,
+            "name": "Statsig",
+            "url": "https://pill.dev/integrations/statsig/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 35,
+            "name": "Typefully",
+            "url": "https://pill.dev/integrations/typefully/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 36,
+            "name": "WordPress",
+            "url": "https://pill.dev/integrations/wp-cli/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 37,
+            "name": "Zendesk",
+            "url": "https://pill.dev/integrations/zendesk/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 38,
+            "name": "Zoho CRM",
+            "url": "https://pill.dev/integrations/zoho-crm/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 39,
+            "name": "Zoho Desk",
+            "url": "https://pill.dev/integrations/zoho-desk/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 40,
+            "name": "Amazon Selling Partner",
+            "url": "https://pill.dev/integrations/amazon-sp/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 41,
+            "name": "PayPal",
+            "url": "https://pill.dev/integrations/paypal/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 42,
+            "name": "ShipHero",
+            "url": "https://pill.dev/integrations/shiphero/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 43,
+            "name": "Shippo",
+            "url": "https://pill.dev/integrations/shippo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 44,
+            "name": "Shopify",
+            "url": "https://pill.dev/integrations/shopify/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 45,
+            "name": "Stripe",
+            "url": "https://pill.dev/integrations/stripe/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 46,
+            "name": "Stripe Link",
+            "url": "https://pill.dev/integrations/stripe-link/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 47,
+            "name": "Ashby",
+            "url": "https://pill.dev/integrations/ashby/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 48,
+            "name": "Deel",
+            "url": "https://pill.dev/integrations/deel/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 49,
+            "name": "Greenhouse",
+            "url": "https://pill.dev/integrations/greenhouse/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 50,
+            "name": "Gusto",
+            "url": "https://pill.dev/integrations/gusto/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 51,
+            "name": "HiBob",
+            "url": "https://pill.dev/integrations/hibob/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 52,
+            "name": "Personio",
+            "url": "https://pill.dev/integrations/personio/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 53,
+            "name": "Remote.com",
+            "url": "https://pill.dev/integrations/remote-com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 54,
+            "name": "Rippling",
+            "url": "https://pill.dev/integrations/rippling/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 55,
+            "name": "Workable",
+            "url": "https://pill.dev/integrations/workable/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 56,
+            "name": "Alibaba Cloud",
+            "url": "https://pill.dev/integrations/alibaba-cloud/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 57,
+            "name": "Argo CD",
+            "url": "https://pill.dev/integrations/argocd/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 58,
+            "name": "AWS",
+            "url": "https://pill.dev/integrations/aws/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 59,
+            "name": "Azure",
+            "url": "https://pill.dev/integrations/azure/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 60,
+            "name": "Cloudflare",
+            "url": "https://pill.dev/integrations/cloudflare/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 61,
+            "name": "Contabo",
+            "url": "https://pill.dev/integrations/contabo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 62,
+            "name": "DigitalOcean",
+            "url": "https://pill.dev/integrations/digitalocean/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 63,
+            "name": "Docker",
+            "url": "https://pill.dev/integrations/docker/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 64,
+            "name": "Google Cloud",
+            "url": "https://pill.dev/integrations/gcp/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 65,
+            "name": "Helm",
+            "url": "https://pill.dev/integrations/helm/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 66,
+            "name": "Hetzner Cloud",
+            "url": "https://pill.dev/integrations/hetzner-cloud/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 67,
+            "name": "Hostinger",
+            "url": "https://pill.dev/integrations/hostinger/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 68,
+            "name": "Kubernetes",
+            "url": "https://pill.dev/integrations/kubectl/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 69,
+            "name": "Linode",
+            "url": "https://pill.dev/integrations/linode/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 70,
+            "name": "OpenTofu",
+            "url": "https://pill.dev/integrations/opentofu/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 71,
+            "name": "Proxmox VE",
+            "url": "https://pill.dev/integrations/proxmox/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 72,
+            "name": "Vultr",
+            "url": "https://pill.dev/integrations/vultr/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 73,
+            "name": "Better Stack",
+            "url": "https://pill.dev/integrations/better-stack/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 74,
+            "name": "Bruno",
+            "url": "https://pill.dev/integrations/bruno/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 75,
+            "name": "Datadog",
+            "url": "https://pill.dev/integrations/datadog/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 76,
+            "name": "Grafana",
+            "url": "https://pill.dev/integrations/grafana/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 77,
+            "name": "Honeycomb",
+            "url": "https://pill.dev/integrations/honeycomb/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 78,
+            "name": "incident.io",
+            "url": "https://pill.dev/integrations/incident-io/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 79,
+            "name": "LaunchDarkly",
+            "url": "https://pill.dev/integrations/launchdarkly/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 80,
+            "name": "Microsoft Sentinel",
+            "url": "https://pill.dev/integrations/microsoft-sentinel/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 81,
+            "name": "New Relic",
+            "url": "https://pill.dev/integrations/new-relic/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 82,
+            "name": "PagerDuty",
+            "url": "https://pill.dev/integrations/pagerduty/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 83,
+            "name": "Playwright",
+            "url": "https://pill.dev/integrations/playwright/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 84,
+            "name": "Rootly",
+            "url": "https://pill.dev/integrations/rootly/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 85,
+            "name": "Run Cloud",
+            "url": "https://pill.dev/integrations/run-cloud/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 86,
+            "name": "Sentry",
+            "url": "https://pill.dev/integrations/sentry/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 87,
+            "name": "Splunk",
+            "url": "https://pill.dev/integrations/splunk/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 88,
+            "name": "Buildkite",
+            "url": "https://pill.dev/integrations/buildkite/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 89,
+            "name": "CircleCI",
+            "url": "https://pill.dev/integrations/circleci/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 90,
+            "name": "Forgejo",
+            "url": "https://pill.dev/integrations/forgejo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 91,
+            "name": "GitHub",
+            "url": "https://pill.dev/integrations/github/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 92,
+            "name": "GitLab",
+            "url": "https://pill.dev/integrations/gitlab/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 93,
+            "name": "Workflow File Checks",
+            "url": "https://pill.dev/integrations/actionlint/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 94,
+            "name": "AppDrop",
+            "url": "https://pill.dev/integrations/appdrop/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 95,
+            "name": "Vercel",
+            "url": "https://pill.dev/integrations/vercel/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 96,
+            "name": "Firebase",
+            "url": "https://pill.dev/integrations/firebase/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 97,
+            "name": "Neon",
+            "url": "https://pill.dev/integrations/neon/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 98,
+            "name": "Squawk",
+            "url": "https://pill.dev/integrations/squawk/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 99,
+            "name": "Supabase",
+            "url": "https://pill.dev/integrations/supabase/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 100,
+            "name": "Australian Legislation",
+            "url": "https://pill.dev/integrations/australia-legislation/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 101,
+            "name": "BioMCP",
+            "url": "https://pill.dev/integrations/biomcp/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 102,
+            "name": "Canada Federal Laws",
+            "url": "https://pill.dev/integrations/canada-laws/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 103,
+            "name": "CourtListener",
+            "url": "https://pill.dev/integrations/courtlistener/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 104,
+            "name": "EUR-Lex",
+            "url": "https://pill.dev/integrations/eur-lex/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 105,
+            "name": "European National Law",
+            "url": "https://pill.dev/integrations/european-law/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 106,
+            "name": "Exa",
+            "url": "https://pill.dev/integrations/exa/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 107,
+            "name": "GLEIF",
+            "url": "https://pill.dev/integrations/gleif/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 108,
+            "name": "GovInfo",
+            "url": "https://pill.dev/integrations/govinfo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 109,
+            "name": "Japan e-Gov Laws",
+            "url": "https://pill.dev/integrations/japan-laws/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 110,
+            "name": "Korea National Law",
+            "url": "https://pill.dev/integrations/korea-law/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 111,
+            "name": "Legal Citation Extractor",
+            "url": "https://pill.dev/integrations/citeurl/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 112,
+            "name": "OpenAlex",
+            "url": "https://pill.dev/integrations/openalex/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 113,
+            "name": "Perplexity",
+            "url": "https://pill.dev/integrations/perplexity/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 114,
+            "name": "Quarto",
+            "url": "https://pill.dev/integrations/quarto/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 115,
+            "name": "Taiwan Laws & Regulations",
+            "url": "https://pill.dev/integrations/taiwan-laws/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 116,
+            "name": "Tectonic",
+            "url": "https://pill.dev/integrations/tectonic/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 117,
+            "name": "Typst",
+            "url": "https://pill.dev/integrations/typst/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 118,
+            "name": "UK Legislation",
+            "url": "https://pill.dev/integrations/uk-legislation/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 119,
+            "name": "Uruguay IMPO",
+            "url": "https://pill.dev/integrations/uruguay-impo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 120,
+            "name": "Women, Business and the Law",
+            "url": "https://pill.dev/integrations/women-business-law/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 121,
+            "name": "Zotero",
+            "url": "https://pill.dev/integrations/zotero/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 122,
+            "name": "Dune",
+            "url": "https://pill.dev/integrations/dune/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 123,
+            "name": "Hugging Face",
+            "url": "https://pill.dev/integrations/huggingface/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 124,
+            "name": "Jupyter",
+            "url": "https://pill.dev/integrations/jupyter/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 125,
+            "name": "Lean",
+            "url": "https://pill.dev/integrations/lean4/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 126,
+            "name": "Local Data & CSV Queries",
+            "url": "https://pill.dev/integrations/duckdb/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 127,
+            "name": "marimo",
+            "url": "https://pill.dev/integrations/marimo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 128,
+            "name": "MLflow",
+            "url": "https://pill.dev/integrations/mlflow/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 129,
+            "name": "NCBI Datasets",
+            "url": "https://pill.dev/integrations/ncbi-datasets/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 130,
+            "name": "RCSB PDB & AlphaFold",
+            "url": "https://pill.dev/integrations/rcsb-pdb/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 131,
+            "name": "Samtools",
+            "url": "https://pill.dev/integrations/samtools/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 132,
+            "name": "SeqKit",
+            "url": "https://pill.dev/integrations/seqkit/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 133,
+            "name": "Audio & Video Converter",
+            "url": "https://pill.dev/integrations/ffmpeg/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 134,
+            "name": "Automatic Silence Cutter",
+            "url": "https://pill.dev/integrations/auto-editor/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 135,
+            "name": "Color Pipeline Checks",
+            "url": "https://pill.dev/integrations/opencolorio/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 136,
+            "name": "ComfyUI",
+            "url": "https://pill.dev/integrations/comfyui/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 137,
+            "name": "Descript",
+            "url": "https://pill.dev/integrations/descript/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 138,
+            "name": "ElevenLabs",
+            "url": "https://pill.dev/integrations/elevenlabs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 139,
+            "name": "fal.ai",
+            "url": "https://pill.dev/integrations/fal-ai/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 140,
+            "name": "Frame.io",
+            "url": "https://pill.dev/integrations/frame-io/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 141,
+            "name": "Image Editor & Resizer",
+            "url": "https://pill.dev/integrations/imagemagick/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 142,
+            "name": "Media File Inspector",
+            "url": "https://pill.dev/integrations/mediainfo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 143,
+            "name": "Offline Transcription",
+            "url": "https://pill.dev/integrations/whisper-cpp/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 144,
+            "name": "OpenTimelineIO",
+            "url": "https://pill.dev/integrations/opentimelineio/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 145,
+            "name": "Replicate",
+            "url": "https://pill.dev/integrations/replicate/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 146,
+            "name": "Riverside",
+            "url": "https://pill.dev/integrations/riverside/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 147,
+            "name": "Runway",
+            "url": "https://pill.dev/integrations/runway/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 148,
+            "name": "Terminal Demo Recorder",
+            "url": "https://pill.dev/integrations/vhs/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 149,
+            "name": "Transistor",
+            "url": "https://pill.dev/integrations/transistor/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 150,
+            "name": "Blender",
+            "url": "https://pill.dev/integrations/blender/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 151,
+            "name": "CadQuery",
+            "url": "https://pill.dev/integrations/cadquery/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 152,
+            "name": "Excalidraw",
+            "url": "https://pill.dev/integrations/excalidraw/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 153,
+            "name": "Figma",
+            "url": "https://pill.dev/integrations/figma/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 154,
+            "name": "Figma Code Connect",
+            "url": "https://pill.dev/integrations/figma-code-connect/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 155,
+            "name": "FreeCAD",
+            "url": "https://pill.dev/integrations/freecad/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 156,
+            "name": "glTF Checker",
+            "url": "https://pill.dev/integrations/gltf-tools/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 157,
+            "name": "KiCad",
+            "url": "https://pill.dev/integrations/kicad/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 158,
+            "name": "OpenSCAD",
+            "url": "https://pill.dev/integrations/openscad/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 159,
+            "name": "Browser Use Cloud",
+            "url": "https://pill.dev/integrations/browser-use-cloud/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 160,
+            "name": "Dia Browser",
+            "url": "https://pill.dev/integrations/dia/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 161,
+            "name": "Lighthouse",
+            "url": "https://pill.dev/integrations/lighthouse/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 162,
+            "name": "Web Browser",
+            "url": "https://pill.dev/integrations/agent-browser/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 163,
+            "name": "Webflow",
+            "url": "https://pill.dev/integrations/webflow/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 164,
+            "name": "Your Browser",
+            "url": "https://pill.dev/integrations/your-browser/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 165,
+            "name": "Apple Calendar",
+            "url": "https://pill.dev/integrations/apple-calendar/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 166,
+            "name": "Cal.com",
+            "url": "https://pill.dev/integrations/cal-com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 167,
+            "name": "Email",
+            "url": "https://pill.dev/integrations/emails/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 168,
+            "name": "Fastmail",
+            "url": "https://pill.dev/integrations/fastmail/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 169,
+            "name": "Google Workspace",
+            "url": "https://pill.dev/integrations/google-workspace/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 170,
+            "name": "Zoho Mail",
+            "url": "https://pill.dev/integrations/zoho-mail/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 171,
+            "name": "iMessage",
+            "url": "https://pill.dev/integrations/imessage/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 172,
+            "name": "Nextcloud Talk",
+            "url": "https://pill.dev/integrations/nextcloud-talk/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 173,
+            "name": "Slack",
+            "url": "https://pill.dev/integrations/slack/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 174,
+            "name": "Telegram",
+            "url": "https://pill.dev/integrations/telegram/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 175,
+            "name": "WhatsApp",
+            "url": "https://pill.dev/integrations/wacli/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 176,
+            "name": "Zoho Cliq",
+            "url": "https://pill.dev/integrations/zoho-cliq/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 177,
+            "name": "Flighty",
+            "url": "https://pill.dev/integrations/flighty/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 178,
+            "name": "Google Places",
+            "url": "https://pill.dev/integrations/google-places/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 179,
+            "name": "InBody",
+            "url": "https://pill.dev/integrations/inbody/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 180,
+            "name": "Kiwi.com",
+            "url": "https://pill.dev/integrations/kiwi/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 181,
+            "name": "Uber",
+            "url": "https://pill.dev/integrations/uber/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 182,
+            "name": "WHOOP",
+            "url": "https://pill.dev/integrations/whoop/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 183,
+            "name": "Apple Notes",
+            "url": "https://pill.dev/integrations/apple-notes/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 184,
+            "name": "Box",
+            "url": "https://pill.dev/integrations/box/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 185,
+            "name": "Dropbox",
+            "url": "https://pill.dev/integrations/dropbox/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 186,
+            "name": "Fathom",
+            "url": "https://pill.dev/integrations/fathom/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 187,
+            "name": "Fireflies",
+            "url": "https://pill.dev/integrations/fireflies/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 188,
+            "name": "Granola",
+            "url": "https://pill.dev/integrations/granola/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 189,
+            "name": "Local Notes",
+            "url": "https://pill.dev/integrations/notesmd/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 190,
+            "name": "Nextcloud Files",
+            "url": "https://pill.dev/integrations/nextcloud-files/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 191,
+            "name": "Notion",
+            "url": "https://pill.dev/integrations/notion/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 192,
+            "name": "Readwise",
+            "url": "https://pill.dev/integrations/readwise/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 193,
+            "name": "Word Redlining",
+            "url": "https://pill.dev/integrations/adeu/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 194,
+            "name": "Zoho WorkDrive",
+            "url": "https://pill.dev/integrations/zoho-workdrive/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 195,
+            "name": "Document Converter",
+            "url": "https://pill.dev/integrations/pandoc/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 196,
+            "name": "PDF Comparison",
+            "url": "https://pill.dev/integrations/diff-pdf/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 197,
+            "name": "PDF Print Check",
+            "url": "https://pill.dev/integrations/pdfcpu/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 198,
+            "name": "PDF Split & Merge",
+            "url": "https://pill.dev/integrations/qpdf/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 199,
+            "name": "Searchable PDFs",
+            "url": "https://pill.dev/integrations/ocrmypdf/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 200,
+            "name": "Text from Images",
+            "url": "https://pill.dev/integrations/tesseract-ocr/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 201,
+            "name": "Betterleaks",
+            "url": "https://pill.dev/integrations/betterleaks/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 202,
+            "name": "Burp Suite",
+            "url": "https://pill.dev/integrations/burp-suite/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 203,
+            "name": "Conftest",
+            "url": "https://pill.dev/integrations/conftest/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 204,
+            "name": "Cosign",
+            "url": "https://pill.dev/integrations/cosign/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 205,
+            "name": "DefectDojo",
+            "url": "https://pill.dev/integrations/defectdojo/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 206,
+            "name": "Dependency-Track",
+            "url": "https://pill.dev/integrations/dependency-track/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 207,
+            "name": "Foundry",
+            "url": "https://pill.dev/integrations/foundry/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 208,
+            "name": "License Audit",
+            "url": "https://pill.dev/integrations/scancode-toolkit/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 209,
+            "name": "Open Policy Agent",
+            "url": "https://pill.dev/integrations/opa/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 210,
+            "name": "Opengrep",
+            "url": "https://pill.dev/integrations/opengrep/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 211,
+            "name": "OSV-Scanner",
+            "url": "https://pill.dev/integrations/osv-scanner/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 212,
+            "name": "Prowler",
+            "url": "https://pill.dev/integrations/prowler/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 213,
+            "name": "Trivy",
+            "url": "https://pill.dev/integrations/trivy/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 214,
+            "name": "Vanta",
+            "url": "https://pill.dev/integrations/vanta/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 215,
+            "name": "YARA-X",
+            "url": "https://pill.dev/integrations/yara-x/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 216,
+            "name": "zizmor",
+            "url": "https://pill.dev/integrations/zizmor/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 217,
+            "name": "Bitwarden",
+            "url": "https://pill.dev/integrations/bitwarden/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 218,
+            "name": "OpenBao",
+            "url": "https://pill.dev/integrations/openbao/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 219,
+            "name": "Tailscale",
+            "url": "https://pill.dev/integrations/tailscale/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 220,
+            "name": "Airtable",
+            "url": "https://pill.dev/integrations/airtable/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 221,
+            "name": "Apple Reminders",
+            "url": "https://pill.dev/integrations/apple-reminders/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 222,
+            "name": "Asana",
+            "url": "https://pill.dev/integrations/asana/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 223,
+            "name": "Canny",
+            "url": "https://pill.dev/integrations/canny/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 224,
+            "name": "ClickUp",
+            "url": "https://pill.dev/integrations/clickup/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 225,
+            "name": "Dovetail",
+            "url": "https://pill.dev/integrations/dovetail/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 226,
+            "name": "Linear",
+            "url": "https://pill.dev/integrations/linear/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 227,
+            "name": "monday.com",
+            "url": "https://pill.dev/integrations/monday-com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 228,
+            "name": "Productboard",
+            "url": "https://pill.dev/integrations/productboard/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 229,
+            "name": "Todoist",
+            "url": "https://pill.dev/integrations/todoist/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 230,
+            "name": "Trello",
+            "url": "https://pill.dev/integrations/trello/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 231,
+            "name": "Zoho Projects",
+            "url": "https://pill.dev/integrations/zoho-projects/"
+          }
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="ig-hub">
+  <header class="wrap ig-top">
+    <div class="ig-intro">
+      <h1>Integrations</h1>
+      <p class="lede">Connect 231 built-in tools to <span class="nm" translate="no">Pill</span> with a click and a sign-in. Credentials stay sealed on your computer, and you choose which projects can use each account.</p>
+      <a class="button" href="/#download" data-track="cta:integrations-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+      <dt>Built-in</dt><dd>231 integrations</dd>
+      <dt>Categories</dt><dd>8</dd>
+      <dt>Your data</dt><dd>Kept on your Hub</dd>
+      <dt>AI training</dt><dd>Never by us</dd>
+      <dt>Custom plugins</dt><dd>Ask <span class="nm" translate="no">Pill</span> to build one</dd>
+      </dl>
+    </div>
+    <div class="ig-map" aria-hidden="true">
+      <div class="ig-wall">
+      <a href="/integrations/alpha-vantage/" tabindex="-1" data-s="alpha-vantage"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#alpha-vantage"/></svg></a><a href="/integrations/beancount/" tabindex="-1" data-s="beancount"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#beancount"/></svg></a><a href="/integrations/bigcapital/" tabindex="-1" data-s="bigcapital"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#bigcapital"/></svg></a><a href="/integrations/brex/" tabindex="-1" data-s="brex"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#brex"/></svg></a><a href="/integrations/coingecko/" tabindex="-1" data-s="coingecko"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#coingecko"/></svg></a><a href="/integrations/mustang/" tabindex="-1" data-s="mustang"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mustang"/></svg></a><a href="/integrations/fred/" tabindex="-1" data-s="fred"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fred"/></svg></a><a href="/integrations/hledger/" tabindex="-1" data-s="hledger"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hledger"/></svg></a><a href="/integrations/mercury/" tabindex="-1" data-s="mercury"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mercury"/></svg></a><a href="/integrations/monarch/" tabindex="-1" data-s="monarch"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#monarch"/></svg></a><a href="/integrations/ramp/" tabindex="-1" data-s="ramp"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ramp"/></svg></a><a href="/integrations/edgartools/" tabindex="-1" data-s="edgartools"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#edgartools"/></svg></a><a href="/integrations/xero/" tabindex="-1" data-s="xero"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#xero"/></svg></a><a href="/integrations/zoho-books/" tabindex="-1" data-s="zoho-books"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-books"/></svg></a><a href="/integrations/amplitude/" tabindex="-1" data-s="amplitude"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#amplitude"/></svg></a><a href="/integrations/attio/" tabindex="-1" data-s="attio"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#attio"/></svg></a><a href="/integrations/buffer/" tabindex="-1" data-s="buffer"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#buffer"/></svg></a><a href="/integrations/close-crm/" tabindex="-1" data-s="close-crm"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#close-crm"/></svg></a><a href="/integrations/front/" tabindex="-1" data-s="front"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#front"/></svg></a><a href="/integrations/growthbook/" tabindex="-1" data-s="growthbook"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#growthbook"/></svg></a><a href="/integrations/help-scout/" tabindex="-1" data-s="help-scout"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#help-scout"/></svg></a><a href="/integrations/hospitable/" tabindex="-1" data-s="hospitable"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hospitable"/></svg></a><a href="/integrations/hubspot/" tabindex="-1" data-s="hubspot"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hubspot"/></svg></a><a href="/integrations/intercom/" tabindex="-1" data-s="intercom"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#intercom"/></svg></a><a href="/integrations/klaviyo/" tabindex="-1" data-s="klaviyo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#klaviyo"/></svg></a><a href="/integrations/mixpanel/" tabindex="-1" data-s="mixpanel"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mixpanel"/></svg></a><a href="/integrations/pandadoc/" tabindex="-1" data-s="pandadoc"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pandadoc"/></svg></a><a href="/integrations/pendo/" tabindex="-1" data-s="pendo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pendo"/></svg></a><a href="/integrations/pipedrive/" tabindex="-1" data-s="pipedrive"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pipedrive"/></svg></a><a href="/integrations/posthog/" tabindex="-1" data-s="posthog"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#posthog"/></svg></a><a href="/integrations/pylon/" tabindex="-1" data-s="pylon"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pylon"/></svg></a><a href="/integrations/resend/" tabindex="-1" data-s="resend"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#resend"/></svg></a><a href="/integrations/sanity/" tabindex="-1" data-s="sanity"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#sanity"/></svg></a><a href="/integrations/statsig/" tabindex="-1" data-s="statsig"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#statsig"/></svg></a><a href="/integrations/typefully/" tabindex="-1" data-s="typefully"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#typefully"/></svg></a><a href="/integrations/wp-cli/" tabindex="-1" data-s="wp-cli"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#wp-cli"/></svg></a><a href="/integrations/zendesk/" tabindex="-1" data-s="zendesk"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zendesk"/></svg></a><a href="/integrations/zoho-crm/" tabindex="-1" data-s="zoho-crm"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-crm"/></svg></a><a href="/integrations/zoho-desk/" tabindex="-1" data-s="zoho-desk"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-desk"/></svg></a><a href="/integrations/amazon-sp/" tabindex="-1" data-s="amazon-sp"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#amazon-sp"/></svg></a><a href="/integrations/paypal/" tabindex="-1" data-s="paypal"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#paypal"/></svg></a><a href="/integrations/shiphero/" tabindex="-1" data-s="shiphero"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#shiphero"/></svg></a><a href="/integrations/shippo/" tabindex="-1" data-s="shippo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#shippo"/></svg></a><a href="/integrations/shopify/" tabindex="-1" data-s="shopify"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#shopify"/></svg></a><a href="/integrations/stripe/" tabindex="-1" data-s="stripe"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#stripe"/></svg></a><a href="/integrations/stripe-link/" tabindex="-1" data-s="stripe-link"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#stripe-link"/></svg></a><a href="/integrations/ashby/" tabindex="-1" data-s="ashby"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ashby"/></svg></a><a href="/integrations/deel/" tabindex="-1" data-s="deel"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#deel"/></svg></a><a href="/integrations/greenhouse/" tabindex="-1" data-s="greenhouse"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#greenhouse"/></svg></a><a href="/integrations/gusto/" tabindex="-1" data-s="gusto"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gusto"/></svg></a><a href="/integrations/hibob/" tabindex="-1" data-s="hibob"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hibob"/></svg></a><a href="/integrations/personio/" tabindex="-1" data-s="personio"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#personio"/></svg></a><a href="/integrations/remote-com/" tabindex="-1" data-s="remote-com"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#remote-com"/></svg></a><a href="/integrations/rippling/" tabindex="-1" data-s="rippling"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#rippling"/></svg></a><a href="/integrations/workable/" tabindex="-1" data-s="workable"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#workable"/></svg></a>
+      <a href="/integrations/alibaba-cloud/" tabindex="-1" data-s="alibaba-cloud"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#alibaba-cloud"/></svg></a><a href="/integrations/argocd/" tabindex="-1" data-s="argocd"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#argocd"/></svg></a><a href="/integrations/aws/" tabindex="-1" data-s="aws"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#aws"/></svg></a><a href="/integrations/azure/" tabindex="-1" data-s="azure"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#azure"/></svg></a><a href="/integrations/cloudflare/" tabindex="-1" data-s="cloudflare"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cloudflare"/></svg></a><a href="/integrations/contabo/" tabindex="-1" data-s="contabo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#contabo"/></svg></a><a href="/integrations/digitalocean/" tabindex="-1" data-s="digitalocean"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#digitalocean"/></svg></a><a href="/integrations/docker/" tabindex="-1" data-s="docker"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#docker"/></svg></a><a href="/integrations/gcp/" tabindex="-1" data-s="gcp"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gcp"/></svg></a><a href="/integrations/helm/" tabindex="-1" data-s="helm"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#helm"/></svg></a><a href="/integrations/hetzner-cloud/" tabindex="-1" data-s="hetzner-cloud"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hetzner-cloud"/></svg></a><a href="/integrations/hostinger/" tabindex="-1" data-s="hostinger"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hostinger"/></svg></a><a href="/integrations/kubectl/" tabindex="-1" data-s="kubectl"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#kubectl"/></svg></a><a href="/integrations/linode/" tabindex="-1" data-s="linode"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#linode"/></svg></a><a href="/integrations/opentofu/" tabindex="-1" data-s="opentofu"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opentofu"/></svg></a><a href="/integrations/proxmox/" tabindex="-1" data-s="proxmox"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#proxmox"/></svg></a><a href="/integrations/vultr/" tabindex="-1" data-s="vultr"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vultr"/></svg></a><a href="/integrations/better-stack/" tabindex="-1" data-s="better-stack"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#better-stack"/></svg></a><a href="/integrations/bruno/" tabindex="-1" data-s="bruno"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#bruno"/></svg></a><a href="/integrations/datadog/" tabindex="-1" data-s="datadog"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#datadog"/></svg></a><a href="/integrations/grafana/" tabindex="-1" data-s="grafana"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#grafana"/></svg></a><a href="/integrations/honeycomb/" tabindex="-1" data-s="honeycomb"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#honeycomb"/></svg></a><a href="/integrations/incident-io/" tabindex="-1" data-s="incident-io"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#incident-io"/></svg></a><a href="/integrations/launchdarkly/" tabindex="-1" data-s="launchdarkly"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#launchdarkly"/></svg></a><a href="/integrations/microsoft-sentinel/" tabindex="-1" data-s="microsoft-sentinel"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#microsoft-sentinel"/></svg></a><a href="/integrations/new-relic/" tabindex="-1" data-s="new-relic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#new-relic"/></svg></a><a href="/integrations/pagerduty/" tabindex="-1" data-s="pagerduty"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pagerduty"/></svg></a><a href="/integrations/playwright/" tabindex="-1" data-s="playwright"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#playwright"/></svg></a><a href="/integrations/rootly/" tabindex="-1" data-s="rootly"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#rootly"/></svg></a><a href="/integrations/run-cloud/" tabindex="-1" data-s="run-cloud"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#run-cloud"/></svg></a><a href="/integrations/sentry/" tabindex="-1" data-s="sentry"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#sentry"/></svg></a><a href="/integrations/splunk/" tabindex="-1" data-s="splunk"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#splunk"/></svg></a><a href="/integrations/buildkite/" tabindex="-1" data-s="buildkite"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#buildkite"/></svg></a><a href="/integrations/circleci/" tabindex="-1" data-s="circleci"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#circleci"/></svg></a><a href="/integrations/forgejo/" tabindex="-1" data-s="forgejo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#forgejo"/></svg></a><a href="/integrations/github/" tabindex="-1" data-s="github" class="lit"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#github"/></svg></a><a href="/integrations/gitlab/" tabindex="-1" data-s="gitlab"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gitlab"/></svg></a><a href="/integrations/actionlint/" tabindex="-1" data-s="actionlint"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#actionlint"/></svg></a><a href="/integrations/appdrop/" tabindex="-1" data-s="appdrop"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#appdrop"/></svg></a><a href="/integrations/vercel/" tabindex="-1" data-s="vercel"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vercel"/></svg></a><a href="/integrations/firebase/" tabindex="-1" data-s="firebase"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#firebase"/></svg></a><a href="/integrations/neon/" tabindex="-1" data-s="neon"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#neon"/></svg></a><a href="/integrations/squawk/" tabindex="-1" data-s="squawk"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#squawk"/></svg></a><a href="/integrations/supabase/" tabindex="-1" data-s="supabase"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#supabase"/></svg></a>
+      <a href="/integrations/australia-legislation/" tabindex="-1" data-s="australia-legislation"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#australia-legislation"/></svg></a><a href="/integrations/biomcp/" tabindex="-1" data-s="biomcp"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#biomcp"/></svg></a><a href="/integrations/canada-laws/" tabindex="-1" data-s="canada-laws"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#canada-laws"/></svg></a><a href="/integrations/courtlistener/" tabindex="-1" data-s="courtlistener"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#courtlistener"/></svg></a><a href="/integrations/eur-lex/" tabindex="-1" data-s="eur-lex"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#eur-lex"/></svg></a><a href="/integrations/european-law/" tabindex="-1" data-s="european-law"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#european-law"/></svg></a><a href="/integrations/exa/" tabindex="-1" data-s="exa"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#exa"/></svg></a><a href="/integrations/gleif/" tabindex="-1" data-s="gleif"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gleif"/></svg></a><a href="/integrations/govinfo/" tabindex="-1" data-s="govinfo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#govinfo"/></svg></a><a href="/integrations/japan-laws/" tabindex="-1" data-s="japan-laws"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#japan-laws"/></svg></a><a href="/integrations/korea-law/" tabindex="-1" data-s="korea-law"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#korea-law"/></svg></a><a href="/integrations/citeurl/" tabindex="-1" data-s="citeurl"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#citeurl"/></svg></a><a href="/integrations/openalex/" tabindex="-1" data-s="openalex"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#openalex"/></svg></a><a href="/integrations/perplexity/" tabindex="-1" data-s="perplexity"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#perplexity"/></svg></a><a href="/integrations/quarto/" tabindex="-1" data-s="quarto"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#quarto"/></svg></a><a href="/integrations/taiwan-laws/" tabindex="-1" data-s="taiwan-laws"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#taiwan-laws"/></svg></a><a href="/integrations/tectonic/" tabindex="-1" data-s="tectonic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#tectonic"/></svg></a><a href="/integrations/typst/" tabindex="-1" data-s="typst"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#typst"/></svg></a><a href="/integrations/uk-legislation/" tabindex="-1" data-s="uk-legislation"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#uk-legislation"/></svg></a><a href="/integrations/uruguay-impo/" tabindex="-1" data-s="uruguay-impo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#uruguay-impo"/></svg></a><a href="/integrations/women-business-law/" tabindex="-1" data-s="women-business-law"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#women-business-law"/></svg></a><a href="/integrations/zotero/" tabindex="-1" data-s="zotero"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zotero"/></svg></a><a href="/integrations/dune/" tabindex="-1" data-s="dune"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dune"/></svg></a><a href="/integrations/huggingface/" tabindex="-1" data-s="huggingface"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#huggingface"/></svg></a><a href="/integrations/jupyter/" tabindex="-1" data-s="jupyter"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#jupyter"/></svg></a><a href="/integrations/lean4/" tabindex="-1" data-s="lean4"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#lean4"/></svg></a><a href="/integrations/duckdb/" tabindex="-1" data-s="duckdb"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#duckdb"/></svg></a><a href="/integrations/marimo/" tabindex="-1" data-s="marimo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#marimo"/></svg></a><a href="/integrations/mlflow/" tabindex="-1" data-s="mlflow"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mlflow"/></svg></a><a href="/integrations/ncbi-datasets/" tabindex="-1" data-s="ncbi-datasets"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ncbi-datasets"/></svg></a><a href="/integrations/rcsb-pdb/" tabindex="-1" data-s="rcsb-pdb"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#rcsb-pdb"/></svg></a><a href="/integrations/samtools/" tabindex="-1" data-s="samtools"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#samtools"/></svg></a><a href="/integrations/seqkit/" tabindex="-1" data-s="seqkit"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#seqkit"/></svg></a>
+      <a href="/integrations/ffmpeg/" tabindex="-1" data-s="ffmpeg"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ffmpeg"/></svg></a><a href="/integrations/auto-editor/" tabindex="-1" data-s="auto-editor"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#auto-editor"/></svg></a><a href="/integrations/opencolorio/" tabindex="-1" data-s="opencolorio"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opencolorio"/></svg></a><a href="/integrations/comfyui/" tabindex="-1" data-s="comfyui"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#comfyui"/></svg></a><a href="/integrations/descript/" tabindex="-1" data-s="descript"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#descript"/></svg></a><a href="/integrations/elevenlabs/" tabindex="-1" data-s="elevenlabs"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#elevenlabs"/></svg></a><a href="/integrations/fal-ai/" tabindex="-1" data-s="fal-ai"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fal-ai"/></svg></a><a href="/integrations/frame-io/" tabindex="-1" data-s="frame-io"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#frame-io"/></svg></a><a href="/integrations/imagemagick/" tabindex="-1" data-s="imagemagick"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#imagemagick"/></svg></a><a href="/integrations/mediainfo/" tabindex="-1" data-s="mediainfo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mediainfo"/></svg></a><a href="/integrations/whisper-cpp/" tabindex="-1" data-s="whisper-cpp"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#whisper-cpp"/></svg></a><a href="/integrations/opentimelineio/" tabindex="-1" data-s="opentimelineio"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opentimelineio"/></svg></a><a href="/integrations/replicate/" tabindex="-1" data-s="replicate"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#replicate"/></svg></a><a href="/integrations/riverside/" tabindex="-1" data-s="riverside"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#riverside"/></svg></a><a href="/integrations/runway/" tabindex="-1" data-s="runway"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#runway"/></svg></a><a href="/integrations/vhs/" tabindex="-1" data-s="vhs"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vhs"/></svg></a><a href="/integrations/transistor/" tabindex="-1" data-s="transistor"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#transistor"/></svg></a><a href="/integrations/blender/" tabindex="-1" data-s="blender"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#blender"/></svg></a><a href="/integrations/cadquery/" tabindex="-1" data-s="cadquery"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cadquery"/></svg></a><a href="/integrations/excalidraw/" tabindex="-1" data-s="excalidraw"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#excalidraw"/></svg></a><a href="/integrations/figma/" tabindex="-1" data-s="figma"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#figma"/></svg></a><a href="/integrations/figma-code-connect/" tabindex="-1" data-s="figma-code-connect"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#figma-code-connect"/></svg></a><a href="/integrations/freecad/" tabindex="-1" data-s="freecad"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#freecad"/></svg></a><a href="/integrations/gltf-tools/" tabindex="-1" data-s="gltf-tools"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gltf-tools"/></svg></a><a href="/integrations/kicad/" tabindex="-1" data-s="kicad"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#kicad"/></svg></a><a href="/integrations/openscad/" tabindex="-1" data-s="openscad"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#openscad"/></svg></a><a href="/integrations/browser-use-cloud/" tabindex="-1" data-s="browser-use-cloud"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#browser-use-cloud"/></svg></a><a href="/integrations/dia/" tabindex="-1" data-s="dia"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dia"/></svg></a><a href="/integrations/lighthouse/" tabindex="-1" data-s="lighthouse"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#lighthouse"/></svg></a><a href="/integrations/agent-browser/" tabindex="-1" data-s="agent-browser"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#agent-browser"/></svg></a><a href="/integrations/webflow/" tabindex="-1" data-s="webflow"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#webflow"/></svg></a><a href="/integrations/your-browser/" tabindex="-1" data-s="your-browser"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#your-browser"/></svg></a>
+      <a href="/integrations/apple-calendar/" tabindex="-1" data-s="apple-calendar"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#apple-calendar"/></svg></a><a href="/integrations/cal-com/" tabindex="-1" data-s="cal-com"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cal-com"/></svg></a><a href="/integrations/emails/" tabindex="-1" data-s="emails"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#emails"/></svg></a><a href="/integrations/fastmail/" tabindex="-1" data-s="fastmail"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fastmail"/></svg></a><a href="/integrations/google-workspace/" tabindex="-1" data-s="google-workspace"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#google-workspace"/></svg></a><a href="/integrations/zoho-mail/" tabindex="-1" data-s="zoho-mail"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-mail"/></svg></a><a href="/integrations/imessage/" tabindex="-1" data-s="imessage"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#imessage"/></svg></a><a href="/integrations/nextcloud-talk/" tabindex="-1" data-s="nextcloud-talk"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#nextcloud-talk"/></svg></a><a href="/integrations/slack/" tabindex="-1" data-s="slack"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#slack"/></svg></a><a href="/integrations/telegram/" tabindex="-1" data-s="telegram"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#telegram"/></svg></a><a href="/integrations/wacli/" tabindex="-1" data-s="wacli"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#wacli"/></svg></a><a href="/integrations/zoho-cliq/" tabindex="-1" data-s="zoho-cliq"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-cliq"/></svg></a><a href="/integrations/flighty/" tabindex="-1" data-s="flighty"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#flighty"/></svg></a><a href="/integrations/google-places/" tabindex="-1" data-s="google-places"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#google-places"/></svg></a><a href="/integrations/inbody/" tabindex="-1" data-s="inbody"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#inbody"/></svg></a><a href="/integrations/kiwi/" tabindex="-1" data-s="kiwi"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#kiwi"/></svg></a><a href="/integrations/uber/" tabindex="-1" data-s="uber"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#uber"/></svg></a><a href="/integrations/whoop/" tabindex="-1" data-s="whoop"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#whoop"/></svg></a>
+      <a href="/integrations/apple-notes/" tabindex="-1" data-s="apple-notes"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#apple-notes"/></svg></a><a href="/integrations/box/" tabindex="-1" data-s="box"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#box"/></svg></a><a href="/integrations/dropbox/" tabindex="-1" data-s="dropbox"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dropbox"/></svg></a><a href="/integrations/fathom/" tabindex="-1" data-s="fathom"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fathom"/></svg></a><a href="/integrations/fireflies/" tabindex="-1" data-s="fireflies"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fireflies"/></svg></a><a href="/integrations/granola/" tabindex="-1" data-s="granola"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#granola"/></svg></a><a href="/integrations/notesmd/" tabindex="-1" data-s="notesmd"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#notesmd"/></svg></a><a href="/integrations/nextcloud-files/" tabindex="-1" data-s="nextcloud-files"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#nextcloud-files"/></svg></a><a href="/integrations/notion/" tabindex="-1" data-s="notion"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#notion"/></svg></a><a href="/integrations/readwise/" tabindex="-1" data-s="readwise"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#readwise"/></svg></a><a href="/integrations/adeu/" tabindex="-1" data-s="adeu"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#adeu"/></svg></a><a href="/integrations/zoho-workdrive/" tabindex="-1" data-s="zoho-workdrive"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-workdrive"/></svg></a><a href="/integrations/pandoc/" tabindex="-1" data-s="pandoc"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pandoc"/></svg></a><a href="/integrations/diff-pdf/" tabindex="-1" data-s="diff-pdf"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#diff-pdf"/></svg></a><a href="/integrations/pdfcpu/" tabindex="-1" data-s="pdfcpu"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pdfcpu"/></svg></a><a href="/integrations/qpdf/" tabindex="-1" data-s="qpdf"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#qpdf"/></svg></a><a href="/integrations/ocrmypdf/" tabindex="-1" data-s="ocrmypdf"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ocrmypdf"/></svg></a><a href="/integrations/tesseract-ocr/" tabindex="-1" data-s="tesseract-ocr"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#tesseract-ocr"/></svg></a>
+      <a href="/integrations/betterleaks/" tabindex="-1" data-s="betterleaks"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#betterleaks"/></svg></a><a href="/integrations/burp-suite/" tabindex="-1" data-s="burp-suite"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#burp-suite"/></svg></a><a href="/integrations/conftest/" tabindex="-1" data-s="conftest"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#conftest"/></svg></a><a href="/integrations/cosign/" tabindex="-1" data-s="cosign"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cosign"/></svg></a><a href="/integrations/defectdojo/" tabindex="-1" data-s="defectdojo"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#defectdojo"/></svg></a><a href="/integrations/dependency-track/" tabindex="-1" data-s="dependency-track"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dependency-track"/></svg></a><a href="/integrations/foundry/" tabindex="-1" data-s="foundry"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#foundry"/></svg></a><a href="/integrations/scancode-toolkit/" tabindex="-1" data-s="scancode-toolkit"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#scancode-toolkit"/></svg></a><a href="/integrations/opa/" tabindex="-1" data-s="opa"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opa"/></svg></a><a href="/integrations/opengrep/" tabindex="-1" data-s="opengrep"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opengrep"/></svg></a><a href="/integrations/osv-scanner/" tabindex="-1" data-s="osv-scanner"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#osv-scanner"/></svg></a><a href="/integrations/prowler/" tabindex="-1" data-s="prowler"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#prowler"/></svg></a><a href="/integrations/trivy/" tabindex="-1" data-s="trivy"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#trivy"/></svg></a><a href="/integrations/vanta/" tabindex="-1" data-s="vanta"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vanta"/></svg></a><a href="/integrations/yara-x/" tabindex="-1" data-s="yara-x"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#yara-x"/></svg></a><a href="/integrations/zizmor/" tabindex="-1" data-s="zizmor"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zizmor"/></svg></a><a href="/integrations/bitwarden/" tabindex="-1" data-s="bitwarden"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#bitwarden"/></svg></a><a href="/integrations/openbao/" tabindex="-1" data-s="openbao"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#openbao"/></svg></a><a href="/integrations/tailscale/" tabindex="-1" data-s="tailscale"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#tailscale"/></svg></a>
+      <a href="/integrations/airtable/" tabindex="-1" data-s="airtable"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#airtable"/></svg></a><a href="/integrations/apple-reminders/" tabindex="-1" data-s="apple-reminders"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#apple-reminders"/></svg></a><a href="/integrations/asana/" tabindex="-1" data-s="asana"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#asana"/></svg></a><a href="/integrations/canny/" tabindex="-1" data-s="canny"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#canny"/></svg></a><a href="/integrations/clickup/" tabindex="-1" data-s="clickup"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#clickup"/></svg></a><a href="/integrations/dovetail/" tabindex="-1" data-s="dovetail"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dovetail"/></svg></a><a href="/integrations/linear/" tabindex="-1" data-s="linear"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#linear"/></svg></a><a href="/integrations/monday-com/" tabindex="-1" data-s="monday-com"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#monday-com"/></svg></a><a href="/integrations/productboard/" tabindex="-1" data-s="productboard"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#productboard"/></svg></a><a href="/integrations/todoist/" tabindex="-1" data-s="todoist"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#todoist"/></svg></a><a href="/integrations/trello/" tabindex="-1" data-s="trello"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#trello"/></svg></a><a href="/integrations/zoho-projects/" tabindex="-1" data-s="zoho-projects"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-projects"/></svg></a>
+      </div>
+      <div class="ig-say"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#github"/></svg></span><div><b>GitHub</b><p>Which open pull requests are waiting on my review, and do any have failing CI checks?</p></div></div>
+    </div>
+  </header>
+
+  <div class="wrap ig-all" id="all">
+    <div class="ig-rail">
+      <form class="ig-find js" action="/integrations/" role="search" data-index="/assets/integrations.json?v=722e3f96">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+        <input id="ig-q" type="search" name="q" aria-label="Search integrations" placeholder="A tool, or a job" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      </form>
+      <nav class="ig-cats" aria-label="Categories">
+        <ul>
+        <li class="js"><a href="#all" data-c="" aria-current="true">All<span>231</span></a></li>
+        <li><a href="#business-finance" data-c="business-finance">Business &amp; finance<span>55</span></a></li>
+        <li><a href="#software-cloud" data-c="software-cloud">Software &amp; cloud<span>44</span></a></li>
+        <li><a href="#research-data" data-c="research-data">Research &amp; data<span>33</span></a></li>
+        <li><a href="#web-media-design" data-c="web-media-design">Web, media &amp; design<span>32</span></a></li>
+        <li><a href="#everyday-personal" data-c="everyday-personal">Everyday &amp; personal<span>18</span></a></li>
+        <li><a href="#files-documents" data-c="files-documents">Files &amp; documents<span>18</span></a></li>
+        <li><a href="#security-privacy" data-c="security-privacy">Security &amp; privacy<span>19</span></a></li>
+        <li><a href="#projects-tasks" data-c="projects-tasks">Projects &amp; tasks<span>12</span></a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="ig-lists">
+      <div class="ig-found" hidden>
+        <h2>Search results</h2>
+        <p id="ig-n" role="status"></p>
+        <ul class="ig-list"></ul>
+        <div class="ig-none" hidden><p>Ask for it in one message, and <span class="nm" translate="no">Pill</span> builds the plugin.</p><button class="mini" type="button">Clear search</button></div>
+      </div>
+      <section class="ig-cat" id="business-finance" aria-labelledby="business-finance-title">
+        <h2 id="business-finance-title">Business &amp; finance</h2>
+        <p>Accounting, company spend, CRM, marketing, commerce, payroll and hiring.</p>
+        <h3>Accounting &amp; finance</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/alpha-vantage/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#alpha-vantage"/></svg></span><span class="ig-t"><b>Alpha Vantage</b><span>Stock, forex and crypto prices, fundamentals, indicators</span></span></a></li>
+          <li><a class="ig" href="/integrations/beancount/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#beancount"/></svg></span><span class="ig-t"><b>Beancount</b><span>Balance checks and reports from plain-text books</span></span></a></li>
+          <li><a class="ig" href="/integrations/bigcapital/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#bigcapital"/></svg></span><span class="ig-t"><b>Bigcapital</b><span>Accounts, statements and journals in your Bigcapital</span></span></a></li>
+          <li><a class="ig" href="/integrations/brex/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#brex"/></svg></span><span class="ig-t"><b>Brex</b><span>Company cards, expenses, reimbursements and bills</span></span></a></li>
+          <li><a class="ig" href="/integrations/coingecko/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#coingecko"/></svg></span><span class="ig-t"><b>CoinGecko</b><span>Crypto prices, market data, exchanges and coin details</span></span></a></li>
+          <li><a class="ig" href="/integrations/mustang/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mustang"/></svg></span><span class="ig-t"><b>E-Invoice Validator</b><span>Validates EU e-invoices: ZUGFeRD, Factur-X, XRechnung</span></span></a></li>
+          <li><a class="ig" href="/integrations/fred/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fred"/></svg></span><span class="ig-t"><b>FRED</b><span>US and international economic data, graphs and downloads</span></span></a></li>
+          <li><a class="ig" href="/integrations/hledger/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hledger"/></svg></span><span class="ig-t"><b>hledger</b><span>Balances and reports from plain-text account books</span></span></a></li>
+          <li><a class="ig" href="/integrations/mercury/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mercury"/></svg></span><span class="ig-t"><b>Mercury</b><span>Business bank balances, transactions and payments</span></span></a></li>
+          <li><a class="ig" href="/integrations/monarch/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#monarch"/></svg></span><span class="ig-t"><b>Monarch</b><span>Accounts, transactions, budgets and net worth</span></span></a></li>
+          <li><a class="ig" href="/integrations/ramp/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ramp"/></svg></span><span class="ig-t"><b>Ramp</b><span>Company cards, spend, bills and approvals</span></span></a></li>
+          <li><a class="ig" href="/integrations/edgartools/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#edgartools"/></svg></span><span class="ig-t"><b>SEC Filings</b><span>Public company filings, financials and insider trades</span></span></a></li>
+          <li><a class="ig" href="/integrations/xero/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#xero"/></svg></span><span class="ig-t"><b>Xero</b><span>Invoices, contacts, payments and accounting reports</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-books/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-books"/></svg></span><span class="ig-t"><b>Zoho Books</b><span>Invoices, bills, payments and accounting reports</span></span></a></li>
+        </ul>
+        <h3>Marketing, CRM &amp; support</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/amplitude/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#amplitude"/></svg></span><span class="ig-t"><b>Amplitude</b><span>Product analytics, charts and experiments</span></span></a></li>
+          <li><a class="ig" href="/integrations/attio/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#attio"/></svg></span><span class="ig-t"><b>Attio</b><span>People, companies, deals and lists in your workspace</span></span></a></li>
+          <li><a class="ig" href="/integrations/buffer/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#buffer"/></svg></span><span class="ig-t"><b>Buffer</b><span>Social post queue, scheduling and analytics</span></span></a></li>
+          <li><a class="ig" href="/integrations/close-crm/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#close-crm"/></svg></span><span class="ig-t"><b>Close CRM</b><span>Leads, opportunities, calls and emails in your CRM</span></span></a></li>
+          <li><a class="ig" href="/integrations/front/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#front"/></svg></span><span class="ig-t"><b>Front</b><span>Shared inbox conversations, drafts and contacts</span></span></a></li>
+          <li><a class="ig" href="/integrations/growthbook/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#growthbook"/></svg></span><span class="ig-t"><b>GrowthBook</b><span>Feature flags, experiments and results</span></span></a></li>
+          <li><a class="ig" href="/integrations/help-scout/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#help-scout"/></svg></span><span class="ig-t"><b>Help Scout</b><span>Support conversations, customers and reports</span></span></a></li>
+          <li><a class="ig" href="/integrations/hospitable/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hospitable"/></svg></span><span class="ig-t"><b>Hospitable</b><span>Short-term rental bookings, calendars and guest inbox</span></span></a></li>
+          <li><a class="ig" href="/integrations/hubspot/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hubspot"/></svg></span><span class="ig-t"><b>HubSpot</b><span>Contacts, companies, deals and tickets in your CRM</span></span></a></li>
+          <li><a class="ig" href="/integrations/intercom/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#intercom"/></svg></span><span class="ig-t"><b>Intercom</b><span>Customer conversations, contacts and help articles</span></span></a></li>
+          <li><a class="ig" href="/integrations/klaviyo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#klaviyo"/></svg></span><span class="ig-t"><b>Klaviyo</b><span>Email and text marketing, flows and audiences</span></span></a></li>
+          <li><a class="ig" href="/integrations/mixpanel/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mixpanel"/></svg></span><span class="ig-t"><b>Mixpanel</b><span>Product analytics: events, funnels and retention</span></span></a></li>
+          <li><a class="ig" href="/integrations/pandadoc/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pandadoc"/></svg></span><span class="ig-t"><b>PandaDoc</b><span>Proposals, contracts and e-signatures</span></span></a></li>
+          <li><a class="ig" href="/integrations/pendo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pendo"/></svg></span><span class="ig-t"><b>Pendo</b><span>Product usage, guides, feedback and NPS</span></span></a></li>
+          <li><a class="ig" href="/integrations/pipedrive/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pipedrive"/></svg></span><span class="ig-t"><b>Pipedrive</b><span>Deals, leads, contacts and activities in your CRM</span></span></a></li>
+          <li><a class="ig" href="/integrations/posthog/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#posthog"/></svg></span><span class="ig-t"><b>PostHog</b><span>Product analytics, flags and experiments</span></span></a></li>
+          <li><a class="ig" href="/integrations/pylon/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pylon"/></svg></span><span class="ig-t"><b>Pylon</b><span>Support issues, customer accounts and help articles</span></span></a></li>
+          <li><a class="ig" href="/integrations/resend/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#resend"/></svg></span><span class="ig-t"><b>Resend</b><span>Sends email from your own domain</span></span></a></li>
+          <li><a class="ig" href="/integrations/sanity/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#sanity"/></svg></span><span class="ig-t"><b>Sanity</b><span>The content behind your sites and apps</span></span></a></li>
+          <li><a class="ig" href="/integrations/statsig/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#statsig"/></svg></span><span class="ig-t"><b>Statsig</b><span>Feature gates, experiments and product analytics</span></span></a></li>
+          <li><a class="ig" href="/integrations/typefully/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#typefully"/></svg></span><span class="ig-t"><b>Typefully</b><span>Social post drafts, threads and scheduling</span></span></a></li>
+          <li><a class="ig" href="/integrations/wp-cli/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#wp-cli"/></svg></span><span class="ig-t"><b>WordPress</b><span>Posts, pages, plugins and settings of a site</span></span></a></li>
+          <li><a class="ig" href="/integrations/zendesk/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zendesk"/></svg></span><span class="ig-t"><b>Zendesk</b><span>Support tickets, customers and organizations</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-crm/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-crm"/></svg></span><span class="ig-t"><b>Zoho CRM</b><span>Leads, contacts, deals and sales activity</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-desk/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-desk"/></svg></span><span class="ig-t"><b>Zoho Desk</b><span>Support tickets, customers and help articles</span></span></a></li>
+        </ul>
+        <h3>Payments, commerce &amp; shipping</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/amazon-sp/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#amazon-sp"/></svg></span><span class="ig-t"><b>Amazon Selling Partner</b><span>Amazon seller sales, stock, listings and FBA</span></span></a></li>
+          <li><a class="ig" href="/integrations/paypal/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#paypal"/></svg></span><span class="ig-t"><b>PayPal</b><span>Invoices, orders, disputes and transactions</span></span></a></li>
+          <li><a class="ig" href="/integrations/shiphero/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#shiphero"/></svg></span><span class="ig-t"><b>ShipHero</b><span>Warehouse inventory, orders, shipments and returns</span></span></a></li>
+          <li><a class="ig" href="/integrations/shippo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#shippo"/></svg></span><span class="ig-t"><b>Shippo</b><span>Shipping rates, labels and parcel tracking</span></span></a></li>
+          <li><a class="ig" href="/integrations/shopify/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#shopify"/></svg></span><span class="ig-t"><b>Shopify</b><span>Orders, products, customers and inventory in your store</span></span></a></li>
+          <li><a class="ig" href="/integrations/stripe/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#stripe"/></svg></span><span class="ig-t"><b>Stripe</b><span>Payments, customers and invoices</span></span></a></li>
+          <li><a class="ig" href="/integrations/stripe-link/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#stripe-link"/></svg></span><span class="ig-t"><b>Stripe Link</b><span>Pay with your Link wallet, one approved card at a time</span></span></a></li>
+        </ul>
+        <h3>People, payroll &amp; hiring</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/ashby/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ashby"/></svg></span><span class="ig-t"><b>Ashby</b><span>Candidates, interviews and hiring pipelines</span></span></a></li>
+          <li><a class="ig" href="/integrations/deel/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#deel"/></svg></span><span class="ig-t"><b>Deel</b><span>Contracts, people, time off and employment costs</span></span></a></li>
+          <li><a class="ig" href="/integrations/greenhouse/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#greenhouse"/></svg></span><span class="ig-t"><b>Greenhouse</b><span>Candidates, applications, jobs and scorecards</span></span></a></li>
+          <li><a class="ig" href="/integrations/gusto/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gusto"/></svg></span><span class="ig-t"><b>Gusto</b><span>Payroll, employees, contractors, pay and time off</span></span></a></li>
+          <li><a class="ig" href="/integrations/hibob/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hibob"/></svg></span><span class="ig-t"><b>HiBob</b><span>People, time off, org chart and HR reports</span></span></a></li>
+          <li><a class="ig" href="/integrations/personio/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#personio"/></svg></span><span class="ig-t"><b>Personio</b><span>Employees, absences, reviews and applicants</span></span></a></li>
+          <li><a class="ig" href="/integrations/remote-com/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#remote-com"/></svg></span><span class="ig-t"><b>Remote.com</b><span>Employees, contracts, payroll runs and time off</span></span></a></li>
+          <li><a class="ig" href="/integrations/rippling/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#rippling"/></svg></span><span class="ig-t"><b>Rippling</b><span>People, org chart, time off and company data</span></span></a></li>
+          <li><a class="ig" href="/integrations/workable/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#workable"/></svg></span><span class="ig-t"><b>Workable</b><span>Candidates, job postings, employees and time off</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="software-cloud" aria-labelledby="software-cloud-title">
+        <h2 id="software-cloud-title">Software &amp; cloud</h2>
+        <p>Cloud servers, deployments, repositories, databases, logs and testing.</p>
+        <h3>Cloud &amp; infrastructure</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/alibaba-cloud/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#alibaba-cloud"/></svg></span><span class="ig-t"><b>Alibaba Cloud</b><span>Cloud servers, storage and networks on Alibaba's cloud</span></span></a></li>
+          <li><a class="ig" href="/integrations/argocd/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#argocd"/></svg></span><span class="ig-t"><b>Argo CD</b><span>Kubernetes apps kept in sync with Git, and their health</span></span></a></li>
+          <li><a class="ig" href="/integrations/aws/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#aws"/></svg></span><span class="ig-t"><b>AWS</b><span>Servers, storage and the rest of Amazon's cloud</span></span></a></li>
+          <li><a class="ig" href="/integrations/azure/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#azure"/></svg></span><span class="ig-t"><b>Azure</b><span>Microsoft's cloud: machines, apps and storage</span></span></a></li>
+          <li><a class="ig" href="/integrations/cloudflare/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cloudflare"/></svg></span><span class="ig-t"><b>Cloudflare</b><span>Domains, DNS, tunnels, Workers and storage</span></span></a></li>
+          <li><a class="ig" href="/integrations/contabo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#contabo"/></svg></span><span class="ig-t"><b>Contabo</b><span>Cloud servers, firewalls, snapshots and object storage</span></span></a></li>
+          <li><a class="ig" href="/integrations/digitalocean/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#digitalocean"/></svg></span><span class="ig-t"><b>DigitalOcean</b><span>Cloud servers, apps and managed databases</span></span></a></li>
+          <li><a class="ig" href="/integrations/docker/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#docker"/></svg></span><span class="ig-t"><b>Docker</b><span>Containers and images on one machine</span></span></a></li>
+          <li><a class="ig" href="/integrations/gcp/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gcp"/></svg></span><span class="ig-t"><b>Google Cloud</b><span>Projects, servers, Kubernetes and logs on Google's cloud</span></span></a></li>
+          <li><a class="ig" href="/integrations/helm/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#helm"/></svg></span><span class="ig-t"><b>Helm</b><span>Installs and updates apps on a Kubernetes cluster</span></span></a></li>
+          <li><a class="ig" href="/integrations/hetzner-cloud/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hetzner-cloud"/></svg></span><span class="ig-t"><b>Hetzner Cloud</b><span>Cloud servers, volumes and networks</span></span></a></li>
+          <li><a class="ig" href="/integrations/hostinger/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#hostinger"/></svg></span><span class="ig-t"><b>Hostinger</b><span>VPS, web hosting, domains and DNS</span></span></a></li>
+          <li><a class="ig" href="/integrations/kubectl/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#kubectl"/></svg></span><span class="ig-t"><b>Kubernetes</b><span>Checks and changes the workloads on your clusters</span></span></a></li>
+          <li><a class="ig" href="/integrations/linode/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#linode"/></svg></span><span class="ig-t"><b>Linode</b><span>Cloud servers, Kubernetes, volumes and firewalls</span></span></a></li>
+          <li><a class="ig" href="/integrations/opentofu/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opentofu"/></svg></span><span class="ig-t"><b>OpenTofu</b><span>Cloud setups written as files, planned, then applied</span></span></a></li>
+          <li><a class="ig" href="/integrations/proxmox/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#proxmox"/></svg></span><span class="ig-t"><b>Proxmox VE</b><span>Virtual machines and containers on your own servers</span></span></a></li>
+          <li><a class="ig" href="/integrations/vultr/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vultr"/></svg></span><span class="ig-t"><b>Vultr</b><span>Cloud servers, bare metal, block storage and DNS</span></span></a></li>
+        </ul>
+        <h3>Monitoring, incidents &amp; testing</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/better-stack/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#better-stack"/></svg></span><span class="ig-t"><b>Better Stack</b><span>Uptime checks, on-call incidents and logs</span></span></a></li>
+          <li><a class="ig" href="/integrations/bruno/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#bruno"/></svg></span><span class="ig-t"><b>Bruno</b><span>Runs saved API requests and checks the responses</span></span></a></li>
+          <li><a class="ig" href="/integrations/datadog/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#datadog"/></svg></span><span class="ig-t"><b>Datadog</b><span>Metrics, logs, traces and alerts</span></span></a></li>
+          <li><a class="ig" href="/integrations/grafana/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#grafana"/></svg></span><span class="ig-t"><b>Grafana</b><span>Dashboards, metrics, logs and alerts in one place</span></span></a></li>
+          <li><a class="ig" href="/integrations/honeycomb/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#honeycomb"/></svg></span><span class="ig-t"><b>Honeycomb</b><span>Traces, events, SLOs and the queries behind them</span></span></a></li>
+          <li><a class="ig" href="/integrations/incident-io/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#incident-io"/></svg></span><span class="ig-t"><b>incident.io</b><span>Incidents, alerts and on-call in incident.io</span></span></a></li>
+          <li><a class="ig" href="/integrations/launchdarkly/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#launchdarkly"/></svg></span><span class="ig-t"><b>LaunchDarkly</b><span>Feature flags, rollouts and experiments</span></span></a></li>
+          <li><a class="ig" href="/integrations/microsoft-sentinel/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#microsoft-sentinel"/></svg></span><span class="ig-t"><b>Microsoft Sentinel</b><span>Hunt through security incidents, alerts and logs</span></span></a></li>
+          <li><a class="ig" href="/integrations/new-relic/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#new-relic"/></svg></span><span class="ig-t"><b>New Relic</b><span>Apps, alerts, logs and the queries behind them</span></span></a></li>
+          <li><a class="ig" href="/integrations/pagerduty/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pagerduty"/></svg></span><span class="ig-t"><b>PagerDuty</b><span>Who is on call, and the incidents paging them</span></span></a></li>
+          <li><a class="ig" href="/integrations/playwright/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#playwright"/></svg></span><span class="ig-t"><b>Playwright</b><span>Tests a website in a real browser</span></span></a></li>
+          <li><a class="ig" href="/integrations/rootly/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#rootly"/></svg></span><span class="ig-t"><b>Rootly</b><span>Incidents, on-call schedules, alerts and retrospectives</span></span></a></li>
+          <li><a class="ig" href="/integrations/run-cloud/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#run-cloud"/></svg></span><span class="ig-t"><b>Run Cloud</b><span>Cloud iOS simulators and Android emulators</span></span></a></li>
+          <li><a class="ig" href="/integrations/sentry/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#sentry"/></svg></span><span class="ig-t"><b>Sentry</b><span>Errors and slow pages in your apps</span></span></a></li>
+          <li><a class="ig" href="/integrations/splunk/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#splunk"/></svg></span><span class="ig-t"><b>Splunk</b><span>Search your Splunk logs, indexes and alerts</span></span></a></li>
+        </ul>
+        <h3>Code &amp; CI</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/buildkite/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#buildkite"/></svg></span><span class="ig-t"><b>Buildkite</b><span>Pipelines, builds and jobs, and why they broke</span></span></a></li>
+          <li><a class="ig" href="/integrations/circleci/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#circleci"/></svg></span><span class="ig-t"><b>CircleCI</b><span>Pipelines, runs, job output and flaky tests</span></span></a></li>
+          <li><a class="ig" href="/integrations/forgejo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#forgejo"/></svg></span><span class="ig-t"><b>Forgejo</b><span>Repositories, issues and pull requests on your own forge</span></span></a></li>
+          <li><a class="ig" href="/integrations/github/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#github"/></svg></span><span class="ig-t"><b>GitHub</b><span>Repositories, pull requests, issues and checks</span></span></a></li>
+          <li><a class="ig" href="/integrations/gitlab/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gitlab"/></svg></span><span class="ig-t"><b>GitLab</b><span>Repositories, merge requests and pipelines</span></span></a></li>
+          <li><a class="ig" href="/integrations/actionlint/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#actionlint"/></svg></span><span class="ig-t"><b>Workflow File Checks</b><span>Finds mistakes in CI workflow files before they run</span></span></a></li>
+        </ul>
+        <h3>App hosting</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/appdrop/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#appdrop"/></svg></span><span class="ig-t"><b>AppDrop</b><span>Share your own apps with one install link</span></span></a></li>
+          <li><a class="ig" href="/integrations/vercel/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vercel"/></svg></span><span class="ig-t"><b>Vercel</b><span>Deploys, domains and logs for web apps</span></span></a></li>
+        </ul>
+        <h3>Databases</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/firebase/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#firebase"/></svg></span><span class="ig-t"><b>Firebase</b><span>App hosting, sign-in and databases from Google</span></span></a></li>
+          <li><a class="ig" href="/integrations/neon/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#neon"/></svg></span><span class="ig-t"><b>Neon</b><span>Postgres databases that branch like code</span></span></a></li>
+          <li><a class="ig" href="/integrations/squawk/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#squawk"/></svg></span><span class="ig-t"><b>Squawk</b><span>Catches database migrations that would lock tables</span></span></a></li>
+          <li><a class="ig" href="/integrations/supabase/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#supabase"/></svg></span><span class="ig-t"><b>Supabase</b><span>Postgres, sign-in and storage for an app</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="research-data" aria-labelledby="research-data-title">
+        <h2 id="research-data-title">Research &amp; data</h2>
+        <p>Web research, legislation, academic papers, data queries and scientific tools.</p>
+        <h3>Papers, law &amp; reports</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/australia-legislation/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#australia-legislation"/></svg></span><span class="ig-t"><b>Australian Legislation</b><span>Australian Commonwealth Acts and legislative instruments</span></span></a></li>
+          <li><a class="ig" href="/integrations/biomcp/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#biomcp"/></svg></span><span class="ig-t"><b>BioMCP</b><span>PubMed papers, clinical trials, genes and variants</span></span></a></li>
+          <li><a class="ig" href="/integrations/canada-laws/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#canada-laws"/></svg></span><span class="ig-t"><b>Canada Federal Laws</b><span>Canadian federal laws in English and French</span></span></a></li>
+          <li><a class="ig" href="/integrations/courtlistener/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#courtlistener"/></svg></span><span class="ig-t"><b>CourtListener</b><span>Court opinions, dockets and case law search</span></span></a></li>
+          <li><a class="ig" href="/integrations/eur-lex/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#eur-lex"/></svg></span><span class="ig-t"><b>EUR-Lex</b><span>EU regulations, directives, treaties and EU case law</span></span></a></li>
+          <li><a class="ig" href="/integrations/european-law/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#european-law"/></svg></span><span class="ig-t"><b>European National Law</b><span>National statutes of nine European countries</span></span></a></li>
+          <li><a class="ig" href="/integrations/exa/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#exa"/></svg></span><span class="ig-t"><b>Exa</b><span>Web, code and company search built for agents</span></span></a></li>
+          <li><a class="ig" href="/integrations/gleif/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gleif"/></svg></span><span class="ig-t"><b>GLEIF</b><span>Legal entity identifiers and their registration status</span></span></a></li>
+          <li><a class="ig" href="/integrations/govinfo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#govinfo"/></svg></span><span class="ig-t"><b>GovInfo</b><span>US federal laws, regulations and the Federal Register</span></span></a></li>
+          <li><a class="ig" href="/integrations/japan-laws/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#japan-laws"/></svg></span><span class="ig-t"><b>Japan e-Gov Laws</b><span>Japanese national laws, cabinet orders and ordinances</span></span></a></li>
+          <li><a class="ig" href="/integrations/korea-law/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#korea-law"/></svg></span><span class="ig-t"><b>Korea National Law</b><span>South Korean national statutes, article by article</span></span></a></li>
+          <li><a class="ig" href="/integrations/citeurl/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#citeurl"/></svg></span><span class="ig-t"><b>Legal Citation Extractor</b><span>Finds and links the legal citations in a brief</span></span></a></li>
+          <li><a class="ig" href="/integrations/openalex/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#openalex"/></svg></span><span class="ig-t"><b>OpenAlex</b><span>Search papers, authors and citations worldwide</span></span></a></li>
+          <li><a class="ig" href="/integrations/perplexity/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#perplexity"/></svg></span><span class="ig-t"><b>Perplexity</b><span>Web answers with sources, and deep research</span></span></a></li>
+          <li><a class="ig" href="/integrations/quarto/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#quarto"/></svg></span><span class="ig-t"><b>Quarto</b><span>Turns notebooks and notes into reports and slides</span></span></a></li>
+          <li><a class="ig" href="/integrations/taiwan-laws/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#taiwan-laws"/></svg></span><span class="ig-t"><b>Taiwan Laws &amp; Regulations</b><span>Taiwan's central laws and regulations, in Chinese</span></span></a></li>
+          <li><a class="ig" href="/integrations/tectonic/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#tectonic"/></svg></span><span class="ig-t"><b>Tectonic</b><span>Builds TeX papers and theses into PDFs</span></span></a></li>
+          <li><a class="ig" href="/integrations/typst/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#typst"/></svg></span><span class="ig-t"><b>Typst</b><span>Typesets papers and reports as polished PDFs</span></span></a></li>
+          <li><a class="ig" href="/integrations/uk-legislation/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#uk-legislation"/></svg></span><span class="ig-t"><b>UK Legislation</b><span>UK Acts and statutory instruments, section by section</span></span></a></li>
+          <li><a class="ig" href="/integrations/uruguay-impo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#uruguay-impo"/></svg></span><span class="ig-t"><b>Uruguay IMPO</b><span>Uruguayan national laws, article by article</span></span></a></li>
+          <li><a class="ig" href="/integrations/women-business-law/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#women-business-law"/></svg></span><span class="ig-t"><b>Women, Business and the Law</b><span>Women's legal equality scores in 190 economies</span></span></a></li>
+          <li><a class="ig" href="/integrations/zotero/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zotero"/></svg></span><span class="ig-t"><b>Zotero</b><span>Search your reference library and read saved papers</span></span></a></li>
+        </ul>
+        <h3>Notebooks, data &amp; science</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/dune/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dune"/></svg></span><span class="ig-t"><b>Dune</b><span>Onchain data tables, queries, charts and dashboards</span></span></a></li>
+          <li><a class="ig" href="/integrations/huggingface/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#huggingface"/></svg></span><span class="ig-t"><b>Hugging Face</b><span>Open-source AI models, datasets and demo apps</span></span></a></li>
+          <li><a class="ig" href="/integrations/jupyter/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#jupyter"/></svg></span><span class="ig-t"><b>Jupyter</b><span>Runs notebooks and exports them as reports</span></span></a></li>
+          <li><a class="ig" href="/integrations/lean4/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#lean4"/></svg></span><span class="ig-t"><b>Lean</b><span>Checks mathematical proofs, step by step</span></span></a></li>
+          <li><a class="ig" href="/integrations/duckdb/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#duckdb"/></svg></span><span class="ig-t"><b>Local Data &amp; CSV Queries</b><span>Fast answers from CSV and data files</span></span></a></li>
+          <li><a class="ig" href="/integrations/marimo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#marimo"/></svg></span><span class="ig-t"><b>marimo</b><span>Interactive notebooks for data work in Python</span></span></a></li>
+          <li><a class="ig" href="/integrations/mlflow/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mlflow"/></svg></span><span class="ig-t"><b>MLflow</b><span>Compare machine learning runs, metrics and traces</span></span></a></li>
+          <li><a class="ig" href="/integrations/ncbi-datasets/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ncbi-datasets"/></svg></span><span class="ig-t"><b>NCBI Datasets</b><span>Genomes, genes and taxonomy from NCBI databases</span></span></a></li>
+          <li><a class="ig" href="/integrations/rcsb-pdb/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#rcsb-pdb"/></svg></span><span class="ig-t"><b>RCSB PDB &amp; AlphaFold</b><span>Protein structures, AlphaFold models and UniProt data</span></span></a></li>
+          <li><a class="ig" href="/integrations/samtools/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#samtools"/></svg></span><span class="ig-t"><b>Samtools</b><span>Inspects, sorts and indexes SAM, BAM and CRAM files</span></span></a></li>
+          <li><a class="ig" href="/integrations/seqkit/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#seqkit"/></svg></span><span class="ig-t"><b>SeqKit</b><span>Fast FASTA and FASTQ sequence filtering and stats</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="web-media-design" aria-labelledby="web-media-design-title">
+        <h2 id="web-media-design-title">Web, media &amp; design</h2>
+        <p>Video and audio production, 3D and CAD modeling, design files and browsers.</p>
+        <h3>Video, audio &amp; images</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/ffmpeg/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ffmpeg"/></svg></span><span class="ig-t"><b>Audio &amp; Video Converter</b><span>Converts, trims and joins video and audio</span></span></a></li>
+          <li><a class="ig" href="/integrations/auto-editor/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#auto-editor"/></svg></span><span class="ig-t"><b>Automatic Silence Cutter</b><span>Cuts silence and dead air out of video and audio</span></span></a></li>
+          <li><a class="ig" href="/integrations/opencolorio/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opencolorio"/></svg></span><span class="ig-t"><b>Color Pipeline Checks</b><span>Checks color configs, looks and display transforms</span></span></a></li>
+          <li><a class="ig" href="/integrations/comfyui/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#comfyui"/></svg></span><span class="ig-t"><b>ComfyUI</b><span>Runs image and video workflows on your ComfyUI server</span></span></a></li>
+          <li><a class="ig" href="/integrations/descript/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#descript"/></svg></span><span class="ig-t"><b>Descript</b><span>Edits video and podcasts by editing the transcript</span></span></a></li>
+          <li><a class="ig" href="/integrations/elevenlabs/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#elevenlabs"/></svg></span><span class="ig-t"><b>ElevenLabs</b><span>Expressive voices, sound effects, music and dubbing</span></span></a></li>
+          <li><a class="ig" href="/integrations/fal-ai/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fal-ai"/></svg></span><span class="ig-t"><b>fal.ai</b><span>Image, video, audio and 3D generation from many models</span></span></a></li>
+          <li><a class="ig" href="/integrations/frame-io/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#frame-io"/></svg></span><span class="ig-t"><b>Frame.io</b><span>Video review, timed comments and share links</span></span></a></li>
+          <li><a class="ig" href="/integrations/imagemagick/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#imagemagick"/></svg></span><span class="ig-t"><b>Image Editor &amp; Resizer</b><span>Resizes, converts and edits images in bulk</span></span></a></li>
+          <li><a class="ig" href="/integrations/mediainfo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#mediainfo"/></svg></span><span class="ig-t"><b>Media File Inspector</b><span>Shows codecs, frame rates, color tags and audio tracks</span></span></a></li>
+          <li><a class="ig" href="/integrations/whisper-cpp/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#whisper-cpp"/></svg></span><span class="ig-t"><b>Offline Transcription</b><span>Transcribes speech on your machine, word by word</span></span></a></li>
+          <li><a class="ig" href="/integrations/opentimelineio/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opentimelineio"/></svg></span><span class="ig-t"><b>OpenTimelineIO</b><span>Reads, reshapes and checks editorial timelines</span></span></a></li>
+          <li><a class="ig" href="/integrations/replicate/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#replicate"/></svg></span><span class="ig-t"><b>Replicate</b><span>Runs image, video and audio AI models in the cloud</span></span></a></li>
+          <li><a class="ig" href="/integrations/riverside/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#riverside"/></svg></span><span class="ig-t"><b>Riverside</b><span>Searches recordings, edits clips and schedules posts</span></span></a></li>
+          <li><a class="ig" href="/integrations/runway/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#runway"/></svg></span><span class="ig-t"><b>Runway</b><span>AI video, image and audio generation and editing</span></span></a></li>
+          <li><a class="ig" href="/integrations/vhs/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vhs"/></svg></span><span class="ig-t"><b>Terminal Demo Recorder</b><span>Records scripted terminal demos as GIFs and videos</span></span></a></li>
+          <li><a class="ig" href="/integrations/transistor/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#transistor"/></svg></span><span class="ig-t"><b>Transistor</b><span>Podcast episodes, transcripts and download stats</span></span></a></li>
+        </ul>
+        <h3>Design, CAD &amp; 3D</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/blender/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#blender"/></svg></span><span class="ig-t"><b>Blender</b><span>Builds and renders 3D scenes without opening the app</span></span></a></li>
+          <li><a class="ig" href="/integrations/cadquery/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cadquery"/></svg></span><span class="ig-t"><b>CadQuery</b><span>Python-scripted CAD parts exported as exact STEP solids</span></span></a></li>
+          <li><a class="ig" href="/integrations/excalidraw/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#excalidraw"/></svg></span><span class="ig-t"><b>Excalidraw</b><span>Hand-drawn style diagrams, saved as images</span></span></a></li>
+          <li><a class="ig" href="/integrations/figma/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#figma"/></svg></span><span class="ig-t"><b>Figma</b><span>Reads Figma frames: layout, styles, text and components</span></span></a></li>
+          <li><a class="ig" href="/integrations/figma-code-connect/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#figma-code-connect"/></svg></span><span class="ig-t"><b>Figma Code Connect</b><span>Links Figma components to their code</span></span></a></li>
+          <li><a class="ig" href="/integrations/freecad/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#freecad"/></svg></span><span class="ig-t"><b>FreeCAD</b><span>Parametric 3D parts, STEP and STL export, FEM checks</span></span></a></li>
+          <li><a class="ig" href="/integrations/gltf-tools/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#gltf-tools"/></svg></span><span class="ig-t"><b>glTF Checker</b><span>Checks and slims glTF and GLB 3D files for web and AR</span></span></a></li>
+          <li><a class="ig" href="/integrations/kicad/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#kicad"/></svg></span><span class="ig-t"><b>KiCad</b><span>Checks circuit boards and exports fab files from KiCad</span></span></a></li>
+          <li><a class="ig" href="/integrations/openscad/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#openscad"/></svg></span><span class="ig-t"><b>OpenSCAD</b><span>Code-built 3D parts, fit checks and print-ready exports</span></span></a></li>
+        </ul>
+        <h3>Web &amp; browsers</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/browser-use-cloud/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#browser-use-cloud"/></svg></span><span class="ig-t"><b>Browser Use Cloud</b><span>Hosted browser agents that run web tasks for you</span></span></a></li>
+          <li><a class="ig" href="/integrations/dia/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dia"/></svg></span><span class="ig-t"><b>Dia Browser</b><span>Lets agents use your Dia profiles, signed in as you</span></span></a></li>
+          <li><a class="ig" href="/integrations/lighthouse/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#lighthouse"/></svg></span><span class="ig-t"><b>Lighthouse</b><span>Page speed, SEO and accessibility audits</span></span></a></li>
+          <li><a class="ig" href="/integrations/agent-browser/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#agent-browser"/></svg></span><span class="ig-t"><b>Web Browser</b><span>Gives agents their own browser, separate from yours</span></span></a></li>
+          <li><a class="ig" href="/integrations/webflow/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#webflow"/></svg></span><span class="ig-t"><b>Webflow</b><span>Sites, pages, CMS collections and publishing</span></span></a></li>
+          <li><a class="ig" href="/integrations/your-browser/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#your-browser"/></svg></span><span class="ig-t"><b>Your Browser</b><span>Lets agents use your Chrome or Edge, signed in as you</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="everyday-personal" aria-labelledby="everyday-personal-title">
+        <h2 id="everyday-personal-title">Everyday &amp; personal</h2>
+        <p>Email, calendars, messaging, travel, places and personal health data.</p>
+        <h3>Mail &amp; calendar</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/apple-calendar/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#apple-calendar"/></svg></span><span class="ig-t"><b>Apple Calendar</b><span>Events in Calendar on a Mac: read, add and change</span></span></a></li>
+          <li><a class="ig" href="/integrations/cal-com/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cal-com"/></svg></span><span class="ig-t"><b>Cal.com</b><span>Bookings, event types and availability</span></span></a></li>
+          <li><a class="ig" href="/integrations/emails/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#emails"/></svg></span><span class="ig-t"><b>Email</b><span>Read, search and send mail from your own inbox</span></span></a></li>
+          <li><a class="ig" href="/integrations/fastmail/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fastmail"/></svg></span><span class="ig-t"><b>Fastmail</b><span>Mail, contacts and calendars in your Fastmail account</span></span></a></li>
+          <li><a class="ig" href="/integrations/google-workspace/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#google-workspace"/></svg></span><span class="ig-t"><b>Google Workspace</b><span>Gmail, Drive, Docs, Calendar, Chat, Tasks and contacts</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-mail/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-mail"/></svg></span><span class="ig-t"><b>Zoho Mail</b><span>Read, search and send email</span></span></a></li>
+        </ul>
+        <h3>Messaging</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/imessage/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#imessage"/></svg></span><span class="ig-t"><b>iMessage</b><span>Read and send iMessage and SMS from your Mac</span></span></a></li>
+          <li><a class="ig" href="/integrations/nextcloud-talk/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#nextcloud-talk"/></svg></span><span class="ig-t"><b>Nextcloud Talk</b><span>Chats and group conversations on your own Nextcloud</span></span></a></li>
+          <li><a class="ig" href="/integrations/slack/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#slack"/></svg></span><span class="ig-t"><b>Slack</b><span>Channels, threads and direct messages</span></span></a></li>
+          <li><a class="ig" href="/integrations/telegram/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#telegram"/></svg></span><span class="ig-t"><b>Telegram</b><span>Chats, groups and channels, read and answered as you</span></span></a></li>
+          <li><a class="ig" href="/integrations/wacli/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#wacli"/></svg></span><span class="ig-t"><b>WhatsApp</b><span>Your chats, read and answered at a person's pace</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-cliq/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-cliq"/></svg></span><span class="ig-t"><b>Zoho Cliq</b><span>Team chats, channels and messages</span></span></a></li>
+        </ul>
+        <h3>Health, travel &amp; local</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/flighty/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#flighty"/></svg></span><span class="ig-t"><b>Flighty</b><span>Flight status, gates, delays and friend flights</span></span></a></li>
+          <li><a class="ig" href="/integrations/google-places/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#google-places"/></svg></span><span class="ig-t"><b>Google Places</b><span>Places, opening hours, reviews and directions</span></span></a></li>
+          <li><a class="ig" href="/integrations/inbody/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#inbody"/></svg></span><span class="ig-t"><b>InBody</b><span>Body composition scans, muscle, body fat and impedance</span></span></a></li>
+          <li><a class="ig" href="/integrations/kiwi/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#kiwi"/></svg></span><span class="ig-t"><b>Kiwi.com</b><span>Flight search with prices, routes and booking links</span></span></a></li>
+          <li><a class="ig" href="/integrations/uber/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#uber"/></svg></span><span class="ig-t"><b>Uber</b><span>Ride fares, bookings, live trips and receipts</span></span></a></li>
+          <li><a class="ig" href="/integrations/whoop/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#whoop"/></svg></span><span class="ig-t"><b>WHOOP</b><span>Recovery, sleep, strain and workouts</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="files-documents" aria-labelledby="files-documents-title">
+        <h2 id="files-documents-title">Files &amp; documents</h2>
+        <p>Shared drives, meeting transcripts, team wikis, notes and PDF tooling.</p>
+        <h3>Docs, notes &amp; storage</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/apple-notes/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#apple-notes"/></svg></span><span class="ig-t"><b>Apple Notes</b><span>Notes on a Mac: list folders and read notes</span></span></a></li>
+          <li><a class="ig" href="/integrations/box/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#box"/></svg></span><span class="ig-t"><b>Box</b><span>Company files, folders and comments</span></span></a></li>
+          <li><a class="ig" href="/integrations/dropbox/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dropbox"/></svg></span><span class="ig-t"><b>Dropbox</b><span>Files, folders, shared links and file requests</span></span></a></li>
+          <li><a class="ig" href="/integrations/fathom/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fathom"/></svg></span><span class="ig-t"><b>Fathom</b><span>Call recordings, transcripts and summaries</span></span></a></li>
+          <li><a class="ig" href="/integrations/fireflies/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#fireflies"/></svg></span><span class="ig-t"><b>Fireflies</b><span>Meeting transcripts, summaries and action items</span></span></a></li>
+          <li><a class="ig" href="/integrations/granola/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#granola"/></svg></span><span class="ig-t"><b>Granola</b><span>Meeting notes and transcripts from your calls</span></span></a></li>
+          <li><a class="ig" href="/integrations/notesmd/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#notesmd"/></svg></span><span class="ig-t"><b>Local Notes</b><span>A folder of notes, such as an Obsidian vault</span></span></a></li>
+          <li><a class="ig" href="/integrations/nextcloud-files/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#nextcloud-files"/></svg></span><span class="ig-t"><b>Nextcloud Files</b><span>Read, write, search and organize your Nextcloud files</span></span></a></li>
+          <li><a class="ig" href="/integrations/notion/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#notion"/></svg></span><span class="ig-t"><b>Notion</b><span>Pages, databases and comments in your workspace</span></span></a></li>
+          <li><a class="ig" href="/integrations/readwise/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#readwise"/></svg></span><span class="ig-t"><b>Readwise</b><span>Highlights, daily review and the Reader reading queue</span></span></a></li>
+          <li><a class="ig" href="/integrations/adeu/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#adeu"/></svg></span><span class="ig-t"><b>Word Redlining</b><span>Reads, edits and cleans Word files as tracked changes</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-workdrive/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-workdrive"/></svg></span><span class="ig-t"><b>Zoho WorkDrive</b><span>Team folders and shared files</span></span></a></li>
+        </ul>
+        <h3>PDFs &amp; conversion</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/pandoc/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pandoc"/></svg></span><span class="ig-t"><b>Document Converter</b><span>Turns documents into Word, web pages, e-books and more</span></span></a></li>
+          <li><a class="ig" href="/integrations/diff-pdf/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#diff-pdf"/></svg></span><span class="ig-t"><b>PDF Comparison</b><span>Shows what changed between two PDFs</span></span></a></li>
+          <li><a class="ig" href="/integrations/pdfcpu/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#pdfcpu"/></svg></span><span class="ig-t"><b>PDF Print Check</b><span>Checks print PDFs: page boxes, fonts, images, validity</span></span></a></li>
+          <li><a class="ig" href="/integrations/qpdf/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#qpdf"/></svg></span><span class="ig-t"><b>PDF Split &amp; Merge</b><span>Splits, merges, unlocks and repairs PDFs</span></span></a></li>
+          <li><a class="ig" href="/integrations/ocrmypdf/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#ocrmypdf"/></svg></span><span class="ig-t"><b>Searchable PDFs</b><span>Lets you search and copy text in scanned PDFs</span></span></a></li>
+          <li><a class="ig" href="/integrations/tesseract-ocr/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#tesseract-ocr"/></svg></span><span class="ig-t"><b>Text from Images</b><span>Reads text from photos of receipts and statements</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="security-privacy" aria-labelledby="security-privacy-title">
+        <h2 id="security-privacy-title">Security &amp; privacy</h2>
+        <p>Vulnerability scanning, secret detection, compliance checks, vaults and private networks.</p>
+        <h3>Compliance &amp; code audits</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/betterleaks/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#betterleaks"/></svg></span><span class="ig-t"><b>Betterleaks</b><span>Finds leaked passwords, tokens and keys in your code</span></span></a></li>
+          <li><a class="ig" href="/integrations/burp-suite/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#burp-suite"/></svg></span><span class="ig-t"><b>Burp Suite</b><span>Lets agents use your open Burp Suite, with your approval</span></span></a></li>
+          <li><a class="ig" href="/integrations/conftest/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#conftest"/></svg></span><span class="ig-t"><b>Conftest</b><span>Tests config files against your own rules</span></span></a></li>
+          <li><a class="ig" href="/integrations/cosign/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#cosign"/></svg></span><span class="ig-t"><b>Cosign</b><span>Proves who built your containers and files</span></span></a></li>
+          <li><a class="ig" href="/integrations/defectdojo/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#defectdojo"/></svg></span><span class="ig-t"><b>DefectDojo</b><span>Security findings, engagements and scan imports</span></span></a></li>
+          <li><a class="ig" href="/integrations/dependency-track/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dependency-track"/></svg></span><span class="ig-t"><b>Dependency-Track</b><span>Vulnerable components and policy violations by project</span></span></a></li>
+          <li><a class="ig" href="/integrations/foundry/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#foundry"/></svg></span><span class="ig-t"><b>Foundry</b><span>Builds, tests and audits Ethereum smart contracts</span></span></a></li>
+          <li><a class="ig" href="/integrations/scancode-toolkit/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#scancode-toolkit"/></svg></span><span class="ig-t"><b>License Audit</b><span>Finds the licenses and copyrights in your code</span></span></a></li>
+          <li><a class="ig" href="/integrations/opa/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opa"/></svg></span><span class="ig-t"><b>Open Policy Agent</b><span>Checks settings and requests against your rules</span></span></a></li>
+          <li><a class="ig" href="/integrations/opengrep/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#opengrep"/></svg></span><span class="ig-t"><b>Opengrep</b><span>Finds security bugs in source code with your own rules</span></span></a></li>
+          <li><a class="ig" href="/integrations/osv-scanner/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#osv-scanner"/></svg></span><span class="ig-t"><b>OSV-Scanner</b><span>Checks your dependencies for known vulnerabilities</span></span></a></li>
+          <li><a class="ig" href="/integrations/prowler/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#prowler"/></svg></span><span class="ig-t"><b>Prowler</b><span>Checks your cloud accounts for risky settings</span></span></a></li>
+          <li><a class="ig" href="/integrations/trivy/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#trivy"/></svg></span><span class="ig-t"><b>Trivy</b><span>Checks your software for known security problems</span></span></a></li>
+          <li><a class="ig" href="/integrations/vanta/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#vanta"/></svg></span><span class="ig-t"><b>Vanta</b><span>Compliance tests, controls, evidence and vendor risk</span></span></a></li>
+          <li><a class="ig" href="/integrations/yara-x/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#yara-x"/></svg></span><span class="ig-t"><b>YARA-X</b><span>Finds malware and suspicious files with pattern rules</span></span></a></li>
+          <li><a class="ig" href="/integrations/zizmor/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zizmor"/></svg></span><span class="ig-t"><b>zizmor</b><span>Finds security holes in your build and release workflows</span></span></a></li>
+        </ul>
+        <h3>Vaults &amp; private networks</h3>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/bitwarden/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#bitwarden"/></svg></span><span class="ig-t"><b>Bitwarden</b><span>Passwords from your vault, one item at a time</span></span></a></li>
+          <li><a class="ig" href="/integrations/openbao/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#openbao"/></svg></span><span class="ig-t"><b>OpenBao</b><span>Passwords and keys from your team's Vault server</span></span></a></li>
+          <li><a class="ig" href="/integrations/tailscale/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#tailscale"/></svg></span><span class="ig-t"><b>Tailscale</b><span>Your private network and the devices on it</span></span></a></li>
+        </ul>
+      </section>
+      <section class="ig-cat" id="projects-tasks" aria-labelledby="projects-tasks-title">
+        <h2 id="projects-tasks-title">Projects &amp; tasks</h2>
+        <p>Issue trackers, team boards, roadmaps, customer feedback and personal task lists.</p>
+        <ul class="ig-list">
+          <li><a class="ig" href="/integrations/airtable/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#airtable"/></svg></span><span class="ig-t"><b>Airtable</b><span>Bases, tables, records and interfaces</span></span></a></li>
+          <li><a class="ig" href="/integrations/apple-reminders/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#apple-reminders"/></svg></span><span class="ig-t"><b>Apple Reminders</b><span>Reminders on a Mac: read, add, edit and complete</span></span></a></li>
+          <li><a class="ig" href="/integrations/asana/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#asana"/></svg></span><span class="ig-t"><b>Asana</b><span>Team tasks, projects and status updates</span></span></a></li>
+          <li><a class="ig" href="/integrations/canny/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#canny"/></svg></span><span class="ig-t"><b>Canny</b><span>Customer feedback, feature requests and roadmap</span></span></a></li>
+          <li><a class="ig" href="/integrations/clickup/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#clickup"/></svg></span><span class="ig-t"><b>ClickUp</b><span>Tasks, docs, chat and time tracking</span></span></a></li>
+          <li><a class="ig" href="/integrations/dovetail/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#dovetail"/></svg></span><span class="ig-t"><b>Dovetail</b><span>Customer research, interviews, highlights and docs</span></span></a></li>
+          <li><a class="ig" href="/integrations/linear/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#linear"/></svg></span><span class="ig-t"><b>Linear</b><span>Issues, projects and cycles</span></span></a></li>
+          <li><a class="ig" href="/integrations/monday-com/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#monday-com"/></svg></span><span class="ig-t"><b>monday.com</b><span>Boards, items, docs and dashboards</span></span></a></li>
+          <li><a class="ig" href="/integrations/productboard/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#productboard"/></svg></span><span class="ig-t"><b>Productboard</b><span>Product roadmap, features and customer insights</span></span></a></li>
+          <li><a class="ig" href="/integrations/todoist/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#todoist"/></svg></span><span class="ig-t"><b>Todoist</b><span>Tasks, projects and due dates</span></span></a></li>
+          <li><a class="ig" href="/integrations/trello/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#trello"/></svg></span><span class="ig-t"><b>Trello</b><span>Boards, lists, cards and checklists</span></span></a></li>
+          <li><a class="ig" href="/integrations/zoho-projects/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-projects"/></svg></span><span class="ig-t"><b>Zoho Projects</b><span>Projects, tasks, milestones and timesheets</span></span></a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <section class="block paper" aria-labelledby="own-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="own-title">Missing one?</h2>
+        <p>Ask in one message. <span class="nm" translate="no">Pill</span> builds the plugin, tests it and adds it to your integrations.</p>
+        <a class="button signal" href="/#download" data-track="cta:integrations-install-end">Install <span class="nm" translate="no">Pill</span></a>
+      </div>
+      <div class="plug" data-ui aria-hidden="true">
+        <p class="bub me">Build a plugin for our inventory system.</p>
+        <p class="made"><svg viewBox="0 0 24 24"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5zM3 8.5l9 4.5 9-4.5M12 13v7"/></svg><b>Inventory system</b><span>Built, tested and added to your integrations</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

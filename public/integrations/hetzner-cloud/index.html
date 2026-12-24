@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Hetzner Cloud integration: Pill</title>
+<meta name="description" content="Connect Hetzner Cloud to Pill. Cloud servers, volumes and networks. Runs on your Hub with credentials kept local.">
+<link rel="canonical" href="https://pill.dev/integrations/hetzner-cloud/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/integrations/hetzner-cloud/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Hetzner Cloud integration: Pill">
+<meta property="og:description" content="Connect Hetzner Cloud to Pill. Cloud servers, volumes and networks. Runs on your Hub with credentials kept local.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Hetzner Cloud integration: Pill">
+<meta name="twitter:description" content="Connect Hetzner Cloud to Pill. Cloud servers, volumes and networks. Runs on your Hub with credentials kept local.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=5fe0ee54">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/integrations/hetzner-cloud/",
+      "url": "https://pill.dev/integrations/hetzner-cloud/",
+      "name": "Hetzner Cloud",
+      "description": "Connect Hetzner Cloud to Pill. Cloud servers, volumes and networks. Runs on your Hub with credentials kept local.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/integrations/hetzner-cloud/#breadcrumb"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "Thing",
+          "name": "Hetzner Cloud"
+        }
+      ],
+      "mainEntity": {
+        "@id": "https://pill.dev/integrations/hetzner-cloud/#setup"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/integrations/hetzner-cloud/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Integrations",
+          "item": "https://pill.dev/integrations/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Hetzner Cloud",
+          "item": "https://pill.dev/integrations/hetzner-cloud/"
+        }
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pill.dev/integrations/hetzner-cloud/#setup",
+      "name": "Open Hetzner Cloud in Pill",
+      "inLanguage": "en",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "text": "Open Pill. New here? Install Pill first."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "text": "Go to Settings › Integrations › Hetzner Cloud."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "text": "Paste an API key or access token from Hetzner Cloud. Pill seals it on your Hub."
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-integrations-hetzner-cloud">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc ig-doc">
+  <header class="doc-h">
+    <nav class="ig-crumb" aria-label="Breadcrumb">
+      <a href="/integrations/">Integrations</a><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg><a href="/integrations/#software-cloud">Software &amp; cloud</a>
+    </nav>
+    <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D50C2D" d="M1.5 1.5L1.5 22.5L22.5 22.5L22.5 1.5L1.5 1.5ZM5.53 5.02L7.49 5.02C7.94 5.02 8.12 5.21 8.12 5.65L8.12 10.58L15.89 10.58L15.89 5.65C15.89 5.2 16.08 5.02 16.52 5.02L18.47 5.02C18.9 5.02 19.09 5.22 19.1 5.65L19.1 18.35C19.1 18.8 18.91 18.98 18.47 18.98L16.52 18.98C16.08 18.98 15.89 18.79 15.89 18.35L15.89 13.33L8.12 13.33L8.12 18.35C8.12 18.8 7.93 18.98 7.49 18.98L5.53 18.98C5.08 18.98 4.9 18.8 4.9 18.35L4.9 5.65C4.9 5.2 5.08 5.02 5.53 5.02Z"/></svg></span>
+    <h1 class="ig-h1">Hetzner Cloud in <span class="nm" translate="no">Pill</span></h1>
+    <p class="lede">Cloud servers, volumes and networks. Creates, resizes or rebuilds servers in Europe, the US or Singapore, with firewalls, volumes and load balancers.</p>
+    <div class="ig-box">
+      <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <dl class="facts">
+        <dt>Category</dt><dd><a href="/integrations/#software-cloud">Software &amp; cloud</a></dd>
+        <dt>Sign-in</dt><dd>API key or token</dd>
+        <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
+        <dt>Access levels</dt><dd>Read-only, Standard, Admin</dd>
+        <dt>Accounts</dt><dd>Multiple accounts</dd>
+        <dt>Platforms</dt><dd>macOS, Linux</dd>
+        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>AI training</dt><dd>Never by us</dd>
+        <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
+      </dl>
+    </div>
+  </header>
+  <article class="doc-b">
+    <h2>Open Hetzner Cloud in <span class="nm" translate="no">Pill</span></h2>
+    <ol class="doc-steps">
+      <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>Go to <b>Settings › Integrations › Hetzner Cloud</b>.</span></li>
+      <li><span>Paste an API key or access token from Hetzner Cloud. <span class="nm" translate="no">Pill</span> seals it on your Hub.</span></li>
+    </ol>
+
+    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <ul class="doc-asks">
+      <li>List all Hetzner Cloud servers across fsn1 and hel1 with their type, IP and monthly cost.</li>
+      <li>Check firewall rules attached to our build runners to make sure only port 22 and 443 are open.</li>
+      <li>Create a snapshot of db-replica-01 before resizing it to a larger volume.</li>
+    </ul>
+
+    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
+    <dl class="doc-qa">
+      <dt>Signing in</dt><dd>You give <span class="nm" translate="no">Pill</span> an API key or token. What that key allows is the most <span class="nm" translate="no">Pill</span> can do.</dd>
+      <dt>Access</dt><dd>Read-only, Standard or Admin, set for each project. An agent that needs more asks in your Inbox.</dd>
+      <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
+    </dl>
+
+    <h2>Where your data goes</h2>
+    <dl class="doc-qa">
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to Hetzner Cloud, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
+      <dt>Where it is kept</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Hetzner Cloud data or credentials on its servers.</dd>
+      <dt>Where it goes</dt><dd>When an agent works with Hetzner Cloud, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
+      <dt>AI training</dt><dd>We never use your Hetzner Cloud data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
+    </dl>
+
+    <h2>Disconnect any time</h2>
+    <p>Open <b>Settings › Integrations › Hetzner Cloud</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+
+    <h2>Related integrations</h2>
+    <ul class="ig-list">
+      <li><a class="ig" href="/integrations/hostinger/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#6B42E7" d="M15.86 1.5L15.86 7.77L20.93 10.73L20.93 4.08L15.86 1.5ZM3.08 1.5L3.08 11.33L19.54 11.33L14.53 8.58L8 8.58L8 4.15L3.08 1.5ZM15.86 19.78L15.86 15.39L9.29 15.39C9.29 15.42 4.2 12.59 4.2 12.59L20.93 12.67L20.93 22.5L15.86 19.78ZM3.08 13.36L3.08 19.78L8 22.36L8 16.25L3.08 13.36Z"/></svg></span><span class="ig-t"><b>Hostinger</b><span>VPS, web hosting, domains and DNS</span></span></a></li>
+      <li><a class="ig" href="/integrations/kubectl/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#326CE5" d="M10.43 14.06L10.43 14.06L9.56 16.18A4.52 4.52 0 0 1 7.74 13.9L10 13.52L10 13.53A.39 .39 0 0 1 10.43 14.06ZM9.7 12.19A.39 .39 0 0 0 9.85 11.53L9.85 11.52L8.14 9.99A4.5 4.5 0 0 0 7.5 12.84L9.7 12.2L9.7 12.19ZM10.7 10.46A.39 .39 0 0 0 11.31 10.17L11.32 10.16L11.45 7.87A4.5 4.5 0 0 0 8.82 9.13L10.7 10.46L10.7 10.46ZM11.37 12.87L12 13.17L12.63 12.87L12.79 12.19L12.35 11.64L11.65 11.64L11.21 12.19L11.37 12.87ZM12.68 10.16A.39 .39 0 0 0 13.29 10.45L13.3 10.46L15.17 9.13A4.54 4.54 0 0 0 12.55 7.87L12.68 10.16L12.68 10.16ZM22.2 15.38L17.14 21.67A1.4 1.4 0 0 1 16.05 22.19L7.95 22.19A1.4 1.4 0 0 1 6.86 21.67L1.8 15.38A1.39 1.39 0 0 1 1.54 14.21L3.34 6.38C3.43 5.97 3.71 5.62 4.09 5.44L11.39 1.95A1.41 1.41 0 0 1 12.6 1.95L19.91 5.44C20.29 5.62 20.57 5.96 20.66 6.37L22.46 14.21C22.56 14.62 22.46 15.05 22.2 15.38ZM19.32 13.58C19.28 13.57 19.23 13.56 19.19 13.55C19.04 13.52 18.92 13.53 18.77 13.52C18.47 13.49 18.21 13.46 17.99 13.39C17.9 13.36 17.83 13.25 17.8 13.2L17.62 13.15A5.64 5.64 0 0 0 17.53 11.11A5.66 5.66 0 0 0 16.71 9.22C16.76 9.18 16.84 9.1 16.87 9.08C16.87 9 16.87 8.92 16.95 8.83C17.12 8.67 17.34 8.54 17.6 8.37C17.72 8.3 17.84 8.25 17.96 8.16C17.99 8.14 18.03 8.11 18.06 8.08C18.27 7.92 18.32 7.63 18.17 7.44C18.02 7.25 17.72 7.23 17.52 7.4C17.49 7.42 17.45 7.46 17.42 7.48C17.3 7.58 17.23 7.68 17.13 7.78C16.91 8 16.74 8.18 16.54 8.32C16.46 8.37 16.33 8.35 16.28 8.35L16.11 8.46A5.73 5.73 0 0 0 12.48 6.71L12.47 6.52C12.41 6.46 12.35 6.42 12.33 6.3C12.31 6.06 12.34 5.81 12.38 5.51C12.4 5.36 12.43 5.24 12.44 5.09C12.44 5.06 12.44 5 12.44 4.97C12.44 4.7 12.24 4.48 12 4.48C11.76 4.48 11.56 4.7 11.56 4.97L11.56 4.98C11.56 5.01 11.56 5.06 11.56 5.09C11.57 5.24 11.6 5.36 11.62 5.51C11.66 5.81 11.69 6.06 11.67 6.3A.48 .48 0 0 1 11.53 6.52L11.52 6.71A5.62 5.62 0 0 0 7.87 8.46A7.33 7.33 0 0 1 7.72 8.35C7.64 8.36 7.56 8.38 7.46 8.32C7.26 8.19 7.08 8.01 6.87 7.79C6.77 7.69 6.7 7.59 6.58 7.49C6.55 7.46 6.51 7.43 6.48 7.41A.52 .52 0 0 0 6.18 7.29A.42 .42 0 0 0 5.83 7.45C5.68 7.64 5.73 7.93 5.94 8.09L5.94 8.1L6.03 8.17C6.16 8.26 6.27 8.31 6.4 8.38C6.66 8.54 6.87 8.68 7.05 8.84C7.11 8.91 7.13 9.04 7.13 9.09L7.27 9.22A5.65 5.65 0 0 0 6.38 13.16L6.2 13.21C6.15 13.27 6.08 13.37 6.01 13.4C5.79 13.47 5.53 13.5 5.23 13.53C5.08 13.54 4.96 13.53 4.81 13.56C4.78 13.57 4.73 13.58 4.69 13.59L4.69 13.59L4.68 13.59C4.42 13.66 4.26 13.89 4.31 14.13C4.37 14.36 4.62 14.5 4.88 14.44L4.88 14.44L4.89 14.44L5 14.42C5.15 14.38 5.26 14.32 5.4 14.27C5.69 14.16 5.92 14.08 6.16 14.04C6.26 14.03 6.36 14.1 6.41 14.13L6.6 14.1A5.69 5.69 0 0 0 9.12 17.24L9.04 17.43C9.07 17.51 9.1 17.61 9.08 17.68C8.99 17.9 8.85 18.13 8.68 18.39C8.6 18.51 8.52 18.6 8.45 18.74C8.43 18.77 8.41 18.82 8.39 18.86C8.28 19.1 8.36 19.38 8.58 19.48C8.8 19.59 9.07 19.47 9.18 19.23L9.18 19.23C9.2 19.2 9.22 19.15 9.24 19.12C9.3 18.98 9.32 18.86 9.36 18.72C9.48 18.43 9.54 18.13 9.7 17.94C9.75 17.88 9.82 17.86 9.89 17.84L9.99 17.66A5.65 5.65 0 0 0 14.02 17.67L14.11 17.84C14.19 17.87 14.27 17.88 14.34 17.98C14.46 18.18 14.54 18.42 14.64 18.71C14.68 18.85 14.7 18.97 14.76 19.11C14.78 19.15 14.8 19.19 14.82 19.23C14.94 19.47 15.21 19.58 15.42 19.47C15.64 19.37 15.72 19.09 15.61 18.85C15.59 18.82 15.57 18.77 15.55 18.73C15.48 18.6 15.4 18.51 15.32 18.39C15.15 18.13 15.02 17.91 14.93 17.69C14.9 17.58 14.94 17.51 14.96 17.43C14.95 17.42 14.91 17.31 14.89 17.26A5.69 5.69 0 0 0 17.41 14.09C17.47 14.1 17.56 14.11 17.6 14.12C17.66 14.08 17.72 14.02 17.84 14.03C18.08 14.07 18.31 14.15 18.6 14.25C18.74 14.31 18.85 14.37 19 14.41C19.03 14.42 19.07 14.42 19.11 14.43L19.12 14.43L19.12 14.43C19.38 14.49 19.63 14.35 19.69 14.11C19.74 13.88 19.58 13.65 19.32 13.58ZM15.85 9.99L14.14 11.52L14.14 11.52A.39 .39 0 0 0 14.3 12.18L14.3 12.19L16.51 12.83A4.55 4.55 0 0 0 16.41 11.36A4.56 4.56 0 0 0 15.85 9.99ZM12.34 14.65A.38 .38 0 0 0 11.99 14.44A.39 .39 0 0 0 11.66 14.65L11.66 14.65L10.55 16.65A4.52 4.52 0 0 0 13.46 16.66L12.35 14.65L12.34 14.65ZM13.99 13.52A.39 .39 0 0 0 13.75 13.55A.39 .39 0 0 0 13.57 14.05L13.56 14.05L14.45 16.19A4.51 4.51 0 0 0 16.27 13.9L13.99 13.51L13.99 13.52Z"/></svg></span><span class="ig-t"><b>Kubernetes</b><span>Checks and changes the workloads on your clusters</span></span></a></li>
+      <li><a class="ig" href="/integrations/linode/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#00A95C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.75l8 4.5v9.5l-8 4.5-8-4.5v-9.5z" fill="#00A95C" fill-opacity=".18"/><path d="M4 7.25l8 4.5 8-4.5"/><path d="M12 11.75v9.5"/></g></svg></span><span class="ig-t"><b>Linode</b><span>Cloud servers, Kubernetes, volumes and firewalls</span></span></a></li>
+      <li><a class="ig" href="/integrations/opentofu/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#E5A800" d="M10.41 21.84L10.41 21.83L10.38 21.82L3.04 17.79A1.47 1.47 0 0 1 2.28 16.49L2.28 7.51C2.28 6.97 2.57 6.47 3.04 6.21L11.29 1.68A1.48 1.48 0 0 1 12.71 1.68L19.98 5.68L20 5.69L20.01 5.69L20 5.69L20.96 6.21C21.43 6.47 21.72 6.97 21.72 7.51L21.72 16.49C21.72 17.03 21.43 17.53 20.96 17.79L13.62 21.82L13.59 21.83L12.71 22.32C12.27 22.56 11.73 22.56 11.29 22.32L10.41 21.84L10.41 21.84ZM10.94 20.83L10.93 20.83L10.94 20.83C11.17 20.94 11.43 20.79 11.43 20.54L11.43 12.54C11.43 12.41 11.37 12.3 11.26 12.24L3.92 8.2C3.69 8.08 3.41 8.24 3.41 8.5L3.41 16.49C3.41 16.62 3.48 16.73 3.59 16.79L10.93 20.83L10.94 20.83ZM11.43 20.54ZM11.43 20.54ZM9.2 16.34L9.2 16.35L7.48 15.44L7.48 15.44C7.48 15.44 7.48 15.43 7.48 15.43C7.5 15.16 7.62 14.97 7.79 14.88C7.96 14.78 8.18 14.79 8.42 14.91C8.65 15.04 8.86 15.26 9 15.52C9.15 15.77 9.22 16.07 9.2 16.34L9.2 16.34ZM6.5 14.78L6.49 14.78L4.78 13.88L4.78 13.88L4.78 13.87C4.8 13.6 4.91 13.41 5.08 13.31C5.25 13.22 5.47 13.23 5.71 13.35C5.95 13.48 6.15 13.7 6.3 13.95C6.44 14.21 6.52 14.5 6.5 14.77L6.5 14.78ZM19.6 6.91L19.6 6.89A.33 .33 0 0 0 19.43 6.67L12.16 2.68A.34 .34 0 0 0 11.84 2.68L4.57 6.67C4.42 6.75 4.37 6.9 4.4 7.04L4.4 7.05L4.4 7.04C4.42 7.13 4.47 7.21 4.56 7.26L11.84 11.26C11.94 11.32 12.06 11.32 12.16 11.26L19.44 7.26C19.58 7.18 19.63 7.04 19.6 6.91ZM4.41 7.05ZM4.4 7.05C4.4 7.05 4.4 7.04 4.4 7.04C4.4 7.04 4.4 7.04 4.4 7.04L4.4 7.05ZM4 5.68L3.99 5.68C3.99 5.69 4 5.69 4 5.69L4 5.68ZM4 5.69C4 5.69 4 5.69 4 5.69L4 5.69L4 5.69Z"/></svg></span><span class="ig-t"><b>OpenTofu</b><span>Cloud setups written as files, planned, then applied</span></span></a></li>
+      <li><a class="ig" href="/integrations/proxmox/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#E57000" d="M5.81 3.1C4.86 3.58 4.86 3.66 5.75 4.65C10.7 10.16 11.88 11.46 11.97 11.46C12.09 11.48 18.94 3.99 19.02 3.76C19.05 3.7 18.84 3.49 18.57 3.29C18.2 3.02 17.81 2.91 17.07 2.89C15.68 2.79 15.19 3.1 13.47 5.03C12.68 5.91 12.01 6.64 12.01 6.64C12 6.64 11.35 5.93 10.58 5.06C9.81 4.2 8.91 3.34 8.61 3.17C7.91 2.78 6.49 2.75 5.81 3.1ZM2.63 5.32C1.89 5.61 1.5 5.88 1.5 6.09C1.5 6.2 2.66 7.56 4.07 9.12C5.49 10.68 6.64 11.98 6.64 12.01C6.64 12.04 5.48 13.34 4.07 14.9C2.65 16.47 1.51 17.85 1.53 17.97C1.61 18.38 2.85 18.89 3.75 18.89C5.22 18.88 5.55 18.62 8.66 15.22C10.21 13.51 11.49 12.05 11.49 12.01C11.49 11.95 10.23 10.53 8.69 8.83C6.67 6.64 5.69 5.65 5.22 5.44C4.51 5.09 3.36 5.03 2.63 5.32ZM18.79 5.43C18.35 5.65 17.25 6.74 15.34 8.83C13.8 10.53 12.54 11.95 12.54 12.01C12.54 12.07 13.82 13.51 15.37 15.22C18.47 18.62 18.81 18.88 20.28 18.89C21.18 18.89 22.42 18.38 22.5 17.97C22.51 17.83 21.38 16.47 19.96 14.91C18.55 13.36 17.39 12.04 17.39 12.01C17.39 11.98 18.55 10.66 19.96 9.1C21.38 7.55 22.51 6.18 22.5 6.06C22.42 5.67 21.3 5.22 20.34 5.15C19.64 5.12 19.28 5.18 18.79 5.43ZM8.46 16.35C6.58 18.42 5.04 20.18 5.01 20.25C4.98 20.32 5.19 20.53 5.46 20.72C5.83 21 6.22 21.1 6.96 21.13C8.34 21.22 8.85 20.9 10.59 18.94C11.35 18.09 12 17.38 12.01 17.38C12.03 17.38 12.68 18.09 13.45 18.95C15.22 20.92 15.69 21.21 17.07 21.13C17.81 21.1 18.2 21 18.57 20.72C18.84 20.53 19.05 20.32 19.02 20.25C18.94 20.03 12.09 12.54 11.97 12.55C11.91 12.55 10.34 14.26 8.46 16.35Z"/></svg></span><span class="ig-t"><b>Proxmox VE</b><span>Virtual machines and containers on your own servers</span></span></a></li>
+      <li><a class="ig" href="/integrations/vultr/"><span class="ig-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#007BFC" d="M8.81 3.4A1.04 1.04 0 0 0 7.93 2.9L2.55 2.9A1.05 1.05 0 0 0 1.5 3.95A1.06 1.06 0 0 0 1.66 4.51L11.81 20.61A1.06 1.06 0 0 0 13.59 20.61L16.28 16.35A1.08 1.08 0 0 0 16.44 15.79A1.06 1.06 0 0 0 16.28 15.22ZM17.87 11A1.06 1.06 0 0 0 19.65 11L20.57 9.53L22.34 6.73A1.06 1.06 0 0 0 22.5 6.17A1.08 1.08 0 0 0 22.34 5.61L20.94 3.4A1.06 1.06 0 0 0 20.05 2.9L14.67 2.9A1.05 1.05 0 0 0 13.62 3.95A1 1 0 0 0 13.79 4.51Z"/></svg></span><span class="ig-t"><b>Vultr</b><span>Cloud servers, bare metal, block storage and DNS</span></span></a></li>
+    </ul>
+    <p><a href="/integrations/">See every integration</a></p>
+
+    <h2>Help</h2>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> or see <a href="/support/">Support</a>. How we handle data is in the <a href="/privacy/">privacy policy</a>, and the <a href="/terms/">terms of use and EULA</a> apply.</p>
+    <p class="fine">Hetzner Cloud is a trademark of its respective owner. <span class="nm" translate="no">Pill</span> is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Hetzner Cloud.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,5240 @@
+{
+ "repo": "pill-tech/pill",
+ "commit": "259a669da3e9a035ee5cb68fb7eea10ad08089e8",
+ "count": 231,
+ "held": [
+  "confluence",
+  "flyctl",
+  "google-analytics",
+  "google-search-console",
+  "heroku",
+  "jira",
+  "netlify",
+  "planetscale",
+  "quickbooks",
+  "railway",
+  "vdirsyncer"
+ ],
+ "integrations": [
+  {
+   "slug": "actionlint",
+   "name": "Workflow File Checks",
+   "category": "software_cloud",
+   "subcategory": "code",
+   "summary": "Finds mistakes in CI workflow files before they run",
+   "about": "Checks job syntax, expressions, action inputs and shell steps, including untrusted inputs reaching a script.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "adeu",
+   "name": "Word Redlining",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Reads, edits and cleans Word files as tracked changes",
+   "about": "Edits land as real tracked changes with comments, and a clean pass strips names and hidden metadata before sending.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "agent-browser",
+   "name": "Web Browser",
+   "category": "web_media_design",
+   "subcategory": "web",
+   "summary": "Gives agents their own browser, separate from yours",
+   "about": "It starts with none of your sign-ins.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes",
+   "instead": {
+    "slug": "your-browser",
+    "name": "Your Browser",
+    "says": "To let agents use your own Chrome or Edge, signed in as you, use"
+   }
+  },
+  {
+   "slug": "airtable",
+   "name": "Airtable",
+   "category": "projects_tasks",
+   "summary": "Bases, tables, records and interfaces",
+   "about": "Searches and updates records, and builds tables, interfaces and automations in the bases you share.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "alibaba-cloud",
+   "name": "Alibaba Cloud",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud servers, storage and networks on Alibaba's cloud",
+   "about": "Starts and stops servers and manages storage buckets and databases in any region, mainland China included.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "alpha-vantage",
+   "name": "Alpha Vantage",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Stock, forex and crypto prices, fundamentals, indicators",
+   "about": "Reads quotes, price history, options, fundamentals, earnings, news sentiment and technical indicators, with no trading.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "amazon-sp",
+   "name": "Amazon Selling Partner",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Amazon seller sales, stock, listings and FBA",
+   "about": "Reads sales, stock and listing health from Seller Central, and drafts listing or price changes for approval.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "amplitude",
+   "name": "Amplitude",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Product analytics, charts and experiments",
+   "about": "Answers usage questions from your charts, dashboards and cohorts, and reads experiment results.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "appdrop",
+   "name": "AppDrop",
+   "category": "software_cloud",
+   "subcategory": "app_hosting",
+   "summary": "Share your own apps with one install link",
+   "about": "Friends and family install your iPhone, Android or Mac app from one link.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes",
+   "instead": {
+    "slug": "run-cloud",
+    "name": "Run Cloud",
+    "says": "For automated simulator or emulator QA instead, use"
+   }
+  },
+  {
+   "slug": "apple-calendar",
+   "name": "Apple Calendar",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Events in Calendar on a Mac: read, add and change",
+   "mode": "cli",
+   "runs_on": "mac",
+   "platforms": [
+    "macos"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "local_permission"
+   ],
+   "online": "unsaid",
+   "mac_permissions": [
+    "calendars"
+   ]
+  },
+  {
+   "slug": "apple-notes",
+   "name": "Apple Notes",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Notes on a Mac: list folders and read notes",
+   "mode": "cli",
+   "runs_on": "mac",
+   "platforms": [
+    "macos"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "local_permission"
+   ],
+   "online": "unsaid",
+   "mac_permissions": [
+    "automation"
+   ]
+  },
+  {
+   "slug": "apple-reminders",
+   "name": "Apple Reminders",
+   "category": "projects_tasks",
+   "summary": "Reminders on a Mac: read, add, edit and complete",
+   "mode": "cli",
+   "runs_on": "mac",
+   "platforms": [
+    "macos"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "local_permission"
+   ],
+   "online": "unsaid",
+   "mac_permissions": [
+    "reminders"
+   ]
+  },
+  {
+   "slug": "argocd",
+   "name": "Argo CD",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Kubernetes apps kept in sync with Git, and their health",
+   "about": "Shows which apps drifted from Git and why, reads their pods' logs, then syncs or rolls them back.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "asana",
+   "name": "Asana",
+   "category": "projects_tasks",
+   "summary": "Team tasks, projects and status updates",
+   "about": "Finds what is due or blocked, sums up how a project or portfolio is going, and makes changes after you approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "ashby",
+   "name": "Ashby",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Candidates, interviews and hiring pipelines",
+   "about": "Looks up candidates, interview plans, submitted feedback and job pipelines in Ashby, and changes nothing.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "attio",
+   "name": "Attio",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "People, companies, deals and lists in your workspace",
+   "about": "Finds people and companies, reviews deals and list entries, and adds notes or updates records after you approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "australia-legislation",
+   "name": "Australian Legislation",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Australian Commonwealth Acts and legislative instruments",
+   "about": "Finds Commonwealth Acts and instruments by title or register id, with their in-force status, from the official register.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "auto-editor",
+   "name": "Automatic Silence Cutter",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Cuts silence and dead air out of video and audio",
+   "about": "Finds the quiet or still parts, cuts or speeds them up, and can hand the cut to Premiere, Resolve or Final Cut.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "aws",
+   "name": "AWS",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Servers, storage and the rest of Amazon's cloud",
+   "about": "Reaches every Amazon Web Services product, from S3 buckets and EC2 instances to Lambda functions and cost checks.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code",
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "azure",
+   "name": "Azure",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Microsoft's cloud: machines, apps and storage",
+   "about": "Covers subscriptions, virtual machines, Kubernetes clusters, storage accounts and Key Vault secrets.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "beancount",
+   "name": "Beancount",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Balance checks and reports from plain-text books",
+   "about": "Checks double-entry books kept as plain-text files in Git, then reports on them in every currency they hold.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "better-stack",
+   "name": "Better Stack",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Uptime checks, on-call incidents and logs",
+   "about": "Queries production logs and metrics, checks who is on call, and helps triage or resolve incidents.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "betterleaks",
+   "name": "Betterleaks",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Finds leaked passwords, tokens and keys in your code",
+   "about": "Scans folders, git history, piped text and images for leaked credentials, and verifies them live only when allowed.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "bigcapital",
+   "name": "Bigcapital",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Accounts, statements and journals in your Bigcapital",
+   "about": "Reads the books of the Bigcapital you host yourself, and drafts entries on request, with a key you can revoke.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "biomcp",
+   "name": "BioMCP",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "PubMed papers, clinical trials, genes and variants",
+   "about": "Searches PubMed and trial registries together, so a question about a gene or a drug gets papers and studies at once.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "bitwarden",
+   "name": "Bitwarden",
+   "category": "security_privacy",
+   "subcategory": "vaults_network",
+   "summary": "Passwords from your vault, one item at a time",
+   "about": "Reads one approved item, then the vault locks itself again.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "session_vault"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "blender",
+   "name": "Blender",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Builds and renders 3D scenes without opening the app",
+   "about": "Models objects, sets materials, lights and cameras, and renders 3D stills in a Blender session kept warm between steps.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "box",
+   "name": "Box",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Company files, folders and comments",
+   "about": "Finds and reads the files you can open, answers questions about them, and saves new ones after you approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "brex",
+   "name": "Brex",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Company cards, expenses, reimbursements and bills",
+   "about": "Reviews card spend, expenses, reimbursements, budgets and bills, and handles receipts, memos and approvals.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "browser-use-cloud",
+   "name": "Browser Use Cloud",
+   "category": "web_media_design",
+   "subcategory": "web",
+   "summary": "Hosted browser agents that run web tasks for you",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "bruno",
+   "name": "Bruno",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Runs saved API requests and checks the responses",
+   "about": "Collections live as plain files beside your code, and runs can export JSON or JUnit reports.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "buffer",
+   "name": "Buffer",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Social post queue, scheduling and analytics",
+   "about": "Reads your channels and queue, saves ideas and drafts, and adds up post analytics across networks.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "buildkite",
+   "name": "Buildkite",
+   "category": "software_cloud",
+   "subcategory": "code",
+   "summary": "Pipelines, builds and jobs, and why they broke",
+   "about": "Reads why a build broke from its jobs' output, then retries, unblocks or cancels it.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "burp-suite",
+   "name": "Burp Suite",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Lets agents use your open Burp Suite, with your approval",
+   "about": "Agents read proxy history and send requests through your own Burp, which asks you first unless you allow it.",
+   "mode": "stdio_mcp",
+   "runs_on": "one_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "cadquery",
+   "name": "CadQuery",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Python-scripted CAD parts exported as exact STEP solids",
+   "about": "Runs a CadQuery script with the dimensions you give and writes STEP, STL, glTF, SVG or DXF, with no CAD app open.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "cal-com",
+   "name": "Cal.com",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Bookings, event types and availability",
+   "about": "Finds open times, reads and manages bookings, and edits event types on your Cal.com booking pages.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "canada-laws",
+   "name": "Canada Federal Laws",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Canadian federal laws in English and French",
+   "about": "Reads a Canadian federal act in English or French, by section, pinned to the exact revision it quotes.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "canny",
+   "name": "Canny",
+   "category": "projects_tasks",
+   "summary": "Customer feedback, feature requests and roadmap",
+   "about": "Finds what customers ask for and what it is worth, then sorts, merges and answers feedback posts.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "circleci",
+   "name": "CircleCI",
+   "category": "software_cloud",
+   "subcategory": "code",
+   "summary": "Pipelines, runs, job output and flaky tests",
+   "about": "Shows why a run broke from its steps' output and test results, then reruns or cancels it.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "citeurl",
+   "name": "Legal Citation Extractor",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Finds and links the legal citations in a brief",
+   "about": "Cases, statutes and regulations a brief or motion cites.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "clickup",
+   "name": "ClickUp",
+   "category": "projects_tasks",
+   "summary": "Tasks, docs, chat and time tracking",
+   "about": "Finds and updates work in Spaces and Lists, writes docs, posts in chat and logs time.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "close-crm",
+   "name": "Close CRM",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Leads, opportunities, calls and emails in your CRM",
+   "about": "Finds leads and opportunities, reads call and email history, and logs activity or updates records after you approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "cloudflare",
+   "name": "Cloudflare",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Domains, DNS, tunnels, Workers and storage",
+   "about": "Covers every Cloudflare product, from DNS records and cache purges to Workers deploys, R2 buckets and firewall rules.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code",
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "coingecko",
+   "name": "CoinGecko",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Crypto prices, market data, exchanges and coin details",
+   "about": "Reads live and historical prices, market caps, trending coins, exchanges and token details, with no sign-in.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "comfyui",
+   "name": "ComfyUI",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Runs image and video workflows on your ComfyUI server",
+   "about": "Runs text-to-image, image-to-video and upscaling workflows on your own GPU, then brings the finished files back.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "conftest",
+   "name": "Conftest",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Tests config files against your own rules",
+   "about": "Runs policy rules over Kubernetes, Terraform, Dockerfile and CI files, so a bad setting fails before it ships.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "contabo",
+   "name": "Contabo",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud servers, firewalls, snapshots and object storage",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "cosign",
+   "name": "Cosign",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Proves who built your containers and files",
+   "about": "Verifies and makes signatures and attestations for container images and files, keyed or keyless.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "courtlistener",
+   "name": "CourtListener",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Court opinions, dockets and case law search",
+   "about": "Confirms that a cited case exists and says what is claimed, catching made-up citations, for US courts only.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "datadog",
+   "name": "Datadog",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Metrics, logs, traces and alerts",
+   "about": "Follows an alert from its monitor into the logs, traces and dashboards behind it.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "deel",
+   "name": "Deel",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Contracts, people, time off and employment costs",
+   "about": "Reads contracts, people and time off in Deel, and estimates what employing someone costs in another country.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "defectdojo",
+   "name": "DefectDojo",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Security findings, engagements and scan imports",
+   "about": "Reads findings, products and engagements in your DefectDojo, and, if you allow it, imports scans and triages findings.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "dependency-track",
+   "name": "Dependency-Track",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Vulnerable components and policy violations by project",
+   "about": "Shows which projects use a vulnerable component, the worst findings first, and which policies they break, read-only.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "descript",
+   "name": "Descript",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Edits video and podcasts by editing the transcript",
+   "about": "Removes filler words, cuts social clips with captions and exports a timeline for Premiere, Resolve or Final Cut.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "dia",
+   "name": "Dia Browser",
+   "category": "web_media_design",
+   "subcategory": "web",
+   "summary": "Lets agents use your Dia profiles, signed in as you",
+   "about": "Agents work in a background Dia window of their own per profile, so your own windows and tabs stay untouched.",
+   "mode": "stdio_mcp",
+   "runs_on": "one_machine",
+   "platforms": [
+    "macos"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "local_permission"
+   ],
+   "online": "no",
+   "mac_permissions": [
+    "automation"
+   ],
+   "instead": {
+    "slug": "agent-browser",
+    "name": "Web Browser",
+    "says": "For a fresh anonymous browser with none of your sign-ins, use"
+   }
+  },
+  {
+   "slug": "diff-pdf",
+   "name": "PDF Comparison",
+   "category": "files_documents",
+   "subcategory": "pdfs_conversion",
+   "summary": "Shows what changed between two PDFs",
+   "about": "Writes a copy with every changed page highlighted, handy for contract redlines and revised reports.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "digitalocean",
+   "name": "DigitalOcean",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud servers, apps and managed databases",
+   "about": "Creates, resizes or removes cloud servers, and runs Kubernetes clusters, Spaces storage, load balancers and DNS.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "docker",
+   "name": "Docker",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Containers and images on one machine",
+   "about": "Builds, runs and cleans up containers and Compose stacks on a machine where Docker is installed.",
+   "mode": "cli",
+   "runs_on": "one_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "dovetail",
+   "name": "Dovetail",
+   "category": "projects_tasks",
+   "summary": "Customer research, interviews, highlights and docs",
+   "about": "Searches research projects, interview transcripts, highlights and tags, and writes insight docs and comments.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "dropbox",
+   "name": "Dropbox",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Files, folders, shared links and file requests",
+   "about": "Finds, reads and organizes files, brings back earlier versions, and collects files other people send you.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "duckdb",
+   "name": "Local Data & CSV Queries",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Fast answers from CSV and data files",
+   "about": "Joins, filters and totals large CSV and Parquet files in seconds, with no database server to set up.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "dune",
+   "name": "Dune",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Onchain data tables, queries, charts and dashboards",
+   "about": "Finds onchain tables and reads saved results; Standard also runs queries, edits saved work and archives dashboards.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "edgartools",
+   "name": "SEC Filings",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Public company filings, financials and insider trades",
+   "about": "Pulls 10-K and 10-Q sections, financial statements, insider trades and 13F holdings straight from the SEC.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "elevenlabs",
+   "name": "ElevenLabs",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Expressive voices, sound effects, music and dubbing",
+   "about": "Eleven v4 and v3 voices that act out [whispers] and [laughs], plus cloning, SFX, music, dubbing, Flows and voice agents.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "emails",
+   "name": "Email",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Read, search and send mail from your own inbox",
+   "about": "Works with the mail account you already have: sign in with Google or Microsoft, or with an app password.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided",
+    "oauth_pkce"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "eur-lex",
+   "name": "EUR-Lex",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "EU regulations, directives, treaties and EU case law",
+   "about": "Finds an EU act or ruling by its CELEX number or title, with its official link, for EU law across all 27 member states.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "european-law",
+   "name": "European National Law",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "National statutes of nine European countries",
+   "about": "Reads the official statute books of Austria, Germany, Spain, Sweden, Norway, Denmark, Finland, Poland and Ireland.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "exa",
+   "name": "Exa",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Web, code and company search built for agents",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "excalidraw",
+   "name": "Excalidraw",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Hand-drawn style diagrams, saved as images",
+   "about": "Turns a Mermaid sketch or a list of boxes and arrows into a diagram you can keep editing by hand.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "fal-ai",
+   "name": "fal.ai",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Image, video, audio and 3D generation from many models",
+   "about": "Finds a model for the job, checks its inputs and price, then runs it on your fal credits.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "fastmail",
+   "name": "Fastmail",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Mail, contacts and calendars in your Fastmail account",
+   "about": "Searches and reads mail, contacts and calendars, and on Standard drafts, files and sends mail.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "fathom",
+   "name": "Fathom",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Call recordings, transcripts and summaries",
+   "about": "Searches recorded calls, reads transcripts and summaries, and drafts follow-ups from what was actually said.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "ffmpeg",
+   "name": "Audio & Video Converter",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Converts, trims and joins video and audio",
+   "about": "Handles nearly any audio or video format, from MP4 and MOV to MP3 and GIF, and pulls out frames or soundtracks.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "figma",
+   "name": "Figma",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Reads Figma frames: layout, styles, text and components",
+   "about": "Reads a Figma file or frame you link, with its layout, spacing, colors, type and components.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "figma-code-connect",
+   "name": "Figma Code Connect",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Links Figma components to their code",
+   "about": "Dev Mode then shows your real component code beside each design, in place of guessed snippets.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "firebase",
+   "name": "Firebase",
+   "category": "software_cloud",
+   "subcategory": "databases",
+   "summary": "App hosting, sign-in and databases from Google",
+   "about": "Deploys hosting, functions and security rules, edits Firestore data and reads Crashlytics crash reports.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "oauth_pkce"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "fireflies",
+   "name": "Fireflies",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Meeting transcripts, summaries and action items",
+   "about": "Searches past calls and interviews, reads transcripts and summaries, and pulls out decisions and action items.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "flighty",
+   "name": "Flighty",
+   "category": "everyday_personal",
+   "subcategory": "health_rides",
+   "summary": "Flight status, gates, delays and friend flights",
+   "about": "Reads your own Flighty account, so answers include your trips, connections and flight history.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "forgejo",
+   "name": "Forgejo",
+   "category": "software_cloud",
+   "subcategory": "code",
+   "summary": "Repositories, issues and pull requests on your own forge",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "foundry",
+   "name": "Foundry",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Builds, tests and audits Ethereum smart contracts",
+   "about": "Compiles Solidity, runs fuzz and invariant tests on a local or forked chain; broadcast and key flags need full access.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "frame-io",
+   "name": "Frame.io",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Video review, timed comments and share links",
+   "about": "Finds versions, reads frame-accurate feedback, and replies on the exact timecode your reviewers marked.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "fred",
+   "name": "FRED",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "US and international economic data, graphs and downloads",
+   "about": "Finds economic series from the St. Louis Fed, reads their observations and makes FRED graphs and CSV downloads.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "freecad",
+   "name": "FreeCAD",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Parametric 3D parts, STEP and STL export, FEM checks",
+   "about": "Works inside the FreeCAD you have open, so every part it builds stays an editable model you can keep refining.",
+   "mode": "stdio_mcp",
+   "runs_on": "one_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "front",
+   "name": "Front",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Shared inbox conversations, drafts and contacts",
+   "about": "Triages your Front inboxes, reads whole conversations and writes drafts for you to send.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "gcp",
+   "name": "Google Cloud",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Projects, servers, Kubernetes and logs on Google's cloud",
+   "about": "Reaches every Google Cloud product, from Compute Engine and GKE to Cloud Run, Cloud SQL and Cloud Logging.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "oauth_pkce"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "github",
+   "name": "GitHub",
+   "category": "software_cloud",
+   "subcategory": "code",
+   "summary": "Repositories, pull requests, issues and checks",
+   "about": "Covers pull requests and reviews, issues, Actions runs with their logs, and releases, on any repository you can reach.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "gitlab",
+   "name": "GitLab",
+   "category": "software_cloud",
+   "subcategory": "code",
+   "summary": "Repositories, merge requests and pipelines",
+   "about": "Works with gitlab.com or your own server, from merge request reviews to pipeline job logs and releases.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code",
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "gleif",
+   "name": "GLEIF",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Legal entity identifiers and their registration status",
+   "about": "Confirms who a company is by its LEI, with its registered address, parent and renewal status, in any country.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "gltf-tools",
+   "name": "glTF Checker",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Checks and slims glTF and GLB 3D files for web and AR",
+   "about": "Reports meshes, textures and GPU memory, validates against the Khronos spec, then compresses or resizes.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "google-places",
+   "name": "Google Places",
+   "category": "everyday_personal",
+   "subcategory": "health_rides",
+   "summary": "Places, opening hours, reviews and directions",
+   "about": "Finds restaurants, shops and venues near any address, with ratings, phone numbers and photos.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "google-workspace",
+   "name": "Google Workspace",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Gmail, Drive, Docs, Calendar, Chat, Tasks and contacts",
+   "about": "One Google sign-in reaches Google's own servers, and Google's asks before a send, share or delete come to your Inbox.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "govinfo",
+   "name": "GovInfo",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "US federal laws, regulations and the Federal Register",
+   "about": "GovInfo also has congressional bills and federal statutes from GPO, for US law only.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "grafana",
+   "name": "Grafana",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Dashboards, metrics, logs and alerts in one place",
+   "about": "Queries Prometheus and Loki, reads dashboards, traces and alert rules, and on Standard edits dashboards and silences.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "granola",
+   "name": "Granola",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Meeting notes and transcripts from your calls",
+   "about": "Finds past meetings, reads your enhanced notes and transcripts, and pulls out decisions, follow-ups and quotes.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "greenhouse",
+   "name": "Greenhouse",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Candidates, applications, jobs and scorecards",
+   "about": "Reads candidates, applications, jobs and scorecards in Greenhouse Recruiting, within the access your company turns on.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "growthbook",
+   "name": "GrowthBook",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Feature flags, experiments and results",
+   "about": "Reads flags, experiments and their results, and on Standard drafts and publishes flag or rule changes.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "gusto",
+   "name": "Gusto",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Payroll, employees, contractors, pay and time off",
+   "about": "Reads and updates people, pay and hours, but can't run payroll; only a full Gusto admin can connect it.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "helm",
+   "name": "Helm",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Installs and updates apps on a Kubernetes cluster",
+   "about": "Renders a chart before it goes in, and rolls a release back when an upgrade goes wrong.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "help-scout",
+   "name": "Help Scout",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Support conversations, customers and reports",
+   "about": "Finds and summarizes support conversations, customer history, reports and help articles, without changing anything.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "hetzner-cloud",
+   "name": "Hetzner Cloud",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud servers, volumes and networks",
+   "about": "Creates, resizes or rebuilds servers in Europe, the US or Singapore, with firewalls, volumes and load balancers.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "hibob",
+   "name": "HiBob",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "People, time off, org chart and HR reports",
+   "about": "Answers people questions from Bob, HiBob's HR platform, within each employee's own Bob permissions.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "hledger",
+   "name": "hledger",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Balances and reports from plain-text account books",
+   "about": "Reads double-entry journals and bank CSVs into balance sheets, income statements, registers and checks.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "honeycomb",
+   "name": "Honeycomb",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Traces, events, SLOs and the queries behind them",
+   "about": "Queries traces and events to find what slow or erroring calls have in common.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "hospitable",
+   "name": "Hospitable",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Short-term rental bookings, calendars and guest inbox",
+   "about": "Reads properties, bookings, calendars, payouts and guest messages, and on Standard messages guests.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "hostinger",
+   "name": "Hostinger",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "VPS, web hosting, domains and DNS",
+   "about": "Manages VPS machines, websites, domains and WordPress; buying a new VPS plan always asks you first.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "hubspot",
+   "name": "HubSpot",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Contacts, companies, deals and tickets in your CRM",
+   "about": "Looks up contacts and deals, reviews the pipeline and support tickets, and updates records after you approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "huggingface",
+   "name": "Hugging Face",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Open-source AI models, datasets and demo apps",
+   "about": "Searches and downloads models or datasets, publishes to your own repos and runs jobs on Hub hardware.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "imagemagick",
+   "name": "Image Editor & Resizer",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Resizes, converts and edits images in bulk",
+   "about": "Works on whole folders at once: crop, compress, add text or borders, and convert between PNG, JPEG, WebP and HEIC.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "imessage",
+   "name": "iMessage",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Read and send iMessage and SMS from your Mac",
+   "about": "Searches your conversations and sends a text or a file as you, only when you ask.",
+   "mode": "cli",
+   "runs_on": "mac",
+   "platforms": [
+    "macos"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "local_permission"
+   ],
+   "online": "unsaid",
+   "mac_permissions": [
+    "full_disk_access",
+    "automation"
+   ]
+  },
+  {
+   "slug": "inbody",
+   "name": "InBody",
+   "category": "everyday_personal",
+   "subcategory": "health_rides",
+   "summary": "Body composition scans, muscle, body fat and impedance",
+   "about": "Reads your past scans too, so you can see how weight, muscle and body fat change over time.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "incident-io",
+   "name": "incident.io",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Incidents, alerts and on-call in incident.io",
+   "about": "Reads incidents, alerts, schedules and follow-ups, and on a read and write connection acts on them.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "intercom",
+   "name": "Intercom",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Customer conversations, contacts and help articles",
+   "about": "Reads customer conversations, contacts and help articles, and leaves internal notes. It never replies to a customer.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "japan-laws",
+   "name": "Japan e-Gov Laws",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Japanese national laws, cabinet orders and ordinances",
+   "about": "Reads Japan's national laws in Japanese from e-Gov, whole or article by article, as of their current revision.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "jupyter",
+   "name": "Jupyter",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Runs notebooks and exports them as reports",
+   "about": "Re-runs notebooks top to bottom and turns them into web pages, scripts, slides or clean copies without outputs.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "kicad",
+   "name": "KiCad",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Checks circuit boards and exports fab files from KiCad",
+   "about": "Runs design and electrical rule checks, then exports Gerbers, drill files, BOMs, STEP models and board images.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "kiwi",
+   "name": "Kiwi.com",
+   "category": "everyday_personal",
+   "subcategory": "health_rides",
+   "summary": "Flight search with prices, routes and booking links",
+   "about": "Finds one-way and return flights between places on your dates, with prices, stops and a link to book on Kiwi.com.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "klaviyo",
+   "name": "Klaviyo",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Email and text marketing, flows and audiences",
+   "about": "Reads campaign and flow results, segments and profiles, and makes the changes you ask for.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "korea-law",
+   "name": "Korea National Law",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "South Korean national statutes, article by article",
+   "about": "Finds a Korean statute by name and reads it article by article, from the government's own legal information service.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "kubectl",
+   "name": "Kubernetes",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Checks and changes the workloads on your clusters",
+   "about": "Reads pods, logs and events to find what broke, with Secrets, shells and changes kept for higher levels.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "launchdarkly",
+   "name": "LaunchDarkly",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Feature flags, rollouts and experiments",
+   "about": "Reads flags, targeting and rollouts in every environment, and on Standard toggles flags and changes targeting.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "lean4",
+   "name": "Lean",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Checks mathematical proofs, step by step",
+   "about": "Confirms a theorem really holds, and points to the exact step where a proof fails.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "lighthouse",
+   "name": "Lighthouse",
+   "category": "web_media_design",
+   "subcategory": "web",
+   "summary": "Page speed, SEO and accessibility audits",
+   "about": "Scores a page's performance, accessibility, SEO and best practices in a local Chrome, with a fix per audit.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "linear",
+   "name": "Linear",
+   "category": "projects_tasks",
+   "summary": "Issues, projects and cycles",
+   "about": "Triages bugs, files and updates issues, and plans projects and cycles alongside your team.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "linode",
+   "name": "Linode",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud servers, Kubernetes, volumes and firewalls",
+   "about": "Runs on Akamai's cloud: create, resize or rebuild servers, and manage load balancers, block storage and domains.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "marimo",
+   "name": "marimo",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Interactive notebooks for data work in Python",
+   "about": "Converts Jupyter notebooks to marimo and back, and exports any notebook as a web page or a Python script.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "mediainfo",
+   "name": "Media File Inspector",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Shows codecs, frame rates, color tags and audio tracks",
+   "about": "Reads a video or audio file's every stream and tag, as text or JSON, without decoding or changing a frame.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "mercury",
+   "name": "Mercury",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Business bank balances, transactions and payments",
+   "about": "Reads balances, transactions and statements, and drafts payments and transfers that wait for approval in Mercury.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "microsoft-sentinel",
+   "name": "Microsoft Sentinel",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Hunt through security incidents, alerts and logs",
+   "about": "Queries Sentinel incidents, alerts and security logs, read-only, through an app in your own tenant.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "mixpanel",
+   "name": "Mixpanel",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Product analytics: events, funnels and retention",
+   "about": "Answers questions about how people use your product from events, funnels, flows and retention reports.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "mlflow",
+   "name": "MLflow",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Compare machine learning runs, metrics and traces",
+   "about": "Reads experiments, runs, metrics and traces from your tracking server or a local store, and fetches run artifacts.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no",
+   "accounts": true
+  },
+  {
+   "slug": "monarch",
+   "name": "Monarch",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Accounts, transactions, budgets and net worth",
+   "about": "Answers from your accounts, transactions, budgets, investments and net worth; changes need write access.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "monday-com",
+   "name": "monday.com",
+   "category": "projects_tasks",
+   "summary": "Boards, items, docs and dashboards",
+   "about": "Finds and edits items, posts updates, writes docs, and builds dashboards and forms.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "mustang",
+   "name": "E-Invoice Validator",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Validates EU e-invoices: ZUGFeRD, Factur-X, XRechnung",
+   "about": "Validates e-invoice PDFs and XML against EN 16931 and XRechnung rules offline, and converts or extracts them on request.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "ncbi-datasets",
+   "name": "NCBI Datasets",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Genomes, genes and taxonomy from NCBI databases",
+   "about": "Downloads reference genomes, gene sequences and virus data as ready-made packages, or just a quick summary.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "neon",
+   "name": "Neon",
+   "category": "software_cloud",
+   "subcategory": "databases",
+   "summary": "Postgres databases that branch like code",
+   "about": "Lists projects, branches and tables; Standard also runs queries and creates, resets or deletes branches.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "new-relic",
+   "name": "New Relic",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Apps, alerts, logs and the queries behind them",
+   "about": "Queries telemetry with NRQL, follows an alert to the entity behind it and reads its logs and errors.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "nextcloud-files",
+   "name": "Nextcloud Files",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Read, write, search and organize your Nextcloud files",
+   "about": "Works with the Nextcloud you host yourself, signed in with an app password you can revoke at any time.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "nextcloud-talk",
+   "name": "Nextcloud Talk",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Chats and group conversations on your own Nextcloud",
+   "about": "Reads your rooms and drafts replies; nothing is sent, reacted to or invited until you approve it.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "notesmd",
+   "name": "Local Notes",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "A folder of notes, such as an Obsidian vault",
+   "about": "Works on the plain note files on disk, so your notes stay in the folder and app you already use.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "notion",
+   "name": "Notion",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Pages, databases and comments in your workspace",
+   "about": "Searches the whole workspace, queries task databases, and creates or edits pages and comments.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "ocrmypdf",
+   "name": "Searchable PDFs",
+   "category": "files_documents",
+   "subcategory": "pdfs_conversion",
+   "summary": "Lets you search and copy text in scanned PDFs",
+   "about": "Adds a hidden text layer in many languages, and straightens and rotates crooked pages along the way.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "opa",
+   "name": "Open Policy Agent",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Checks settings and requests against your rules",
+   "about": "Checks Kubernetes manifests, infrastructure plans or API calls against policy rules you write, with tests for the rules.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "openalex",
+   "name": "OpenAlex",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Search papers, authors and citations worldwide",
+   "about": "Finds papers and authors across hundreds of millions of works, follows citations and checks that a reference is real.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "openbao",
+   "name": "OpenBao",
+   "category": "security_privacy",
+   "subcategory": "vaults_network",
+   "summary": "Passwords and keys from your team's Vault server",
+   "about": "Reads and writes team secrets, issues TLS certificates and encrypts data; works with HashiCorp Vault too.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "session_vault"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "opencolorio",
+   "name": "Color Pipeline Checks",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Checks color configs, looks and display transforms",
+   "about": "Loads every color space, display, view and lookup table a config names, and reports each one that is missing.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "opengrep",
+   "name": "Opengrep",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Finds security bugs in source code with your own rules",
+   "about": "Matches code patterns and tracks tainted data across 30+ languages, using only rule files you keep locally.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "openscad",
+   "name": "OpenSCAD",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Code-built 3D parts, fit checks and print-ready exports",
+   "about": "Measures what it models, from clearances and hole fits to overhangs, so a part is checked before it is printed.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "opentimelineio",
+   "name": "OpenTimelineIO",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Reads, reshapes and checks editorial timelines",
+   "about": "Lists what a timeline holds, flattens or redacts it, and checks every range against its media.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "opentofu",
+   "name": "OpenTofu",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud setups written as files, planned, then applied",
+   "about": "Shows exactly what will change before anything is applied, and works with existing Terraform files.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "osv-scanner",
+   "name": "OSV-Scanner",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Checks your dependencies for known vulnerabilities",
+   "about": "Matches lockfiles, manifests, SBOMs and images against the open OSV.dev database, and plans upgrades that fix them.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "pagerduty",
+   "name": "PagerDuty",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Who is on call, and the incidents paging them",
+   "about": "Finds who is on call, reads an incident's alerts, notes and timeline, and on Standard updates or resolves it.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "pandadoc",
+   "name": "PandaDoc",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Proposals, contracts and e-signatures",
+   "about": "Drafts documents from your templates, sends them for signature and tracks who has opened and signed them.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "pandoc",
+   "name": "Document Converter",
+   "category": "files_documents",
+   "subcategory": "pdfs_conversion",
+   "summary": "Turns documents into Word, web pages, e-books and more",
+   "about": "Converts between dozens of formats, keeping citations, tables of contents and your own templates.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "paypal",
+   "name": "PayPal",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Invoices, orders, disputes and transactions",
+   "about": "Looks up transactions, invoices, orders and disputes in your PayPal business account, and drafts invoices when you ask.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "pdfcpu",
+   "name": "PDF Print Check",
+   "category": "files_documents",
+   "subcategory": "pdfs_conversion",
+   "summary": "Checks print PDFs: page boxes, fonts, images, validity",
+   "about": "Lists each page's trim, bleed and media boxes, embedded fonts and images, and checks the file is valid PDF.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "pendo",
+   "name": "Pendo",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Product usage, guides, feedback and NPS",
+   "about": "Answers questions about page and feature adoption, visitors, accounts, guides, NPS and feedback.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "perplexity",
+   "name": "Perplexity",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Web answers with sources, and deep research",
+   "about": "Every answer cites its sources, and deep research gathers many of them into one report.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "personio",
+   "name": "Personio",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Employees, absences, reviews and applicants",
+   "about": "Reads employees, absences, performance reviews and applicants in Personio, within your own Personio permissions.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "pipedrive",
+   "name": "Pipedrive",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Deals, leads, contacts and activities in your CRM",
+   "about": "Reviews your pipeline, finds deals, and adds or updates records after you approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "playwright",
+   "name": "Playwright",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Tests a website in a real browser",
+   "about": "Runs end-to-end suites in Chromium, Firefox and WebKit, and saves full-page screenshots or PDFs.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "posthog",
+   "name": "PostHog",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Product analytics, flags and experiments",
+   "about": "Queries funnels and trends, flips feature flags and reads experiment results.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "productboard",
+   "name": "Productboard",
+   "category": "projects_tasks",
+   "summary": "Product roadmap, features and customer insights",
+   "about": "Reads features, notes and roadmaps, ties customer feedback to features and keeps specs up to date.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "prowler",
+   "name": "Prowler",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Checks your cloud accounts for risky settings",
+   "about": "Checks AWS, Azure, Google Cloud, Kubernetes and more against CIS, NIST and ISO; uploads and fixes need more access.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "proxmox",
+   "name": "Proxmox VE",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Virtual machines and containers on your own servers",
+   "about": "Clones, starts, snapshots or migrates VMs and containers on a homelab or cluster one of your machines reaches.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "pylon",
+   "name": "Pylon",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Support issues, customer accounts and help articles",
+   "about": "Triages support issues, reads an account's history and drafts replies for you to approve.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "qpdf",
+   "name": "PDF Split & Merge",
+   "category": "files_documents",
+   "subcategory": "pdfs_conversion",
+   "summary": "Splits, merges, unlocks and repairs PDFs",
+   "about": "Reorders, rotates or picks pages and removes a known password, without touching the text inside.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "quarto",
+   "name": "Quarto",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Turns notebooks and notes into reports and slides",
+   "about": "Renders notebooks and plain-text notes into polished reports, slides, PDFs and web pages, re-running code when asked.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "ramp",
+   "name": "Ramp",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Company cards, spend, bills and approvals",
+   "about": "Reviews card spend, bills, vendors and reimbursements, and handles approvals, receipts and memos.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "rcsb-pdb",
+   "name": "RCSB PDB & AlphaFold",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Protein structures, AlphaFold models and UniProt data",
+   "about": "Finds experimental and predicted structures, their ligands and similar folds, read-only.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "readwise",
+   "name": "Readwise",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Highlights, daily review and the Reader reading queue",
+   "about": "Searches highlights and Reader documents by meaning; Standard also saves, tags and moves them and deletes highlights.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "remote-com",
+   "name": "Remote.com",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Employees, contracts, payroll runs and time off",
+   "about": "Reads employment, payroll and time-off data in Remote for employers, and employees' own records for themselves.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "replicate",
+   "name": "Replicate",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Runs image, video and audio AI models in the cloud",
+   "about": "Runs hosted open models for images, photo edits, video, music and upscaling, billed to your Replicate account.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "resend",
+   "name": "Resend",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Sends email from your own domain",
+   "about": "Sends transactional mail and broadcasts to a list, and tracks whether each message was delivered.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "rippling",
+   "name": "Rippling",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "People, org chart, time off and company data",
+   "about": "Reaches Rippling and any other app your admin assigned you in its MCP Gateway; needs a Rippling AI plan.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "riverside",
+   "name": "Riverside",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Searches recordings, edits clips and schedules posts",
+   "about": "Finds a moment by what was said, turns recordings into captioned edits, and preps your studio's teleprompter.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "rootly",
+   "name": "Rootly",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Incidents, on-call schedules, alerts and retrospectives",
+   "about": "Pulls up an incident's timeline, who is on call and similar past incidents, then updates or resolves it.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "run-cloud",
+   "name": "Run Cloud",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Cloud iOS simulators and Android emulators",
+   "about": "Installs your build, taps and types through its screens and takes screenshots, with no device of your own.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "runway",
+   "name": "Runway",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "AI video, image and audio generation and editing",
+   "about": "Turns stills into clips, upscales them and runs saved workflows, each job paid in Runway credits.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "samtools",
+   "name": "Samtools",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Inspects, sorts and indexes SAM, BAM and CRAM files",
+   "about": "Merges and filters alignments, and reports depth, coverage and flag statistics for a sequencing run.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "sanity",
+   "name": "Sanity",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "The content behind your sites and apps",
+   "about": "Runs content queries, creates or patches documents, and manages datasets and Studio deploys.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "scancode-toolkit",
+   "name": "License Audit",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Finds the licenses and copyrights in your code",
+   "about": "Writes an SPDX or CycloneDX bill of materials you can hand to legal before you ship.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "sentry",
+   "name": "Sentry",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Errors and slow pages in your apps",
+   "about": "Reads the stack trace behind an error and the release that brought it in, and on Standard resolves or archives it.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "seqkit",
+   "name": "SeqKit",
+   "category": "research_data",
+   "subcategory": "notebooks_data",
+   "summary": "Fast FASTA and FASTQ sequence filtering and stats",
+   "about": "Filters, deduplicates, samples and converts sequencing reads, even in files too big to open.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "shiphero",
+   "name": "ShipHero",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Warehouse inventory, orders, shipments and returns",
+   "about": "Looks up stock by SKU, held orders, shipments, purchase orders and returns, and updates them when allowed.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "shippo",
+   "name": "Shippo",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Shipping rates, labels and parcel tracking",
+   "about": "Compares carrier rates, checks addresses and tracks parcels in your Shippo account, and buys labels when you say so.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "shopify",
+   "name": "Shopify",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Orders, products, customers and inventory in your store",
+   "about": "Answers questions like what sold this week or what is running low, straight from your store's admin data.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "device_code"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "slack",
+   "name": "Slack",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Channels, threads and direct messages",
+   "about": "Catches you up on a discussion or finds a decision; replies go out only after you approve them.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "splunk",
+   "name": "Splunk",
+   "category": "software_cloud",
+   "subcategory": "monitoring_testing",
+   "summary": "Search your Splunk logs, indexes and alerts",
+   "about": "Runs SPL searches and reads indexes and server info through the Splunk MCP Server on your own Splunk.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "squawk",
+   "name": "Squawk",
+   "category": "software_cloud",
+   "subcategory": "databases",
+   "summary": "Catches database migrations that would lock tables",
+   "about": "Reads a Postgres migration before it runs and flags locks, rewrites and steps that break a running app.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "statsig",
+   "name": "Statsig",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Feature gates, experiments and product analytics",
+   "about": "Checks gates, experiments and metrics, reads experiment results, and on Standard changes gates and rollouts.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "stripe",
+   "name": "Stripe",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Payments, customers and invoices",
+   "about": "Looks up charges and subscriptions, issues refunds and reads account events for the Stripe account you run.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "stripe-link",
+   "name": "Stripe Link",
+   "category": "business_finance",
+   "subcategory": "payments_shops",
+   "summary": "Pay with your Link wallet, one approved card at a time",
+   "about": "Every purchase waits for your approval in the Link app, and each card number works only once.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "supabase",
+   "name": "Supabase",
+   "category": "software_cloud",
+   "subcategory": "databases",
+   "summary": "Postgres, sign-in and storage for an app",
+   "about": "Inspects tables, logs and advisors, and on Standard runs SQL, applies migrations and deploys Edge Functions.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "tailscale",
+   "name": "Tailscale",
+   "category": "security_privacy",
+   "subcategory": "vaults_network",
+   "summary": "Your private network and the devices on it",
+   "about": "Read-only: sees which devices are online, their addresses, and whether they can reach each other.",
+   "mode": "cli",
+   "runs_on": "one_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "unsaid"
+  },
+  {
+   "slug": "taiwan-laws",
+   "name": "Taiwan Laws & Regulations",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Taiwan's central laws and regulations, in Chinese",
+   "about": "Searches and reads Taiwan's central laws in Chinese, from the Ministry of Justice's own database.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "tectonic",
+   "name": "Tectonic",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Builds TeX papers and theses into PDFs",
+   "about": "Compiles TeX papers, theses and journal templates into PDFs in one step, fetching only the packages each uses.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "telegram",
+   "name": "Telegram",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Chats, groups and channels, read and answered as you",
+   "about": "Searches chats and contacts; each reply, file or reaction waits for your approval.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "qr_code",
+    "api_key_guided"
+   ],
+   "online": "unsaid",
+   "accounts": true
+  },
+  {
+   "slug": "tesseract-ocr",
+   "name": "Text from Images",
+   "category": "files_documents",
+   "subcategory": "pdfs_conversion",
+   "summary": "Reads text from photos of receipts and statements",
+   "about": "Pulls words, lines and per-word confidence out of photos and image scans, in over 100 languages.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "todoist",
+   "name": "Todoist",
+   "category": "projects_tasks",
+   "summary": "Tasks, projects and due dates",
+   "about": "Adds tasks with due dates, checks off what is done and shows today and upcoming at a glance.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "transistor",
+   "name": "Transistor",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Podcast episodes, transcripts and download stats",
+   "about": "Drafts and schedules episodes, edits a whole back catalog at once, and pulls quotes from transcripts and downloads.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "trello",
+   "name": "Trello",
+   "category": "projects_tasks",
+   "summary": "Boards, lists, cards and checklists",
+   "about": "Adds and moves cards, updates checklists, and reads your Trello Inbox and Planner.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "trivy",
+   "name": "Trivy",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Checks your software for known security problems",
+   "about": "Scans container images, folders and repositories for known vulnerabilities, leaked secrets and risky settings.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "typefully",
+   "name": "Typefully",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Social post drafts, threads and scheduling",
+   "about": "Writes drafts and threads for X, LinkedIn, Threads, Bluesky and Mastodon, and reads your queue.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "typst",
+   "name": "Typst",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Typesets papers and reports as polished PDFs",
+   "about": "Compiles papers, letters, invoices and CVs in seconds, with real fonts, math and page layouts.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "uber",
+   "name": "Uber",
+   "category": "everyday_personal",
+   "subcategory": "health_rides",
+   "summary": "Ride fares, bookings, live trips and receipts",
+   "about": "Every ride request shows its fare first and waits for your confirmation before a car is booked.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "browser_session"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "uk-legislation",
+   "name": "UK Legislation",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "UK Acts and statutory instruments, section by section",
+   "about": "Reads UK Acts and statutory instruments by section, saying where each applies and which amendments are pending.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "uruguay-impo",
+   "name": "Uruguay IMPO",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Uruguayan national laws, article by article",
+   "about": "Reads one article of a Uruguayan law by its number and year, from IMPO, the official gazette's own database.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "vanta",
+   "name": "Vanta",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Compliance tests, controls, evidence and vendor risk",
+   "about": "Finds failing compliance tests and why, and what a framework, vendor or person still needs.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "vercel",
+   "name": "Vercel",
+   "category": "software_cloud",
+   "subcategory": "app_hosting",
+   "summary": "Deploys, domains and logs for web apps",
+   "about": "Inspects deployments and their logs, manages environment variables and domains, and promotes or rolls back a release.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "device_code"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "vhs",
+   "name": "Terminal Demo Recorder",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Records scripted terminal demos as GIFs and videos",
+   "about": "Plays a short script of keystrokes in a real terminal and renders it frame-exact to GIF, MP4 or WebM.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "vultr",
+   "name": "Vultr",
+   "category": "software_cloud",
+   "subcategory": "cloud_servers",
+   "summary": "Cloud servers, bare metal, block storage and DNS",
+   "about": "Bills servers by the hour in many regions, with snapshots, private networks and Kubernetes alongside.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "wacli",
+   "name": "WhatsApp",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Your chats, read and answered at a person's pace",
+   "about": "Searches chats and groups; each message or file sent as you waits for your approval.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "qr_code"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "webflow",
+   "name": "Webflow",
+   "category": "web_media_design",
+   "subcategory": "web",
+   "summary": "Sites, pages, CMS collections and publishing",
+   "about": "Reads and edits pages, CMS items and forms on the sites you authorize, and can publish them.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "whisper-cpp",
+   "name": "Offline Transcription",
+   "category": "web_media_design",
+   "subcategory": "video_audio_images",
+   "summary": "Transcribes speech on your machine, word by word",
+   "about": "Turns recordings into timed subtitles and word-level transcripts without sending audio anywhere.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "whoop",
+   "name": "WHOOP",
+   "category": "everyday_personal",
+   "subcategory": "health_rides",
+   "summary": "Recovery, sleep, strain and workouts",
+   "about": "Compares recovery, sleep and strain across days or weeks, including HRV and resting heart rate.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "oauth_pkce"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "women-business-law",
+   "name": "Women, Business and the Law",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Women's legal equality scores in 190 economies",
+   "about": "Compares how the law treats women at work, in marriage and in business across 190 economies, scored by the World Bank.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "workable",
+   "name": "Workable",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Candidates, job postings, employees and time off",
+   "about": "Reads hiring and HR records in Workable; Standard adds routine candidate and time-off steps, never offers or members.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "wp-cli",
+   "name": "WordPress",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Posts, pages, plugins and settings of a site",
+   "about": "Flushes caches, rewrites URLs across the site with search and replace, and exports the database.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard",
+    "admin"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "xero",
+   "name": "Xero",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Invoices, contacts, payments and accounting reports",
+   "about": "Reads bank transactions and financial reports, and creates or changes invoices, quotes and bills.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "yara-x",
+   "name": "YARA-X",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Finds malware and suspicious files with pattern rules",
+   "about": "Scans files and folders with YARA rules you write or collect, entirely on your own machine.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "no"
+  },
+  {
+   "slug": "your-browser",
+   "name": "Your Browser",
+   "category": "web_media_design",
+   "subcategory": "web",
+   "summary": "Lets agents use your Chrome or Edge, signed in as you",
+   "about": "Agents work in a window of their own in your browser: watch it, or close it to stop them.",
+   "mode": "cli",
+   "runs_on": "one_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "extension_pair"
+   ],
+   "online": "no",
+   "accounts": true,
+   "instead": {
+    "slug": "agent-browser",
+    "name": "Web Browser",
+    "says": "To give agents a browser of their own instead, use"
+   }
+  },
+  {
+   "slug": "zendesk",
+   "name": "Zendesk",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Support tickets, customers and organizations",
+   "about": "Finds tickets, looks up customers, and sends replies or updates after you approve.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "oauth_pkce"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zizmor",
+   "name": "zizmor",
+   "category": "security_privacy",
+   "subcategory": "compliance_audits",
+   "summary": "Finds security holes in your build and release workflows",
+   "about": "Flags injection, over-broad permissions, unpinned actions and leaked credentials in GitHub Actions workflows.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "none"
+   ],
+   "online": "yes"
+  },
+  {
+   "slug": "zoho-books",
+   "name": "Zoho Books",
+   "category": "business_finance",
+   "subcategory": "accounting_finance",
+   "summary": "Invoices, bills, payments and accounting reports",
+   "about": "Chases overdue invoices, records expenses and pulls a profit and loss report.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zoho-cliq",
+   "name": "Zoho Cliq",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Team chats, channels and messages",
+   "about": "Reads your chats and channels in any Zoho data center; at Standard, each message you send waits for your approval.",
+   "mode": "cli",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "oauth_pkce"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zoho-crm",
+   "name": "Zoho CRM",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Leads, contacts, deals and sales activity",
+   "about": "Finds a lead or an account, moves a deal along the pipeline and logs what happened.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zoho-desk",
+   "name": "Zoho Desk",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Support tickets, customers and help articles",
+   "about": "Finds the right help article, then replies to, assigns or updates the ticket.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zoho-mail",
+   "name": "Zoho Mail",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Read, search and send email",
+   "about": "Searches your inbox and folders; every send or reply waits for your approval.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zoho-projects",
+   "name": "Zoho Projects",
+   "category": "projects_tasks",
+   "summary": "Projects, tasks, milestones and timesheets",
+   "about": "Creates and assigns tasks, and logs timesheet hours against a milestone.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zoho-workdrive",
+   "name": "Zoho WorkDrive",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Team folders and shared files",
+   "about": "Finds a file across team folders, then uploads, moves or shares it.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true
+  },
+  {
+   "slug": "zotero",
+   "name": "Zotero",
+   "category": "research_data",
+   "subcategory": "papers_reports",
+   "summary": "Search your reference library and read saved papers",
+   "about": "Finds items in your Zotero library and reads their details and saved full text, so answers cite what you have collected.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true
+  }
+ ]
+}

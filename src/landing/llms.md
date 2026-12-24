@@ -54,6 +54,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
 - [Support](https://pill.dev/support/): email, GitHub issues, docs, and pairing the mobile app with your Hub
+- [Integrations](https://pill.dev/integrations/): all {{count}} built-in integrations, each with its setup, what Pill can reach and where the data goes
 - [QuickBooks Online](https://pill.dev/integrations/quickbooks/): how sign-in works, what Pill can reach, and where the data goes
 - [Disconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/disconnect/): from Pill or from QuickBooks
 - [Connect or reconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/reconnect/): the first sign-in, and signing in again
@@ -62,6 +63,12 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Security policy](https://github.com/pill-tech/pill/blob/main/SECURITY.md)
 - [MIT License](https://github.com/pill-tech/pill/blob/main/LICENSE)
 - Contact: support@pill.dev, [@pilldotdev on X](https://x.com/pilldotdev)
+
+## Integrations
+
+The {{count}} built-in integrations, by category. Each page says how to connect it, what to ask with it, what Pill can reach and where the data goes.
+
+<!--INTEGRATIONS-->
 
 ## Questions
 
