@@ -178,7 +178,7 @@ function agree({manifest, icons, copy}) {
     if (!Array.isArray(asks) || asks.length !== 3 || asks.some(a => typeof a !== 'string' || !a.trim())) bad(s, 'does not have three prompts');
     else for (const a of asks) { if (said.has(a)) bad(s, `has the same prompt as ${said.get(a)}`); said.set(a, s); }
   }
-  for (const [k, of] of [['toolAliases', Object.keys(copy.toolAliases)], ['aboutFallbacks', Object.keys(copy.aboutFallbacks)], ['onlineTools', copy.onlineTools], ['attributions', [...copy.attributions.genericSlugs, ...Object.keys(copy.attributions.overrides)]]])
+  for (const [k, of] of [['toolAliases', Object.keys(copy.toolAliases)], ['aboutFallbacks', Object.keys(copy.aboutFallbacks)], ['onlineTools', copy.onlineTools], ['signInWaysFor', Object.keys(copy.signInWaysFor)], ['whereDataGoesFor', Object.keys(copy.whereDataGoesFor)], ['attributions', [...copy.attributions.genericSlugs, ...Object.keys(copy.attributions.overrides)]]])
     for (const s of of) if (!every.includes(s)) bad(`integrations-copy.json ${k}`, `${s} is not built in`);
 }
 

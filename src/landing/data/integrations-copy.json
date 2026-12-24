@@ -42,7 +42,7 @@
     "descriptionNetworked": "Connect {name} to Pill. {summary}. Runs on your Hub with credentials kept local.",
     "descriptionLocalOffline": "Use {name} in Pill. {summary}. Runs on your own computer with zero telemetry.",
     "askHeading": "Then ask Pill",
-    "descriptionLocalOpen": "Use {name} in Pill. {summary}. No account needed, and it runs on your own computer.",
+    "descriptionLocalOpen": "Use {name} in Pill. {summary}. Nothing to sign in to in Pill, and it runs on your own computer.",
     "descriptionRemoteOpen": "Use {name} in Pill. {summary}. No account needed, straight from your Hub.",
     "descriptionMac": "Use {name} in Pill. {summary}. It runs on your own Mac, with your permission."
   },
@@ -288,7 +288,7 @@
     "none": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Choose Add {name} and pick which projects can use it. There is nothing to sign in to."
+      "Choose Add {name} and pick which projects can use it. There is nothing to sign in to in Pill."
     ],
     "session_vault": [
       "Open Pill. New here? Install Pill first.",
@@ -462,7 +462,7 @@
     "apple-calendar": "Reads, searches and updates events across every calendar your Mac syncs, including iCloud, Google and Exchange.",
     "apple-notes": "Lists your Apple Notes folders and reads any note on your Mac as clean text, read-only.",
     "apple-reminders": "Finds what is due today or overdue, and adds, edits or checks off reminders across every list on your Mac.",
-    "browser-use-cloud": "Hands a whole web task—research, forms or multi-page lookups—to a hosted cloud browser agent and returns the result.",
+    "browser-use-cloud": "Hands a whole web task, such as research, forms or multi-page lookups, to a hosted cloud browser agent and returns the result.",
     "contabo": "Creates, restarts, snapshots and cancels Contabo VPS and VDS servers, and manages firewalls, secrets and object storage.",
     "exa": "Runs neural web, code and company searches and fetches clean page text from public URLs, read-only.",
     "forgejo": "Reads and manages repositories, issues, pull requests, releases and Actions runs on Codeberg or any self-hosted Forgejo or Gitea server."
@@ -529,13 +529,13 @@
       "zoho-projects": "Zoho and Zoho Projects are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
       "zoho-workdrive": "Zoho and Zoho WorkDrive are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho."
     },
-    "toolTemplate": "{alias} is a project of its own authors. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by {alias}."
+    "toolTemplate": "{alias} is made by its own authors. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the {alias} project."
   },
   "signInWays": {
     "remote_mcp_oauth": "through your browser",
     "oauth_pkce": "through your browser",
     "device_code": "with a one-time code in your browser",
-    "api_key_guided": "with an API key, token or app password",
+    "api_key_guided": "with a key or token you create",
     "qr_code": "with a QR code"
   },
   "reach": {
@@ -545,12 +545,13 @@
       "api_key_guided": "You give Pill an API key or token. What that key allows is the most Pill can do.",
       "device_code": "You approve a one-time code in your browser. Pill never sees your password.",
       "local_permission": "No account. macOS asks you before Pill can use {name}.",
-      "none": "No account. {name} works with what you point it at.",
+      "none": "Nothing to sign in to in Pill. It works with what you point it at.",
       "session_vault": "You sign in to your own vault. It opens for one item at a time, from your Inbox, then locks again.",
       "browser_session": "You sign in to {name} yourself, in a browser window Pill opens.",
       "qr_code": "You link Pill as a device by scanning a code with your phone.",
       "extension_pair": "You pair your own browser. Agents work in a window of their own that you can watch or close.",
-      "several": "You choose how: {ways}. What you allow there is the most Pill can do."
+      "several": "You choose how: {ways}. What you allow there is the most Pill can do.",
+      "none_open": "Nothing to sign in to in Pill."
     },
     "levels": {
       "read_only": "Read-only, in the projects you choose. Agents can look things up, not change them.",
@@ -558,7 +559,7 @@
       "many": "{levels}, set for each project. An agent that needs more asks in your Inbox."
     },
     "accounts": "Add more than one, such as work and personal, and choose which projects use each.",
-    "macPermissions": "{permissions}. You can turn it off in System Settings › Privacy & Security."
+    "macPermissions": "{permissions}."
   },
   "onlineTools": [
     "bruno",
@@ -568,6 +569,47 @@
     "mlflow",
     "tailscale"
   ],
+  "signInWaysFor": {
+    "emails": "with Google or Microsoft, or with an app password from your mail provider"
+  },
+  "whereDataGoesFor": {
+    "emails": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Requests go straight from your Hub or connected machine to your mail provider, never through Pill’s servers."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "The mail Pill reads, and your saved sign-in or app password, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your mail or credentials on its servers."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "When an agent works with your mail, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your mail to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      }
+    ],
+    "your-browser": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Agents open pages in your own browser, so requests go straight from your computer to each site, never through Pill’s servers."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "Your sign-ins stay in your browser. What Pill reads from a page is kept on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores either."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "When an agent works in your browser, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use what is in your browser to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      }
+    ]
+  },
   "prompts": {
     "actionlint": [
       "Check every workflow in .github/workflows for broken expressions or invalid action inputs.",

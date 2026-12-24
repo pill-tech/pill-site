@@ -23,7 +23,7 @@ const put = (s, v) => s.replace(/\{(\w+)\}(’s)?/g, (all, k, own) => {
 const cut = (s, max) => s.length <= max ? s : s.slice(0, max - 1).replace(/[\s,;:]+\S*$/, '') + '…';
 
 // An apostrophe as print sets it, inside a word alone: a quotation or a path keeps its own marks.
-const curl = s => s.replace(/([A-Za-z])'(?=[a-z])/g, '$1’');
+const curl = s => s.replace(/([A-Za-z0-9])'(?=[a-z])/g, '$1’');
 
 export function integrations({manifest: given, icons, copy: words_, hub, detail}) {
   const manifest = {...given, integrations: given.integrations.map(e => ({...e, summary: curl(e.summary), ...(e.about ? {about: curl(e.about)} : {})}))};
@@ -55,7 +55,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const RUNS = {any_machine: 'any_node', one_machine: 'local_host_only', mac: 'macos_node_only'};
 
   const words = e => {
-    const ways = said(e.sign_in.map(f => copy.signInWays[f]).filter((w, i, all) => w && all.indexOf(w) === i), 'or');
+    const ways = copy.signInWaysFor[e.slug] ?? said(e.sign_in.map(f => copy.signInWays[f]).filter((w, i, all) => w && all.indexOf(w) === i), 'or');
     return {name: e.name, alias: copy.toolAliases[e.slug] ?? '', summary: e.summary, ways, levels: said(e.levels.map(l => label.capabilityTier[l]), 'or'), count};
   };
   const facts = e => {
@@ -80,7 +80,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const reach = e => {
     const v = words(e), r = copy.reach;
     return [
-      ['Signing in', put(r.signIn[flow(e)], v)],
+      ['Signing in', put(r.signIn[flow(e) === 'none' && kind(e) !== 'offline' ? 'none_open' : flow(e)], v)],
       ['Access', put(r.levels[e.levels.length > 1 ? 'many' : e.levels[0] === 'read_only' ? 'read_only' : 'one'], v)],
       e.accounts && ['Accounts', r.accounts],
       e.mac_permissions && ['macOS permissions', put(r.macPermissions, {permissions: said(e.mac_permissions.map(p => label.osPermissions[p].replace(/ access in .*| in .*/, '')), 'and')})],
@@ -129,7 +129,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
       asks: copy.prompts[e.slug].map(a => `      <li>${esc(a)}</li>`).join('\n'),
       reach: qa(reach(e)),
       instead: e.instead ? `\n    <div class="doc-note"><p>${esc(e.instead.says)} <a href="${at(e.instead.slug)}">${esc(e.instead.name)}</a>.</p></div>` : '',
-      data: qa(copy.whereDataGoes[DATA[kind(e)]].map(r => [r.term, put(r.detail, v)])),
+      data: qa((copy.whereDataGoesFor[e.slug] ?? copy.whereDataGoes[DATA[kind(e)]]).map(r => [r.term, put(r.detail, v)])),
       disconnect: esc(put(copy.disconnectCopy[kind(e) === 'mac' ? 'local_permission' : open ? 'none' : 'authenticated'], v)).replace(/Settings › Integrations › .+?(?= and choose)/, '<b>$&</b>').replace('System Settings › Privacy &amp; Security', '<b>$&</b>'),
       related: near(e).map(x => '      ' + row(x, svg)).join('\n'),
       fine: note ? `\n    <p class="fine">${esc(note)}</p>` : '',
