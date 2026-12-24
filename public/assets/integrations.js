@@ -73,10 +73,11 @@ try{
       if(typed){
         const every=ask.length?items.map(x=>[score(x,ask,q),x]).filter(h=>h[0]).sort((a,b)=>b[0]-a[0]||a[1].name.localeCompare(b[1].name)):[];
         const hits=every.filter(h=>inCat(h[1]));
+        // A result is made once and kept, so its mark is not drawn anew at every letter.
         out.replaceChildren(...hits.map(([,x])=>{
-          const li=x.row.cloneNode(true),say=asks(x,ask);
-          if(say){const s=document.createElement('span');s.className='ig-ask';s.textContent=say;$('.ig-t',li).append(s)}
-          return li;
+          if(!x.hit){x.hit=x.row.cloneNode(true);x.ask=document.createElement('span');x.ask.className='ig-ask';$('.ig-t',x.hit).append(x.ask)}
+          x.ask.textContent=asks(x,ask)||'';x.ask.hidden=!x.ask.textContent;
+          return x.hit;
         }));
         const where=cat?` in ${$('h2',document.getElementById(cat)).textContent}`:'';
         const n=(k)=>`${k} ${k===1?'integration':'integrations'}`,rest=every.length;

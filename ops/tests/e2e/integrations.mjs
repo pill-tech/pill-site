@@ -51,7 +51,22 @@ async function act() {
   const groups = page => page.locator('.ig-cat:visible').count();
   // The prompts have arrived when a word that only they hold finds something.
   const search = async (page, q) => { await page.fill('#ig-q', q); await page.waitForTimeout(300); };
+  // Every result in the window has its mark drawn: one that is not has no size.
+  const blank = page => page.$$eval('.ig-found .ig use', all => all.filter(u => { const r = u.closest('.ig').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && !u.getBoundingClientRect().width; }).length);
+  const drawn = async page => { await page.waitForTimeout(700); assert.equal(await blank(page), 0, 'a result has no mark'); };
   await Promise.all([
+    check('the marks stay drawn while a search is typed', {}, async p => {
+      await p.goto(HUB, {waitUntil: 'networkidle'});
+      await p.focus('#ig-q');
+      await p.waitForTimeout(400);
+      await search(p, 'invoic');
+      await drawn(p);
+      // From here the same results only narrow: none may lose its mark, even for a frame.
+      for (const c of 'es') {
+        await p.keyboard.type(c);
+        assert.equal(await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => ok([...document.querySelectorAll('.ig-found .ig use')].slice(0, 5).filter(u => !u.getBoundingClientRect().width).length)))), 0, `a mark went at "${c}"`);
+      }
+    }),
     check('without script: every integration is a link, a category goes to its place, and nothing is offered that does nothing', {javaScriptEnabled: false}, async p => {
       await p.goto(HUB);
       assert.equal(await p.locator('.ig-cat .ig').count(), COUNT);
@@ -153,6 +168,7 @@ async function act() {
       assert.equal(await p.locator('.ig-none').isVisible(), false);
       assert.match(await p.textContent('.ig-part p'), /may be more/);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+      await drawn(p);
       await shot(p, 'part-found');
       // The category and what was typed are kept through a try that fails and one that works.
       await p.click('.ig-cats a[data-c="everyday-personal"]');
