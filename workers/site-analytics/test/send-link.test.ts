@@ -259,6 +259,9 @@ test("the message: no tracking, no external resources", () => {
   assert.equal(hrefs.length, 3);
   assert.deepEqual([...new Set(hrefs)], [DOWNLOAD_URL]);
   assert.deepEqual(new Set(HTML.match(/https?:[^"\s<]+/g)), new Set([DOWNLOAD_URL.replaceAll("&", "&amp;")]));
+  // Gmail links the street address to a map, blue and underlined, unless a rule of its own says otherwise.
+  assert.ok(HTML.includes("<style>\n.company a{color:inherit!important;text-decoration:none!important}\n</style>"));
+  assert.match(HTML, /<p class="company" [^>]*>Pill Technologies OÜ/);
   // Gmail clips a message over 102 KB and ignores more than 8,192 characters of <style>.
   assert.ok(Buffer.byteLength(HTML) < 20_000);
   assert.ok([...HTML.matchAll(/<style>([\s\S]*?)<\/style>/g)].reduce((n, m) => n + (m[1]?.length ?? 0), 0) < 8_192);

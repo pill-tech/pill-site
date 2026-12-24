@@ -147,6 +147,7 @@ const FONT = "'Instrument Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helv
 // Tables and inline styles, no tracking pixel, no external resources. The inline colours are
 // light mode; <style> turns them dark where a client says so (Apple Mail, Outlook's apps).
 // Each <style> stands alone because Gmail drops a whole block over one rule it can't read.
+// Mail apps link the address to a map: .company keeps that link looking like the text.
 // templates/announcement.html shares this shell: change both.
 export const HTML = `<!doctype html>
 <html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word">
@@ -186,6 +187,9 @@ export const HTML = `<!doctype html>
 [data-ogsc] .quiet{color:#9FA197!important}
 </style>
 <style>
+.company a{color:inherit!important;text-decoration:none!important}
+</style>
+<style>
 :root{color-scheme:light dark;supported-color-schemes:light dark}
 a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
 </style>
@@ -213,7 +217,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 </td></tr>
 <tr><td class="foot quiet" style="padding:24px 32px 0;color:#5A5C54;font-size:13px;line-height:1.55;">
 <p style="margin:0;">If you didn't request this link, you can ignore this email.</p>
-<p style="margin:8px 0 0;">${COMPANY}<br>${ADDRESS}</p>
+<p class="company" style="margin:8px 0 0;">${COMPANY}<br>${ADDRESS}</p>
 </td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->

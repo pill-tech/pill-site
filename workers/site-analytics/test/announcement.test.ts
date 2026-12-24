@@ -33,7 +33,8 @@ test("the HTML: one static first-party picture, no tracking, the download email'
   // The same <style> blocks, less the panel only the download email has.
   const styles = (s: string): string[] =>
     [...s.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => (m[1] ?? "").replace(/,(?:\[data-ogsb\] )?\.panel/g, ""));
-  assert.equal(styles(html).length, 5);
+  assert.equal(styles(html).length, 6);
+  assert.match(html, /<p class="company" [^>]*>Pill Technologies OÜ/);
   assert.deepEqual(styles(html), styles(HTML));
 });
 
