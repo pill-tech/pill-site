@@ -111,6 +111,18 @@ def seed(path):
     c.close()
 
 
+def star_today(path, total=28, new=3, day="2026-12-09", repo="pill-tech/pill"):
+    """What Sync now stores for GitHub: the day's star count and who starred that day."""
+    c = db.open_db(path)
+    db.upsert(c, "gh_repo_daily", {"day": day, "repo": repo, "stars": total, "forks": 1,
+                                   "watchers": total, "open_issues": 0, "subscribers": 2})
+    for i in range(new):
+        db.upsert(c, "gh_stargazers", {"repo": repo, "login_hash": f"{day}{i}".ljust(32, "e"),
+                                       "starred_at": f"{day}T15:3{i}:00Z", "day": day})
+    c.commit()
+    c.close()
+
+
 def file_state(path):
     with open(path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
@@ -371,6 +383,61 @@ class TestOverview(Base):
         every = {x["key"]: x for x in server.overview(cfg, "30", "all")["kpis"]}
         self.assertEqual(every["downloads"]["current"], 50)   # redpill curl download counted
         self.assertEqual(every["fleet_mau"]["current"], 17)
+
+    def test_todays_synced_stars_show_while_the_window_ends_yesterday(self):
+        cfg = self.cfg()
+        before = {d: server.overview(cfg, d, "public") for d in server.WINDOWS}
+        star_today(self.path)                                    # Sync now, on 2026-12-09
+        for days, old in before.items():
+            o = server.overview(cfg, days, "public")
+            k = {x["key"]: x for x in o["kpis"]}["stars"]
+            was = {x["key"]: x for x in old["kpis"]}["stars"]
+            # The headline is the count just synced; today's stars are named apart.
+            self.assertEqual((was["current"], k["current"]), (25, 28), days)
+            self.assertEqual((k["gained"], k["gained_live"], k["live_from"]),
+                             (1, 3, "2026-12-09"), days)
+            self.assertEqual(o["github_live"], {
+                "from_day": "2026-12-09", "stars_total": 28, "new_stars": 3,
+                "repos": {"pill-tech/pill": 28}})
+            # Everything else, the change included, still ends on the last full day.
+            self.assertEqual((o["today"], o["through_day"]), ("2026-12-09", "2026-12-08"))
+            self.assertEqual(o["window"], old["window"])
+            for f in ("window_total", "previous", "delta_pct"):
+                self.assertEqual(k[f], was[f], (days, f))
+            self.assertEqual([x for x in o["kpis"] if x["key"] != "stars"],
+                             [x for x in old["kpis"] if x["key"] != "stars"])
+            self.assertEqual(o["metrics"], old["metrics"])
+            self.assertEqual(o["funnel"], old["funnel"])
+        k = {x["key"]: x for x in server.overview(cfg, "30", "public")["kpis"]}["stars"]
+        self.assertEqual((k["window_total"], k["previous"], k["delta_pct"]), (25, 10, 150.0))
+
+    def test_first_stars_today_are_no_change_against_an_earlier_window(self):
+        """The launch-day case: 0 stars through yesterday, 3 today."""
+        path = os.path.join(self.tmp, "launch.sqlite3")
+        for i in range(1, 80):
+            star_today(path, total=0, new=0, day=(TODAY - dt.timedelta(days=i)).isoformat())
+        star_today(path, total=3, new=3)
+        o = server.overview(self.cfg(db_path=path), "30", "public")
+        k = {x["key"]: x for x in o["kpis"]}["stars"]
+        self.assertEqual((k["current"], k["window_total"], k["previous"], k["delta_pct"]),
+                         (3, 0, 0, None))
+        self.assertEqual((k["gained"], k["gained_live"]), (0, 3))
+
+    def test_stars_since_the_last_full_day_when_it_is_older_than_yesterday(self):
+        """Past midnight UTC, before the daily snapshot: yesterday's stars are not today's."""
+        star_today(self.path)
+        o = server.overview(self.cfg(today=dt.date(2026, 12, 10)), "30", "public")
+        k = {x["key"]: x for x in o["kpis"]}["stars"]
+        self.assertEqual((o["today"], o["through_day"]), ("2026-12-10", "2026-12-08"))
+        self.assertEqual((k["current"], k["gained_live"], k["live_from"]), (28, 3, "2026-12-09"))
+
+    def test_spa_names_todays_stars(self):
+        with open(os.path.join(server.STATIC_DIR, "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn('num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)', js)
+        self.assertIn('from === state.data.today ? " today" : " since " + shortDay(from)', js)
+        self.assertIn("isNum(k.window_total) ? k.window_total : k.current", js)
+        self.assertIn("num(live.repos[name]), num(v.stars_gained)", js)
 
     def test_confirmed_downloads_merge_installable_github_assets_by_source(self):
         c = db.open_db(self.path)
@@ -1034,6 +1101,17 @@ class TestInvestorReport(Base):
         after = json.loads(server.investor_report(self.cfg(env=env), p))
         self.assertEqual(after["period"]["from"], "2026-12-01")
         self.assertEqual(k(after)["pageviews"], 150)
+
+    def test_todays_stars_stay_out_of_an_earlier_period(self):
+        star_today(self.path)
+        def stars(to):
+            p = server.report_params({"from": "2026-11-09", "to": to, "format": "json"})
+            d = json.loads(server.investor_report(self.cfg(), p))
+            k = {x["key"]: x["current"] for x in d["kpis"]}
+            return k["github_stars"], k["new_stars"], [g["stars"] for g in d["github"]]
+        self.assertEqual(stars("2026-12-08"), (25, 1, [25]))     # through the last full day
+        self.assertEqual(stars("2026-12-04"), (10, 0, [10]))
+        self.assertEqual(stars("2026-12-09"), (28, 4, [28]))     # today only when asked for
 
     def test_embed_allows_same_origin_framing_only(self):
         with self.serve() as (_cfg, port):

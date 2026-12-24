@@ -391,7 +391,20 @@ def fleet_kpi(cur, prev):
     return k
 
 
-def overview_kpis(cur, prev):
+def stars_kpi(cur, prev, live):
+    """GitHub stars as last synced, today included (report.github_live). The change still
+    sets the window's last full day (`window_total`) against the previous window's, so
+    today's stars are named apart (`gained_live`, from `live_from`) and never compared."""
+    total = cur["discovery"]["stars_total"]
+    k = _kpi("stars", "GitHub stars", total,
+             prev["discovery"]["stars_total"] if prev is not None else None,
+             window_total=total, gained=cur["discovery"]["new_stars"],
+             gained_live=live["new_stars"], live_from=live["from_day"])
+    k["current"] = live["stars_total"]
+    return k
+
+
+def overview_kpis(cur, prev, live):
     """The headline KPIs. `prev` None (no comparable previous window): no previous figure
     and no change on any of them."""
     def both(fn):
@@ -418,8 +431,7 @@ def overview_kpis(cur, prev):
              hub_updates=dl["releases_hub_updates"],
              install_script_fetches=dl["install_script_fetches"]),
         fleet_kpi(cur, prev),
-        _kpi("stars", "GitHub stars", *both(lambda m: m["discovery"]["stars_total"]),
-             gained=cur["discovery"]["new_stars"]),
+        stars_kpi(cur, prev, live),
         _kpi("remote_mau", "Remote hubs, monthly", *both(lambda m: m["relay"]["hubs_mau"]),
              devices_per_hub=r["devices_per_hub"]),
         _kpi("hub_d30", "Hub D30 retention", d30[0], d30[1], "pct",
@@ -465,6 +477,7 @@ def overview(cfg, days_key, scope):
         comparable = report.previous_comparable(pstart, counting_from)
         cur = report.metrics(conn, start0, end, scope, since=since)
         prev = report.metrics(conn, pstart, pend, scope, since=since) if comparable else None
+        live = report.github_live(conn, end, today, since)
         status = archive_status(conn, cfg)
     finally:
         conn.close()
@@ -481,9 +494,10 @@ def overview(cfg, days_key, scope):
         "since": since.isoformat() if since else None,
         "counting_from": counting_from.isoformat() if counting_from else None,
         "empty": status["db_days"] == 0,
-        "kpis": overview_kpis(cur, prev),
+        "kpis": overview_kpis(cur, prev, live),
         "funnel": overview_funnel(cur),
         "metrics": cur,
+        "github_live": live,
         "archive_status": status,
     }
     return scrub(out, cfg.secrets())

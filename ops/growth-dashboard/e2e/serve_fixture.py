@@ -96,6 +96,7 @@ def main():
                 "avg_active_clients": 1, "avg_duration_ms": 0})
         c.commit()
         c.close()
+        t.star_today(path)      # synced today, after the window's last full day
     cfg = t.server.Config(db_path=path, env={}, today=dt.date(2026, 12, 9),
                           sync_runner=stub_sync, r2_probe=lambda: True, port=a.port)
     srv = t.server.make_server(cfg, "127.0.0.1", a.port)

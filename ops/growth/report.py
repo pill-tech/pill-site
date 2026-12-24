@@ -500,6 +500,30 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
             "fleet": fleet, "relay": relay, "series": series}
 
 
+def github_live(conn, end, today, since=None):
+    """GitHub stars as last synced, today included: what a window ending on `end` (the
+    last full day) leaves out.
+
+    A star count is a level, not a daily flow: the newest snapshot is right the moment it
+    is stored, so a headline need not wait for the day to end. `stars_total` and `repos`
+    (repo -> stars) are the newest snapshot up to `today`; `new_stars` counts the stars
+    given from `from_day` (the day after `end`, no earlier than `since`) through `today`,
+    on the same basis as metrics()'s new_stars. For the founder dashboard only: reports
+    over an explicit period stay with metrics().
+    """
+    end, today, since = _date(end), _date(today), _date(since)
+    from_day = end + _dt.timedelta(days=1)
+    if since and from_day < since:
+        from_day = since
+    f, t = from_day.isoformat(), today.isoformat()
+    repos = {r["repo"]: r["stars"] or 0 for r in _rows(
+        conn, "SELECT repo, stars FROM gh_repo_daily g WHERE day = (SELECT MAX(day) FROM "
+        "gh_repo_daily WHERE repo = g.repo AND day <= ?) ORDER BY repo", (t,))}
+    return {"from_day": f, "stars_total": sum(repos.values()), "repos": repos,
+            "new_stars": _one(conn, "SELECT COUNT(*) FROM gh_stargazers WHERE day BETWEEN "
+                              "? AND ?", (f, t))}
+
+
 def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
     """Per inbound short link: its clicks, then what visitors who arrived through it went
     on to do (pageviews, /dl downloads, emailed links).

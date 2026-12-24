@@ -1400,6 +1400,49 @@ class TestReport(TmpDir):
         self.assertIsNone(report.pct_delta(None, 3))
 
 
+class TestGithubLive(TmpDir):
+    """report.github_live: the star counts a window ending on the last full day leaves out."""
+
+    def seed(self):
+        c = self.conn()
+        for day, repo, stars in (("2026-12-07", "o/a", 10), ("2026-12-08", "o/a", 12),
+                                 ("2026-12-09", "o/a", 15), ("2026-12-07", "o/b", 4),
+                                 ("2026-12-09", "o/new", 1), ("2026-12-10", "o/a", 99)):
+            db.upsert(c, "gh_repo_daily", {"day": day, "repo": repo, "stars": stars})
+        for i, (day, repo) in enumerate((("2026-12-08", "o/a"), ("2026-12-09", "o/a"),
+                                         ("2026-12-09", "o/a"), ("2026-12-09", "o/new"),
+                                         ("2026-12-10", "o/a"))):
+            db.upsert(c, "gh_stargazers", {"repo": repo, "login_hash": f"{i:032x}",
+                                           "starred_at": f"{day}T00:00:00Z", "day": day})
+        c.commit()
+        return c
+
+    def test_newest_snapshot_through_today(self):
+        # Each repo's newest count up to today (o/b was last read two days before, o/new
+        # first today); never a day after today.
+        self.assertEqual(report.github_live(self.seed(), "2026-12-08", "2026-12-09"), {
+            "from_day": "2026-12-09", "stars_total": 20, "new_stars": 3,
+            "repos": {"o/a": 15, "o/b": 4, "o/new": 1}})
+
+    def test_counts_from_the_day_after_the_window_and_never_before_since(self):
+        c = self.seed()
+        live = report.github_live(c, "2026-12-07", "2026-12-09")
+        self.assertEqual((live["from_day"], live["new_stars"]), ("2026-12-08", 4))
+        live = report.github_live(c, "2026-12-07", "2026-12-09", since="2026-12-09")
+        self.assertEqual((live["from_day"], live["new_stars"], live["stars_total"]),
+                         ("2026-12-09", 3, 20))
+        live = report.github_live(c, "2026-12-08", "2026-12-09", since="2026-12-20")
+        self.assertEqual((live["new_stars"], live["stars_total"]), (0, 20))
+
+    def test_empty_store_and_bounded_metrics(self):
+        c = self.conn()
+        self.assertEqual(report.github_live(c, "2026-12-08", "2026-12-09"), {
+            "from_day": "2026-12-09", "stars_total": 0, "new_stars": 0, "repos": {}})
+        d = report.metrics(self.seed(), "2026-12-01", "2026-12-08", "public")["discovery"]
+        self.assertEqual((d["stars_total"], d["new_stars"], sorted(d["github_repos"])),
+                         (16, 1, ["o/a", "o/b"]))
+
+
 class TestInvestor(TmpDir):
     def seed(self):
         c = self.conn()

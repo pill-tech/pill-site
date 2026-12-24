@@ -291,6 +291,25 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   }
   await overview(page, "30");
 
+  // Stars synced today: in the headline and the table, named apart, never in the change.
+  const stars = () => page.evaluate(() => {
+    const k = Array.from(document.querySelectorAll(".kpi")).find((x) => x.querySelector(".kpi-label").textContent === "GitHub stars");
+    const cells = (r) => Array.from(r.children).map((c) => c.textContent);
+    return {
+      value: k.querySelector(".kpi-value").textContent, delta: k.querySelector(".kpi-delta b").textContent,
+      sub: k.querySelector(".kpi-sub").textContent,
+      row: cells(document.querySelector("#repos tbody tr")), rate: document.getElementById("star-rate").textContent,
+      total: document.querySelector("#trend-b [data-total]").textContent,
+    };
+  });
+  await page.click('#trend-b [data-series="stars"]');
+  const st = await stars();
+  check("stars: headline is the count synced today", st.value === "28" && st.sub === "+1 in window · +3 today", st);
+  check("stars: the change compares full days only", st.delta === "+150.0%", st);
+  check("stars: table shows the count synced today", st.row.slice(1, 3).join() === "28,15" && st.rate === "0.03 stars a day · +3 today", st);
+  check("stars: chart holds full days only", st.total === "Total 1", st);
+  await page.click('#trend-b [data-series="downloads"]');
+
   const mainText = () => page.evaluate(() => document.getElementById("main").innerText.toLowerCase());
   check("public scope: no redpill anywhere in the page body", !(await mainText()).includes("redpill"));
   check("public scope: pill.link caption shown", await page.evaluate(() => !document.getElementById("relay-note").hidden));

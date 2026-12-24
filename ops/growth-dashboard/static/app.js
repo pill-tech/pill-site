@@ -175,7 +175,7 @@
     renderFleet(m.fleet);
     renderRelay(m.relay);
     renderRetention(m.relay.retention);
-    renderDiscovery(m.discovery);
+    renderDiscovery(m.discovery, d.github_live);
     renderFoot(d, a);
   }
 
@@ -187,6 +187,12 @@
     $("archive").textContent = t;
     if (a.r2_last_sync) $("archive").title = "Last R2 archive " + stamp(a.r2_last_sync);
     else $("archive").removeAttribute("title");
+  }
+
+  // Stars synced after the window's last full day: "today", or the day they count from
+  // while the store's last full day is older than yesterday.
+  function liveStars(n, from) {
+    return n > 0 ? "+" + num(n) + (from === state.data.today ? " today" : " since " + shortDay(from)) : "";
   }
 
   function windowWords(d) { return "vs prior " + num(d.window.days) + " days"; }
@@ -203,7 +209,9 @@
       if (!isNum(k.delta_pp)) return null;
       return { text: signed(k.delta_pp, 1, " pp"), dir: k.delta_pp > 0 ? "up" : k.delta_pp < 0 ? "down" : "flat" };
     }
-    if (k.previous === 0 && isNum(k.current) && k.current > 0) return { text: "+" + num(k.current) + " (new)", dir: "up" };
+    // The stars headline includes today; its change compares full days only.
+    var cur = isNum(k.window_total) ? k.window_total : k.current;
+    if (k.previous === 0 && isNum(cur) && cur > 0) return { text: "+" + num(cur) + " (new)", dir: "up" };
     if (!isNum(k.delta_pct)) return null;
     return { text: signed(k.delta_pct, 1, "%"), dir: k.delta_pct > 0 ? "up" : k.delta_pct < 0 ? "down" : "flat" };
   }
@@ -219,7 +227,7 @@
         " · " + num(k.github) + " GitHub" +
         (k.hub_updates || k.install_script_fetches ? " · excl. " + num(k.hub_updates) + " hub updates · " + num(k.install_script_fetches) + " script fetches" : "");
       case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
-      case "stars": return num(k.gained) + " new";
+      case "stars": return [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
       case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;
       case "hub_d30": return num(k.eligible) + " hubs eligible";
       default: return null;
@@ -590,14 +598,16 @@
     $("ret-caption").textContent = cap;
   }
 
-  function renderDiscovery(d) {
+  function renderDiscovery(d, live) {
     var spd = d.stars_per_day;
-    fill("star-rate", el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars a day");
-    var repos = Object.keys(d.github_repos || {}).sort();
+    fill("star-rate", el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars a day",
+      live.new_stars > 0 ? " · " + liveStars(live.new_stars, live.from_day) : null);
+    // Stars as last synced, today included; the other columns are the window's.
+    var repos = Object.keys(live.repos).sort();
     table("repos", ["Repository", "Stars", "Gained", "Views", "Clones", "Cloners"], repos.map(function (name) {
-      var v = d.github_repos[name], tr = (d.github_traffic || {})[name] || {};
+      var v = (d.github_repos || {})[name] || {}, tr = (d.github_traffic || {})[name] || {};
       var views = tr.views || {}, clones = tr.clones || {};
-      return [name, num(v.stars), num(v.stars_gained), num(views.count), num(clones.count), num(clones.daily_uniques)];
+      return [name, num(live.repos[name]), num(v.stars_gained), num(views.count), num(clones.count), num(clones.daily_uniques)];
     }), "No repositories tracked yet");
     table("gh-refs", ["Referrer", "Views", "Uniques"], (d.github_top_referrers || []).map(function (x) {
       return [x.referrer, num(x.count), num(x.uniques)];
