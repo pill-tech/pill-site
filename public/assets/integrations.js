@@ -8,7 +8,7 @@ try{
 {
   const hub=$('.ig-hub');
   if(hub){
-    const form=$('.ig-find',hub),input=$('#ig-q'),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found),wide=$('.ig-wide',none),again=$('.ig-again',none);
+    const form=$('.ig-find',hub),input=$('#ig-q'),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found),wide=$('.ig-wide',none),part=$('.ig-part',found),again=$('.ig-again',part);
     const row=$('.ig-cats',hub),cats=$$('a',row),groups=$$('.ig-cat',hub),wall=$('.ig-wall',hub),say=$('.ig-say',hub),all=$('#all');
     const STOP=new Set('a an and any are at by can do for from get how i in into is it me my of on or our pill the this that to up us use we what when which who with your'.split(' '));
     // Words without accents, case or a plain ending, so "invoices" and "invoicing" meet at "invoic".
@@ -81,13 +81,17 @@ try{
         const where=cat?` in ${$('h2',document.getElementById(cat)).textContent}`:'';
         const n=(k)=>`${k} ${k===1?'integration':'integrations'}`,rest=every.length;
         count.textContent=hits.length?`${n(hits.length)} for “${typed}”${where}`:state==='wait'?'Searching…':rest?`Nothing${where} for “${typed}”.`:state==='part'?`No name or summary has “${typed}”${where}.`:`Nothing built in for “${typed}”.`;
+        // Only names and summaries were searched: said whatever they found, since the best answer may be one they do not hold.
+        part.hidden=state!=='part';
         // Nothing here is one of three things: another category has it, the whole search did not load, or it is not built in.
         none.hidden=hits.length>0||state==='wait';
-        wide.hidden=!(cat&&(rest||state==='part'));again.hidden=state!=='part'||rest>0;
-        $('p',none).textContent=rest?`${n(rest)} in other categories.`:state==='part'?'The rest of the search did not load, so there may be more.':'Ask for it in one message, and Pill builds the plugin.';
+        wide.hidden=!(cat&&(rest||state==='part'));
+        const why=$('p',none);
+        why.hidden=!rest&&state==='part';
+        why.textContent=rest?`${n(rest)} in other categories.`:'Ask for it in one message, and Pill builds the plugin.';
         on=new Set(hits.map(h=>h[1].slug));
       }else{
-        out.replaceChildren();count.textContent='';none.hidden=true;
+        out.replaceChildren();count.textContent='';none.hidden=part.hidden=true;
         if(cat)on=new Set(items.filter(inCat).map(x=>x.slug));
       }
       for(const g of groups)g.hidden=!!typed||!!cat&&g.id!==cat;

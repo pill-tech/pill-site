@@ -957,12 +957,13 @@
       ]
     },
     "emails": {
-      "fact": "Google or Microsoft through your own app, or an app password",
+      "fact": "Your own Google or Microsoft app, an app password, or a mail server",
       "steps": [
         "Choose Connect, then pick where your mail lives.",
-        "For Google or Microsoft sign-in, paste the client ID of your own OAuth app and sign in. For Gmail, Outlook, iCloud, Fastmail or another server, enter your address and an app password."
+        "For Google, enter your address and the client ID and client secret of your own OAuth client. For Microsoft, enter your address and your own app’s client ID; it needs a client secret only if you registered it as a web app. Then sign in in your browser.",
+        "For Gmail, Outlook, iCloud or Fastmail with an app password, enter your address and that password. For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password."
       ],
-      "access": "You sign in with Google or Microsoft through an OAuth app of your own, or give Pill a password your mail provider makes for apps. Another server takes its own password."
+      "access": "You sign in with Google or Microsoft through an app of your own, or give Pill an app password from Gmail, Outlook, iCloud or Fastmail. For another server, you give Pill its addresses and your mailbox password."
     },
     "exa": {
       "fact": "API key",
@@ -1014,7 +1015,8 @@
     },
     "firebase": {
       "steps": [
-        "Choose Connect, sign in with your Google account in your browser and approve access."
+        "Choose Connect, then Continue in browser. Sign in with your Google account and approve access.",
+        "Copy the code the page shows, paste it into Pill and choose Finish sign-in."
       ]
     },
     "fireflies": {
@@ -1069,7 +1071,8 @@
     },
     "gcp": {
       "steps": [
-        "Choose Connect, sign in with your Google account in your browser and approve access."
+        "Choose Connect, then Continue in browser. Sign in with your Google account and approve access.",
+        "Copy the code the page shows, paste it into Pill and choose Finish sign-in."
       ]
     },
     "github": {
@@ -1641,7 +1644,7 @@
       "fact": "QR code or phone, or a session string",
       "steps": [
         "Have Git on the machine that will run it.",
-        "Choose Connect, and scan the QR code with Telegram, or use your phone number and the code it sends. You can also paste a session string you already have."
+        "Choose Connect, and scan the QR code with Telegram, or use your phone number and the code it sends. If you already made a session string, paste it with its API ID and API hash instead."
       ],
       "access": "You sign in with the Telegram app, or give Pill an API ID, API hash and session string you already made."
     },
@@ -1687,10 +1690,11 @@
       ]
     },
     "vdirsyncer": {
-      "fact": "Google through your own app, or an app password",
+      "fact": "Your own Google app, an app password, or a server",
       "steps": [
         "Choose Connect, then pick where your calendars and contacts live.",
-        "For Google, paste the client ID and secret of your own OAuth client, then approve Calendar and Contacts in your browser. For iCloud, Fastmail, Nextcloud or another server, enter your address and an app password."
+        "For Google, enter the client ID and client secret of your own OAuth client, then approve Calendar and Contacts in your browser.",
+        "For iCloud or Fastmail, enter your address and an app password. For Nextcloud, enter your server’s address, your username and an app password. For another server, enter its calendar and contacts addresses, your username and your password."
       ]
     },
     "vercel": {

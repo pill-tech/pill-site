@@ -59,6 +59,8 @@
 .ig-found .ig{align-items:start;padding-block:12px}
 .ig-ask{width:fit-content;max-width:100%;margin-top:8px!important;padding:.5em .95em;border-radius:18px;background:var(--surface);color:var(--fg)!important;line-height:1.35}
 @media(hover:hover){.ig:hover .ig-ask{background:var(--control)}}
+.ig-part{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px}
+.ig-part p{color:var(--reading)}
 .ig-none{margin-top:20px}
 .ig-none p{max-width:48ch;color:var(--reading)}
 .ig-none .mini{margin:18px 8px 0 0}

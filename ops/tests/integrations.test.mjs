@@ -51,7 +51,9 @@ describe('what is published', {concurrency: true}, () => {
     for (const [s, ...want] of [
       ['wp-cli', 'application password', 'over SSH'], ['inbody', 'country code', 'phone number', 'password'], ['nextcloud-files', 'app password', 'username'], ['nextcloud-talk', 'app password', 'username'],
       ['contabo', 'Client ID', 'API user', 'API password'], ['microsoft-sentinel', 'Entra ID', 'subscription ID', 'client secret'], ['splunk', 'Install the Splunk MCP Server app', 'MCP server URL'],
-      ['flighty', 'Mac with Flighty signed in', 'iPhone'], ['telegram', 'QR code', 'phone number', 'session string'], ['emails', 'your own OAuth app', 'app password'], ['stripe-link', 'payments, insights or both', 'phrase'],
+      ['flighty', 'Mac with Flighty signed in', 'iPhone'], ['telegram', 'QR code', 'phone number', 'session string', 'API ID', 'API hash'],
+      ['emails', 'For Google, enter your address and the client ID and client secret', 'For Microsoft, enter your address and your own app’s client ID', 'client secret only if', 'Gmail, Outlook, iCloud or Fastmail with an app password', 'For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password'],
+      ['gcp', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['firebase', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['stripe-link', 'payments, insights or both', 'phrase'],
       ['shopify', 'Linux machine', 'myshopify.com', 'Approve read access'], ['aws', 'IAM Identity Center', 'access key'], ['cloudflare', 'Cloudflare account', 'API token'], ['gitlab', 'through your browser', 'personal access token'],
       ['slack', 'your own private app', 'Client ID'], ['google-workspace', 'your own OAuth client'],
     ]) for (const w of want) assert.ok(steps(s).includes(w), `${s}: no "${w}" in ${steps(s)}`);

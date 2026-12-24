@@ -16,7 +16,7 @@
     "date": "2026-12-24"
   },
   "integrations": {
-    "sha": "f35092b4",
+    "sha": "15bba178",
     "date": "2026-12-24"
   },
   "integrations/alpha-vantage": {
@@ -272,7 +272,7 @@
     "date": "2026-12-24"
   },
   "integrations/gcp": {
-    "sha": "73313bb5",
+    "sha": "062b624c",
     "date": "2026-12-24"
   },
   "integrations/helm": {
@@ -400,7 +400,7 @@
     "date": "2026-12-24"
   },
   "integrations/firebase": {
-    "sha": "3d0c0783",
+    "sha": "45cfa295",
     "date": "2026-12-24"
   },
   "integrations/neon": {
@@ -684,7 +684,7 @@
     "date": "2026-12-24"
   },
   "integrations/emails": {
-    "sha": "00a62719",
+    "sha": "18697a62",
     "date": "2026-12-24"
   },
   "integrations/fastmail": {
@@ -712,7 +712,7 @@
     "date": "2026-12-24"
   },
   "integrations/telegram": {
-    "sha": "ac7371fe",
+    "sha": "081a7146",
     "date": "2026-12-24"
   },
   "integrations/wacli": {

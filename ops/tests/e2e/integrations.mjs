@@ -135,13 +135,38 @@ async function act() {
       assert.equal((await found(p))[0], 'Slack');
       await search(p, 'outlook');
       assert.match(await p.textContent('#ig-n'), /No name or summary has “outlook”/);
-      assert.match(await p.textContent('.ig-none p'), /did not load, so there may be more/);
-      assert.ok(!/builds the plugin/.test(await p.textContent('.ig-none p')));
+      assert.ok(await p.locator('.ig-part').isVisible());
+      assert.equal(await p.locator('.ig-none p').isVisible(), false);
       await shot(p, 'part');
       up = true;
       await p.click('.ig-again');
       await p.waitForSelector('.ig-found .ig');
       assert.equal((await found(p))[0], 'Email');
+    }),
+    check('without the prompts, a search that finds something still says it is partial, and a second try completes it', {viewport: {width: 390, height: 844}}, async p => {
+      let up = false;
+      await p.route('**/integrations.json*', r => up ? r.continue() : r.abort());
+      await p.goto(HUB);
+      await search(p, 'Gmail');
+      assert.deepEqual(await found(p), ['Google Workspace']);
+      assert.ok(await p.locator('.ig-part').isVisible());
+      assert.equal(await p.locator('.ig-none').isVisible(), false);
+      assert.match(await p.textContent('.ig-part p'), /may be more/);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+      await shot(p, 'part-found');
+      // The category and what was typed are kept through a try that fails and one that works.
+      await p.click('.ig-cats a[data-c="everyday-personal"]');
+      await p.click('.ig-again');
+      await p.waitForSelector('.ig-part:not([hidden])');
+      assert.deepEqual(await found(p), ['Google Workspace']);
+      up = true;
+      await p.click('.ig-again');
+      await p.waitForFunction(() => document.querySelectorAll('.ig-found .ig').length > 1);
+      assert.equal((await found(p))[0], 'Email');
+      assert.ok((await found(p)).includes('Google Workspace'));
+      assert.equal(await p.locator('.ig-part').isVisible(), false);
+      assert.equal(await p.inputValue('#ig-q'), 'Gmail');
+      assert.equal(await p.getAttribute('.ig-cats [aria-current]', 'data-c'), 'everyday-personal');
     }),
     check('nothing in one category offers the rest, and keeps what was typed', {}, async p => {
       await p.goto(HUB);

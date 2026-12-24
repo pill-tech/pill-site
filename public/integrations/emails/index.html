@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=f6e5aca6">
+<link rel="stylesheet" href="/assets/integrations.css?v=3ca27c69">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -117,7 +117,12 @@
         {
           "@type": "HowToStep",
           "position": 4,
-          "text": "For Google or Microsoft sign-in, paste the client ID of your own OAuth app and sign in. For Gmail, Outlook, iCloud, Fastmail or another server, enter your address and an app password."
+          "text": "For Google, enter your address and the client ID and client secret of your own OAuth client. For Microsoft, enter your address and your own app’s client ID; it needs a client secret only if you registered it as a web app. Then sign in in your browser."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "text": "For Gmail, Outlook, iCloud or Fastmail with an app password, enter your address and that password. For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password."
         }
       ]
     }
@@ -161,7 +166,7 @@
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#everyday-personal">Everyday &amp; personal</a></dd>
-        <dt>Sign-in</dt><dd>Google or Microsoft through your own app, or an app password</dd>
+        <dt>Sign-in</dt><dd>Your own Google or Microsoft app, an app password, or a mail server</dd>
         <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
         <dt>Access levels</dt><dd>Read-only, Standard</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
@@ -179,7 +184,8 @@
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Email</b>.</span></li>
       <li><span>Choose <b>Connect</b>, then pick where your mail lives.</span></li>
-      <li><span>For Google or Microsoft sign-in, paste the client ID of your own OAuth app and sign in. For Gmail, Outlook, iCloud, Fastmail or another server, enter your address and an app password.</span></li>
+      <li><span>For Google, enter your address and the client ID and client secret of your own OAuth client. For Microsoft, enter your address and your own app’s client ID; it needs a client secret only if you registered it as a web app. Then sign in in your browser.</span></li>
+      <li><span>For Gmail, Outlook, iCloud or Fastmail with an app password, enter your address and that password. For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -192,7 +198,7 @@
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
       <dt>What it does</dt><dd>Works with the mail account you already have: sign in with Google or Microsoft, or with an app password.</dd>
-      <dt>Signing in</dt><dd>You sign in with Google or Microsoft through an OAuth app of your own, or give <span class="nm" translate="no">Pill</span> a password your mail provider makes for apps. Another server takes its own password.</dd>
+      <dt>Signing in</dt><dd>You sign in with Google or Microsoft through an app of your own, or give <span class="nm" translate="no">Pill</span> an app password from Gmail, Outlook, iCloud or Fastmail. For another server, you give <span class="nm" translate="no">Pill</span> its addresses and your mailbox password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
     </dl>
