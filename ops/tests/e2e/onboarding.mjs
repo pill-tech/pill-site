@@ -55,6 +55,7 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
   const d = DEVICES[name], [width, height] = size || d.size;
   const ctx = await browser.newContext({viewport: {width, height}, userAgent: d.ua, hasTouch: d.touch > 0, colorScheme: theme, reducedMotion: motion, javaScriptEnabled: js, deviceScaleFactor: scale});
   const events = [], posts = [], away = [], errors = [];
+  let arrived = 0;
   let answer = {status: 200, body: {ok: true}};
   await ctx.route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -75,12 +76,12 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
     return route.fulfill({status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file)});
   });
   if (js) {
-    await ctx.exposeBinding('__event', (_s, t) => { events.push(JSON.parse(t)); });
+    await ctx.exposeBinding('__event', (_s, t) => { events.push(JSON.parse(t)); arrived++; });
     await ctx.addInitScript(({d, share, clipboard, storage}) => {
       const set = (k, v) => Object.defineProperty(Navigator.prototype, k, {configurable: true, get: () => v});
       set('webdriver', false); set('platform', d.platform); set('maxTouchPoints', d.touch);
       set('userAgentData', d.uad ? {platform: d.uad} : undefined);
-      set('sendBeacon', (_u, b) => { b.text().then(t => window.__event(t)); return true; });
+      set('sendBeacon', (_u, b) => { window.__sent = (window.__sent || 0) + 1; b.text().then(t => window.__event(t)); return true; });
       if (share === 'throws') Object.defineProperty(Navigator.prototype, 'share', {configurable: true, get() { throw new Error('stopped half way'); }});
       else set('share', share ? data => { (window.__shared ||= []).push(data); return share === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('no', share)); } : undefined);
       set('clipboard', {writeText: t => clipboard === 'ok' ? (window.__copied = t, Promise.resolve()) : Promise.reject(new DOMException('no', 'NotAllowedError'))});
@@ -93,7 +94,11 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
   await page.goto('https://pill.dev' + path, {waitUntil: 'load'});
   if (js) await page.evaluate(() => document.fonts.ready);
   const seen = sel => page.locator(sel).first().isVisible();
-  const settle = () => page.waitForTimeout(60);
+  // A moment for the page to answer, then until every count it has sent has arrived here, however busy the machine. One it never sent is still missed.
+  const settle = async () => {
+    await page.waitForTimeout(60);
+    for (let i = 0; js && i < 300 && arrived < await page.evaluate(() => window.__sent || 0); i++) await page.waitForTimeout(10);
+  };
   // The last `n` events after a mark, as "event target".
   const since = mark => events.slice(mark).filter(e => !['scroll', 'engaged', 'pageview'].includes(e.event)).map(e => `${e.event} ${e.target}`);
   return {name, d, ctx, page, events, posts, away, errors, seen, settle, since, answer: a => { answer = a; }, mark: () => events.length};
