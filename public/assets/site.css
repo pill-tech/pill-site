@@ -208,9 +208,11 @@ a:hover{text-underline-offset:4px}
    of three is centred on its own. The desktop query starts at 900.02px, not 901px, so a zoomed window between 900 and 901px always gets one of them. */
 .models-row{display:contents}
 .models img{flex:none;object-fit:contain}
+/* Beside the field the words and the picture both hold to the top of their row, the words a step lower so the two stand level by eye. Centred, they
+   would both move when the link box opens under the words; held here, only what is below the box does. */
 @media(min-width:900.02px){
-  .hero .intro{grid-area:1/1}
-  .hero .field{grid-area:1/2}
+  .hero .intro{grid-area:1/1;align-self:start;margin-top:clamp(8px,max(4.6vw - 39px,10.2vw - 119px),41.5px)}
+  .hero .field{grid-area:1/2;align-self:start}
   .hero-models{grid-area:2/1/3/-1;justify-self:center;text-align:center;padding:clamp(4px,.8vw,12px) 0 clamp(26px,2.8vw,42px)}
   .intro{padding-block:clamp(28px,3.4vw,54px) clamp(14px,1.8vw,24px)}
   .hero .intro .actions{margin:clamp(8px,.8vw,12px) 0 0}
@@ -606,38 +608,54 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* The way to a computer Pill runs on (send-link.js), in the hero and in the download field. These switches say what a device sees of it:
    the box itself, the button that opens it, what is inside, the hero's download row, which it replaces on a phone, and the name over the files.
    All of them wait for .can-send, which send-link.js sets once every button in both boxes works. Until then, and wherever that script does not
-   arrive, there is no box and both files stand in both places.
-   A Mac or a Linux computer sees none of it, and it takes no room there. A phone (dl.js .is-phone, or by width alone where the device is not
-   known) has the box open in the row's place. A tablet, a Windows PC and a Chromebook (.is-away) keep the row and open the box themselves. */
-html{--ml-box:none;--ml-open:none;--ml-panel:block;--hero-row:flex;--files:none;--files-at:0}
+   arrive, there is no box and both files stand in both places. A Mac or a Linux computer sees none of it, and it takes no room there.
+   A phone (dl.js .is-phone, or by width alone where the device is not known) has the box open in the row's place. A tablet, a Windows PC and a
+   Chromebook (.is-away) keep the row and open the box themselves. */
+html{--ml-box:none;--ml-open:none;--ml-panel:block;--ml-w:420px;--ml-say:left;--hero-row:flex;--files:none;--files-at:0}
 html.is-phone.can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
 @media(max-width:599px){
   html{--hero-row:grid}
   html:not(.is-desk).can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
 }
-html.is-away.can-send{--ml-box:block;--ml-open:inline-flex;--ml-panel:none}
+html.is-away.can-send{--ml-box:block;--ml-open:flex;--ml-panel:none}
 html.is-away.can-send .ml-box.open{--ml-panel:block}
+@media(max-width:900px){html.is-phone{--ml-say:center}}
+@media(max-width:599px){html:not(.is-desk){--ml-say:center}}
+@media(max-width:499px){html.is-away{--ml-say:center}}
+@media(min-width:600px){html.is-away{--ml-w:456px}}
+@media(min-width:1100.02px){html.is-away{--ml-w:488px}}
 .hero .dl-row{display:var(--hero-row)}
-.ml-box{display:var(--ml-box);font-size:16px;text-align:left}
-.ml-panel{display:var(--ml-panel);max-width:420px}
-/* In the hero the box and the film are what is left to do under the row: side by side while the box is a button, the film under it once it is open. */
-.hero-more{display:flex;flex-wrap:wrap;align-items:center;gap:0 32px;margin:clamp(8px,.8vw,12px) 0 0}
+/* --ml-line: the one line the field and the second button are drawn with, 3:1 or better on the page and on the field in both themes. */
+.ml-box{display:var(--ml-box);--ml-line:color-mix(in srgb,var(--fg) 52%,transparent);font-size:16px;text-align:left}
+.ml-panel{display:var(--ml-panel);max-width:var(--ml-w)}
+/* In the hero, what is left to do under the row: the box, then the film. */
+.hero-more{margin:clamp(8px,.8vw,12px) 0 0}
 .hero .hero-more .actions{margin:0}
-.hero .ml-box{flex:1 0 100%;margin:18px 0 6px}
-.is-away .hero .ml-box:not(.open){flex:none;margin:0}
-.is-away .hero .ml-box.open{margin-top:0}
+.hero .ml-box{margin:28px 0 6px}
+.is-away .hero .ml-box{margin:0}
+/* Where the box waits behind its button, button and film share one line, as wide as the panel that opens under it: the button on its left edge,
+   the film on its right. Opening the box moves neither. */
+@media(min-width:500px){
+  .is-away.can-send .hero-more{display:grid;width:min(100%,var(--ml-w))}
+  .is-away.can-send .hero-more>*{grid-area:1/1}
+  .is-away.can-send .hero-more .actions{place-self:start end}
+  .is-away.can-send .hero-more .try{min-height:48px;padding-block:0}
+}
 @media(max-width:900px){
-  .hero-more{justify-content:center;margin:8px 0 24px}
-  /* Button and fields share one left edge, and stand together in the middle of the column. */
-  .hero .ml-box{padding-inline:max(0px,calc((100% - 420px) / 2))}
-  .is-away .hero .ml-box:not(.open){padding-inline:0}
+  .hero-more{margin:8px auto 24px}
+  .hero .ml-panel{margin-inline:auto}
   .intro h1+p{text-wrap:balance}
 }
-.ml-open{display:var(--ml-open);align-items:center;gap:9px;min-height:48px;font-weight:600}
+/* Under the hero's centred words the box is centred too: each part stands in the middle or runs from edge to edge. Its own switch, --ml-say. */
+.hero .ml-lead{text-align:var(--ml-say);text-wrap:balance}
+.hero .ml-foot:has(.ml-share[hidden]) p{flex:1;text-align:var(--ml-say)}
+@media(max-width:499px){.is-away .hero .ml-open{margin-inline:auto}}
+.ml-open{display:var(--ml-open);width:fit-content;align-items:center;gap:9px;min-height:48px;font-weight:600}
 .ml-open svg{width:20px;height:20px}
-.hero .ml-open{display:var(--ml-open);width:fit-content;gap:10px;font-size:18px}
+.hero .ml-open{gap:10px;font-size:18px}
 .hero .ml-open svg:first-child{width:23px;height:23px}
 @media(max-width:1100px){.hero .ml-open{font-size:16px}}
+@media(min-width:900.02px) and (max-width:960px){.is-away .hero-more :is(.ml-open,.actions){font-size:15px}}
 @media(max-width:600px){.hero .ml-open{gap:6px;font-size:15px}.hero .ml-open svg:first-child{width:21px;height:21px}}
 .ml-open .ml-chev{width:16px;height:16px;margin-left:-2px;transition:transform .28s var(--out)}
 .ml-open[aria-expanded=true] .ml-chev{transform:rotate(180deg)}
@@ -647,13 +665,19 @@ html.is-away.can-send .ml-box.open{--ml-panel:block}
 /* Behind its button the line only explains the button above it. */
 .is-away .ml-panel{padding-top:2px}
 .is-away p.ml-lead{font-size:1em;font-weight:450;letter-spacing:-.014em;color:var(--reading)}
-.ml-form{display:grid;margin:16px 0 0}
-.ml-form label{justify-self:start;padding-bottom:7px;font-size:14px;font-weight:550;line-height:1.3;color:var(--reading)}
-.ml-in,.ml-url{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--dim);border-radius:15px;background:var(--plate);color:var(--fg);transition:border-color .18s}
-.ml-in::placeholder{color:var(--dim)}
+/* The field carries its own name: the label stands inside it, over what is typed. A press on the label lands in the field. */
+.ml-form{display:grid;margin:14px 0 0}
+.ml-form label,.ml-form .ml-in{grid-area:1/1}
+.ml-form label{z-index:1;place-self:start;padding:11px 17px 0;font-size:13px;font-weight:550;line-height:1.3;color:var(--dim);pointer-events:none}
+.ml-in,.ml-url{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--ml-line);border-radius:16px;background:var(--plate);color:var(--fg);transition:border-color .18s}
+.ml-in{min-height:62px;padding:27px 16px 9px}
+.ml-in::placeholder{color:color-mix(in srgb,var(--dim) 82%,var(--plate));opacity:1}
+@media(hover:hover){.ml-in:hover{border-color:var(--fg)}}
 .ml-in:focus{border-color:var(--fg)}
 .ml-in[aria-invalid=true]{border-color:var(--accent)}
-.ml-url{margin-top:10px;border-style:dashed}
+/* The address to copy by hand is not a field to fill in: a tone step, no line. */
+.ml-url{margin-top:14px;border-color:transparent;background:var(--control)}
+.ml-url:not([hidden])+.ml-foot{margin-top:8px}
 :is(.ml-in,.ml-url):focus-visible{outline-offset:2px}
 /* The two ways share a line while both their words fit on it, and stand one over the other where they do not. */
 .ml-cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
@@ -661,13 +685,13 @@ html.is-away.can-send .ml-box.open{--ml-panel:block}
 .ml-go{flex:1 0 auto;padding-inline:16px;background:var(--fg);color:var(--bg)}
 .hero .ml-go{background:var(--signal);color:#121311}
 .ml-go[aria-disabled=true]{opacity:.6;cursor:progress}
-.ml-copy{flex:1 0 auto;min-width:126px;padding-inline:14px;border:1.5px solid color-mix(in srgb,var(--fg) 34%,transparent);color:var(--fg);transition:background-color .2s,border-color .2s,transform .18s}
+.ml-copy{flex:1 0 auto;min-width:126px;padding-inline:14px;border:1.5px solid var(--ml-line);color:var(--fg);transition:background-color .2s,border-color .2s,transform .18s}
 .ml-go svg,.ml-copy svg{width:19px;height:19px}
 .ml-copy[data-copied=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 @media(hover:hover){.ml-copy:hover{border-color:var(--fg)}}
 /* One line under the buttons: what the email is, until there is news, which takes its place. "Share…" keeps the far end. */
 .ml-foot{display:flex;align-items:center;gap:0 16px;min-height:48px;font-size:14px;line-height:1.4}
-.ml-foot p{margin:0;color:var(--dim)}
+.ml-foot p{margin:0;color:var(--dim);text-wrap:balance}
 .ml-msg:empty,.ml-msg:not(:empty)+.ml-note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ml-foot .ml-msg[data-state=err]{color:var(--accent)}
 .ml-foot .ml-msg[data-state=ok]{color:var(--fg)}
@@ -692,6 +716,10 @@ html.is-phone.can-send #download .dl-row>*{justify-content:center}
 /* The download field: the heading beside the row while both fit, then the row under it at the full width. */
 /* Both start at the same height, so the heading holds still while the box opens. */
 #download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
+/* On this field's own ground the stores keep the step in tone they have on the page, in both themes. */
+#download .dl-store{background:light-dark(#eeede8,#252626)}
+/* Beside the heading, the row stands level with its letters. */
+@media(min-width:1180.02px){#download .install{padding-top:calc(min(2.93vw,46px) - 27.5px)}}
 @media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}
 /* A chosen Outcome arrives in the order it happens: the ask, then its steps, one after another. */
 @media(prefers-reduced-motion:no-preference){

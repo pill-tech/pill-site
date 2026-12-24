@@ -123,8 +123,10 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       const btn = page.locator(`${where} .ml-open`);
       await btn.focus(); await page.keyboard.press('Enter'); await o.settle();
       check(`${name}: ${where} opens`, await seen(`${where} .ml-in`) && await btn.getAttribute('aria-expanded') === 'true');
-      const edges = await page.evaluate(w => ['.ml-open', '.ml-lead', '.ml-in'].map(s => Math.round(document.querySelector(`${w} ${s}`).getBoundingClientRect().left)), where);
-      check(`${name}: ${where} its button and fields share one left edge`, new Set(edges).size === 1, edges);
+      // Under the hero's centred words in a narrow window they share their middle instead.
+      const middle = where === '.hero' && d.size[0] < 500;
+      const edges = await page.evaluate(([w, middle]) => ['.ml-open', '.ml-lead', '.ml-in'].map(s => { const r = document.querySelector(`${w} ${s}`).getBoundingClientRect(); return Math.round(middle ? r.left + r.width / 2 : r.left); }), [where, middle]);
+      check(`${name}: ${where} its button and fields share one ${middle ? 'middle' : 'left edge'}`, Math.max(...edges) - Math.min(...edges) <= (middle ? 1 : 0), edges);
       check(`${name}: ${where} keeps the focus on its button`, /ml-open/.test(await active(page)), await active(page));
     }
     const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button')].filter(e => e.offsetParent).map(e => e.textContent.trim()));
@@ -145,6 +147,42 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
   });
   check(`${name}: everything fits`, fit.length === 0, fit);
   check(`${name}: no script error`, o.errors.length === 0, o.errors);
+  await o.ctx.close();
+});
+
+// Opening the box moves nothing but what is below it: not the headline, not the download, not its own button, the film beside it or the picture.
+for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1024, 768]], ['windows', [1280, 720]], ['windows', [1366, 768]], ['windows', [1600, 900]], ['windows', [1920, 1080]], ['windows', [2560, 1440]], ['chromebook'], ['ipad'], ['ipad-side'], ['android-tablet'], ['ipad', [507, 1194]], ['windows-narrow']]) job(`still:${name}:${size || ''}`, async () => {
+  const o = await open(name, {size}), {page} = o, [w] = size || o.d.size, id = `${name} (${w}px)`;
+  const at = () => page.evaluate(() => Object.fromEntries(['h1', 'h1+p', '.dl-row', '.ml-open', '.try', '.field'].map(s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [s, [r.left + scrollX, r.top + scrollY]]; })));
+  const shut = await at();
+  await page.click('.hero .ml-open'); await o.settle();
+  check(`${id}: the box is open`, await o.seen('.hero .ml-in'));
+  const open_ = await at();
+  // Stacked, the picture is below the box; in a narrow window the film is too.
+  const held = ['h1', 'h1+p', '.dl-row', '.ml-open', ...(w >= 500 ? ['.try'] : []), ...(w > 900 ? ['.field'] : [])];
+  const moved = held.filter(s => Math.hypot(open_[s][0] - shut[s][0], open_[s][1] - shut[s][1]) > 0.5);
+  check(`${id}: opening the box moves nothing beside or above it`, moved.length === 0, moved.map(s => [s, shut[s], open_[s]]));
+  if (w >= 500) {
+    const line = await page.evaluate(() => { const m = s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [r.left, r.right, r.top + r.height / 2]; }; return [m('.ml-open'), m('.try'), m('.ml-panel')]; });
+    check(`${id}: button and film stand on one line, on the two edges of the panel`, Math.abs(line[0][2] - line[1][2]) < 1 && Math.abs(line[0][0] - line[2][0]) < 1 && Math.abs(line[1][1] - line[2][1]) < 1 && line[1][0] - line[0][1] >= 12, line);
+  }
+  await o.ctx.close();
+});
+
+// On a phone the hero's box is centred with its words, and the download field's starts where its heading does.
+for (const name of ['iphone', 'iphone-320', 'iphone-side', 'android', 'unknown-narrow']) for (const share of [undefined, 'ok']) job(`aligned:${name}:${share}`, async () => {
+  const o = await open(name, {share}), {page} = o, id = `${name}, ${share ? 'share sheet' : 'no share sheet'}`;
+  // Where the words themselves stand, not the box they are set in.
+  const got = await page.evaluate(() => {
+    const words = s => { const e = document.querySelector(s), r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right]; };
+    const box = s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.right]; };
+    return {h1: box('.hero h1+p'), lead: words('.hero .ml-lead'), field: box('.hero .ml-in'), ctas: box('.hero .ml-cta-row'), note: words('.hero .ml-note'), film: box('.hero .try'),
+      share: box('.hero .ml-share'), meta: words('#download .dl-lead .meta'), dl: ['.ml-lead', '.ml-note', '.dl-files'].map(s => words('#download ' + s)[0]).concat(box('#download .ml-in')[0]), row: box('#download .dl-row')[0]};
+  });
+  const mid = ([a, b]) => (a + b) / 2, c = mid(got.h1), near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
+  check(`${id}: hero words, field, buttons and film share one middle`, ['lead', 'field', 'ctas', 'film'].every(k => near(mid(got[k]), c)), got);
+  check(`${id}: hero note ${share ? 'and Share stand on the two edges of the field' : 'stands in the middle'}`, share ? near(got.note[0], got.field[0]) && near(got.share[1], got.field[1]) : near(mid(got.note), c), got);
+  check(`${id}: the download field keeps its heading's left edge`, got.dl.every(x => near(x, got.meta[0])) && near(got.row, got.meta[0]), got);
   await o.ctx.close();
 });
 

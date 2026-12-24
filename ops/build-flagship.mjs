@@ -337,7 +337,7 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   if (/\.for-(?:phone|desk)(?![\w-])/.test(css)) problems.push('assets/site.css: a .for-phone/.for-desk rule is left');
   // Who sees the box is five switches on <html> (site.css): shut by default, so a Mac or a Linux computer never meets it.
   const has = (re, what) => { if (!re.test(css)) problems.push(`assets/site.css: ${what}`); };
-  has(/(?:^|[}\n])html\{--ml-box:none;--ml-open:none;--ml-panel:block;--hero-row:flex;/, 'the link box must be hidden unless a device asks for it');
+  has(/(?:^|[}\n])html\{--ml-box:none;--ml-open:none;--ml-panel:block;[^}]*--hero-row:flex;/, 'the link box must be hidden unless a device asks for it');
   has(/(?:^|[}\n])\.ml-box\{display:var\(--ml-box\)/, '.ml-box must follow --ml-box');
   has(/(?:^|[}\n])\.hero \.dl-row\{display:var\(--hero-row\)\}/, 'the hero .dl-row must follow --hero-row');
   // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px. Only once
@@ -345,10 +345,12 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   has(/html\.is-phone\.can-send\{--ml-box:block;--hero-row:none;/, 'a phone (html.is-phone) must see the box in place of the hero row');
   has(/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.can-send\{--ml-box:block;--hero-row:none;/, 'under 600px a window that is not a known desk must see the box in place of the hero row');
   // A tablet, a Windows PC and a Chromebook keep the row and open the box themselves.
-  has(/html\.is-away\.can-send\{--ml-box:block;--ml-open:inline-flex;--ml-panel:none\}/, 'html.is-away must see the box closed behind its button');
+  has(/html\.is-away\.can-send\{--ml-box:block;--ml-open:flex;--ml-panel:none\}/, 'html.is-away must see the box closed behind its button');
   has(/html\.is-away\.can-send \.ml-box\.open\{--ml-panel:block\}/, 'an open box must show its panel');
   for (const c of ['ml-open', 'ml-in', 'ml-go', 'ml-copy', 'ml-share']) has(new RegExp(`\\.${c}(?:,\\.[a-z-]+)*\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
   for (const m of css.matchAll(/([^{}]*)\{[^{}]*(?:--ml-box:block|--hero-row:none|--files:block)/g)) if (!m[1].includes('.can-send')) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} shows the link box before its buttons work (.can-send)`);
+  // The hero's words and picture hold to the top of their row, so opening the box under the words moves neither.
+  for (const part of ['intro', 'field']) has(new RegExp(`\\.hero \\.${part}\\{grid-area:1/[12];align-self:start`), `beside the field, .hero .${part} must hold to the top (align-self:start), or the open link box moves it`);
   // Without script the address is there at every width: nothing may hide it.
   if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
   // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;
