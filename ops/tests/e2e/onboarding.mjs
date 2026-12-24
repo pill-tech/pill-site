@@ -160,8 +160,8 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
 });
 
 // Opening the box moves nothing but what is below it: not the headline, not the download, not its own button, the film beside it or the picture.
-for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1024, 768]], ['windows', [1280, 720]], ['windows', [1366, 768]], ['windows', [1600, 900]], ['windows', [1920, 1080]], ['windows', [2560, 1440]], ['chromebook'], ['ipad'], ['ipad-side'], ['android-tablet'], ['ipad', [507, 1194]], ['windows-narrow']]) job(`still:${name}:${size || ''}`, async () => {
-  const o = await open(name, {size}), {page} = o, [w] = size || o.d.size, id = `${name} (${w}px)`;
+for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1024, 768]], ['windows', [1280, 720]], ['windows', [1366, 768]], ['windows', [1366, 650]], ['windows', [1536, 730]], ['windows', [1600, 900]], ['windows', [1920, 1080]], ['windows', [2560, 1440]], ['chromebook'], ['ipad'], ['ipad-side'], ['android-tablet'], ['ipad', [507, 1194]], ['windows-narrow']]) job(`still:${name}:${size || ''}`, async () => {
+  const o = await open(name, {size}), {page} = o, [w, h] = size || o.d.size, id = `${name} (${w}x${h}px)`;
   const at = () => page.evaluate(() => Object.fromEntries(['h1', 'h1+p', '.dl-row', '.ml-open', '.try', '.field'].map(s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [s, [r.left + scrollX, r.top + scrollY]]; })));
   const shut = await at();
   await page.click('.hero .ml-open'); await o.settle();
@@ -175,6 +175,11 @@ for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1
     const line = await page.evaluate(() => { const m = s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [r.left, r.right, r.top + r.height / 2]; }; return [m('.ml-open'), m('.try'), m('.ml-panel')]; });
     check(`${id}: button and film stand on one line, on the two edges of the panel`, Math.abs(line[0][2] - line[1][2]) < 1 && Math.abs(line[0][0] - line[2][0]) < 1 && Math.abs(line[1][1] - line[2][1]) < 1 && line[1][0] - line[0][1] >= 12, line);
   }
+  // A card that opens under the fold is brought into sight; one that is in sight already moves the page by nothing. It keeps clear of the names under it.
+  const now = await page.evaluate(() => { const r = s => document.querySelector('.hero ' + s).getBoundingClientRect(), c = r('.ml-panel'); return {top: r('.ml-open').top - document.querySelector('.top').getBoundingClientRect().bottom, free: innerHeight - c.bottom, y: scrollY, names: r('.models').top - c.bottom}; });
+  check(`${id}: the whole card and its button are in the window`, now.top >= 0 && now.free >= 23.5, now);
+  check(`${id}: the page moved only if it had to`, now.y === 0 || Math.abs(now.free - 24) <= 1, now);
+  if (w >= 500) check(`${id}: the card stands 36px clear of the names under it`, Math.abs(now.names - 36) <= 1, now);
   // The open card keeps clear of the window's lower edge on the laptop size it is drawn for.
   if (w === 1440) { const free = await page.evaluate(() => innerHeight - document.querySelector('.hero .ml-panel').getBoundingClientRect().bottom); check(`${id}: the open card ends well above the fold`, free >= 80, free); }
   await o.ctx.close();
@@ -229,6 +234,38 @@ for (const [name, theme] of [['iphone', 'light'], ['iphone-320', 'dark'], ['wind
   check(`${name}: it stands on the field's two edges, 48px tall`, Math.abs(at.url[0] - at.form[0]) <= 0.6 && Math.abs(at.url[1] - at.form[1]) <= 0.6 && at.url[2] >= 47.9, at);
   check(`${name}: what is said keeps to one line`, at.said > 0 && at.said < 26, at.said);
   if (ENGINE === 'chromium') check(`${name}: it is not selected in Signal`, at.tone && at.tone !== got.signal && !/255, 64, 25/.test(at.tone), at.tone);
+  await o.ctx.close();
+});
+
+// The buttons too: a send by Enter leaves the focus on one of them, so their ring is part of what is said. It is 2px of the text's colour, never red,
+// and inside the card it stays off the card's edge and off the button over it. While a send is under way its button keeps its width and its full tone.
+for (const [name, theme, slot] of [['iphone', 'light', 'hero'], ['windows', 'dark', 'hero'], ['windows', 'light', 'download'], ['ipad', 'light', 'hero']]) job(`rings:${name}:${slot}`, async () => {
+  const at = slot === 'hero' ? '.hero' : '#download', id = `${name} ${slot}`, o = await open(name, {theme, share: 'ok'}), {page} = o;
+  const ring = (s, pseudo) => page.evaluate(([s, pseudo]) => {
+    const e = document.querySelector(s), c = getComputedStyle(e, pseudo), b = e.getBoundingClientRect(), by = parseFloat(c.outlineOffset) + parseFloat(c.outlineWidth);
+    return pseudo ? {on: document.activeElement === e, w: c.outlineWidth, fg: c.outlineColor === getComputedStyle(document.body).color, own: getComputedStyle(e).outlineStyle} : {on: document.activeElement === e, w: c.outlineWidth, fg: c.outlineColor === getComputedStyle(document.body).color, top: b.top - by, bottom: b.bottom + by};
+  }, [`${at} ${s}`, pseudo]);
+  const box = s => page.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return {top: b.top, bottom: b.bottom, width: b.width}; }, `${at} ${s}`);
+  if (await o.seen(`${at} .ml-open`)) {
+    await page.focus(`${at} .ml-open`); await page.keyboard.press('Enter');
+    const got = await ring('.ml-open', '::after');
+    check(`${id}: "Send to my computer" has one quiet ring`, got.on && got.w === '2px' && got.fg && got.own === 'none', got);
+  }
+  const wide = await box('.ml-go');
+  o.answer({status: 200, body: {ok: true}, wait: 400});
+  await page.fill(`${at} .ml-in`, 'me@example.com'); await page.press(`${at} .ml-in`, 'Enter');
+  await page.waitForFunction(s => document.querySelector(s).textContent === 'Sending…', `${at} .ml-go`);
+  const busy = await box('.ml-go'), tone = await page.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, `${at} .ml-go`);
+  check(`${id}: a send under way keeps its button's width and tone`, Math.abs(busy.width - wide.width) <= 0.6 && tone === '1', {wide, busy, tone});
+  await page.waitForFunction(s => /^Sent/.test(document.querySelector(s).textContent), `${at} .ml-msg`);
+  const go = await ring('.ml-go'), form = await box('.ml-form');
+  check(`${id}: sent by Enter, the first button has one quiet ring`, go.on && go.w === '2px' && go.fg, go);
+  if (name !== 'iphone') check(`${id}: which runs on the field's own line`, Math.abs(go.top - form.top) <= 0.6 && Math.abs(go.bottom - form.bottom) <= 0.6, {go, form});
+  o.answer({status: 503, body: {ok: false}});
+  await page.fill(`${at} .ml-in`, 'me@example.com'); await page.press(`${at} .ml-in`, 'Enter');
+  await page.waitForFunction(s => /^Couldn/.test(document.querySelector(s).textContent), `${at} .ml-msg`);
+  const copy = await ring('.ml-copy'), under = await box('.ml-go');
+  check(`${id}: failed by Enter, "Copy link" has one quiet ring, clear of the button over it`, copy.on && copy.w === '2px' && copy.fg && copy.top > under.bottom, {copy, under});
   await o.ctx.close();
 });
 

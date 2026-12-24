@@ -37,8 +37,12 @@
       input.setAttribute('aria-describedby',on?msg.id:note.id)};
     input.addEventListener('input',()=>{if(input.hasAttribute('aria-invalid')){invalid(false);say('')}});
 
-    // Opening the box leaves the focus on its button: no field takes it, so no keyboard comes up unasked.
-    open.addEventListener('click',()=>{const on=box.classList.toggle('open');open.setAttribute('aria-expanded',String(on))});
+    // Opening the box leaves the focus on its button: no field takes it, so no keyboard comes up unasked. In a short window the card opens under
+    // the fold, so the page moves up by as much as it takes to show it, and where it is already in sight, not at all.
+    open.addEventListener('click',()=>{
+      const on=box.classList.toggle('open');open.setAttribute('aria-expanded',String(on));
+      if(on)$('.ml-panel',box).scrollIntoView({block:'nearest'});
+    });
 
     let back=0;
     // A link on the clipboard says "copy", whichever button put it there.
@@ -52,7 +56,7 @@
       // The clipboard said no: the address itself, short enough to type, selected and ready to be copied by hand.
       tell('handoff',slot+':copy-error');
       say('Couldn’t copy. Select and copy this link.','err');
-      url.hidden=false;url.focus({preventScroll:true});url.setSelectionRange(0,url.value.length);
+      url.hidden=false;url.focus({preventScroll:true});url.setSelectionRange(0,url.value.length);url.scrollIntoView({block:'nearest'});
     };
     copyBtn.addEventListener('click',copyLink);
     url.addEventListener('focus',()=>url.setSelectionRange(0,url.value.length));
