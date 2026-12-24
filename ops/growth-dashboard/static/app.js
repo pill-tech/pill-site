@@ -493,8 +493,8 @@
     });
 
     var notes = [];
-    if (one && !sum("short_link_visits")) notes.push("No short-link visits: this pair was tagged without a pill.dev short link.");
-    if (one && !one[0] && !one[1]) notes = [];
+    // Only that there were none: a source and a campaign cannot tell where a link was made.
+    if ((one || state.fa.os) && !sum("short_link_visits")) notes.push("No short-link visits recorded for these filters.");
     if (state.fa.page) notes.push("The page filter applies to the table, not the totals.");
     if (fa.campaigns_total > fa.campaigns.length) notes.push("First " + num(fa.campaigns.length) + " of " + num(fa.campaigns_total) + " campaigns.");
     fill("fa-note", notes.join(" ")); $("fa-note").hidden = !notes.length;

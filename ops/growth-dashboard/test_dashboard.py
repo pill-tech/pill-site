@@ -708,6 +708,25 @@ class TestOverview(Base):
         self.assertEqual([(a["event"], a["target"]) for a in fa["actions"]],
                          [a[:2] for a in server.report.FUNNEL_ACTIONS])
 
+    def test_funnel_totals_keep_the_os_apart(self):
+        """A pair's short-link visits on iOS are not there under macOS, its clicks there are."""
+        c = db.open_db(self.path)
+        base = {"day": "2026-11-20", "path": "/", "target": "", "referrer_host": "",
+                "utm_source": "via", "utm_campaign": "acme", "os": "ios", "country": "EE",
+                "engaged_ms_sum": 0}
+        for event, n, kw in (("inbound", 42, {"path": "/via/acme", "target": "via"}),
+                             ("outbound", 4, {"path": "/support/", "os": "mac",
+                                              "target": "support:discord"})):
+            db.upsert(c, "wae_site_daily", dict(base, event=event, events_count=n,
+                                                unique_sessions=n, **kw))
+        c.commit()
+        c.close()
+        fa = server.overview(self.cfg(), "30", "public")["metrics"]["website"]["funnel_actions"]
+        mine = [t for t in fa["totals"] if (t["source"], t["campaign"]) == ("via", "acme")]
+        self.assertEqual({t["os"]: t["short_link_visits"] for t in mine}, {"ios": 42})
+        self.assertEqual([(r["os"], r["action"], r["count"]) for r in fa["rows"]
+                          if r["campaign"] == "acme"], [("mac", "Discord", 4)])
+
     def test_spa_renders_funnel_actions(self):
         with open(os.path.join(HERE, "static", "index.html"), encoding="utf-8") as f:
             html_doc = f.read()
@@ -723,6 +742,9 @@ class TestOverview(Base):
         self.assertIn('table("funnel-actions", ["Source", "Campaign", "Action", "Placement", '
                       '"Count"]', js)
         self.assertIn("renderActions(m.website.funnel_actions)", js)
+        # No visits under the filters is all the numbers can say, not how a link was made.
+        self.assertIn('"No short-link visits recorded for these filters."', js)
+        self.assertNotRegex(js, r"tagged (without|by hand)")
 
     def test_hub_ua_label(self):
         for scope in ("public", "all"):

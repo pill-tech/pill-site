@@ -1336,6 +1336,9 @@ class TestReport(TmpDir):
             ("go", "product-hunt", "Discord", "Support", "/support/", "mac", 2),
             ("go", "show-hn", "Film playing", "Film", "/", "linux", 11),
             ("", "", "X", "Footer", "/", "ios", 2)])
+        # Pressing Share asks for the sheet; only "Link shared" says it was used.
+        self.assertIn(("click", "cta:hero-share-link", "Share requested", "Hero"),
+                      report.FUNNEL_ACTIONS)
         # A cut list says how many there were, and drops the rows of the pairs it cut.
         cut = report.funnel_actions(c, "2026-12-03", "2026-12-09", limit=1)
         self.assertEqual((len(cut["campaigns"]), cut["campaigns_total"]), (1, 4))

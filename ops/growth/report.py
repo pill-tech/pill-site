@@ -76,7 +76,7 @@ FUNNEL_ACTIONS = (
               ("handoff", "{}:send-error", "Email failed"),
               ("copy", "{}:download_link", "Link copied"),
               ("handoff", "{}:copy-error", "Copy failed"),
-              ("click", "cta:{}-share-link", "Share opened"),
+              ("click", "cta:{}-share-link", "Share requested"),
               ("handoff", "{}:shared", "Link shared"))) + (
     ("click", "cta:download-support", "Setup help", "Download"),
     ("click", "cta:footer-support", "Support", "Footer"),

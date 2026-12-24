@@ -393,10 +393,12 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   await page.select("#fa-os", "mac");
   fa = await actions();
   check("funnel actions: the OS filter narrows both", fa.rows.includes("via|acme|Discord|Support|4") && fa.rows.includes("via|acme|Email submitted|Hero|0") && fa.totals["Home views"] === "0", fa);
+  // via/acme has 42 short-link visits, none of them on macOS: the note speaks of the filters, never of how the link was made.
+  check("funnel actions: no visits under a filter says only that", fa.totals["Short-link visits"] === "0" && fa.note === "No short-link visits recorded for these filters.", fa);
   await page.select("#fa-os", "");
   await page.select("#fa-campaign", JSON.stringify(["ph", "product-hunt"]));
   fa = await actions();
-  check("funnel actions: a pair with no short link says so", fa.totals["Short-link visits"] === "0" && fa.totals["Home views"] === "16" && /without a pill\.dev short link/.test(fa.note), fa);
+  check("funnel actions: a pair with no visits says the same", fa.totals["Short-link visits"] === "0" && fa.totals["Home views"] === "16" && fa.note === "No short-link visits recorded for these filters.", fa);
   await page.select("#fa-campaign", "");
   // The bar is sticky: out of the picture's way for a moment.
   await page.evaluate(() => { document.querySelector(".bar").style.position = "static"; });
