@@ -88,6 +88,8 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 .seg button:hover { color: var(--text); }
 .seg button[aria-checked="true"] { background: var(--raise); color: var(--text); }
+.seg button[disabled] { opacity: 0.55; cursor: default; }
+.seg button[disabled]:hover { color: var(--muted); }
 .seg-sm button { padding: 4px 10px; min-height: 28px; }
 
 .btn {
@@ -104,6 +106,7 @@ a { color: inherit; text-underline-offset: 3px; }
 /* Page ---------------------------------------------------------------------------------- */
 main { padding-block: 28px 64px; display: flex; flex-direction: column; gap: 20px; }
 main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; transition: opacity 0.2s; }
+main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: none; }
 .title-row { display: flex; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
 .meta, .caption, .foot { color: var(--muted); font-size: 13px; }
 .caption { margin-top: 12px; }
@@ -171,6 +174,9 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
 .chart .area { fill: rgba(var(--ink-rgb), 0.10); }
 .chart .line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .dot { fill: var(--text); }
+/* The part of today a live chart ends on: still being counted. */
+.chart .line.part { stroke-dasharray: 2 5; }
+.chart .dot.part { fill: var(--surface); stroke: var(--text); stroke-width: 2; }
 .chart .cursor { stroke: var(--line-strong); stroke-width: 1; }
 .chart .empty-note { fill: var(--muted); font-size: 13px; }
 .tip {

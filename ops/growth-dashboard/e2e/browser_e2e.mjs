@@ -2,9 +2,11 @@
 // Run in a disposable sandbox or CI VM (it downloads Chromium), not on a workstation:
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
+// UNSYNCED (http://127.0.0.1:8603),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo).
 import fs from "node:fs";
 import os from "node:os";
@@ -13,6 +15,7 @@ import puppeteer from "puppeteer";
 
 const SEEDED = process.env.SEEDED || "http://127.0.0.1:8601";
 const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
+const UNSYNCED = process.env.UNSYNCED || "http://127.0.0.1:8603";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 // 1024 and 920 are the narrow two-column band, where cards and the pill.link facts are tightest.
 const VIEWPORTS = [[1440, 900], [1024, 900], [920, 900], [834, 1194], [390, 844]];
@@ -261,6 +264,44 @@ for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
   }
 }
 
+// --- Today and Live at the narrow sizes -------------------------------------------------------
+for (const vp of [[1024, 900], [920, 900], [834, 1194], [390, 844]]) {
+  for (const q of ["?days=today", "?days=30&live=1"]) {
+    const name = `seeded dark ${q} ${vp[0]}x${vp[1]}`;
+    const { page, log } = await open(SEEDED, "dark", vp, q);
+    const o = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelectorAll(".kpi-delta").length, document.getElementById("live-state").hidden]);
+    check(`${name}: live, fits, one reference line per KPI`, o[0] <= 0 && o[1] === 8 && !o[2], o);
+    checkLayout(name, vp, await layout(page), q.includes("today") ? "today" : "seeded");
+    await page.screenshot({ path: path.join(OUT, `${q.includes("today") ? "today" : "live"}-dark-${vp[0]}.png`), fullPage: true });
+    clean(name, log);
+    await page.close();
+  }
+}
+
+// --- A day no sync has reached is unknown, never 0 --------------------------------------------
+{
+  const { page, log } = await open(UNSYNCED, "dark", [1440, 900], "?days=today");
+  const read = () => page.evaluate(() => ({
+    kpis: Array.from(document.querySelectorAll(".kpi")).map((k) => ["value", "delta", "sub"].map((c) => (k.querySelector(".kpi-" + c) || {}).textContent || "")),
+    chip: document.getElementById("live-state").textContent, total: document.querySelector("#trend-a [data-total]").textContent,
+    shown: Array.from(document.querySelectorAll("main > section")).filter((s) => s.getClientRects().length).map((s) => s.getAttribute("aria-label") || s.getAttribute("aria-labelledby")),
+    part: (document.querySelector("#trend-a .line.part") || { getAttribute: () => "" }).getAttribute("points").split(" ").length,
+    tip: (document.querySelector("#trend-a .tip") || {}).textContent,
+  }));
+  const u = await read();
+  check("not synced today: unknown, not 0", [0, 1, 2, 3].every((i) => u.kpis[i][0] === "—" && u.kpis[i][2] === "Not synced today") && u.kpis[4][2] === "Not synced today" && u.kpis[5][0] === "28" && u.kpis[5][2] === "Not synced today" && u.total === "Today —", u);
+  check("not synced today: says so and when it last was", u.chip === "Not synced today · last 9 Dec, 03:16 UTC", u.chip);
+  check("not synced today: only headlines and charts", u.shown.join() === "Headlines,Daily trends", u.shown);
+  check("not synced today: yesterday's part is dashed, today has no point", u.part === 2, u.part);
+  await page.evaluate(() => document.querySelector("#trend-a svg").focus());
+  check("not synced today: the chart says so", (await read()).tip === "10 Dec not synced—", (await read()).tip);
+  await page.screenshot({ path: path.join(OUT, "unsynced-dark-1440.png"), fullPage: true });
+  await overview(page, "7");
+  check("other periods: every section is back", (await read()).shown.length > 6, (await read()).shown);
+  clean("unsynced", log);
+  await page.close();
+}
+
 // --- "All": no change line, so each KPI tile uses three rows ---------------------------------
 for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   const name = `seeded all dark ${vp[0]}x${vp[1]}`;
@@ -277,7 +318,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
 // --- interactions on the seeded store ------------------------------------------------------
 {
   const { page, log } = await open(SEEDED, "light", [1440, 900]);
-  for (const days of ["7", "30", "90", "all"]) {
+  for (const days of ["today", "7", "30", "90", "all"]) {
     await overview(page, days);
     const s = await page.evaluate(() => ({
       title: document.getElementById("title").textContent,
@@ -309,6 +350,47 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   check("stars: table shows the count synced today", st.row.slice(1, 3).join() === "28,15" && st.rate === "0.03 stars a day · +3 today", st);
   check("stars: chart holds full days only", st.total === "Total 1", st);
   await page.click('#trend-b [data-series="downloads"]');
+
+  // Live: today counted in every section, and the change on full days only.
+  const look = () => page.evaluate(() => {
+    const kpis = {};
+    document.querySelectorAll(".kpi").forEach((k) => {
+      const t = (c) => (k.querySelector(c) || {}).textContent || "";
+      kpis[t(".kpi-label")] = [t(".kpi-value"), t(".kpi-delta"), t(".kpi-sub")];
+    });
+    const chip = document.getElementById("live-state"), off = document.querySelector('#mode [data-live="0"]');
+    return {
+      kpis, title: document.getElementById("title").textContent, meta: document.getElementById("window-meta").textContent,
+      chip: chip.hidden ? null : chip.textContent, url: location.search, off: off.disabled,
+      on: document.querySelector('#mode [aria-checked="true"]').dataset.live,
+      total: document.querySelector("#trend-a [data-total]").textContent,
+      part: document.querySelectorAll("#trend-a .line.part, #trend-a .dot.part").length,
+      hubs: document.querySelector("#relay-facts dt").textContent, ret: document.getElementById("ret-caption").textContent,
+      search: document.getElementById("search-through").textContent,
+      over: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  const press = async (sel, want) => {
+    await Promise.all([page.waitForResponse((r) => r.url().includes(want) && r.status() === 200), page.click(sel)]);
+    await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false");
+    return look();
+  };
+  const done = await look();
+  check("complete: no live marks", done.chip === null && done.part === 0 && done.on === "0" && !done.off && done.hubs === "Last full day" && done.meta.includes("(last full UTC day)"), done);
+  const live = await press('#mode [data-live="1"]', "live=1");
+  check("live: ends today and says when it was synced", live.meta.startsWith("Through 2026-12-09 UTC · 29 full days vs 2026-10-12 to 2026-11-09") && live.chip === "Live · synced 9 Dec, 03:16 UTC" && live.url.includes("live=1"), live);
+  check("live: today is in the figures, not in the change", live.kpis.Pageviews.join("|") === "180|+50.0% vs prior 29 full days|" && live.kpis["GitHub stars"].join("|") === "28|+150.0% vs prior 29 full days|+4 in window", live.kpis);
+  check("live: the chart marks today as partial", live.part === 2 && live.total === "Total 180", live);
+  check("live: sections name what they hold", live.hubs === "Today" && live.ret.includes("Rates through 8 Dec 2026") && live.search === "Google to 2 Dec · Bing no data", live);
+  await page.screenshot({ path: path.join(OUT, "live-30-light-1440.png"), fullPage: true });
+  const now = await press('[data-days="today"]', "days=today");
+  check("today: figures, yesterday for reference, no change", now.title === "Today" && now.kpis.Pageviews.join("|") === "30|Yesterday 0|" && now.kpis["GitHub stars"].join("|") === "28|Yesterday 25|+3 today" && !Object.values(now.kpis).some((k) => k[1].includes("%") && !k[1].startsWith("Yesterday")), now.kpis);
+  check("today: always live, seven days in the chart", now.on === "1" && now.off && now.part === 2 && now.total === "Today 30" && now.over <= 0, now);
+  checkLayout("today light 1440x900", [1440, 900], await layout(page), "today");
+  await page.screenshot({ path: path.join(OUT, "today-light-1440.png"), fullPage: true });
+  const back = await press('[data-days="30"]', "days=30");
+  check("leaving today keeps the chosen mode", back.on === "1" && !back.off && back.chip !== null, back);
+  await press('#mode [data-live="0"]', "days=30");
 
   const mainText = () => page.evaluate(() => document.getElementById("main").innerText.toLowerCase());
   check("public scope: no redpill anywhere in the page body", !(await mainText()).includes("redpill"));

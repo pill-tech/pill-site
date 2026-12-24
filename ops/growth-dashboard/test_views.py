@@ -1,0 +1,221 @@
+"""Offline tests for the Growth and Links View actions: temp stores, a stub sync runner.
+
+Run: python3 -I -m unittest discover -s ops/growth-dashboard -p 'test_*.py' -v
+"""
+import contextlib
+import datetime as dt
+import importlib.util
+import io
+import json
+import os
+import runpy
+import sys
+import unittest
+import unittest.mock as mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(f"growth_{name}_under_test",
+                                                  os.path.join(HERE, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+views, fixtures = _load("views"), _load("test_dashboard")
+server, db = views.server, views.db
+TODAY = fixtures.TODAY
+MIB = 1024 * 1024
+
+
+def packed(obj):
+    return json.dumps(obj, separators=(",", ":"))
+
+
+class Base(fixtures.Base):
+    def cfg(self, **kw):
+        kw.setdefault("db_path", self.path)
+        kw.setdefault("env", {"GITHUB_TOKEN": fixtures.SECRET})
+        kw.setdefault("today", TODAY)
+        kw.setdefault("r2_probe", lambda: True)
+        return views.server.Config(**kw)
+
+    def seeded(self):
+        fixtures.seed(self.path)
+        fixtures.today_so_far(self.path)
+        return self.cfg()
+
+
+class TestGrowthOverview(Base):
+    def test_every_window_is_the_dashboards_own(self):
+        """Put back together as the View does, each window is server.overview's answer."""
+        cfg = self.seeded()
+        b = views.growth_overview(cfg)
+        self.assertEqual(set(b["scopes"]["public"]), set(server.WINDOWS))
+        self.assertEqual(set(b["live"]["public"]), {"today"} | set(server.WINDOWS))
+        for part, live in (("scopes", False), ("live", True)):
+            for scope in server.SCOPES:
+                for days, o in b[part][scope].items():
+                    want = server.overview(cfg, days, scope, live)
+                    site = want["metrics"]["website"]
+                    site.pop("funnel_actions")
+                    site["inbound_campaigns"] = [{f: r[f] for f in views.CAMPAIGN_FIELDS}
+                                                 for r in site["inbound_campaigns"]]
+                    t = o["trend_window"]
+                    o["metrics"]["series"] = {
+                        k: [[d, dict(map(tuple, v)).get(d, 0)] for d in
+                            (db.day_list(t["start"], t["end"]) if t["start"] <= t["end"] else [])]
+                        for k, v in b["series"][scope].items()}
+                    o = dict(o, archive_status=b["archive_status"],
+                             generated_at=want["generated_at"])
+                    self.assertEqual(o, want, (part, scope, days))
+
+    def test_nothing_private_leaves(self):
+        text = packed(views.growth_overview(self.seeded()))
+        self.assertNotRegex(text, server.HEX_RE)
+        for s in (fixtures.SECRET, fixtures.STAR_HASH, fixtures.PLANTED_IP) + fixtures.HUB_HASHES:
+            self.assertNotIn(s, text)
+
+    def test_a_busy_two_year_store_stays_well_under_the_dataset_limit(self):
+        c = db.open_db(self.path)
+        days = [(TODAY - dt.timedelta(days=i)).isoformat() for i in range(730)]
+
+        def put(table, rows):
+            cols = list(rows[0])
+            c.executemany(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES "
+                          f"({', '.join('?' * len(cols))})", [tuple(r[k] for k in cols)
+                                                              for r in rows])
+        put("wae_site_totals_daily", [
+            {"day": d, "event": e, "events_count": 123456, "unique_sessions": 54321,
+             "engaged_ms_sum": 9} for d in days for e in ("pageview", "*", "download")])
+        site = {"path": "/", "os": "macos", "country": "US", "engaged_ms_sum": 0,
+                "events_count": 12345, "unique_sessions": 5432}
+        put("wae_site_daily", [
+            dict(site, day=d, event=e, target="via" if e == "inbound" else "",
+                 referrer_host=f"a-rather-long-referrer-{j}.example.com",
+                 utm_source="via", utm_campaign=f"a-partner-campaign-name-{j}")
+            for d in days[::7] for j in range(60) for e in ("inbound", "pageview", "download")])
+        put("wae_releases_daily", [
+            {"day": d, "kind": k, "channel": "stable", "version": f"1.{j}.0", "os": "linux",
+             "arch": "x86_64", "format": "deb", "ua_version": u, "country": "US",
+             "events_count": 4321, "unique_day_hashes": 4321, "bytes_sum": 0}
+            for d in days[::3] for j in range(20)
+            for k, u in (("artifact_download", "browser"), ("channel_check", f"1.{j}.0"))])
+        put("gh_stargazers", [{"repo": "o/r", "login_hash": f"{i:032x}", "day": d,
+                               "starred_at": d + "T00:00:00Z"} for i, d in enumerate(days)])
+        put("gh_repo_daily", [{"day": d, "repo": f"o/repo-{j}", "stars": 12345, "forks": 9}
+                              for d in days for j in range(6)])
+        put("search_daily", [{"day": d, "engine": e, "query": f"a long search query no {j}",
+                              "clicks": 99, "impressions": 9999}
+                             for d in days[::5] for e in ("gsc", "bing") for j in range(12)])
+        db.record_relay_activity(c, [(d, f"{j:016x}") for j in range(30)
+                                     for d in days[j * 20::9]])
+        c.commit()
+        c.close()
+        size = len(packed(views.growth_overview(self.cfg())))
+        self.assertGreater(size, 200 * 1024)          # a store with something in it
+        self.assertLess(size, MIB // 2)
+
+    def test_empty_store(self):
+        b = views.growth_overview(self.cfg())
+        self.assertFalse(b["archive_status"]["db_exists"])
+        self.assertTrue(b["live"]["public"]["today"]["empty"])
+        self.assertFalse(os.path.exists(self.path))
+
+
+class TestSyncs(Base):
+    def runner(self, out=None):
+        def run(path, no_r2, _env, sources=None):
+            self.asked = (no_r2, sources)
+            fixtures.today_so_far(path)
+            return 0, out or json.dumps({"day": "2026-12-09", "sources": {
+                "wae": {"status": "ok"}, "github": {"status": "ok"}}}), ""
+        return run
+
+    def test_growth_sync_answers_with_todays_figures(self):
+        fixtures.seed(self.path)
+        r = views.growth_sync(self.cfg(sync_runner=self.runner()))
+        self.assertEqual((r["status"], r["sync"]["ok"], self.asked), (200, True, (False, None)))
+        k = {x["key"]: x for x in r["bundle"]["live"]["public"]["today"]["kpis"]}
+        self.assertEqual((k["pageviews"]["current"], k["stars"]["current"]), (30, 28))
+
+    def test_a_failed_sync_still_answers_with_the_stored_figures(self):
+        fixtures.seed(self.path)
+        r = views.growth_sync(self.cfg(sync_runner=lambda *_a: (1, "", "growth: no")))
+        self.assertEqual((r["status"], r["sync"]["ok"]), (500, False))
+        self.assertIn("30", r["bundle"]["scopes"]["public"])
+
+    def test_links_sync_pulls_cloudflare_only(self):
+        fixtures.seed(self.path)
+        r = views.links_sync(self.cfg(sync_runner=self.runner()))
+        self.assertEqual((r["status"], self.asked), (200, (True, "wae")))
+        self.assertEqual(set(r["stats"]["windows"]), {"today", "7d", "30d", "90d", "all"})
+
+
+class TestLinkStats(Base):
+    def test_windows_run_through_today(self):
+        cfg = self.seeded()
+        c = db.open_db(self.path)
+        row = {"path": "/x/launch", "referrer_host": "", "utm_source": "x", "os": "ios",
+               "utm_campaign": "launch", "country": "AE", "engaged_ms_sum": 0}
+        for day, n in (("2026-12-09", 5), ("2026-12-08", 7), ("2026-11-20", 11),
+                       ("2026-08-01", 13)):
+            for event, target in (("inbound", "x"), ("pageview", "")):
+                db.upsert(c, "wae_site_daily", dict(row, day=day, event=event, target=target,
+                                                    events_count=n, unique_sessions=n))
+        c.commit()
+        c.close()
+        s = views.link_stats(cfg)
+        self.assertEqual({k: [r["clicks"] for r in v] for k, v in s["windows"].items()},
+                         {"today": [5], "7d": [12], "30d": [23], "90d": [23], "all": [36]})
+        self.assertEqual(s["windows"]["today"], [{
+            "slug": "x", "campaign": "launch", "clicks": 5, "click_sessions": 5, "pageviews": 5,
+            "visitor_days": 5, "downloads": 0, "email_links": 0}])
+        self.assertEqual((s["today"], s["synced_today"], s["synced_at"]),
+                         ("2026-12-09", True, "2026-12-09T03:16:00+00:00"))
+        late = views.link_stats(self.cfg(today=dt.date(2026, 12, 10)))
+        self.assertEqual((late["synced_today"], late["windows"]["today"]), (False, []))
+        since = views.link_stats(self.cfg(env={"PILL_GROWTH_SINCE": "2026-12-01"}))
+        self.assertEqual([r["clicks"] for r in since["windows"]["all"]], [12])
+
+
+class TestAction(Base):
+    def test_env_names_and_path(self):
+        env = views.action_env({"GROWTH_DB": "/d", "GROWTH_REPOS": "o/r", "GROWTH_SINCE": " ",
+                                "GROWTH_CF_ACCOUNT": "acct", "PATH": "/usr/bin:/usr/local/bin",
+                                "HOME": "/h"})
+        self.assertEqual((env["PILL_GROWTH_DB"], env["PILL_GROWTH_REPOS"],
+                          env["PILL_GROWTH_CF_ACCOUNT"]), ("/d", "o/r", "acct"))
+        self.assertNotIn("PILL_GROWTH_SINCE", env)
+        path = env["PATH"].split(os.pathsep)
+        self.assertEqual(path[:2], ["/usr/bin", "/usr/local/bin"])
+        self.assertIn("/opt/homebrew/bin", path)
+        self.assertEqual(len(path), len(set(path)))
+
+    def test_main(self):
+        self.seeded()
+        out = io.StringIO()
+        self.assertEqual(views.main(["link_stats"], {"GROWTH_DB": self.path}, out), 0)
+        self.assertIn("today", json.loads(out.getvalue())["windows"])
+        with mock.patch("sys.stderr", new_callable=io.StringIO):
+            self.assertEqual(views.main(["nope"], {}, out), 2)
+            self.assertEqual(views.main([], {}, out), 2)
+
+    def test_the_script_pill_keeps_runs_the_named_action(self):
+        self.seeded()
+        out = io.StringIO()
+        env = {"GROWTH_DASHBOARD": HERE, "GROWTH_ACTION": "growth_overview",
+               "GROWTH_DB": self.path}
+        with mock.patch.dict(os.environ, env), mock.patch.object(sys, "argv", ["script.py"]), \
+                mock.patch.object(sys, "dont_write_bytecode", True), \
+                contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as done:
+            runpy.run_path(os.path.join(HERE, "view_action.py"), run_name="__main__")
+        self.assertEqual(done.exception.code, 0)
+        self.assertEqual(set(json.loads(out.getvalue())), {
+            "generated_at", "today", "archive_status", "series", "scopes", "live"})
+
+
+if __name__ == "__main__":
+    unittest.main()

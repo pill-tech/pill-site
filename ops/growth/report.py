@@ -180,7 +180,7 @@ def _date(v):
     return _dt.date.fromisoformat(v) if isinstance(v, str) else v
 
 
-def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
+def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_end=None):
     """Every funnel number for [start, end] (UTC days, inclusive).
 
     cohort_start: retention counts only hubs first seen on or after this day. Without it,
@@ -190,6 +190,10 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     cohort_start is also at least the archive-and-reset cutoff (db.reset_before), so hubs
     first seen before it stay out of retention and new_hubs even without since. The
     window itself is not clamped to the cutoff.
+    full_end: the last full day, when the window runs into days still being collected (the
+    dashboard's Live windows). Totals run through `end`. What part of a day would
+    understate stops at full_end: per-day averages (unless the window holds no full day)
+    and day-N retention, whose cohorts still list hubs first seen since.
     """
     check_scope(scope)
     start, end, since = _date(start), _date(end), _date(since)
@@ -201,8 +205,10 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         cohort_start = max(_date(cohort_start) or floor, floor)
     s, e = start.isoformat(), end.isoformat()
     days = max((end - start).days + 1, 0)
-    per_day = max(days, 1)
     w = (s, e)
+    full_end = min(_date(full_end) or end, end)
+    avg_end = full_end if full_end >= start else end    # per-day averages: full days only
+    avg_w, per_day = (s, avg_end.isoformat()), max((avg_end - start).days + 1, 1)
     chan = f" AND channel != '{INTERNAL_CHANNEL}'" if scope == "public" else ""
     no_relay = relay_excluded_channels(scope)
     relay_chan = f" AND channel NOT IN {_sql_in(no_relay)}"
@@ -265,7 +271,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
                                   "uniques": _n(r["uniques"])} for r in gh_refs],
         "github_repos": repos,
         "stars_total": sum(v["stars"] or 0 for v in repos.values()),
-        "new_stars": new_stars, "stars_per_day": round(new_stars / per_day, 2),
+        "new_stars": new_stars,
+        "stars_per_day": round(sum(r["n"] for r in star_days if r["day"] <= avg_w[1])
+                               / per_day, 2),
         "peak_star_day": star_days[0] if star_days else None,
     }
 
@@ -402,7 +410,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     dau_avg = {r["channel"]: round(r["n"] / per_day, 1) for r in _rows(
         conn, f"SELECT channel, SUM(unique_hubs) n FROM wae_releases_fleet_periods WHERE "
         f"period_kind = 'day' AND period_key BETWEEN ? AND ?{chan} GROUP BY channel "
-        f"ORDER BY channel", w)}
+        f"ORDER BY channel", avg_w)}
     hub_only = f" AND ua_version NOT IN {_NON_FLEET} AND {_COUNTED}" + (
         " AND ua_version NOT LIKE '%-redpill%'" if scope == "public" else "")
     last_check = _one(conn, f"SELECT MAX(day) FROM wae_releases_daily WHERE kind = "
@@ -455,18 +463,18 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
     order = {"idle": 0, "light": 1, "moderate": 2, "heavy": 3}
     intensity.sort(key=lambda r: order.get(r["bucket"], 9))
     hub_days = _one(conn, f"SELECT COUNT(*) FROM relay_active_days a WHERE a.day BETWEEN ? "
-                    f"AND ? AND {hub_ok}", w)
+                    f"AND ? AND {hub_ok}", avg_w)
     if cohort_start:
         cs = cohort_start if isinstance(cohort_start, _dt.date) else \
             _dt.date.fromisoformat(cohort_start)
-        ret = db.retention(conn, end, cohort_since=max(cs, end - _dt.timedelta(days=365)),
-                           exclude_channel=no_relay)
+        ret = db.retention(conn, full_end, cohort_since=max(cs, end - _dt.timedelta(days=365)),
+                           cohort_until=end, exclude_channel=no_relay)
         new_hubs = _one(conn, f"SELECT COUNT(*) FROM relay_cohorts WHERE first_seen_day "
                         f"BETWEEN ? AND ? AND first_seen_day >= ?{relay_chan}",
                         w + (cs.isoformat(),))
     else:
-        ret = db.retention(conn, end, cohort_since=end - _dt.timedelta(days=365),
-                           exclude_first_day=True, exclude_channel=no_relay)
+        ret = db.retention(conn, full_end, cohort_since=end - _dt.timedelta(days=365),
+                           cohort_until=end, exclude_first_day=True, exclude_channel=no_relay)
         new_hubs = _one(conn, f"SELECT COUNT(*) FROM relay_cohorts WHERE first_seen_day "
                         f"BETWEEN ? AND ? AND first_seen_day != ?{relay_chan}",
                         w + (db.first_relay_day(conn) or "",))

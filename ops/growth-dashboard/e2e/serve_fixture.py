@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """A throwaway dashboard for browser tests: a seeded (or empty) temp store, a fixed
 clock (today 2026-12-09), and a stub sync runner, so nothing touches the network.
+`unsynced` is the seeded store the morning after, before that day's first sync.
 
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602
+    python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603
 
 Runs until killed. Never point it at a real store.
 """
@@ -36,12 +38,12 @@ def stub_sync(*_args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=("seeded", "empty"), required=True)
+    ap.add_argument("--mode", choices=("seeded", "empty", "unsynced"), required=True)
     ap.add_argument("--port", type=int, required=True)
     a = ap.parse_args()
     t = load_tests()
     path = os.path.join(tempfile.mkdtemp(prefix="growth-e2e-"), "growth.sqlite3")
-    if a.mode == "seeded":
+    if a.mode != "empty":
         t.seed(path)
         c = t.db.open_db(path)
         t.db.upsert(c, "wae_site_daily", {
@@ -96,8 +98,9 @@ def main():
                 "avg_active_clients": 1, "avg_duration_ms": 0})
         c.commit()
         c.close()
-        t.star_today(path)      # synced today, after the window's last full day
-    cfg = t.server.Config(db_path=path, env={}, today=dt.date(2026, 12, 9),
+        t.today_so_far(path)    # a sync part way through today, after the last full day
+    day = dt.date(2026, 12, 10 if a.mode == "unsynced" else 9)
+    cfg = t.server.Config(db_path=path, env={}, today=day,
                           sync_runner=stub_sync, r2_probe=lambda: True, port=a.port)
     srv = t.server.make_server(cfg, "127.0.0.1", a.port)
     print(f"fixture {a.mode} on http://127.0.0.1:{a.port} ({path})", file=sys.stderr, flush=True)

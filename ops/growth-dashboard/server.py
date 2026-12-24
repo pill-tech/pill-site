@@ -60,6 +60,11 @@ DEFAULT_PORT = 8499
 # --allow-host or $PILL_GROWTH_DASHBOARD_HOSTS.
 DEFAULT_ALLOWED_HOSTS = ()
 WINDOWS = {"7": 7, "30": 30, "90": 90, "365": 365, "all": None}
+TODAY = "today"           # today (UTC) alone: always live
+TODAY_TREND_DAYS = 7      # its charts show today at the end of this many days
+# KPIs that count a window's events from Cloudflare: unknown, not 0, until today's sync.
+FLOW_KPIS = ("visitor_days", "pageviews", "intent", "downloads")
+SERIES_SOURCE = {"pageviews": "wae", "downloads": "wae", "hubs": "wae", "stars": "github"}
 SCOPES = ("public", "all")
 REPORT_FORMATS = {
     "html": ("text/html; charset=utf-8", "html"),
@@ -207,9 +212,12 @@ def _index_static(root):
     return out
 
 
-def default_sync_runner(db_path, no_r2, env):
-    """Run `growth.py snapshot --json` (+ the R2 archive). Returns (code, stdout, stderr)."""
+def default_sync_runner(db_path, no_r2, env, sources=None):
+    """Run `growth.py snapshot --json` (+ the R2 archive), of every source or only
+    `sources` (comma list). Returns (code, stdout, stderr)."""
     argv = [sys.executable, "-I", "-B", GROWTH_ENTRY, "snapshot", "--json", "--db", db_path]
+    if sources:
+        argv += ["--sources", sources]
     if no_r2:
         argv.append("--no-r2")
     try:
@@ -294,16 +302,20 @@ def archive_status(conn, cfg):
                "finished": bool(last["finished_at"]),
                "sources_ok": len(ok), "sources_skipped": len(skipped),
                "sources_error": len(errors), "sources": sources}
-    r2_last, archived = None, 0
+    # Each source's newest successful pull. A pull stores the day it started on, so `day`
+    # is the newest (partial) day the store can hold for it.
+    synced = {}
     for started, finished, ok in conn.execute(
             "SELECT started_at, finished_at, sources_ok FROM runs WHERE finished_at IS NOT NULL "
             "ORDER BY started_at DESC"):
-        if "r2_archive" in _json_list(ok, []):
-            r2_last = finished
-            archived = days_through(conn, str(started)[:10])
-            break
+        for name in _json_list(ok, []):
+            synced.setdefault(str(name), {"day": str(started)[:10], "at": finished})
+    r2_run = synced.pop("r2_archive", None)
+    r2_last = r2_run["at"] if r2_run else None
+    archived = days_through(conn, r2_run["day"]) if r2_run else 0
     days, earliest, latest = store_span(conn)
-    return {"last_run": run, "r2_last_sync": r2_last, "r2_archived_days": archived,
+    return {"last_run": run, "synced": synced,
+            "r2_last_sync": r2_last, "r2_archived_days": archived,
             "r2_configured": cfg.r2_configured(), "db_exists": os.path.exists(cfg.db_path),
             "db_days": days, "earliest_day": earliest, "latest_day": latest}
 
@@ -354,9 +366,11 @@ def last_full_day(conn, today):
     return cap
 
 
-def window_for(conn, days_key, today):
-    """(start, end, days) for a dashboard window ending on the last complete UTC day."""
-    end = last_full_day(conn, today)
+def window_for(conn, days_key, end):
+    """(start, end, days) for a dashboard window ending on `end`: the last complete UTC
+    day, or today for a live one."""
+    if days_key == TODAY:
+        return end, end, 1
     if days_key == "all":
         _n, earliest, _latest = store_span(conn)
         start = end - _dt.timedelta(days=29)
@@ -373,69 +387,63 @@ def _kpi(key, label, cur, prev, kind="int", **extra):
     return k
 
 
-def fleet_kpi(cur, prev):
+def fleet_kpi(cur, full, prev):
     """Monthly active installs come from calendar-month buckets, so a 7-day window would
     compare a month with itself and a 30-day one this month-to-date with a whole month.
     The figure is shown with its month and no change; the comparable change is the
-    average daily active installs over the two equal windows (none when `prev` is None:
-    no comparable previous window)."""
+    average daily active installs over the two equal windows (none without `full` or
+    `prev`: no full day, or no comparable previous window)."""
     f = cur["fleet"]
     pdau = prev["fleet"]["dau_avg_total"] if prev is not None else None
     periods = sorted({v.get("period") for v in f["mau"].values() if v.get("period")})
-    k = _kpi("fleet_mau", "Monthly active installs", f["mau_total"], None,
-             mau_period=periods[-1] if periods else None,
-             dau_avg=f["dau_avg_total"], dau_avg_previous=pdau,
-             dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pdau))
-    k["previous"] = None
-    k["delta_pct"] = None
-    return k
+    return _kpi("fleet_mau", "Monthly active installs", f["mau_total"], None,
+                compared=None, mau_period=periods[-1] if periods else None,
+                dau_avg=f["dau_avg_total"], dau_avg_previous=pdau,
+                dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pdau)
+                if full is not None else None, previous=None, delta_pct=None)
 
 
-def stars_kpi(cur, prev, live):
-    """GitHub stars as last synced, today included (report.github_live). The change still
-    sets the window's last full day (`window_total`) against the previous window's, so
-    today's stars are named apart (`gained_live`, from `live_from`) and never compared."""
-    total = cur["discovery"]["stars_total"]
-    k = _kpi("stars", "GitHub stars", total,
-             prev["discovery"]["stars_total"] if prev is not None else None,
-             window_total=total, gained=cur["discovery"]["new_stars"],
-             gained_live=live["new_stars"], live_from=live["from_day"])
-    k["current"] = live["stars_total"]
-    return k
+def overview_kpis(cur, full, prev, stars):
+    """The headline KPIs: `current` is `cur`'s figure, today included when it is live.
 
+    The change never sets part of a day against a whole one: it compares `full`, the
+    window's full days (`compared`; `cur` itself when it is not live), with `prev`, the
+    equal span before them. `full` None (today alone): `previous` is yesterday, shown for
+    reference with no change. `prev` None (not comparable): neither.
+    """
+    def kpi(key, label, fn, kind="int", **extra):
+        compared = fn(full) if full is not None else None
+        k = _kpi(key, label, compared, fn(prev) if prev is not None else None, kind, **extra)
+        k.update(current=extra.get("current", fn(cur)), compared=compared)
+        return k
 
-def overview_kpis(cur, prev, live):
-    """The headline KPIs. `prev` None (no comparable previous window): no previous figure
-    and no change on any of them."""
-    def both(fn):
-        return fn(cur), (fn(prev) if prev is not None else None)
-
-    w = cur["website"]
-    dl, f, r = cur["downloads"], cur["fleet"], cur["relay"]
-    d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
+    w, dl, r = cur["website"], cur["downloads"], cur["relay"]
     return [
-        _kpi("visitor_days", "Visitor-days", *both(lambda m: m["website"]["visitor_days"])),
-        _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
+        kpi("visitor_days", "Visitor-days", lambda m: m["website"]["visitor_days"]),
+        kpi("pageviews", "Pageviews", lambda m: m["website"]["pageviews"]),
         # Website intent (clicks on pill.dev) vs confirmed downloads (served artifacts):
         # never the same number, never added together.
-        _kpi("intent", "Download intent (website)",
-             *both(lambda m: m["website"]["install_command_copies"]
-                   + m["website"]["download_clicks"]),
-             install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
-             download_conversion=w["download_conversion"],
-             email_links_sent=w.get("email_links_sent", 0)),
-        _kpi("downloads", "Confirmed downloads",
-             *both(lambda m: m["downloads"]["total_downloads"]),
-             releases_new=dl["releases_new_downloads"], github=dl["github_release_downloads"],
-             homebrew=dl["downloads_by_source"]["homebrew_cask"],
-             hub_updates=dl["releases_hub_updates"],
-             install_script_fetches=dl["install_script_fetches"]),
-        fleet_kpi(cur, prev),
-        stars_kpi(cur, prev, live),
-        _kpi("remote_mau", "Remote hubs, monthly", *both(lambda m: m["relay"]["hubs_mau"]),
-             devices_per_hub=r["devices_per_hub"]),
-        _kpi("hub_d30", "Hub D30 retention", d30[0], d30[1], "pct",
-             eligible=r["retention"]["all"]["d30"]["eligible"]),
+        kpi("intent", "Download intent (website)",
+            lambda m: m["website"]["install_command_copies"] + m["website"]["download_clicks"],
+            install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
+            download_conversion=w["download_conversion"],
+            email_links_sent=w.get("email_links_sent", 0)),
+        kpi("downloads", "Confirmed downloads", lambda m: m["downloads"]["total_downloads"],
+            releases_new=dl["releases_new_downloads"], github=dl["github_release_downloads"],
+            homebrew=dl["downloads_by_source"]["homebrew_cask"],
+            hub_updates=dl["releases_hub_updates"],
+            install_script_fetches=dl["install_script_fetches"]),
+        fleet_kpi(cur, full, prev),
+        # As last synced in every window, today included (report.github_live). Stars given
+        # after the window's end are named apart (`gained_live`, from `live_from`).
+        kpi("stars", "GitHub stars", lambda m: m["discovery"]["stars_total"],
+            current=stars["stars_total"], gained=cur["discovery"]["new_stars"],
+            gained_live=stars["new_stars"], live_from=stars["from_day"]),
+        kpi("remote_mau", "Remote hubs, monthly", lambda m: m["relay"]["hubs_mau"],
+            devices_per_hub=r["devices_per_hub"]),
+        kpi("hub_d30", "Hub D30 retention",
+            lambda m: m["relay"]["retention"]["all"]["d30"]["rate"], "pct",
+            eligible=r["retention"]["all"]["d30"]["eligible"]),
     ]
 
 
@@ -457,47 +465,88 @@ def overview_funnel(m):
     ]
 
 
-def overview(cfg, days_key, scope):
-    if days_key not in WINDOWS:
-        raise BadRequest("days must be one of 7, 30, 90, 365, all")
+def overview(cfg, days_key, scope, live=False, conn=None):
+    """One dashboard window. It ends on the last full UTC day, or on today with `live`
+    (always for `today`), as last synced. `conn`: a store copy to read, else its own."""
+    if days_key not in WINDOWS and days_key != TODAY:
+        raise BadRequest("days must be one of today, 7, 30, 90, 365, all")
     if scope not in SCOPES:
         raise BadRequest("scope must be public or all")
+    live = bool(live) or days_key == TODAY
     today = cfg.today()
     since = report.since_from_env(cfg.env)  # PILL_GROWTH_SINCE, read live like the rest
-    conn = db.open_memory_copy(cfg.db_path)
+    own = conn is None
+    conn = db.open_memory_copy(cfg.db_path) if own else conn
     try:
-        start0, end, _span = window_for(conn, days_key, today)
+        full_end = last_full_day(conn, today)
+        start0, end, _span = window_for(conn, days_key, today if live else full_end)
+
+        def metrics(first, last):
+            return report.metrics(conn, first, last, scope, since=since, full_end=full_end)
+
         # From the launch day at most. A previous window reaching back before it or the
         # reset cutoff is not comparable (it would be counted from there only): no
         # previous figures.
         start, _end = report.clamp_window(start0, end, since)
-        span = max((end - start).days + 1, 0)
-        pstart, pend = start - _dt.timedelta(days=max(span, 1)), start - _dt.timedelta(days=1)
+        # The change compares full days: all of a window's, or in a live one those before
+        # today. Today alone has none: the day before it stands for reference, once full.
+        full_days = max((full_end - start).days + 1, 0)
+        span = max(full_days, 1)
+        pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
         counting_from = report.effective_since(conn, since)
-        comparable = report.previous_comparable(pstart, counting_from)
-        cur = report.metrics(conn, start0, end, scope, since=since)
-        prev = report.metrics(conn, pstart, pend, scope, since=since) if comparable else None
-        live = report.github_live(conn, end, today, since)
+        comparable = report.previous_comparable(pstart, counting_from) and pend <= full_end
+        cur = metrics(start0, end)
+        full = cur if not live else metrics(start0, full_end) if full_days else None
+        prev = metrics(pstart, pend) if comparable else None
+        stars = report.github_live(conn, end, today, since)
+        trend = start
+        if days_key == TODAY:
+            trend0 = end - _dt.timedelta(days=TODAY_TREND_DAYS - 1)
+            trend, _end = report.clamp_window(trend0, end, since)
+            cur["series"] = metrics(trend0, end)["series"]
+        search_through = dict(conn.execute("SELECT engine, MAX(day) FROM search_daily "
+                                           "WHERE day <= ? GROUP BY engine",
+                                           (end.isoformat(),)).fetchall())
         status = archive_status(conn, cfg)
     finally:
-        conn.close()
+        if own:
+            conn.close()
     for v in cur["fleet"]["version_adoption"]:
         if v["version"] == "hub":
             v["version"] = HUB_UNKNOWN
+    kpis = overview_kpis(cur, full, prev, stars)
+    # A day no sync has reached is unknown, never 0.
+    synced_day = {n: (status["synced"].get(n) or {}).get("day") or "" for n in ("wae", "github")}
+    synced_today = synced_day["wae"] >= today.isoformat()
+    if live:
+        for key, points in cur["series"].items():
+            known = max(synced_day[SERIES_SOURCE[key]], full_end.isoformat())
+            cur["series"][key] = [[d, v if d <= known else None] for d, v in points]
+    if days_key == TODAY:
+        by_key = {k["key"]: k for k in kpis}
+        if not synced_today:
+            by_key["fleet_mau"]["dau_avg"] = None
+            for key in FLOW_KPIS:
+                by_key[key]["current"] = None
+        if synced_day["github"] < today.isoformat():
+            by_key["stars"]["gained"] = None
     out = {
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "today": today.isoformat(), "through_day": end.isoformat(),
-        "days": days_key, "scope": scope,
-        "window": {"start": start.isoformat(), "end": end.isoformat(), "days": span},
+        "today": today.isoformat(), "through_day": full_end.isoformat(),
+        "days": days_key, "scope": scope, "live": live, "synced_today": synced_today,
+        "window": {"start": start.isoformat(), "end": end.isoformat(),
+                   "days": max((end - start).days + 1, 0)},
         "previous_window": {"start": pstart.isoformat(), "end": pend.isoformat(),
-                            "days": max(span, 1), "comparable": comparable},
+                            "days": span, "comparable": comparable},
+        "trend_window": {"start": trend.isoformat(), "end": end.isoformat()},
         "since": since.isoformat() if since else None,
         "counting_from": counting_from.isoformat() if counting_from else None,
         "empty": status["db_days"] == 0,
-        "kpis": overview_kpis(cur, prev, live),
+        "kpis": kpis,
         "funnel": overview_funnel(cur),
         "metrics": cur,
-        "github_live": live,
+        "github_live": stars,
+        "search_through": search_through,
         "archive_status": status,
     }
     return scrub(out, cfg.secrets())
@@ -753,8 +802,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._json(200, healthz(self.cfg))
             if path == "/api/overview":
                 q = self._query()
+                live = _one_param(q, "live", "0")
+                if live not in ("0", "1", "true", "false"):
+                    raise BadRequest("live must be 1 or 0")
                 return self._json(200, overview(self.cfg, _one_param(q, "days", "30"),
-                                                _one_param(q, "scope", "public")))
+                                                _one_param(q, "scope", "public"),
+                                                live in ("1", "true")))
             if path == "/api/investor-report":
                 q = self._query()
                 return self._report({k: _one_param(q, k) for k in q})

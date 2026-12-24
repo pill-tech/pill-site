@@ -13,9 +13,9 @@
     pageviews: "Pageviews", hubs: "Active remote hubs",
     downloads: "Confirmed downloads", stars: "New GitHub stars"
   };
-  var WINDOW_TITLES = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
+  var WINDOW_TITLES = { "today": "Today", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
 
-  var state = { days: "30", scope: "public", retMode: "rate", series: { a: "pageviews", b: "downloads" }, fa: { pair: "", page: "", os: "" }, data: null, seq: 0 };
+  var state = { days: "30", live: false, scope: "public", retMode: "rate", series: { a: "pageviews", b: "downloads" }, fa: { pair: "", page: "", os: "" }, data: null, seq: 0 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -102,7 +102,7 @@
   function load() {
     var seq = ++state.seq;
     $("main").setAttribute("aria-busy", "true");
-    var q = "?days=" + encodeURIComponent(state.days) + "&scope=" + encodeURIComponent(state.scope);
+    var q = "?days=" + encodeURIComponent(state.days) + "&scope=" + encodeURIComponent(state.scope) + (state.live ? "&live=1" : "");
     try { history.replaceState(null, "", location.pathname + q); } catch (e) { /* file:// */ }
     return getJSON("/api/overview" + q).then(function (d) {
       if (seq !== state.seq) return;
@@ -142,6 +142,7 @@
         else if (ev.key === "End") j = buttons.length - 1;
         if (j === null) return;
         ev.preventDefault();
+        if (buttons[j].disabled) return;
         select(buttons[j], true); onChange(buttons[j]);
       });
     });
@@ -154,14 +155,20 @@
     // Clear only a failed load's message; a sync result must outlive the reload it causes.
     if (state.loadError) { notice(""); state.loadError = false; }
     $("title").textContent = WINDOW_TITLES[d.days] || "Growth";
-    var through = d.through_day || d.window.end;
+    var today = d.days === "today";
     fill("window-meta",
-      (d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + through +
-      " (last full UTC day)" +
-      (d.days === "all" ? "" : d.previous_window.comparable === false
-        ? " · no comparable earlier window (counting starts " + (d.counting_from || d.since) + ")"
-        : " · vs " + d.previous_window.start + " to " + d.previous_window.end) +
+      (today ? "" : d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + d.window.end +
+      (d.live ? " UTC" : " (last full UTC day)") +
+      (d.days === "all" || today ? "" : d.previous_window.comparable === false
+        ? " · no comparable earlier window" + (d.counting_from || d.since ? " (counting starts " + (d.counting_from || d.since) + ")" : "")
+        : " · " + (d.live ? num(d.previous_window.days) + " full days " : "") + "vs " + d.previous_window.start + " to " + d.previous_window.end) +
       " · " + (d.scope === "public" ? "Public" : "All incl. Redpill"));
+    var pulled = (a.synced && a.synced.wae || {}).at;
+    $("live-state").hidden = !d.live;
+    $("live-state").textContent = !d.live ? "" : d.synced_today ? "Live · synced " + stamp(pulled)
+      : "Not synced today" + (pulled ? " · last " + stamp(pulled) : "");
+    // Today before its first sync: nothing below the charts is known yet.
+    $("main").toggleAttribute("data-unsynced", today && !d.synced_today);
     $("relay-note").hidden = d.scope !== "public";
     $("empty").hidden = !d.empty;
     renderArchive(a);
@@ -172,10 +179,10 @@
     renderWebsite(m.website);
     renderActions(m.website.funnel_actions);
     renderDownloads(m.downloads, m.fleet);
-    renderFleet(m.fleet);
-    renderRelay(m.relay);
+    renderFleet(m.fleet, d.today);
+    renderRelay(m.relay, d.live);
     renderRetention(m.relay.retention);
-    renderDiscovery(m.discovery, d.github_live);
+    renderDiscovery(m.discovery, d.github_live, d.search_through);
     renderFoot(d, a);
   }
 
@@ -195,7 +202,8 @@
     return n > 0 ? "+" + num(n) + (from === state.data.today ? " today" : " since " + shortDay(from)) : "";
   }
 
-  function windowWords(d) { return "vs prior " + num(d.window.days) + " days"; }
+  // A live window's change compares its full days only, never the part of today it holds.
+  function windowWords(d) { return "vs prior " + num(d.previous_window.days) + (d.live ? " full days" : " days"); }
 
   function deltaOf(k) {
     if (k.key === "fleet_mau") {
@@ -209,14 +217,14 @@
       if (!isNum(k.delta_pp)) return null;
       return { text: signed(k.delta_pp, 1, " pp"), dir: k.delta_pp > 0 ? "up" : k.delta_pp < 0 ? "down" : "flat" };
     }
-    // The stars headline includes today; its change compares full days only.
-    var cur = isNum(k.window_total) ? k.window_total : k.current;
-    if (k.previous === 0 && isNum(cur) && cur > 0) return { text: "+" + num(cur) + " (new)", dir: "up" };
+    if (k.previous === 0 && k.compared > 0) return { text: "+" + num(k.compared) + " (new)", dir: "up" };
     if (!isNum(k.delta_pct)) return null;
     return { text: signed(k.delta_pct, 1, "%"), dir: k.delta_pct > 0 ? "up" : k.delta_pct < 0 ? "down" : "flat" };
   }
 
-  function kpiSub(k) {
+  function kpiSub(k, d) {
+    var today = d.days === "today";
+    if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
     switch (k.key) {
       case "visitor_days": return "Daily unique visitors, summed";
       case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate" +
@@ -226,8 +234,8 @@
         (isNum(k.homebrew) && k.homebrew > 0 ? " (incl. " + num(k.homebrew) + " Homebrew)" : "") +
         " · " + num(k.github) + " GitHub" +
         (k.hub_updates || k.install_script_fetches ? " · excl. " + num(k.hub_updates) + " hub updates · " + num(k.install_script_fetches) + " script fetches" : "");
-      case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + " avg daily";
-      case "stars": return [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
+      case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + (today ? " today" : " avg daily");
+      case "stars": return today ? (k.gained > 0 ? "+" : "") + num(k.gained) + " today" : [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
       case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;
       case "hub_d30": return num(k.eligible) + " hubs eligible";
       default: return null;
@@ -240,9 +248,12 @@
     d.kpis.forEach(function (k) {
       var delta = deltaOf(k);
       var value = k.kind === "pct" ? pct(k.current) : num(k.current);
-      var sub = kpiSub(k);
+      var sub = kpiSub(k, d);
       var line = null;
-      if (d.days !== "all") { // "All" has no earlier period to compare with
+      if (d.days === "today") { // part of a day has no fair change: yesterday, for reference
+        var y = k.key === "fleet_mau" ? k.dau_avg_previous : k.previous;
+        line = el("span", { class: "kpi-delta" }, "Yesterday ", el("b", null, k.kind === "pct" ? pct(y) : num(y)), k.key === "fleet_mau" ? " daily" : "");
+      } else if (d.days !== "all") { // "All" has no earlier period to compare with
         line = delta ? el("span", { class: "kpi-delta", "data-dir": delta.dir }, el("b", null, delta.text), " " + (delta.what || "") + windowWords(d))
           : el("span", { class: "kpi-delta" }, DASH + " ", el("span", { class: "sr" }, "nothing to compare "), windowWords(d));
       }
@@ -276,7 +287,9 @@
     return w > 0 ? w : widest.length * 7; // not laid out yet: estimate 11px digits
   }
 
-  function lineChart(host, series, label) {
+  // full: the last full day of a live window. The days after it are still being collected:
+  // their stretch is dashed and ends in a hollow dot. A day not synced yet has no point.
+  function lineChart(host, series, label, full) {
     clear(host);
     var W = Math.max(host.clientWidth || 0, 240), H = Math.max(host.clientHeight || 0, 160);
     var vals = series.map(function (p) { return isNum(p[1]) ? p[1] : 0; });
@@ -320,13 +333,16 @@
       var anchor = n === 1 ? "middle" : j === 0 ? "start" : j === idx.length - 1 ? "end" : "middle";
       root.appendChild(svg("text", { class: "tick", x: x(i), y: H - 6, "text-anchor": anchor }, shortDay(series[i][0])));
     });
-    if (n === 1) {
-      root.appendChild(svg("circle", { class: "dot", cx: x(0), cy: y(vals[0]), r: 4 }));
-    } else {
-      var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
-      root.appendChild(svg("polygon", { class: "area", points: x(0).toFixed(1) + "," + y(0) + " " + pts.join(" ") + " " + x(n - 1).toFixed(1) + "," + y(0) }));
-      root.appendChild(svg("polyline", { class: "line", points: pts.join(" ") }));
+    var isPart = function (i) { return !!full && series[i][0] > full; };
+    var known = series.filter(function (p) { return isNum(p[1]); }).length;
+    var pts = vals.slice(0, known).map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
+    var whole = pts.filter(function (_p, i) { return !isPart(i); });
+    if (whole.length > 1) {
+      root.appendChild(svg("polygon", { class: "area", points: x(0).toFixed(1) + "," + y(0) + " " + whole.join(" ") + " " + x(whole.length - 1).toFixed(1) + "," + y(0) }));
+      root.appendChild(svg("polyline", { class: "line", points: whole.join(" ") }));
     }
+    if (known > whole.length && known > 1) root.appendChild(svg("polyline", { class: "line part", points: pts.slice(Math.max(whole.length - 1, 0)).join(" ") }));
+    if (known === 1 || known > whole.length) root.appendChild(svg("circle", { class: isPart(known - 1) ? "dot part" : "dot", cx: x(known - 1), cy: y(vals[known - 1]), r: 4 }));
     var cursor = svg("line", { class: "cursor", y1: padT, y2: padT + ih, visibility: "hidden" });
     var dot = svg("circle", { class: "dot", r: 4, visibility: "hidden" });
     root.appendChild(cursor); root.appendChild(dot);
@@ -334,21 +350,23 @@
     root.appendChild(hit);
     host.appendChild(root);
     var tip = el("div", { class: "tip", hidden: true });
-    var live = el("div", { class: "sr", "aria-live": "polite" });
-    host.appendChild(tip); host.appendChild(live);
+    var said = el("div", { class: "sr", "aria-live": "polite" });
+    host.appendChild(tip); host.appendChild(said);
     var cur = n - 1;
     function show(i, announce) {
       cur = Math.max(0, Math.min(n - 1, i));
       var cx = x(cur), cy = y(vals[cur]);
       cursor.setAttribute("x1", cx); cursor.setAttribute("x2", cx); cursor.setAttribute("visibility", "visible");
-      dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("visibility", "visible");
+      var has = isNum(series[cur][1]);
+      dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("visibility", has ? "visible" : "hidden");
       clear(tip);
-      append(tip, [el("span", null, shortDay(series[cur][0])), num(vals[cur])]);
+      var part = !has ? " not synced" : isPart(cur) ? " so far" : "";
+      append(tip, [el("span", null, shortDay(series[cur][0]) + part), num(series[cur][1])]);
       tip.hidden = false;
       var sx = host.clientWidth / W, sy = host.clientHeight / H;
       var left = Math.max(48, Math.min(host.clientWidth - 48, cx * sx));
       tip.style.left = left + "px"; tip.style.top = Math.max(0, cy * sy - 10) + "px";
-      if (announce) live.textContent = longDay(series[cur][0]) + ": " + num(vals[cur]) + " " + label.toLowerCase();
+      if (announce) said.textContent = longDay(series[cur][0]) + part + ": " + num(series[cur][1]) + " " + label.toLowerCase();
     }
     function hide() {
       cursor.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); tip.hidden = true;
@@ -382,11 +400,12 @@
   }
 
   function renderTrend(cardId, series, key) {
-    var card = $(cardId), data = (series && series[key]) || [];
-    var total = data.reduce(function (s, p) { return s + (isNum(p[1]) ? p[1] : 0); }, 0);
+    var card = $(cardId), data = (series && series[key]) || [], d = state.data;
+    // Today's chart leads up to it with the days before: the total is the window's alone.
+    var total = data.reduce(function (s, p) { return s + (isNum(p[1]) && p[0] >= d.window.start ? p[1] : 0); }, 0);
     var t = clear(card.querySelector("[data-total]"));
-    append(t, [key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(total))]);
-    lineChart(card.querySelector("[data-chart]"), data, SERIES[key]);
+    append(t, [d.days === "today" ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, d.days === "today" && !(data.length && isNum(data[data.length - 1][1])) ? DASH : num(total))]);
+    lineChart(card.querySelector("[data-chart]"), data, SERIES[key], d.live ? d.through_day : null);
   }
 
   // --- bar lists -------------------------------------------------------------------------
@@ -531,7 +550,7 @@
     table("stores", ["Store", "Metric", "Value"], dl.stores.map(function (x) { return [x.store, x.metric, num(x.value)]; }));
   }
 
-  function renderFleet(f) {
+  function renderFleet(f, today) {
     var chans = {};
     ["dau", "wau", "mau"].forEach(function (k) { Object.keys(f[k] || {}).forEach(function (c) { chans[c] = 1; }); });
     Object.keys(f.dau_avg || {}).forEach(function (c) { chans[c] = 1; });
@@ -542,15 +561,15 @@
     });
     if (names.length > 1) rows.push([el("b", null, "Total"), num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)]);
     table("fleet", ["Channel", "Daily", "Weekly", "Monthly", "Avg daily"], rows, "No update checks in this window");
-    $("adoption-h").textContent = f.version_adoption_day ? "Version adoption, " + longDay(f.version_adoption_day) : "Version adoption";
+    $("adoption-h").textContent = f.version_adoption_day ? "Version adoption, " + longDay(f.version_adoption_day) + (f.version_adoption_day === today ? " so far" : "") : "Version adoption";
     table("adoption", ["Version", "Channel", "Installs"], f.version_adoption.map(function (v) {
       return [v.version, v.channel, num(v.installs)];
     }), "No update checks in this window");
   }
 
-  function renderRelay(r) {
+  function renderRelay(r, live) {
     var facts = [
-      ["Last full day", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)],
+      [live ? "Today" : "Last full day", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)],
       ["Avg daily", num(r.hubs_dau_avg)], ["New hubs", num(r.new_hubs)], ["Tunnels opened", num(r.tunnels_opened)],
       ["Pair to tunnel", pct(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
     ];
@@ -595,10 +614,12 @@
     t.appendChild(tb);
     var cap = mode === "rate" ? "Active exactly N days after first seen." : "Active on any day from day N on.";
     if (ret.excluded_initial_day) cap += " Hubs first seen on " + longDay(ret.excluded_initial_day) + ", the first day of relay data, are left out: their real start is unknown.";
+    // A live window's rates stop at the last full day: a day N still under way is no miss.
+    if (state.data.live) cap += " Rates through " + longDay(ret.as_of) + ".";
     $("ret-caption").textContent = cap;
   }
 
-  function renderDiscovery(d, live) {
+  function renderDiscovery(d, live, through) {
     var spd = d.stars_per_day;
     fill("star-rate", el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars a day",
       live.new_stars > 0 ? " · " + liveStars(live.new_stars, live.from_day) : null);
@@ -618,6 +639,10 @@
       var v = s[e[0]];
       return [e[1], num(v.clicks), num(v.impressions), pct(v.ctr), num(v.brand_clicks)];
     }));
+    // Search engines report days late: how far each one's figures reach.
+    fill("search-through", engines.map(function (e) {
+      return e[1] + (through[e[0]] ? " to " + shortDay(through[e[0]]) : " no data");
+    }).join(" · "));
     var q = [];
     engines.forEach(function (e) { (s[e[0]].top_queries || []).forEach(function (x) { q.push([x.query, e[1], x.clicks, x.impressions]); }); });
     q.sort(function (a, b) { return (b[2] - a[2]) || (b[3] - a[3]); });
@@ -836,10 +861,19 @@
   // --- wiring ------------------------------------------------------------------------------------
   function init() {
     var q = new URLSearchParams(location.search);
-    if (["7", "30", "90", "365", "all"].indexOf(q.get("days")) >= 0) state.days = q.get("days");
+    if (["today", "7", "30", "90", "365", "all"].indexOf(q.get("days")) >= 0) state.days = q.get("days");
+    state.live = q.get("live") === "1";
     if (["public", "all"].indexOf(q.get("scope")) >= 0) state.scope = q.get("scope");
-    radioGroup($("period"), function (b) { state.days = b.getAttribute("data-days"); load(); })
+    var mode = radioGroup($("mode"), function (b) { state.live = b.getAttribute("data-live") === "1"; load(); });
+    // Today is always live: the switch says so, and keeps the choice for the other periods.
+    function showMode() {
+      var today = state.days === "today";
+      mode.set(function (b) { return (b.getAttribute("data-live") === "1") === (today || state.live); });
+      $("mode").querySelector('[data-live="0"]').disabled = today;
+    }
+    radioGroup($("period"), function (b) { state.days = b.getAttribute("data-days"); showMode(); load(); })
       .set(function (b) { return b.getAttribute("data-days") === state.days; });
+    showMode();
     radioGroup($("scope"), function (b) { state.scope = b.getAttribute("data-scope"); load(); })
       .set(function (b) { return b.getAttribute("data-scope") === state.scope; });
     radioGroup($("ret-mode"), function (b) {

@@ -1443,6 +1443,54 @@ class TestGithubLive(TmpDir):
                          (16, 1, ["o/a", "o/b"]))
 
 
+class TestPartialDay(TmpDir):
+    """metrics(full_end=): a window that runs into a day still being collected."""
+
+    def seed(self):
+        c = self.conn()
+        for i, day in enumerate(db.day_list("2026-12-01", "2026-12-09")):
+            n = 1 if day == "2026-12-09" else 10
+            db.upsert(c, "wae_releases_fleet_periods", {
+                "period_kind": "day", "period_key": day, "channel": "stable", "unique_hubs": n,
+                "period_start": day, "period_end": day, "updated_at": "x"})
+            db.upsert(c, "gh_stargazers", {"repo": "o/r", "login_hash": f"{i:032x}",
+                                           "starred_at": day + "T00:00:00Z", "day": day})
+        a, b, new = "a" * 16, "b" * 16, "c" * 16
+        db.record_relay_activity(c, [("2026-11-01", "d" * 16), ("2026-12-07", a),
+                                     ("2026-12-08", a), ("2026-12-08", b), ("2026-12-09", new)])
+        c.commit()
+        return c
+
+    def test_averages_and_retention_stop_at_the_last_full_day(self):
+        c = self.seed()
+        full = report.metrics(c, "2026-12-03", "2026-12-08", "public")
+        live = report.metrics(c, "2026-12-03", "2026-12-09", "public", full_end="2026-12-08")
+        self.assertEqual((full["fleet"]["dau_avg_total"], live["fleet"]["dau_avg_total"]),
+                         (10.0, 10.0))
+        self.assertEqual((live["discovery"]["new_stars"], live["discovery"]["stars_per_day"]),
+                         (7, 1.0))
+        self.assertEqual(live["relay"]["hubs_dau_avg"], full["relay"]["hubs_dau_avg"])
+        ret = live["relay"]["retention"]
+        self.assertEqual(ret["as_of"], "2026-12-08")
+        # b was first seen yesterday: its D1 is today, not over, so it is not a miss. The
+        # hub first seen today is in the cohort already.
+        self.assertEqual((ret["all"]["size"], ret["all"]["d1"]["eligible"],
+                          ret["all"]["d1"]["rate"]), (3, 1, 1.0))
+        self.assertEqual(full["relay"]["retention"]["all"]["d1"], ret["all"]["d1"])
+
+    def test_today_alone_averages_what_it_has(self):
+        m = report.metrics(self.seed(), "2026-12-09", "2026-12-09", "public",
+                           full_end="2026-12-08")
+        self.assertEqual((m["window"]["days"], m["fleet"]["dau_avg_total"],
+                          m["discovery"]["stars_per_day"]), (1, 1.0, 1.0))
+
+    def test_without_it_nothing_changes(self):
+        c = self.seed()
+        self.assertEqual(report.metrics(c, "2026-12-03", "2026-12-08", "public"),
+                         report.metrics(c, "2026-12-03", "2026-12-08", "public",
+                                        full_end="2026-12-08"))
+
+
 class TestInvestor(TmpDir):
     def seed(self):
         c = self.conn()

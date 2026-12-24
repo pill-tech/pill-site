@@ -24,11 +24,16 @@
     </div>
     <div class="tools">
       <div class="seg" role="radiogroup" aria-label="Period" id="period">
+        <button type="button" role="radio" data-days="today" aria-checked="false">Today</button>
         <button type="button" role="radio" data-days="7" aria-checked="false">7d</button>
         <button type="button" role="radio" data-days="30" aria-checked="true">30d</button>
         <button type="button" role="radio" data-days="90" aria-checked="false">90d</button>
         <button type="button" role="radio" data-days="365" aria-checked="false">12m</button>
         <button type="button" role="radio" data-days="all" aria-checked="false">All</button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Days counted" id="mode">
+        <button type="button" role="radio" data-live="0" aria-checked="true">Complete</button>
+        <button type="button" role="radio" data-live="1" aria-checked="false">Live</button>
       </div>
       <div class="seg" role="radiogroup" aria-label="Scope" id="scope">
         <button type="button" role="radio" data-scope="public" aria-checked="true">Public</button>
@@ -44,6 +49,7 @@
 <main id="main" class="wrap" aria-busy="true">
   <div class="title-row">
     <h1 id="title">Last 30 days</h1>
+    <span class="archive" id="live-state" role="status" hidden></span>
     <p class="meta" id="window-meta"></p>
   </div>
   <p class="notice" id="notice" role="status" hidden></p>
@@ -184,7 +190,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <table class="tbl" id="gh-refs"></table>
     </article>
     <article class="card" aria-labelledby="search-h">
-      <header class="card-h"><h2 id="search-h">Search</h2></header>
+      <header class="card-h"><h2 id="search-h">Search</h2><span class="card-total" id="search-through"></span></header>
       <table class="tbl" id="engines"></table>
       <h3>Top queries</h3>
       <table class="tbl" id="queries"></table>

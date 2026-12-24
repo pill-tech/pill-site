@@ -123,6 +123,32 @@ def star_today(path, total=28, new=3, day="2026-12-09", repo="pill-tech/pill"):
     c.close()
 
 
+def today_so_far(path, day="2026-12-09"):
+    """What a sync part way through `day` stores: some of the day's visits, one install
+    copy, two downloads, one active hub and three stars."""
+    star_today(path, day=day)
+    c = db.open_db(path)
+    for event, n, sessions in (("pageview", 30, 12), ("*", 33, 14), ("download", 2, 2)):
+        db.upsert(c, "wae_site_totals_daily", {"day": day, "event": event, "events_count": n,
+                                               "unique_sessions": sessions, "engaged_ms_sum": 0})
+    site = {"day": day, "path": "/", "referrer_host": "", "utm_source": "", "utm_campaign": "",
+            "os": "macos", "country": "US", "engaged_ms_sum": 0}
+    db.upsert(c, "wae_site_daily", dict(site, event="pageview", target="", events_count=30,
+                                        referrer_host="t.co", unique_sessions=12))
+    db.upsert(c, "wae_site_daily", dict(site, event="copy", target="install-command",
+                                        events_count=1, unique_sessions=1))
+    db.upsert(c, "wae_releases_daily", {
+        "day": day, "kind": "artifact_download", "channel": "stable", "version": "0.3.0",
+        "os": "macos", "arch": "arm64", "format": "dmg", "ua_version": "browser",
+        "country": "US", "events_count": 2, "unique_day_hashes": 2, "bytes_sum": 0})
+    db.upsert(c, "wae_releases_fleet_periods", {
+        "period_kind": "day", "period_key": day, "channel": "stable", "unique_hubs": 4,
+        "period_start": day, "period_end": day, "updated_at": day})
+    db.record_relay_activity(c, [(day, HUB_HASHES[3])])
+    c.commit()
+    c.close()
+
+
 def file_state(path):
     with open(path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
@@ -402,14 +428,14 @@ class TestOverview(Base):
             # Everything else, the change included, still ends on the last full day.
             self.assertEqual((o["today"], o["through_day"]), ("2026-12-09", "2026-12-08"))
             self.assertEqual(o["window"], old["window"])
-            for f in ("window_total", "previous", "delta_pct"):
+            for f in ("compared", "previous", "delta_pct"):
                 self.assertEqual(k[f], was[f], (days, f))
             self.assertEqual([x for x in o["kpis"] if x["key"] != "stars"],
                              [x for x in old["kpis"] if x["key"] != "stars"])
             self.assertEqual(o["metrics"], old["metrics"])
             self.assertEqual(o["funnel"], old["funnel"])
         k = {x["key"]: x for x in server.overview(cfg, "30", "public")["kpis"]}["stars"]
-        self.assertEqual((k["window_total"], k["previous"], k["delta_pct"]), (25, 10, 150.0))
+        self.assertEqual((k["compared"], k["previous"], k["delta_pct"]), (25, 10, 150.0))
 
     def test_first_stars_today_are_no_change_against_an_earlier_window(self):
         """The launch-day case: 0 stars through yesterday, 3 today."""
@@ -419,7 +445,7 @@ class TestOverview(Base):
         star_today(path, total=3, new=3)
         o = server.overview(self.cfg(db_path=path), "30", "public")
         k = {x["key"]: x for x in o["kpis"]}["stars"]
-        self.assertEqual((k["current"], k["window_total"], k["previous"], k["delta_pct"]),
+        self.assertEqual((k["current"], k["compared"], k["previous"], k["delta_pct"]),
                          (3, 0, 0, None))
         self.assertEqual((k["gained"], k["gained_live"]), (0, 3))
 
@@ -434,9 +460,9 @@ class TestOverview(Base):
     def test_spa_names_todays_stars(self):
         with open(os.path.join(server.STATIC_DIR, "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn('num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)', js)
+        self.assertIn('" in window", liveStars(k.gained_live, k.live_from)', js)
         self.assertIn('from === state.data.today ? " today" : " since " + shortDay(from)', js)
-        self.assertIn("isNum(k.window_total) ? k.window_total : k.current", js)
+        self.assertIn("k.previous === 0 && k.compared > 0", js)
         self.assertIn("num(live.repos[name]), num(v.stars_gained)", js)
 
     def test_confirmed_downloads_merge_installable_github_assets_by_source(self):
@@ -919,6 +945,179 @@ SYNC_OK = json.dumps({"run_id": "r", "day": "2026-12-09", "db": "/x", "sources":
     "r2_archive": {"status": "ok", "summary": {"snapshot": "v1/x"}}}})
 
 
+class TestLive(Base):
+    """live=True ends a window on today, and "today" is today alone. Neither ever sets part
+    of a day against a whole one."""
+
+    def kpis(self, o):
+        return {k["key"]: k for k in o["kpis"]}
+
+    def flat(self, today_views=30, runs=True):
+        """100 pageviews a day through yesterday, then a day still being counted."""
+        c = db.open_db(self.path)
+        for i in range(0, 400):
+            n = today_views if i == 0 else 100
+            for ev in ("pageview", "*"):
+                db.upsert(c, "wae_site_totals_daily", {
+                    "day": (TODAY - dt.timedelta(days=i)).isoformat(), "event": ev,
+                    "events_count": n, "unique_sessions": n // 10})
+        if runs:
+            db.start_run(c, "r1", "2026-12-09T15:00:00+00:00")
+            db.finish_run(c, "r1", "2026-12-09T15:01:00+00:00", ["wae", "github"], {}, {})
+        c.commit()
+        c.close()
+
+    def test_live_windows_count_today_and_compare_full_days_only(self):
+        self.flat()
+        for days in ("7", "30", "90"):
+            o = server.overview(self.cfg(), days, "public", live=True)
+            n = int(days)
+            self.assertEqual((o["live"], o["synced_today"], o["through_day"]),
+                             (True, True, "2026-12-08"))
+            self.assertEqual((o["window"]["end"], o["window"]["days"]), ("2026-12-09", n))
+            self.assertEqual((o["previous_window"]["days"], o["previous_window"]["comparable"]),
+                             (n - 1, True))
+            k = self.kpis(o)["pageviews"]
+            self.assertEqual((k["current"], k["compared"], k["previous"], k["delta_pct"]),
+                             (100 * (n - 1) + 30, 100 * (n - 1), 100 * (n - 1), 0.0), days)
+            self.assertEqual(self.kpis(o)["visitor_days"]["delta_pct"], 0.0)
+            series = o["metrics"]["series"]["pageviews"]
+            self.assertEqual((len(series), series[-1]), (n, ["2026-12-09", 30]))
+        o = server.overview(self.cfg(), "all", "public", live=True)
+        self.assertEqual(self.kpis(o)["pageviews"]["current"], 100 * 399 + 30)
+
+    def test_complete_windows_are_as_before(self):
+        seed(self.path)
+        cfg = self.cfg()
+        before = {(d, s): server.overview(cfg, d, s) for d in server.WINDOWS
+                  for s in server.SCOPES}
+        today_so_far(self.path)
+        for (d, s), old in before.items():
+            o = server.overview(cfg, d, s)
+            self.assertFalse(o["live"])
+            for key in ("window", "previous_window", "funnel", "metrics", "trend_window"):
+                self.assertEqual(o[key], old[key], (d, s, key))
+            for k, was in zip(o["kpis"], old["kpis"]):
+                if k["key"] != "stars":
+                    self.assertEqual(k, was)
+                    self.assertTrue(k["key"] == "fleet_mau" or k["compared"] == k["current"])
+
+    def test_every_section_counts_today_in_live(self):
+        seed(self.path)
+        today_so_far(self.path)
+        cfg = self.cfg()
+        full, live = (server.overview(cfg, "30", "public", live=v) for v in (False, True))
+        a, b = self.kpis(full), self.kpis(live)
+        for key, more in (("visitor_days", 12), ("pageviews", 30), ("intent", 3),
+                          ("downloads", 2)):
+            self.assertEqual(b[key]["current"], a[key]["current"] + more, key)
+        self.assertEqual((a["stars"]["current"], a["stars"]["gained"], a["stars"]["gained_live"]),
+                         (28, 1, 3))
+        self.assertEqual((b["stars"]["current"], b["stars"]["gained"], b["stars"]["gained_live"]),
+                         (28, 4, 0))
+        self.assertEqual(b["stars"]["delta_pct"], a["stars"]["delta_pct"])
+        m, n = full["metrics"], live["metrics"]
+        self.assertIn("t.co", [r["referrer_host"] for r in n["website"]["top_referrers"]])
+        self.assertEqual(n["downloads"]["by_os"][0]["downloads"],
+                         m["downloads"]["by_os"][0]["downloads"] + 2)
+        self.assertEqual((m["fleet"]["dau_total"], n["fleet"]["dau_total"]), (6, 4))
+        self.assertEqual((m["relay"]["hubs_dau"], n["relay"]["hubs_dau"]), (0, 1))
+        f, g = ({s["stage"]: s["value"] for s in o["funnel"]} for o in (full, live))
+        self.assertEqual((g["Website"] - f["Website"], g["Downloads"] - f["Downloads"]), (12, 2))
+        # Averages and day-N rates stop at the last full day.
+        self.assertEqual(n["fleet"]["dau_avg_total"], round(6 / 29, 1))
+        self.assertEqual(n["relay"]["retention"]["as_of"], "2026-12-08")
+        self.assertEqual(n["relay"]["retention"]["all"]["d30"],
+                         m["relay"]["retention"]["all"]["d30"])
+
+    def test_today_alone_has_yesterday_for_reference_and_no_change(self):
+        self.flat()
+        o = server.overview(self.cfg(), "today", "public")
+        self.assertTrue(o["live"])
+        self.assertEqual(o["window"], {"start": "2026-12-09", "end": "2026-12-09", "days": 1})
+        self.assertEqual(o["previous_window"], {"start": "2026-12-08", "end": "2026-12-08",
+                                                "days": 1, "comparable": True})
+        k = self.kpis(o)["pageviews"]
+        self.assertEqual((k["current"], k["compared"], k["previous"], k["delta_pct"]),
+                         (30, None, 100, None))
+        for k in o["kpis"]:
+            self.assertEqual((k["delta_pct"], k["delta_pp"]), (None, None), k["key"])
+        self.assertIsNone(self.kpis(o)["fleet_mau"]["dau_avg_delta_pct"])
+        self.assertEqual(o["trend_window"], {"start": "2026-12-03", "end": "2026-12-09"})
+        self.assertEqual(o["metrics"]["series"]["pageviews"],
+                         [[f"2026-12-0{d}", 100] for d in range(3, 9)] + [["2026-12-09", 30]])
+        self.assertEqual(o["metrics"]["window"]["days"], 1)
+
+    def test_today_not_synced_is_unknown_not_zero(self):
+        seed(self.path)
+        star_today(self.path)
+        o = server.overview(self.cfg(today=dt.date(2026, 12, 10)), "today", "public")
+        k = self.kpis(o)
+        self.assertFalse(o["synced_today"])
+        for key in server.FLOW_KPIS:
+            self.assertIsNone(k[key]["current"], key)
+        self.assertEqual(k["stars"]["current"], 28)              # a level: still the newest
+        self.assertIsNone(k["stars"]["gained"])
+        self.assertIsNone(k["fleet_mau"]["dau_avg"])
+        for key, points in o["metrics"]["series"].items():       # no point, not a drop to 0
+            self.assertEqual(points[-1], ["2026-12-10", None], key)
+            self.assertIsNotNone(points[-2][1], key)
+        # 2026-12-09 is only partly stored, so it is no reference either.
+        self.assertFalse(o["previous_window"]["comparable"])
+        self.assertIsNone(k["pageviews"]["previous"])
+        o = server.overview(self.cfg(today=dt.date(2026, 12, 10)), "7", "public", live=True)
+        self.assertEqual((o["window"]["end"], o["previous_window"]["days"]), ("2026-12-10", 5))
+        self.assertIsNotNone(self.kpis(o)["pageviews"]["current"])
+        self.assertIsNone(o["metrics"]["series"]["pageviews"][-1][1])
+        # Only GitHub was pulled today: its stars are known, the site's figures are not.
+        c = db.open_db(self.path)
+        db.start_run(c, "gh", "2026-12-10T01:00:00+00:00")
+        db.finish_run(c, "gh", "2026-12-10T01:01:00+00:00", ["github"], {}, {"wae": "HTTP 500"})
+        c.commit()
+        c.close()
+        o = server.overview(self.cfg(today=dt.date(2026, 12, 10)), "today", "public")
+        self.assertEqual((o["synced_today"], self.kpis(o)["stars"]["gained"]), (False, 0))
+        self.assertEqual([o["metrics"]["series"][k][-1][1] for k in ("pageviews", "stars")],
+                         [None, 0])
+
+    def test_live_on_launch_day_and_after_an_outage(self):
+        self.flat()
+        env = {"PILL_GROWTH_SINCE": "2026-12-09"}
+        for days in ("today", "30", "all"):
+            o = server.overview(self.cfg(env=env), days, "public", live=True)
+            self.assertEqual(o["window"], {"start": "2026-12-09", "end": "2026-12-09",
+                                           "days": 1}, days)
+            k = self.kpis(o)["pageviews"]
+            self.assertEqual((k["current"], k["previous"], k["delta_pct"]), (30, None, None))
+            self.assertEqual(o["metrics"]["series"]["pageviews"], [["2026-12-09", 30]])
+        o = server.overview(self.cfg(env=dict(env, PILL_GROWTH_SINCE="2026-12-20")), "7",
+                            "public", live=True)
+        self.assertEqual((o["window"]["days"], self.kpis(o)["pageviews"]["current"]), (0, 0))
+        # No Cloudflare pull for two weeks: no full day in the last 7, so no change.
+        o = server.overview(self.cfg(today=dt.date(2026, 12, 23)), "7", "public", live=True)
+        self.assertFalse(o["previous_window"]["comparable"])
+        self.assertIsNone(self.kpis(o)["pageviews"]["delta_pct"])
+
+    def test_http_params_and_clean_output(self):
+        seed(self.path)
+        today_so_far(self.path)
+        with self.serve() as (_cfg, port):
+            for q, want in (("days=today", (True, "today")), ("days=7&live=1", (True, "7")),
+                            ("days=7&live=true", (True, "7")), ("days=7&live=0", (False, "7"))):
+                status, _h, o = self.get_json(port, "/api/overview?" + q)
+                self.assertEqual((status, o["live"], o["days"]), (200,) + want, q)
+                self.assertNotRegex(json.dumps(o), server.HEX_RE)
+                self.assertNotIn(SECRET, json.dumps(o))
+            for q in ("live=yes", "live=", "live=1&live=0", "days=1", "days=Today"):
+                self.assertEqual(self.get_json(port, "/api/overview?" + q)[0], 400, q)
+
+    def test_empty_store(self):
+        for days in ("today", "7", "all"):
+            o = server.overview(self.cfg(), days, "public", live=True)
+            self.assertTrue(o["empty"])
+            self.assertFalse(o["synced_today"])
+
+
 class TestSync(Base):
     def post_sync(self, port, headers):
         status, h, body = self.req(port, "POST", "/api/sync", body=b"", headers=headers)
@@ -1054,6 +1253,9 @@ class TestSync(Base):
         self.assertEqual(seen["argv"][1:], ["-I", "-B", server.GROWTH_ENTRY, "snapshot", "--json",
                                             "--db", "/tmp/g.sqlite3", "--no-r2"])
         self.assertEqual(seen["kw"]["env"], {"A": "1"})
+        with mock.patch.object(server.subprocess, "run", fake_run):
+            server.default_sync_runner("/tmp/g.sqlite3", True, {}, sources="wae")
+        self.assertEqual(seen["argv"][-3:], ["--sources", "wae", "--no-r2"])
 
 
 # --- investor report ---------------------------------------------------------------------------------
