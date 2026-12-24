@@ -51,7 +51,7 @@ const DEVICES = {
 
 const browser = await engine.launch(ENGINE === 'chromium' ? {args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']} : {});
 
-async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = '/', size, share, clipboard = 'ok', storage = true, scale = 1} = {}) {
+async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = '/', size, share, clipboard = 'ok', storage = true, scale = 1, without} = {}) {
   const d = DEVICES[name], [width, height] = size || d.size;
   const ctx = await browser.newContext({viewport: {width, height}, userAgent: d.ua, hasTouch: d.touch > 0, colorScheme: theme, reducedMotion: motion, javaScriptEnabled: js, deviceScaleFactor: scale});
   const events = [], posts = [], away = [], errors = [];
@@ -60,6 +60,7 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
     const url = new URL(route.request().url());
     if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
     if (url.origin !== 'https://pill.dev') { away.push(url.href); return route.abort(); }
+    if (url.pathname === without) return route.abort();
     if (url.pathname === '/a/e') { events.push(JSON.parse(route.request().postData() || '{}')); return route.fulfill({status: 204}); }
     if (url.pathname === '/a/send-link') {
       posts.push(route.request().postDataJSON());
@@ -153,9 +154,12 @@ for (const [name, slot] of [['iphone', 'hero'], ['iphone', 'download'], ['ipad',
   if (await o.seen(`${at} .ml-open`)) await page.click(`${at} .ml-open`);
   const input = page.locator(`${at} .ml-in`), msg = page.locator(`${at} .ml-msg`), go = page.locator(`${at} .ml-go`);
   let m = o.mark();
-  await input.fill('not-an-address'); await go.click(); await o.settle();
-  check(`${id}: a bad address is said, marked, and sent nowhere`, await msg.textContent() === 'Enter a valid email address.' && await input.getAttribute('aria-invalid') === 'true' && await input.getAttribute('aria-describedby') === `ml-msg-${slot}` && o.posts.length === 0 && o.since(m).length === 0, o.since(m));
-  check(`${id}: and the focus is on the field`, await active(page) === `ml-email-${slot}`);
+  // The second is one only the Worker used to refuse: it was sent and counted first.
+  for (const bad of ['not-an-address', 'a..b@example.com']) {
+  await input.fill(bad); await go.click(); await o.settle();
+  check(`${id}: ${bad} is said, marked, and sent nowhere`, await msg.textContent() === 'Enter a valid email address.' && await input.getAttribute('aria-invalid') === 'true' && await input.getAttribute('aria-describedby') === `ml-msg-${slot}` && o.posts.length === 0 && o.since(m).length === 0, o.since(m));
+  check(`${id}: ${bad} puts the focus on the field`, await active(page) === `ml-email-${slot}`);
+  }
   await input.fill('me@example.com');
   check(`${id}: typing clears the mark`, await input.getAttribute('aria-invalid') === null && await msg.textContent() === '');
   o.answer({status: 200, body: {ok: true}, wait: 250}); m = o.mark();
@@ -178,7 +182,13 @@ for (const [name, slot] of [['iphone', 'hero'], ['iphone', 'download'], ['ipad',
     check(`${id}: ${what} keeps the address, puts the focus on Copy link and raises no keyboard`, await input.inputValue() === 'me@example.com' && /ml-copy/.test(await active(page)), await active(page));
     check(`${id}: ${what} counts one try and one failure`, o.since(m).join() === `click cta:${slot}-email-submit,handoff ${slot}:send-error`, o.since(m));
   }
-  check(`${id}: no address in any count`, !JSON.stringify(o.events).includes('example.com'));
+  // Should the Worker ever refuse an address the page let through, the field says so and the try still has its one outcome.
+  o.answer({status: 400, body: {ok: false, error: 'Enter a valid email address.'}}); m = o.mark();
+  await input.fill('me@example.com'); await go.click();
+  await page.waitForFunction(s => document.querySelector(s).textContent, `${at} .ml-msg`); await o.settle();
+  check(`${id}: a refused address is the field's to put right`, await msg.textContent() === 'Enter a valid email address.' && await input.getAttribute('aria-invalid') === 'true' && await active(page) === `ml-email-${slot}`);
+  check(`${id}: a refused address counts one try and one failure`, o.since(m).join() === `click cta:${slot}-email-submit,handoff ${slot}:send-error`, o.since(m));
+  check(`${id}: no address in any count`, !/example\.com|@|a\.\.b|not-an-address/.test(JSON.stringify(o.events)));
   await shot(o, `${at} .ml-box`, `state-${name}-${slot}-failed`);
   await o.ctx.close();
 });
@@ -207,20 +217,26 @@ job('copy', async () => {
     await no.ctx.close();
   }
 });
-job('share', async () => {
-  for (const [how, wantEvents, words] of [
-    ['ok', ['click cta:hero-share-link', 'handoff hero:shared'], ''],
-    ['AbortError', ['click cta:hero-share-link'], ''],
-    ['NotAllowedError', ['click cta:hero-share-link', 'copy hero:download_link'], 'Paste it on your computer.'],
+const COPIED = 'https://pill.dev/?utm_source=handoff&utm_medium=link&utm_campaign=copy#download', SHARED = COPIED.replace('campaign=copy', 'campaign=share');
+for (const slot of ['hero', 'download']) job('share:' + slot, async () => {
+  const at = slot === 'hero' ? '.hero' : '#download';
+  for (const [how, more, words, clip] of [
+    ['ok', [`handoff ${slot}:shared`], '', null],
+    ['AbortError', [], '', null],
+    ['NotAllowedError', [`copy ${slot}:download_link`], 'Paste it on your computer.', COPIED],
+    ['DataError', [`copy ${slot}:download_link`], 'Paste it on your computer.', COPIED],
   ]) {
-    const o = await open('iphone', {share: how}), {page} = o, m = o.mark();
-    await page.click('.hero .ml-share'); await o.settle();
-    check(`share ${how}: counts ${wantEvents.join(', ')}`, o.since(m).join() === wantEvents.join(), o.since(m));
-    check(`share ${how}: says ${words || 'nothing'}`, await page.locator('.hero .ml-msg').textContent() === words);
-    check(`share ${how}: the link names no one`, (await page.evaluate(() => window.__shared[0].url)) === 'https://pill.dev/?utm_source=handoff&utm_medium=link&utm_campaign=share#download');
+    const o = await open('iphone', {share: how}), {page} = o, m = o.mark(), id = `share ${slot} ${how}`;
+    const want = [`click cta:${slot}-share-link`, ...more];
+    const clipboard = () => page.evaluate(() => window.__copied || null);
+    await page.click(`${at} .ml-share`); await o.settle();
+    check(`${id}: counts ${want.join(', ')}`, o.since(m).join() === want.join(), o.since(m));
+    check(`${id}: says ${words || 'nothing'}`, await page.locator(`${at} .ml-msg`).textContent() === words);
+    check(`${id}: the sheet is given the shared link`, await page.evaluate(() => window.__shared[0].url) === SHARED);
+    check(`${id}: the clipboard holds ${clip || 'nothing'}`, await clipboard() === clip, await clipboard());
     if (how === 'ok') {
-      await page.click('.hero .ml-copy'); await o.settle();
-      check('Copy link always copies, sheet or no sheet', await page.evaluate(() => window.__shared.length === 1 && !!window.__copied));
+      await page.click(`${at} .ml-copy`); await o.settle();
+      check(`${id}: Copy link still copies, sheet or no sheet`, await page.evaluate(() => window.__shared.length) === 1 && await clipboard() === COPIED);
     }
     await o.ctx.close();
   }
@@ -273,13 +289,26 @@ job('links', async () => {
   await s.ctx.close();
 });
 
-// 5. No script: real files, a readable address, and no box that could not work.
+// 5. No script: both files with neither filled, the address to type, and no box that could not work, in both places and at every width.
 job('no-js', async () => {
-  for (const [name, plain] of [['iphone', true], ['ipad', true], ['mac', false]]) {
+  for (const name of ['iphone', 'iphone-320', 'ipad', 'ipad-side', 'windows', 'chromebook', 'mac', 'linux']) {
     const o = await open(name, {js: false});
-    check(`${name}, no script: both files, no box`, await o.seen('.hero .os[data-os=mac]') && await o.seen('#download .os[data-os=linux]') && !await o.seen('.hero .ml-box') && !await o.seen('#download .ml-box'));
-    check(`${name}, no script: the address to type is ${plain ? 'shown' : 'not needed'}`, await o.seen('.hero .ml-plain') === plain && await o.seen('#download .ml-plain') === plain);
-    if (plain) { await shot(o, '.intro', `nojs-${name}-hero`); await shot(o, '#download', `nojs-${name}-download`); }
+    for (const at of ['.hero', '#download']) {
+      const id = `${name} (${o.d.size[0]}px), no script, ${at}`;
+      check(`${id}: both files, no box`, await o.seen(`${at} .os[data-os=mac]`) && await o.seen(`${at} .os[data-os=linux]`) && !await o.seen(`${at} .ml-box`));
+      check(`${id}: neither file is filled`, await o.page.locator(`${at} .os.dose`).count() === 0);
+      const plain = o.page.locator(`${at} .ml-plain`), box = await plain.boundingBox();
+      check(`${id}: the address to type is there and fits`, await plain.isVisible() && /pill\.dev\/#download/.test(await plain.textContent()) && box.x >= 0 && box.x + box.width <= o.d.size[0], box);
+      const row = await o.page.locator(`${at} .dl-row`).boundingBox(), gap = Math.round(box.y - row.y - row.height);
+      check(`${id}: it stands clear under the files`, gap >= 14 && gap <= 32, gap);
+    }
+    if (['iphone', 'ipad-side', 'windows'].includes(name)) { await o.page.screenshot({path: join(OUT, `nojs-${name}-first.png`)}); await shot(o, '#download', `nojs-${name}-download`); }
+    await o.ctx.close();
+  }
+  // Script on, but the page's own never arrives: still no guess at the machine.
+  for (const name of ['windows', 'mac']) {
+    const o = await open(name, {without: '/assets/site.js'});
+    check(`${name}, site.js missing: both files, neither filled`, await o.seen('.hero .os[data-os=mac]') && await o.seen('#download .os[data-os=linux]') && await o.page.locator('.os.dose').count() === 0);
     await o.ctx.close();
   }
 });

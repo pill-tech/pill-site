@@ -347,6 +347,8 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   has(/html\.is-away\.ready\{--ml-box:block;--ml-open:inline-flex;--ml-panel:none\}/, 'html.is-away must see the box closed behind its button');
   has(/html\.is-away\.ready \.ml-box\.open\{--ml-panel:block\}/, 'an open box must show its panel');
   for (const c of ['ml-open', 'ml-in', 'ml-go', 'ml-copy', 'ml-share']) has(new RegExp(`\\.${c}(?:,\\.[a-z-]+)*\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
+  // Without script the address is there at every width: nothing may hide it.
+  if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
   // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;
   // only a row under 310px (a 320px-class phone) lets them go.
   const tier = (w) => (css.match(new RegExp(`@container \\(max-width:${w}px\\)\\{([\\s\\S]*?)\\n\\}`)) || [])[1] || '';
@@ -371,7 +373,7 @@ for (const [file, slots] of [['index.html', ['header:github', 'download:discord'
     const row = (html.match(/<div class="dl-row">([\s\S]*?)<\/div>/) || [])[1];
     if (!row) { problems.push(`index.html: no .dl-row in the ${where}`); continue; }
     const kids = [...row.matchAll(/<(?:a|span) class="(btn os(?: dose)?|dl-store)"/g)].map(k => k[1]);
-    if (kids.join('|') !== 'btn os dose|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play (${kids.join(', ')})`);
+    if (kids.join('|') !== 'btn os|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play, with neither download filled before dl.js knows the machine (${kids.join(', ')})`);
     if (!/data-os="mac"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download has no Apple mark`);
     if (!/data-os="linux"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#linux"\/><\/svg>Linux<\/a>/.test(row)) problems.push(`index.html: the ${where} Linux download has no Tux mark`);
     if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>Coming soon<\/small><b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);

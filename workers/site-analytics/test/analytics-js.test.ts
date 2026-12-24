@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { validEmail } from "../src/email.ts";
 import { cleanTarget, eventTarget, HANDOFF_TARGETS } from "../src/schema.ts";
 import { resolveTarget } from "../src/targets.ts";
 
@@ -686,6 +687,22 @@ test("a press on Copy link sends nothing; what came of it does, by fixed names o
   assert.equal(muted.sent.length, 0);
 });
 
+test("the page and the Worker agree on every address, so none is sent only to be refused", () => {
+  const src = readFileSync(new URL("../../../src/landing/js/send-link.js", import.meta.url), "utf8");
+  const code = /const valid=(e=>\{[\s\S]*?\n {2}\});/.exec(src)?.[1];
+  assert.ok(code, "send-link.js has no valid()");
+  const valid = vm.runInNewContext(`(${code})`) as (e: string) => boolean;
+  const long = "a".repeat(64);
+  const good = ["a@b.co", "first.last+tag@sub.example.museum", "o'brien@example.ie", "x@xn--p1ai.xn--p1ai", "UPPER@EXAMPLE.COM", `${long}@example.com`];
+  const bad = [
+    "a..b@example.com", ".a@example.com", "a.@example.com", "", "plain", "@example.com", "a@", "a@b", "a@b.c", "a@b.c0m", "a@@b.co", "a@b@c.co", "a b@example.com",
+    "a@exa mple.com", "a@-example.com", "a@example-.com", "a@example..com", "a@[127.0.0.1]", '"quoted"@example.com', "\u00fc@example.com", "a@ex\u00e4mple.com",
+    `a${long}@example.com`, `a@${"b".repeat(250)}.com`, `a@${"b".repeat(64)}.com`, "a@b.co\nBcc:c@d.co", "a\t@b.co",
+  ];
+  for (const e of good) assert.deepEqual([valid(e), validEmail(e) !== undefined], [true, true], e);
+  for (const e of bad) assert.deepEqual([valid(e), validEmail(e) !== undefined], [false, false], JSON.stringify(e));
+});
+
 test("Landing pages: every tracked name is clean and known, /dl/ wired, analytics on three pages only", () => {
   const home = PUBLIC("index.html");
   const names = (attr: string) => [...home.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((m) => m[1] ?? "");
@@ -723,9 +740,11 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   assert.deepEqual(support, ["header:github", "support:issues", "support:docs", "support:discord", "support:issues", "footer:github", "footer:discord", "footer:x"]);
   const dl = ["hero-mac:mac", "hero-linux:linux", "dl:mac", "dl:linux"];
   for (const n of [...track, ...demo, ...outbound, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl]) assert.equal(cleanTarget(n), n, n);
-  assert.match(home, /<a class="btn os dose" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
+  // Neither download is filled as written: dl.js fills this machine's once it knows it.
+  assert.doesNotMatch(home, /class="[^"]*\bdose\b/);
+  assert.match(home, /<a class="btn os" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" id="hero-linux" href="\/dl\/linux" data-os="linux"/);
-  assert.match(home, /<a class="btn os dose" href="\/dl\/mac" data-os="mac"/);
+  assert.match(home, /<a class="btn os" href="\/dl\/mac" data-os="mac"/);
   assert.match(home, /<a class="btn os" href="\/dl\/linux" data-os="linux"/);
   assert.equal((home.match(/href="\/dl\/(?:mac|linux)"/g) ?? []).length, 4);
   assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);

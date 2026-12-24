@@ -1,5 +1,5 @@
 <!-- The download. Each button is /dl/mac or /dl/linux: the analytics Worker counts the download and redirects (workers/site-analytics). -->
-<!-- The filled button is the one for this machine (dl.js); where Pill does not run, neither is filled. The same row of four stands in the hero.
+<!-- The filled button is the one for this machine: dl.js fills it once it knows. Until then, without script, and where Pill does not run, neither is. The same row of four stands in the hero.
      The box before it is the hero's, for a device that is not the computer Pill will run on: first on a phone, where the files come under
      "Desktop downloads"; after the row, behind "Send to my computer", on a tablet, a Windows PC and a Chromebook (dl.js moves it there). -->
 <section class="block" id="download" aria-labelledby="get">
@@ -31,10 +31,9 @@
             </div>
           </div>
         </div>
-        <noscript><p class="ml-plain">On a phone or tablet? Open <b>pill.dev/#download</b> on your Mac or Linux computer.</p></noscript>
         <div class="dl-row">
           <h3 class="dl-files">Desktop downloads</h3>
-          <a class="btn os dose" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
+          <a class="btn os" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
           <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
           <span class="dl-store">
             <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
@@ -45,6 +44,7 @@
             <span class="dl-store-t"><small>Coming soon</small><b>Google Play</b></span>
           </span>
         </div>
+        <noscript><p class="ml-plain">On another device? Open <b>pill.dev/#download</b> on your Mac or Linux computer.</p></noscript>
         <p class="dl-help"><a href="{{p}}support/" data-track="cta:download-support">Setup help</a><a href="https://pill.dev/discord" data-outbound="download:discord">Join the Pill Discord</a></p>
       </div>
     </div>

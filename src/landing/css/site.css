@@ -668,9 +668,8 @@ html.is-away.ready .ml-box.open{--ml-panel:block}
 .ml-foot .ml-msg[data-state=err]{color:var(--accent)}
 .ml-foot .ml-msg[data-state=ok]{color:var(--fg)}
 .ml-share{flex:none;min-height:48px;margin-left:auto;padding-left:12px;font-weight:550;text-decoration:underline;text-underline-offset:.24em}
-/* Without script there is no box to send from: on a small screen the address stands in for it. */
-.ml-plain{display:none;margin-top:18px;font-size:16px;line-height:1.45}
-@media(max-width:900px){.ml-plain{display:block}}
+/* Without script there is no box to send from, and no telling what the device is: the address stands in for it, at every width. */
+.ml-plain{margin-top:18px;font-size:16px;line-height:1.45}
 @media(prefers-reduced-motion:no-preference){.is-away .ml-box.open .ml-panel{animation:enter .36s var(--out) both}}
 /* In the download field a phone reads: the box, the stores its own app will come from, then the files for a computer under their name. */
 #download .ml-box{margin-bottom:26px}

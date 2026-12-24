@@ -14,8 +14,15 @@
   const os=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(pf)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':/Win/.test(pf)?'windows':/Mac/.test(pf)?'mac':/Linux|X11|CrOS|Chrome OS/.test(pf)||/CrOS/.test(ua)?'linux':'other';
   const theme=()=>{const t=document.documentElement.getAttribute('data-theme');return t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'};
   const viewport=()=>{const x=innerWidth||0;return !x?'unknown':x<640?'phone':x<1024?'tablet':'desktop'};
-  // A plain check before anything is sent: one @, no spaces, a dot in the domain. The Worker checks it properly.
-  const valid=e=>e.length<=254&&/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e);
+  // The Worker's own rules (validEmail in workers/site-analytics/src/email.ts), so what it would refuse is put right here, before
+  // anything is sent or counted. test/analytics-js.test.ts holds the two together, address by address.
+  const valid=e=>{
+    const at=e.lastIndexOf('@'),local=e.slice(0,at),domain=e.slice(at+1),labels=domain.split('.');
+    return e.length<=254&&at>0&&local.length<=64&&domain.length<=253&&labels.length>1
+      &&/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/.test(local)
+      &&labels.every(l=>/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(l))
+      &&/^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{1,59})$/.test(labels[labels.length-1]);
+  };
   const BAD='Enter a valid email address.',FAILED='Couldn’t send. Copy the link instead.';
   // One send at a time, whichever box asks.
   let busy=false;
@@ -34,8 +41,9 @@
     open.addEventListener('click',()=>{const on=box.classList.toggle('open');open.setAttribute('aria-expanded',String(on))});
 
     let back=0;
-    const copyLink=async how=>{
-      if(await copy(link(how))){
+    // A link on the clipboard says "copy", whichever button put it there.
+    const copyLink=async()=>{
+      if(await copy(link('copy'))){
         tell('copy',slot+':download_link');
         url.hidden=true;label(copyBtn,'Copied');copyBtn.dataset.copied='true';say('Paste it on your computer.','ok');clearTimeout(back);
         back=setTimeout(()=>{label(copyBtn,'Copy link');delete copyBtn.dataset.copied;if(msg.textContent==='Paste it on your computer.')say('')},4000);
@@ -46,7 +54,7 @@
       say('Couldn’t copy. Select and copy the link above.','err');
       url.hidden=false;url.focus({preventScroll:true});url.setSelectionRange(0,url.value.length);
     };
-    copyBtn.addEventListener('click',()=>copyLink('copy'));
+    copyBtn.addEventListener('click',copyLink);
     url.addEventListener('focus',()=>url.setSelectionRange(0,url.value.length));
 
     // Sharing is offered only where the device can. Closing its sheet is an answer, not an error; any other failure copies the link instead.
@@ -54,7 +62,7 @@
       share.hidden=false;
       share.addEventListener('click',async()=>{
         try{await navigator.share({title:'Pill for Mac or Linux',text:'Download Pill for Mac or Linux',url:link('share')});tell('handoff',slot+':shared')}
-        catch(e){if(!e||e.name!=='AbortError')copyLink('share')}
+        catch(e){if(!e||e.name!=='AbortError')copyLink()}
       });
     }
 
@@ -82,9 +90,10 @@
       busy=false;form.removeAttribute('aria-busy');input.readOnly=false;go.removeAttribute('aria-disabled');label(go,'Email me the link');
       // The focus goes to a button, never to the field, so a phone's keyboard goes away and stays away.
       if(ok){input.value='';invalid(false);say('Sent. Open the email on your computer.','ok');go.focus({preventScroll:true});return}
+      // Every counted try ends as an accepted email (the Worker counts it) or as this, whatever the reason.
+      tell('handoff',slot+':send-error');
       // The Worker says no to the address itself: that is the field's to put right.
       if(status===400&&error===BAD){say(BAD,'err');invalid(true);input.focus();return}
-      tell('handoff',slot+':send-error');
       // Too many sends says when to try again, in the Worker's own words. Anything else (403, 413, 5xx, no answer) has one way on: the button beside it.
       say(status===429&&error?error:FAILED,'err');
       copyBtn.focus({preventScroll:true});
