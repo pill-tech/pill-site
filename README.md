@@ -14,7 +14,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   source. Every local address is root-relative (`/assets/...`), so `404.html` works on any path.
   `node ops/build-flagship.mjs --check` exits non-zero when any of that output is out of date, a page
   has an inline script, a relative or missing local address, or the analytics tag is not exactly once
-  on the home, privacy, support and terms pages and absent from `404.html` and the QuickBooks pages, which
+  on the home, privacy, support, terms and integration pages and absent from `404.html` and the QuickBooks pages, which
   open around an OAuth sign-in. It also checks `public/_headers`:
   exactly one `Content-Security-Policy` line, under `/*`, no `! Content-Security-Policy` line on any
   path, no directive named twice (browsers enforce the first), and `object-src 'none'`,
@@ -24,6 +24,20 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   an indented path, an unindented header, a header before any path, a line over 2,000 characters
   with its indentation (Cloudflare drops it), more than 100 rules (Cloudflare drops the rest), or a
   character outside printable ASCII on any line that is not a comment.
+- `/integrations/` and the page of each integration under it are made by `ops/integrations-pages.mjs`, which the build calls, from
+  two templates (`pages/integrations/index.html` and `_detail.html`) and three files in `src/landing/data/`:
+  - `integrations-manifest.json` and `integrations-icons.json` are written by
+    `node ops/sync-integrations.mjs <pill checkout> [rev]` from the plugin manifests of `pill-tech/pill` at one commit. It names each
+    field that may be public and copies no manifest; an icon is drawn again from the shapes it may hold. What the hub holds back
+    (`HIDDEN_BUILT_IN_INTEGRATIONS`) is listed under `held` and gets no page. Never edit either file by hand. Re-sync after
+    an integration is added, changed, offered or held back there; `--check <pill checkout>` says whether it is time.
+  - `integrations-copy.json` is written by hand: labels, steps, where data goes, and three prompts for every integration, the
+    held ones too, so that one the hub starts to offer is published by the next sync and build. `node ops/sync-integrations.mjs --check`
+    (no checkout needed) holds the three files to each other.
+
+  The three QuickBooks pages and the QuickBooks part of `privacy.html` are written by hand and reviewed by Intuit: the build pins their words
+  (`REVIEWED` in `ops/build-flagship.mjs`) and fails on any change. It also fails if anything it writes names a plugin id, a manifest
+  field or a path on a machine, if two pages share a title or a description, or if a page is left that nothing makes.
 - `ops/og/card.html` is the source of the share card (`src/landing/static/assets/og.png`, 1200 by 630).
   It is drawn once in a browser: serve the repository root, open `/ops/og/card.html` in a window
   1200 by 630 at a pixel ratio of 1, capture it as a PNG over `og.png` and rebuild. Redraw it when the
@@ -37,7 +51,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
   from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy,
-  support and terms pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into all four, and
+  support, terms and integration pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into each, and
   `--check` fails if one drifts.
 - `workers/oauth-broker/` is `oauth.pill.dev`, the stateless OAuth broker for QuickBooks Online (Intuit). It
   holds Pill's Intuit client secret, adds it to a Hub's token, refresh and revocation requests, and sends
@@ -123,7 +137,8 @@ BLAKE3, so a wrangler deploy would re-upload every file once.
 Tests: `python3 -I ops/tests/test_deploy.py` (no network; writes no bytecode),
 `node --test ops/tests/csp.test.mjs` (the `_headers` CSP checks of `--check`, each run on a temporary
 copy of the site; no network), `node --test ops/tests/installers.test.mjs` (the installer
-checks of `--check`, the same way) and `node --test ops/tests/cimd.test.mjs` (`public/oauth/client.json`
+checks of `--check`, the same way), `node --test ops/tests/integrations.test.mjs` (what the
+integration sync lets through and what the build refuses, the same way) and `node --test ops/tests/cimd.test.mjs` (`public/oauth/client.json`
 and its `_headers` rule; no network).
 
 Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main` commit and deploy.

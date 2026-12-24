@@ -22,6 +22,8 @@ node --test ops/tests/csp.test.mjs
 node --test ops/tests/installers.test.mjs
 node --test ops/tests/cimd.test.mjs
 node --test ops/tests/film.test.mjs
+node ops/sync-integrations.mjs --check
+node --test ops/tests/integrations.test.mjs
 
 # Workers (each folder on its own)
 cd workers/site-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
@@ -38,11 +40,13 @@ scripts/test-verify-oss-hygiene.sh
 scripts/verify-oss-hygiene.sh
 ```
 
-Two browser suites are run by hand in a disposable sandbox or CI VM, because they download a
+Three browser suites are run by hand in a disposable sandbox or CI VM, because they download a
 browser: `ops/tests/e2e/onboarding.mjs` (the hero, the link to a computer, the download field,
-the film's way out and the footer, per device) after a change to any of those, and
+the film's way out and the footer, per device) after a change to any of those,
+`ops/tests/e2e/integrations.mjs` (the directory's search and every integration's page) after a
+change to those, and
 `ops/growth-dashboard/e2e/browser_e2e.mjs` after a change to the dashboard. Each file's first
-lines say how. Neither reaches the live site or sends an email.
+lines say how. None reaches the live site or sends an email.
 
 Set `WRANGLER_SEND_METRICS=false` when you run wrangler. The dry-run deploys need no
 Cloudflare login. Never deploy from a pull request; deploys are done by maintainers from

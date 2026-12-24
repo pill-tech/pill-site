@@ -1,0 +1,230 @@
+// Browser test of /integrations/ and the pages under it, served from public/ with the policy of its _headers.
+//   act    the directory's search, categories and marks, with and without script, by keyboard and on a phone; one integration's page
+//   sweep  every page at six widths: its title on two lines (three on a phone), nothing wider than the window, no error
+//   look   ten pages, light and dark, at three widths: axe-core, and a picture of each in OUT
+// Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
+//   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
+//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/integrations node ops/tests/e2e/integrations.mjs [act] [sweep] [look]
+// The three parts share nothing, so they can run side by side, each in a process of its own.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
+import {existsSync, mkdirSync, readFileSync, readdirSync, statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, extname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), pub = join(root, 'public');
+const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root, 'node_modules')), 'x.js'));
+const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-integrations'));
+mkdirSync(OUT, {recursive: true});
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['act', 'sweep', 'look'];
+const COUNT = JSON.parse(readFileSync(join(root, 'src/landing/data/integrations-manifest.json'), 'utf8')).count;
+
+const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json'};
+const CSP = /^\s*Content-Security-Policy:\s*(.*)$/m.exec(readFileSync(join(pub, '_headers'), 'utf8'))[1];
+const server = createServer((q, r) => {
+  let p = join(pub, decodeURIComponent(new URL(q.url, 'http://x').pathname)), code = 200;
+  if (p.startsWith(pub) && existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+  if (!p.startsWith(pub) || !existsSync(p)) { p = join(pub, '404.html'); code = 404; }
+  r.writeHead(code, {'content-type': TYPES[extname(p)] || 'application/octet-stream', 'content-security-policy': CSP});
+  r.end(readFileSync(p));
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const SITE = `http://127.0.0.1:${server.address().port}`, HUB = SITE + '/integrations/';
+const browser = await chromium.launch();
+const failures = [];
+let passed = 0;
+const fail = say => { failures.push(say); console.log('FAIL ' + say); };
+const check = async (name, options, run) => {
+  const context = await browser.newContext({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce', ...options}), page = await context.newPage();
+  page.on('pageerror', e => fail(`${name}: ${e}`));
+  try { await run(page); passed++; } catch (e) { fail(`${name}: ${String(e.message).split('\n').slice(0, 5).join(' / ')}`); }
+  await context.close();
+};
+const shot = (page, name, more) => page.screenshot({path: join(OUT, name + '.png'), ...more});
+
+async function act() {
+  const found = page => page.$$eval('.ig-found .ig b', all => all.map(e => e.textContent));
+  const groups = page => page.locator('.ig-cat:visible').count();
+  // The prompts have arrived when a word that only they hold finds something.
+  const search = async (page, q) => { await page.fill('#ig-q', q); await page.waitForTimeout(300); };
+  await Promise.all([
+    check('without script: every integration is a link, a category goes to its place, and nothing is offered that does nothing', {javaScriptEnabled: false}, async p => {
+      await p.goto(HUB);
+      assert.equal(await p.locator('.ig-cat .ig').count(), COUNT);
+      assert.equal(await p.locator('.ig-find').isVisible(), false);
+      assert.equal(await p.locator('.ig-cats a[href="#all"]').isVisible(), false);
+      await p.click('.ig-cats a[href="#security-privacy"]');
+      assert.ok(p.url().endsWith('#security-privacy'));
+      const top = (await p.locator('#security-privacy').boundingBox()).y;
+      assert.ok(top >= 0 && top < 300, `the category is at ${top}`);
+    }),
+    check('a name comes first, by either of its names', {}, async p => {
+      await p.goto(HUB);
+      for (const [q, want] of [['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/]]) {
+        await search(p, q);
+        const names = await found(p);
+        assert.match(names[0] || '', want, `${q}: ${names.slice(0, 4)}`);
+      }
+    }),
+    check('a job finds the tools for it, in view, each with the prompt that answers it', {}, async p => {
+      await p.goto(HUB);
+      await search(p, 'overdue invoices');
+      const names = await found(p);
+      assert.ok(names.length > 0 && names.length < 40, names.join());
+      assert.ok(await p.locator('.ig-ask').count() > 0);
+      assert.equal(await groups(p), 0);
+      const y = (await p.locator('.ig-found .ig').first().boundingBox()).y;
+      assert.ok(y > 90 && y < 500, `the first result is at ${y}`);
+      // The mark that speaks is the best answer.
+      assert.equal(await p.getAttribute('.ig-found .ig', 'href'), `/integrations/${await p.getAttribute('.ig-wall .lit', 'data-s')}/`);
+      await shot(p, 'search');
+    }),
+    check('nothing found says so and has a way back; one the hub holds back is not found', {}, async p => {
+      await p.goto(HUB);
+      await search(p, 'zzqx');
+      assert.match(await p.textContent('#ig-n'), /Nothing built in for “zzqx”/);
+      await shot(p, 'nothing');
+      await p.click('.ig-none .mini');
+      assert.equal(await groups(p), 8);
+      await search(p, 'jira');
+      assert.ok(!(await found(p)).includes('Jira'));
+    }),
+    check('a category shows itself alone, narrows a search, and is in the address', {}, async p => {
+      await p.goto(HUB);
+      await p.click('.ig-cats a[data-c="software-cloud"]');
+      assert.equal(await groups(p), 1);
+      assert.ok(p.url().endsWith('#software-cloud'));
+      assert.equal(await p.getAttribute('.ig-cats a[data-c="software-cloud"]', 'aria-current'), 'true');
+      await shot(p, 'category');
+      await search(p, 'logs');
+      assert.match(await p.textContent('#ig-n'), /in Software & cloud/);
+      await p.fill('#ig-q', '');
+      await p.click('.ig-cats a[data-c=""]');
+      assert.equal(await groups(p), 8);
+      assert.ok(!p.url().includes('#'));
+    }),
+    check('Enter goes to the first result, and again opens it', {}, async p => {
+      await p.goto(HUB);
+      await search(p, 'linear');
+      await p.press('#ig-q', 'Enter');
+      await p.keyboard.press('Enter');
+      await p.waitForURL('**/integrations/linear/');
+    }),
+    check('?q= searches on arrival', {}, async p => {
+      await p.goto(HUB + '?q=calendar');
+      await p.waitForSelector('.ig-found .ig');
+      assert.ok((await found(p)).some(n => /Calendar/.test(n)));
+    }),
+    check('a mark under the pointer says what to ask', {}, async p => {
+      await p.goto(HUB);
+      await p.hover('.ig-wall a[data-s="figma"]');
+      await p.waitForTimeout(400);
+      await p.hover('.ig-wall a[data-s="stripe"]');
+      assert.equal(await p.textContent('.ig-say b'), 'Stripe');
+      assert.match(await p.textContent('.ig-say p'), /Stripe/);
+    }),
+    check('without the prompts, names still answer', {}, async p => {
+      await p.route('**/integrations.json*', r => r.abort());
+      await p.goto(HUB);
+      await search(p, 'slack');
+      assert.equal((await found(p))[0], 'Slack');
+    }),
+    check('on a phone the search stays in reach', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, async p => {
+      await p.goto(HUB);
+      await p.evaluate(() => scrollTo(0, 5000));
+      await p.waitForTimeout(200);
+      const y = (await p.locator('#ig-q').boundingBox()).y;
+      assert.ok(y > 60 && y < 160, `the search is at ${y}`);
+      await shot(p, 'phone-list');
+      await search(p, 'invoice');
+      await shot(p, 'phone-search');
+    }),
+    check('the marks take no focus: the list under them is what a keyboard walks', {}, async p => {
+      await p.goto(HUB);
+      for (let i = 0; i < 24; i++) {
+        await p.keyboard.press('Tab');
+        assert.equal(await p.evaluate(() => !!document.activeElement.closest('.ig-map')), false);
+      }
+    }),
+    check('the facts and the way to Pill stay while the text of a page moves', {}, async p => {
+      await p.goto(HUB + 'github/');
+      await p.evaluate(() => scrollTo(0, 900));
+      await p.waitForTimeout(200);
+      const y = (await p.locator('.ig-box .facts').boundingBox()).y;
+      assert.ok(y > 60 && y < 600, `the facts are at ${y}`);
+      await p.click('.ig-box .button');
+      await p.waitForURL('**/#download');
+    }),
+    check('"Integrations" in the bar is the section at home, and the directory elsewhere', {}, async p => {
+      await p.goto(HUB + 'slack/');
+      await p.click('.top nav a:has-text("Integrations")');
+      await p.waitForURL('**/integrations/');
+      await p.goto(SITE + '/');
+      assert.equal(await p.getAttribute('.top nav a:has-text("Integrations")', 'href'), '#integrations');
+      assert.equal(await p.textContent('#integrations a[href="/integrations/"]'), `Browse all ${COUNT} integrations`);
+    }),
+  ]);
+}
+
+async function sweep() {
+  const pages = ['', ...readdirSync(join(pub, 'integrations'), {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name + '/')];
+  await Promise.all([[1920, 1080], [1440, 900], [1120, 800], [834, 1194], [390, 844], [320, 640]].map(async ([width, height]) => {
+    const queue = [...pages];
+    await Promise.all([0, 1].map(async () => {
+      const context = await browser.newContext({viewport: {width, height}, reducedMotion: 'reduce'}), page = await context.newPage();
+      let at = '';
+      page.on('console', m => m.type() === 'error' && fail(`${at}: ${m.text()}`));
+      page.on('pageerror', e => fail(`${at}: ${e}`));
+      for (let s; (s = queue.shift()) !== undefined;) {
+        at = `/integrations/${s} at ${width}`;
+        await page.goto(HUB + s, {waitUntil: 'load'});
+        const got = await page.evaluate(async () => {
+          await document.fonts.ready;
+          const h = document.querySelector('h1'), words = document.createRange(), D = document.documentElement, box = h.getBoundingClientRect(), facts = document.querySelector('.ig-box');
+          words.selectNodeContents(h);
+          return {lines: Math.round(box.height / parseFloat(getComputedStyle(h).lineHeight)), over: D.scrollWidth - D.clientWidth, spill: words.getBoundingClientRect().right - box.right, facts: facts?.getBoundingClientRect().height ?? 0};
+        });
+        // The QuickBooks pages' own titles are Intuit's to review: only that nothing is cut is asked of them.
+        const hand = s.startsWith('quickbooks');
+        if (!hand && got.lines > (width < 400 ? 3 : 2)) fail(`${at}: its title takes ${got.lines} lines`);
+        if (got.over > 0) fail(`${at}: ${got.over}px wider than the window`);
+        if (got.spill > 2) fail(`${at}: its title leaves its column by ${Math.round(got.spill)}px`);
+        if (width > 899 && got.facts > height - 130) fail(`${at}: the facts are ${Math.round(got.facts)}px tall, more than the window shows`);
+        passed++;
+      }
+      await context.close();
+    }));
+  }));
+}
+
+async function look() {
+  const queue = [];
+  // One of each way to run and sign in, the directory, and the page they are all shaped after.
+  for (const s of ['', 'quickbooks/', 'github/', 'stripe/', 'apple-notes/', 'coingecko/', 'agent-browser/', 'shopify/', 'slack/', 'browser-use-cloud/'])
+    for (const [w, width, height] of [['desktop', 1440, 900], ['tablet', 834, 1194], ['phone', 390, 844]])
+      for (const colorScheme of ['light', 'dark']) queue.push({s, w, width, height, colorScheme});
+  await Promise.all(Array.from({length: 6}, async () => {
+    for (let j; (j = queue.shift());) {
+      const name = `${j.s.slice(0, -1) || 'directory'}-${j.w}-${j.colorScheme}`;
+      const context = await browser.newContext({viewport: {width: j.width, height: j.height}, colorScheme: j.colorScheme, reducedMotion: 'reduce', bypassCSP: true}), page = await context.newPage();
+      await page.goto(HUB + j.s, {waitUntil: 'networkidle'});
+      await shot(page, name);
+      if (['', 'github/', 'agent-browser/'].includes(j.s)) await page.screenshot({path: join(OUT, name + '-full.jpg'), fullPage: true, type: 'jpeg', quality: 60});
+      await page.evaluate(AXE);
+      const {violations} = await page.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
+      for (const v of violations) fail(`${name}: axe ${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);
+      passed++;
+      await context.close();
+    }
+  }));
+}
+
+const PARTS = {act, sweep, look};
+for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: act, sweep, look`); process.exit(2); } await PARTS[p](); }
+await browser.close();
+server.close();
+console.log(`integrations (${parts.join(', ')}): ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);
+process.exit(failures.length ? 1 : 0);

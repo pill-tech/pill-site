@@ -10,7 +10,7 @@
 .ig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;height:100%;min-height:68px;padding:10px 12px;border-radius:16px;text-decoration:none}
 .ig-t{display:block;min-width:0;line-height:1.35}
 .ig-t b{display:block;font-size:var(--dial);line-height:1.3;letter-spacing:-.02em;color:var(--fg)}
-.ig-t span{display:block;margin-top:1px;font-size:15px;color:var(--dim)}
+.ig-t span{display:block;margin-top:1px;font-size:15px;color:var(--dim);text-wrap:balance}
 @media(hover:hover){.ig{transition:background-color .18s,transform .18s}.ig:hover{background:var(--surface)}}
 .ig:active{transform:scale(.985)}
 .ig:focus-visible{outline-offset:-1px}
@@ -25,7 +25,7 @@
 .ig-wall a{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--fg);transition:opacity .28s,transform .28s var(--out),background-color .18s}
 .ig-wall svg{width:64%;height:64%}
 .ig-wall .off{opacity:.13}
-.ig-wall .lit{position:relative;z-index:1;opacity:1;background:var(--plate);outline:2px solid var(--fg);transform:scale(1.5)}
+.ig-wall .lit{position:relative;z-index:1;opacity:1;background:var(--plate);outline:2px solid var(--fg);transform:scale(1.4)}
 .ig-say{display:flex;align-items:center;gap:16px;min-height:104px;margin-top:clamp(18px,1.8vw,28px);padding:18px 22px;border-radius:20px;background:var(--surface)}
 .ig-say b{display:block;font-size:var(--small);line-height:1.3;color:var(--dim)}
 .ig-say p{margin-top:2px;font-size:clamp(17px,1.36vw,21px);font-weight:540;line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
@@ -37,15 +37,15 @@
 .ig-find svg{position:absolute;left:18px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--dim);pointer-events:none}
 .ig-find input{display:block;width:100%;height:54px;padding:0 18px 0 48px;border:1.5px solid var(--dim);border-radius:999px;background:var(--plate);font-size:max(16px,var(--dial));-webkit-appearance:none;appearance:none}
 .ig-find input::placeholder{color:var(--dim);opacity:1}
-.ig-find input:focus-visible{border-color:var(--fg);outline-offset:2px}
+/* In focus its one line grows, as the link box's does; no second ring. */
+.ig-find input:focus-visible{border-color:var(--fg);outline:2px solid var(--fg);outline-offset:-2px}
 .ig-find input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
-.ig-cats ul{display:grid;gap:2px;margin:14px 0 0;padding:0;list-style:none}
+.ig-cats ul{display:grid;gap:2px;width:100%;margin:14px 0 0;padding:0;list-style:none}
 .ig-cats a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 18px;border-radius:999px;font-size:var(--dial);font-weight:540;letter-spacing:-.02em;white-space:nowrap}
 .ig-cats a span{font-size:.88em;font-weight:450;color:var(--dim)}
 .ig-cats [aria-current=true]{background:var(--fg);color:var(--bg)}
 .ig-cats [aria-current=true] span{color:inherit}
 @media(hover:hover){.ig-cats a:not([aria-current=true]):hover{background:var(--surface);text-decoration:none}.ig-cats a:hover{text-decoration:none}}
-/* Before the script, a category is a link to its place in the list, and none of them is the one chosen. */
 .ig-lists{min-width:0}
 .ig-lists h2{font-size:clamp(28px,2.5vw,40px);line-height:1.1;letter-spacing:-.04em}
 .ig-lists h2+p{max-width:56ch;margin-top:8px;color:var(--reading)}
@@ -56,6 +56,7 @@
 .ig-lists.one .ig-cat{margin-top:0;padding-top:0;border-top:0}
 /* What a search finds: one column, each with the thing to ask that answers it. */
 .ig-found .ig-list{grid-template-columns:minmax(0,1fr);margin-top:20px}
+.ig-found .ig{align-items:start;padding-block:12px}
 .ig-ask{width:fit-content;max-width:100%;margin-top:8px!important;padding:.5em .95em;border-radius:18px;background:var(--surface);color:var(--fg)!important;line-height:1.35}
 @media(hover:hover){.ig:hover .ig-ask{background:var(--control)}}
 .ig-none{margin-top:20px}
@@ -81,6 +82,9 @@
 .doc .ig-box .button{display:inline-flex;align-items:center;text-decoration:none}
 .ig-box .facts{margin-top:clamp(24px,2.4vw,34px)}
 .ig-doc .ig-list a{text-decoration:none}
+.ig-doc .doc-asks{grid-template-columns:minmax(0,1fr)}
+.ig-doc .doc-asks li{max-width:100%;overflow-wrap:anywhere}
+.ig-doc :is(.doc-steps li,.doc-qa dd,.doc-asks li){text-wrap:pretty}
 
 @media(prefers-reduced-motion:no-preference){
   /* The marks come in once, in the order they are read. */

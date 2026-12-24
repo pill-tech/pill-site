@@ -17,6 +17,7 @@
       return{slug:a.pathname.split('/')[2],row:a.parentNode,cat:g.id,name,sum,low:words(name).join(' '),n:bag(name),d:bag(sum),k:[],p:[]};
     }));
     const by=new Map(items.map(x=>[x.slug,x]));
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     let cat='',asked;
 
     const load=()=>asked??=fetch(form.dataset.index).then(r=>r.ok?r.json():Promise.reject(new Error(`index ${r.status}`))).then(rows=>{
@@ -42,6 +43,18 @@
       return best;
     };
 
+    // The wall: a mark under the pointer says one thing you could ask with it.
+    const show=a=>{
+      const x=by.get(a.dataset.s);
+      if(!x||a.classList.contains('lit'))return;
+      $('.lit',wall)?.classList.remove('lit');
+      a.classList.add('lit');
+      $('.ig-ic',say).replaceChildren($('svg',a).cloneNode(true));
+      $('b',say).textContent=x.name;
+      $('p',say).textContent=x.p[0]?.t||x.sum;
+      say.classList.remove('new');void say.offsetWidth;say.classList.add('new');
+    };
+
     const draw=()=>{
       const typed=input.value.trim(),raw=words(typed),kept=raw.filter(w=>!STOP.has(w)),ask=(kept.length?kept:raw).map(stem),q=raw.join(' ');
       const inCat=x=>!cat||x.cat===cat;
@@ -65,12 +78,14 @@
       for(const g of groups)g.hidden=!!typed||!!cat&&g.id!==cat;
       lists.classList.toggle('one',!!cat);
       for(const [s,a] of marks)a.classList.toggle('off',!!on&&!on.has(s));
+      // The mark that speaks is one of those that are lit: the best answer, or the first of the category.
+      if(on&&on.size&&!on.has($('.lit',wall)?.dataset.s))show(marks.get([...on][0]));
     };
 
-    // The list's start comes back into view when what is listed changes under a reader who is further down it.
-    const top=()=>{if(all.getBoundingClientRect().top<0)all.scrollIntoView()};
+    // What was asked for comes into view: from further down the list, or from the first screen, where it would be under the fold.
+    const top=()=>{const y=all.getBoundingClientRect().top;if(y<0||y>innerHeight*.45)all.scrollIntoView({behavior:reduced.matches?'auto':'smooth'})};
     input.addEventListener('focus',load,{once:true});
-    input.addEventListener('input',()=>{load();draw();top()});
+    input.addEventListener('input',()=>{load();draw();if(input.value.trim())top()});
     form.addEventListener('submit',e=>{e.preventDefault();draw();$('.ig',out)?.focus()});
     $('.mini',none).addEventListener('click',()=>{input.value='';draw();input.focus()});
     for(const a of cats)a.addEventListener('click',e=>{
@@ -83,22 +98,11 @@
       history.replaceState(history.state,'',location.pathname+location.search+(cat?'#'+cat:''));
     });
 
-    // The wall: a mark under the pointer says one thing you could ask with it.
-    const show=a=>{
-      const x=by.get(a.dataset.s);
-      if(!x||a.classList.contains('lit'))return;
-      $('.lit',wall)?.classList.remove('lit');
-      a.classList.add('lit');
-      $('.ig-ic',say).replaceChildren($('svg',a).cloneNode(true));
-      $('b',say).textContent=x.name;
-      $('p',say).textContent=x.p[0]?.t||x.sum;
-      say.classList.remove('new');void say.offsetWidth;say.classList.add('new');
-    };
     wall.addEventListener('pointerenter',load,{once:true});
     wall.addEventListener('pointerover',e=>{const a=e.target.closest('a');if(a&&e.pointerType!=='touch')show(a)});
 
     const asking=new URLSearchParams(location.search).get('q');
     if(asking)input.value=asking;
-    if(input.value){load();draw()}
+    if(input.value.trim()){load();draw();top()}
   }
 }

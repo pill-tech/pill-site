@@ -128,15 +128,15 @@ The 231 built-in integrations, by category. Each page says how to connect it, wh
 
 ### Software & cloud
 
-- [Alibaba Cloud](https://pill.dev/integrations/alibaba-cloud/): Cloud servers, storage and networks on Alibaba's cloud
+- [Alibaba Cloud](https://pill.dev/integrations/alibaba-cloud/): Cloud servers, storage and networks on Alibaba’s cloud
 - [Argo CD](https://pill.dev/integrations/argocd/): Kubernetes apps kept in sync with Git, and their health
-- [AWS](https://pill.dev/integrations/aws/): Servers, storage and the rest of Amazon's cloud
-- [Azure](https://pill.dev/integrations/azure/): Microsoft's cloud: machines, apps and storage
+- [AWS](https://pill.dev/integrations/aws/): Servers, storage and the rest of Amazon’s cloud
+- [Azure](https://pill.dev/integrations/azure/): Microsoft’s cloud: machines, apps and storage
 - [Cloudflare](https://pill.dev/integrations/cloudflare/): Domains, DNS, tunnels, Workers and storage
 - [Contabo](https://pill.dev/integrations/contabo/): Cloud servers, firewalls, snapshots and object storage
 - [DigitalOcean](https://pill.dev/integrations/digitalocean/): Cloud servers, apps and managed databases
 - [Docker](https://pill.dev/integrations/docker/): Containers and images on one machine
-- [Google Cloud](https://pill.dev/integrations/gcp/): Projects, servers, Kubernetes and logs on Google's cloud
+- [Google Cloud](https://pill.dev/integrations/gcp/): Projects, servers, Kubernetes and logs on Google’s cloud
 - [Helm](https://pill.dev/integrations/helm/): Installs and updates apps on a Kubernetes cluster
 - [Hetzner Cloud](https://pill.dev/integrations/hetzner-cloud/): Cloud servers, volumes and networks
 - [Hostinger](https://pill.dev/integrations/hostinger/): VPS, web hosting, domains and DNS
@@ -190,12 +190,12 @@ The 231 built-in integrations, by category. Each page says how to connect it, wh
 - [OpenAlex](https://pill.dev/integrations/openalex/): Search papers, authors and citations worldwide
 - [Perplexity](https://pill.dev/integrations/perplexity/): Web answers with sources, and deep research
 - [Quarto](https://pill.dev/integrations/quarto/): Turns notebooks and notes into reports and slides
-- [Taiwan Laws & Regulations](https://pill.dev/integrations/taiwan-laws/): Taiwan's central laws and regulations, in Chinese
+- [Taiwan Laws & Regulations](https://pill.dev/integrations/taiwan-laws/): Taiwan’s central laws and regulations, in Chinese
 - [Tectonic](https://pill.dev/integrations/tectonic/): Builds TeX papers and theses into PDFs
 - [Typst](https://pill.dev/integrations/typst/): Typesets papers and reports as polished PDFs
 - [UK Legislation](https://pill.dev/integrations/uk-legislation/): UK Acts and statutory instruments, section by section
 - [Uruguay IMPO](https://pill.dev/integrations/uruguay-impo/): Uruguayan national laws, article by article
-- [Women, Business and the Law](https://pill.dev/integrations/women-business-law/): Women's legal equality scores in 190 economies
+- [Women, Business and the Law](https://pill.dev/integrations/women-business-law/): Women’s legal equality scores in 190 economies
 - [Zotero](https://pill.dev/integrations/zotero/): Search your reference library and read saved papers
 - [Dune](https://pill.dev/integrations/dune/): Onchain data tables, queries, charts and dashboards
 - [Hugging Face](https://pill.dev/integrations/huggingface/): Open-source AI models, datasets and demo apps
@@ -256,7 +256,7 @@ The 231 built-in integrations, by category. Each page says how to connect it, wh
 - [Nextcloud Talk](https://pill.dev/integrations/nextcloud-talk/): Chats and group conversations on your own Nextcloud
 - [Slack](https://pill.dev/integrations/slack/): Channels, threads and direct messages
 - [Telegram](https://pill.dev/integrations/telegram/): Chats, groups and channels, read and answered as you
-- [WhatsApp](https://pill.dev/integrations/wacli/): Your chats, read and answered at a person's pace
+- [WhatsApp](https://pill.dev/integrations/wacli/): Your chats, read and answered at a person’s pace
 - [Zoho Cliq](https://pill.dev/integrations/zoho-cliq/): Team chats, channels and messages
 - [Flighty](https://pill.dev/integrations/flighty/): Flight status, gates, delays and friend flights
 - [Google Places](https://pill.dev/integrations/google-places/): Places, opening hours, reviews and directions
@@ -305,7 +305,7 @@ The 231 built-in integrations, by category. Each page says how to connect it, wh
 - [YARA-X](https://pill.dev/integrations/yara-x/): Finds malware and suspicious files with pattern rules
 - [zizmor](https://pill.dev/integrations/zizmor/): Finds security holes in your build and release workflows
 - [Bitwarden](https://pill.dev/integrations/bitwarden/): Passwords from your vault, one item at a time
-- [OpenBao](https://pill.dev/integrations/openbao/): Passwords and keys from your team's Vault server
+- [OpenBao](https://pill.dev/integrations/openbao/): Passwords and keys from your team’s Vault server
 - [Tailscale](https://pill.dev/integrations/tailscale/): Your private network and the devices on it
 
 ### Projects & tasks

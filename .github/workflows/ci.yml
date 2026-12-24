@@ -49,6 +49,10 @@ jobs:
         run: node --test ops/tests/cimd.test.mjs
       - name: Film tests
         run: node --test ops/tests/film.test.mjs
+      - name: Integration data files agree
+        run: node ops/sync-integrations.mjs --check
+      - name: Integration page tests
+        run: node --test ops/tests/integrations.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests

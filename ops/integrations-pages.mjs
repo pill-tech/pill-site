@@ -22,7 +22,12 @@ const put = (s, v) => s.replace(/\{(\w+)\}(’s)?/g, (all, k, own) => {
 // At most `max` characters, cut between words.
 const cut = (s, max) => s.length <= max ? s : s.slice(0, max - 1).replace(/[\s,;:]+\S*$/, '') + '…';
 
-export function integrations({manifest, icons, copy, hub, detail}) {
+// An apostrophe as print sets it, inside a word alone: a quotation or a path keeps its own marks.
+const curl = s => s.replace(/([A-Za-z])'(?=[a-z])/g, '$1’');
+
+export function integrations({manifest: given, icons, copy: words_, hub, detail}) {
+  const manifest = {...given, integrations: given.integrations.map(e => ({...e, summary: curl(e.summary), ...(e.about ? {about: curl(e.about)} : {})}))};
+  const copy = {...words_, prompts: Object.fromEntries(Object.entries(words_.prompts).map(([s, p]) => [s, p.map(curl)]))};
   const online = new Set(copy.onlineTools), label = copy.factsLabels;
   const cats = Object.entries(copy.categories).sort(([, a], [, b]) => a.order - b.order).map(([id, c]) => {
     const of = manifest.integrations.filter(e => e.category === id).sort((a, b) => a.name.localeCompare(b.name, 'en'));
@@ -100,8 +105,16 @@ export function integrations({manifest, icons, copy, hub, detail}) {
     const long = put(t.titleWithAlias, v);
     return long.length <= 65 ? long : put(t.titleWithAliasShort, v);
   };
-  // The size its name is set in, so "<name> in Pill" stays on two lines beside the text: by its length and its longest word.
-  const size = e => { const n = Math.max(e.name.length, 1.7 * Math.max(...e.name.split(' ').map(w => w.length))); return n > 23 ? ' s' : n > 17 ? ' m' : ''; };
+  // The size its name is set in: the largest of three (site.css's own, .m, .s) at which "<name> in Pill" takes two lines beside the
+  // text. The numbers are the letters a line of each holds.
+  const size = e => {
+    const lines = max => {
+      let n = 1, at = 0;
+      for (const w of `${e.name} in Pill`.split(' ')) { if (w.length > max) return 9; if (at && at + 1 + w.length > max) { n++; at = w.length; } else at += (at ? 1 : 0) + w.length; }
+      return n;
+    };
+    return lines(13) <= 2 ? '' : lines(15) <= 2 ? ' m' : ' s';
+  };
 
   const fill = (template, v) => template.replace(/\{\{(\w+)\}\}/g, (all, k) => v[k] ?? all);
   const page = e => {
