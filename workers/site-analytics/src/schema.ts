@@ -11,7 +11,8 @@
 //   double1  value              double2 engaged_ms
 
 // Append only: "inbound" (a pill.dev/<slug> short link, src/inbound.ts) and "email_link"
-// (a download link emailed by POST /a/send-link) are written by the Worker alone.
+// (a download link emailed by POST /a/send-link) are written by the Worker alone. "handoff" is
+// how passing the link on turned out in the browser, one of HANDOFF_TARGETS.
 export const EVENTS = [
   "pageview",
   "click",
@@ -24,8 +25,19 @@ export const EVENTS = [
   "install_sh",
   "inbound",
   "email_link",
+  "handoff",
 ] as const;
 export type Event = (typeof EVENTS)[number];
+
+/** Every target a "handoff" may carry: a closed set, so no page text or error ever reaches a row. */
+export const HANDOFF_TARGETS = [
+  "hero:shared",
+  "hero:copy-error",
+  "hero:send-error",
+  "download:shared",
+  "download:copy-error",
+  "download:send-error",
+] as const;
 
 export const OSES = ["mac", "linux", "windows", "ios", "android", "other"] as const;
 export type Os = (typeof OSES)[number];
@@ -118,6 +130,12 @@ export function cleanTarget(v: unknown): string {
     .toLowerCase()
     .replace(/[^a-z0-9._:/@-]+/g, "_")
     .slice(0, 96);
+}
+
+/** The target an event may carry, or undefined when the event does not take it (see HANDOFF_TARGETS). */
+export function eventTarget(event: Event, v: unknown): string | undefined {
+  if (event !== "handoff") return cleanTarget(v);
+  return typeof v === "string" && (HANDOFF_TARGETS as readonly string[]).includes(v) ? v : undefined;
 }
 
 /** utm_source, utm_medium, utm_campaign: lowercase, a small alphabet, at most 64. */
