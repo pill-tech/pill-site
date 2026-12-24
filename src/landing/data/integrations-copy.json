@@ -853,6 +853,13 @@
         "Choose Add {name} and enter its address. Then pick the projects that can use it."
       ]
     },
+    "confluence": {
+      "fact": "API token",
+      "steps": [
+        "In your Atlassian account, create an API token.",
+        "Choose Connect, and enter your Atlassian site, the email you sign in with and the token."
+      ]
+    },
     "contabo": {
       "fact": "Client ID, API user and API password",
       "steps": [
@@ -1022,6 +1029,13 @@
       ],
       "access": "You connect the Flighty app on your Mac, or give Pill the account token from Flighty on your iPhone."
     },
+    "flyctl": {
+      "fact": "Access token",
+      "steps": [
+        "In Fly.io, create an access token, or a deploy token for one organization.",
+        "Choose Connect and paste it."
+      ]
+    },
     "forgejo": {
       "fact": "Access token",
       "steps": [
@@ -1070,11 +1084,25 @@
       ],
       "access": "You approve a one-time code in your browser, or give Pill a personal access token. A token’s scopes are the most Pill can do with it."
     },
+    "google-analytics": {
+      "fact": "Service account key",
+      "steps": [
+        "In Google Cloud, create a service account key. Add the account’s email as a Viewer on each Analytics property agents may read.",
+        "Choose Connect and give Pill the key file."
+      ]
+    },
     "google-places": {
       "fact": "API key",
       "steps": [
         "In Google Cloud, turn on Places API (New) and Routes API, and create an API key restricted to them.",
         "Choose Connect and paste it."
+      ]
+    },
+    "google-search-console": {
+      "fact": "Service account key",
+      "steps": [
+        "In Google Cloud, create a service account key. Add the account’s email as a user on each Search Console property agents may read.",
+        "Choose Connect and give Pill the key file."
       ]
     },
     "google-workspace": {
@@ -1131,6 +1159,13 @@
     "help-scout": {
       "steps": [
         "Choose Connect, sign in with your own Help Scout user and approve access. Your account needs API access."
+      ]
+    },
+    "heroku": {
+      "fact": "Authorization token",
+      "steps": [
+        "In Heroku, under Applications, create an authorization for Pill.",
+        "Choose Connect and paste its token."
       ]
     },
     "hetzner-cloud": {
@@ -1200,6 +1235,13 @@
       "steps": [
         "Choose Connect and pick the region your Intercom workspace is hosted in.",
         "Sign in with your Intercom account and approve access."
+      ]
+    },
+    "jira": {
+      "fact": "API token",
+      "steps": [
+        "In your Atlassian account, create an API token.",
+        "Choose Connect, and enter your Atlassian site, the email you sign in with and the token. A default project and board are optional."
       ]
     },
     "klaviyo": {
@@ -1286,6 +1328,13 @@
     "neon": {
       "steps": [
         "Choose Connect, sign in with your Neon account and approve access."
+      ]
+    },
+    "netlify": {
+      "fact": "Personal access token",
+      "steps": [
+        "In Netlify, under Applications, create a personal access token for Pill.",
+        "Choose Connect and paste it."
       ]
     },
     "new-relic": {
@@ -1390,6 +1439,13 @@
         "Choose Connect, sign in with Pipedrive and approve access."
       ]
     },
+    "planetscale": {
+      "fact": "Service token",
+      "steps": [
+        "In your PlanetScale organization’s settings, create a service token.",
+        "Choose Connect, and enter the organization, the token’s ID and the token."
+      ]
+    },
     "posthog": {
       "steps": [
         "Choose Connect, sign in with your PostHog account and approve access. US and EU accounts both work."
@@ -1425,6 +1481,13 @@
       "steps": [
         "On Linux, have Homebrew on the machine that will run it.",
         "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "railway": {
+      "fact": "Account token",
+      "steps": [
+        "On Railway’s Tokens page, create an account token with no workspace.",
+        "Choose Connect and paste it."
       ]
     },
     "ramp": {
@@ -1621,6 +1684,13 @@
       "steps": [
         "Choose Connect and pick where your Vanta account is kept.",
         "Sign in to Vanta and approve access. Agents see what your Vanta role can see."
+      ]
+    },
+    "vdirsyncer": {
+      "fact": "Google through your own app, or an app password",
+      "steps": [
+        "Choose Connect, then pick where your calendars and contacts live.",
+        "For Google, paste the client ID and secret of your own OAuth client, then approve Calendar and Contacts in your browser. For iCloud, Fastmail, Nextcloud or another server, enter your address and an app password."
       ]
     },
     "vercel": {

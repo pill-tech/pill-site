@@ -60,6 +60,10 @@ describe('what is published', {concurrency: true}, () => {
       assert.ok(steps(e.slug).toLowerCase().includes(signsIn ? 'choose connect' : `choose add ${name.toLowerCase()}`), `${e.slug} does not name the button: ${steps(e.slug)}`);
     }
   });
+  test('one the hub holds back has its steps ready, so it can be published the day it is offered', () => {
+    const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json'));
+    for (const s of manifest.held.filter(s => s !== 'quickbooks')) assert.ok(setup[s]?.steps?.length, s);
+  });
   test('the HowTo is the steps on the page, word for word', () => {
     for (const e of manifest.integrations) {
       const html = read(`public/integrations/${e.slug}/index.html`), plain = t => t.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').trim();
