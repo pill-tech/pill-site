@@ -2,6 +2,8 @@
 // Resend. The address is used for that one send and for a keyed, truncated HMAC the
 // limiters key on; it is never written to Analytics Engine, logged or answered.
 
+import { BANNER_PNG_BASE64 } from "./email-banner.ts";
+
 export const MAX_EMAIL_BODY = 1024;
 // Tagged so a visit from the email is attributed to it (the page strips utm_* from the bar).
 export const DOWNLOAD_URL = "https://pill.dev/?utm_source=email&utm_medium=send_link#download";
@@ -105,33 +107,116 @@ export function fromAddress(env: EmailEnv): string {
   return from || DEFAULT_FROM;
 }
 
+/** The footer of every email: the company, its registry code and its address. */
+const COMPANY = "Pill Technologies OÜ, registry code 17658519";
+const ADDRESS = "Ahtri tn 12, 15551 Tallinn, Estonia";
+
 export const TEXT = [
   "Here's your link to Pill for Mac or Linux:",
   "",
   DOWNLOAD_URL,
   "",
+  "In each project, your agents share one memory and work in parallel.",
+  "",
   "Pill is free and open source, and works with your existing Claude, ChatGPT or Gemini account.",
   "",
   "If you didn't request this link, you can ignore this email.",
   "",
+  COMPANY,
+  ADDRESS,
+  "",
 ].join("\n");
+
+/**
+ * The banner travels in the message (a CID part), so opening the email asks no server for
+ * anything. Its ground is baked in: a client that recolours the email for dark mode leaves
+ * pictures alone, and the lockup's light letters would vanish on a ground it had flipped.
+ */
+export const BANNER = {
+  filename: "pill.png",
+  content: BANNER_PNG_BASE64,
+  content_type: "image/png",
+  content_id: "pill-banner",
+} as const;
 
 // The link as it is written in HTML (its "&" escaped).
 const HTML_URL = DOWNLOAD_URL.replaceAll("&", "&amp;");
 
-// Flat, inline-styled, no images, no tracking pixel, no external resources.
+const FONT = "'Instrument Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+
+// Tables and inline styles, no tracking pixel, no external resources. The inline colours are
+// light mode; <style> turns them dark where a client says so (Apple Mail, Outlook's apps).
+// Each <style> stands alone because Gmail drops a whole block over one rule it can't read.
+// templates/announcement.html shares this shell: change both.
 export const HTML = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${SUBJECT}</title></head>
-<body style="margin:0;padding:0;background:#ffffff;color:#111111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:32px 24px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
-<tr><td style="font-size:20px;font-weight:600;line-height:1.3;padding-bottom:12px;">Pill for Mac or Linux</td></tr>
-<tr><td style="font-size:15px;line-height:1.5;padding-bottom:24px;">Free and open source. Works with your existing Claude, ChatGPT or Gemini account.</td></tr>
-<tr><td style="padding-bottom:24px;"><a href="${HTML_URL}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;font-size:15px;font-weight:600;padding:12px 20px;border-radius:999px;">Download Pill</a></td></tr>
-<tr><td style="font-size:13px;line-height:1.5;color:#555555;padding-bottom:16px;">Or open this link on your computer:<br><a href="${HTML_URL}" style="color:#111111;">${HTML_URL}</a></td></tr>
-<tr><td style="font-size:12px;line-height:1.5;color:#777777;">If you didn't request this link, you can ignore this email.</td></tr>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="x-apple-disable-message-reformatting">
+<title>${SUBJECT}</title>
+<style>
+@media (max-width:600px){
+.page,.mat{background-color:#F4F4F1!important}
+.mat{padding:0!important}
+.card,.banner{border-radius:0!important}
+.body{padding:32px 22px!important}
+.foot{padding:0 22px 40px!important}
+.title{font-size:28px!important}
+}
+</style>
+<style>
+@media (prefers-color-scheme:dark){
+.page,.mat,.panel{background-color:#1D1E1B!important}
+.card{background-color:#121311!important}
+.strong{color:#F4F4F1!important}
+.quiet{color:#9FA197!important}
+}
+@media (prefers-color-scheme:dark) and (max-width:600px){
+.page,.mat{background-color:#121311!important}
+}
+</style>
+<style>
+[data-ogsb] .mat,[data-ogsb] .panel{background-color:#1D1E1B!important}
+[data-ogsb] .card{background-color:#121311!important}
+[data-ogsc] .strong{color:#F4F4F1!important}
+[data-ogsc] .quiet{color:#9FA197!important}
+</style>
+<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+</style>
+<!--[if mso]><style>td,h1,p,a{font-family:Arial,sans-serif!important}</style><![endif]-->
+</head>
+<body class="page" style="margin:0;padding:0;background-color:#E7E7E2;">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">Open it on your Mac or Linux computer.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="mat" align="center" bgcolor="#E7E7E2" style="padding:40px 16px;background-color:#E7E7E2;">
+<!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:${FONT};text-align:left;">
+<tr><td class="card" bgcolor="#F4F4F1" style="background-color:#F4F4F1;border-radius:12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="banner" bgcolor="#121311" style="background-color:#121311;border-radius:12px 12px 0 0;"><img class="banner" src="cid:${BANNER.content_id}" width="560" alt="Pill" style="display:block;width:100%;height:auto;border:0;border-radius:12px 12px 0 0;color:#F4F4F1;font-size:24px;font-weight:600;line-height:96px;text-indent:32px;"></td></tr>
+<tr><td class="body" style="padding:40px 32px;">
+<h1 class="title strong" style="margin:0;color:#121311;font-size:32px;font-weight:600;line-height:1.15;letter-spacing:-0.02em;">Pill for Mac or Linux</h1>
+<p class="strong" style="max-width:440px;margin:16px 0 0;color:#121311;font-size:19px;line-height:1.5;">In each project, your agents share one memory and work in parallel.</p>
+<p class="quiet" style="max-width:440px;margin:8px 0 0;color:#5A5C54;font-size:16px;line-height:1.55;">Free and open source. Works with your existing Claude, ChatGPT or Gemini account.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:32px 0 40px;">
+<!--[if mso]><v:roundrect href="${HTML_URL}" arcsize="50%" stroke="f" fillcolor="#FF4019" style="width:176px;height:48px;v-text-anchor:middle;"><w:anchorlock/><center style="color:#121311;font-family:Arial,sans-serif;font-size:16px;font-weight:600;">Download Pill</center></v:roundrect><![endif]-->
+<!--[if !mso]><!--><a href="${HTML_URL}" style="display:inline-block;padding:14px 28px;border-radius:999px;background-color:#FF4019;color:#121311;font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">Download Pill</a><!--<![endif]-->
+</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="panel strong" bgcolor="#E7E7E2" style="padding:16px 20px;background-color:#E7E7E2;border-radius:12px;color:#121311;font-size:15px;line-height:1.5;">On your computer, open this email or go to <a class="strong" href="${HTML_URL}" style="color:#121311;font-weight:600;text-decoration:underline;">pill.dev</a>.</td></tr></table>
+</td></tr>
 </table>
+</td></tr>
+<tr><td class="foot quiet" style="padding:24px 32px 0;color:#5A5C54;font-size:13px;line-height:1.55;">
+<p style="margin:0;">If you didn't request this link, you can ignore this email.</p>
+<p style="margin:8px 0 0;">${COMPANY}<br>${ADDRESS}</p>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
 </body>
 </html>
@@ -160,7 +245,7 @@ export async function deliver(
         "User-Agent": USER_AGENT,
         "Idempotency-Key": idempotency,
       },
-      body: JSON.stringify({ from: fromAddress(env), to: [email], subject: SUBJECT, text: TEXT, html: HTML }),
+      body: JSON.stringify({ from: fromAddress(env), to: [email], subject: SUBJECT, text: TEXT, html: HTML, attachments: [BANNER] }),
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
     });
     await response.body?.cancel().catch(() => {});

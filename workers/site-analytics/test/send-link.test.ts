@@ -2,9 +2,11 @@
 
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  BANNER,
   cleanSource,
   clientKey,
   DEFAULT_FROM,
@@ -226,7 +228,7 @@ test("aliases in one UTC minute: distinct Idempotency-Keys (no Resend 409), one 
   await expectError(fourth, 429, "Too many sends today. Try Copy link instead.");
 });
 
-test("the message: plain, no tracking, no external resources", () => {
+test("the message: no tracking, no external resources", () => {
   assert.equal(SUBJECT, "Your Pill download link");
   assert.equal(DOWNLOAD_URL, "https://pill.dev/?utm_source=email&utm_medium=send_link#download");
   assert.ok(TEXT.includes(`\n${DOWNLOAD_URL}\n`));
@@ -240,13 +242,37 @@ test("the message: plain, no tracking, no external resources", () => {
     assert.ok(s.includes("If you didn't request this link, you can ignore this email."));
   }
   assert.ok(TEXT.includes("Here's your link to Pill for Mac or Linux:"));
-  assert.ok(HTML.includes(">Pill for Mac or Linux</td>"));
+  assert.match(HTML, /<h1 [^>]*>Pill for Mac or Linux<\/h1>/);
+  for (const s of [TEXT, HTML]) {
+    assert.ok(s.includes("Pill Technologies OÜ, registry code 17658519"));
+    assert.ok(s.includes("Ahtri tn 12, 15551 Tallinn, Estonia"));
+  }
   for (const s of [TEXT, HTML]) assert.ok(!s.includes("1.0"), "no hardcoded version");
-  assert.ok(HTML.includes('<meta name="color-scheme" content="light">'));
-  assert.ok(!/<img|<script|<link|<iframe|url\(|@import|src=/i.test(HTML));
+  assert.ok(HTML.includes('<meta name="color-scheme" content="light dark">'));
+  assert.ok(!/<script|<link|<iframe|url\(|@import|@font-face|srcset|background=/i.test(HTML));
+  // The one picture is the part sent with the message: opening the email asks no server for anything.
+  assert.deepEqual([...HTML.matchAll(/src="([^"]*)"/g)].map((m) => m[1]), [`cid:${BANNER.content_id}`]);
+  assert.equal(HTML.match(/<img/g)?.length, 1);
+  assert.ok(HTML.includes(' alt="Pill"'), "the header still reads with pictures blocked");
+  // The button, the same button for Outlook on Windows (VML), and the link in the text.
   const hrefs = [...HTML.matchAll(/href="([^"]+)"/g)].map((m) => m[1]?.replaceAll("&amp;", "&"));
-  assert.equal(hrefs.length, 2);
+  assert.equal(hrefs.length, 3);
   assert.deepEqual([...new Set(hrefs)], [DOWNLOAD_URL]);
+  assert.deepEqual(new Set(HTML.match(/https?:[^"\s<]+/g)), new Set([DOWNLOAD_URL.replaceAll("&", "&amp;")]));
+  // Gmail clips a message over 102 KB and ignores more than 8,192 characters of <style>.
+  assert.ok(Buffer.byteLength(HTML) < 20_000);
+  assert.ok([...HTML.matchAll(/<style>([\s\S]*?)<\/style>/g)].reduce((n, m) => n + (m[1]?.length ?? 0), 0) < 8_192);
+});
+
+test("the banner: a small PNG at twice its drawn size, the same bytes as the site's copy", () => {
+  assert.deepEqual(Object.keys(BANNER).sort(), ["content", "content_id", "content_type", "filename"]);
+  assert.equal(BANNER.content_type, "image/png");
+  const png = Buffer.from(BANNER.content, "base64");
+  assert.deepEqual(png, readFileSync(new URL("../../../src/landing/static/assets/email-banner.png", import.meta.url)));
+  assert.equal(png.subarray(0, 8).toString("latin1"), "\x89PNG\r\n\x1a\n");
+  assert.equal(png.readUInt32BE(16), 1120);
+  assert.equal(png.readUInt32BE(20), 272);
+  assert.ok(png.length < 12_000);
 });
 
 test("deliver: pinned endpoint, bearer key, User-Agent, Idempotency-Key, JSON body, timeout signal", async () => {
@@ -263,7 +289,8 @@ test("deliver: pinned endpoint, bearer key, User-Agent, Idempotency-Key, JSON bo
   assert.equal(headers["User-Agent"], "pill-site-analytics/0.1 (+https://pill.dev)");
   assert.equal(headers["Idempotency-Key"], "send-link-k-1");
   assert.ok(s?.init.signal instanceof AbortSignal);
-  assert.deepEqual(Object.keys(s?.body ?? {}).sort(), ["from", "html", "subject", "text", "to"]);
+  assert.deepEqual(Object.keys(s?.body ?? {}).sort(), ["attachments", "from", "html", "subject", "text", "to"]);
+  assert.deepEqual(s?.body.attachments, [BANNER]);
   assert.deepEqual(s?.body.to, ["a@b.co"]);
   assert.equal(s?.body.from, DEFAULT_FROM);
 

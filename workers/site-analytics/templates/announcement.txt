@@ -1,0 +1,16 @@
+{{{HEADLINE}}}
+
+{{{INTRO}}}
+
+- {{{BULLET_1_TITLE}}}: {{{BULLET_1_TEXT}}}
+- {{{BULLET_2_TITLE}}}: {{{BULLET_2_TEXT}}}
+- {{{BULLET_3_TITLE}}}: {{{BULLET_3_TEXT}}}
+
+{{{CTA_LABEL}}}:
+{{{CTA_URL}}}
+
+You asked for email about new Pill releases. Unsubscribe:
+{{{RESEND_UNSUBSCRIBE_URL}}}
+
+Pill Technologies OÜ, registry code 17658519
+Ahtri tn 12, 15551 Tallinn, Estonia
