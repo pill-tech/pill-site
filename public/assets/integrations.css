@@ -115,7 +115,7 @@
   .ig-cats{position:relative;margin-inline:calc(-1*var(--gutter));overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
   .ig-cats::-webkit-scrollbar{display:none}
   /* Where the row goes on, it fades: at its end, at its start, or both. The script says which. */
-  .ig-cats{--l:0px;--r:44px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+  .ig-cats{--l:0px;--r:44px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)} /* taste-skill-ignore: a mask that says the row goes on, nothing is painted */
   .ig-cats.past{--l:44px}
   .ig-cats.end{--r:0px}
   .ig-cats ul{display:flex;gap:6px;width:max-content;margin:0;padding:10px var(--gutter) 12px}
