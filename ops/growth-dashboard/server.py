@@ -451,12 +451,12 @@ def overview_funnel(m):
     """The acquisition-to-remote funnel, composed exactly as investor.build composes it."""
     w, dl = m["website"], m["downloads"]
     return [
-        {"stage": "Discovery", "detail": "Search clicks and GitHub views",
+        {"stage": "Discovery", "detail": "Search clicks · GitHub views",
          "value": investor._search_clicks(m) + investor._gh_views(m)},
         {"stage": "Website", "detail": "Visitor-days", "value": w["visitor_days"]},
-        {"stage": "Intent", "detail": "Website install copies and /dl clicks",
+        {"stage": "Intent", "detail": "Install copies · /dl clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
-        {"stage": "Downloads", "detail": "Confirmed: releases.pill.dev and GitHub Releases",
+        {"stage": "Downloads", "detail": "releases.pill.dev · GitHub Releases",
          "value": dl["total_downloads"]},
         {"stage": "Active fleet", "detail": "Monthly active installs",
          "value": m["fleet"]["mau_total"]},

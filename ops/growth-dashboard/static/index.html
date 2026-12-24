@@ -22,7 +22,7 @@
       <span class="brand-label">Growth</span>
       <span class="archive" id="archive" role="status">Loading</span>
     </div>
-    <div class="tools">
+    <div class="tools tools-filters">
       <div class="seg" role="radiogroup" aria-label="Period" id="period">
         <button type="button" role="radio" data-days="today" aria-checked="false">Today</button>
         <button type="button" role="radio" data-days="7" aria-checked="false">7d</button>
@@ -32,13 +32,15 @@
         <button type="button" role="radio" data-days="all" aria-checked="false">All</button>
       </div>
       <div class="seg" role="radiogroup" aria-label="Days counted" id="mode">
-        <button type="button" role="radio" data-live="0" aria-checked="true">Complete</button>
-        <button type="button" role="radio" data-live="1" aria-checked="false">Live</button>
+        <button type="button" role="radio" data-live="0" aria-checked="true" title="Full UTC days only">Complete</button>
+        <button type="button" role="radio" data-live="1" aria-checked="false" title="Through today, as last synced">Live</button>
       </div>
       <div class="seg" role="radiogroup" aria-label="Scope" id="scope">
         <button type="button" role="radio" data-scope="public" aria-checked="true">Public</button>
         <button type="button" role="radio" data-scope="all" aria-checked="false">All incl. Redpill</button>
       </div>
+    </div>
+    <div class="tools tools-actions">
       <button type="button" class="btn" id="sync">Sync now</button>
       <button type="button" class="btn" id="theme" aria-label="Switch to light theme">Light</button>
       <button type="button" class="btn btn-primary" id="open-report" aria-haspopup="dialog">Investor report</button>
@@ -89,7 +91,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
   </section>
 
   <section class="card" aria-labelledby="funnel-h">
-    <header class="card-h"><h2 id="funnel-h">Funnel</h2></header>
+    <header class="card-h"><h2 id="funnel-h">Funnel</h2><span class="card-total">vs step before</span></header>
     <ol class="funnel" id="funnel"></ol>
   </section>
 
@@ -110,7 +112,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <div class="scroll-x"><table class="tbl" id="inbound-campaigns"></table></div>
     </article>
     <article class="card" aria-labelledby="dl-h">
-      <header class="card-h"><h2 id="dl-h">Confirmed downloads</h2><span class="card-total" id="tarball"></span></header>
+      <header class="card-h"><h2 id="dl-h">Confirmed downloads</h2></header>
       <h3>Source</h3>
       <ol class="bars" id="by-source"></ol>
       <p class="caption" id="brew-share" hidden></p>
@@ -120,6 +122,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       </div>
       <h3>Format</h3>
       <ol class="bars" id="by-format"></ol>
+      <p class="caption" id="tarball"></p>
       <div id="brew-wrap" hidden><h3>Homebrew</h3><table class="tbl" id="brew"></table></div>
       <div id="stores-wrap" hidden><h3>Stores</h3><table class="tbl" id="stores"></table></div>
     </article>
@@ -166,7 +169,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <dl class="facts" id="relay-facts"></dl>
       <h3>Heartbeat intensity</h3>
       <ol class="bars" id="intensity"></ol>
-      <p class="caption" id="relay-note" hidden>Excludes pre-release and dev hubs once tagged; pre-tag history stays counted until a hub upgrades. Pair redirects are unattributed, so pair-to-tunnel shows in All scope.</p>
+      <p class="caption" id="relay-note" hidden>Excl. tagged pre-release and dev hubs · Untagged history counted until upgrade · Pair to tunnel in All scope</p>
     </article>
   </section>
 
@@ -186,7 +189,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
     <article class="card" aria-labelledby="gh-h">
       <header class="card-h"><h2 id="gh-h">GitHub</h2><span class="card-total" id="star-rate"></span></header>
       <div class="scroll-x"><table class="tbl" id="repos"></table></div>
-      <h3>Referrers, last 14 days</h3>
+      <h3>Referrers · 14d</h3>
       <table class="tbl" id="gh-refs"></table>
     </article>
     <article class="card" aria-labelledby="search-h">
@@ -220,7 +223,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         </div>
         <label>Title<input type="text" name="title" id="r-title" maxlength="120" value="pill.dev growth update"></label>
         <label>Founder note<textarea name="note" id="r-note" rows="4" maxlength="2000"></textarea></label>
-        <p class="caption">Public figures only. Internal Redpill builds are left out, and the export holds no hashes or secrets.</p>
+        <p class="caption">Public only · Excl. Redpill · No hashes or secrets</p>
         <div class="actions">
           <button type="button" class="btn btn-primary" id="r-print" disabled>Print / Save PDF</button>
           <button type="button" class="btn" id="r-copy" disabled>Copy Markdown</button>

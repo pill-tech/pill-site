@@ -71,15 +71,21 @@ a { color: inherit; text-underline-offset: 3px; }
 /* Header bar ---------------------------------------------------------------------------- */
 .bar { border-bottom: 1px solid var(--line); /* taste-skill-ignore: sticky app bar separates from scrolled content */
   background: var(--bg); position: sticky; top: 0; z-index: 5; }
-.bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; padding-block: 14px; }
-.brand { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; max-width: 100%; }
+.bar-in {
+  display: grid; grid-template: "brand filters actions" auto / auto 1fr auto;
+  align-items: center; gap: 12px 24px; padding-block: 14px;
+}
+.brand { grid-area: brand; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; max-width: 100%; }
 .mark { height: 24px; width: auto; display: block; }
 .brand-label { font-weight: 600; font-size: 15px; }
 .archive {
   font-size: 13px; color: var(--muted); background: var(--surface);
   border-radius: 999px; padding: 4px 12px; white-space: nowrap; max-width: 100%;
 }
+.archive[data-live] { background: var(--raise); color: var(--text); }
 .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tools-filters { grid-area: filters; justify-self: end; }
+.tools-actions { grid-area: actions; flex-wrap: nowrap; }
 
 .seg { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button {
@@ -218,6 +224,9 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl th, .tbl td { padding: 7px 0 7px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl th:first-child, .tbl td:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.tbl th:first-child { white-space: nowrap; }
+.scroll-x > .tbl td:first-child { min-width: 72px; } /* a short link's path is read whole before the rest scrolls */
+.tbl .txt { text-align: left; }
 .tbl th { font-weight: 500; color: var(--muted); font-size: 12px; }
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl .none td { color: var(--muted); text-align: left; }
@@ -274,6 +283,11 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 .preview[data-error]::before { content: attr(data-error); display: block; color: var(--muted); font-size: 14px; padding: 8px; }
 
 /* Responsive ---------------------------------------------------------------------------------- */
+/* The filters take a line of their own before any control is left alone on one. */
+@media (max-width: 1400px) {
+  .bar-in { grid-template: "brand actions" auto "filters filters" auto / 1fr auto; }
+  .tools-filters { justify-self: start; }
+}
 @media (max-width: 1100px) {
   .wrap { padding-inline: 24px; }
   .funnel li { grid-template-columns: minmax(110px, 160px) 1fr 70px 64px; }
@@ -293,9 +307,10 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
   main { padding-block: 20px 48px; }
   .bar { position: static; }
   .bar-in { padding-block: 12px; row-gap: 12px; }
-  .brand { width: 100%; }
+  .bar-in { grid-template: "brand" auto "filters" auto "actions" auto / minmax(0, 1fr); }
   .archive { white-space: normal; }
   .tools { width: 100%; }
+  .tools > *, .tools .seg button { flex-grow: 1; }
   .kpi { padding: 14px 16px; }
   .tools .seg { max-width: 100%; overflow-x: auto; }
   .split { grid-template-columns: 1fr; }

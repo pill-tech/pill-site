@@ -63,12 +63,18 @@
   function addDays(s, n) { return dayStr(parseDay(s) + n * 86400000); }
   function shortDay(s) { var d = new Date(parseDay(s)); return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()]; }
   function longDay(s) { var d = new Date(parseDay(s)); return shortDay(s) + " " + d.getUTCFullYear(); }
+  // "27 Oct–24 Nov", each end with its year when they differ.
+  function dayRange(a, b) {
+    var f = a.slice(0, 4) === b.slice(0, 4) ? shortDay : longDay;
+    return f(a) + "–" + f(b);
+  }
+  function monthName(s) { var p = String(s).split("-"); return MONTHS[+p[1] - 1] ? MONTHS[+p[1] - 1] + " " + p[0] : String(s); }
   function stamp(iso) {
     if (!iso) return DASH;
     var d = new Date(iso);
     if (isNaN(d)) return DASH;
     var hh = String(d.getUTCHours()).padStart(2, "0"), mm = String(d.getUTCMinutes()).padStart(2, "0");
-    return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + ", " + hh + ":" + mm + " UTC";
+    return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + hh + ":" + mm + " UTC";
   }
   function signed(v, digits, suffix) {
     if (v === 0) return NF1.format(0) + suffix;
@@ -110,7 +116,7 @@
       render(d);
     }).catch(function (e) {
       if (seq !== state.seq) return;
-      notice("Could not load the dashboard: " + e.message, "error");
+      notice("Not loaded · " + e.message, "error");
       state.loadError = true;
     }).then(function () {
       if (seq === state.seq) $("main").setAttribute("aria-busy", "false");
@@ -156,16 +162,18 @@
     if (state.loadError) { notice(""); state.loadError = false; }
     $("title").textContent = WINDOW_TITLES[d.days] || "Growth";
     var today = d.days === "today";
+    var prev = d.previous_window, since = d.counting_from || d.since;
     fill("window-meta",
-      (today ? "" : d.days === "all" ? "Since " + d.window.start + ", through " : "Through ") + d.window.end +
-      (d.live ? " UTC" : " (last full UTC day)") +
-      (d.days === "all" || today ? "" : d.previous_window.comparable === false
-        ? " · no comparable earlier window" + (d.counting_from || d.since ? " (counting starts " + (d.counting_from || d.since) + ")" : "")
-        : " · " + (d.live ? num(d.previous_window.days) + " full days " : "") + "vs " + d.previous_window.start + " to " + d.previous_window.end) +
-      " · " + (d.scope === "public" ? "Public" : "All incl. Redpill"));
+      (today ? "" : d.days === "all" ? longDay(d.window.start) + "–" : "Through ") + longDay(d.window.end) + " UTC" +
+      (d.days === "all" || today ? "" : prev.comparable === false
+        ? " · " + (since ? "counting since " + longDay(since) : "not comparable")
+        : " · " + num(prev.days) + " full days vs " + dayRange(prev.start, prev.end)));
+    // Which days are counted, and how fresh they are.
     var pulled = (a.synced && a.synced.wae || {}).at;
-    $("live-state").hidden = !d.live;
-    $("live-state").textContent = !d.live ? "" : d.synced_today ? "Live · synced " + stamp(pulled)
+    $("live-state").hidden = false;
+    $("live-state").toggleAttribute("data-live", d.live && d.synced_today);
+    $("live-state").textContent = !d.live ? "Complete" + (pulled ? " · synced " + stamp(pulled) : "")
+      : d.synced_today ? "Live · synced " + stamp(pulled)
       : "Not synced today" + (pulled ? " · last " + stamp(pulled) : "");
     // Today before its first sync: nothing below the charts is known yet.
     $("main").toggleAttribute("data-unsynced", today && !d.synced_today);
@@ -188,9 +196,9 @@
 
   function renderArchive(a) {
     var t;
-    if (a.r2_last_sync) t = "Backed up to R2 · " + num(a.r2_archived_days) + " days archived";
-    else if (a.db_exists) t = "Local store · " + num(a.db_days) + " days";
-    else t = "No store yet";
+    if (a.r2_last_sync) t = "R2 · " + num(a.r2_archived_days) + "d";
+    else if (a.db_exists) t = "Local · " + num(a.db_days) + "d";
+    else t = "No store";
     $("archive").textContent = t;
     if (a.r2_last_sync) $("archive").title = "Last R2 archive " + stamp(a.r2_last_sync);
     else $("archive").removeAttribute("title");
@@ -203,21 +211,21 @@
   }
 
   // A live window's change compares its full days only, never the part of today it holds.
-  function windowWords(d) { return "vs prior " + num(d.previous_window.days) + (d.live ? " full days" : " days"); }
+  function windowWords(d) { return "vs prior " + num(d.previous_window.days) + "d"; }
 
   function deltaOf(k) {
     if (k.key === "fleet_mau") {
       // Monthly actives come from calendar-month buckets: the comparable change is the
       // average daily active installs over the two equal windows.
-      if (k.dau_avg_previous === 0 && isNum(k.dau_avg) && k.dau_avg > 0) return { text: "+" + num(k.dau_avg) + " (new)", dir: "up", what: "avg daily " };
+      if (k.dau_avg_previous === 0 && isNum(k.dau_avg) && k.dau_avg > 0) return { text: "+" + num(k.dau_avg) + " new", dir: "up", what: "avg/d " };
       if (!isNum(k.dau_avg_delta_pct)) return null;
-      return { text: signed(k.dau_avg_delta_pct, 1, "%"), dir: k.dau_avg_delta_pct > 0 ? "up" : k.dau_avg_delta_pct < 0 ? "down" : "flat", what: "avg daily " };
+      return { text: signed(k.dau_avg_delta_pct, 1, "%"), dir: k.dau_avg_delta_pct > 0 ? "up" : k.dau_avg_delta_pct < 0 ? "down" : "flat", what: "avg/d " };
     }
     if (k.kind === "pct") {
       if (!isNum(k.delta_pp)) return null;
       return { text: signed(k.delta_pp, 1, " pp"), dir: k.delta_pp > 0 ? "up" : k.delta_pp < 0 ? "down" : "flat" };
     }
-    if (k.previous === 0 && k.compared > 0) return { text: "+" + num(k.compared) + " (new)", dir: "up" };
+    if (k.previous === 0 && k.compared > 0) return { text: "+" + num(k.compared) + " new", dir: "up" };
     if (!isNum(k.delta_pct)) return null;
     return { text: signed(k.delta_pct, 1, "%"), dir: k.delta_pct > 0 ? "up" : k.delta_pct < 0 ? "down" : "flat" };
   }
@@ -226,18 +234,19 @@
     var today = d.days === "today";
     if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
     switch (k.key) {
-      case "visitor_days": return "Daily unique visitors, summed";
-      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl clicks · " + pct(k.download_conversion) + " download rate" +
-        (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " links emailed" : "");
+      case "visitor_days": return "Daily unique sum";
+      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl · " + pct(k.download_conversion) + " conv" +
+        (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " emailed" : "");
       // Homebrew's cask fetches from releases.pill.dev: shown inside that figure, never beside it.
       case "downloads": return num(k.releases_new) + " releases.pill.dev" +
         (isNum(k.homebrew) && k.homebrew > 0 ? " (incl. " + num(k.homebrew) + " Homebrew)" : "") +
         " · " + num(k.github) + " GitHub" +
-        (k.hub_updates || k.install_script_fetches ? " · excl. " + num(k.hub_updates) + " hub updates · " + num(k.install_script_fetches) + " script fetches" : "");
-      case "fleet_mau": return (k.mau_period ? k.mau_period + " · " : "") + num(k.dau_avg) + (today ? " today" : " avg daily");
+        (k.hub_updates || k.install_script_fetches ? " · excl. " + [[k.hub_updates, " hub updates"], [k.install_script_fetches, " script fetches"]]
+          .filter(function (x) { return x[0]; }).map(function (x) { return num(x[0]) + x[1]; }).join(", ") : "");
+      case "fleet_mau": return (k.mau_period ? monthName(k.mau_period) + " · " : "") + num(k.dau_avg) + (today ? " today" : " avg/d");
       case "stars": return today ? (k.gained > 0 ? "+" : "") + num(k.gained) + " today" : [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
-      case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " devices per hub" : null;
-      case "hub_d30": return num(k.eligible) + " hubs eligible";
+      case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " dev/hub" : null;
+      case "hub_d30": return num(k.eligible) + " eligible";
       default: return null;
     }
   }
@@ -435,12 +444,13 @@
     });
   }
 
+  var WORDS = { Channel: "txt", Engine: "txt", Metric: "txt" }; // columns of words read from the left, as the first does
   function table(id, head, rows, emptyText) {
     var t = clear($(id));
-    var thead = el("thead", null, el("tr", null, head.map(function (h) { return el("th", { scope: "col" }, h); })));
+    var thead = el("thead", null, el("tr", null, head.map(function (h) { return el("th", { scope: "col", class: WORDS[h] }, h); })));
     var tbody = el("tbody");
     if (!rows.length) tbody.appendChild(el("tr", { class: "none" }, el("td", { colspan: head.length }, emptyText || "None in this window")));
-    rows.forEach(function (r) { tbody.appendChild(el("tr", null, r.map(function (c) { return el("td", null, c); }))); });
+    rows.forEach(function (r) { tbody.appendChild(el("tr", null, r.map(function (c, i) { return el("td", { class: WORDS[head[i]] }, c); }))); });
     t.appendChild(thead); t.appendChild(tbody);
   }
 
@@ -514,23 +524,22 @@
     table("funnel-actions", ["Source", "Campaign", "Action", "Placement", "Count"], order.map(function (k) {
       var r = by[k];
       return [r.source || "Untagged", r.campaign || DASH, r.action, r.placement, num(r.count)];
-    }), "No funnel action in this window");
+    }), "None in this window");
     Array.prototype.forEach.call($("funnel-actions").querySelectorAll("tbody tr"), function (tr, i) {
       if (order[i] && !by[order[i]].count) tr.className = "dim";
     });
 
     var notes = [];
     // Only that there were none: a source and a campaign cannot tell where a link was made.
-    if ((one || state.fa.os) && !sum("short_link_visits")) notes.push("No short-link visits recorded for these filters.");
-    if (state.fa.page) notes.push("The page filter applies to the table, not the totals.");
-    if (fa.campaigns_total > fa.campaigns.length) notes.push("First " + num(fa.campaigns.length) + " of " + num(fa.campaigns_total) + " campaigns.");
-    fill("fa-note", notes.join(" ")); $("fa-note").hidden = !notes.length;
+    if ((one || state.fa.os) && !sum("short_link_visits")) notes.push("0 short-link visits for these filters");
+    if (state.fa.page) notes.push("Page filter: table only");
+    if (fa.campaigns_total > fa.campaigns.length) notes.push("First " + num(fa.campaigns.length) + " of " + num(fa.campaigns_total) + " campaigns");
+    fill("fa-note", notes.join(" · ")); $("fa-note").hidden = !notes.length;
   }
 
   function renderDownloads(dl, f) {
     var r = f.tarball_macos_linux_ratio;
-    fill("tarball", "macOS : Linux tarballs ", el("b", null, num(f.tarball_macos) + " : " + num(f.tarball_linux)),
-      isNum(r) ? " (" + num(r) + ")" : null);
+    fill("tarball", "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : ""));
     var src = dl.downloads_by_source || {};
     bars("by-source", [
       { source: "releases.pill.dev", downloads: src.releases_pill_dev || 0 },
@@ -560,11 +569,11 @@
       return [c, g("dau"), g("wau"), g("mau"), num(f.dau_avg && f.dau_avg[c])];
     });
     if (names.length > 1) rows.push([el("b", null, "Total"), num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)]);
-    table("fleet", ["Channel", "Daily", "Weekly", "Monthly", "Avg daily"], rows, "No update checks in this window");
-    $("adoption-h").textContent = f.version_adoption_day ? "Version adoption, " + longDay(f.version_adoption_day) + (f.version_adoption_day === today ? " so far" : "") : "Version adoption";
+    table("fleet", ["Channel", "Daily", "Weekly", "Monthly", "Avg daily"], rows, "None in this window");
+    $("adoption-h").textContent = f.version_adoption_day ? "Version adoption · " + longDay(f.version_adoption_day) + (f.version_adoption_day === today ? " so far" : "") : "Version adoption";
     table("adoption", ["Version", "Channel", "Installs"], f.version_adoption.map(function (v) {
       return [v.version, v.channel, num(v.installs)];
-    }), "No update checks in this window");
+    }), "None in this window");
   }
 
   function renderRelay(r, live) {
@@ -593,10 +602,10 @@
     rows.forEach(function (c) {
       var isAll = c.cohort === "all";
       var tr = el("tr", { class: isAll ? "all" : null },
-        el("th", { scope: "row" }, isAll ? "All" : c.cohort), el("td", null, num(c.size)));
+        el("th", { scope: "row" }, isAll ? "All" : monthName(c.cohort)), el("td", null, num(c.size)));
       offs.forEach(function (n) {
         var cell = c["d" + n] || {};
-        if (!cell.eligible) { tr.appendChild(el("td", { class: "na", title: "No hub is " + n + " days old yet" }, "n/a")); return; }
+        if (!cell.eligible) { tr.appendChild(el("td", { class: "na", title: "0 eligible for D" + n }, DASH)); return; }
         var rate = cell[mode];
         var kept = mode === "rate" ? cell.retained : cell.retained_on_or_after;
         // Tints stop at 30% so the figure keeps body-text contrast in both themes.
@@ -609,19 +618,21 @@
       tb.appendChild(tr);
     });
     if (!rows.length) {
-      tb.appendChild(el("tr", { class: "none" }, el("td", { colspan: offs.length + 2 }, "No hubs in a cohort yet")));
+      tb.appendChild(el("tr", { class: "none" }, el("td", { colspan: offs.length + 2 }, "No cohort yet")));
     }
     t.appendChild(tb);
-    var cap = mode === "rate" ? "Active exactly N days after first seen." : "Active on any day from day N on.";
-    if (ret.excluded_initial_day) cap += " Hubs first seen on " + longDay(ret.excluded_initial_day) + ", the first day of relay data, are left out: their real start is unknown.";
+    var cap = [];
+    if (ret.excluded_initial_day) cap.push("Excl. first relay day " + longDay(ret.excluded_initial_day));
     // A live window's rates stop at the last full day: a day N still under way is no miss.
-    if (state.data.live) cap += " Rates through " + longDay(ret.as_of) + ".";
-    $("ret-caption").textContent = cap;
+    if (state.data.live) cap.push("Rates through " + longDay(ret.as_of));
+    $("ret-caption").textContent = cap.join(" · "); $("ret-caption").hidden = !cap.length;
   }
 
   function renderDiscovery(d, live, through) {
     var spd = d.stars_per_day;
-    fill("star-rate", el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars a day",
+    // Today alone has no daily average: its own count.
+    if (state.data.days === "today") fill("star-rate", el("b", null, (d.new_stars > 0 ? "+" : "") + num(d.new_stars)), " today");
+    else fill("star-rate", el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars/d",
       live.new_stars > 0 ? " · " + liveStars(live.new_stars, live.from_day) : null);
     // Stars as last synced, today included; the other columns are the window's.
     var repos = Object.keys(live.repos).sort();
@@ -629,14 +640,15 @@
       var v = (d.github_repos || {})[name] || {}, tr = (d.github_traffic || {})[name] || {};
       var views = tr.views || {}, clones = tr.clones || {};
       return [name, num(live.repos[name]), num(v.stars_gained), num(views.count), num(clones.count), num(clones.daily_uniques)];
-    }), "No repositories tracked yet");
+    }), "None tracked yet");
     table("gh-refs", ["Referrer", "Views", "Uniques"], (d.github_top_referrers || []).map(function (x) {
       return [x.referrer, num(x.count), num(x.uniques)];
     }));
     var s = d.search || {};
     var engines = [["gsc", "Google"], ["bing", "Bing"]].filter(function (e) { return s[e[0]]; });
     table("engines", ["Engine", "Clicks", "Impressions", "CTR", "Brand clicks"], engines.map(function (e) {
-      var v = s[e[0]];
+      // An engine with nothing reported for these days yet: unknown, not 0.
+      var v = through[e[0]] >= state.data.window.start ? s[e[0]] : {};
       return [e[1], num(v.clicks), num(v.impressions), pct(v.ctr), num(v.brand_clicks)];
     }));
     // Search engines report days late: how far each one's figures reach.
@@ -654,14 +666,14 @@
     var r = a.last_run;
     if (r) {
       var skipped = sourceNames(r.sources, "skipped"), failed = sourceNames(r.sources, "error");
-      parts.push("Last snapshot " + stamp(r.finished_at || r.started_at) + (r.finished ? "" : " (did not finish)") +
-        ": " + num(r.sources_ok) + " ok" + (skipped.length ? " · skipped: " + skipped.join(", ") : "") +
+      parts.push("Snapshot " + stamp(r.finished_at || r.started_at) + (r.finished ? "" : " · unfinished") +
+        " · " + num(r.sources_ok) + " ok" + (skipped.length ? " · skipped: " + skipped.join(", ") : "") +
         (failed.length ? " · failed: " + failed.join(", ") : ""));
     } else {
       parts.push("No snapshot yet");
     }
-    if (a.earliest_day) parts.push("Store " + longDay(a.earliest_day) + " to " + longDay(a.latest_day) + ", " + num(a.db_days) + " days");
-    parts.push("Generated " + stamp(d.generated_at));
+    if (a.earliest_day) parts.push("Store " + dayRange(a.earliest_day, a.latest_day) + " · " + num(a.db_days) + "d");
+    parts.push("Read " + stamp(d.generated_at));
     var f = clear($("foot"));
     parts.forEach(function (p) { f.appendChild(el("span", null, p)); });
   }
@@ -677,12 +689,12 @@
     notice("");
     getJSON("/api/sync", { method: "POST", headers: { "X-Pill-Growth": "1" } }).then(function (res) {
       var skipped = sourceNames(res.sources, "skipped"), failed = sourceNames(res.sources, "error");
-      var tail = skipped.length ? " Skipped: " + skipped.join(", ") + "." : "";
-      if (failed.length) notice("Synced with errors. Failed: " + failed.join(", ") + "." + tail, "error");
-      else notice("Synced." + tail);
+      var tail = skipped.length ? " · skipped: " + skipped.join(", ") : "";
+      if (failed.length) notice("Synced · failed: " + failed.join(", ") + tail, "error");
+      else notice("Synced" + tail);
       return load();
     }).catch(function (e) {
-      notice(e.status === 409 ? "A sync is already running." : "Sync failed: " + e.message, "error");
+      notice(e.status === 409 ? "Sync already running" : "Sync failed · " + e.message, "error");
     }).then(function () {
       b.disabled = false; b.textContent = "Sync now";
     });
@@ -737,9 +749,9 @@
     var span = ok ? (parseDay(t.value) - parseDay(f.value)) / 86400000 + 1 : 0;
     f.setAttribute("aria-invalid", ok && order ? "false" : "true");
     t.setAttribute("aria-invalid", ok && order ? "false" : "true");
-    if (!ok) return "Pick both dates.";
-    if (!order) return "The end date is before the start date.";
-    if (span > 366) return "A report covers at most 366 days.";
+    if (!ok) return "From and To needed";
+    if (!order) return "To is before From";
+    if (span > 366) return "366 days at most";
     return null;
   }
 
@@ -778,10 +790,10 @@
       }
       var b = null;
       try { b = JSON.parse(res.text); } catch (e) { b = null; }
-      box.setAttribute("data-error", (b && b.error) || "The report could not be built.");
+      box.setAttribute("data-error", (b && b.error) || "Report failed");
       setReportActions(false);
     }).catch(function () {
-      if (seq === reportSeq) { box.setAttribute("data-error", "The report could not be built."); setReportActions(false); }
+      if (seq === reportSeq) { box.setAttribute("data-error", "Report failed"); setReportActions(false); }
     });
   }
 
@@ -804,10 +816,10 @@
   function copiedOk() {
     var b = $("r-copy");
     b.textContent = "Copied";
-    $("r-status").textContent = "Markdown copied.";
+    $("r-status").textContent = "Markdown copied";
     setTimeout(function () { b.textContent = "Copy Markdown"; }, 2000);
   }
-  function copyFailed() { $("r-status").textContent = "Could not copy the Markdown."; }
+  function copyFailed() { $("r-status").textContent = "Copy failed"; }
 
   function textareaCopy(text) {
     var ta = el("textarea", { readonly: "", style: { position: "fixed", left: "-9999px" } });

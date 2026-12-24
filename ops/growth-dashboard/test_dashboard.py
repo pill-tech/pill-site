@@ -508,7 +508,8 @@ class TestOverview(Base):
         self.assertIn('" · " + num(k.github) + " GitHub" +', sub)
         self.assertLess(sub.index("Homebrew)"), sub.index('" GitHub"'))
         self.assertNotIn("via Homebrew", js)
-        self.assertIn('" · excl. " + num(k.hub_updates) + " hub updates · "', sub)
+        self.assertIn('" · excl. " + [[k.hub_updates, " hub updates"], '
+                      '[k.install_script_fetches, " script fetches"]]', sub)
         with open(os.path.join(server.STATIC_DIR, "index.html")) as f:
             self.assertIn('id="by-source"', f.read())
 
@@ -619,7 +620,13 @@ class TestOverview(Base):
     def test_app_names_the_counting_day_not_only_since(self):
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn("(d.counting_from || d.since)", js)
+        self.assertIn("since = d.counting_from || d.since", js)
+        self.assertIn('"counting since " + longDay(since)', js)
+
+    def test_spa_shows_an_unreported_engine_as_unknown_not_zero(self):
+        with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        self.assertIn("through[e[0]] >= state.data.window.start ? s[e[0]] : {}", js)
 
     def test_public_scope_hides_internal_channel(self):
         o = server.overview(self.cfg(), "30", "public")
@@ -673,9 +680,8 @@ class TestOverview(Base):
             html = f.read()
         m = re.search(r'<p class="caption" id="relay-note" hidden>([^<]*)</p>', html)
         self.assertIsNotNone(m)
-        self.assertEqual(m.group(1), "Excludes pre-release and dev hubs once tagged; pre-tag "
-                         "history stays counted until a hub upgrades. Pair redirects are "
-                         "unattributed, so pair-to-tunnel shows in All scope.")
+        self.assertEqual(m.group(1), "Excl. tagged pre-release and dev hubs · Untagged history "
+                         "counted until upgrade · Pair to tunnel in All scope")
         self.assertNotIn("redpill", m.group(1).lower())
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             self.assertIn('$("relay-note").hidden = d.scope !== "public";', f.read())
@@ -836,7 +842,7 @@ class TestOverview(Base):
                       '"Count"]', js)
         self.assertIn("renderActions(m.website.funnel_actions)", js)
         # No visits under the filters is all the numbers can say, not how a link was made.
-        self.assertIn('"No short-link visits recorded for these filters."', js)
+        self.assertIn('"0 short-link visits for these filters"', js)
         self.assertNotRegex(js, r"tagged (without|by hand)")
 
     def test_hub_ua_label(self):
