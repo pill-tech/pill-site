@@ -148,6 +148,18 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
 .card > .card-h + .split { margin-top: 0; }
 .split > div > h3:first-child { margin-top: 0; }
 .scroll-x { overflow-x: auto; }
+/* Funnel actions: three filters beside the title, five totals, then the table. */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.filters label { min-width: 0; max-width: 100%; }
+.filters select {
+  font: inherit; font-size: 13px; font-weight: 500; color: var(--text); background: var(--raise);
+  border: 0; border-radius: 999px; min-height: 32px; max-width: 100%; padding: 4px 10px; cursor: pointer;
+}
+.facts-row { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 16px; }
+.facts-row dt { font-size: 13px; color: var(--muted); }
+.facts-row dd { margin: 2px 0 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; }
+.tbl.tbl-actions :is(th, td):not(:last-child) { text-align: left; padding: 7px 16px 7px 0; white-space: nowrap; }
+.tbl.tbl-actions .none td { padding-right: 0; }
 
 /* Charts --------------------------------------------------------------------------------- */
 .chart { position: relative; height: 220px; }
@@ -293,6 +305,7 @@ main[aria-busy="true"] .kpis, main[aria-busy="true"] .card { opacity: 0.6; trans
   .seg button, .seg-sm button, .btn, .chip { min-height: 44px; }
   .seg button { padding-left: 14px; padding-right: 14px; }
   .drawer-form input, .drawer-form textarea { min-height: 44px; font-size: 16px; }
+  .filters select { min-height: 44px; padding-inline: 14px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

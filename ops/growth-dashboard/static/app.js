@@ -15,7 +15,7 @@
   };
   var WINDOW_TITLES = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
 
-  var state = { days: "30", scope: "public", retMode: "rate", series: { a: "pageviews", b: "downloads" }, data: null, seq: 0 };
+  var state = { days: "30", scope: "public", retMode: "rate", series: { a: "pageviews", b: "downloads" }, fa: { pair: "", page: "", os: "" }, data: null, seq: 0 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -170,6 +170,7 @@
     renderTrend("trend-b", m.series, state.series.b);
     renderFunnel(d.funnel);
     renderWebsite(m.website);
+    renderActions(m.website.funnel_actions);
     renderDownloads(m.downloads, m.fleet);
     renderFleet(m.fleet);
     renderRelay(m.relay);
@@ -447,6 +448,56 @@
     table("inbound-campaigns", ["Link", "Channel", "Clicks", "Pageviews", "Downloads", "Email links"], (w.inbound_campaigns || []).map(function (x) {
       return [x.path, x.channel, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
     }));
+  }
+
+  // Funnel actions: every pair of source and campaign together, or one of them with every defined
+  // action, zeros included. Filters work on the loaded window; nothing is fetched again.
+  function pairKey(x) { return JSON.stringify([x.source, x.campaign]); }
+  function pairName(x) {
+    if (!x.source && !x.campaign) return "Untagged";
+    return (x.source || "no source") + " / " + (x.campaign || "no campaign");
+  }
+  function renderActions(fa) {
+    fa = fa || { actions: [], campaigns: [], totals: [], rows: [], campaigns_total: 0 };
+    var pick = $("fa-campaign");
+    // A campaign that is not in this window falls back to all of them.
+    if (!fa.campaigns.some(function (c) { return pairKey(c) === state.fa.pair; })) state.fa.pair = "";
+    clear(pick).appendChild(el("option", { value: "" }, "All campaigns"));
+    fa.campaigns.forEach(function (c) { pick.appendChild(el("option", { value: pairKey(c) }, pairName(c))); });
+    pick.value = state.fa.pair;
+    var one = state.fa.pair ? JSON.parse(state.fa.pair) : null;
+    function mine(x) { return (!one || (x.source === one[0] && x.campaign === one[1])) && (!state.fa.os || x.os === state.fa.os); }
+
+    var totals = fa.totals.filter(mine);
+    function sum(k) { return totals.reduce(function (n, t) { return n + t[k]; }, 0); }
+    var box = clear($("fa-totals"));
+    [["Short-link visits", "short_link_visits"], ["Home views", "home_views"], ["All page views", "page_views"],
+      ["Download requests", "download_requests"], ["Emails accepted", "emails_accepted"]].forEach(function (f) {
+      box.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, num(sum(f[1])))));
+    });
+
+    var by = {}, order = [];
+    function add(source, campaign, a, n) {
+      var k = JSON.stringify([source, campaign, a.event, a.target]);
+      if (!by[k]) { by[k] = { source: source, campaign: campaign, action: a.action, placement: a.placement, count: 0 }; order.push(k); }
+      by[k].count += n;
+    }
+    if (one) fa.actions.forEach(function (a) { add(one[0], one[1], a, 0); });
+    fa.rows.filter(mine).forEach(function (r) { if (!state.fa.page || r.page === state.fa.page) add(r.source, r.campaign, r, r.count); });
+    table("funnel-actions", ["Source", "Campaign", "Action", "Placement", "Count"], order.map(function (k) {
+      var r = by[k];
+      return [r.source || "Untagged", r.campaign || DASH, r.action, r.placement, num(r.count)];
+    }), "No funnel action in this window");
+    Array.prototype.forEach.call($("funnel-actions").querySelectorAll("tbody tr"), function (tr, i) {
+      if (order[i] && !by[order[i]].count) tr.className = "dim";
+    });
+
+    var notes = [];
+    if (one && !sum("short_link_visits")) notes.push("No short-link visits: this pair was tagged without a pill.dev short link.");
+    if (one && !one[0] && !one[1]) notes = [];
+    if (state.fa.page) notes.push("The page filter applies to the table, not the totals.");
+    if (fa.campaigns_total > fa.campaigns.length) notes.push("First " + num(fa.campaigns.length) + " of " + num(fa.campaigns_total) + " campaigns.");
+    fill("fa-note", notes.join(" ")); $("fa-note").hidden = !notes.length;
   }
 
   function renderDownloads(dl, f) {
@@ -789,6 +840,12 @@
       radioGroup($(p[0]).querySelector(".seg"), function (b) {
         state.series[p[1]] = b.getAttribute("data-series");
         if (state.data) renderTrend(p[0], state.data.metrics.series, state.series[p[1]]);
+      });
+    });
+    [["fa-campaign", "pair"], ["fa-page", "page"], ["fa-os", "os"]].forEach(function (p) {
+      $(p[0]).addEventListener("change", function () {
+        state.fa[p[1]] = this.value;
+        if (state.data) renderActions(state.data.metrics.website.funnel_actions);
       });
     });
     $("sync").addEventListener("click", sync);

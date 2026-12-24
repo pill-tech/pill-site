@@ -119,6 +119,35 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
     </article>
   </section>
 
+  <section class="card" aria-labelledby="actions-h">
+    <header class="card-h">
+      <h2 id="actions-h">Funnel actions</h2>
+      <div class="filters">
+        <label><span class="sr">Campaign</span><select id="fa-campaign"></select></label>
+        <label><span class="sr">Page</span><select id="fa-page">
+          <option value="">All pages</option>
+          <option value="/">Home</option>
+          <option value="/support/">Support</option>
+          <option value="/privacy/">Privacy</option>
+          <option value="/terms/">Terms</option>
+          <option value="other">Other pages</option>
+        </select></label>
+        <label><span class="sr">Operating system</span><select id="fa-os">
+          <option value="">All systems</option>
+          <option value="mac">macOS</option>
+          <option value="linux">Linux</option>
+          <option value="windows">Windows</option>
+          <option value="ios">iOS and iPadOS</option>
+          <option value="android">Android</option>
+          <option value="other">Other systems</option>
+        </select></label>
+      </div>
+    </header>
+    <dl class="facts-row" id="fa-totals"></dl>
+    <div class="scroll-x"><table class="tbl tbl-actions" id="funnel-actions"></table></div>
+    <p class="caption" id="fa-note" hidden></p>
+  </section>
+
   <section class="grid2">
     <article class="card" aria-labelledby="fleet-h">
       <header class="card-h"><h2 id="fleet-h">Active installs</h2></header>

@@ -66,7 +66,17 @@ def main():
                 ("pageview", 2048, 1900, {"utm_source": "x"}),
                 ("pageview", 12, 11, {"utm_source": "newsletter"}),
                 ("download", 87, 80, {"utm_source": "x", "target": "mac"}),
-                ("email_link", 5, 5, {"utm_source": "x", "target": "hero"})):
+                ("email_link", 5, 5, {"utm_source": "x", "target": "hero"}),
+                # Funnel actions: a short-link campaign and a hand-made UTM pair.
+                ("click", 7, 7, {"utm_source": "via", "utm_campaign": "acme",
+                                 "target": "cta:hero-email-submit"}),
+                ("handoff", 2, 2, {"utm_source": "via", "utm_campaign": "acme",
+                                   "target": "hero:send-error"}),
+                ("outbound", 4, 4, {"utm_source": "via", "utm_campaign": "acme", "os": "mac",
+                                    "path": "/support/", "target": "support:discord"}),
+                ("pageview", 16, 15, {"utm_source": "ph", "utm_campaign": "product-hunt"}),
+                ("copy", 6, 6, {"utm_source": "ph", "utm_campaign": "product-hunt",
+                                "target": "download:download_link"})):
             t.db.upsert(c, "wae_site_daily", dict(site, day="2026-12-03", event=event,
                                                   events_count=n, unique_sessions=u, **kw))
         # Multi-row bar lists whose values differ in width (30 / 1,234 / 9), so the
