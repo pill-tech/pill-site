@@ -1,4 +1,4 @@
-/* The catalogue: ten of the 220+ that are built in, and the one that is not there yet. Twelve places, so the rows are whole at any width. */
+/* The catalogue: ten of those that are built in, and the one that is not there yet. Twelve places, so the rows are whole at any width. */
 .apps{grid-template-columns:repeat(6,minmax(0,1fr));max-width:600px}
 /* The one you add: an empty place in the same row, drawn as a pill. Its example is the one message that fills it. */
 .apps .own{grid-column:span 2;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .6em;border:1.5px dashed var(--dim);border-radius:999px;background:none;font-size:clamp(14px,1.16vw,17px);font-weight:600;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}

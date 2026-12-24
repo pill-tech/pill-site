@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Xero integration: Pill</title>
-<meta name="description" content="Connect Xero to Pill. Invoices, contacts, payments and accounting reports. Runs on your Hub with credentials kept local.">
+<meta name="description" content="Connect Xero to Pill, the AI workspace on your computer. Invoices, contacts, payments and accounting reports. Your sign-in stays on your own machines.">
 <link rel="canonical" href="https://pill.dev/integrations/xero/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/xero/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Xero integration: Pill">
-<meta property="og:description" content="Connect Xero to Pill. Invoices, contacts, payments and accounting reports. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="Connect Xero to Pill, the AI workspace on your computer. Invoices, contacts, payments and accounting reports. Your sign-in stays on your own machines.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Xero integration: Pill">
-<meta name="twitter:description" content="Connect Xero to Pill. Invoices, contacts, payments and accounting reports. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="Connect Xero to Pill, the AI workspace on your computer. Invoices, contacts, payments and accounting reports. Your sign-in stays on your own machines.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/xero/",
       "url": "https://pill.dev/integrations/xero/",
       "name": "Xero",
-      "description": "Connect Xero to Pill. Invoices, contacts, payments and accounting reports. Runs on your Hub with credentials kept local.",
+      "description": "Connect Xero to Pill, the AI workspace on your computer. Invoices, contacts, payments and accounting reports. Your sign-in stays on your own machines.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -112,7 +112,12 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect, sign in with Xero and approve the access level you want."
+          "text": "Choose Connect. Create an app in Xero with the redirect address Pill shows."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "Paste its Client ID, then sign in with Xero."
         }
       ]
     }
@@ -150,17 +155,19 @@
     </nav>
     <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#13B5EA" d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12C1.5 17.8 6.2 22.5 12 22.5C17.8 22.5 22.5 17.8 22.5 12C22.5 6.2 17.8 1.5 12 1.5ZM17.76 14.32C16.46 14.32 15.41 13.27 15.41 11.97C15.41 10.67 16.46 9.62 17.76 9.62C19.06 9.62 20.12 10.67 20.12 11.97C20.12 13.27 19.06 14.32 17.76 14.32ZM8.09 14.31C8 14.31 7.92 14.28 7.86 14.21L6.07 12.43L4.27 14.22C4.21 14.28 4.13 14.31 4.05 14.31C3.87 14.31 3.72 14.17 3.72 13.99C3.72 13.9 3.76 13.82 3.82 13.76L5.61 11.97L3.82 10.18C3.76 10.12 3.72 10.03 3.72 9.95C3.72 9.77 3.87 9.63 4.05 9.63C4.13 9.63 4.21 9.66 4.27 9.72L6.07 11.51L7.86 9.72C7.92 9.66 8 9.63 8.09 9.63C8.27 9.63 8.42 9.77 8.42 9.95C8.42 10.03 8.39 10.11 8.33 10.17L6.53 11.97L8.33 13.77C8.39 13.83 8.42 13.91 8.42 13.99C8.42 14.17 8.27 14.31 8.1 14.31L8.09 14.31ZM15.1 10.3C14.41 10.38 14.33 10.71 14.33 11.52L14.33 13.96C14.33 14.14 14.19 14.28 14.01 14.28C13.83 14.28 13.69 14.14 13.69 13.96L13.69 10C13.69 9.82 13.83 9.68 14.01 9.68C14.15 9.68 14.28 9.79 14.31 9.93C14.55 9.75 14.83 9.65 15.12 9.65L15.21 9.65C15.39 9.65 15.53 9.8 15.53 9.98C15.53 10.15 15.39 10.29 15.2 10.29C15.2 10.29 15.12 10.29 15.06 10.3L15.1 10.3ZM12.4 12.23L9.05 12.23C9.05 12.24 9.05 12.26 9.05 12.28C9.07 12.37 9.09 12.46 9.12 12.55C9.29 13.01 9.79 13.66 10.73 13.68C11.01 13.67 11.28 13.6 11.51 13.48C11.7 13.37 11.85 13.24 11.97 13.1C12.01 13.05 12.05 13 12.08 12.95C12.23 12.75 12.43 12.79 12.55 12.88C12.69 13 12.71 13.22 12.59 13.38L12.57 13.39C12.39 13.63 12.19 13.83 11.97 13.97C11.75 14.11 11.51 14.22 11.26 14.27C10.97 14.35 10.7 14.36 10.41 14.33C9.45 14.21 8.65 13.51 8.41 12.57C8.36 12.38 8.34 12.2 8.34 12C8.34 11.25 8.7 10.52 9.32 10.07C10.09 9.54 11.14 9.5 11.94 10.01C12.5 10.36 12.85 10.9 12.98 11.56C13.05 11.92 12.8 12.25 12.34 12.27L12.4 12.23ZM17.76 10.28C16.83 10.28 16.07 11.04 16.07 11.97C16.07 12.9 16.83 13.66 17.76 13.66C18.69 13.66 19.45 12.9 19.45 11.97C19.45 11.04 18.69 10.28 17.76 10.28L17.76 10.28ZM17.76 12.55C17.44 12.55 17.18 12.29 17.18 11.97C17.18 11.65 17.44 11.39 17.76 11.39C18.08 11.39 18.35 11.65 18.35 11.97C18.35 12.29 18.08 12.55 17.76 12.55ZM10.73 10.27C9.93 10.27 9.26 10.82 9.08 11.56L9.08 11.58L12.38 11.58C12.2 10.83 11.53 10.28 10.73 10.28L10.73 10.27Z"/></svg></span>
     <h1 class="ig-h1">Xero in <span class="nm" translate="no">Pill</span></h1>
-    <p class="lede">Invoices, contacts, payments and accounting reports. Reads bank transactions and financial reports, and creates or changes invoices, quotes and bills.</p>
+    <p class="lede">Invoices, contacts, payments and accounting reports.</p>
+    <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
     <div class="ig-box">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#business-finance">Business &amp; finance</a></dd>
-        <dt>Sign-in</dt><dd>OAuth 2.0</dd>
-        <dt>Runs on</dt><dd>Remote MCP from your Hub</dd>
+        <dt>Sign-in</dt><dd>OAuth 2.0, with your own app</dd>
+        <dt>Runs on</dt><dd>Xero’s servers</dd>
         <dt>Access levels</dt><dd>Read-only, Standard</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
         <dt>Platforms</dt><dd>macOS, Linux</dd>
-        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
+        <dt>Shared with</dt><dd>Xero, and your AI provider</dd>
         <dt>AI training</dt><dd>Never by us</dd>
         <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
       </dl>
@@ -171,7 +178,8 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Xero</b>.</span></li>
-      <li><span>Choose Connect, sign in with Xero and approve the access level you want.</span></li>
+      <li><span>Choose <b>Connect</b>. Create an app in Xero with the redirect address <span class="nm" translate="no">Pill</span> shows.</span></li>
+      <li><span>Paste its Client ID, then sign in with Xero.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -183,21 +191,23 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
-      <dt>Signing in</dt><dd>You sign in on Xero’s own page and approve what <span class="nm" translate="no">Pill</span> gets. It never sees your password.</dd>
+      <dt>What it does</dt><dd>Reads bank transactions and financial reports, and creates or changes invoices, quotes and bills.</dd>
+      <dt>Signing in</dt><dd>You sign in on Xero’s own page, through an app you create there. <span class="nm" translate="no">Pill</span> gets what you approve and never sees your password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
     </dl>
 
     <h2>Where your data goes</h2>
     <dl class="doc-qa">
-      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects directly to Xero’s hosted MCP server, never through a <span class="nm" translate="no">Pill</span> proxy.</dd>
-      <dt>Where it is kept</dt><dd>Your sign-in token and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Xero data or credentials on its servers.</dd>
-      <dt>Where it goes</dt><dd>Requests go from your Hub to Xero’s MCP server under your own terms with Xero. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it.</dd>
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects straight to Xero’s MCP server, never through one of ours.</dd>
+      <dt>Where it is processed</dt><dd>On Xero’s servers, under your own terms with Xero. What Xero keeps is up to those terms.</dd>
+      <dt>Where <span class="nm" translate="no">Pill</span> keeps it</dt><dd>Your sign-in and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
       <dt>AI training</dt><dd>We never use your Xero data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how Xero and your AI provider handle what they receive.</dd>
     </dl>
 
     <h2>Disconnect any time</h2>
-    <p>Open <b>Settings › Integrations › Xero</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+    <p>Open <b>Settings › Integrations › Xero</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, <span class="nm" translate="no">Pill</span> tells you. Where Xero lets you revoke access or delete a key, you can end it there too.</p>
 
     <h2>Related integrations</h2>
     <ul class="ig-list">

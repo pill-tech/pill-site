@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Intercom integration: Pill</title>
-<meta name="description" content="Connect Intercom to Pill. Customer conversations, contacts and help articles. Runs on your Hub with credentials kept local.">
+<meta name="description" content="Connect Intercom to Pill, the AI workspace on your computer. Customer conversations, contacts and help articles. Your sign-in stays on your own machines.">
 <link rel="canonical" href="https://pill.dev/integrations/intercom/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/intercom/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Intercom integration: Pill">
-<meta property="og:description" content="Connect Intercom to Pill. Customer conversations, contacts and help articles. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="Connect Intercom to Pill, the AI workspace on your computer. Customer conversations, contacts and help articles. Your sign-in stays on your own machines.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Intercom integration: Pill">
-<meta name="twitter:description" content="Connect Intercom to Pill. Customer conversations, contacts and help articles. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="Connect Intercom to Pill, the AI workspace on your computer. Customer conversations, contacts and help articles. Your sign-in stays on your own machines.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/intercom/",
       "url": "https://pill.dev/integrations/intercom/",
       "name": "Intercom",
-      "description": "Connect Intercom to Pill. Customer conversations, contacts and help articles. Runs on your Hub with credentials kept local.",
+      "description": "Connect Intercom to Pill, the AI workspace on your computer. Customer conversations, contacts and help articles. Your sign-in stays on your own machines.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -112,7 +112,12 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect, sign in with Intercom and approve the access level you want."
+          "text": "Choose Connect and pick the region your Intercom workspace is hosted in."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "Sign in with your Intercom account and approve access."
         }
       ]
     }
@@ -150,17 +155,19 @@
     </nav>
     <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#286EFA" d="M19.88 1.5L4.12 1.5C2.68 1.5 1.5 2.68 1.5 4.12L1.5 19.88C1.5 21.33 2.68 22.5 4.12 22.5L19.88 22.5C21.33 22.5 22.5 21.33 22.5 19.88L22.5 4.12C22.5 2.68 21.33 1.5 19.88 1.5ZM14.8 5.35C14.8 4.96 15.11 4.65 15.5 4.65C15.89 4.65 16.2 4.96 16.2 5.35L16.2 14.7C16.2 15.09 15.89 15.4 15.5 15.4C15.11 15.4 14.8 15.09 14.8 14.7L14.8 5.35ZM11.3 4.99C11.3 4.61 11.61 4.3 12 4.3C12.39 4.3 12.7 4.61 12.7 4.99L12.7 15.15C12.7 15.53 12.39 15.85 12 15.85C11.61 15.85 11.3 15.53 11.3 15.15L11.3 4.99ZM7.8 5.35C7.8 4.96 8.11 4.65 8.5 4.65C8.89 4.65 9.2 4.96 9.2 5.35L9.2 14.7C9.2 15.09 8.89 15.4 8.5 15.4C8.11 15.4 7.8 15.09 7.8 14.7L7.8 5.35ZM4.3 6.75C4.3 6.36 4.61 6.05 5 6.05C5.39 6.05 5.7 6.36 5.7 6.75L5.7 13.05C5.7 13.43 5.39 13.75 5 13.75C4.61 13.75 4.3 13.43 4.3 13.05L4.3 6.75ZM19.45 17.43C19.35 17.52 16.75 19.7 12 19.7C7.25 19.7 4.65 17.52 4.54 17.43C4.25 17.17 4.22 16.73 4.47 16.44C4.72 16.15 5.16 16.11 5.45 16.36C5.49 16.4 7.81 18.3 12 18.3C16.24 18.3 18.52 16.38 18.54 16.36C18.84 16.11 19.28 16.15 19.53 16.44C19.78 16.73 19.75 17.17 19.45 17.43ZM19.7 13.05C19.7 13.43 19.39 13.75 19 13.75C18.61 13.75 18.3 13.43 18.3 13.05L18.3 6.75C18.3 6.36 18.62 6.05 19 6.05C19.39 6.05 19.7 6.36 19.7 6.75L19.7 13.05Z"/></svg></span>
     <h1 class="ig-h1">Intercom in <span class="nm" translate="no">Pill</span></h1>
-    <p class="lede">Customer conversations, contacts and help articles. Reads customer conversations, contacts and help articles, and leaves internal notes. It never replies to a customer.</p>
+    <p class="lede">Customer conversations, contacts and help articles.</p>
+    <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
     <div class="ig-box">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#business-finance">Business &amp; finance</a></dd>
         <dt>Sign-in</dt><dd>OAuth 2.0</dd>
-        <dt>Runs on</dt><dd>Remote MCP from your Hub</dd>
+        <dt>Runs on</dt><dd>Intercom’s servers</dd>
         <dt>Access levels</dt><dd>Read-only, Standard</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
         <dt>Platforms</dt><dd>macOS, Linux</dd>
-        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
+        <dt>Shared with</dt><dd>Intercom, and your AI provider</dd>
         <dt>AI training</dt><dd>Never by us</dd>
         <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
       </dl>
@@ -171,7 +178,8 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Intercom</b>.</span></li>
-      <li><span>Choose Connect, sign in with Intercom and approve the access level you want.</span></li>
+      <li><span>Choose <b>Connect</b> and pick the region your Intercom workspace is hosted in.</span></li>
+      <li><span>Sign in with your Intercom account and approve access.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -183,6 +191,7 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
+      <dt>What it does</dt><dd>Reads customer conversations, contacts and help articles, and leaves internal notes. It never replies to a customer.</dd>
       <dt>Signing in</dt><dd>You sign in on Intercom’s own page and approve what <span class="nm" translate="no">Pill</span> gets. It never sees your password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
@@ -190,14 +199,15 @@
 
     <h2>Where your data goes</h2>
     <dl class="doc-qa">
-      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects directly to Intercom’s hosted MCP server, never through a <span class="nm" translate="no">Pill</span> proxy.</dd>
-      <dt>Where it is kept</dt><dd>Your sign-in token and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Intercom data or credentials on its servers.</dd>
-      <dt>Where it goes</dt><dd>Requests go from your Hub to Intercom’s MCP server under your own terms with Intercom. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it.</dd>
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects straight to Intercom’s MCP server, never through one of ours.</dd>
+      <dt>Where it is processed</dt><dd>On Intercom’s servers, under your own terms with Intercom. What Intercom keeps is up to those terms.</dd>
+      <dt>Where <span class="nm" translate="no">Pill</span> keeps it</dt><dd>Your sign-in and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
       <dt>AI training</dt><dd>We never use your Intercom data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how Intercom and your AI provider handle what they receive.</dd>
     </dl>
 
     <h2>Disconnect any time</h2>
-    <p>Open <b>Settings › Integrations › Intercom</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+    <p>Open <b>Settings › Integrations › Intercom</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, <span class="nm" translate="no">Pill</span> tells you. Where Intercom lets you revoke access or delete a key, you can end it there too.</p>
 
     <h2>Related integrations</h2>
     <ul class="ig-list">

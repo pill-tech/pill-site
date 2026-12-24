@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Dependency-Track integration: Pill</title>
-<meta name="description" content="Connect Dependency-Track to Pill. Vulnerable components and policy violations by project. Runs on your Hub with credentials kept local.">
+<meta name="description" content="Connect Dependency-Track to Pill, the AI workspace on your computer. Vulnerable components and policy violations by project.">
 <link rel="canonical" href="https://pill.dev/integrations/dependency-track/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/dependency-track/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Dependency-Track integration: Pill">
-<meta property="og:description" content="Connect Dependency-Track to Pill. Vulnerable components and policy violations by project. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="Connect Dependency-Track to Pill, the AI workspace on your computer. Vulnerable components and policy violations by project.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Dependency-Track integration: Pill">
-<meta name="twitter:description" content="Connect Dependency-Track to Pill. Vulnerable components and policy violations by project. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="Connect Dependency-Track to Pill, the AI workspace on your computer. Vulnerable components and policy violations by project.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/dependency-track/",
       "url": "https://pill.dev/integrations/dependency-track/",
       "name": "Dependency-Track",
-      "description": "Connect Dependency-Track to Pill. Vulnerable components and policy violations by project. Runs on your Hub with credentials kept local.",
+      "description": "Connect Dependency-Track to Pill, the AI workspace on your computer. Vulnerable components and policy violations by project.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -107,12 +107,17 @@
         {
           "@type": "HowToStep",
           "position": 2,
-          "text": "Go to Settings › Integrations › Dependency-Track."
+          "text": "In Dependency-Track, create an API key for a team that can view the portfolio."
         },
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Paste an API key or access token from Dependency-Track. Pill seals it on your Hub."
+          "text": "Go to Settings › Integrations › Dependency-Track."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "Choose Connect, enter your API server’s address and paste the key."
         }
       ]
     }
@@ -150,17 +155,19 @@
     </nav>
     <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#3F7BEA" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1" fill="#3F7BEA" fill-opacity=".18"/><rect x="3" y="16" width="6" height="5" rx="1" fill="#3F7BEA" fill-opacity=".18"/><rect x="15" y="16" width="6" height="5" rx="1" fill="#3F7BEA" fill-opacity=".18"/><path d="M12 8v4"/><path d="M6 16v-4h12v4"/></g></svg></span>
     <h1 class="ig-h1 s">Dependency-Track in <span class="nm" translate="no">Pill</span></h1>
-    <p class="lede">Vulnerable components and policy violations by project. Shows which projects use a vulnerable component, the worst findings first, and which policies they break, read-only.</p>
+    <p class="lede">Vulnerable components and policy violations by project.</p>
+    <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
     <div class="ig-box">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#security-privacy">Security &amp; privacy</a></dd>
-        <dt>Sign-in</dt><dd>API key or token</dd>
+        <dt>Sign-in</dt><dd>API key</dd>
         <dt>Runs on</dt><dd>Local MCP on your machines</dd>
         <dt>Access levels</dt><dd>Read-only</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
         <dt>Platforms</dt><dd>macOS, Linux</dd>
-        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
+        <dt>Shared with</dt><dd>Your own server, and your AI provider</dd>
         <dt>AI training</dt><dd>Never by us</dd>
         <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
       </dl>
@@ -170,8 +177,9 @@
     <h2>Open Dependency-Track in <span class="nm" translate="no">Pill</span></h2>
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
+      <li><span>In Dependency-Track, create an API key for a team that can view the portfolio.</span></li>
       <li><span>Go to <b>Settings › Integrations › Dependency-Track</b>.</span></li>
-      <li><span>Paste an API key or access token from Dependency-Track. <span class="nm" translate="no">Pill</span> seals it on your Hub.</span></li>
+      <li><span>Choose <b>Connect</b>, enter your API server’s address and paste the key.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -183,6 +191,7 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
+      <dt>What it does</dt><dd>Shows which projects use a vulnerable component, the worst findings first, and which policies they break, read-only.</dd>
       <dt>Signing in</dt><dd>You give <span class="nm" translate="no">Pill</span> an API key or token. What that key allows is the most <span class="nm" translate="no">Pill</span> can do.</dd>
       <dt>Access</dt><dd>Read-only, in the projects you choose. Agents can look things up, not change them.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
@@ -190,14 +199,14 @@
 
     <h2>Where your data goes</h2>
     <dl class="doc-qa">
-      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to Dependency-Track, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
-      <dt>Where it is kept</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Dependency-Track data or credentials on its servers.</dd>
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to Dependency-Track, never through <span class="nm" translate="no">Pill</span>’s servers. Dependency-Track handles them on its own side.</dd>
+      <dt>Where <span class="nm" translate="no">Pill</span> keeps it</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers.</dd>
       <dt>Where it goes</dt><dd>When an agent works with Dependency-Track, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
       <dt>AI training</dt><dd>We never use your Dependency-Track data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
     </dl>
 
     <h2>Disconnect any time</h2>
-    <p>Open <b>Settings › Integrations › Dependency-Track</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+    <p>Open <b>Settings › Integrations › Dependency-Track</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, <span class="nm" translate="no">Pill</span> tells you. Where Dependency-Track lets you revoke access or delete a key, you can end it there too.</p>
 
     <h2>Related integrations</h2>
     <ul class="ig-list">

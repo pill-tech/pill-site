@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Shopify integration: Pill</title>
-<meta name="description" content="Connect Shopify to Pill. Orders, products, customers and inventory in your store. Runs on your Hub with credentials kept local.">
+<meta name="description" content="Connect Shopify to Pill, the AI workspace on your computer. Orders, products, customers and inventory in your store. Your sign-in stays on your own machines.">
 <link rel="canonical" href="https://pill.dev/integrations/shopify/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/shopify/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Shopify integration: Pill">
-<meta property="og:description" content="Connect Shopify to Pill. Orders, products, customers and inventory in your store. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="Connect Shopify to Pill, the AI workspace on your computer. Orders, products, customers and inventory in your store. Your sign-in stays on your own machines.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Shopify integration: Pill">
-<meta name="twitter:description" content="Connect Shopify to Pill. Orders, products, customers and inventory in your store. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="Connect Shopify to Pill, the AI workspace on your computer. Orders, products, customers and inventory in your store. Your sign-in stays on your own machines.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/shopify/",
       "url": "https://pill.dev/integrations/shopify/",
       "name": "Shopify",
-      "description": "Connect Shopify to Pill. Orders, products, customers and inventory in your store. Runs on your Hub with credentials kept local.",
+      "description": "Connect Shopify to Pill, the AI workspace on your computer. Orders, products, customers and inventory in your store. Your sign-in stays on your own machines.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -112,7 +112,12 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect, open the browser verification link and enter the one-time code."
+          "text": "On the Linux machine that will run it, choose Connect and enter your store’s myshopify.com address."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "Approve read access in the browser that opens on that machine."
         }
       ]
     }
@@ -150,17 +155,20 @@
     </nav>
     <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#95BF47" d="M14.92 22.48L21.23 21.12C21.23 21.12 18.96 5.7 18.94 5.6C18.92 5.5 18.84 5.43 18.75 5.43C18.67 5.43 17.06 5.31 17.06 5.31C17.06 5.31 15.95 4.2 15.81 4.08C15.77 4.05 15.74 4.03 15.7 4.02L14.9 22.48L14.92 22.48ZM11.75 11.39C11.75 11.39 11.04 11.02 10.19 11.02C8.93 11.02 8.88 11.81 8.88 12.02C8.88 13.1 11.71 13.52 11.71 16.07C11.71 18.08 10.45 19.36 8.73 19.36C6.67 19.36 5.64 18.08 5.64 18.08L6.2 16.25C6.2 16.25 7.29 17.19 8.2 17.19C8.79 17.19 9.05 16.71 9.05 16.37C9.05 14.95 6.73 14.89 6.73 12.56C6.7 10.6 8.1 8.69 10.95 8.69C12.05 8.69 12.59 9.01 12.59 9.01L11.76 11.38L11.75 11.39ZM11.27 2.23C11.39 2.23 11.51 2.26 11.63 2.34C10.77 2.75 9.82 3.78 9.43 5.84C8.86 6.02 8.3 6.19 7.78 6.34C8.23 4.78 9.33 2.23 11.27 2.23L11.27 2.23ZM12.35 4.81L12.35 4.92C11.69 5.13 10.97 5.35 10.26 5.57C10.67 4.01 11.43 3.25 12.08 2.97C12.25 3.41 12.35 4 12.35 4.81ZM12.83 2.85C13.43 2.92 13.82 3.61 14.08 4.39C13.77 4.49 13.43 4.59 13.06 4.71L13.06 4.49C13.06 3.83 12.98 3.29 12.83 2.85L12.83 2.85ZM15.44 3.98C15.43 3.98 15.39 4 15.38 4C15.36 4 15.12 4.06 14.75 4.18C14.38 3.1 13.72 2.11 12.56 2.11L12.46 2.11C12.12 1.68 11.71 1.5 11.36 1.5C8.64 1.5 7.34 4.89 6.93 6.62C5.89 6.93 5.13 7.17 5.04 7.21C4.45 7.39 4.44 7.41 4.37 7.97C4.3 8.37 2.77 20.27 2.77 20.27L14.63 22.5L15.44 3.98Z"/></svg></span>
     <h1 class="ig-h1">Shopify in <span class="nm" translate="no">Pill</span></h1>
-    <p class="lede">Orders, products, customers and inventory in your store. Answers questions like what sold this week or what is running low, straight from your store’s admin data.</p>
+    <p class="lede">Orders, products, customers and inventory in your store.</p>
+    <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
     <div class="ig-box">
+      <p class="ig-only">Works on Linux only</p>
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#business-finance">Business &amp; finance</a></dd>
-        <dt>Sign-in</dt><dd>Browser device code</dd>
+        <dt>Sign-in</dt><dd>Store address, approved in your browser</dd>
         <dt>Runs on</dt><dd>Your Hub or connected machines</dd>
         <dt>Access levels</dt><dd>Read-only</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
         <dt>Platforms</dt><dd>Linux only</dd>
-        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
+        <dt>Shared with</dt><dd>Shopify, and your AI provider</dd>
         <dt>AI training</dt><dd>Never by us</dd>
         <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
       </dl>
@@ -171,7 +179,8 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Shopify</b>.</span></li>
-      <li><span>Choose Connect, open the browser verification link and enter the one-time code.</span></li>
+      <li><span>On the Linux machine that will run it, choose <b>Connect</b> and enter your store’s myshopify.com address.</span></li>
+      <li><span>Approve read access in the browser that opens on that machine.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -183,21 +192,22 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
-      <dt>Signing in</dt><dd>You approve a one-time code in your browser. <span class="nm" translate="no">Pill</span> never sees your password.</dd>
+      <dt>What it does</dt><dd>Answers questions like what sold this week or what is running low, straight from your store’s admin data.</dd>
+      <dt>Signing in</dt><dd>You approve read access to your store in your browser. <span class="nm" translate="no">Pill</span> never sees your password.</dd>
       <dt>Access</dt><dd>Read-only, in the projects you choose. Agents can look things up, not change them.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
     </dl>
 
     <h2>Where your data goes</h2>
     <dl class="doc-qa">
-      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to Shopify, never through <span class="nm" translate="no">Pill</span>’s servers.</dd>
-      <dt>Where it is kept</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Shopify data or credentials on its servers.</dd>
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Requests go straight from your Hub or connected machine to Shopify, never through <span class="nm" translate="no">Pill</span>’s servers. Shopify handles them on its own side.</dd>
+      <dt>Where <span class="nm" translate="no">Pill</span> keeps it</dt><dd>What <span class="nm" translate="no">Pill</span> reads, and your saved sign-in, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers.</dd>
       <dt>Where it goes</dt><dd>When an agent works with Shopify, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
       <dt>AI training</dt><dd>We never use your Shopify data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow.</dd>
     </dl>
 
     <h2>Disconnect any time</h2>
-    <p>Open <b>Settings › Integrations › Shopify</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+    <p>Open <b>Settings › Integrations › Shopify</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, <span class="nm" translate="no">Pill</span> tells you. Where Shopify lets you revoke access or delete a key, you can end it there too.</p>
 
     <h2>Related integrations</h2>
     <ul class="ig-list">

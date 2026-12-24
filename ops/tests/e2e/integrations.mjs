@@ -1,11 +1,12 @@
 // Browser test of /integrations/ and the pages under it, served from public/ with the policy of its _headers.
 //   act    the directory's search, categories and marks, with and without script, by keyboard and on a phone; one integration's page
+//   bar    the shared bar at the widths where its links and its buttons come closest: a tap on each lands on it
 //   sweep  every page at six widths: its title on two lines (three on a phone), nothing wider than the window, no error
 //   look   ten pages, light and dark, at three widths: axe-core, and a picture of each in OUT
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
-//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/integrations node ops/tests/e2e/integrations.mjs [act] [sweep] [look]
-// The three parts share nothing, so they can run side by side, each in a process of its own.
+//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/integrations node ops/tests/e2e/integrations.mjs [act] [bar] [sweep] [look]
+// The parts share nothing, so they can run side by side, each in a process of its own.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
@@ -19,7 +20,7 @@ const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root
 const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-integrations'));
 mkdirSync(OUT, {recursive: true});
-const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['act', 'sweep', 'look'];
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['act', 'bar', 'sweep', 'look'];
 const COUNT = JSON.parse(readFileSync(join(root, 'src/landing/data/integrations-manifest.json'), 'utf8')).count;
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json'};
@@ -63,7 +64,7 @@ async function act() {
     }),
     check('a name comes first, by either of its names', {}, async p => {
       await p.goto(HUB);
-      for (const [q, want] of [['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/]]) {
+      for (const [q, want] of [['outlook', /^Email$/], ['gmail', /^(?:Email|Google Workspace)$/], ['kubectl', /^Kubernetes$/], ['terraform', /^OpenTofu$/], ['whatsapp', /^WhatsApp$/], ['obsidian', /^Local Notes$/], ['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/]]) {
         await search(p, q);
         const names = await found(p);
         assert.match(names[0] || '', want, `${q}: ${names.slice(0, 4)}`);
@@ -87,7 +88,7 @@ async function act() {
       await search(p, 'zzqx');
       assert.match(await p.textContent('#ig-n'), /Nothing built in for “zzqx”/);
       await shot(p, 'nothing');
-      await p.click('.ig-none .mini');
+      await p.click('.ig-none .ig-clear');
       assert.equal(await groups(p), 8);
       await search(p, 'jira');
       assert.ok(!(await found(p)).includes('Jira'));
@@ -126,11 +127,74 @@ async function act() {
       assert.equal(await p.textContent('.ig-say b'), 'Stripe');
       assert.match(await p.textContent('.ig-say p'), /Stripe/);
     }),
-    check('without the prompts, names still answer', {}, async p => {
-      await p.route('**/integrations.json*', r => r.abort());
+    check('without the prompts, names still answer, nothing is said to be missing, and a second try finds it', {}, async p => {
+      let up = false;
+      await p.route('**/integrations.json*', r => up ? r.continue() : r.abort());
       await p.goto(HUB);
       await search(p, 'slack');
       assert.equal((await found(p))[0], 'Slack');
+      await search(p, 'outlook');
+      assert.match(await p.textContent('#ig-n'), /No name or summary has “outlook”/);
+      assert.match(await p.textContent('.ig-none p'), /did not load, so there may be more/);
+      assert.ok(!/builds the plugin/.test(await p.textContent('.ig-none p')));
+      await shot(p, 'part');
+      up = true;
+      await p.click('.ig-again');
+      await p.waitForSelector('.ig-found .ig');
+      assert.equal((await found(p))[0], 'Email');
+    }),
+    check('nothing in one category offers the rest, and keeps what was typed', {}, async p => {
+      await p.goto(HUB);
+      await p.click('.ig-cats a[data-c="projects-tasks"]');
+      await search(p, 'stripe');
+      assert.match(await p.textContent('#ig-n'), /Nothing in Projects & tasks for “stripe”/);
+      assert.match(await p.textContent('.ig-none p'), /\d+ integrations? in other categories\./);
+      await shot(p, 'scoped');
+      await p.click('.ig-wide');
+      assert.equal(await p.inputValue('#ig-q'), 'stripe');
+      assert.equal((await found(p))[0], 'Stripe');
+      assert.equal(await p.getAttribute('.ig-cats a[data-c=""]', 'aria-current'), 'true');
+      assert.ok(!p.url().includes('#'));
+    }),
+    check('a link to a category, a reload and Back all agree with what is listed', {}, async p => {
+      const now = async () => [new URL(p.url()).hash.slice(1), await p.getAttribute('.ig-cats [aria-current]', 'data-c'), await groups(p)];
+      await p.goto(HUB + '#security-privacy');
+      assert.deepEqual(await now(), ['security-privacy', 'security-privacy', 1]);
+      await p.reload();
+      assert.deepEqual(await now(), ['security-privacy', 'security-privacy', 1]);
+      await p.evaluate(() => { location.hash = 'files-documents'; });
+      await p.waitForTimeout(100);
+      assert.deepEqual(await now(), ['files-documents', 'files-documents', 1]);
+      await p.goBack();
+      await p.waitForTimeout(100);
+      assert.deepEqual(await now(), ['security-privacy', 'security-privacy', 1]);
+      await p.goto(HUB + 'xero/');
+      await p.click('.ig-crumb a:last-of-type');
+      await p.waitForURL('**/#business-finance');
+      assert.deepEqual(await now(), ['business-finance', 'business-finance', 1]);
+    }),
+    check('on a phone Tab brings each category whole into the row, which fades where it goes on', {viewport: {width: 390, height: 844}}, async p => {
+      await p.goto(HUB);
+      const row = () => p.$eval('.ig-cats', e => [...e.classList].filter(c => c === 'past' || c === 'end').join());
+      assert.equal(await row(), '');
+      await p.focus('#ig-q');
+      for (let i = 0; i < 9; i++) {
+        await p.keyboard.press('Tab');
+        await p.waitForTimeout(60);
+        const b = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return [document.activeElement.textContent, r.left, r.right]; });
+        assert.ok(b[1] >= 0 && b[2] <= 390, `${b[0]} is at ${b[1]} to ${b[2]}`);
+      }
+      assert.equal(await row(), 'past,end');
+    }),
+    check('one platform is said ahead of the install, and Pill before both', {viewport: {width: 390, height: 844}}, async p => {
+      for (const [s, says] of [['shopify', 'Works on Linux only'], ['apple-notes', 'Works on macOS only'], ['uber', 'Works on macOS only'], ['github', null]]) {
+        await p.goto(`${HUB}${s}/`);
+        const y = async q => (await p.locator(q).boundingBox())?.y ?? NaN, install = await y('.ig-box .button');
+        assert.ok(await y('.ig-pill') < install, `${s}: Pill is not introduced first`);
+        assert.ok(install < 780, `${s}: the install is at ${install}`);
+        assert.equal(await p.locator('.ig-only').count(), says ? 1 : 0);
+        if (says) { assert.equal(await p.textContent('.ig-only'), says); assert.ok(await y('.ig-only') < install); }
+      }
     }),
     check('on a phone the search stays in reach', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, async p => {
       await p.goto(HUB);
@@ -164,14 +228,32 @@ async function act() {
       await p.waitForURL('**/integrations/');
       await p.goto(SITE + '/');
       assert.equal(await p.getAttribute('.top nav a:has-text("Integrations")', 'href'), '#integrations');
-      assert.equal(await p.textContent('#integrations a[href="/integrations/"]'), `Browse all ${COUNT} integrations`);
+      assert.equal(await p.textContent('#integrations a[href="/integrations/"]'), 'Browse every integration');
+      assert.equal(await p.textContent('#integrations-title'), `${COUNT} built-in integrations`);
     }),
   ]);
 }
 
+async function bar() {
+  for (const width of [760, 761, 768, 800, 820, 834, 900, 930, 931, 1024]) for (const path of ['/', '/integrations/', '/privacy/'])
+    await check(`the bar of ${path} at ${width}`, {viewport: {width, height: 1024}, hasTouch: true}, async p => {
+      await p.goto(SITE + path);
+      const phone = width <= 760, github = '.top .github', privacy = '#nav a:last-child';
+      assert.equal(await p.locator('#menu').isVisible(), phone);
+      if (phone) { await p.tap('#menu'); assert.ok(await p.locator(privacy).isVisible()); await p.tap('#menu'); }
+      // What a finger at the middle of each would press.
+      const under = q => p.evaluate(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }, q);
+      const all = [github, ...(phone ? [] : ['#nav a:nth-child(1)', '#nav a:nth-child(2)', '#nav a:nth-child(3)', privacy, '.top .get'])];
+      for (const q of all) assert.ok(await under(q), `${q} is under something else`);
+      const boxes = await p.$$eval('.top .brand, #nav a, .top .tools > *', all => all.filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [e.textContent.trim() || e.id || e.className, r.left, r.right]; }).sort((a, b) => a[1] - b[1]));
+      boxes.slice(1).forEach((b, i) => assert.ok(b[1] >= boxes[i][2] - .5, `${boxes[i][0]} ends at ${boxes[i][2]}, ${b[0]} starts at ${b[1]}`));
+      if (path === '/integrations/') await shot(p, `bar-${width}`, {clip: {x: 0, y: 0, width, height: 110}});
+    });
+}
+
 async function sweep() {
   const pages = ['', ...readdirSync(join(pub, 'integrations'), {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name + '/')];
-  await Promise.all([[1920, 1080], [1440, 900], [1120, 800], [834, 1194], [390, 844], [320, 640]].map(async ([width, height]) => {
+  await Promise.all([[1920, 1080], [1440, 900], [1120, 800], [768, 1024], [390, 844], [320, 640]].map(async ([width, height]) => {
     const queue = [...pages];
     await Promise.all([0, 1].map(async () => {
       const context = await browser.newContext({viewport: {width, height}, reducedMotion: 'reduce'}), page = await context.newPage();
@@ -222,8 +304,8 @@ async function look() {
   }));
 }
 
-const PARTS = {act, sweep, look};
-for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: act, sweep, look`); process.exit(2); } await PARTS[p](); }
+const PARTS = {act, bar, sweep, look};
+for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: act, bar, sweep, look`); process.exit(2); } await PARTS[p](); }
 await browser.close();
 server.close();
 console.log(`integrations (${parts.join(', ')}): ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);

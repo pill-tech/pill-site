@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Datadog integration: Pill</title>
-<meta name="description" content="Connect Datadog to Pill. Metrics, logs, traces and alerts. Runs on your Hub with credentials kept local.">
+<meta name="description" content="Connect Datadog to Pill, the AI workspace on your computer. Metrics, logs, traces and alerts. Your sign-in stays on your own machines.">
 <link rel="canonical" href="https://pill.dev/integrations/datadog/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/datadog/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Datadog integration: Pill">
-<meta property="og:description" content="Connect Datadog to Pill. Metrics, logs, traces and alerts. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="Connect Datadog to Pill, the AI workspace on your computer. Metrics, logs, traces and alerts. Your sign-in stays on your own machines.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Datadog integration: Pill">
-<meta name="twitter:description" content="Connect Datadog to Pill. Metrics, logs, traces and alerts. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="Connect Datadog to Pill, the AI workspace on your computer. Metrics, logs, traces and alerts. Your sign-in stays on your own machines.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/datadog/",
       "url": "https://pill.dev/integrations/datadog/",
       "name": "Datadog",
-      "description": "Connect Datadog to Pill. Metrics, logs, traces and alerts. Runs on your Hub with credentials kept local.",
+      "description": "Connect Datadog to Pill, the AI workspace on your computer. Metrics, logs, traces and alerts. Your sign-in stays on your own machines.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -112,7 +112,12 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect, sign in with Datadog and approve the access level you want."
+          "text": "Choose Connect and pick your Datadog site."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "Sign in with Datadog and approve access."
         }
       ]
     }
@@ -150,17 +155,19 @@
     </nav>
     <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7C4DAB" d="M18.62 16.41L16.88 15.26L15.42 17.69L13.72 17.2L12.23 19.48L12.31 20.19L20.42 18.7L19.95 13.63ZM11.06 14.22L12.36 14.05C12.57 14.14 12.72 14.18 12.97 14.24C13.36 14.34 13.82 14.44 14.49 14.1C14.65 14.02 14.97 13.72 15.11 13.55L20.44 12.59L20.99 19.17L11.85 20.82ZM20.97 11.85L20.44 11.95L19.43 1.5L2.19 3.5L4.31 20.73L6.33 20.44C6.17 20.21 5.92 19.93 5.49 19.57C4.9 19.08 5.11 18.24 5.46 17.71C5.92 16.82 8.31 15.68 8.18 14.25C8.13 13.73 8.04 13.05 7.56 12.59C7.54 12.78 7.58 12.97 7.58 12.97C7.58 12.97 7.38 12.71 7.28 12.37C7.18 12.24 7.1 12.2 7 12.02C6.93 12.22 6.94 12.46 6.94 12.46C6.94 12.46 6.77 12.08 6.75 11.75C6.65 11.9 6.63 12.17 6.63 12.17C6.63 12.17 6.42 11.57 6.46 11.24C6.37 10.96 6.08 10.4 6.16 9.12C6.69 9.49 7.85 9.4 8.3 8.74C8.45 8.52 8.55 7.92 8.22 6.73C8.01 5.97 7.49 4.84 7.29 4.41L7.27 4.43C7.37 4.78 7.59 5.5 7.68 5.85C7.93 6.92 8 7.29 7.88 7.78C7.78 8.21 7.53 8.49 6.91 8.8C6.29 9.11 5.47 8.35 5.41 8.31C4.81 7.83 4.34 7.04 4.29 6.66C4.24 6.24 4.53 5.99 4.68 5.65C4.47 5.71 4.23 5.82 4.23 5.82C4.23 5.82 4.51 5.53 4.86 5.27C5.01 5.18 5.09 5.12 5.24 4.99A8.54 8.54 0 0 0 4.85 4.99C4.85 4.99 5.21 4.8 5.59 4.65C5.32 4.64 5.05 4.65 5.05 4.65C5.05 4.65 5.87 4.28 6.52 4.01C6.96 3.83 7.4 3.88 7.64 4.24C7.96 4.7 8.3 4.95 9.01 5.11C9.45 4.91 9.59 4.81 10.14 4.66C10.62 4.13 11 4.06 11 4.06C11 4.06 10.82 4.24 10.76 4.51C11.04 4.29 11.34 4.11 11.34 4.11C11.34 4.11 11.22 4.25 11.12 4.48L11.14 4.52C11.46 4.33 11.84 4.18 11.84 4.18C11.84 4.18 11.73 4.31 11.6 4.49C11.85 4.49 12.34 4.5 12.53 4.52C13.65 4.55 13.89 3.32 14.32 3.17C14.86 2.97 15.1 2.86 16.02 3.76C16.81 4.54 17.43 5.93 17.12 6.24C16.87 6.5 16.36 6.14 15.8 5.44A3.03 3.03 0 0 1 15.17 4.07A1.34 1.34 0 0 0 14.74 3.33C14.74 3.33 14.94 3.77 14.94 4.17C14.94 4.38 14.96 5.19 15.31 5.64C15.27 5.7 15.26 5.96 15.22 6.01C14.82 5.53 13.96 5.18 13.82 5.08C14.29 5.47 15.39 6.36 15.81 7.22C16.2 8.03 15.97 8.78 16.17 8.97C16.23 9.03 17.02 10.02 17.18 10.52C17.44 11.39 17.19 12.3 16.84 12.87L15.86 13.02C15.72 12.98 15.63 12.96 15.5 12.88C15.57 12.76 15.71 12.45 15.71 12.38L15.65 12.29C15.35 12.72 14.84 13.13 14.42 13.38C13.86 13.69 13.22 13.64 12.81 13.51C11.63 13.15 10.51 12.35 10.25 12.14C10.25 12.14 10.24 12.31 10.29 12.35C10.59 12.68 11.27 13.29 11.93 13.71L10.52 13.87L11.19 19.04C10.89 19.08 10.84 19.1 10.52 19.14C10.24 18.14 9.7 17.49 9.1 17.1C8.58 16.77 7.86 16.69 7.16 16.83L7.12 16.88A2.49 2.49 0 0 1 8.75 17.27C9.32 17.63 9.78 18.57 9.95 19.13C10.17 19.85 10.32 20.62 9.74 21.43C9.32 22.01 8.11 22.33 7.12 21.64C7.39 22.06 7.74 22.4 8.22 22.47C8.93 22.57 9.6 22.44 10.06 21.97C10.46 21.56 10.66 20.71 10.61 19.82L11.24 19.73L11.46 21.33L21.81 20.09ZM14.67 7.49C14.64 7.56 14.59 7.6 14.66 7.82L14.67 7.83L14.68 7.86L14.71 7.92C14.83 8.17 14.96 8.41 15.19 8.53C15.25 8.52 15.31 8.51 15.37 8.51C15.58 8.5 15.72 8.53 15.8 8.58C15.81 8.54 15.81 8.47 15.8 8.38C15.79 8.07 15.87 7.53 15.26 7.24C15.03 7.13 14.7 7.17 14.59 7.3A.26 .26 0 0 1 14.65 7.31C14.81 7.37 14.7 7.42 14.67 7.49M16.38 10.46C16.3 10.42 15.93 10.43 15.66 10.46C15.16 10.52 14.62 10.7 14.5 10.79C14.29 10.96 14.38 11.25 14.54 11.37C14.99 11.7 15.38 11.93 15.8 11.87C16.05 11.84 16.27 11.44 16.43 11.07C16.54 10.82 16.54 10.55 16.38 10.46M11.94 7.89C12.08 7.75 11.24 7.58 10.58 8.02C10.09 8.35 10.08 9.06 10.54 9.46C10.59 9.5 10.63 9.53 10.66 9.55A4.17 4.17 0 0 1 11.88 9.19C11.98 9.08 12.1 8.89 12.07 8.54C12.03 8.07 11.67 8.14 11.94 7.89"/></svg></span>
     <h1 class="ig-h1">Datadog in <span class="nm" translate="no">Pill</span></h1>
-    <p class="lede">Metrics, logs, traces and alerts. Follows an alert from its monitor into the logs, traces and dashboards behind it.</p>
+    <p class="lede">Metrics, logs, traces and alerts.</p>
+    <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
     <div class="ig-box">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#software-cloud">Software &amp; cloud</a></dd>
         <dt>Sign-in</dt><dd>OAuth 2.0</dd>
-        <dt>Runs on</dt><dd>Remote MCP from your Hub</dd>
+        <dt>Runs on</dt><dd>Datadog’s servers</dd>
         <dt>Access levels</dt><dd>Read-only, Standard</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
         <dt>Platforms</dt><dd>macOS, Linux</dd>
-        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
+        <dt>Shared with</dt><dd>Datadog, and your AI provider</dd>
         <dt>AI training</dt><dd>Never by us</dd>
         <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
       </dl>
@@ -171,7 +178,8 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Datadog</b>.</span></li>
-      <li><span>Choose Connect, sign in with Datadog and approve the access level you want.</span></li>
+      <li><span>Choose <b>Connect</b> and pick your Datadog site.</span></li>
+      <li><span>Sign in with Datadog and approve access.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -183,6 +191,7 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
+      <dt>What it does</dt><dd>Follows an alert from its monitor into the logs, traces and dashboards behind it.</dd>
       <dt>Signing in</dt><dd>You sign in on Datadog’s own page and approve what <span class="nm" translate="no">Pill</span> gets. It never sees your password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
@@ -190,14 +199,15 @@
 
     <h2>Where your data goes</h2>
     <dl class="doc-qa">
-      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects directly to Datadog’s hosted MCP server, never through a <span class="nm" translate="no">Pill</span> proxy.</dd>
-      <dt>Where it is kept</dt><dd>Your sign-in token and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Datadog data or credentials on its servers.</dd>
-      <dt>Where it goes</dt><dd>Requests go from your Hub to Datadog’s MCP server under your own terms with Datadog. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it.</dd>
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects straight to Datadog’s MCP server, never through one of ours.</dd>
+      <dt>Where it is processed</dt><dd>On Datadog’s servers, under your own terms with Datadog. What Datadog keeps is up to those terms.</dd>
+      <dt>Where <span class="nm" translate="no">Pill</span> keeps it</dt><dd>Your sign-in and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
       <dt>AI training</dt><dd>We never use your Datadog data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how Datadog and your AI provider handle what they receive.</dd>
     </dl>
 
     <h2>Disconnect any time</h2>
-    <p>Open <b>Settings › Integrations › Datadog</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+    <p>Open <b>Settings › Integrations › Datadog</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, <span class="nm" translate="no">Pill</span> tells you. Where Datadog lets you revoke access or delete a key, you can end it there too.</p>
 
     <h2>Related integrations</h2>
     <ul class="ig-list">

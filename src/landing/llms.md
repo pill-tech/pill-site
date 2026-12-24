@@ -1,6 +1,6 @@
 # Pill
 
-> What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for macOS and Linux. In each project, your agents share one memory and work in parallel: what one learns, the others can use, and only what needs your yes comes back to you. It comes with 220+ built-in integrations, from Google Workspace to GitHub. Free and open source under the MIT License.
+> What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for macOS and Linux. In each project, your agents share one memory and work in parallel: what one learns, the others can use, and only what needs your yes comes back to you. It comes with {{count}} built-in integrations, from Google Workspace to GitHub. Free and open source under the MIT License.
 
 Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev. Every statement below is taken from the pages it links to.
 
@@ -24,7 +24,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Just text it: alongside your projects, a personal assistant lives in iMessage, WhatsApp or Telegram. It handles your own life in a space of its own, and texts you when something in a project is urgent; the rest waits in your Inbox.
 - Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. It also works with Muse, OpenCode and Pi. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
 - Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, each in its own project’s mind.
-- Use our built-in tools, or build your own: 220+ integrations are built in, and each is connected with a click and a sign-in. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Notion, PDFs, Shopify, Xero, HubSpot, Zoho CRM, Bookkeeping, GitHub, GitLab, Figma, Cloudflare, AWS, Google Cloud, Vercel and Docker.
+- Use our built-in tools, or build your own: {{count}} integrations are built in. {{open}} of them need no sign-in; the rest connect with a sign-in or a key. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Notion, PDFs, Shopify, Xero, HubSpot, Zoho CRM, Bookkeeping, GitHub, GitLab, Figma, Cloudflare, AWS, Google Cloud, Vercel and Docker.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
 - If a tool is missing, ask in one message, and Pill builds the plugin.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.

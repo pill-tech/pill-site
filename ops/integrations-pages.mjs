@@ -37,6 +37,8 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   });
   const catOf = Object.fromEntries(cats.map(c => [c.id, c]));
   const list = cats.flatMap(c => c.of), count = list.length;
+  // How many ask for no sign-in and no key at all.
+  const open = list.filter(e => e.sign_in.every(f => f === 'none')).length;
 
   const svg = slug => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[slug]}</svg>`;
   const use = slug => `<svg aria-hidden="true"><use href="{{sprite}}#${slug}"/></svg>`;
@@ -51,38 +53,44 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
     return e.online === 'yes' || online.has(e.slug) ? 'local_open' : 'offline';
   };
   const DATA = {mac: 'macos_local_app', remote: 'remote_mcp_auth', remote_open: 'remote_mcp_public', signed_in: 'local_networked', local_open: 'local_open', offline: 'local_offline'};
-  const DESC = {mac: 'descriptionMac', remote: 'descriptionNetworked', remote_open: 'descriptionRemoteOpen', signed_in: 'descriptionNetworked', local_open: 'descriptionLocalOpen', offline: 'descriptionLocalOffline'};
   const RUNS = {any_machine: 'any_node', one_machine: 'local_host_only', mac: 'macos_node_only'};
 
   const words = e => {
-    const ways = copy.signInWaysFor[e.slug] ?? said(e.sign_in.map(f => copy.signInWays[f]).filter((w, i, all) => w && all.indexOf(w) === i), 'or');
-    return {name: e.name, alias: copy.toolAliases[e.slug] ?? '', summary: e.summary, ways, levels: said(e.levels.map(l => label.capabilityTier[l]), 'or'), count};
+    const host = copy.hosts[e.slug] ?? put('{name}’s servers', {name: e.name});
+    return {name: e.name, alias: copy.toolAliases[e.slug] ?? '', summary: e.summary, host, Host: host[0].toUpperCase() + host.slice(1), levels: said(e.levels.map(l => label.capabilityTier[l]), 'or'), count};
   };
   const facts = e => {
-    const k = kind(e), c = catOf[e.category], alias = copy.toolAliases[e.slug];
+    const k = kind(e), c = catOf[e.category], alias = copy.toolAliases[e.slug], own = copy.factsFor[e.slug] ?? {}, v = words(e);
     return [
       ['Category', `<a href="${HUB}#${c.anchor}">${esc(c.label)}</a>`],
       alias && ['Tool', esc(alias)],
-      ['Sign-in', [...new Set(e.sign_in.map(f => label.authFlow[f]))].join(', ')],
-      ['Runs on', label.runtimeMode[e.mode === 'remote_mcp' ? 'remote_mcp' : `${e.mode}_${RUNS[e.runs_on]}`]],
+      ['Sign-in', esc(copy.setup[e.slug]?.fact ?? [...new Set(e.sign_in.map(f => label.authFlow[f]))].join(', '))],
+      ['Runs on', esc(put(label.runtimeMode[e.mode === 'remote_mcp' ? 'remote_mcp' : `${e.mode}_${RUNS[e.runs_on]}`], v))],
       ['Access levels', e.levels.map(l => label.capabilityTier[l]).join(', ')],
-      e.accounts && ['Accounts', 'Multiple accounts'],
-      ['Platforms', label.platforms[e.platforms.length === 2 ? 'macos_linux' : `${e.platforms[0]}_only`]],
-      ['Your data', label.yourData[k === 'mac' ? 'macos_local_app' : k === 'offline' ? 'local_offline' : 'hub']],
+      accounts(e) && ['Accounts', 'Multiple accounts'],
+      ['Platforms', label.platforms[platform(e) ?? 'macos_linux']],
+      ['Kept on', own['Kept on'] ?? label.keptOn[k] ?? label.keptOn.hub],
+      ['Shared with', esc(own['Shared with'] ?? put(label.sharedWith[k], v))],
       ['AI training', 'Never by us'],
       ['Help', '<a href="mailto:support@pill.dev">support@pill.dev</a>'],
     ].filter(Boolean);
   };
-  const flow = e => e.sign_in.length > 1 ? 'several' : e.sign_in[0];
-  const steps = e => copy.setupSteps[flow(e)].map(s => put(s, words(e)));
+  // Open Pill, then what the tool needs before its button is pressed, then the way to it in Settings, then the button and what it asks.
+  const steps = e => {
+    const [first, go, ...rest] = copy.setupSteps[e.sign_in[0]], own = copy.setup[e.slug]?.steps ?? rest, at = own.findIndex(s => /hoose (?:Connect|Add)\b/.test(s));
+    return [first, ...own.slice(0, at), go, ...own.slice(at)].map(s => put(s, words(e)));
+  };
+  // Several accounts are said of what has accounts: Docker and Tailscale keep a profile for each machine, a browser is paired.
+  const accounts = e => e.accounts && !['none', 'extension_pair'].includes(e.sign_in[0]);
   // A step as the page shows it: the way to Pill is a link, and the place in Settings is what to look for.
-  const step = s => `<li><span>${esc(s).replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>')}</span></li>`;
+  const step = s => `<li><span>${esc(s).replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>').replace(/\b[Cc]hoose (Connect\b|Add .+?(?=\.|, and enter| and enter))/, m => m.replace(/(?<=hoose ).+/, '<b>$&</b>'))}</span></li>`;
   const reach = e => {
     const v = words(e), r = copy.reach;
     return [
-      ['Signing in', put(r.signIn[flow(e) === 'none' && kind(e) !== 'offline' ? 'none_open' : flow(e)], v)],
+      [r.does, e.about ?? copy.aboutFallbacks[e.slug]],
+      ['Signing in', put(copy.setup[e.slug]?.access ?? r.signIn[e.sign_in[0] === 'none' && kind(e) !== 'offline' ? 'none_open' : e.sign_in[0]], v)],
       ['Access', put(r.levels[e.levels.length > 1 ? 'many' : e.levels[0] === 'read_only' ? 'read_only' : 'one'], v)],
-      e.accounts && ['Accounts', r.accounts],
+      accounts(e) && ['Accounts', r.accounts],
       e.mac_permissions && ['macOS permissions', put(r.macPermissions, {permissions: said(e.mac_permissions.map(p => label.osPermissions[p].replace(/ access in .*| in .*/, '')), 'and')})],
     ].filter(Boolean);
   };
@@ -105,6 +113,15 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
     const long = put(t.titleWithAlias, v);
     return long.length <= 65 ? long : put(t.titleWithAliasShort, v);
   };
+  // The one platform a tool works on, where it is not both.
+  const platform = e => e.platforms.length === 2 ? undefined : `${e.platforms[0]}_only`;
+  const leave = e => put(copy.disconnectFor[e.slug] ?? copy.disconnectCopy[e.leaves === 'remove' ? 'remove' : kind(e) === 'mac' ? 'mac' : e.sign_in[0] === 'none' ? 'open' : 'signed_in'], words(e));
+  // For a search result: whole sentences, as many as fit.
+  const about = e => {
+    const all = put(copy.detailTemplates.description[e.slug] ?? copy.detailTemplates.description[kind(e)], words(e)).split(/(?<=\.) (?=[A-Z])/);
+    while (all.length > 1 && all.join(' ').length > 158) all.pop();
+    return cut(all.join(' '), 158);
+  };
   // The size its name is set in: the largest of three (site.css's own, .m, .s) at which "<name> in Pill" takes two lines beside the
   // text. The numbers are the letters a line of each holds.
   const size = e => {
@@ -118,19 +135,21 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
 
   const fill = (template, v) => template.replace(/\{\{(\w+)\}\}/g, (all, k) => v[k] ?? all);
   const page = e => {
-    const v = words(e), open = e.sign_in[0] === 'none', c = catOf[e.category], note = by(e);
+    const v = words(e), free = e.sign_in[0] === 'none', c = catOf[e.category], note = by(e), only = platform(e);
     return fill(detail, {
       icon: svg(e.slug), name: esc(e.name), size: size(e), cat: esc(c.label), anchor: c.anchor,
-      lede: esc(`${e.summary}. ${e.about ?? copy.aboutFallbacks[e.slug]}`),
+      lede: esc(e.summary + '.'), intro: esc(copy.intro),
+      only: only ? `\n      <p class="ig-only">${copy.platformNote[only]}</p>` : '',
       facts: facts(e).map(([t, d]) => `        <dt>${t}</dt><dd>${d}</dd>`).join('\n'),
-      setup: `${open ? 'Use' : 'Open'} ${esc(e.name)} in Pill`,
+      setup: `${free ? 'Use' : 'Open'} ${esc(e.name)} in Pill`,
       steps: steps(e).map(s => '      ' + step(s)).join('\n'),
       askHeading: copy.detailTemplates.askHeading,
       asks: copy.prompts[e.slug].map(a => `      <li>${esc(a)}</li>`).join('\n'),
       reach: qa(reach(e)),
       instead: e.instead ? `\n    <div class="doc-note"><p>${esc(e.instead.says)} <a href="${at(e.instead.slug)}">${esc(e.instead.name)}</a>.</p></div>` : '',
       data: qa((copy.whereDataGoesFor[e.slug] ?? copy.whereDataGoes[DATA[kind(e)]]).map(r => [r.term, put(r.detail, v)])),
-      disconnect: esc(put(copy.disconnectCopy[kind(e) === 'mac' ? 'local_permission' : open ? 'none' : 'authenticated'], v)).replace(/Settings › Integrations › .+?(?= and choose)/, '<b>$&</b>').replace('System Settings › Privacy &amp; Security', '<b>$&</b>'),
+      leaving: e.leaves === 'remove' ? 'Remove it any time' : 'Disconnect any time',
+      disconnect: esc(leave(e)).replace(/Settings › Integrations › .+?(?= and choose|\. The last)/, '<b>$&</b>').replace('System Settings › Privacy &amp; Security', '<b>$&</b>'),
       related: near(e).map(x => '      ' + row(x, svg)).join('\n'),
       fine: note ? `\n    <p class="fine">${esc(note)}</p>` : '',
     });
@@ -138,10 +157,10 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
 
   // The directory. Its picture is one mark for each integration, in the order the list below has them.
   const SHOWN = 'github', first = manifest.integrations.find(e => e.slug === SHOWN) ?? list[0];
-  const index = list.map(e => ({s: e.slug, k: [copy.toolAliases[e.slug], catOf[e.category].label, ...e.sign_in.map(f => label.authFlow[f])].filter(Boolean).join(' '), p: copy.prompts[e.slug]}));
+  const index = list.map(e => ({s: e.slug, a: [copy.toolAliases[e.slug], ...(copy.searchTerms[e.slug] ?? [])].filter(Boolean).join(', '), k: [catOf[e.category].label, copy.setup[e.slug]?.fact ?? label.authFlow[e.sign_in[0]]].join(' '), p: copy.prompts[e.slug]}));
   const hubBody = fill(hub, {
     h1: copy.hub.h1, lede: esc(put(copy.hub.lede, {count})), count: String(count),
-    facts: copy.hub.facts.map(f => `      <dt>${f.label}</dt><dd>${put(f.value, {count})}</dd>`).join('\n'),
+    facts: copy.hub.facts.map(f => `      <dt>${f.label}</dt><dd>${put(f.value, {count, open})}</dd>`).join('\n'),
     wall: cats.map(c => c.of.map(e => `<a href="${at(e.slug)}" tabindex="-1" data-s="${e.slug}"${e === first ? ' class="lit"' : ''}>${use(e.slug)}</a>`).join('')).join('\n      '),
     shownIcon: use(first.slug), shownName: esc(first.name), shownAsk: esc(copy.prompts[first.slug][0]),
     cats: cats.map(c => `        <li><a href="#${c.anchor}" data-c="${c.anchor}">${esc(c.label)}<span>${c.of.length}</span></a></li>`).join('\n'),
@@ -152,16 +171,15 @@ ${c.subs.map(s => `${s.label ? `        <h3>${esc(s.label)}</h3>\n` : ''}       
       </section>`).join('\n'),
   });
 
-  const desc = s => cut(s, 158);
   const pages = [
-    {key: 'integrations', file: 'integrations/index.html', title: put(copy.hub.title, {count}), crumb: CRUMB, desc: desc(put(copy.hub.description, {count})), analytics: true, ig: 'hub', body: hubBody, items: list.map(e => ({name: e.name, slug: e.slug}))},
+    {key: 'integrations', file: 'integrations/index.html', title: put(copy.hub.title, {count}), crumb: CRUMB, desc: put(copy.hub.description, {count}), analytics: true, ig: 'hub', body: hubBody, items: list.map(e => ({name: e.name, slug: e.slug}))},
     ...list.map(e => ({
       key: `integrations/${e.slug}`, file: `integrations/${e.slug}/index.html`, title: title(e), crumb: e.name,
-      desc: desc(put(copy.detailTemplates[DESC[kind(e)]], words(e))), analytics: true, ig: 'detail', body: page(e), steps: steps(e), setup: `${e.sign_in[0] === 'none' ? 'Use' : 'Open'} ${e.name} in Pill`,
+      desc: about(e), analytics: true, ig: 'detail', body: page(e), steps: steps(e), setup: `${e.sign_in[0] === 'none' ? 'Use' : 'Open'} ${e.name} in Pill`,
     })),
   ];
   return {
-    pages, count, held: manifest.held,
+    pages, count, open, held: manifest.held,
     // One drawing of every mark, for the page that shows them all. The pages of one integration carry their own few.
     sprite: `<svg xmlns="http://www.w3.org/2000/svg">\n${list.map(e => `<symbol id="${e.slug}" viewBox="0 0 24 24">${icons[e.slug]}</symbol>`).join('\n')}\n</svg>\n`,
     index: JSON.stringify(index) + '\n',

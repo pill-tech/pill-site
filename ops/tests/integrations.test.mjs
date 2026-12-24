@@ -46,10 +46,52 @@ describe('what is published', {concurrency: true}, () => {
     for (const p of ['', 'github/', 'xero/']) assert.ok(read(`public/integrations/${p}index.html`).includes('/assets/analytics.js'), p);
     for (const p of ['', 'reconnect/', 'disconnect/']) assert.ok(!read(`public/integrations/quickbooks/${p}index.html`).includes('analytics.js'), p);
   });
+  test('a page says what its own setup asks for, before a reader goes looking for a key', () => {
+    const steps = s => (read(`public/integrations/${s}/index.html`).match(/<ol class="doc-steps">[\s\S]*?<\/ol>/) || [''])[0].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    for (const [s, ...want] of [
+      ['wp-cli', 'application password', 'over SSH'], ['inbody', 'country code', 'phone number', 'password'], ['nextcloud-files', 'app password', 'username'], ['nextcloud-talk', 'app password', 'username'],
+      ['contabo', 'Client ID', 'API user', 'API password'], ['microsoft-sentinel', 'Entra ID', 'subscription ID', 'client secret'], ['splunk', 'Install the Splunk MCP Server app', 'MCP server URL'],
+      ['flighty', 'Mac with Flighty signed in', 'iPhone'], ['telegram', 'QR code', 'phone number', 'session string'], ['emails', 'your own OAuth app', 'app password'], ['stripe-link', 'payments, insights or both', 'phrase'],
+      ['shopify', 'Linux machine', 'myshopify.com', 'Approve read access'], ['aws', 'IAM Identity Center', 'access key'], ['cloudflare', 'Cloudflare account', 'API token'], ['gitlab', 'through your browser', 'personal access token'],
+      ['slack', 'your own private app', 'Client ID'], ['google-workspace', 'your own OAuth client'],
+    ]) for (const w of want) assert.ok(steps(s).includes(w), `${s}: no "${w}" in ${steps(s)}`);
+    for (const e of manifest.integrations) {
+      const signsIn = e.sign_in[0] !== 'none', name = e.name.replaceAll('&', '&amp;');
+      assert.ok(steps(e.slug).toLowerCase().includes(signsIn ? 'choose connect' : `choose add ${name.toLowerCase()}`), `${e.slug} does not name the button: ${steps(e.slug)}`);
+    }
+  });
+  test('the HowTo is the steps on the page, word for word', () => {
+    for (const e of manifest.integrations) {
+      const html = read(`public/integrations/${e.slug}/index.html`), plain = t => t.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&').replaceAll('&quot;', '"').trim();
+      const shown = [...html.match(/<ol class="doc-steps">([\s\S]*?)<\/ol>/)[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => plain(m[1]));
+      const told = JSON.parse(html.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'].find(n => n['@type'] === 'HowTo').step.map(s => s.text);
+      assert.deepEqual(told, shown, e.slug);
+    }
+  });
+  test('the last button is the one the app has, and no sign-in is promised to be gone at once', () => {
+    const leaving = s => read(`public/integrations/${s}/index.html`).match(/<h2>(?:Disconnect|Remove it) any time<\/h2>\s*<p>([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
+    for (const s of ['ffmpeg', 'eur-lex', 'kubectl', 'appdrop']) assert.match(leaving(s), /choose Remove\./, s);
+    for (const s of ['docker', 'coingecko', 'tailscale', 'burp-suite', 'github', 'stripe', 'apple-notes']) assert.match(leaving(s), /choose Disconnect\./, s);
+    assert.match(leaving('agent-browser'), /Remove, or Disconnect if it has a profile/);
+    assert.match(leaving('wp-cli'), /Disconnect for a site you signed in to, or Remove for a folder/);
+    assert.match(leaving('your-browser'), /revokes the pairing.*extension stays in your browser/);
+    for (const e of manifest.integrations) if (e.sign_in[0] !== 'none' && !['local_permission', 'extension_pair'].includes(e.sign_in[0]) && e.slug !== 'wp-cli') assert.match(leaving(e.slug), /offline, or the removal cannot be confirmed, Pill tells you/, e.slug);
+  });
+  test('a hosted service does its work on its own servers, and what is uploaded or shared is said', () => {
+    const page = s => read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const e of manifest.integrations.filter(e => e.mode === 'remote_mcp')) {
+      assert.match(page(e.slug), e.slug === 'splunk' ? /Runs on Your own Splunk/ : /Runs on .+?(?:’s|’) servers/, e.slug);
+      assert.match(page(e.slug), /Where it is processed/, e.slug);
+    }
+    for (const e of manifest.integrations) assert.match(page(e.slug), /Shared with .{1,70}AI provider/, e.slug);
+    assert.match(page('appdrop'), /straight to appdrop\.app/);
+    assert.match(page('appdrop'), /Anyone with the install link/);
+    assert.ok(!/Files and results stay on your Hub/.test(page('appdrop')));
+  });
   test('the words follow how a tool signs in and where it runs', () => {
     const page = s => read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, '');
-    assert.match(page('aws'), /Browser device code, API key or token/);
-    assert.match(page('coingecko'), /No account sign-in is required/);
+    assert.match(page('aws'), /IAM Identity Center, or an access key/);
+    assert.match(page('coingecko'), /Nothing to sign in to in Pill/);
     assert.match(page('apple-notes'), /macOS only/);
     assert.match(page('shopify'), /Linux only/);
     assert.match(page('ffmpeg'), /Audio &amp; Video Converter \(FFmpeg\) integration: Pill/);
@@ -65,6 +107,8 @@ describe('what the build refuses', {concurrency: 4}, () => {
   refuses('a word changed on a QuickBooks page', /integrations\/quickbooks: not as Intuit reviewed it/, s => s.edit('src/landing/pages/integrations/quickbooks/index.html', t => t.replace('Which invoices are overdue?', 'Which invoices are late?')));
   refuses('a word changed in its part of the privacy policy', /privacy\/#quickbooks: not as Intuit reviewed it/, s => s.edit('src/landing/pages/privacy.html', t => t.replace('sign-in broker</h2>', 'broker</h2>')));
   refuses('two pages with one title', /the same title as/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'gitlab').name = 'GitHub'; }));
+  refuses('a rounded count beside the real one', /gives a rounded count of integrations/, s => s.edit('src/landing/pages/home/10-faq.html', t => t.replace('{{count}} integrations', '220+ integrations')));
+  refuses('a promise that a sign-in is gone at once', /that a sign-in is gone at once/, s => s.json(DATA + 'copy.json', o => { o.disconnectCopy.signed_in += ' It is gone straight away.'; }));
   refuses('a page nothing makes any more', /public\/integrations\/gone\/index\.html: nothing makes it/, s => { mkdirSync(join(s.dir, 'public/integrations/gone')); writeFileSync(join(s.dir, 'public/integrations/gone/index.html'), 'x'); });
   refuses('a page for one the hub holds back', /which the hub holds back/, s => s.json(DATA + 'manifest.json', o => { o.held.push(o.integrations[0].slug); }));
 });
@@ -77,6 +121,7 @@ describe('the sync', {concurrency: 4}, () => {
   checks('the three files agree', null, () => {});
   checks('a field that is not public', /field install is not allowed/, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].install = {}; }));
   checks('no copy for one held back', /quickbooks: no prompts/, s => s.json(DATA + 'copy.json', o => { delete o.prompts.quickbooks; }));
+  checks('a sign-in with no steps of its own', /github: signs in, and integrations-copy\.json has no setup steps/, s => s.json(DATA + 'copy.json', o => { delete o.setup.github; }));
   checks('one prompt used twice', /has the same prompt as/, s => s.json(DATA + 'copy.json', o => { o.prompts.github[0] = o.prompts.gitlab[0]; }));
 
   /** A clone of pill-tech/pill as far as the sync reads it: the hub's list, and two integrations. */
@@ -92,7 +137,7 @@ describe('the sync', {concurrency: 4}, () => {
   const synced = async (svg, held) => {
     const src = pill(svg, held);
     try {
-      return await site(s => s.json(DATA + 'copy.json', o => { o.prompts = {alpha: ['a', 'b', 'c'], beta: ['d', 'e', 'f']}; o.toolAliases = {}; o.aboutFallbacks = {}; o.onlineTools = []; o.signInWaysFor = {}; o.whereDataGoesFor = {}; o.attributions = {genericSlugs: [], overrides: {}}; }), async dir => {
+      return await site(s => s.json(DATA + 'copy.json', o => { o.prompts = {alpha: ['a', 'b', 'c'], beta: ['d', 'e', 'f']}; o.toolAliases = {}; o.aboutFallbacks = {}; o.onlineTools = []; o.hosts = {}; o.setup = {alpha: {steps: ['Choose Connect.']}, beta: {steps: ['Choose Connect.']}}; o.searchTerms = {}; o.factsFor = {}; o.whereDataGoesFor = {}; o.disconnectFor = {}; o.attributions = {genericSlugs: [], overrides: {}}; }), async dir => {
         const r = await run(dir, 'sync-integrations.mjs', src, 'HEAD'), f = join(dir, DATA + 'manifest.json');
         return {...r, text: readFileSync(f, 'utf8'), icons: existsSync(join(dir, DATA + 'icons.json')) ? readFileSync(join(dir, DATA + 'icons.json'), 'utf8') : ''};
       });
@@ -103,7 +148,7 @@ describe('the sync', {concurrency: 4}, () => {
     assert.equal(r.status, 0, r.out);
     const o = JSON.parse(r.text);
     assert.deepEqual(o.held, ['beta']);
-    assert.deepEqual(o.integrations, [{slug: 'alpha', name: 'alpha', category: 'projects_tasks', summary: 'alpha things', about: 'About it.', mode: 'cli', runs_on: 'any_machine', platforms: ['macos'], levels: ['read_only'], sign_in: ['device_code', 'api_key_guided'], online: 'yes'}]);
+    assert.deepEqual(o.integrations, [{slug: 'alpha', name: 'alpha', category: 'projects_tasks', summary: 'alpha things', about: 'About it.', mode: 'cli', runs_on: 'any_machine', platforms: ['macos'], levels: ['read_only'], sign_in: ['device_code', 'api_key_guided'], online: 'yes', leaves: 'disconnect'}]);
     assert.ok(!/Wrapper|blocked|example\.com|dev\.pill/.test(r.text));
     assert.deepEqual(JSON.parse(r.icons), {alpha: '<g fill="none" stroke="#fff"><path d="M1 1h2"/></g>'});
   });

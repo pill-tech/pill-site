@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Slack integration: Pill</title>
-<meta name="description" content="Connect Slack to Pill. Channels, threads and direct messages. Runs on your Hub with credentials kept local.">
+<meta name="description" content="Connect Slack to Pill, the AI workspace on your computer. Channels, threads and direct messages. Your sign-in stays on your own machines.">
 <link rel="canonical" href="https://pill.dev/integrations/slack/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/slack/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Slack integration: Pill">
-<meta property="og:description" content="Connect Slack to Pill. Channels, threads and direct messages. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="Connect Slack to Pill, the AI workspace on your computer. Channels, threads and direct messages. Your sign-in stays on your own machines.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Slack integration: Pill">
-<meta name="twitter:description" content="Connect Slack to Pill. Channels, threads and direct messages. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="Connect Slack to Pill, the AI workspace on your computer. Channels, threads and direct messages. Your sign-in stays on your own machines.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/slack/",
       "url": "https://pill.dev/integrations/slack/",
       "name": "Slack",
-      "description": "Connect Slack to Pill. Channels, threads and direct messages. Runs on your Hub with credentials kept local.",
+      "description": "Connect Slack to Pill, the AI workspace on your computer. Channels, threads and direct messages. Your sign-in stays on your own machines.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -112,7 +112,12 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect, sign in with Slack and approve the access level you want."
+          "text": "Choose Connect. Slack asks for your own private app: create it in your workspace from the manifest Pill fills in."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "Paste its Client ID and Client Secret, then sign in with Slack."
         }
       ]
     }
@@ -150,17 +155,19 @@
     </nav>
     <span class="ig-ic big"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#E01E5A" d="M5.91 14.77A2.21 2.21 0 0 1 3.71 16.98A2.21 2.21 0 0 1 1.5 14.77A2.21 2.21 0 0 1 3.71 12.56L5.91 12.56L5.91 14.77ZM7.02 14.77A2.21 2.21 0 0 1 9.23 12.56A2.21 2.21 0 0 1 11.44 14.77L11.44 20.29A2.21 2.21 0 0 1 9.23 22.5A2.21 2.21 0 0 1 7.02 20.29L7.02 14.77Z"/><path fill="#36C5F0" d="M9.23 5.91A2.21 2.21 0 0 1 7.02 3.71A2.21 2.21 0 0 1 9.23 1.5A2.21 2.21 0 0 1 11.44 3.71L11.44 5.91L9.23 5.91ZM9.23 7.02A2.21 2.21 0 0 1 11.44 9.23A2.21 2.21 0 0 1 9.23 11.44L3.71 11.44A2.21 2.21 0 0 1 1.5 9.23A2.21 2.21 0 0 1 3.71 7.02L9.23 7.02Z"/><path fill="#2EB67D" d="M18.09 9.23A2.21 2.21 0 0 1 20.29 7.02A2.21 2.21 0 0 1 22.5 9.23A2.21 2.21 0 0 1 20.29 11.44L18.09 11.44L18.09 9.23ZM16.98 9.23A2.21 2.21 0 0 1 14.77 11.44A2.21 2.21 0 0 1 12.56 9.23L12.56 3.71A2.21 2.21 0 0 1 14.77 1.5A2.21 2.21 0 0 1 16.98 3.71L16.98 9.23Z"/><path fill="#ECB22E" d="M14.77 18.09A2.21 2.21 0 0 1 16.98 20.29A2.21 2.21 0 0 1 14.77 22.5A2.21 2.21 0 0 1 12.56 20.29L12.56 18.09L14.77 18.09ZM14.77 16.98A2.21 2.21 0 0 1 12.56 14.77A2.21 2.21 0 0 1 14.77 12.56L20.29 12.56A2.21 2.21 0 0 1 22.5 14.77A2.21 2.21 0 0 1 20.29 16.98L14.77 16.98Z"/></svg></span>
     <h1 class="ig-h1">Slack in <span class="nm" translate="no">Pill</span></h1>
-    <p class="lede">Channels, threads and direct messages. Catches you up on a discussion or finds a decision; replies go out only after you approve them.</p>
+    <p class="lede">Channels, threads and direct messages.</p>
+    <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
     <div class="ig-box">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#everyday-personal">Everyday &amp; personal</a></dd>
-        <dt>Sign-in</dt><dd>OAuth 2.0</dd>
-        <dt>Runs on</dt><dd>Remote MCP from your Hub</dd>
+        <dt>Sign-in</dt><dd>OAuth 2.0, with your own app</dd>
+        <dt>Runs on</dt><dd>Slack’s servers</dd>
         <dt>Access levels</dt><dd>Read-only, Standard</dd>
         <dt>Accounts</dt><dd>Multiple accounts</dd>
         <dt>Platforms</dt><dd>macOS, Linux</dd>
-        <dt>Your data</dt><dd>Kept on your Hub</dd>
+        <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
+        <dt>Shared with</dt><dd>Slack, and your AI provider</dd>
         <dt>AI training</dt><dd>Never by us</dd>
         <dt>Help</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
       </dl>
@@ -171,7 +178,8 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Slack</b>.</span></li>
-      <li><span>Choose Connect, sign in with Slack and approve the access level you want.</span></li>
+      <li><span>Choose <b>Connect</b>. Slack asks for your own private app: create it in your workspace from the manifest <span class="nm" translate="no">Pill</span> fills in.</span></li>
+      <li><span>Paste its Client ID and Client Secret, then sign in with Slack.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -183,21 +191,23 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
-      <dt>Signing in</dt><dd>You sign in on Slack’s own page and approve what <span class="nm" translate="no">Pill</span> gets. It never sees your password.</dd>
+      <dt>What it does</dt><dd>Catches you up on a discussion or finds a decision; replies go out only after you approve them.</dd>
+      <dt>Signing in</dt><dd>You sign in on Slack’s own page, through an app you create there. <span class="nm" translate="no">Pill</span> gets what you approve and never sees your password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
     </dl>
 
     <h2>Where your data goes</h2>
     <dl class="doc-qa">
-      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects directly to Slack’s hosted MCP server, never through a <span class="nm" translate="no">Pill</span> proxy.</dd>
-      <dt>Where it is kept</dt><dd>Your sign-in token and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your Slack data or credentials on its servers.</dd>
-      <dt>Where it goes</dt><dd>Requests go from your Hub to Slack’s MCP server under your own terms with Slack. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it.</dd>
+      <dt>When <span class="nm" translate="no">Pill</span> reads it</dt><dd>When work you started or set up needs it. Your Hub connects straight to Slack’s MCP server, never through one of ours.</dd>
+      <dt>Where it is processed</dt><dd>On Slack’s servers, under your own terms with Slack. What Slack keeps is up to those terms.</dd>
+      <dt>Where <span class="nm" translate="no">Pill</span> keeps it</dt><dd>Your sign-in and what <span class="nm" translate="no">Pill</span> reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers.</dd>
+      <dt>Where it goes</dt><dd>What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask <span class="nm" translate="no">Pill</span> to use with it. Your own terms with each of them apply.</dd>
       <dt>AI training</dt><dd>We never use your Slack data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how Slack and your AI provider handle what they receive.</dd>
     </dl>
 
     <h2>Disconnect any time</h2>
-    <p>Open <b>Settings › Integrations › Slack</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the saved credentials from your Hub’s encrypted store straight away.</p>
+    <p>Open <b>Settings › Integrations › Slack</b> and choose Disconnect. <span class="nm" translate="no">Pill</span> removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, <span class="nm" translate="no">Pill</span> tells you. Where Slack lets you revoke access or delete a key, you can end it there too.</p>
 
     <h2>Related integrations</h2>
     <ul class="ig-list">

@@ -60,8 +60,9 @@
 .ig-ask{width:fit-content;max-width:100%;margin-top:8px!important;padding:.5em .95em;border-radius:18px;background:var(--surface);color:var(--fg)!important;line-height:1.35}
 @media(hover:hover){.ig:hover .ig-ask{background:var(--control)}}
 .ig-none{margin-top:20px}
-.ig-none p{color:var(--reading)}
-.ig-none .mini{margin-top:18px}
+.ig-none p{max-width:48ch;color:var(--reading)}
+.ig-none .mini{margin:18px 8px 0 0}
+.ig-none .ig-clear{background:var(--control);color:var(--fg)}
 .ig-hub .split>div>.button{display:inline-flex;align-items:center;margin-top:28px}
 .ig-hub .split .plug{justify-self:center}
 
@@ -77,7 +78,11 @@
 .ig-doc h1{margin-top:clamp(16px,1.5vw,24px);text-wrap:balance}
 .ig-doc h1.m{font-size:clamp(40px,4.3vw,70px)}
 .ig-doc h1.s{font-size:clamp(35px,3.4vw,56px);letter-spacing:-.045em}
-.ig-doc .lede{max-width:38ch;text-wrap:pretty}
+.ig-doc .lede{max-width:30ch;text-wrap:pretty;color:var(--fg)}
+/* What Pill is, for whoever came straight here from a search. */
+.ig-pill{max-width:42ch;margin-top:12px;color:var(--reading);text-wrap:pretty}
+/* A tool for one platform says so before the way to a download that has two. */
+.ig-only{width:fit-content;margin-bottom:14px;padding:.42em 1em;border-radius:999px;background:var(--surface);font-size:var(--small);font-weight:560}
 .ig-box{position:sticky;top:calc(var(--top-h) + 32px);padding-top:clamp(24px,2.4vw,36px)}
 .doc .ig-box .button{display:inline-flex;align-items:center;text-decoration:none}
 .ig-box .facts{margin-top:clamp(24px,2.4vw,34px)}
@@ -107,8 +112,12 @@
   .ig-top .lede{max-width:48ch}
   .ig-all{display:block;padding-top:0;border-top:0}
   .ig-rail{z-index:5;top:var(--top-h);margin-inline:calc(-1*var(--gutter));padding:12px var(--gutter) 0;background:var(--bg);border-block:var(--edge)}
-  .ig-cats{margin-inline:calc(-1*var(--gutter));overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  .ig-cats{position:relative;margin-inline:calc(-1*var(--gutter));overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
   .ig-cats::-webkit-scrollbar{display:none}
+  /* Where the row goes on, it fades: at its end, at its start, or both. The script says which. */
+  .ig-cats{--l:0px;--r:44px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+  .ig-cats.past{--l:44px}
+  .ig-cats.end{--r:0px}
   .ig-cats ul{display:flex;gap:6px;width:max-content;margin:0;padding:10px var(--gutter) 12px}
   .ig-cats a{padding:0 16px;gap:8px;background:var(--surface)}
   .ig-lists{padding-top:clamp(28px,4.4vw,44px)}

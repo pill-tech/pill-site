@@ -26,8 +26,8 @@ const data = join(dirname(fileURLToPath(import.meta.url)), '..', 'src/landing/da
 const MANIFEST = join(data, 'integrations-manifest.json'), ICONS = join(data, 'integrations-icons.json'), COPY = join(data, 'integrations-copy.json');
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FIELDS = ['slug', 'name', 'category', 'subcategory', 'summary', 'about', 'mode', 'runs_on', 'platforms', 'levels', 'sign_in', 'online', 'mac_permissions', 'accounts', 'instead'];
-const NEEDS = ['slug', 'name', 'category', 'summary', 'mode', 'runs_on', 'platforms', 'levels', 'sign_in', 'online'];
+const FIELDS = ['slug', 'name', 'category', 'subcategory', 'summary', 'about', 'mode', 'runs_on', 'platforms', 'levels', 'sign_in', 'online', 'mac_permissions', 'accounts', 'leaves', 'instead'];
+const NEEDS = ['slug', 'name', 'category', 'summary', 'mode', 'runs_on', 'platforms', 'levels', 'sign_in', 'online', 'leaves'];
 const ONE_OF = {
   mode: ['cli', 'stdio_mcp', 'remote_mcp'],
   runs_on: ['any_machine', 'one_machine', 'mac', 'hub'],
@@ -35,6 +35,7 @@ const ONE_OF = {
   levels: ['read_only', 'standard', 'admin'],
   sign_in: ['remote_mcp_oauth', 'oauth_pkce', 'api_key_guided', 'device_code', 'local_permission', 'none', 'session_vault', 'browser_session', 'qr_code', 'extension_pair'],
   online: ['yes', 'no', 'unsaid'],
+  leaves: ['disconnect', 'remove'],
   mac_permissions: ['calendars', 'reminders', 'automation', 'full_disk_access'],
 };
 const RUNS_ON = {any_node: 'any_machine', local_host_only: 'one_machine', macos_node_only: 'mac', hub_direct: 'hub'};
@@ -83,12 +84,16 @@ function entry(slug, m, shown) {
     runs_on: RUNS_ON[run.execution_locality],
     platforms: SHIPS.filter(os => (run.os_support || []).includes(os)),
     levels: ONE_OF.levels.filter(l => (run.capability_tiers || []).includes(l)),
-    // Several ways in: each kind once, in the order they are offered. Never "none" beside a real one.
-    sign_in: [...new Set(flows)].filter((f, _, all) => f !== 'none' || all.length === 1),
+    // Several ways in: each kind once, in the order they are offered. "none" beside another is a way in too.
+    sign_in: [...new Set(flows)],
     // Whether it reaches the network at all, never which hosts. A program that only talks to this machine does not.
     online: !Array.isArray(hosts) ? 'unsaid' : hosts.some(h => !/^(?:127\.0\.0\.1|localhost|\[?::1\]?)(?::|$)/.test(h)) ? 'yes' : 'no',
     mac_permissions: m.permissions?.os_permissions?.length ? [...m.permissions.os_permissions] : undefined,
     accounts: m.profiles?.multi_profile === true || undefined,
+    // The app's last button: Remove for a tool that keeps no profile, Disconnect for one that does (leaveSays, Detail.tsx). One with
+    // nothing to sign in to still keeps a profile where a vendor hosts it, where it belongs to one machine, or where adding it asks for
+    // anything (NoneKind, SetupKinds.tsx).
+    leaves: flows.some(f => f !== 'none') || run.mode === 'remote_mcp' || run.per_machine || ['local_host_only', 'macos_node_only'].includes(run.execution_locality) || auth.fields?.length || auth.secrets?.length ? 'disconnect' : 'remove',
     instead: m.instead ? {slug: m.instead.id.replace(ID, ''), name: shown(m.instead.id.replace(ID, '')), says: m.instead.says} : undefined,
   };
   return JSON.parse(JSON.stringify(e));
@@ -167,6 +172,8 @@ function agree({manifest, icons, copy}) {
     if (!cat) bad(e.slug, `category ${e.category} has no label`);
     else if (e.subcategory ? !cat.subcategories[e.subcategory] : Object.keys(cat.subcategories).length) bad(e.slug, `subcategory ${e.subcategory} has no label`);
     if (!e.about && !copy.aboutFallbacks[e.slug]) bad(e.slug, 'no about, and no fallback for it');
+    // A sign-in is described by what its own setup asks for, never by its kind alone.
+    if (e.sign_in.some(f => f !== 'none') && !copy.setup[e.slug]?.steps?.length) bad(e.slug, 'signs in, and integrations-copy.json has no setup steps for it');
     if (e.instead && (at[e.instead.slug]?.name !== e.instead.name || Object.keys(e.instead).sort().join() !== 'name,says,slug')) bad(e.slug, 'points to an integration that is not offered');
   }
   if (Object.keys(icons).join() !== slugs.join()) bad('integrations-icons.json', 'not one icon for each integration, in order');
@@ -178,7 +185,7 @@ function agree({manifest, icons, copy}) {
     if (!Array.isArray(asks) || asks.length !== 3 || asks.some(a => typeof a !== 'string' || !a.trim())) bad(s, 'does not have three prompts');
     else for (const a of asks) { if (said.has(a)) bad(s, `has the same prompt as ${said.get(a)}`); said.set(a, s); }
   }
-  for (const [k, of] of [['toolAliases', Object.keys(copy.toolAliases)], ['aboutFallbacks', Object.keys(copy.aboutFallbacks)], ['onlineTools', copy.onlineTools], ['signInWaysFor', Object.keys(copy.signInWaysFor)], ['whereDataGoesFor', Object.keys(copy.whereDataGoesFor)], ['attributions', [...copy.attributions.genericSlugs, ...Object.keys(copy.attributions.overrides)]]])
+  for (const [k, of] of [['toolAliases', Object.keys(copy.toolAliases)], ['aboutFallbacks', Object.keys(copy.aboutFallbacks)], ['onlineTools', copy.onlineTools], ['hosts', Object.keys(copy.hosts)], ...['setup', 'searchTerms', 'factsFor', 'whereDataGoesFor', 'disconnectFor'].map(k => [k, Object.keys(copy[k])]), ['attributions', [...copy.attributions.genericSlugs, ...Object.keys(copy.attributions.overrides)]]])
     for (const s of of) if (!every.includes(s)) bad(`integrations-copy.json ${k}`, `${s} is not built in`);
 }
 

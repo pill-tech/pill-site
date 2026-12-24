@@ -65,6 +65,8 @@ const BUNDLES = {
   'assets/integrations.svg': INT.sprite,
   'assets/integrations.json': INT.index,
 };
+// How many integrations are built in, and how many ask for no sign-in, wherever a page says it.
+const counted = s => s.replaceAll('{{count}}', INT.count).replaceAll('{{open}}', INT.open);
 const versioned = f => `/${f}?v=${sha(BUNDLES[f])}`;
 // The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
 const ANALYTICS = `<script defer src="/assets/analytics.js?v=${sha(rd(join(pub, 'assets/analytics.js'), 'utf8'))}"></script>`;
@@ -86,7 +88,7 @@ function keep(html) {
 // A note for whoever edits a page stays in the source: every comment but a placeholder is left out of what ships.
 const bare = html => html.replace(/[ \t]*<!--(?![A-Z]+-->)[\s\S]*?-->\n?/g, '');
 
-const DESC = 'What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, and 220+ built-in integrations, from Google Workspace to GitHub.';
+const DESC = `What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, and ${INT.count} built-in integrations, from Google Workspace to GitHub.`;
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: what if all your agents operated as a singular hive mind?', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
@@ -116,7 +118,7 @@ const text = h => h.replace(/<[^>]+>/g, '').replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi
   e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m).replace(/\s+/g, ' ').trim();
 // An entity text() does not know survives it: the build stops on one (below) rather than ship "&rsquo;" to crawlers.
 const ENT_LEFT = /&(?:#\d+|#x[0-9a-f]+|\w+);/i;
-const FAQ = [...read('pages/home/10-faq.html').matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
+const FAQ = [...counted(read('pages/home/10-faq.html')).matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map(m => ({q: text(m[1]), a: text(m[2])}));
 
 // The version the home page offers ("Download Pill 1.0 for"); --check holds the page to it.
@@ -161,7 +163,7 @@ function page(pg) {
   const ogTitle = pg.key === 'home' ? 'Pill' : pg.title;
   const url = pageUrl(pg);
   const fill = s => {
-    let t = s.replaceAll('{{p}}', '/').replaceAll('{{count}}', INT.count).replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
+    let t = counted(s).replaceAll('{{p}}', '/').replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
     for (const [k, v] of Object.entries(SVG)) t = t.replaceAll(`<!--${k}-->`, v);
     return t;
   };
@@ -245,7 +247,7 @@ OUT['robots.txt'] = Buffer.from(['User-agent: *', 'Allow: /', '', ...BOTS.flatMa
 // llms.txt (llmstxt.org): src/landing/llms.md as written, with the FAQ's questions and answers in place of <!--FAQ-->.
 // A function replacer, so a "$&" or "$'" in an answer is written as it is.
 const faqMd = FAQ.map(f => `### ${f.q}\n\n${f.a}`).join('\n\n');
-OUT['llms.txt'] = Buffer.from(read('llms.md').replace('<!--FAQ-->', () => faqMd).replaceAll('{{count}}', INT.count).replace('<!--INTEGRATIONS-->', () => INT.llms));
+OUT['llms.txt'] = Buffer.from(counted(read('llms.md')).replace('<!--FAQ-->', () => faqMd).replace('<!--INTEGRATIONS-->', () => INT.llms));
 
 // What must hold of what ships, checked before anything is written.
 const problems = [];
@@ -573,6 +575,7 @@ for (const pg of PAGES) {
       if (new RegExp(`/integrations/${s}/|"s":"${s}"|id="${s}"`).test(OUT[f].toString())) problems.push(`${f}: names ${s}, which the hub holds back`);
   // A page that is no longer made stays in public/ until someone deletes it, and would still be served.
   if (existsSync(join(pub, 'integrations'))) for (const f of walk(join(pub, 'integrations')).map(f => relative(pub, f))) if (!OUT[f]) problems.push(`public/${f}: nothing makes it; delete it`);
+  for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt)$/.test(f) && /\b\d+\+ (?:built-in )?integrations/.test(text(b.toString()))) problems.push(`${f}: gives a rounded count of integrations; write {{count}}`);
   const seen = {title: new Map(), desc: new Map()};
   for (const pg of INDEXED) for (const k of ['title', 'desc']) {
     if (!pg[k]?.trim()) problems.push(`${pg.file}: no ${k}`);
@@ -598,7 +601,11 @@ for (const pg of PAGES) {
     // The prompts are a person's words: a cluster has nodes, and a paper undefined references.
     const own = main.replace(/<ul class="doc-asks">[\s\S]*?<\/ul>/, '');
     if (/\{\{|\{\w+\}/.test(main) || /\bundefined\b|\[object/.test(own)) problems.push(`${pg.file}: a placeholder is left in it`);
-    if (count(/<li><a class="ig" /g) < 4 || count(/<ul class="doc-asks">\n(?:\s*<li>[^\n]+<\/li>\n){3}\s*<\/ul>/g) !== 1 || count(/<ol class="doc-steps">\n(?:\s*<li>[^\n]+<\/li>\n){3}\s*<\/ol>/g) !== 1) problems.push(`${pg.file}: wants three steps, three prompts and at least four related integrations`);
+    if (count(/<li><a class="ig" /g) < 4 || count(/<ul class="doc-asks">\n(?:\s*<li>[^\n]+<\/li>\n){3}\s*<\/ul>/g) !== 1 || count(/<ol class="doc-steps">\n(?:\s*<li>[^\n]+<\/li>\n){3,5}\s*<\/ol>/g) !== 1) problems.push(`${pg.file}: wants three to five steps, three prompts and at least four related integrations`);
+    // What a hosted service does is done on its servers, and a sign-in is not promised to be gone the moment it is disconnected.
+    if (/on your Hub/.test(pg.desc) || /straight away|immediately/.test(own)) problems.push(`${pg.file}: promises where the work is done, or that a sign-in is gone at once`);
+    if (!text(own).includes('Pill is an AI workspace you run on your computer') || own.indexOf('class="ig-pill"') > own.indexOf('class="button signal"')) problems.push(`${pg.file}: asks for an install before it says what Pill is`);
+    if (/<dd>(?:macOS|Linux) only<\/dd>/.test(own) !== /<p class="ig-only">[^<]+<\/p>\s*<a class="button/.test(own)) problems.push(`${pg.file}: does not say its one platform ahead of the install`);
     if (/\bnodes?\b/i.test(text(own).replace(/Node\.js/g, ''))) problems.push(`${pg.file}: says "node" (it is a Hub, or a connected machine)`);
   }
 }

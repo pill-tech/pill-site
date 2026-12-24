@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>231 built-in integrations: Pill</title>
-<meta name="description" content="Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.">
+<meta name="description" content="All 231 built-in integrations for Pill, the AI workspace on your computer, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase.">
 <link rel="canonical" href="https://pill.dev/integrations/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="231 built-in integrations: Pill">
-<meta property="og:description" content="Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.">
+<meta property="og:description" content="All 231 built-in integrations for Pill, the AI workspace on your computer, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,14 +20,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="231 built-in integrations: Pill">
-<meta name="twitter:description" content="Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.">
+<meta name="twitter:description" content="All 231 built-in integrations for Pill, the AI workspace on your computer, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
+<link rel="stylesheet" href="/assets/site.css?v=cb2bf6c1">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=8bd4547b">
-<script defer src="/assets/integrations.js?v=36ee7996"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=f90d148b">
+<script defer src="/assets/integrations.js?v=7b1de135"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -46,7 +46,7 @@
       "@id": "https://pill.dev/integrations/",
       "url": "https://pill.dev/integrations/",
       "name": "Integrations",
-      "description": "Connect 231 built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.",
+      "description": "All 231 built-in integrations for Pill, the AI workspace on your computer, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -1500,12 +1500,13 @@
   <header class="wrap ig-top">
     <div class="ig-intro">
       <h1>Integrations</h1>
-      <p class="lede">Connect 231 built-in tools to <span class="nm" translate="no">Pill</span> with a click and a sign-in. Credentials stay sealed on your computer, and you choose which projects can use each account.</p>
+      <p class="lede"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Connect the tools you use, then choose which projects can use each one and how much agents may do there.</p>
       <a class="button" href="/#download" data-track="cta:integrations-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
       <dt>Built-in</dt><dd>231 integrations</dd>
-      <dt>Categories</dt><dd>8</dd>
-      <dt>Your data</dt><dd>Kept on your Hub</dd>
+      <dt>No sign-in</dt><dd>80 of them</dd>
+      <dt>Access</dt><dd>Set for each project</dd>
+      <dt>Sign-ins</dt><dd>Kept on your own machines</dd>
       <dt>AI training</dt><dd>Never by us</dd>
       <dt>Custom plugins</dt><dd>Ask <span class="nm" translate="no">Pill</span> to build one</dd>
       </dl>
@@ -1527,7 +1528,7 @@
 
   <div class="wrap ig-all" id="all">
     <div class="ig-rail">
-      <form class="ig-find js" action="/integrations/" role="search" data-index="/assets/integrations.json?v=11f55407">
+      <form class="ig-find js" action="/integrations/" role="search" data-index="/assets/integrations.json?v=0c5c88ac">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
         <input id="ig-q" type="search" name="q" aria-label="Search integrations" placeholder="A tool, or a job" autocomplete="off" spellcheck="false" enterkeyhint="search">
       </form>
@@ -1550,7 +1551,12 @@
         <h2>Search results</h2>
         <p id="ig-n" role="status"></p>
         <ul class="ig-list"></ul>
-        <div class="ig-none" hidden><p>Ask for it in one message, and <span class="nm" translate="no">Pill</span> builds the plugin.</p><button class="mini" type="button">Clear search</button></div>
+        <div class="ig-none" hidden>
+          <p></p>
+          <button class="mini ig-wide" type="button">Search all integrations</button>
+          <button class="mini ig-again" type="button">Try again</button>
+          <button class="mini ig-clear" type="button">Clear search</button>
+        </div>
       </div>
       <section class="ig-cat" id="business-finance" aria-labelledby="business-finance-title">
         <h2 id="business-finance-title">Business &amp; finance</h2>

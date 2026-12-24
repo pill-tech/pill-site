@@ -8,21 +8,25 @@
   },
   "hub": {
     "title": "{count} built-in integrations: Pill",
-    "description": "Connect {count} built-in tools to Pill, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase. Runs on your Hub with credentials kept local.",
+    "description": "All {count} built-in integrations for Pill, the AI workspace on your computer, from GitHub, Slack and Google Workspace to Xero, AWS and Supabase.",
     "h1": "Integrations",
-    "lede": "Connect {count} built-in tools to Pill with a click and a sign-in. Credentials stay sealed on your computer, and you choose which projects can use each account.",
+    "lede": "Pill is an AI workspace you run on your computer. Connect the tools you use, then choose which projects can use each one and how much agents may do there.",
     "facts": [
       {
         "label": "Built-in",
         "value": "{count} integrations"
       },
       {
-        "label": "Categories",
-        "value": "8"
+        "label": "No sign-in",
+        "value": "{open} of them"
       },
       {
-        "label": "Your data",
-        "value": "Kept on your Hub"
+        "label": "Access",
+        "value": "Set for each project"
+      },
+      {
+        "label": "Sign-ins",
+        "value": "Kept on your own machines"
       },
       {
         "label": "AI training",
@@ -39,12 +43,16 @@
     "titleWithAlias": "{name} ({alias}) integration: Pill",
     "titleWithAliasShort": "{name} ({alias}): Pill",
     "h1": "{name} in Pill",
-    "descriptionNetworked": "Connect {name} to Pill. {summary}. Runs on your Hub with credentials kept local.",
-    "descriptionLocalOffline": "Use {name} in Pill. {summary}. Runs on your own computer with zero telemetry.",
     "askHeading": "Then ask Pill",
-    "descriptionLocalOpen": "Use {name} in Pill. {summary}. Nothing to sign in to in Pill, and it runs on your own computer.",
-    "descriptionRemoteOpen": "Use {name} in Pill. {summary}. No account needed, straight from your Hub.",
-    "descriptionMac": "Use {name} in Pill. {summary}. It runs on your own Mac, with your permission."
+    "description": {
+      "remote": "Connect {name} to Pill, the AI workspace on your computer. {summary}. Your sign-in stays on your own machines.",
+      "signed_in": "Connect {name} to Pill, the AI workspace on your computer. {summary}. Your sign-in stays on your own machines.",
+      "remote_open": "Use {name} in Pill, the AI workspace on your computer. {summary}. No account needed.",
+      "local_open": "Use {name} in Pill, the AI workspace on your computer. {summary}. Nothing to sign in to in Pill.",
+      "offline": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your own machines.",
+      "mac": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your Mac, with your permission.",
+      "appdrop": "Use {name} in Pill, the AI workspace on your computer. {summary}. Builds go to appdrop.app; anyone with the link can install."
+    }
   },
   "categories": {
     "business_finance": {
@@ -235,7 +243,7 @@
       "cli_any_node": "Your Hub or connected machines",
       "stdio_mcp_local_host_only": "Local MCP on this machine",
       "stdio_mcp_any_node": "Local MCP on your machines",
-      "remote_mcp": "Remote MCP from your Hub"
+      "remote_mcp": "{Host}"
     },
     "capabilityTier": {
       "read_only": "Read-only",
@@ -253,10 +261,18 @@
       "automation": "Automation access in macOS Privacy & Security",
       "full_disk_access": "Full Disk Access in macOS Privacy & Security"
     },
-    "yourData": {
-      "local_offline": "Stays on your computer",
-      "macos_local_app": "Stays on your Mac and Hub",
-      "hub": "Kept on your Hub"
+    "keptOn": {
+      "offline": "Your own machines",
+      "mac": "Your Mac and your Hub",
+      "hub": "Your Hub and connected machines"
+    },
+    "sharedWith": {
+      "offline": "Your AI provider",
+      "mac": "Your AI provider",
+      "remote": "{name}, and your AI provider",
+      "remote_open": "{name}, and your AI provider",
+      "signed_in": "{name}, and your AI provider",
+      "local_open": "Services it connects to, and your AI provider"
     }
   },
   "setupSteps": {
@@ -273,7 +289,7 @@
     "api_key_guided": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Paste an API key or access token from {name}. Pill seals it on your Hub."
+      "Choose Connect, then paste an API key or access token from {name}."
     ],
     "device_code": [
       "Open Pill. New here? Install Pill first.",
@@ -288,7 +304,7 @@
     "none": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Choose Add {name} and pick which projects can use it. There is nothing to sign in to in Pill."
+      "Choose Add {name}. Then pick the projects that can use it."
     ],
     "session_vault": [
       "Open Pill. New here? Install Pill first.",
@@ -309,22 +325,17 @@
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
       "Choose Connect, add the extension to Chrome or Edge and pair it with Pill."
-    ],
-    "several": [
-      "Open Pill. New here? Install Pill first.",
-      "Go to Settings › Integrations › {name}.",
-      "Choose Connect and sign in {ways}."
     ]
   },
   "whereDataGoes": {
     "local_networked": [
       {
         "term": "When Pill reads it",
-        "detail": "When work you started or set up needs it. Requests go straight from your Hub or connected machine to {name}, never through Pill’s servers."
+        "detail": "When work you started or set up needs it. Requests go straight from your Hub or connected machine to {name}, never through Pill’s servers. {name} handles them on its own side."
       },
       {
-        "term": "Where it is kept",
-        "detail": "What Pill reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your {name} data or credentials on its servers."
+        "term": "Where Pill keeps it",
+        "detail": "What Pill reads, and your saved sign-in, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers."
       },
       {
         "term": "Where it goes",
@@ -356,15 +367,19 @@
     "remote_mcp_auth": [
       {
         "term": "When Pill reads it",
-        "detail": "When work you started or set up needs it. Your Hub connects directly to {name}’s hosted MCP server, never through a Pill proxy."
+        "detail": "When work you started or set up needs it. Your Hub connects straight to {name}’s MCP server, never through one of ours."
       },
       {
-        "term": "Where it is kept",
-        "detail": "Your sign-in token and what Pill reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your {name} data or credentials on its servers."
+        "term": "Where it is processed",
+        "detail": "On {host}, under your own terms with {name}. What {name} keeps is up to those terms."
+      },
+      {
+        "term": "Where Pill keeps it",
+        "detail": "Your sign-in and what Pill reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers."
       },
       {
         "term": "Where it goes",
-        "detail": "Requests go from your Hub to {name}’s MCP server under your own terms with {name}. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it."
+        "detail": "What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
       },
       {
         "term": "AI training",
@@ -374,15 +389,19 @@
     "remote_mcp_public": [
       {
         "term": "When Pill reads it",
-        "detail": "When work you started or set up needs it. Your Hub queries {name}’s hosted MCP server directly, never through a Pill proxy."
+        "detail": "When work you started or set up needs it. Your Hub connects straight to {name}’s MCP server, never through one of ours."
       },
       {
-        "term": "Where it is kept",
-        "detail": "What Pill reads is kept on your Hub and the machines you connect to it. No account sign-in is required, and Pill Technologies OÜ never stores your queries or results."
+        "term": "Where it is processed",
+        "detail": "On {host}, under {name}’s terms. What {name} keeps is up to those terms."
+      },
+      {
+        "term": "Where Pill keeps it",
+        "detail": "What Pill reads is kept on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores it."
       },
       {
         "term": "Where it goes",
-        "detail": "Queries go from your Hub to {name}’s MCP server under {name}’s terms. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it."
+        "detail": "What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
       },
       {
         "term": "AI training",
@@ -431,9 +450,10 @@
     ]
   },
   "disconnectCopy": {
-    "authenticated": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the saved credentials from your Hub’s encrypted store straight away.",
-    "local_permission": "Open Settings › Integrations › {name} and choose Disconnect, or revoke access at any time in macOS System Settings › Privacy & Security.",
-    "none": "Open Settings › Integrations › {name} and choose Disconnect. Anything it already made for you stays until you delete it."
+    "signed_in": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, Pill tells you. Where {name} lets you revoke access or delete a key, you can end it there too.",
+    "mac": "Open Settings › Integrations › {name} and choose Disconnect. The macOS permission stays until you turn it off in System Settings › Privacy & Security.",
+    "open": "Open Settings › Integrations › {name} and choose Disconnect. Agents can no longer use it. Files it already made stay where they were saved.",
+    "remove": "Open Settings › Integrations › {name} and choose Remove. Agents can no longer use it. Files it already made stay where they were saved."
   },
   "toolAliases": {
     "actionlint": "actionlint",
@@ -531,13 +551,6 @@
     },
     "toolTemplate": "{alias} is made by its own authors. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the {alias} project."
   },
-  "signInWays": {
-    "remote_mcp_oauth": "through your browser",
-    "oauth_pkce": "through your browser",
-    "device_code": "with a one-time code in your browser",
-    "api_key_guided": "with a key or token you create",
-    "qr_code": "with a QR code"
-  },
   "reach": {
     "signIn": {
       "remote_mcp_oauth": "You sign in on {name}’s own page and approve what Pill gets. It never sees your password.",
@@ -550,7 +563,6 @@
       "browser_session": "You sign in to {name} yourself, in a browser window Pill opens.",
       "qr_code": "You link Pill as a device by scanning a code with your phone.",
       "extension_pair": "You pair your own browser. Agents work in a window of their own that you can watch or close.",
-      "several": "You choose how: {ways}. What you allow there is the most Pill can do.",
       "none_open": "Nothing to sign in to in Pill."
     },
     "levels": {
@@ -559,7 +571,8 @@
       "many": "{levels}, set for each project. An agent that needs more asks in your Inbox."
     },
     "accounts": "Add more than one, such as work and personal, and choose which projects use each.",
-    "macPermissions": "{permissions}."
+    "macPermissions": "{permissions}.",
+    "does": "What it does"
   },
   "onlineTools": [
     "bruno",
@@ -569,9 +582,6 @@
     "mlflow",
     "tailscale"
   ],
-  "signInWaysFor": {
-    "emails": "with Google or Microsoft, or with an app password from your mail provider"
-  },
   "whereDataGoesFor": {
     "emails": [
       {
@@ -608,6 +618,2277 @@
         "term": "AI training",
         "detail": "We never use what is in your browser to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
       }
+    ],
+    "appdrop": [
+      {
+        "term": "What is uploaded",
+        "detail": "The app builds you ask it to share. Your Hub or connected machine sends them straight to appdrop.app, which is run by Firewood, Inc."
+      },
+      {
+        "term": "Who can install",
+        "detail": "Anyone with the install link. On an iPhone, AppDrop also handles the Apple sign-in of the person installing."
+      },
+      {
+        "term": "What stays with you",
+        "detail": "The private key that publishes new versions is kept sealed on your Hub, and agents never see it. Pill Technologies OÜ never receives the builds or the key."
+      },
+      {
+        "term": "Where else it goes",
+        "detail": "What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      }
+    ],
+    "splunk": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Your Hub connects straight to the MCP server on your own Splunk, never through one of ours."
+      },
+      {
+        "term": "Where it is processed",
+        "detail": "On your own Splunk, Cloud or Enterprise. Searches run there, with the role and limits of the token you gave."
+      },
+      {
+        "term": "Where Pill keeps it",
+        "detail": "Your sign-in and what Pill reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores them on its servers."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your {name} data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how {name} and your AI provider handle what they receive."
+      }
+    ]
+  },
+  "setup": {
+    "airtable": {
+      "steps": [
+        "Choose Connect, sign in with Airtable, and pick the bases and workspaces Pill may reach."
+      ]
+    },
+    "alibaba-cloud": {
+      "fact": "AccessKey pair",
+      "steps": [
+        "In Alibaba Cloud, create an AccessKey pair for a RAM user, not the root account.",
+        "Choose Connect, pick your region, and paste the AccessKey ID and secret."
+      ]
+    },
+    "alpha-vantage": {
+      "fact": "Free API key, on its own page",
+      "steps": [
+        "Get a free API key from Alpha Vantage.",
+        "Choose Connect, and enter the key on Alpha Vantage’s own sign-in page."
+      ],
+      "access": "You enter a free API key on Alpha Vantage’s own page, not in Pill."
+    },
+    "amazon-sp": {
+      "steps": [
+        "Choose Connect, sign in to Seller Central and approve access. Amazon’s server is in beta for US stores, and new sellers may be put on a waitlist."
+      ]
+    },
+    "amplitude": {
+      "steps": [
+        "Choose Connect and pick the region your Amplitude organization is in.",
+        "Sign in with Amplitude and approve access."
+      ]
+    },
+    "apple-calendar": {
+      "steps": [
+        "Choose Connect, and allow Pill to use your calendars when macOS asks. Every account Calendar syncs is included."
+      ]
+    },
+    "apple-notes": {
+      "steps": [
+        "Choose Connect, and allow Pill to control Notes when macOS asks. It reads every account Notes shows."
+      ]
+    },
+    "apple-reminders": {
+      "steps": [
+        "Choose Connect, and allow Pill to use your reminders when macOS asks. Every list Reminders syncs is included."
+      ]
+    },
+    "argocd": {
+      "fact": "API token",
+      "steps": [
+        "In Argo CD, create an API token for an account with the access agents should have.",
+        "Choose Connect, enter your server’s address and paste the token."
+      ]
+    },
+    "asana": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. Asana asks for your own app: create one with the redirect address Pill shows.",
+        "Paste its Client ID and Client secret, then sign in with Asana."
+      ],
+      "access": "You sign in on Asana’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "ashby": {
+      "steps": [
+        "Ask an Ashby admin to turn on the MCP server, under Opt-In Features.",
+        "Choose Connect and sign in to Ashby as yourself."
+      ]
+    },
+    "attio": {
+      "steps": [
+        "Choose Connect, sign in with Attio, and pick the workspace Pill may reach."
+      ]
+    },
+    "aws": {
+      "fact": "IAM Identity Center, or an access key",
+      "steps": [
+        "Choose Connect. Sign in through your AWS access portal with IAM Identity Center, or paste an access key you made for an IAM user."
+      ],
+      "access": "You sign in through IAM Identity Center, with no key to copy, or give Pill an access key. The role or user you pick sets the most Pill can do."
+    },
+    "azure": {
+      "steps": [
+        "Choose Connect, and enter the code Pill shows on Microsoft’s device sign-in page."
+      ]
+    },
+    "better-stack": {
+      "steps": [
+        "Choose Connect, sign in with your Better Stack account and approve access."
+      ]
+    },
+    "bigcapital": {
+      "fact": "API key",
+      "steps": [
+        "In Bigcapital, make an API key.",
+        "Choose Connect, enter your Bigcapital’s https address and paste the key."
+      ]
+    },
+    "bitwarden": {
+      "fact": "Personal API key, and your vault password when asked",
+      "steps": [
+        "In Bitwarden, copy your personal API key: its client_id and client_secret.",
+        "Choose Connect and paste them. For EU or self-hosted Bitwarden, add your server’s address."
+      ]
+    },
+    "box": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. A Box admin creates your company’s own credentials, with the redirect address Pill shows.",
+        "Paste the Client ID and Client Secret, then sign in with Box."
+      ],
+      "access": "You sign in on Box’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "brex": {
+      "steps": [
+        "Ask a Brex admin to turn on the Brex in AI assistants beta.",
+        "Choose Connect, sign in to Brex and approve access."
+      ]
+    },
+    "browser-use-cloud": {
+      "fact": "API key",
+      "steps": [
+        "Create an API key in your Browser Use Cloud dashboard.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "buffer": {
+      "steps": [
+        "Choose Connect, sign in with Buffer and approve access."
+      ]
+    },
+    "buildkite": {
+      "fact": "API access token",
+      "steps": [
+        "In Buildkite, create an API access token for your organization. Read scopes are enough unless agents should start builds.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "burp-suite": {
+      "steps": [
+        "Open Burp Suite on this machine, with PortSwigger’s MCP Server extension on.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "cadquery": {
+      "steps": [
+        "Have Python 3.11 to 3.14 on the machine that will run it.",
+        "Choose Add {name}. It is about 1 GB. Then pick the projects that can use it."
+      ]
+    },
+    "cal-com": {
+      "steps": [
+        "Choose Connect, sign in to Cal.com, and approve what it says it will share."
+      ]
+    },
+    "canny": {
+      "steps": [
+        "Choose Connect, sign in with Canny, and authorize Pill for your workspace."
+      ]
+    },
+    "circleci": {
+      "fact": "Personal API token",
+      "steps": [
+        "In CircleCI’s User Settings, create a personal API token.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "clickup": {
+      "steps": [
+        "Choose Connect, sign in with ClickUp, and approve the Workspaces Pill may reach."
+      ]
+    },
+    "close-crm": {
+      "steps": [
+        "Choose Connect, sign in with Close and approve access. Pill asks only for what the level you pick needs."
+      ]
+    },
+    "cloudflare": {
+      "fact": "Cloudflare account, or an API token",
+      "steps": [
+        "Choose Connect. Sign in to your Cloudflare account with a one-time code, or paste an API token with only the permissions you want."
+      ],
+      "access": "You sign in to your Cloudflare account, or give Pill an API token. A token’s permissions are the most Pill can do with it."
+    },
+    "comfyui": {
+      "steps": [
+        "Start ComfyUI yourself. Pill connects to it and never installs or updates it.",
+        "Choose Add {name} and enter its address. Then pick the projects that can use it."
+      ]
+    },
+    "contabo": {
+      "fact": "Client ID, API user and API password",
+      "steps": [
+        "In Contabo, open API. Copy the Client ID and Client Secret, and set an API password.",
+        "Choose Connect and enter them with your API user, which is your login email."
+      ],
+      "access": "You give Pill four things from Contabo: a client ID and secret, your API user and an API password. What that user may do is the most Pill can do."
+    },
+    "courtlistener": {
+      "steps": [
+        "Choose Connect, sign in with a free CourtListener account and approve access."
+      ]
+    },
+    "datadog": {
+      "steps": [
+        "Choose Connect and pick your Datadog site.",
+        "Sign in with Datadog and approve access."
+      ]
+    },
+    "deel": {
+      "steps": [
+        "Choose Connect, sign in to Deel and approve access. Pill asks only for what the level you pick needs."
+      ]
+    },
+    "defectdojo": {
+      "fact": "API v2 key",
+      "steps": [
+        "In DefectDojo, copy your API v2 key.",
+        "Choose Connect, enter your DefectDojo address, say whether agents may change anything, and paste the key."
+      ]
+    },
+    "dependency-track": {
+      "fact": "API key",
+      "steps": [
+        "In Dependency-Track, create an API key for a team that can view the portfolio.",
+        "Choose Connect, enter your API server’s address and paste the key."
+      ]
+    },
+    "descript": {
+      "steps": [
+        "Choose Connect, sign in with Descript. Pill reaches the one Drive you are signed in to in the browser."
+      ]
+    },
+    "dia": {
+      "steps": [
+        "Choose Connect, and allow Pill to control Dia when macOS asks. Dia and Node.js 20.10 or newer must be on this Mac."
+      ]
+    },
+    "diff-pdf": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "digitalocean": {
+      "fact": "Personal access token",
+      "steps": [
+        "In DigitalOcean, generate a personal access token with the scopes agents need.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "docker": {
+      "steps": [
+        "Start Docker Engine or Docker Desktop on the machine that will use it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ],
+      "access": "Nothing to sign in to in Pill. It uses the Docker running on the machine."
+    },
+    "dovetail": {
+      "steps": [
+        "Ask a Dovetail workspace admin to allow apps that connect this way.",
+        "Choose Connect, sign in to Dovetail and pick the access to give."
+      ]
+    },
+    "dropbox": {
+      "steps": [
+        "Choose Connect, sign in with your Dropbox account and approve access."
+      ]
+    },
+    "dune": {
+      "steps": [
+        "Choose Connect, sign in with your Dune account. Queries use that account’s credits."
+      ]
+    },
+    "edgartools": {
+      "steps": [
+        "Choose Add {name}, and enter your name and email. The SEC asks every client to say who it is. Then pick the projects that can use it."
+      ]
+    },
+    "elevenlabs": {
+      "fact": "API key",
+      "steps": [
+        "In ElevenLabs, create an API key with User read access.",
+        "Choose Connect and paste it. Every generation spends credits on your plan."
+      ]
+    },
+    "emails": {
+      "fact": "Google or Microsoft through your own app, or an app password",
+      "steps": [
+        "Choose Connect, then pick where your mail lives.",
+        "For Google or Microsoft sign-in, paste the client ID of your own OAuth app and sign in. For Gmail, Outlook, iCloud, Fastmail or another server, enter your address and an app password."
+      ],
+      "access": "You sign in with Google or Microsoft through an OAuth app of your own, or give Pill a password your mail provider makes for apps. Another server takes its own password."
+    },
+    "exa": {
+      "fact": "API key",
+      "steps": [
+        "Create an API key in the Exa dashboard.",
+        "Choose Connect and paste it. Searches are billed to that account."
+      ]
+    },
+    "excalidraw": {
+      "steps": [
+        "Have Chrome or Chromium on the machine that will draw.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "fal-ai": {
+      "steps": [
+        "Choose Connect, sign in with your fal account. Every run uses that account’s credits."
+      ]
+    },
+    "fastmail": {
+      "steps": [
+        "Choose Connect, sign in with your Fastmail password on Fastmail’s own page, and choose which access to grant."
+      ]
+    },
+    "fathom": {
+      "steps": [
+        "Choose Connect, sign in with Fathom. Agents reach only the meetings your account can view."
+      ]
+    },
+    "ffmpeg": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "figma": {
+      "fact": "Personal access token",
+      "steps": [
+        "In Figma, create a personal access token with read-only scopes.",
+        "Choose Connect and paste it. Pill reads only the files that account can open."
+      ]
+    },
+    "figma-code-connect": {
+      "fact": "Personal access token",
+      "steps": [
+        "In Figma, create a personal access token with File content (read) and Code Connect (write).",
+        "Choose Connect and paste it."
+      ]
+    },
+    "firebase": {
+      "steps": [
+        "Choose Connect, sign in with your Google account in your browser and approve access."
+      ]
+    },
+    "fireflies": {
+      "steps": [
+        "Choose Connect, sign in with Fireflies. Agents reach only the meetings your account can see."
+      ]
+    },
+    "flighty": {
+      "fact": "Flighty on your Mac, or a token from your iPhone",
+      "steps": [
+        "Choose Connect. On a Mac with Flighty signed in, one click connects it. Otherwise paste the account token from Flighty on your iPhone."
+      ],
+      "access": "You connect the Flighty app on your Mac, or give Pill the account token from Flighty on your iPhone."
+    },
+    "forgejo": {
+      "fact": "Access token",
+      "steps": [
+        "In your forge’s Applications settings, create an access token. Any Forgejo or Gitea server works.",
+        "Choose Connect, enter your server’s address and paste the token."
+      ]
+    },
+    "frame-io": {
+      "steps": [
+        "Choose Connect, sign in with the Adobe ID tied to your Frame.io V4 account. Older Frame.io accounts cannot connect."
+      ]
+    },
+    "fred": {
+      "steps": [
+        "Choose Connect, sign in with a free FRED connector account. You do not need a FRED API key."
+      ]
+    },
+    "freecad": {
+      "steps": [
+        "Install FreeCAD with its MCP addon, and start the addon’s server.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "front": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Ask a Front admin to create a developer app with Front MCP enabled.",
+        "Choose Connect, paste its Client ID and secret, then sign in with Front."
+      ],
+      "access": "You sign in on Front’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "gcp": {
+      "steps": [
+        "Choose Connect, sign in with your Google account in your browser and approve access."
+      ]
+    },
+    "github": {
+      "steps": [
+        "Choose Connect, enter the one-time code Pill shows on GitHub’s device page, and approve GitHub CLI."
+      ]
+    },
+    "gitlab": {
+      "fact": "Browser sign-in, or a personal access token",
+      "steps": [
+        "Choose Connect, and enter your server if it is not gitlab.com. Sign in through your browser with a one-time code, or paste a personal access token."
+      ],
+      "access": "You approve a one-time code in your browser, or give Pill a personal access token. A token’s scopes are the most Pill can do with it."
+    },
+    "google-places": {
+      "fact": "API key",
+      "steps": [
+        "In Google Cloud, turn on Places API (New) and Routes API, and create an API key restricted to them.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "google-workspace": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. Google asks for your own OAuth client: make one in Google Cloud as Pill shows.",
+        "Paste its client ID and secret, then sign in with Google."
+      ],
+      "access": "You sign in on Google’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "govinfo": {
+      "fact": "Free API key",
+      "steps": [
+        "Sign up for a free api.data.gov key. It arrives by email.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "grafana": {
+      "fact": "Service account token",
+      "steps": [
+        "In Grafana, make a service account token. Viewer is enough for read-only work.",
+        "Choose Connect, enter your Grafana address and paste the token."
+      ]
+    },
+    "granola": {
+      "steps": [
+        "Choose Connect, sign in with Granola. Agents reach only the notes your account can see."
+      ]
+    },
+    "greenhouse": {
+      "steps": [
+        "Ask a Greenhouse Site Admin to add Pill under Dev Center, MCP Access.",
+        "Choose Connect and sign in to Greenhouse."
+      ]
+    },
+    "growthbook": {
+      "steps": [
+        "Choose Connect, sign in with GrowthBook Cloud, and choose what Pill may do on its consent page."
+      ]
+    },
+    "gusto": {
+      "steps": [
+        "Choose Connect and pick Production or Demo.",
+        "Sign in to Gusto as a full admin of the company and approve access."
+      ]
+    },
+    "helm": {
+      "steps": [
+        "Have a kubeconfig on the machine that will run it. Helm uses that.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ],
+      "access": "Nothing to sign in to in Pill. It uses the kubeconfig on the machine, and what that allows."
+    },
+    "help-scout": {
+      "steps": [
+        "Choose Connect, sign in with your own Help Scout user and approve access. Your account needs API access."
+      ]
+    },
+    "hetzner-cloud": {
+      "fact": "Project API token",
+      "steps": [
+        "In your Hetzner Cloud project, open Security, API tokens, and create a token.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "hibob": {
+      "steps": [
+        "Ask a Bob admin to turn Bob MCP on for the company.",
+        "Choose Connect and sign in with your own Bob account."
+      ]
+    },
+    "honeycomb": {
+      "steps": [
+        "Choose Connect and pick the region your Honeycomb team is in.",
+        "Sign in with your Honeycomb account and approve access."
+      ]
+    },
+    "hospitable": {
+      "steps": [
+        "Choose Connect, sign in with your Hospitable account. It needs a Host, Professional or Mogul plan."
+      ]
+    },
+    "hostinger": {
+      "fact": "API token",
+      "steps": [
+        "In hPanel, open Account, API, and generate an API token.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "hubspot": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. Create an MCP connector in HubSpot with the redirect address Pill shows.",
+        "Paste its Client ID and secret, then sign in with HubSpot."
+      ],
+      "access": "You sign in on HubSpot’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "huggingface": {
+      "fact": "Access token",
+      "steps": [
+        "In Hugging Face, create an access token. Read is enough unless agents should upload.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "imessage": {
+      "steps": [
+        "Choose Connect, and give Pill Full Disk Access, which reading Messages needs. To send, allow it to control Messages."
+      ]
+    },
+    "inbody": {
+      "fact": "Country code, phone number and password",
+      "steps": [
+        "Choose Connect, and enter your InBody country code, the phone number you registered with and your password."
+      ],
+      "access": "You give Pill your InBody phone number and password. They are kept sealed on your own machines."
+    },
+    "incident-io": {
+      "steps": [
+        "Choose Connect, sign in with incident.io, and pick read only or read and write on its approval screen."
+      ]
+    },
+    "intercom": {
+      "steps": [
+        "Choose Connect and pick the region your Intercom workspace is hosted in.",
+        "Sign in with your Intercom account and approve access."
+      ]
+    },
+    "klaviyo": {
+      "steps": [
+        "Choose Connect, sign in with Klaviyo and approve access for one account."
+      ]
+    },
+    "kubectl": {
+      "steps": [
+        "Have a kubeconfig on the machine that will run it. Pill uses that, and what it allows.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ],
+      "access": "Nothing to sign in to in Pill. It uses the kubeconfig on the machine, and what that allows."
+    },
+    "launchdarkly": {
+      "steps": [
+        "Choose Connect, sign in with LaunchDarkly. Pill acts with your own LaunchDarkly role."
+      ]
+    },
+    "lighthouse": {
+      "steps": [
+        "Have Chrome or Chromium on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "linear": {
+      "steps": [
+        "Choose Connect, sign in with Linear, and approve Pill for your workspace."
+      ]
+    },
+    "linode": {
+      "fact": "Personal access token",
+      "steps": [
+        "In Linode, create a personal access token with the scopes agents need.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "mediainfo": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "mercury": {
+      "steps": [
+        "Choose Connect, sign in to Mercury, pick the account to share and approve access."
+      ]
+    },
+    "microsoft-sentinel": {
+      "fact": "Your own Entra app, with a client secret",
+      "steps": [
+        "In Microsoft Entra ID, register an app and give it read access to your Sentinel workspace.",
+        "Choose Connect, and enter your tenant ID, the app’s client ID, your subscription ID and a client secret."
+      ],
+      "access": "You register your own app in Microsoft Entra ID and give Pill its client secret. The access you give that app is the most Pill can have."
+    },
+    "mixpanel": {
+      "steps": [
+        "Choose Connect and pick the region your project’s data is kept in.",
+        "Sign in with Mixpanel and approve access."
+      ]
+    },
+    "mlflow": {
+      "steps": [
+        "Choose Add {name}, and enter your tracking server’s address. Leave it empty to use the folder an agent works in. Then pick the projects that can use it."
+      ]
+    },
+    "monarch": {
+      "steps": [
+        "Choose Connect, sign in with your Monarch account and approve access."
+      ]
+    },
+    "monday-com": {
+      "steps": [
+        "Choose Connect, sign in with monday.com. An account admin may have to approve Pill first, and viewers cannot connect."
+      ]
+    },
+    "mustang": {
+      "steps": [
+        "Have Java 11 or newer on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "neon": {
+      "steps": [
+        "Choose Connect, sign in with your Neon account and approve access."
+      ]
+    },
+    "new-relic": {
+      "steps": [
+        "Choose Connect and pick the data center your New Relic account is in.",
+        "Sign in with your New Relic user and approve access."
+      ]
+    },
+    "nextcloud-files": {
+      "fact": "Username and app password",
+      "steps": [
+        "In Nextcloud, create an app password for Pill.",
+        "Choose Connect, and enter your server’s address, your username and the app password."
+      ],
+      "access": "You give Pill your username and an app password you create for it, not your main password."
+    },
+    "nextcloud-talk": {
+      "fact": "Username and app password",
+      "steps": [
+        "In Nextcloud, create an app password for Pill.",
+        "Choose Connect, and enter your server’s address, your username and the app password."
+      ],
+      "access": "You give Pill your username and an app password you create for it, not your main password."
+    },
+    "notion": {
+      "steps": [
+        "Choose Connect, sign in with Notion, and pick the workspace and pages Pill may reach."
+      ]
+    },
+    "ocrmypdf": {
+      "steps": [
+        "Have Tesseract and Ghostscript on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "openalex": {
+      "steps": [
+        "Choose Connect, sign in with a free OpenAlex account and approve access."
+      ]
+    },
+    "openbao": {
+      "fact": "Your own vault sign-in",
+      "steps": [
+        "Choose Connect, enter your OpenBao server’s address and sign in."
+      ]
+    },
+    "openscad": {
+      "steps": [
+        "Install OpenSCAD 2021.01 or newer on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "opentofu": {
+      "steps": [
+        "Have your providers’ credentials on the machine that will run it. OpenTofu uses those.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ],
+      "access": "Nothing to sign in to in Pill. Providers use the credentials on the machine."
+    },
+    "pagerduty": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect and pick your service region. Register a Scoped OAuth app in PagerDuty with the redirect address Pill shows.",
+        "Paste its Client ID and secret, then sign in with PagerDuty."
+      ],
+      "access": "You sign in on PagerDuty’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "pandadoc": {
+      "steps": [
+        "Choose Connect and pick the region your PandaDoc account is in.",
+        "Sign in with PandaDoc and allow access."
+      ]
+    },
+    "paypal": {
+      "steps": [
+        "Choose Connect and pick your live account or the sandbox.",
+        "Sign in to PayPal in your browser and approve access."
+      ]
+    },
+    "pendo": {
+      "steps": [
+        "Ask a Pendo admin to turn on the MCP server.",
+        "Choose Connect, pick your region and sign in with Pendo."
+      ]
+    },
+    "perplexity": {
+      "fact": "API key",
+      "steps": [
+        "Create an API key in the Perplexity API console.",
+        "Choose Connect and paste it. Calls are billed to that API account."
+      ]
+    },
+    "personio": {
+      "fact": "OAuth 2.0, with your client ID",
+      "steps": [
+        "Copy your OAuth client ID from Personio, under Personal settings, Personio MCP.",
+        "Choose Connect, paste it and sign in with Personio."
+      ]
+    },
+    "pipedrive": {
+      "steps": [
+        "Choose Connect, sign in with Pipedrive and approve access."
+      ]
+    },
+    "posthog": {
+      "steps": [
+        "Choose Connect, sign in with your PostHog account and approve access. US and EU accounts both work."
+      ]
+    },
+    "productboard": {
+      "steps": [
+        "Ask a Productboard admin to turn MCP on for the workspace.",
+        "Choose Connect and sign in with Productboard."
+      ]
+    },
+    "prowler": {
+      "steps": [
+        "Sign in to your cloud on the machine that will scan. Prowler uses that sign-in, so give it a read-only role.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ],
+      "access": "Nothing to sign in to in Pill. It uses the cloud sign-in on the machine, and what that allows."
+    },
+    "proxmox": {
+      "fact": "API token",
+      "steps": [
+        "In Proxmox, open Datacenter, Permissions, API Tokens, and add a token for a user with the role agents need.",
+        "Choose Connect, and enter your server’s address, the token ID and its secret."
+      ]
+    },
+    "pylon": {
+      "steps": [
+        "Choose Connect and pick the region your Pylon workspace is in.",
+        "Sign in with your Pylon account and approve access."
+      ]
+    },
+    "qpdf": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "ramp": {
+      "steps": [
+        "Choose Connect, sign in to Ramp, choose read-only or full access there, and paste the address the browser lands on."
+      ]
+    },
+    "rcsb-pdb": {
+      "steps": [
+        "Have Node.js 24 or newer on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "readwise": {
+      "steps": [
+        "Choose Connect, sign in with your Readwise account and approve access."
+      ]
+    },
+    "remote-com": {
+      "steps": [
+        "Choose Connect and pick Production or Sandbox.",
+        "Sign in to Remote. What agents can do follows your Remote role."
+      ]
+    },
+    "replicate": {
+      "fact": "API token",
+      "steps": [
+        "Have Homebrew on the machine that will run it.",
+        "In Replicate, create an API token.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "resend": {
+      "fact": "API key",
+      "steps": [
+        "In Resend, create an API key. Sending access is enough for email; domains and contacts need Full access.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "rippling": {
+      "steps": [
+        "Ask a Rippling admin for MCP Gateway access.",
+        "Choose Connect and sign in to Rippling."
+      ]
+    },
+    "riverside": {
+      "steps": [
+        "Choose Connect, sign in with Riverside. It needs a qualifying paid plan: Free and Pro accounts cannot connect."
+      ]
+    },
+    "rootly": {
+      "fact": "API key",
+      "steps": [
+        "In Rootly, create an API key with the access agents should have.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "run-cloud": {
+      "steps": [
+        "Choose Connect, sign in with your Run Cloud account, and choose the organization to bill."
+      ]
+    },
+    "runway": {
+      "steps": [
+        "Choose Connect, sign in with your Runway account. Every generation uses that account’s credits."
+      ]
+    },
+    "samtools": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "sanity": {
+      "fact": "API token",
+      "steps": [
+        "In your Sanity project’s API settings, add a token. Viewer is enough for reading.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "sentry": {
+      "steps": [
+        "Choose Connect, sign in with Sentry, and choose what Pill may do on its consent page."
+      ]
+    },
+    "shiphero": {
+      "steps": [
+        "Choose Connect, sign in to ShipHero, and pick read-only or read and write. Your user needs API access."
+      ]
+    },
+    "shippo": {
+      "steps": [
+        "Choose Connect, sign in to Shippo and approve access. It works on your live account."
+      ]
+    },
+    "shopify": {
+      "fact": "Store address, approved in your browser",
+      "steps": [
+        "On the Linux machine that will run it, choose Connect and enter your store’s myshopify.com address.",
+        "Approve read access in the browser that opens on that machine."
+      ],
+      "access": "You approve read access to your store in your browser. Pill never sees your password."
+    },
+    "slack": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. Slack asks for your own private app: create it in your workspace from the manifest Pill fills in.",
+        "Paste its Client ID and Client Secret, then sign in with Slack."
+      ],
+      "access": "You sign in on Slack’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "splunk": {
+      "fact": "Encrypted token from your Splunk",
+      "steps": [
+        "Install the Splunk MCP Server app on your own Splunk, and create an encrypted token in it.",
+        "Choose Connect, enter the app’s MCP server URL and paste the token."
+      ],
+      "access": "You give Pill a token from the Splunk MCP Server app on your own Splunk. That token’s role is the most Pill can have."
+    },
+    "statsig": {
+      "steps": [
+        "Choose Connect, sign in with Statsig. Your role must be allowed to make personal console API keys."
+      ]
+    },
+    "stripe": {
+      "steps": [
+        "Choose Connect, sign in with your Stripe account, and pick the live account or sandbox agents may use."
+      ]
+    },
+    "stripe-link": {
+      "fact": "Phrase you confirm in Link",
+      "steps": [
+        "Choose Connect, and pick payments, insights or both.",
+        "Sign in to Link with the phrase Pill shows. You approve each purchase in the Link app."
+      ],
+      "access": "You choose payments, insights or both, and confirm a phrase in Link. Every purchase still waits for your approval there."
+    },
+    "supabase": {
+      "steps": [
+        "Choose Connect, sign in with Supabase, and choose the organization Pill may reach."
+      ]
+    },
+    "tailscale": {
+      "steps": [
+        "Install Tailscale on this machine and sign it in to your tailnet.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ],
+      "access": "Nothing to sign in to in Pill. It uses the Tailscale sign-in on the machine."
+    },
+    "telegram": {
+      "fact": "QR code or phone, or a session string",
+      "steps": [
+        "Have Git on the machine that will run it.",
+        "Choose Connect, and scan the QR code with Telegram, or use your phone number and the code it sends. You can also paste a session string you already have."
+      ],
+      "access": "You sign in with the Telegram app, or give Pill an API ID, API hash and session string you already made."
+    },
+    "tesseract-ocr": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "todoist": {
+      "steps": [
+        "Choose Connect, sign in with your Todoist account and approve access."
+      ]
+    },
+    "transistor": {
+      "steps": [
+        "Choose Connect, sign in with Transistor and grant access."
+      ]
+    },
+    "trello": {
+      "steps": [
+        "Choose Connect, sign in with your Atlassian account, and pick the Trello workspaces Pill may reach."
+      ]
+    },
+    "trivy": {
+      "access": "Nothing to sign in to in Pill. Private registries use the sign-in on the machine."
+    },
+    "typefully": {
+      "steps": [
+        "Choose Connect, sign in with Typefully and approve access."
+      ]
+    },
+    "uber": {
+      "fact": "Phone number and a texted code",
+      "steps": [
+        "Choose Connect, and sign in to Uber in the window Pill opens, with your phone number and the code Uber texts you."
+      ]
+    },
+    "vanta": {
+      "steps": [
+        "Choose Connect and pick where your Vanta account is kept.",
+        "Sign in to Vanta and approve access. Agents see what your Vanta role can see."
+      ]
+    },
+    "vercel": {
+      "steps": [
+        "Choose Connect, and sign in to Vercel with the code Pill shows. There is no token to copy."
+      ]
+    },
+    "vhs": {
+      "steps": [
+        "Have FFmpeg on the machine that will record.",
+        "Choose Add {name}. Then pick the projects that can use it."
+      ]
+    },
+    "vultr": {
+      "fact": "Personal access token",
+      "steps": [
+        "In Vultr, open Account, API. Turn the API on and copy your personal access token.",
+        "Choose Connect and paste it."
+      ]
+    },
+    "wacli": {
+      "fact": "Linked device, by QR code",
+      "steps": [
+        "On your phone, open WhatsApp, Settings, Linked devices, and tap Link a device.",
+        "Choose Connect, and scan the code Pill shows."
+      ]
+    },
+    "webflow": {
+      "steps": [
+        "Choose Connect, sign in with Webflow, and pick the sites or Workspace Pill may reach."
+      ]
+    },
+    "whisper-cpp": {
+      "steps": [
+        "On Linux, have Homebrew on the machine that will run it.",
+        "Choose Add {name}. It needs a speech model file on the same machine. Then pick the projects that can use it."
+      ]
+    },
+    "whoop": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. Create an app in the WHOOP Developer Dashboard with the redirect address Pill shows.",
+        "Paste its Client ID and secret, then sign in with WHOOP."
+      ],
+      "access": "You sign in on WHOOP’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "workable": {
+      "steps": [
+        "Choose Connect, sign in to Workable and approve access. Pill asks only for what the level you pick needs."
+      ]
+    },
+    "wp-cli": {
+      "fact": "Application password, or a folder or SSH",
+      "steps": [
+        "Have PHP on the machine that will run it.",
+        "Choose Connect. For a live site, enter its address, your username and an application password. For a WordPress folder on this machine or over SSH, there is nothing to sign in to."
+      ],
+      "access": "For a site, you give Pill your username and an application password, not your main one. A folder or an SSH host needs neither."
+    },
+    "xero": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect. Create an app in Xero with the redirect address Pill shows.",
+        "Paste its Client ID, then sign in with Xero."
+      ],
+      "access": "You sign in on Xero’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "your-browser": {
+      "fact": "Paired browser extension",
+      "steps": [
+        "Choose Connect, add the extension to Chrome or Edge, pair it and let the short test run."
+      ],
+      "access": "You pair your own browser, or several. Agents work in a window of their own that you can watch or close."
+    },
+    "zendesk": {
+      "fact": "OAuth 2.0, with a client your admin adds",
+      "steps": [
+        "Ask a Zendesk admin to add an OAuth client for Pill.",
+        "Choose Connect, enter your subdomain and the client’s identifier, and sign in with your own Zendesk user."
+      ],
+      "access": "You sign in on Zendesk’s own page, through a client your admin adds. Pill never sees your password."
+    },
+    "zoho-books": {
+      "steps": [
+        "Choose Connect and pick the data center your Zoho account is in.",
+        "Sign in with your Zoho account and approve the access Zoho asks for."
+      ]
+    },
+    "zoho-cliq": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect and pick your Zoho data center. Create a Server-based Application in Zoho’s API Console with the redirect address Pill shows.",
+        "Paste its Client ID and secret, then sign in with Zoho."
+      ],
+      "access": "You sign in on Zoho’s own page, through an app you create there. Pill gets what you approve and never sees your password."
+    },
+    "zoho-crm": {
+      "steps": [
+        "Choose Connect and pick the data center your Zoho account is in.",
+        "Sign in with your Zoho account and approve the access Zoho asks for."
+      ]
+    },
+    "zoho-desk": {
+      "steps": [
+        "Choose Connect and pick the data center your Zoho account is in.",
+        "Sign in with your Zoho account and approve the access Zoho asks for."
+      ]
+    },
+    "zoho-mail": {
+      "steps": [
+        "Choose Connect and pick the data center your Zoho account is in.",
+        "Sign in with your Zoho account and approve the access Zoho asks for."
+      ]
+    },
+    "zoho-projects": {
+      "steps": [
+        "Choose Connect and pick the data center your Zoho account is in.",
+        "Sign in with your Zoho account and approve the access Zoho asks for."
+      ]
+    },
+    "zoho-workdrive": {
+      "steps": [
+        "Choose Connect and pick the data center your Zoho account is in.",
+        "Sign in with your Zoho account and approve the access Zoho asks for."
+      ]
+    },
+    "zotero": {
+      "fact": "Read-only private key",
+      "steps": [
+        "In Zotero, create a read-only private key.",
+        "Choose Connect, and enter your user ID and the key."
+      ]
+    }
+  },
+  "hosts": {
+    "splunk": "your own Splunk"
+  },
+  "factsFor": {
+    "appdrop": {
+      "Kept on": "Builds on appdrop.app, update key on your Hub",
+      "Shared with": "AppDrop, anyone with the link, and your AI provider"
+    },
+    "argocd": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "bigcapital": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "defectdojo": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "dependency-track": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "emails": {
+      "Shared with": "Your mail provider, and your AI provider"
+    },
+    "forgejo": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "nextcloud-files": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "nextcloud-talk": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "openbao": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "proxmox": {
+      "Shared with": "Your own server, and your AI provider"
+    },
+    "splunk": {
+      "Shared with": "Your AI provider"
+    },
+    "wp-cli": {
+      "Shared with": "Your site, and your AI provider"
+    },
+    "your-browser": {
+      "Shared with": "Sites agents open, and your AI provider"
+    }
+  },
+  "disconnectFor": {
+    "agent-browser": "Open Settings › Integrations › {name}. The last button is Remove, or Disconnect if it has a profile. Agents can no longer use it. Your own browser is not touched.",
+    "wp-cli": "Open Settings › Integrations › {name}. The last button is Disconnect for a site you signed in to, or Remove for a folder or SSH host. You can also delete the application password in WordPress.",
+    "your-browser": "Open Settings › Integrations › {name} and choose Disconnect. Pill revokes the pairing, and work agents have open there stops. The extension stays in your browser until you remove it, and you stay signed in to your own sites.",
+    "emails": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, Pill tells you. You can also delete the app password, or remove the app’s access, at your mail provider.",
+    "appdrop": "Open Settings › Integrations › {name} and choose Remove. Agents can no longer use it. Builds you already shared stay on appdrop.app.",
+    "tailscale": "Open Settings › Integrations › {name} and choose Disconnect. Agents can no longer use it. The machine stays signed in to your tailnet."
+  },
+  "intro": "Pill is an AI workspace you run on your computer. Agents in the same project share what they learn.",
+  "platformNote": {
+    "macos_only": "Works on macOS only",
+    "linux_only": "Works on Linux only"
+  },
+  "searchTerms": {
+    "actionlint": [
+      "GitHub Actions lint",
+      "workflow YAML"
+    ],
+    "adeu": [
+      "DOCX",
+      "Track Changes",
+      "redline",
+      "CriticMarkup",
+      "contract review"
+    ],
+    "agent-browser": [
+      "Browser Use",
+      "Chromium"
+    ],
+    "alibaba-cloud": [
+      "ECS",
+      "OSS"
+    ],
+    "alpha-vantage": [
+      "AlphaVantage",
+      "stock prices",
+      "market data",
+      "stock quotes",
+      "technical indicators",
+      "forex rates",
+      "company fundamentals"
+    ],
+    "amazon-sp": [
+      "Seller Central",
+      "SP-API",
+      "Amazon seller",
+      "FBA"
+    ],
+    "amplitude": [
+      "product analytics"
+    ],
+    "appdrop": [
+      "appdrop.app",
+      "ad hoc app sharing"
+    ],
+    "apple-calendar": [
+      "Calendar.app",
+      "macOS Calendar",
+      "EventKit"
+    ],
+    "apple-notes": [
+      "Notes.app",
+      "macOS Notes",
+      "iCloud Notes"
+    ],
+    "apple-reminders": [
+      "Reminders.app",
+      "macOS Reminders"
+    ],
+    "argocd": [
+      "ArgoCD",
+      "GitOps"
+    ],
+    "asana": [
+      "work management",
+      "team tasks"
+    ],
+    "ashby": [
+      "Ashby ATS",
+      "applicant tracking system"
+    ],
+    "attio": [
+      "Attio CRM"
+    ],
+    "australia-legislation": [
+      "Federal Register of Legislation",
+      "legislation.gov.au",
+      "Commonwealth law",
+      "Australian statutes",
+      "Privacy Act 1988"
+    ],
+    "auto-editor": [
+      "jump cut",
+      "dead air",
+      "silence removal"
+    ],
+    "aws": [
+      "Amazon Web Services",
+      "S3",
+      "EC2",
+      "Lambda",
+      "IAM",
+      "CloudWatch",
+      "ECS"
+    ],
+    "azure": [
+      "Microsoft Azure",
+      "AKS",
+      "Entra ID"
+    ],
+    "beancount": [
+      "bean-query",
+      "Plain-text accounting",
+      "Double-entry ledger"
+    ],
+    "better-stack": [
+      "Better Stack on-call",
+      "Better Uptime",
+      "Logtail"
+    ],
+    "betterleaks": [
+      "secret scanning",
+      "leaked credentials",
+      "API keys",
+      "Gitleaks successor"
+    ],
+    "bigcapital": [
+      "Self-hosted books",
+      "Self-hosted accounting"
+    ],
+    "biomcp": [
+      "PubMed",
+      "ClinicalTrials",
+      "cBioPortal"
+    ],
+    "blender": [
+      "3D modeling",
+      "3D rendering",
+      "3D assets"
+    ],
+    "box": [
+      "Box Drive",
+      "Box AI",
+      "Box Hubs"
+    ],
+    "brex": [
+      "corporate cards",
+      "expense management",
+      "spend management",
+      "bill pay"
+    ],
+    "browser-use-cloud": [
+      "cloud browser agent",
+      "hosted browser agent"
+    ],
+    "bruno": [
+      "Postman"
+    ],
+    "burp-suite": [
+      "PortSwigger",
+      "Burp Proxy",
+      "Burp Repeater",
+      "web app pentest"
+    ],
+    "cadquery": [
+      "cq-cli",
+      "OpenCascade",
+      "B-rep",
+      "Code CAD"
+    ],
+    "cal-com": [
+      "Calcom",
+      "booking page",
+      "meeting scheduler"
+    ],
+    "canada-laws": [
+      "Justice Laws",
+      "lois du Canada",
+      "Canadian statutes",
+      "Criminal Code"
+    ],
+    "canny": [
+      "feature requests",
+      "customer feedback"
+    ],
+    "circleci": [
+      "Circle CI"
+    ],
+    "citeurl": [
+      "legal citations",
+      "case citations",
+      "citation extractor",
+      "table of authorities",
+      "Bluebook citations",
+      "legal memo",
+      "legal opinion",
+      "legal filing"
+    ],
+    "close-crm": [
+      "Close.com",
+      "Close.io"
+    ],
+    "cloudflare": [
+      "R2",
+      "D1",
+      "CDN",
+      "Zero Trust"
+    ],
+    "coingecko": [
+      "crypto prices",
+      "cryptocurrency",
+      "coin prices",
+      "token prices",
+      "market cap"
+    ],
+    "comfyui": [
+      "Comfy",
+      "Stable Diffusion",
+      "Image Generation",
+      "Video Generation"
+    ],
+    "conftest": [
+      "OPA policy tests",
+      "Open Policy Agent"
+    ],
+    "cosign": [
+      "Sigstore",
+      "container signing",
+      "signature verification",
+      "SLSA provenance"
+    ],
+    "courtlistener": [
+      "case law",
+      "court records",
+      "PACER",
+      "RECAP",
+      "legal research"
+    ],
+    "datadog": [
+      "APM"
+    ],
+    "deel": [
+      "Deel HR",
+      "employer of record"
+    ],
+    "defectdojo": [
+      "vulnerability management",
+      "ASPM",
+      "security findings",
+      "OWASP DefectDojo"
+    ],
+    "dependency-track": [
+      "OWASP Dependency-Track",
+      "SBOM",
+      "CycloneDX",
+      "software composition analysis",
+      "SCA"
+    ],
+    "descript": [
+      "Underlord",
+      "Studio Sound"
+    ],
+    "dia": [
+      "Dia",
+      "The Browser Company",
+      "Dia profiles",
+      "logged-in browser"
+    ],
+    "digitalocean": [
+      "Droplets"
+    ],
+    "docker": [
+      "Docker Compose"
+    ],
+    "dovetail": [
+      "user research",
+      "research repository",
+      "customer insights",
+      "interview notes"
+    ],
+    "dropbox": [
+      "Dropbox Paper"
+    ],
+    "duckdb": [
+      "Parquet"
+    ],
+    "dune": [
+      "Dune Analytics",
+      "onchain data",
+      "blockchain analytics",
+      "DuneSQL",
+      "crypto analytics"
+    ],
+    "edgartools": [
+      "EDGAR",
+      "10-K",
+      "10-Q",
+      "8-K",
+      "13F",
+      "Form 4",
+      "XBRL"
+    ],
+    "elevenlabs": [
+      "11labs",
+      "Text to speech",
+      "Voiceover",
+      "SFX",
+      "Voice cloning",
+      "Dubbing",
+      "Scribe",
+      "Speech to text",
+      "AI music",
+      "Eleven v4",
+      "Eleven v3",
+      "Conversational AI"
+    ],
+    "emails": [
+      "IMAP",
+      "SMTP",
+      "Gmail",
+      "iCloud Mail",
+      "Outlook",
+      "Microsoft 365",
+      "Google Workspace",
+      "Fastmail",
+      "Hotmail",
+      "iCloud"
+    ],
+    "eur-lex": [
+      "CELEX",
+      "CELLAR",
+      "EU law",
+      "EU regulations",
+      "EU directives",
+      "Official Journal",
+      "GDPR text"
+    ],
+    "european-law": [
+      "Gesetze im Internet",
+      "German Basic Law",
+      "Spanish Constitution",
+      "Journal of Laws",
+      "Dziennik Ustaw",
+      "Irish Statute Book",
+      "Sejm ELI",
+      "Retsinformation",
+      "Austrian civil code",
+      "national statutes"
+    ],
+    "exa": [
+      "Exa AI",
+      "Exa search",
+      "neural search"
+    ],
+    "excalidraw": [
+      "Mermaid"
+    ],
+    "fal-ai": [
+      "fal",
+      "fal-ai",
+      "generative media",
+      "AI video",
+      "video generation",
+      "image generation",
+      "text to image",
+      "text to video",
+      "image to video",
+      "text to speech",
+      "AI music",
+      "3D generation"
+    ],
+    "fastmail": [
+      "email",
+      "mail",
+      "contacts",
+      "calendar",
+      "JMAP"
+    ],
+    "fathom": [
+      "Fathom AI",
+      "Fathom Video",
+      "Fathom notetaker"
+    ],
+    "ffmpeg": [
+      "MP4",
+      "MP3",
+      "GIF",
+      "MOV"
+    ],
+    "figma": [
+      "Figma designs",
+      "Figma frames",
+      "Design to code"
+    ],
+    "firebase": [
+      "Firestore",
+      "Crashlytics",
+      "Google Firebase"
+    ],
+    "fireflies": [
+      "Fireflies.ai",
+      "AskFred"
+    ],
+    "flighty": [
+      "flights",
+      "airlines",
+      "travel"
+    ],
+    "forgejo": [
+      "Gitea",
+      "Codeberg"
+    ],
+    "foundry": [
+      "Solidity",
+      "smart contracts",
+      "Ethereum",
+      "EVM"
+    ],
+    "frame-io": [
+      "Frameio",
+      "Adobe Frame.io",
+      "Frame.io V4"
+    ],
+    "fred": [
+      "Federal Reserve Economic Data",
+      "St. Louis Fed",
+      "economic data",
+      "macro data",
+      "inflation",
+      "unemployment rate",
+      "interest rates"
+    ],
+    "freecad": [
+      "CAD",
+      "Parametric modeling",
+      "STL",
+      "FEM",
+      "Finite element analysis"
+    ],
+    "front": [
+      "Frontapp",
+      "shared inbox",
+      "help desk"
+    ],
+    "gcp": [
+      "GCP",
+      "gcloud",
+      "Google Cloud Platform",
+      "GKE",
+      "Cloud Run"
+    ],
+    "github": [
+      "Git",
+      "GitHub Actions"
+    ],
+    "gitlab": [
+      "Git"
+    ],
+    "gleif": [
+      "LEI",
+      "Legal Entity Identifier",
+      "company identity",
+      "KYC",
+      "entity lookup"
+    ],
+    "gltf-tools": [
+      "glTF Validator",
+      "GLB",
+      "Khronos",
+      "Meshopt",
+      "Draco",
+      "KTX2"
+    ],
+    "google-places": [
+      "Google Maps"
+    ],
+    "google-workspace": [
+      "Gmail",
+      "Google Drive",
+      "Google Docs",
+      "Google Sheets",
+      "Google Slides",
+      "Google Calendar",
+      "Google Chat",
+      "Google Tasks",
+      "Google Contacts"
+    ],
+    "govinfo": [
+      "GPO",
+      "Federal Register",
+      "CFR",
+      "CFR title",
+      "CFR part",
+      "US Code",
+      "Congressional Record",
+      "public laws"
+    ],
+    "grafana": [
+      "Prometheus",
+      "Loki",
+      "Tempo",
+      "Grafana Cloud"
+    ],
+    "granola": [
+      "Granola AI",
+      "Granola notes"
+    ],
+    "greenhouse": [
+      "Greenhouse Recruiting",
+      "applicant tracking system"
+    ],
+    "growthbook": [
+      "A/B testing"
+    ],
+    "gusto": [
+      "Gusto Payroll",
+      "payroll",
+      "HRIS",
+      "employee benefits"
+    ],
+    "helm": [
+      "K8s",
+      "Helm charts"
+    ],
+    "help-scout": [
+      "HelpScout",
+      "shared inbox",
+      "help desk"
+    ],
+    "hetzner-cloud": [
+      "hcloud",
+      "VPS"
+    ],
+    "hibob": [
+      "Bob HR"
+    ],
+    "hledger": [
+      "plain text accounting",
+      "double-entry bookkeeping"
+    ],
+    "honeycomb": [
+      "Honeycomb.io"
+    ],
+    "hospitable": [
+      "short-term rentals",
+      "vacation rentals",
+      "Airbnb hosting",
+      "STR",
+      "guest messaging"
+    ],
+    "hostinger": [
+      "hPanel"
+    ],
+    "hubspot": [
+      "HubSpot CRM",
+      "Sales Hub",
+      "Service Hub",
+      "Marketing Hub"
+    ],
+    "huggingface": [
+      "Spaces",
+      "Transformers",
+      "HF Hub"
+    ],
+    "imagemagick": [
+      "PNG",
+      "JPEG",
+      "WebP",
+      "HEIC"
+    ],
+    "imessage": [
+      "SMS",
+      "Apple Messages"
+    ],
+    "inbody": [
+      "body composition",
+      "body fat",
+      "muscle mass",
+      "InBody scan",
+      "BIA"
+    ],
+    "incident-io": [
+      "incident io",
+      "incidentio"
+    ],
+    "intercom": [
+      "Fin",
+      "live chat",
+      "help desk"
+    ],
+    "japan-laws": [
+      "e-Gov",
+      "Japanese statutes",
+      "Constitution of Japan"
+    ],
+    "jupyter": [
+      "nbconvert",
+      "ipynb",
+      "notebook export"
+    ],
+    "kicad": [
+      "kicad-cli",
+      "PCB",
+      "Circuit boards",
+      "Schematics",
+      "Gerbers",
+      "EDA"
+    ],
+    "kiwi": [
+      "Kiwi",
+      "flight search",
+      "cheap flights",
+      "airfare",
+      "flights"
+    ],
+    "korea-law": [
+      "law.go.kr",
+      "MOLEG",
+      "Korean statutes",
+      "Korean Constitution"
+    ],
+    "kubectl": [
+      "kubectl",
+      "K8s",
+      "Kubernetes clusters"
+    ],
+    "launchdarkly": [
+      "feature toggles"
+    ],
+    "lean4": [
+      "Lean 4",
+      "Mathlib",
+      "proof assistant",
+      "theorem prover"
+    ],
+    "lighthouse": [
+      "Core Web Vitals",
+      "PageSpeed",
+      "page speed",
+      "SEO audit",
+      "accessibility audit"
+    ],
+    "linode": [
+      "Akamai Cloud"
+    ],
+    "marimo": [
+      "Jupyter"
+    ],
+    "mediainfo": [
+      "codec info",
+      "stream info",
+      "media QC"
+    ],
+    "mercury": [
+      "business banking",
+      "bank account",
+      "treasury"
+    ],
+    "microsoft-sentinel": [
+      "Azure Sentinel",
+      "SIEM",
+      "KQL",
+      "Log Analytics",
+      "Azure Monitor"
+    ],
+    "mixpanel": [
+      "product analytics"
+    ],
+    "mlflow": [
+      "experiment tracking",
+      "ML experiments",
+      "model registry"
+    ],
+    "monarch": [
+      "Monarch Money",
+      "personal finance",
+      "budgeting",
+      "net worth",
+      "spending"
+    ],
+    "monday-com": [
+      "mondaycom",
+      "monday work management",
+      "monday dev"
+    ],
+    "mustang": [
+      "ZUGFeRD",
+      "Factur-X",
+      "XRechnung",
+      "EN 16931",
+      "Mustangproject"
+    ],
+    "ncbi-datasets": [
+      "NCBI",
+      "GenBank",
+      "RefSeq"
+    ],
+    "new-relic": [
+      "NewRelic",
+      "NRQL"
+    ],
+    "nextcloud-files": [
+      "Nextcloud",
+      "WebDAV",
+      "Cloud Files"
+    ],
+    "nextcloud-talk": [
+      "Spreed",
+      "Nextcloud chat"
+    ],
+    "notesmd": [
+      "Obsidian"
+    ],
+    "ocrmypdf": [
+      "OCR",
+      "Tesseract"
+    ],
+    "opa": [
+      "Rego"
+    ],
+    "openalex": [
+      "scholarly works",
+      "citations",
+      "bibliometrics",
+      "literature search"
+    ],
+    "openbao": [
+      "HashiCorp Vault",
+      "PKI"
+    ],
+    "opencolorio": [
+      "OCIO",
+      "ACES",
+      "color management"
+    ],
+    "opengrep": [
+      "SAST",
+      "static analysis",
+      "code scanning",
+      "Semgrep rules"
+    ],
+    "openscad": [
+      "CAD",
+      "STL",
+      "3MF",
+      "3D printing",
+      "Parametric modeling"
+    ],
+    "opentimelineio": [
+      "OTIO",
+      "editorial timeline"
+    ],
+    "opentofu": [
+      "Terraform",
+      "IaC",
+      "HCL"
+    ],
+    "osv-scanner": [
+      "OSV",
+      "OSV.dev",
+      "dependency audit",
+      "SCA",
+      "lockfile scan"
+    ],
+    "pandadoc": [
+      "e-signature",
+      "contracts",
+      "agreements"
+    ],
+    "pandoc": [
+      "DOCX",
+      "EPUB",
+      "LaTeX",
+      "ODT"
+    ],
+    "paypal": [
+      "PayPal Business",
+      "PayPal invoices",
+      "PayPal disputes"
+    ],
+    "pdfcpu": [
+      "Preflight",
+      "Print preflight",
+      "Bleed box",
+      "Trim box",
+      "PDF validation"
+    ],
+    "pendo": [
+      "product adoption"
+    ],
+    "perplexity": [
+      "pplx",
+      "web search",
+      "deep research"
+    ],
+    "personio": [
+      "Personio HR"
+    ],
+    "pipedrive": [
+      "Pipedrive CRM"
+    ],
+    "playwright": [
+      "E2E",
+      "end-to-end"
+    ],
+    "productboard": [
+      "product roadmap"
+    ],
+    "prowler": [
+      "CSPM",
+      "CIS Benchmarks",
+      "OCSF",
+      "cloud posture"
+    ],
+    "proxmox": [
+      "Proxmox",
+      "PVE"
+    ],
+    "pylon": [
+      "B2B support",
+      "help desk"
+    ],
+    "quarto": [
+      "R Markdown",
+      "Jupyter"
+    ],
+    "ramp": [
+      "corporate cards",
+      "expense management",
+      "spend management"
+    ],
+    "rcsb-pdb": [
+      "PDB",
+      "AlphaFold",
+      "UniProt",
+      "InterPro",
+      "Foldseek",
+      "protein structure"
+    ],
+    "readwise": [
+      "Readwise Reader",
+      "highlights",
+      "read later",
+      "Kindle highlights",
+      "daily review"
+    ],
+    "remote-com": [
+      "Remote EOR",
+      "Remote HR",
+      "employer of record"
+    ],
+    "replicate": [
+      "Replicate CLI",
+      "Image Generation",
+      "Video Generation"
+    ],
+    "rippling": [
+      "Rippling HR",
+      "Rippling IT",
+      "Rippling MCP",
+      "HRIS"
+    ],
+    "riverside": [
+      "Riverside.fm",
+      "podcast studio"
+    ],
+    "run-cloud": [
+      "runcloud",
+      "iOS simulator",
+      "Android emulator",
+      "mobile testing"
+    ],
+    "runway": [
+      "runwayml",
+      "Gen-4.5",
+      "Aleph",
+      "AI video",
+      "video generation",
+      "image generation",
+      "text to video",
+      "image to video",
+      "text to speech",
+      "AI music",
+      "sound effects"
+    ],
+    "samtools": [
+      "SAM files",
+      "BAM",
+      "CRAM",
+      "htslib"
+    ],
+    "sanity": [
+      "CMS",
+      "GROQ"
+    ],
+    "scancode-toolkit": [
+      "SBOM",
+      "SPDX"
+    ],
+    "seqkit": [
+      "FASTA",
+      "FASTQ",
+      "sequences",
+      "bioinformatics"
+    ],
+    "shiphero": [
+      "warehouse management",
+      "WMS",
+      "3PL",
+      "order fulfillment"
+    ],
+    "shippo": [
+      "shipping labels",
+      "parcel tracking",
+      "carrier rates"
+    ],
+    "shopify": [
+      "Online store",
+      "Admin API"
+    ],
+    "slack": [
+      "DMs"
+    ],
+    "splunk": [
+      "Splunk Cloud",
+      "Splunk Enterprise",
+      "SPL"
+    ],
+    "squawk": [
+      "Postgres migration linter",
+      "PostgreSQL"
+    ],
+    "statsig": [
+      "A/B testing"
+    ],
+    "tailscale": [
+      "VPN",
+      "WireGuard",
+      "tailnet"
+    ],
+    "taiwan-laws": [
+      "law.moj.gov.tw",
+      "Taiwan statutes",
+      "Laws & Regulations Database",
+      "Taiwan Constitution"
+    ],
+    "tectonic": [
+      "LaTeX",
+      "TeX",
+      "XeTeX",
+      "BibTeX"
+    ],
+    "telegram": [
+      "Telegram chats"
+    ],
+    "tesseract-ocr": [
+      "OCR",
+      "Tesseract OCR",
+      "receipt scanner"
+    ],
+    "transistor": [
+      "Transistor.fm",
+      "podcast hosting"
+    ],
+    "trello": [
+      "Atlassian Trello",
+      "kanban board"
+    ],
+    "trivy": [
+      "CVE",
+      "SBOM"
+    ],
+    "typst": [
+      "LaTeX"
+    ],
+    "uk-legislation": [
+      "legislation.gov.uk",
+      "Acts of Parliament",
+      "statutory instruments",
+      "UK statutes",
+      "Equality Act"
+    ],
+    "uruguay-impo": [
+      "IMPO",
+      "leyes de Uruguay",
+      "Uruguayan laws"
+    ],
+    "vanta": [
+      "SOC 2",
+      "ISO 27001",
+      "HIPAA",
+      "compliance automation",
+      "trust management"
+    ],
+    "vercel": [
+      "Next.js hosting"
+    ],
+    "vhs": [
+      "charmbracelet vhs",
+      "terminal GIF"
+    ],
+    "wacli": [
+      "WhatsApp chats"
+    ],
+    "whisper-cpp": [
+      "Whisper",
+      "speech to text",
+      "subtitles",
+      "SRT"
+    ],
+    "whoop": [
+      "HRV"
+    ],
+    "women-business-law": [
+      "WBL",
+      "World Bank WBL",
+      "gender law index",
+      "women's legal rights"
+    ],
+    "workable": [
+      "Workable ATS",
+      "Workable HR"
+    ],
+    "wp-cli": [
+      "WordPress",
+      "WP-CLI",
+      "blog"
+    ],
+    "xero": [
+      "bookkeeping",
+      "invoicing",
+      "accounting"
+    ],
+    "yara-x": [
+      "YARA",
+      "malware rules",
+      "VirusTotal"
+    ],
+    "your-browser": [
+      "Chrome",
+      "Edge",
+      "browser extension"
+    ],
+    "zendesk": [
+      "Zendesk Support",
+      "help desk"
+    ],
+    "zizmor": [
+      "GitHub Actions security",
+      "CI security",
+      "workflow audit",
+      "Dependabot"
+    ],
+    "zoho-books": [
+      "Zoho",
+      "bookkeeping",
+      "invoicing"
+    ],
+    "zoho-cliq": [
+      "Zoho",
+      "Cliq"
+    ],
+    "zoho-crm": [
+      "Zoho",
+      "sales pipeline"
+    ],
+    "zoho-desk": [
+      "Zoho",
+      "help desk"
+    ],
+    "zoho-mail": [
+      "Zoho"
+    ],
+    "zoho-projects": [
+      "Zoho",
+      "task tracking"
+    ],
+    "zoho-workdrive": [
+      "Zoho",
+      "WorkDrive",
+      "team drive"
+    ],
+    "zotero": [
+      "reference manager",
+      "bibliography",
+      "citations library"
     ]
   },
   "prompts": {

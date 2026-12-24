@@ -157,7 +157,8 @@ select{color:inherit;font:inherit;border:0;border-radius:8px;background:var(--su
 @media(min-width:761px) and (max-width:930px){
   .github{font-size:0;gap:0;padding:11px}
   .github svg{display:none}
-  .top nav{left:50%}
+  /* Centred on the bar, the links ran under GitHub's place from here to 834px. In the row they take what the two ends leave. */
+  .top nav{position:static;transform:none}
   .tools{gap:4px}
   .intro .actions{gap:16px}
   .intro h1+p{max-width:98%;font-size:17px}

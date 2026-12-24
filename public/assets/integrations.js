@@ -8,8 +8,8 @@ try{
 {
   const hub=$('.ig-hub');
   if(hub){
-    const form=$('.ig-find',hub),input=$('#ig-q'),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found);
-    const cats=$$('.ig-cats a',hub),groups=$$('.ig-cat',hub),wall=$('.ig-wall',hub),say=$('.ig-say',hub),all=$('#all');
+    const form=$('.ig-find',hub),input=$('#ig-q'),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found),wide=$('.ig-wide',none),again=$('.ig-again',none);
+    const row=$('.ig-cats',hub),cats=$$('a',row),groups=$$('.ig-cat',hub),wall=$('.ig-wall',hub),say=$('.ig-say',hub),all=$('#all');
     const STOP=new Set('a an and any are at by can do for from get how i in into is it me my of on or our pill the this that to up us use we what when which who with your'.split(' '));
     // Words without accents, case or a plain ending, so "invoices" and "invoicing" meet at "invoic".
     const words=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)||[];
@@ -18,23 +18,29 @@ try{
     const marks=new Map($$('a',wall).map(a=>[a.dataset.s,a]));
     const items=groups.flatMap(g=>$$('.ig',g).map(a=>{
       const name=$('b',a).textContent,sum=$('.ig-t span',a).textContent;
-      return{slug:a.pathname.split('/')[2],row:a.parentNode,cat:g.id,name,sum,low:words(name).join(' '),n:bag(name),d:bag(sum),k:[],p:[]};
+      return{slug:a.pathname.split('/')[2],row:a.parentNode,cat:g.id,name,sum,low:words(name).join(' '),n:bag(name),d:bag(sum),a:[],k:[],p:[]};
     }));
     const by=new Map(items.map(x=>[x.slug,x]));
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    let cat='',asked;
+    let cat='',asked,state='';
 
-    const load=()=>asked??=fetch(form.dataset.index).then(r=>r.ok?r.json():Promise.reject(new Error(`index ${r.status}`))).then(rows=>{
-      for(const {s,k,p} of rows){const x=by.get(s);if(x){x.k=bag(k);x.p=p.map(t=>({t,w:bag(t)}))}}
-      if(input.value)draw();
-    }).catch(()=>{asked=undefined});
+    // state: '' before it is asked for, then 'wait', 'whole' or 'part' (it did not come: only names and summaries are searched).
+    const load=()=>{
+      if(asked)return;
+      state='wait';
+      asked=fetch(form.dataset.index).then(r=>r.ok?r.json():Promise.reject(new Error(`index ${r.status}`))).then(rows=>{
+        for(const {s,a,k,p} of rows){const x=by.get(s);if(x){x.a=bag(a);x.k=bag(k);x.p=p.map(t=>({t,w:bag(t)}))}}
+        state='whole';
+      }).catch(()=>{asked=undefined;state='part'}).then(()=>{if(input.value)draw()});
+    };
 
-    // Every word asked for must be somewhere. A name counts most, then what it does, then what you could ask with it.
+    // Every word asked for must be somewhere. A name counts most, then another name people know it by, then what it does, then what
+    // you could ask with it.
     const has=(bag,w)=>bag.some(x=>x===w)?1:bag.some(x=>x.startsWith(w))?.8:0;
     const score=(x,ask,q)=>{
       let sum=0;
       for(const w of ask){
-        const p=x.p.reduce((m,p)=>Math.max(m,has(p.w,w)),0),best=Math.max(60*has(x.n,w),30*has(x.k,w),24*has(x.d,w),10*p);
+        const p=x.p.reduce((m,p)=>Math.max(m,has(p.w,w)),0),best=Math.max(60*has(x.n,w),44*has(x.a,w),24*has(x.d,w),18*has(x.k,w),10*p);
         if(!best)return 0;
         sum+=best;
       }
@@ -65,15 +71,20 @@ try{
       let on=null;
       found.hidden=!typed;
       if(typed){
-        const hits=ask.length?items.filter(inCat).map(x=>[score(x,ask,q),x]).filter(h=>h[0]).sort((a,b)=>b[0]-a[0]||a[1].name.localeCompare(b[1].name)):[];
+        const every=ask.length?items.map(x=>[score(x,ask,q),x]).filter(h=>h[0]).sort((a,b)=>b[0]-a[0]||a[1].name.localeCompare(b[1].name)):[];
+        const hits=every.filter(h=>inCat(h[1]));
         out.replaceChildren(...hits.map(([,x])=>{
           const li=x.row.cloneNode(true),say=asks(x,ask);
           if(say){const s=document.createElement('span');s.className='ig-ask';s.textContent=say;$('.ig-t',li).append(s)}
           return li;
         }));
         const where=cat?` in ${$('h2',document.getElementById(cat)).textContent}`:'';
-        count.textContent=hits.length?`${hits.length} ${hits.length===1?'integration':'integrations'} for “${typed}”${where}`:`Nothing built in for “${typed}”${where}.`;
-        none.hidden=hits.length>0;
+        const n=(k)=>`${k} ${k===1?'integration':'integrations'}`,rest=every.length;
+        count.textContent=hits.length?`${n(hits.length)} for “${typed}”${where}`:state==='wait'?'Searching…':rest?`Nothing${where} for “${typed}”.`:state==='part'?`No name or summary has “${typed}”${where}.`:`Nothing built in for “${typed}”.`;
+        // Nothing here is one of three things: another category has it, the whole search did not load, or it is not built in.
+        none.hidden=hits.length>0||state==='wait';
+        wide.hidden=!(cat&&(rest||state==='part'));again.hidden=state!=='part'||rest>0;
+        $('p',none).textContent=rest?`${n(rest)} in other categories.`:state==='part'?'The rest of the search did not load, so there may be more.':'Ask for it in one message, and Pill builds the plugin.';
         on=new Set(hits.map(h=>h[1].slug));
       }else{
         out.replaceChildren();count.textContent='';none.hidden=true;
@@ -91,22 +102,47 @@ try{
     input.addEventListener('focus',load,{once:true});
     input.addEventListener('input',()=>{load();draw();if(input.value.trim())top()});
     form.addEventListener('submit',e=>{e.preventDefault();draw();$('.ig',out)?.focus()});
-    $('.mini',none).addEventListener('click',()=>{input.value='';draw();input.focus()});
+    $('.ig-clear',none).addEventListener('click',()=>{input.value='';draw();input.focus()});
+    again.addEventListener('click',()=>{load();draw();input.focus()});
+    wide.addEventListener('click',()=>{pick('');input.focus()});
+    // On a phone the categories are one row that is pushed sideways: the one chosen, or reached by Tab, is brought whole into it, and
+    // the row fades on the side where it goes on.
+    const edges=()=>{row.classList.toggle('past',row.scrollLeft>4);row.classList.toggle('end',row.scrollLeft+row.clientWidth>=row.scrollWidth-4)};
+    const reveal=a=>{
+      if(row.scrollWidth<=row.clientWidth)return;
+      const r=row.getBoundingClientRect(),b=a.getBoundingClientRect();
+      row.scrollTo({left:row.scrollLeft+b.left-r.left-(r.width-b.width)/2,behavior:reduced.matches?'auto':'smooth'});
+    };
+    row.addEventListener('scroll',edges,{passive:true});
+    addEventListener('resize',edges);
+    row.addEventListener('focusin',e=>{const a=e.target.closest('a');if(a)reveal(a)});
+    edges();
+
+    // The category chosen, what is listed and the address always say the same: from a press, a link to /integrations/#software-cloud,
+    // a reload, or Back.
+    const choose=c=>{
+      cat=groups.some(g=>g.id===c)?c:'';
+      for(const b of cats)if(b.dataset.c===cat){b.setAttribute('aria-current','true');reveal(b)}else b.removeAttribute('aria-current');
+      draw();
+    };
+    const pick=c=>{
+      choose(c);top();
+      history.replaceState(history.state,'',location.pathname+location.search+(cat?'#'+cat:''));
+    };
     for(const a of cats)a.addEventListener('click',e=>{
       if(e.metaKey||e.ctrlKey||e.shiftKey)return;
       e.preventDefault();
-      cat=a.dataset.c;
-      for(const b of cats)b===a?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');
-      a.scrollIntoView({block:'nearest',inline:'center'});
-      draw();top();
-      history.replaceState(history.state,'',location.pathname+location.search+(cat?'#'+cat:''));
+      pick(a.dataset.c);
     });
+    const arrive=()=>{const c=location.hash.slice(1);if(c===cat)return;choose(c);if(cat)all.scrollIntoView()};
+    addEventListener('hashchange',arrive);
 
     wall.addEventListener('pointerenter',load,{once:true});
     wall.addEventListener('pointerover',e=>{const a=e.target.closest('a');if(a&&e.pointerType!=='touch')show(a)});
 
     const asking=new URLSearchParams(location.search).get('q');
     if(asking)input.value=asking;
+    arrive();
     if(input.value.trim()){load();draw();top()}
   }
 }
