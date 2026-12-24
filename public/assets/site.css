@@ -605,16 +605,18 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 }
 /* The way to a computer Pill runs on (send-link.js), in the hero and in the download field. These switches say what a device sees of it:
    the box itself, the button that opens it, what is inside, the hero's download row, which it replaces on a phone, and the name over the files.
+   All of them wait for .can-send, which send-link.js sets once every button in both boxes works. Until then, and wherever that script does not
+   arrive, there is no box and both files stand in both places.
    A Mac or a Linux computer sees none of it, and it takes no room there. A phone (dl.js .is-phone, or by width alone where the device is not
    known) has the box open in the row's place. A tablet, a Windows PC and a Chromebook (.is-away) keep the row and open the box themselves. */
 html{--ml-box:none;--ml-open:none;--ml-panel:block;--hero-row:flex;--files:none;--files-at:0}
-html.is-phone.ready{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
+html.is-phone.can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
 @media(max-width:599px){
   html{--hero-row:grid}
-  html:not(.is-desk).ready{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
+  html:not(.is-desk).can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
 }
-html.is-away.ready{--ml-box:block;--ml-open:inline-flex;--ml-panel:none}
-html.is-away.ready .ml-box.open{--ml-panel:block}
+html.is-away.can-send{--ml-box:block;--ml-open:inline-flex;--ml-panel:none}
+html.is-away.can-send .ml-box.open{--ml-panel:block}
 .hero .dl-row{display:var(--hero-row)}
 .ml-box{display:var(--ml-box);font-size:16px;text-align:left}
 .ml-panel{display:var(--ml-panel);max-width:420px}
@@ -678,8 +680,8 @@ html.is-away.ready .ml-box.open{--ml-panel:block}
 .is-away #download .ml-box{margin:10px 0 0}
 #download .dl-row :is(.dl-files,.os){order:var(--files-at)}
 .dl-row .dl-files{display:var(--files);grid-column:1/-1;min-height:0;margin-top:18px;border-radius:0;font-size:16px;line-height:1.35;letter-spacing:-.018em}
-html.is-phone.ready #download .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
-html.is-phone.ready #download .dl-row>*{justify-content:center}
+html.is-phone.can-send #download .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:420px}
+html.is-phone.can-send #download .dl-row>*{justify-content:center}
 /* What to do next, on the page a download leaves behind: always there, never a step. */
 .dl-help{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:14px;font-size:var(--small)}
 .dl-help a{padding-block:12px;font-weight:550;text-underline-offset:.24em}

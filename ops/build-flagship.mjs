@@ -295,11 +295,11 @@ const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'm
   if ((home.match(/<form\b[^>]*\saction="\/a\/send-link"/g) || []).length !== 2) problems.push('index.html: exactly two forms post to /a/send-link (the hero\'s and the download field\'s)');
   const boxes = {};
   for (const [slot, html] of [['hero', hero], ['download', download]]) {
-    const box = (html.match(/<div class="ml-box send-link js" data-slot="[a-z]+">[\s\S]*?<button class="ml-share"[^>]*>[^<]*<\/button>\s*<\/div>\s*<\/div>\s*<\/div>/) || [])[0];
-    if (!box) { problems.push(`index.html: no link box (.ml-box.send-link.js) in the ${slot}`); continue; }
+    const box = (html.match(/<div class="ml-box send-link" data-slot="[a-z]+">[\s\S]*?<button class="ml-share"[^>]*>[^<]*<\/button>\s*<\/div>\s*<\/div>\s*<\/div>/) || [])[0];
+    if (!box) { problems.push(`index.html: no link box (.ml-box.send-link) in the ${slot}`); continue; }
     boxes[slot] = box.replace(/>\s+</g, '><').replace(new RegExp(`([-":])${slot}(?=[-"])`, 'g'), '$1SLOT');
     for (const [want, what] of [
-      [`<div class="ml-box send-link js" data-slot="${slot}">`, 'its own data-slot'],
+      [`<div class="ml-box send-link" data-slot="${slot}">`, 'its own data-slot'],
       [`<button class="ml-open" type="button" aria-expanded="false" aria-controls="ml-panel-${slot}">`, 'a closed "Send to my computer" button'],
       ['<span>Send to my computer</span>', 'the words "Send to my computer"'],
       [`<div class="ml-panel" id="ml-panel-${slot}">`, 'the panel its button opens'],
@@ -340,13 +340,15 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   has(/(?:^|[}\n])html\{--ml-box:none;--ml-open:none;--ml-panel:block;--hero-row:flex;/, 'the link box must be hidden unless a device asks for it');
   has(/(?:^|[}\n])\.ml-box\{display:var\(--ml-box\)/, '.ml-box must follow --ml-box');
   has(/(?:^|[}\n])\.hero \.dl-row\{display:var\(--hero-row\)\}/, 'the hero .dl-row must follow --hero-row');
-  // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px.
-  has(/html\.is-phone\.ready\{--ml-box:block;--hero-row:none;/, 'a phone (html.is-phone) must see the box in place of the hero row');
-  has(/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.ready\{--ml-box:block;--hero-row:none;/, 'under 600px a window that is not a known desk must see the box in place of the hero row');
+  // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px. Only once
+  // send-link.js has made its buttons work (.can-send): top.js alone (.ready) must never trade the files for a box that does nothing.
+  has(/html\.is-phone\.can-send\{--ml-box:block;--hero-row:none;/, 'a phone (html.is-phone) must see the box in place of the hero row');
+  has(/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.can-send\{--ml-box:block;--hero-row:none;/, 'under 600px a window that is not a known desk must see the box in place of the hero row');
   // A tablet, a Windows PC and a Chromebook keep the row and open the box themselves.
-  has(/html\.is-away\.ready\{--ml-box:block;--ml-open:inline-flex;--ml-panel:none\}/, 'html.is-away must see the box closed behind its button');
-  has(/html\.is-away\.ready \.ml-box\.open\{--ml-panel:block\}/, 'an open box must show its panel');
+  has(/html\.is-away\.can-send\{--ml-box:block;--ml-open:inline-flex;--ml-panel:none\}/, 'html.is-away must see the box closed behind its button');
+  has(/html\.is-away\.can-send \.ml-box\.open\{--ml-panel:block\}/, 'an open box must show its panel');
   for (const c of ['ml-open', 'ml-in', 'ml-go', 'ml-copy', 'ml-share']) has(new RegExp(`\\.${c}(?:,\\.[a-z-]+)*\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
+  for (const m of css.matchAll(/([^{}]*)\{[^{}]*(?:--ml-box:block|--hero-row:none|--files:block)/g)) if (!m[1].includes('.can-send')) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} shows the link box before its buttons work (.can-send)`);
   // Without script the address is there at every width: nothing may hide it.
   if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
   // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;
@@ -358,6 +360,11 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   if (!/\.ml-in(?:,\.[a-z-]+)*\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
 }
 if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\.ml-copy/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js (the link to a computer) is missing');
+// The box may be seen only once both forms are bound: the class comes after the last listener, and from send-link.js alone.
+{
+  const js = BUNDLES['assets/site.js'], marks = [...js.matchAll(/\.classList\.(?:add|toggle)\('can-send'/g)];
+  if (marks.length !== 1 || marks[0].index < js.lastIndexOf("form.addEventListener('submit'") || /can-send/.test(BUNDLES['assets/top.js'])) problems.push('assets/site.js: send-link.js must set .can-send once, after both forms are bound');
+}
 // The ways to other people: Discord by its own address (a redirect, so the invite behind it can change), in the download field, the footer
 // and on the support page. Every link that leaves for GitHub, X or Discord from those parts is counted by a fixed name.
 for (const [file, slots] of [['index.html', ['header:github', 'download:discord', 'footer:github', 'footer:discord', 'footer:x']], ['support/index.html', ['support:discord', 'support:issues', 'support:docs', 'footer:discord']]]) {

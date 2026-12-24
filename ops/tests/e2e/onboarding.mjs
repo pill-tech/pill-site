@@ -81,7 +81,8 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
       set('webdriver', false); set('platform', d.platform); set('maxTouchPoints', d.touch);
       set('userAgentData', d.uad ? {platform: d.uad} : undefined);
       set('sendBeacon', (_u, b) => { b.text().then(t => window.__event(t)); return true; });
-      set('share', share ? data => { (window.__shared ||= []).push(data); return share === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('no', share)); } : undefined);
+      if (share === 'throws') Object.defineProperty(Navigator.prototype, 'share', {configurable: true, get() { throw new Error('stopped half way'); }});
+      else set('share', share ? data => { (window.__shared ||= []).push(data); return share === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('no', share)); } : undefined);
       set('clipboard', {writeText: t => clipboard === 'ok' ? (window.__copied = t, Promise.resolve()) : Promise.reject(new DOMException('no', 'NotAllowedError'))});
       if (clipboard !== 'ok') document.execCommand = () => false;
       if (!storage) Object.defineProperty(window, 'sessionStorage', {get() { throw new DOMException('blocked', 'SecurityError'); }});
@@ -322,6 +323,37 @@ job('no-js', async () => {
   }
 });
 
+// A phone that gets top.js but not the page's own script, or one whose script stops half way: both files stay in both places, and no form that
+// could not work is ever shown. Without top.js the box still works by itself.
+job('guard', async () => {
+  const files = async (o, id) => {
+    for (const at of ['.hero', '#download']) {
+      check(`${id}, ${at}: both files, neither filled`, await o.seen(`${at} .os[data-os=mac]`) && await o.seen(`${at} .os[data-os=linux]`) && await o.page.locator(`${at} .os.dose`).count() === 0);
+      check(`${id}, ${at}: nothing of the box is drawn`, await o.page.evaluate(w => [...document.querySelectorAll(`${w} .ml-box,${w} .ml-box *`)].every(e => e.getClientRects().length === 0), at));
+    }
+    check(`${id}: no "Desktop downloads" over the only files there are`, !await o.seen('.dl-files'));
+    check(`${id}: the page fits`, await o.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    for (const at of ['.hero', '#download']) { const n = o.away.length; await o.page.click(`${at} .os[data-os=mac]`); await o.settle(); check(`${id}, ${at}: the file still downloads`, o.away.slice(n).some(u => u.startsWith('/dl/mac')), o.away); }
+  };
+  for (const name of ['iphone', 'iphone-320', 'android', 'unknown-narrow', 'windows-narrow', 'ipad']) {
+    const o = await open(name, {without: '/assets/site.js'}), id = `${name}, only site.js missing`;
+    check(`${id}: top.js ran`, await o.page.evaluate(() => document.documentElement.classList.contains('ready')) && (o.d.size[0] > 760 || await o.seen('#menu')));
+    await files(o, id);
+    await o.ctx.close();
+  }
+  const half = await open('iphone', {share: 'throws'});
+  check('iphone, send-link.js stops half way: it did stop', half.errors.some(e => /stopped half way/.test(e)), half.errors);
+  await files(half, 'iphone, send-link.js stops half way');
+  await half.ctx.close();
+  const bare = await open('iphone', {without: '/assets/top.js'});
+  for (const at of ['.hero', '#download']) {
+    check(`iphone, only top.js missing, ${at}: the box is there`, await bare.seen(`${at} .ml-in`));
+    await bare.page.click(`${at} .ml-copy`); await bare.settle();
+    check(`iphone, only top.js missing, ${at}: and it works`, await bare.page.locator(`${at} .ml-msg`).textContent() === 'Paste it on your computer.');
+  }
+  await bare.ctx.close();
+});
+
 // The box opens with a move, unless motion is not wanted.
 job('motion', async () => {
   for (const [motion, want] of [['no-preference', 'enter'], ['reduce', 'none']]) {
@@ -362,6 +394,12 @@ for (const theme of ['dark', 'light']) for (const [name, size] of [['iphone'], [
     await page.screenshot({path: join(OUT, `${name}-${theme}-first-open.png`)});
     await shot(o, '#download', `${name}-${theme}-download-open`);
   }
+  await o.ctx.close();
+});
+for (const theme of ['dark', 'light']) job('shots:guard:' + theme, async () => {
+  const o = await open('iphone', {theme, without: '/assets/site.js', scale: 2});
+  await o.page.screenshot({path: join(OUT, `guard-iphone-${theme}-first.png`)});
+  await shot(o, '#download', `guard-iphone-${theme}-download`);
   await o.ctx.close();
 });
 job('shots:support', async () => {
