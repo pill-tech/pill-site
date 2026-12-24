@@ -249,7 +249,16 @@ for (const [name, want] of [['iphone', 'get'], ['ipad', 'get'], ['windows', 'get
   await page.waitForSelector('#film[open]');
   await page.evaluate(() => { const v = document.getElementById('film-video'); for (const e of ['playing', 'playing', 'ended', 'ended']) v.dispatchEvent(new Event(e)); });
   await page.locator('.film-bar [data-film-go]').focus(); await page.keyboard.press('Enter');
-  await page.waitForSelector('#film:not([open])', {state: 'attached'}); await page.waitForTimeout(120);
+  // The page hands the focus on in the frame after the film has closed, and a software-drawn page can be slow to that frame. So it is waited
+  // for, never assumed, then looked at again: it must arrive, and stay. (WebKit drawing in software has taken 1.6 s; TIMES=1 prints each.)
+  await page.waitForSelector('#film:not([open])', {state: 'attached'});
+  const late = await page.evaluate(() => new Promise(done => {
+    const t = performance.now(), look = () => { const ms = Math.round(performance.now() - t); if (document.activeElement?.closest('#download') || ms > 5000) done(ms); else setTimeout(look, 10); };
+    look();
+  }));
+  if (process.env.TIMES) console.log(`focus after the film, ${name}: ${late} ms`);
+  check(`${name}: the focus leaves the film for the download`, late <= 5000, late);
+  await page.waitForTimeout(120);
   const a = await active(page);
   check(`${name}: after the film the focus is ${want === 'get' ? 'on the download heading' : 'on this machine’s file'}`, typeof want === 'string' ? a === want : want.test(a) && await page.evaluate(() => !!document.activeElement.closest('#download') && document.activeElement.dataset.os) === o.d.dose, a);
   check(`${name}: and the download field is on screen`, await page.evaluate(() => { const r = document.getElementById('download').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > 0; }));
