@@ -92,7 +92,7 @@ describe('the sync', {concurrency: 4}, () => {
   const synced = async (svg, held) => {
     const src = pill(svg, held);
     try {
-      return await site(s => s.json(DATA + 'copy.json', o => { o.prompts = {alpha: ['a', 'b', 'c'], beta: ['d', 'e', 'f']}; o.toolAliases = {}; o.aboutFallbacks = {}; o.onlineTools = []; o.attributions = {genericSlugs: [], overrides: {}}; }), async dir => {
+      return await site(s => s.json(DATA + 'copy.json', o => { o.prompts = {alpha: ['a', 'b', 'c'], beta: ['d', 'e', 'f']}; o.toolAliases = {}; o.aboutFallbacks = {}; o.onlineTools = []; o.signInWaysFor = {}; o.whereDataGoesFor = {}; o.attributions = {genericSlugs: [], overrides: {}}; }), async dir => {
         const r = await run(dir, 'sync-integrations.mjs', src, 'HEAD'), f = join(dir, DATA + 'manifest.json');
         return {...r, text: readFileSync(f, 'utf8'), icons: existsSync(join(dir, DATA + 'icons.json')) ? readFileSync(join(dir, DATA + 'icons.json'), 'utf8') : ''};
       });
