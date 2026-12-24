@@ -1,0 +1,1719 @@
+{
+  "$schema_version": 1,
+  "baseline": {
+    "pill_repo": "pill-tech/pill",
+    "integration_count": 242,
+    "quickbooks_preserved_verbatim": true,
+    "spec_wiki_slug": "marketing/pill.dev-site/seo-integration-pages-spec"
+  },
+  "hub": {
+    "title": "{count} built-in integrations: Pill",
+    "description": "Connect {count} built-in tools to Pill — from GitHub, Slack and Google Workspace to QuickBooks, AWS and Postgres. Runs on your Hub with credentials kept local.",
+    "h1": "Integrations",
+    "lede": "Connect {count} built-in tools to Pill with a click and a sign-in. Credentials stay sealed on your computer, and you choose which projects can use each account.",
+    "facts": [
+      {
+        "label": "Built-in",
+        "value": "{count} integrations"
+      },
+      {
+        "label": "Categories",
+        "value": "8"
+      },
+      {
+        "label": "Your data",
+        "value": "Kept on your Hub"
+      },
+      {
+        "label": "AI training",
+        "value": "Never by us"
+      },
+      {
+        "label": "Custom plugins",
+        "value": "Ask Pill to build one"
+      }
+    ]
+  },
+  "detailTemplates": {
+    "titleDefault": "{name} integration: Pill",
+    "titleWithAlias": "{name} ({alias}) integration: Pill",
+    "titleWithAliasShort": "{name} ({alias}): Pill",
+    "h1": "{name} in Pill",
+    "descriptionNetworked": "Connect {name} to Pill. {summary}. Runs on your Hub with credentials kept local.",
+    "descriptionLocalOffline": "Use {name} in Pill. {summary}. Runs on your own computer with zero telemetry.",
+    "askHeading": "Then ask Pill"
+  },
+  "categories": {
+    "business_finance": {
+      "label": "Business & finance",
+      "anchor": "business-finance",
+      "order": 1,
+      "intro": "Accounting, company spend, CRM, marketing, commerce, payroll and hiring.",
+      "subcategories": {
+        "accounting_finance": {
+          "label": "Accounting & finance",
+          "order": 1,
+          "intro": "Bookkeeping, company cards, banking, market data and e-invoice checks."
+        },
+        "marketing_web_customers": {
+          "label": "Marketing, CRM & support",
+          "order": 2,
+          "intro": "Customer relationships, shared inboxes, analytics, feature flags and campaigns."
+        },
+        "payments_shops": {
+          "label": "Payments, commerce & shipping",
+          "order": 3,
+          "intro": "Online stores, payment processors, warehouse stock and parcel labels."
+        },
+        "people_hiring": {
+          "label": "People, payroll & hiring",
+          "order": 4,
+          "intro": "Recruiting pipelines, HR directories, contracts, time off and payroll records."
+        }
+      }
+    },
+    "software_cloud": {
+      "label": "Software & cloud",
+      "anchor": "software-cloud",
+      "order": 2,
+      "intro": "Cloud servers, deployments, repositories, databases, logs and testing.",
+      "subcategories": {
+        "cloud_servers": {
+          "label": "Cloud & infrastructure",
+          "order": 1,
+          "intro": "Cloud providers, DNS, containers, Kubernetes and infrastructure as code."
+        },
+        "monitoring_testing": {
+          "label": "Monitoring, incidents & testing",
+          "order": 2,
+          "intro": "Logs, traces, on-call rotations, error tracking and automated app testing."
+        },
+        "code": {
+          "label": "Code & CI",
+          "order": 3,
+          "intro": "Source repositories, pull requests, build pipelines and workflow checks."
+        },
+        "app_hosting": {
+          "label": "App hosting",
+          "order": 4,
+          "intro": "Managed web deploys, previews, domains and beta app distribution."
+        },
+        "databases": {
+          "label": "Databases",
+          "order": 5,
+          "intro": "Managed Postgres and MySQL databases, app backends and migration checks."
+        }
+      }
+    },
+    "research_data": {
+      "label": "Research & data",
+      "anchor": "research-data",
+      "order": 3,
+      "intro": "Web research, legislation, academic papers, data queries and scientific tools.",
+      "subcategories": {
+        "papers_reports": {
+          "label": "Papers, law & reports",
+          "order": 1,
+          "intro": "Cited web research, statutory databases, court filings, references and typesetting."
+        },
+        "notebooks_data": {
+          "label": "Notebooks, data & science",
+          "order": 2,
+          "intro": "Local SQL analytics, notebooks, machine learning runs, proofs and bioinformatics."
+        }
+      }
+    },
+    "web_media_design": {
+      "label": "Web, media & design",
+      "anchor": "web-media-design",
+      "order": 4,
+      "intro": "Video and audio production, 3D and CAD modeling, design files and browsers.",
+      "subcategories": {
+        "video_audio_images": {
+          "label": "Video, audio & images",
+          "order": 1,
+          "intro": "Transcoding, editing, transcription, voice generation, review timelines and imaging."
+        },
+        "design_3d": {
+          "label": "Design, CAD & 3D",
+          "order": 2,
+          "intro": "Figma inspection, diagrams, parametric CAD, circuit boards and 3D rendering."
+        },
+        "web": {
+          "label": "Web & browsers",
+          "order": 3,
+          "intro": "Dedicated agent browsers, site publishing and page speed or accessibility audits."
+        }
+      }
+    },
+    "everyday_personal": {
+      "label": "Everyday & personal",
+      "anchor": "everyday-personal",
+      "order": 5,
+      "intro": "Email, calendars, messaging, travel, places and personal health data.",
+      "subcategories": {
+        "mail_calendar": {
+          "label": "Mail & calendar",
+          "order": 1,
+          "intro": "Inboxes, scheduling links, contacts and calendar sync across accounts."
+        },
+        "messaging": {
+          "label": "Messaging",
+          "order": 2,
+          "intro": "Team channels and personal chats with approval before anything sends."
+        },
+        "health_rides": {
+          "label": "Health, travel & local",
+          "order": 3,
+          "intro": "Flights, rides, nearby places and personal fitness or body-scan history."
+        }
+      }
+    },
+    "files_documents": {
+      "label": "Files & documents",
+      "anchor": "files-documents",
+      "order": 6,
+      "intro": "Shared drives, meeting transcripts, team wikis, notes and PDF tooling.",
+      "subcategories": {
+        "docs_knowledge": {
+          "label": "Docs, notes & storage",
+          "order": 1,
+          "intro": "Cloud storage, knowledge bases, meeting notes, highlights and local note folders."
+        },
+        "pdfs_conversion": {
+          "label": "PDFs & conversion",
+          "order": 2,
+          "intro": "OCR, format conversion, PDF comparison, print checks and page editing."
+        }
+      }
+    },
+    "security_privacy": {
+      "label": "Security & privacy",
+      "anchor": "security-privacy",
+      "order": 7,
+      "intro": "Vulnerability scanning, secret detection, compliance checks, vaults and private networks.",
+      "subcategories": {
+        "compliance_audits": {
+          "label": "Compliance & code audits",
+          "order": 1,
+          "intro": "Dependency, container, cloud, workflow, license and policy security checks."
+        },
+        "vaults_network": {
+          "label": "Vaults & private networks",
+          "order": 2,
+          "intro": "On-demand vault lookups and private Tailscale network visibility."
+        }
+      }
+    },
+    "projects_tasks": {
+      "label": "Projects & tasks",
+      "anchor": "projects-tasks",
+      "order": 8,
+      "intro": "Issue trackers, team boards, roadmaps, customer feedback and personal task lists.",
+      "subcategories": {}
+    }
+  },
+  "factsLabels": {
+    "authFlow": {
+      "remote_mcp_oauth": "OAuth 2.0",
+      "oauth_pkce": "OAuth 2.0",
+      "api_key_guided": "API key or token",
+      "device_code": "Browser device code",
+      "local_permission": "macOS permission",
+      "none": "None required",
+      "session_vault": "Vault session",
+      "browser_session": "Browser sign-in",
+      "qr_code": "QR code pairing",
+      "extension_pair": "Browser extension"
+    },
+    "runtimeMode": {
+      "cli_macos_node_only": "Local Mac app",
+      "cli_local_host_only": "Local machine",
+      "cli_any_node": "Your Hub or connected machines",
+      "stdio_mcp_local_host_only": "Local MCP on this machine",
+      "stdio_mcp_any_node": "Local MCP on your machines",
+      "remote_mcp": "Remote MCP from your Hub"
+    },
+    "capabilityTier": {
+      "read_only": "Read-only",
+      "standard": "Standard",
+      "admin": "Admin"
+    },
+    "platforms": {
+      "macos_linux": "macOS, Linux",
+      "macos_only": "macOS only",
+      "linux_only": "Linux only"
+    },
+    "osPermissions": {
+      "calendars": "Calendars access in macOS Privacy & Security",
+      "reminders": "Reminders access in macOS Privacy & Security",
+      "automation": "Automation access in macOS Privacy & Security",
+      "full_disk_access": "Full Disk Access in macOS Privacy & Security"
+    },
+    "yourData": {
+      "local_offline": "Stays on your computer",
+      "macos_local_app": "Stays on your Mac and Hub",
+      "hub": "Kept on your Hub"
+    }
+  },
+  "setupSteps": {
+    "remote_mcp_oauth": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect, sign in with {name} and approve the access level you want."
+    ],
+    "oauth_pkce": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect, sign in on {name}’s page and choose your access level."
+    ],
+    "api_key_guided": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Paste an API key or access token from {name}. Pill seals it on your Hub."
+    ],
+    "device_code": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect, open the browser verification link and enter the one-time code."
+    ],
+    "local_permission": [
+      "Open Pill on your Mac. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect and grant the requested macOS permission when prompted."
+    ],
+    "none": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Turn on {name} and pick which projects can use it. No account sign-in is needed."
+    ],
+    "session_vault": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Sign in to your vault session. Pill keeps credentials sealed on your Hub."
+    ],
+    "browser_session": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect and sign in to {name} in the browser window that opens."
+    ],
+    "qr_code": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Choose Connect and scan the QR code from {name} on your phone."
+    ],
+    "extension_pair": [
+      "Open Pill. New here? Install Pill first.",
+      "Go to Settings › Integrations › {name}.",
+      "Install the companion browser extension and pair it with Pill."
+    ]
+  },
+  "whereDataGoes": {
+    "local_networked": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Requests go straight from your Hub or connected machine to {name}, never through Pill’s servers."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "What Pill reads, and your saved sign-in or token, are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your {name} data or credentials on its servers."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "When an agent works with {name}, what it reads goes to the AI provider you set up. It also goes to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your {name} data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      }
+    ],
+    "local_offline": [
+      {
+        "term": "When Pill runs it",
+        "detail": "When work you started or set up needs it. {name} runs directly on your Hub or connected machine against the local files or apps you choose."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "Files and results stay on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores them."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "What an agent reads from {name} goes only to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your files or outputs to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      }
+    ],
+    "remote_mcp_auth": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Your Hub connects directly to {name}’s hosted MCP server, never through a Pill proxy."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "Your sign-in token and what Pill reads are kept on your Hub and the machines you connect to it. Pill Technologies OÜ never stores your {name} data or credentials on its servers."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "Requests go from your Hub to {name}’s MCP server under your own terms with {name}. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your {name} data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how {name} and your AI provider handle what they receive."
+      }
+    ],
+    "remote_mcp_public": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Your Hub queries {name}’s hosted MCP server directly, never through a Pill proxy."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "What Pill reads is kept on your Hub and the machines you connect to it. No account sign-in is required, and Pill Technologies OÜ never stores your queries or results."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "Queries go from your Hub to {name}’s MCP server under {name}’s terms. What an agent reads goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how your AI provider handles what it receives."
+      }
+    ],
+    "macos_local_app": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it, on a Mac where you granted macOS permission. Pill reads {name} locally on that Mac."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "Your {name} data stays on your Mac and your Hub. Pill Technologies OÜ never receives or stores it on its servers."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "What an agent reads from {name} goes to the AI provider you set up, and to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use your {name} data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      },
+      {
+        "term": "Revoking access",
+        "detail": "Turn off the permission at any time in macOS System Settings › Privacy & Security, or disconnect {name} in Pill."
+      }
+    ]
+  },
+  "disconnectCopy": {
+    "authenticated": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the saved credentials from your Hub’s encrypted store straight away.",
+    "local_permission": "Open Settings › Integrations › {name} and choose Disconnect, or revoke access at any time in macOS System Settings › Privacy & Security.",
+    "none": "Turn off {name} any time in Settings › Integrations › {name}. Files you already created stay on your Hub until you delete them."
+  },
+  "toolAliases": {
+    "actionlint": "actionlint",
+    "adeu": "Adeu",
+    "auto-editor": "Auto-Editor",
+    "citeurl": "CiteURL",
+    "diff-pdf": "diff-pdf",
+    "duckdb": "DuckDB",
+    "edgartools": "EdgarTools",
+    "ffmpeg": "FFmpeg",
+    "gltf-tools": "glTF Transform",
+    "imagemagick": "ImageMagick",
+    "mediainfo": "MediaInfo",
+    "mustang": "Mustang",
+    "ocrmypdf": "OCRmyPDF",
+    "opencolorio": "OpenColorIO",
+    "pandoc": "Pandoc",
+    "pdfcpu": "pdfcpu",
+    "qpdf": "QPDF",
+    "scancode-toolkit": "ScanCode Toolkit",
+    "tesseract-ocr": "Tesseract",
+    "vhs": "VHS",
+    "whisper-cpp": "whisper.cpp"
+  },
+  "aboutFallbacks": {
+    "apple-calendar": "Reads, searches and updates events across every calendar your Mac syncs, including iCloud, Google and Exchange.",
+    "apple-notes": "Lists your Apple Notes folders and reads any note on your Mac as clean text, read-only.",
+    "apple-reminders": "Finds what is due today or overdue, and adds, edits or checks off reminders across every list on your Mac.",
+    "browser-use-cloud": "Hands a whole web task—research, forms or multi-page lookups—to a hosted cloud browser agent and returns the result.",
+    "contabo": "Creates, restarts, snapshots and cancels Contabo VPS and VDS servers, and manages firewalls, secrets and object storage.",
+    "exa": "Runs neural web, code and company searches and fetches clean page text from public URLs, read-only.",
+    "forgejo": "Reads and manages repositories, issues, pull requests, releases and Actions runs on Codeberg or any self-hosted Forgejo or Gitea server."
+  },
+  "attributions": {
+    "defaultTemplate": "{name} is a trademark of its respective owner. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by {name}.",
+    "genericSlugs": [
+      "agent-browser",
+      "emails",
+      "notesmd",
+      "vdirsyncer",
+      "your-browser"
+    ],
+    "overrides": {
+      "alibaba-cloud": "Alibaba Cloud is a trademark of Alibaba Group Holding Limited. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Alibaba.",
+      "amazon-sp": "Amazon and Selling Partner API are trademarks of Amazon.com, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Amazon.",
+      "apple-calendar": "Apple and Calendar are trademarks of Apple Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Apple.",
+      "apple-notes": "Apple and Notes are trademarks of Apple Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Apple.",
+      "apple-reminders": "Apple and Reminders are trademarks of Apple Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Apple.",
+      "australia-legislation": "Public legislative data is sourced from the Australian Government Federal Register of Legislation. Pill is made by Pill Technologies OÜ, which is not affiliated with the Australian Government.",
+      "aws": "Amazon Web Services and AWS are trademarks of Amazon.com, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Amazon.",
+      "azure": "Microsoft and Azure are trademarks of Microsoft Corporation. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Microsoft.",
+      "canada-laws": "Public statutory texts are sourced from the Government of Canada Justice Laws Website. Pill is made by Pill Technologies OÜ, which is not affiliated with the Government of Canada.",
+      "confluence": "Atlassian and Confluence are trademarks of Atlassian Pty Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Atlassian.",
+      "courtlistener": "CourtListener is operated by the Free Law Project. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the Free Law Project.",
+      "dia": "Dia is a trademark of The Browser Company of New York Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by The Browser Company.",
+      "edgartools": "Public filings are sourced from the U.S. Securities and Exchange Commission EDGAR database via EdgarTools. Pill is made by Pill Technologies OÜ, which is not affiliated with the SEC.",
+      "eur-lex": "Public EU legal texts are sourced from EUR-Lex, published by the Publications Office of the European Union. Pill is made by Pill Technologies OÜ, which is not affiliated with the European Union.",
+      "european-law": "Public national statutes are sourced from official European legislative portals. Pill is made by Pill Technologies OÜ, which is not affiliated with any national government.",
+      "firebase": "Google and Firebase are trademarks of Google LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Google.",
+      "fred": "Economic data is sourced from FRED, Federal Reserve Bank of St. Louis. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the Federal Reserve Bank of St. Louis.",
+      "gcp": "Google and Google Cloud are trademarks of Google LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Google.",
+      "github": "GitHub is a trademark of GitHub, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by GitHub.",
+      "gleif": "Legal Entity Identifier data is sourced from the Global Legal Entity Identifier Foundation (GLEIF). Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by GLEIF.",
+      "google-analytics": "Google and Google Analytics are trademarks of Google LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Google.",
+      "google-places": "Google and Google Places are trademarks of Google LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Google.",
+      "google-search-console": "Google and Google Search Console are trademarks of Google LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Google.",
+      "google-workspace": "Google and Google Workspace are trademarks of Google LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Google.",
+      "govinfo": "Public U.S. federal legal texts are sourced from GovInfo, U.S. Government Publishing Office. Pill is made by Pill Technologies OÜ, which is not affiliated with the U.S. Government.",
+      "imessage": "Apple and iMessage are trademarks of Apple Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Apple.",
+      "japan-laws": "Public Japanese statutory texts are sourced from the e-Gov Law Search portal. Pill is made by Pill Technologies OÜ, which is not affiliated with the Government of Japan.",
+      "jira": "Atlassian and Jira are trademarks of Atlassian Pty Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Atlassian.",
+      "korea-law": "Public Korean statutory texts are sourced from the Ministry of Government Legislation National Law Information Center. Pill is made by Pill Technologies OÜ, which is not affiliated with the Government of South Korea.",
+      "linode": "Linode and Akamai are trademarks of Akamai Technologies, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Akamai.",
+      "microsoft-sentinel": "Microsoft and Microsoft Sentinel are trademarks of Microsoft Corporation. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Microsoft.",
+      "ncbi-datasets": "Public genomic data is sourced from the National Center for Biotechnology Information (NCBI). Pill is made by Pill Technologies OÜ, which is not affiliated with NCBI or NIH.",
+      "openalex": "Scholarly metadata is sourced from OpenAlex, operated by OurResearch. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by OurResearch.",
+      "quickbooks": "Intuit and QuickBooks are trademarks of Intuit Inc. Pill is made by Pill Technologies OÜ, which is not part of Intuit.",
+      "rcsb-pdb": "Structural data is sourced from the RCSB Protein Data Bank, AlphaFold DB and UniProt. Pill is made by Pill Technologies OÜ, which is not affiliated with those projects.",
+      "slack": "Slack is a trademark of Salesforce, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Salesforce or Slack.",
+      "stripe-link": "Stripe and Link are trademarks of Stripe, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Stripe.",
+      "taiwan-laws": "Public statutory texts are sourced from the Ministry of Justice Laws & Regulations Database of the Republic of China (Taiwan). Pill is made by Pill Technologies OÜ, which is not affiliated with the government.",
+      "trello": "Atlassian and Trello are trademarks of Atlassian Pty Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Atlassian.",
+      "uk-legislation": "Public UK statutory texts are sourced from legislation.gov.uk (The National Archives). Pill is made by Pill Technologies OÜ, which is not affiliated with the UK Government.",
+      "uruguay-impo": "Public Uruguayan statutory texts are sourced from IMPO. Pill is made by Pill Technologies OÜ, which is not affiliated with the Government of Uruguay.",
+      "wacli": "WhatsApp is a trademark of Meta Platforms, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Meta or WhatsApp.",
+      "women-business-law": "Indicator data is sourced from the World Bank Women, Business and the Law dataset. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the World Bank.",
+      "wp-cli": "WordPress is a trademark of the WordPress Foundation. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the WordPress Foundation.",
+      "zoho-books": "Zoho and Zoho Books are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
+      "zoho-cliq": "Zoho and Zoho Cliq are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
+      "zoho-crm": "Zoho and Zoho CRM are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
+      "zoho-desk": "Zoho and Zoho Desk are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
+      "zoho-mail": "Zoho and Zoho Mail are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
+      "zoho-projects": "Zoho and Zoho Projects are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho.",
+      "zoho-workdrive": "Zoho and Zoho WorkDrive are trademarks of Zoho Corporation Pvt. Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Zoho."
+    }
+  },
+  "prompts": {
+    "actionlint": [
+      "Check every workflow in .github/workflows for broken expressions or invalid action inputs.",
+      "Flag any workflow step that interpolates pull request titles directly into a shell command.",
+      "Why did the release workflow fail syntax checks after our matrix refactor?"
+    ],
+    "adeu": [
+      "Apply our counsel's redlines to the MSA as tracked changes and add a comment on section 8.",
+      "List every open comment and unresolved tracked change in the draft partner agreement.",
+      "Produce a clean final copy of the SOW with all author names and revision metadata stripped."
+    ],
+    "agent-browser": [
+      "Open our pricing page in a clean browser and check whether the annual toggle updates every tier.",
+      "Walk through the public signup flow on staging and flag any broken form validation.",
+      "Capture full-page screenshots of the checkout flow on desktop and mobile viewports."
+    ],
+    "airtable": [
+      "Which vendor renewals in the Ops base are coming due in the next 30 days?",
+      "Group open customer feedback records by product area and count how many are high priority.",
+      "Add the approved Q2 launch milestones to the Campaigns table and link each to its owner."
+    ],
+    "alibaba-cloud": [
+      "List all running ECS instances in cn-shanghai and show which ones are under 10% CPU.",
+      "Check our OSS buckets for any public-read ACLs that should be locked down.",
+      "Stop the idle staging ECS instances in ap-southeast-1 after confirming no jobs are running."
+    ],
+    "alpha-vantage": [
+      "Compare AAPL and MSFT quarterly revenue growth over the last eight quarters.",
+      "What is the 50-day and 200-day moving average for NVDA right now?",
+      "Pull the latest earnings surprises and news sentiment for Shopify ahead of our call."
+    ],
+    "amazon-sp": [
+      "Which FBA SKUs have less than 14 days of inventory cover left?",
+      "Compare Amazon units sold and refund rates by ASIN over the last 30 days.",
+      "Draft a bullet-point and price update for our top-selling mug listing for my approval."
+    ],
+    "amplitude": [
+      "Where are new signups dropping off between workspace creation and first invite?",
+      "Compare 30-day retention for teams that enabled Slack alerts versus those that did not.",
+      "Summarize the latest results from the onboarding checklist experiment."
+    ],
+    "appdrop": [
+      "Create an install link for the latest TestFlight-free iOS beta build so the team can test it.",
+      "Which macOS and Android builds are currently live on our beta share page?",
+      "Upload the signed release candidate APK and give me the shareable install link."
+    ],
+    "apple-calendar": [
+      "What meetings do I have tomorrow, and where are the open 45-minute blocks?",
+      "Find the next two afternoons when I have no conflicts with my work or iCloud calendars.",
+      "Move Friday's design review to Tuesday at 2 PM and update the location link."
+    ],
+    "apple-notes": [
+      "Find my Apple Notes from last month's customer interviews and list the recurring requests.",
+      "Pull the packing list and hotel confirmation details from my Lisbon trip note.",
+      "Which notes in my Product Ideas folder mention offline sync?"
+    ],
+    "apple-reminders": [
+      "What reminders are overdue or due before 6 PM today?",
+      "Add a reminder to renew the Estonia business registry filing next Monday at 9 AM.",
+      "Check off the grocery items we already picked up and list what is still left."
+    ],
+    "argocd": [
+      "Which Kubernetes apps are out of sync with Git right now, and what drifted?",
+      "Pull the pod logs from the degraded checkout-api deployment in production.",
+      "Roll back the payments service to its previous healthy revision after confirming the diff."
+    ],
+    "asana": [
+      "Which tasks in the Q2 Launch project are overdue or blocked on another team?",
+      "Summarize this week's progress across the Mobile Redesign portfolio for Monday's update.",
+      "Create follow-up tasks from our QA notes and assign them to the right owners for approval."
+    ],
+    "ashby": [
+      "Which Senior Backend candidates are waiting on interview scorecards right now?",
+      "Summarize the hiring pipeline and pass-through rates for our Staff Designer role.",
+      "Pull the submitted interview feedback for Jordan ahead of today's debrief."
+    ],
+    "attio": [
+      "Which enterprise deals in the Pipeline list have had no activity in the last 14 days?",
+      "Pull every contact, recent note and open opportunity linked to Northwind Labs.",
+      "Draft a call-summary note on Acme Corp's record and move the deal to Proposal for approval."
+    ],
+    "australia-legislation": [
+      "Look up the Privacy Act 1988 and confirm whether the latest compilation is in force.",
+      "Find the Commonwealth statutory provisions on notifiable data breaches.",
+      "Check the current in-force text of section 18 of the Australian Consumer Law."
+    ],
+    "auto-editor": [
+      "Cut pauses longer than 0.4 seconds out of our raw podcast recording and export MP4.",
+      "Trim dead air from the product demo screencast and export a Resolve timeline.",
+      "Speed up silent sections in the coding walkthrough to 3x while keeping speech at normal speed."
+    ],
+    "aws": [
+      "Break down our AWS spend by service over the last 30 days and flag the biggest jump.",
+      "List any S3 buckets without public access blocks or default encryption enabled.",
+      "Check the last hour of CloudWatch logs for the billing-worker Lambda after the timeout alert."
+    ],
+    "azure": [
+      "List all Azure VMs across our staging subscription that are still running outside work hours.",
+      "Check the health and node pool status of our production AKS cluster.",
+      "Which Key Vault certificates in prod are expiring within the next 45 days?"
+    ],
+    "beancount": [
+      "Run a balance check on ledger.beancount and flag any accounts that fail assertions.",
+      "Show our year-to-date operating expenses broken down by category in EUR and USD.",
+      "Reconcile March bank transactions against our Beancount journal and list unmatched entries."
+    ],
+    "better-stack": [
+      "Which uptime monitors had downtime or slow responses in the last 7 days?",
+      "Who is on call for the API escalation policy tonight?",
+      "Search production logs for 502 errors on the webhook gateway in the last 30 minutes."
+    ],
+    "betterleaks": [
+      "Scan this repository and its full git history for leaked API keys or private tokens.",
+      "Check our staged changes before pushing to make sure no credentials slipped into config files.",
+      "Audit the exported support bundle folder for stray bearer tokens or database passwords."
+    ],
+    "bigcapital": [
+      "Pull our profit and loss statement and balance sheet for Q1 from Bigcapital.",
+      "Which customer invoices are more than 30 days past due?",
+      "Draft a journal entry for March's software subscriptions for me to review."
+    ],
+    "biomcp": [
+      "Find recent PubMed papers and active Phase 2 clinical trials targeting KRAS G12C.",
+      "Summarize known clinical significance and drug associations for the BRCA2 variant in this report.",
+      "Which recruiting clinical trials for GLP-1 agonists are currently open in Europe?"
+    ],
+    "bitwarden": [
+      "Look up the staging database admin credentials from my Bitwarden vault for this migration.",
+      "Check whether we already have a shared login stored for our domain registrar.",
+      "Retrieve the Cloudflare backup recovery entry so I can verify the account email."
+    ],
+    "blender": [
+      "Render three studio-lit 4K angles of the matte-white capsule model on a dark floor.",
+      "Adjust the rim light intensity and camera focal length to 85mm, then re-render the hero frame.",
+      "Inspect the materials and polygon count of product-hero.blend before we export for web."
+    ],
+    "box": [
+      "Find the signed 2026 office lease in our Legal Box folder and pull the renewal notice deadline.",
+      "Summarize the comments left on the Q3 board deck in Box since Tuesday.",
+      "Upload the final audited PDF report to the Finance / 2026 folder after I confirm."
+    ],
+    "brex": [
+      "Which Brex card transactions over $250 this month are still missing receipts?",
+      "Compare SaaS spend by vendor across engineering and marketing budgets this quarter.",
+      "List pending employee reimbursements and bills waiting for approval."
+    ],
+    "browser-use-cloud": [
+      "Compare shipping rates and delivery dates for a 2 kg parcel across three EU carriers.",
+      "Check how our landing page pricing renders from a UK residential IP and summarize what visitors see.",
+      "Collect the published SOC 2 and security page links for our top ten vendor prospects."
+    ],
+    "bruno": [
+      "Run the payments API Bruno collection against staging and summarize any failed assertions.",
+      "Export a JUnit report for the auth endpoints collection so we can attach it to the release.",
+      "Check which endpoints in our public API collection broke after the pagination change."
+    ],
+    "buffer": [
+      "What posts are queued across X and LinkedIn for the rest of this week?",
+      "Which posts from the last 30 days got the highest engagement rate across our channels?",
+      "Save three launch-day draft posts to our Buffer ideas list for review."
+    ],
+    "buildkite": [
+      "Why did the main branch release pipeline fail on Buildkite, and which step errored?",
+      "List the slowest jobs in our CI pipeline over the last 20 builds.",
+      "Retry the flaky macOS signing job on build #4821 after confirming the failure was transient."
+    ],
+    "burp-suite": [
+      "Review my open Burp proxy history for API endpoints that return sensitive fields without auth.",
+      "Compare the response headers across all /api/v1/admin requests captured in this session.",
+      "Replay the password-reset request with an alternate Host header after I approve it in Burp."
+    ],
+    "cadquery": [
+      "Generate a 60×40×18 mm aluminum enclosure with M3 corner standoffs and export STEP.",
+      "Update the USB-C cutout width to 9.4 mm in enclosure.py and export both STEP and STL.",
+      "Create a flat DXF mounting plate drawing with 4.2 mm mounting holes on a 50 mm pitch."
+    ],
+    "cal-com": [
+      "What bookings do I have on Cal.com this week, and did anyone reschedule?",
+      "Show my available 30-minute slots for Customer Discovery calls next Tuesday and Wednesday.",
+      "Update the Intro Call event type to add a 15-minute buffer before and after each meeting."
+    ],
+    "canada-laws": [
+      "Pull section 5 of PIPEDA in English and confirm the exact revision date.",
+      "Compare the English and French text of section 91 of the Constitution Act, 1867.",
+      "Look up the Canada Business Corporations Act rules on director residency."
+    ],
+    "canny": [
+      "What are the top 10 most upvoted customer feature requests on our Canny board right now?",
+      "Find duplicate feedback posts asking for SSO or SAML so we can merge them.",
+      "Draft a status update on the Dark Mode post explaining that it shipped in version 1.0."
+    ],
+    "circleci": [
+      "Which tests have been flaking most often in our CircleCI builds this week?",
+      "Pull the failure output from the lint-and-typecheck job on our latest PR.",
+      "Rerun the failed workflow from the failed job once the registry outage clears."
+    ],
+    "citeurl": [
+      "Extract every case, statute and regulation cited in motion-to-dismiss.docx.",
+      "Generate clean links for all federal statutory citations in this memo.",
+      "Check whether any case citations in section 3 are missing volume or reporter numbers."
+    ],
+    "clickup": [
+      "Which tasks in the Engineering Sprint list are still in review ahead of Friday's cut?",
+      "Summarize hours logged across client projects this week from ClickUp time tracking.",
+      "Create a checklist of launch blockers in the Release Space and assign due dates."
+    ],
+    "close-crm": [
+      "Which warm leads in Close have not received a follow-up email or call in seven days?",
+      "Summarize every call note and email thread with Meridian Health before tomorrow's demo.",
+      "Log a summary of today's discovery call on their lead record and move the opportunity forward."
+    ],
+    "cloudflare": [
+      "List all DNS records for pill.dev and verify our SPF, DKIM and DMARC entries.",
+      "Check our Workers error rate and recent deployments for the site-analytics worker.",
+      "Purge the cached assets for /assets/site.css after confirming the new deploy is live."
+    ],
+    "coingecko": [
+      "Compare 7-day price changes and 24-hour trading volume for BTC, ETH and SOL.",
+      "Pull the 90-day daily closing prices for Bitcoin and Ethereum so we can chart them.",
+      "Which coins are trending on CoinGecko today, and what are their market caps?"
+    ],
+    "comfyui": [
+      "Run our product-backdrop ComfyUI workflow at 2048×2048 with four seed variations.",
+      "Upscale the selected hero render 2x using our saved upscaler workflow on my GPU.",
+      "Check which custom nodes or checkpoints are missing before running the video workflow."
+    ],
+    "confluence": [
+      "Search our Engineering space for the current production database failover runbook.",
+      "Which onboarding pages in Confluence still reference the old VPN setup?",
+      "Draft an updated incident postmortem page in the SRE space from our timeline notes."
+    ],
+    "conftest": [
+      "Run our Rego policy checks against the Kubernetes manifests in deploy/prod/.",
+      "Which Terraform resources in infra/ fail our encryption or tagging policies?",
+      "Check the new Dockerfile against our base-image and non-root user policies."
+    ],
+    "contabo": [
+      "List all active Contabo VPS instances, their regions, IP addresses and renewal status.",
+      "Create a firewall allowing SSH only from our Hub IP before provisioning the new EU server.",
+      "Take a snapshot of prod-worker-01 before we run the Ubuntu upgrade."
+    ],
+    "cosign": [
+      "Verify the keyless Cosign signature and provenance attestation on our latest container image.",
+      "Sign the release checksums file with our release key and output the bundle.",
+      "Check whether every image referenced in deploy/prod.yaml has a valid Cosign signature."
+    ],
+    "courtlistener": [
+      "Verify every case citation in this draft brief and flag any that do not match real opinions.",
+      "Find recent Second Circuit opinions discussing software license termination clauses.",
+      "Pull the docket entries and latest filing date for case 1:24-cv-01234."
+    ],
+    "datadog": [
+      "Trace the checkout latency alert from the last hour down to the slowest database span.",
+      "Which monitors triggered more than three times this week?",
+      "Pull production error logs for the billing-api service around 14:20 UTC."
+    ],
+    "deel": [
+      "Estimate the total monthly employer cost to hire a senior engineer in Germany versus Spain.",
+      "Which contractor agreements in Deel are expiring in the next 60 days?",
+      "Who on the product team has approved time off next week?"
+    ],
+    "defectdojo": [
+      "List all open High and Critical security findings across the web-app product in DefectDojo.",
+      "Import today's Trivy SARIF scan into the Q4 release engagement.",
+      "Which findings have been open past our 30-day SLA and still lack a mitigation note?"
+    ],
+    "dependency-track": [
+      "Which projects depend on a package with a Critical CVE right now?",
+      "Rank our worst vulnerable components by CVSS score and show which policy they violate.",
+      "Check whether the latest mobile app SBOM introduced any new license policy violations."
+    ],
+    "descript": [
+      "Remove filler words and long pauses from episode-14's transcript and show me the cut list.",
+      "Pull three 45-second highlight clips with captions from the founder interview.",
+      "Export the cleaned podcast timeline for DaVinci Resolve."
+    ],
+    "dia": [
+      "Check my logged-in Work Dia profile for any unread notifications on our partner portal.",
+      "Research the latest pricing changes across three competitor portals using my Research profile.",
+      "Grab the invoice PDF from our cloud vendor's billing dashboard in my Finance Dia profile."
+    ],
+    "diff-pdf": [
+      "Highlight every visual change between vendor-msa-v2.pdf and vendor-msa-v3.pdf.",
+      "Compare the revised Q4 investor deck PDF against last week's version page by page.",
+      "Check whether the updated print proof shifted any margins or page breaks."
+    ],
+    "digitalocean": [
+      "List all Droplets, managed databases and monthly cost drivers across our DigitalOcean account.",
+      "Check whether the staging Kubernetes cluster has any unhealthy nodes or pending upgrades.",
+      "Snapshot the prod-eu-1 Droplet before resizing it to the next memory tier."
+    ],
+    "docker": [
+      "Which containers on this machine are using the most memory or restarting repeatedly?",
+      "Tail the last 100 log lines from the postgres and redis services in our Compose stack.",
+      "Prune dangling images and stopped containers to reclaim disk space after confirming what goes."
+    ],
+    "dovetail": [
+      "What are the top five friction points mentioned across our onboarding user interviews?",
+      "Pull direct customer quotes tagged with Pricing from Q1 research projects.",
+      "Create an insight doc summarizing why enterprise admins hesitated during setup."
+    ],
+    "dropbox": [
+      "Find the latest approved brand guidelines PDF in our Design Dropbox folder.",
+      "Restore yesterday's version of budget-2026.xlsx before the broken formula edit.",
+      "Create a Dropbox file request link so external photographers can upload raw launch shots."
+    ],
+    "duckdb": [
+      "Query orders-2026.parquet and show monthly net revenue and refund rate by country.",
+      "Join customers.csv and invoices.csv to find the top 20 accounts by lifetime spend.",
+      "Find duplicate email addresses and missing postal codes across all CSV exports in data/."
+    ],
+    "dune": [
+      "Fetch the latest results from our saved weekly active wallets dashboard on Dune.",
+      "Find existing Dune tables tracking USDC transfer volume on Base over the last 30 days.",
+      "Update our protocol fees query to exclude internal treasury rebalances and re-run it."
+    ],
+    "edgartools": [
+      "Pull the Risk Factors and MD&A revenue breakdown from Apple's latest 10-K.",
+      "List all Form 4 insider buys and sells at Datadog over the last six months.",
+      "Compare operating margins and R&D spend across the latest 10-Q filings for three public peers."
+    ],
+    "elevenlabs": [
+      "Generate a calm, natural 30-second product launch voiceover using our approved voice.",
+      "Create three crisp UI click and transition sound effects for our release video.",
+      "Dub our 90-second demo narration into Spanish while keeping the original pacing."
+    ],
+    "emails": [
+      "Find every unread email from our accountant this month and list any open questions.",
+      "Summarize the supplier pricing thread from last week and pull out the final unit quotes.",
+      "Draft a polite reply confirming Thursday's delivery window and hold it for my approval."
+    ],
+    "eur-lex": [
+      "Look up GDPR Article 28 on processor obligations and give me the official EUR-Lex link.",
+      "Find the EU AI Act (Regulation 2024/1689) provisions covering transparency obligations.",
+      "Check the latest consolidated text and CELEX number for the Digital Services Act."
+    ],
+    "european-law": [
+      "Look up Germany's commercial code (HGB) rules on statutory invoice retention periods.",
+      "Find the Swedish Employment Protection Act provisions on notice periods.",
+      "Pull the relevant articles of Spain's data protection statute (LOPDGDD) on employee privacy."
+    ],
+    "exa": [
+      "Find recent technical engineering blog posts explaining how teams build zero-downtime Postgres migrations.",
+      "Fetch clean Markdown text from these five competitor documentation pages so we can compare them.",
+      "Build a list of open-source local-first developer tools launched in the last six months with links."
+    ],
+    "excalidraw": [
+      "Turn our Hub-to-sandbox architecture Mermaid diagram into a clean Excalidraw PNG.",
+      "Sketch a three-step onboarding flow diagram with clear labels and save it as SVG.",
+      "Redraw the payment webhook sequence as a hand-drawn style diagram for the spec."
+    ],
+    "fal-ai": [
+      "Check pricing and inputs for the top fast image-editing models on fal.ai before running a batch.",
+      "Generate four editorial product background variations at 16:9 using our chosen model.",
+      "Upscale this 1080p still frame to 4K on fal.ai and save it to our assets folder."
+    ],
+    "fastmail": [
+      "Search my Fastmail inbox for every receipt from airlines and hotels in Q1.",
+      "What events are on my Fastmail calendar this Friday afternoon?",
+      "Draft a reply to Alex's domain transfer email and save it in Drafts for me to review."
+    ],
+    "fathom": [
+      "Pull every action item and owner promised during yesterday's customer advisory call.",
+      "Search our Fathom recordings from this month for every mention of annual billing.",
+      "Draft a follow-up email to the prospect quoting the exact timeline we agreed on the call."
+    ],
+    "ffmpeg": [
+      "Convert demo-raw.mov to web-ready H.264 MP4 at 1080p with AAC audio under 15 MB.",
+      "Trim hero-loop.mp4 from 00:04 to 00:18 and strip the audio track.",
+      "Extract crisp PNG frames at 1 fps from launch-cut.mp4 so we can inspect pacing."
+    ],
+    "figma": [
+      "Read the Pricing Cards frame from this Figma URL and list every spacing, font and color token.",
+      "Compare the component states in the Mobile Nav Figma frame against what we shipped.",
+      "Pull the exact copy and hierarchy from the Onboarding Modal design before we build it."
+    ],
+    "figma-code-connect": [
+      "Map our Button and Badge Figma components to their React implementations in src/ui/.",
+      "Check which Figma design system components are still missing Code Connect links.",
+      "Update the Dialog Code Connect snippet after we renamed the onDismiss prop."
+    ],
+    "firebase": [
+      "Summarize the top five Crashlytics crashes in the latest iOS release by affected users.",
+      "Inspect our Firestore security rules for any collections accidentally open to all signed-in users.",
+      "Deploy the updated Cloud Functions and Hosting rules to our staging Firebase project."
+    ],
+    "fireflies": [
+      "Summarize the decisions and open questions from Tuesday's architecture review call.",
+      "Find every Fireflies transcript this quarter where a customer asked about self-hosting.",
+      "Pull exact quotes from the design critique call about the mobile inbox layout."
+    ],
+    "flighty": [
+      "Is my evening flight to London on time, and which terminal and gate is it leaving from?",
+      "Check my connection window in Frankfurt tomorrow and flag any delay risk.",
+      "How many flights and miles have I logged in Flighty so far this year?"
+    ],
+    "flyctl": [
+      "Tail the last 200 log lines from our production Fly.io app in fra and iad.",
+      "List all running Fly Machines, their regions, memory sizes and health check status.",
+      "Scale our worker process group to two machines in ams after verifying the deploy."
+    ],
+    "forgejo": [
+      "List all open pull requests and issues labeled bug on our Codeberg repository.",
+      "Check the latest Forgejo Actions run logs to see why the Linux package build failed.",
+      "Create a new issue for the backup restore regression and tag it for the 1.2 milestone."
+    ],
+    "foundry": [
+      "Compile the Solidity contracts and run the full fuzz test suite with gas reporting.",
+      "Run our invariant tests against a local fork of Ethereum mainnet at the latest block.",
+      "Compare gas usage of the refactored vault withdraw function against main."
+    ],
+    "frame-io": [
+      "List all unresolved reviewer comments on launch-film-v4 with their exact timecodes.",
+      "Which video cuts in the Q2 Campaign folder are still waiting on final sign-off?",
+      "Reply at 00:42 on v4 confirming we tightened the transition and swapped the music cue."
+    ],
+    "fred": [
+      "Pull US CPI inflation and 10-year Treasury yield series from FRED over the last five years.",
+      "Compare Euro Area and US unemployment rates monthly since January 2022 as a CSV.",
+      "Fetch the latest Federal Funds Effective Rate observations and plot the 24-month trend."
+    ],
+    "freecad": [
+      "Inspect the wall thickness and fillet radii on the bracket open in FreeCAD.",
+      "Export the active assembly in FreeCAD as both STEP for machining and STL for test printing.",
+      "Run a quick FEM stress check on the mounting arm with a 50 N downward load."
+    ],
+    "front": [
+      "Which messages in our Support Front inbox have been waiting over four hours for a first reply?",
+      "Summarize the full email thread with Acme Corp about their annual invoice adjustment.",
+      "Draft replies for the three refund requests in Billing and leave them in Front for my approval."
+    ],
+    "gcp": [
+      "Check Cloud Logging for 5xx errors on our Cloud Run API service over the last hour.",
+      "List all Compute Engine VMs and GKE clusters across our prod project with their regions.",
+      "Check our Cloud SQL backups and confirm the last automated snapshot succeeded."
+    ],
+    "github": [
+      "Which open pull requests are waiting on my review, and do any have failing CI checks?",
+      "Pull the failed GitHub Actions job logs for PR #412 and summarize the root cause.",
+      "Draft release notes for v1.2.0 from every pull request merged since the last tag."
+    ],
+    "gitlab": [
+      "List open merge requests targeting main that have unresolved review threads.",
+      "Inspect the failing GitLab CI job log on pipeline #9842 and pinpoint the broken test.",
+      "Summarize issues closed in the 2.4 milestone to prepare our release changelog."
+    ],
+    "gleif": [
+      "Look up the Legal Entity Identifier for Pill Technologies OÜ and check its registration status.",
+      "Verify the registered address, legal parent and next renewal date for this vendor's LEI.",
+      "Confirm whether two European counterparties share the same ultimate parent in GLEIF."
+    ],
+    "gltf-tools": [
+      "Inspect mascot.glb and report its mesh count, texture sizes and estimated GPU memory.",
+      "Validate product-model.gltf against the Khronos glTF spec and list any warnings.",
+      "Compress textures to WebP and apply Draco compression so the GLB loads under 2 MB."
+    ],
+    "google-analytics": [
+      "Which landing pages drove the most downloads and highest engagement over the last 30 days?",
+      "Compare desktop versus mobile conversion rates in our GA4 signup funnel this month.",
+      "Show our top organic search and referral traffic sources week over week."
+    ],
+    "google-places": [
+      "Find quiet coffee shops with good reviews open after 7 PM near Ahtri 12 in Tallinn.",
+      "Check opening hours, phone numbers and ratings for three printers near our London hotel.",
+      "Compare walking distance and ratings for the top five lunch spots near the conference venue."
+    ],
+    "google-search-console": [
+      "Which pages lost organic clicks over the last 28 days compared to the prior period?",
+      "Find search queries where we rank positions 6 to 15 with high impressions and low CTR.",
+      "List any pages on pill.dev that Google flagged with indexing or canonical issues."
+    ],
+    "google-workspace": [
+      "Find the Q1 supplier invoices in Gmail and Drive, and list any unpaid balances.",
+      "Find a 45-minute slot on Google Calendar when all four product leads are free this week.",
+      "Summarize the unresolved comments in our Launch Plan Google Doc and draft a status email."
+    ],
+    "govinfo": [
+      "Pull the current text of 17 U.S.C. § 107 on fair use from the US Code on GovInfo.",
+      "Search the Federal Register for final rules published by the FTC on negative-option billing.",
+      "Check the latest status and full text of the congressional bill referenced in this memo."
+    ],
+    "grafana": [
+      "Query Prometheus in Grafana for p95 API latency over the last 24 hours by route.",
+      "Check which Grafana alert rules are currently firing or muted.",
+      "Search Loki logs for out-of-memory kills in the worker namespace since yesterday's deploy."
+    ],
+    "granola": [
+      "Pull all action items and decisions from my Granola meeting notes this week.",
+      "What did the design partner say about mobile notifications in our Granola call last Thursday?",
+      "Combine my last three hiring debrief notes into a side-by-side candidate summary."
+    ],
+    "greenhouse": [
+      "Which active candidates in Greenhouse have been sitting in Take-Home Review for over a week?",
+      "Summarize submitted scorecards for the Final Round candidates on our Rust Engineer role.",
+      "List open jobs by department with current applicant counts and offer conversion rates."
+    ],
+    "growthbook": [
+      "Summarize the conversion lift and statistical significance of our pricing-page experiment.",
+      "Which feature flags in GrowthBook are still at 100% rollout and ready to clean up?",
+      "Draft a 10% staged rollout rule for the new onboarding checklist flag for my approval."
+    ],
+    "gusto": [
+      "List all active employees and contractors in Gusto along with their departments and start dates.",
+      "Check which team members have approved or pending time-off requests next month.",
+      "Summarize total gross pay and contractor payouts by quarter from our historical Gusto records."
+    ],
+    "helm": [
+      "Render the upgraded payments Helm chart locally and diff what changes before we apply it.",
+      "List all Helm releases in the production namespace with their current chart versions and status.",
+      "Roll back the api-gateway Helm release to revision 14 after verifying the error spike."
+    ],
+    "help-scout": [
+      "Summarize the most common bug reports in our Help Scout inbox over the last 14 days.",
+      "Pull the full conversation history for customer@acme.io before our account call.",
+      "Which Help Scout Docs articles are linked most often in support replies this month?"
+    ],
+    "heroku": [
+      "Check our production Heroku app logs and dyno status after the memory quota warning.",
+      "List recent releases on api-prod and show which commit and config vars changed.",
+      "Roll back api-prod to v148 after confirming the migration caused the 500 errors."
+    ],
+    "hetzner-cloud": [
+      "List all Hetzner Cloud servers across fsn1 and hel1 with their type, IP and monthly cost.",
+      "Check firewall rules attached to our build runners to make sure only port 22 and 443 are open.",
+      "Create a snapshot of db-replica-01 before resizing it to a larger volume."
+    ],
+    "hibob": [
+      "Who on the engineering team is out on holiday next week according to HiBob?",
+      "Pull our current headcount by department and country from the HiBob org chart.",
+      "Which new hires are starting in the next 30 days so we can prepare their onboarding?"
+    ],
+    "hledger": [
+      "Generate a monthly income statement and balance sheet for 2026 from main.journal.",
+      "Import and categorize March's bank CSV against our hledger chart of accounts.",
+      "Verify that every checking and credit card account matches its closing bank statement balance."
+    ],
+    "honeycomb": [
+      "Run a BubbleUp query on slow checkout traces over 2 seconds to see what they have in common.",
+      "Check our API availability SLO burn rate over the last 7 days.",
+      "Which customer tenant IDs are generating the highest rate of 429 errors today?"
+    ],
+    "hospitable": [
+      "Show all check-ins and check-outs across our properties for the next seven days.",
+      "Pull unanswered guest messages in the Hospitable inbox and draft replies for my approval.",
+      "Summarize expected payouts and occupancy rates by property for next month."
+    ],
+    "hostinger": [
+      "List all active VPS servers and domains on our Hostinger account with renewal dates.",
+      "Check the DNS records for our marketing microsite and add the new TXT verification record.",
+      "Restart the staging WordPress VPS and verify disk usage is under 80%."
+    ],
+    "hubspot": [
+      "Which deals closing this month in HubSpot have had no contact activity in 10 days?",
+      "Pull every open support ticket and recent sales note associated with Northwind Corp.",
+      "Update the close date and next-step note on the Acme deal after I confirm."
+    ],
+    "huggingface": [
+      "Find the top open-weight speech-to-text models on Hugging Face under an MIT or Apache license.",
+      "Download the quantized GGUF weights from our private model repo into models/.",
+      "Check the status and logs of our latest fine-tuning job running on Hugging Face Hub."
+    ],
+    "imagemagick": [
+      "Resize every PNG in screenshots/ to 1600px wide and convert them to optimized WebP.",
+      "Crop all team portraits in avatars/ to centered 512×512 squares and strip EXIF metadata.",
+      "Convert this batch of iPhone HEIC product photos into 85%-quality JPEGs for the catalog."
+    ],
+    "imessage": [
+      "Find the address and door code Sam texted me on iMessage last weekend.",
+      "Summarize unread iMessage threads from today that need a reply before tonight.",
+      "Draft an iMessage to Maya confirming dinner at 7:30 PM and wait for my yes before sending."
+    ],
+    "inbody": [
+      "Compare my skeletal muscle mass and body fat percentage across my last five InBody scans.",
+      "How has my segmental lean balance changed since January?",
+      "Summarize my weight, visceral fat level and basal metabolic rate trend over the past year."
+    ],
+    "incident-io": [
+      "Summarize all SEV1 and SEV2 incidents from this quarter along with their root causes.",
+      "Who is currently on call for the Core Infrastructure schedule in incident.io?",
+      "List open incident follow-up actions that are past their target due date."
+    ],
+    "intercom": [
+      "Summarize the top recurring billing questions in Intercom conversations this week.",
+      "Pull the full Intercom ticket history for Enterprise account Meridian before our renewal call.",
+      "Add an internal note on conversation #84219 with the root cause from our engineering logs."
+    ],
+    "japan-laws": [
+      "Pull the current text of Article 27 of Japan's Act on the Protection of Personal Information (APPI).",
+      "Search e-Gov Laws for the Companies Act provisions governing remote board meetings.",
+      "Read the latest revision of Japan's Electronic Signature and Certification Business Act."
+    ],
+    "jira": [
+      "Which Jira issues in the current sprint are still In Progress with two days left?",
+      "Group all unresolved P1 bugs under the Mobile 1.0 epic by assignee.",
+      "Create a Jira bug ticket from this Sentry stack trace and link it to the Payments epic."
+    ],
+    "jupyter": [
+      "Re-run revenue-forecast.ipynb top to bottom and export a clean HTML report without code cells.",
+      "Convert cohort-analysis.ipynb into a Reveal.js slide deck for Friday's review.",
+      "Strip all cached outputs from notebooks/ so our git diff stays clean."
+    ],
+    "kicad": [
+      "Run electrical and design rule checks on rev3/controller.kicad_pcb and list every violation.",
+      "Export Gerbers, drill files, pick-and-place CSV and a BOM ready for fab upload.",
+      "Render top and bottom 3D board views plus a STEP model for mechanical fit checks."
+    ],
+    "kiwi": [
+      "Find the cheapest direct or one-stop flights from Tallinn to Lisbon between May 12 and May 18.",
+      "Compare one-way morning flights from London to Berlin next Tuesday with baggage options.",
+      "Show return flight options from Dubai to Tokyo in October with total travel time under 15 hours."
+    ],
+    "klaviyo": [
+      "Compare open rates, click rates and attributed revenue across our last five email campaigns.",
+      "Which automated flows in Klaviyo drove the highest conversion rate this month?",
+      "Check how many active subscribers are in our VIP Repeat Buyers segment."
+    ],
+    "korea-law": [
+      "Pull the current articles of South Korea's Personal Information Protection Act (PIPA) on consent.",
+      "Look up the Commercial Act provisions covering electronic shareholder notices.",
+      "Read the latest text of the Act on Consumer Protection in Electronic Commerce."
+    ],
+    "kubectl": [
+      "Which pods in the production namespace are in CrashLoopBackOff or restarting frequently?",
+      "Pull the last 150 log lines and recent events for the failing billing-worker pod.",
+      "Check CPU and memory usage across cluster nodes to see why new pods are stuck Pending."
+    ],
+    "launchdarkly": [
+      "Which feature flags in LaunchDarkly have not been evaluated in production for 30 days?",
+      "Check the current targeting rules for new-checkout-flow across staging and production.",
+      "Enable dark-mode-v2 for our internal beta segment in staging after I confirm."
+    ],
+    "lean4": [
+      "Verify every theorem in Proofs/Consensus.lean and point to any remaining sorry placeholders.",
+      "Why does the induction step on line 84 of LedgerInvariant.lean fail type checking?",
+      "Check whether our refactored helper lemmas compile cleanly with zero warnings."
+    ],
+    "lighthouse": [
+      "Audit https://pill.dev/ on mobile and desktop and list every Core Web Vitals issue.",
+      "Check accessibility and SEO scores on our local preview build before we deploy.",
+      "Which images or scripts are hurting Largest Contentful Paint on the pricing page?"
+    ],
+    "linear": [
+      "Which Linear issues in the current cycle are blocked or missing an assignee?",
+      "Triage the 12 new bug reports in the Inbox team and suggest priority labels.",
+      "File a Linear issue for the Safari sticky-header bug and assign it to the Web project."
+    ],
+    "linode": [
+      "List all Linode instances, their regions, plans and attached block storage volumes.",
+      "Check which Cloud Firewalls are active on our production LKE worker nodes.",
+      "Resize staging-eu-02 to the next Dedicated CPU plan after confirming a brief reboot is okay."
+    ],
+    "marimo": [
+      "Convert analysis.ipynb into a reactive marimo Python notebook and check for cell errors.",
+      "Export quarterly-metrics.py as a standalone HTML report for stakeholders.",
+      "Turn our exploratory marimo notebook into a clean runnable Python script."
+    ],
+    "mediainfo": [
+      "Inspect master-4k.mov and report its codec, bitrate, frame rate, color space and audio channels.",
+      "Which clips in footage/ have mismatched frame rates or missing Rec.709 color tags?",
+      "Check whether our exported launch MP4 uses AAC 48 kHz stereo and faststart moov placement."
+    ],
+    "mercury": [
+      "Show current balances across all our Mercury checking and treasury accounts.",
+      "Categorize our largest Mercury vendor payments over the last 30 days.",
+      "Draft an ACH payment to our Estonian accounting firm for €1,450 so I can approve it in Mercury."
+    ],
+    "microsoft-sentinel": [
+      "List all open High-severity security incidents in Microsoft Sentinel from the last 48 hours.",
+      "Hunt across SigninLogs for impossible-travel logins or unusual MFA failures this week.",
+      "Summarize the alert timeline and affected hosts for incident #3092."
+    ],
+    "mixpanel": [
+      "Compare 7-day and 30-day retention between Mac and Linux installers in Mixpanel.",
+      "Where is the biggest drop-off in our project-creation funnel over the last two weeks?",
+      "Which core features are power users triggering most frequently this month?"
+    ],
+    "mlflow": [
+      "Compare validation loss, latency and hyperparameters across our last 15 MLflow runs.",
+      "Pull the confusion matrix and evaluation metrics artifact from our best-performing run.",
+      "Which model version is currently tagged as Production in the MLflow registry?"
+    ],
+    "monarch": [
+      "Compare my dining, travel and subscription spending this month against my Monarch budget.",
+      "List all recurring subscriptions detected in Monarch over the last 90 days.",
+      "How has my total net worth and cash reserve changed since the start of the year?"
+    ],
+    "monday-com": [
+      "Which items on the Q2 Product Roadmap board are marked Stuck or past their timeline?",
+      "Summarize workload and upcoming deadlines by owner across our Launch board.",
+      "Add the approved QA checklist items to the Release 1.1 group on monday.com."
+    ],
+    "mustang": [
+      "Validate invoice-2026-041.pdf against EN 16931 and XRechnung rules and report any errors.",
+      "Extract the structured XML line items, VAT totals and IBAN from this ZUGFeRD invoice.",
+      "Batch-validate every EU e-invoice in invoices/march/ before we send them to accounting."
+    ],
+    "ncbi-datasets": [
+      "Download the latest human reference genome metadata summary for BRCA1 from NCBI.",
+      "Fetch RefSeq gene and protein sequences for TP53 across human and mouse for comparison.",
+      "Summarize available complete SARS-CoV-2 assemblies collected in Europe this year."
+    ],
+    "neon": [
+      "List all Neon projects, branches and active compute sizes in our workspace.",
+      "Create a disposable Neon branch from main so we can test the billing schema migration safely.",
+      "Check which tables in our production Postgres branch are growing fastest."
+    ],
+    "netlify": [
+      "List the last ten deploys for our docs site and check why the latest preview build failed.",
+      "Compare environment variables between production and branch deploys on Netlify.",
+      "Roll back our marketing site to yesterday's verified deploy after confirming the broken route."
+    ],
+    "new-relic": [
+      "Run an NRQL query for our five slowest API transactions and error rates over the last 6 hours.",
+      "Follow the active checkout latency alert to the underlying service logs and stack traces.",
+      "Compare Apdex scores before and after this morning's backend deployment."
+    ],
+    "nextcloud-files": [
+      "Find the signed contractor invoices inside our Nextcloud Finance folder for Q1.",
+      "List files modified in our shared Design folder over the last seven days.",
+      "Upload the finalized onboarding guide PDF to Team Docs in Nextcloud."
+    ],
+    "nextcloud-talk": [
+      "Summarize unread messages in our Nextcloud Talk Ops room from today.",
+      "Search our Engineering room for the database backup schedule we agreed on.",
+      "Draft a release-ready message for the General room and wait for my approval before posting."
+    ],
+    "notesmd": [
+      "Search my Obsidian vault for every note tagged #pricing or mentioning annual plans.",
+      "Summarize the open TODO checkboxes across my weekly notes from the last month.",
+      "Create a new Markdown note linking my research notes on local-first sync."
+    ],
+    "notion": [
+      "Check our Launch Checklist database in Notion and list every task still not Done.",
+      "Search the workspace for our customer refund policy and summarize the key rules.",
+      "Draft a new meeting notes page in the Product Wiki from today's decisions."
+    ],
+    "ocrmypdf": [
+      "Add a searchable English and German OCR text layer to scanned-contract.pdf.",
+      "Deskew, rotate and OCR every scanned receipt PDF in receipts/2026-q1/.",
+      "Make this 40-page scanned manual searchable without reducing image sharpness."
+    ],
+    "opa": [
+      "Evaluate our RBAC Rego policies against these sample API requests and check for leaks.",
+      "Run all OPA unit tests in policies/ and report any failing rules or coverage gaps.",
+      "Verify that our Terraform plan satisfies every security rule in policy/infra.rego."
+    ],
+    "openalex": [
+      "Find the 15 most-cited papers since 2022 on local-first collaborative software.",
+      "Verify whether every citation in our whitepaper bibliography exists in OpenAlex with its DOI.",
+      "Track recent publications and co-authors from the research group behind this paper."
+    ],
+    "openbao": [
+      "List which secret paths under kv/prod/ are due for rotation this quarter.",
+      "Issue a short-lived internal TLS certificate from our OpenBao PKI mount for staging.",
+      "Verify that the new service role only has read access to its own secret prefix."
+    ],
+    "opencolorio": [
+      "Validate config.ocio and report any missing LUT files or broken display transforms.",
+      "List every color space, display and view defined in our studio's OCIO configuration.",
+      "Check whether our ACEScg to Rec.709 view transform loads cleanly with zero warnings."
+    ],
+    "opengrep": [
+      "Scan src/ with our local security rules for SQL injection and unsafe deserialization.",
+      "Check the new auth middleware against our taint-tracking rules before we merge.",
+      "Find every place in the TypeScript codebase where unvalidated URLs reach fetch()."
+    ],
+    "openscad": [
+      "Check hole clearances and wall thicknesses in cable-clip.scad before we 3D print it.",
+      "Render top, side and isometric preview PNGs of the enclosure with a 2.5 mm wall parameter.",
+      "Export a print-ready STL of bracket.scad with 0.2 mm tolerance on the sliding rail."
+    ],
+    "opentimelineio": [
+      "List every video clip, duration and missing media reference in launch-edit.otio.",
+      "Check whether any edit ranges in the timeline extend past their source clip bounds.",
+      "Flatten the multi-track edit into a clean review timeline and redact private audio tracks."
+    ],
+    "opentofu": [
+      "Run an OpenTofu plan in infra/prod/ and summarize every resource that will be created or replaced.",
+      "Check for infrastructure drift between our state file and live cloud resources.",
+      "Validate all OpenTofu modules and flag any deprecated provider syntax."
+    ],
+    "osv-scanner": [
+      "Scan our package-lock.json and Cargo.lock against OSV.dev and list every actionable CVE.",
+      "Check our production Docker image SBOM for High or Critical vulnerabilities.",
+      "Suggest the minimal safe version bumps that fix every vulnerability in requirements.txt."
+    ],
+    "pagerduty": [
+      "Who is on call right now across our primary and backup PagerDuty escalation policies?",
+      "Summarize the timeline, alerts and responder notes from last night's database incident.",
+      "Acknowledge incident #9184 and add a note that the rollback is underway."
+    ],
+    "pandadoc": [
+      "Which PandaDoc proposals sent this month have been viewed but not yet signed?",
+      "Draft a new annual subscription agreement from our Enterprise MSA template for Acme Corp.",
+      "Pull the signed contract PDF and renewal date for Northwind Labs."
+    ],
+    "pandoc": [
+      "Convert product-spec.md into a formatted Word document using our company reference.docx.",
+      "Build an EPUB and clean HTML version of our handbook while keeping citations and the TOC.",
+      "Convert legacy-guide.docx into clean GitHub-flavored Markdown with extracted images."
+    ],
+    "paypal": [
+      "List all open PayPal disputes or chargebacks and their response deadlines.",
+      "Summarize PayPal gross sales, fees and net payouts for March.",
+      "Draft a PayPal invoice for €850 to our client for design consulting for my approval."
+    ],
+    "pdfcpu": [
+      "Inspect brochure-print.pdf and verify trim, bleed and media boxes on every page.",
+      "Check whether every font is embedded and whether any images are below 300 DPI for print.",
+      "Validate the final release report PDF to confirm zero structural PDF errors."
+    ],
+    "pendo": [
+      "Which features have the lowest adoption among paying accounts after their first 30 days?",
+      "Summarize our latest NPS scores and group detractor comments by theme.",
+      "Compare completion rates across our in-app onboarding guides this month."
+    ],
+    "perplexity": [
+      "Compare current Estonian corporate income tax rules for retained vs distributed profits, with official sources.",
+      "Summarize recent changes to Apple App Store review guidelines affecting AI apps, with citations.",
+      "Research open-source self-hosted Postgres backup tools and compare RPO/RTO trade-offs with links."
+    ],
+    "personio": [
+      "Who in the company has approved vacation or parental leave scheduled next month?",
+      "Summarize active applicant stages for our Product Designer opening in Personio.",
+      "Pull our current headcount and upcoming probation end dates for the engineering team."
+    ],
+    "pipedrive": [
+      "Which open deals in Pipedrive have passed their expected close date without an update?",
+      "Summarize total pipeline value by stage and owner for Q2.",
+      "Log a follow-up activity on the Meridian deal and move it to Negotiation after I confirm."
+    ],
+    "planetscale": [
+      "List open deploy requests on our production PlanetScale database and check for schema warnings.",
+      "Create a development branch to test the new invoice_items index before opening a deploy request.",
+      "Check recent backups and query latency insights on our main branch."
+    ],
+    "playwright": [
+      "Run our checkout end-to-end Playwright suite in Chromium and WebKit and summarize any failures.",
+      "Capture dark mode and light mode screenshots of /integrations/ at desktop, tablet and mobile sizes.",
+      "Verify that keyboard navigation and the mobile menu work cleanly on our local staging server."
+    ],
+    "posthog": [
+      "Show our signup-to-download conversion funnel over the last 30 days by traffic source.",
+      "Which feature flags in PostHog are currently rolled out to beta users?",
+      "Compare weekly active user trends for our top five product events since the 1.0 launch."
+    ],
+    "productboard": [
+      "Which roadmap features have the highest customer-impact score from linked user insights?",
+      "Pull all recent customer feedback notes attached to our Mobile Offline Support feature.",
+      "Update the spec status on our Q3 prioritized features to match this week's planning decisions."
+    ],
+    "prowler": [
+      "Run a CIS benchmark scan on our production AWS account and list all Critical and High findings.",
+      "Check our Kubernetes cluster against Prowler's security checks for privileged containers.",
+      "Compare this week's Prowler compliance score against last month's baseline."
+    ],
+    "proxmox": [
+      "List all running VMs and LXC containers on our Proxmox cluster with CPU and RAM usage.",
+      "Take a snapshot of the home-hub VM before we test the kernel upgrade.",
+      "Clone our Ubuntu base template into a new test VM on node pve-02."
+    ],
+    "pylon": [
+      "Which open customer issues in Pylon are approaching SLA breach right now?",
+      "Summarize the full support history for Enterprise account Northwind across Slack and email.",
+      "Draft a reply to issue #1428 explaining the fix in v1.0.4 and hold it for my approval."
+    ],
+    "qpdf": [
+      "Merge cover.pdf, body.pdf and appendix.pdf into one file in that exact order.",
+      "Extract pages 12 through 19 from annual-report.pdf into a standalone PDF.",
+      "Remove the known owner password from statement-locked.pdf and repair its cross-reference table."
+    ],
+    "quarto": [
+      "Render q1-research.qmd into both a polished PDF report and an HTML briefing page.",
+      "Re-run the code chunks in metrics-deck.qmd and build Reveal.js slides for Monday's review.",
+      "Compile our technical whitepaper project using the custom brand template."
+    ],
+    "quickbooks": [
+      "Which invoices are overdue?",
+      "Where did spending grow this quarter?",
+      "Which bills are due before Friday?"
+    ],
+    "railway": [
+      "Pull the build and runtime logs for our failing worker service in Railway production.",
+      "List all active services, attached databases and custom domains in our Railway project.",
+      "Redeploy the API service after confirming the missing environment variable is set."
+    ],
+    "ramp": [
+      "Which Ramp transactions this month are still missing receipts or accounting memos?",
+      "Show our top 10 software vendors by monthly Ramp spend and flag any sudden increases.",
+      "List pending bills and reimbursement approvals waiting in my Ramp queue."
+    ],
+    "rcsb-pdb": [
+      "Look up the high-resolution crystal structures and bound ligands for human EGFR in RCSB PDB.",
+      "Fetch the AlphaFold predicted structure and confidence scores for UniProt entry P04637.",
+      "Find structurally similar protein folds to PDB ID 6LU7."
+    ],
+    "readwise": [
+      "Search my Readwise highlights for everything I saved about pricing strategy and packaging.",
+      "Summarize the top five unread long-form articles sitting in my Readwise Reader queue.",
+      "Tag all highlights from my recent cryptography articles under #security-research."
+    ],
+    "remote-com": [
+      "List our active international employees and contractors in Remote along with their countries.",
+      "Check upcoming payroll run cutoff dates and any pending time-off requests.",
+      "Verify which onboarding documents are still missing for our new hire in Portugal."
+    ],
+    "replicate": [
+      "Upscale this product screenshot 4x on Replicate and save the output to assets/.",
+      "Run a quick batch of four editorial texture backgrounds using our chosen Flux model.",
+      "Check the status and cost of our last three Replicate predictions."
+    ],
+    "resend": [
+      "Check delivery and bounce rates for our transactional emails over the last 7 days.",
+      "Verify that our sending domain DKIM and SPF records are healthy in Resend.",
+      "Draft a release announcement broadcast to our changelog audience and hold it for approval."
+    ],
+    "rippling": [
+      "Pull our current org chart and headcount by team from Rippling.",
+      "Who on the product and engineering teams has scheduled time off over the next two weeks?",
+      "List upcoming work anniversaries and new-hire start dates this month."
+    ],
+    "riverside": [
+      "Search yesterday's Riverside recording for the moment we discussed local-first privacy.",
+      "Turn the best three-minute segment into a captioned vertical clip for social.",
+      "Load our tightened intro script into the Riverside studio teleprompter."
+    ],
+    "rootly": [
+      "Pull the incident timeline and similar past incidents for today's webhook outage.",
+      "Who is on call right now across our backend escalation schedules in Rootly?",
+      "Draft a blameless retrospective from incident #412's timeline and action items."
+    ],
+    "run-cloud": [
+      "Boot an iOS simulator on Run Cloud, install our latest build and screenshot the Inbox screen.",
+      "Walk through the Android onboarding flow on a cloud emulator and flag any layout clipping.",
+      "Verify dark mode and light mode rendering on iPhone 16 Pro and Pixel 9 in one QA pass."
+    ],
+    "runway": [
+      "Animate this 4K hero still into a subtle 5-second slow push-in clip on Runway.",
+      "Upscale the approved demo transition clip to 4K using our saved Runway workflow.",
+      "Check remaining Runway credits and the status of our queued video renders."
+    ],
+    "samtools": [
+      "Sort and index sample-01.bam, then report flagstat and mean depth of coverage.",
+      "Merge the three lane BAM files for cohort A and filter out unmapped reads.",
+      "Compare mapping quality and duplicate rates across all BAM files in alignments/."
+    ],
+    "sanity": [
+      "Query our Sanity dataset for all blog posts missing a meta description or OG image.",
+      "Draft a new changelog entry document in Sanity from our v1.1 release notes.",
+      "Check which documents in the Marketing dataset have unpublished edits waiting for review."
+    ],
+    "scancode-toolkit": [
+      "Scan this repository and list every third-party license and copyright holder found.",
+      "Flag any copyleft GPL or AGPL files inside our commercial app bundle before shipping.",
+      "Generate a clean SPDX bill of materials we can hand to legal for release sign-off."
+    ],
+    "sentry": [
+      "What are the top five unresolved Sentry errors by affected users since our last deploy?",
+      "Pull the full stack trace and suspect commit for the TypeError spiking in web-app.",
+      "Resolve the fixed null-pointer issue in Sentry once v1.0.5 is verified in production."
+    ],
+    "seqkit": [
+      "Report read count, total bases, N50 and GC content for every FASTQ file in raw_reads/.",
+      "Filter out reads shorter than 150 bp and deduplicate sequences into clean.fastq.gz.",
+      "Take a reproducible random sample of 10,000 reads from run1.fastq.gz for quick testing."
+    ],
+    "shiphero": [
+      "Which SKUs in ShipHero have fewer than 50 units available across our warehouses?",
+      "List all orders currently on hold for address or fraud review.",
+      "Check incoming purchase orders expected this week and recent customer return reasons."
+    ],
+    "shippo": [
+      "Compare UPS, FedEx and USPS rates for shipping a 1.5 kg box from Austin to Toronto.",
+      "Check tracking status on all Shippo parcels from this week and flag any delivery exceptions.",
+      "Validate the customer's shipping address and buy the cheapest 2-day label after I confirm."
+    ],
+    "shopify": [
+      "What were our top ten products by net revenue and units sold over the last 7 days?",
+      "Which variants in our Shopify store are down to fewer than 10 units in stock?",
+      "Compare average order value and repeat-customer share this month versus last month."
+    ],
+    "slack": [
+      "Catch me up on the decisions and blockers from #product-launch since yesterday morning.",
+      "Search Slack for the final copy we agreed on for the App Store subtitle.",
+      "Draft an update for #releases summarizing what shipped today and wait for my approval."
+    ],
+    "splunk": [
+      "Run an SPL search for authentication failures grouped by source IP over the last 24 hours.",
+      "Which Splunk indexes had the highest ingestion volume spike this week?",
+      "Pull all error events from index=prod_api matching our failing request ID."
+    ],
+    "squawk": [
+      "Check db/migrations/0042_add_indexes.sql for operations that would lock production tables.",
+      "Which Postgres migrations in this pull request require a full table rewrite?",
+      "Suggest a zero-downtime rewrite for the NOT NULL column migration Squawk flagged."
+    ],
+    "statsig": [
+      "Summarize the scorecard metrics and p-values for our new onboarding flow experiment.",
+      "Which feature gates in Statsig are currently passing for 100% of users?",
+      "Update the beta-testers gate to include our new design-partner organization after I confirm."
+    ],
+    "stripe": [
+      "Summarize net Stripe revenue, failed charges and new subscriptions over the last 30 days.",
+      "Look up customer billing@acme.io and list their recent invoices and payment status.",
+      "Issue a refund for duplicate charge ch_3Q... after I confirm the amount."
+    ],
+    "stripe-link": [
+      "Prepare a one-time virtual card through Stripe Link for our $49 domain renewal and request approval.",
+      "Check the status of my approved Link payment for today's cloud bill.",
+      "Confirm the saved shipping address and card label in my Link wallet before checkout."
+    ],
+    "supabase": [
+      "Check our Supabase security and performance advisors for missing RLS policies or slow indexes.",
+      "Inspect Edge Function error logs from the last hour on our production project.",
+      "Apply our reviewed SQL migration to the staging Supabase project and verify the new table."
+    ],
+    "tailscale": [
+      "Which machines on my Tailscale tailnet are currently online and what are their IPs?",
+      "Check whether my home Mac Mini can reach the build server directly or over DERP relay.",
+      "List any devices on my tailnet with expiring keys or outdated Tailscale versions."
+    ],
+    "taiwan-laws": [
+      "Look up Taiwan's Personal Data Protection Act articles on cross-border data transfers.",
+      "Read the current Company Act provisions on shareholder meeting notice timelines.",
+      "Search Taiwan's Ministry of Justice database for the latest Labor Standards Act overtime rules."
+    ],
+    "tectonic": [
+      "Compile paper.tex into a clean PDF and report any undefined citations or LaTeX warnings.",
+      "Rebuild thesis.tex after updating the bibliography in references.bib.",
+      "Check whether the IEEE conference template compiles cleanly with all required packages."
+    ],
+    "telegram": [
+      "Catch me up on unread messages in our Founders Telegram group from today.",
+      "Search my Telegram chats for the bank IBAN and invoice link Alex sent last month.",
+      "Draft a reply in the Beta Testers group about tonight's build and wait for my approval."
+    ],
+    "tesseract-ocr": [
+      "Extract all text and totals from the receipt photos in expenses/march/.",
+      "Read the German and English text from this scanned customs form and flag low-confidence words.",
+      "Pull the serial numbers and dates from these ten equipment nameplate photos."
+    ],
+    "todoist": [
+      "What tasks are due today or overdue across my Work and Launch projects in Todoist?",
+      "Add three follow-up tasks from our release checklist with due dates this Thursday.",
+      "Check off the completed QA items in the Website Redesign project."
+    ],
+    "transistor": [
+      "Compare episode downloads over the first 7 days across our last ten podcast episodes.",
+      "Pull three memorable guest quotes from episode 22's Transistor transcript for social posts.",
+      "Draft show notes and schedule episode 25 for Tuesday at 8 AM UTC after I review it."
+    ],
+    "trello": [
+      "Which cards in the In Review list on our Content board have incomplete checklists?",
+      "Move the approved launch-graphics card to Ready to Publish and check off the QA items.",
+      "Summarize everything sitting in my Trello Inbox and Planner for this week."
+    ],
+    "trivy": [
+      "Scan our production container image for Critical and High CVEs and list available fixes.",
+      "Audit our Terraform and Kubernetes manifests for risky permissions or exposed secrets.",
+      "Check this repository for leaked secrets and vulnerable dependencies before we cut a release."
+    ],
+    "typefully": [
+      "What posts and threads are currently scheduled in my Typefully queue for this week?",
+      "Draft a five-post launch thread for X and LinkedIn in Typefully from our release notes.",
+      "Review my saved Typefully drafts and tighten the hooks for clarity."
+    ],
+    "typst": [
+      "Compile invoice-2026-014.typ into a print-ready PDF using our brand fonts.",
+      "Build our technical report from report.typ and verify every cross-reference and equation.",
+      "Generate an updated two-page CV PDF from cv.typ after adding this year's projects."
+    ],
+    "uber": [
+      "Check estimated Uber fares and pickup times from my hotel to Tallinn Airport right now.",
+      "Pull my Uber trip receipts from this month so I can include them in my expense report.",
+      "Quote an UberX ride to Ahtri 12 and ask for my confirmation before booking."
+    ],
+    "uk-legislation": [
+      "Read sections 1 to 5 of the UK Data Protection Act 2018 and note any pending amendments.",
+      "Check where the Consumer Rights Act 2015 provisions on digital content apply across the UK.",
+      "Pull the current text of Regulation 20 of PECR on electronic marketing consent."
+    ],
+    "uruguay-impo": [
+      "Read Article 9 of Uruguay's Law No. 18.331 on Personal Data Protection from IMPO.",
+      "Look up the tax exemption provisions for software exports in Uruguay's tax code.",
+      "Pull the exact current wording of the labor statute article cited in our local contract."
+    ],
+    "vanta": [
+      "Which SOC 2 compliance tests are currently failing in Vanta, and what fixes each one?",
+      "List vendors missing an annual security review or up-to-date SOC 2 report.",
+      "Which employees still have overdue security training or unmonitored laptops in Vanta?"
+    ],
+    "vdirsyncer": [
+      "Sync my iCloud and Fastmail calendars and contacts locally and report any conflicts.",
+      "Find every contact in my synced address book who works at Northwind Labs.",
+      "Check which local calendar events were added since the last two-way sync."
+    ],
+    "vercel": [
+      "Inspect the failed Vercel preview deployment on PR #308 and pull the build error.",
+      "Compare environment variables between Preview and Production on our web project.",
+      "Promote the verified preview deployment to production after I approve it."
+    ],
+    "vhs": [
+      "Record install-demo.tape as a crisp 60fps MP4 and lightweight GIF for our README.",
+      "Re-record the CLI workflow demo with larger font size and dark mode colors.",
+      "Check whether all keystrokes and wait timings in onboarding.tape render without clipping."
+    ],
+    "vultr": [
+      "List all active Vultr instances, regions, hourly spend and attached block storage.",
+      "Snapshot our Amsterdam staging instance before we test the database upgrade.",
+      "Check DNS records and firewall rules for our Vultr-hosted relay servers."
+    ],
+    "wacli": [
+      "Catch me up on unread messages in our Operations WhatsApp group from today.",
+      "Find the supplier invoice PDF and delivery date sent in my WhatsApp chat with Marco.",
+      "Draft a WhatsApp reply confirming tomorrow's courier pickup and wait for my approval."
+    ],
+    "webflow": [
+      "List all CMS blog items in Webflow that are still in draft or missing alt text.",
+      "Check recent submissions from our Enterprise Contact form over the last 7 days.",
+      "Update the changelog CMS item for version 1.0 and hold publishing until I confirm."
+    ],
+    "whisper-cpp": [
+      "Transcribe customer-interview.m4a locally into clean Markdown with speaker timestamps.",
+      "Generate accurate SRT subtitles for our 2-minute launch film without uploading the audio.",
+      "Batch-transcribe all voice memos in recordings/ and extract action items."
+    ],
+    "whoop": [
+      "How have my recovery score, HRV and resting heart rate trended over the last 14 days?",
+      "Compare my sleep performance and deep sleep hours on workout days versus rest days.",
+      "Summarize my weekly strain and workout load for the past month."
+    ],
+    "women-business-law": [
+      "Compare Women, Business and the Law scores across Estonia, Germany, Spain and Sweden.",
+      "Which economies improved most in the Workplace and Entrepreneurship indicators since 2020?",
+      "Break down the eight legal indicator scores for the UK and Ireland side by side."
+    ],
+    "workable": [
+      "Which candidates in Workable are currently in the Technical Interview stage for our Backend role?",
+      "List upcoming approved time-off requests across the team for next month.",
+      "Summarize applicant volume and source breakdown across our active job postings."
+    ],
+    "wp-cli": [
+      "Check which WordPress plugins and themes have pending security updates on our site.",
+      "Flush object and page caches after verifying the updated landing page template.",
+      "Run a dry-run search-and-replace from staging URLs to production and export a DB backup first."
+    ],
+    "xero": [
+      "Which Xero invoices are overdue by more than 14 days, and how much is outstanding?",
+      "Match March's bank statement lines against Xero transactions and flag any gaps.",
+      "Draft an invoice in Xero for Acme Corp for €2,400 consulting work for my review."
+    ],
+    "yara-x": [
+      "Scan the incoming uploads/ directory with our local YARA ruleset and list any matches.",
+      "Validate our custom rules/suspicious-scripts.yar file for syntax errors or slow patterns.",
+      "Check this unpacked third-party binary archive against our malware detection rules locally."
+    ],
+    "your-browser": [
+      "Open my signed-in Stripe and tax portals in a dedicated tab window and collect Q1 PDFs.",
+      "Check our live Google Search Console coverage report using my existing Chrome session.",
+      "Walk through our logged-in vendor dashboard and export the active seat list as CSV."
+    ],
+    "zendesk": [
+      "Which high-priority Zendesk tickets have been open longer than 24 hours without a reply?",
+      "Summarize every ticket submitted by Northwind Corp over the last quarter.",
+      "Draft a reply to ticket #5192 with the workaround steps and hold it for my approval."
+    ],
+    "zizmor": [
+      "Audit every workflow in .github/workflows for script injection or over-broad token permissions.",
+      "List all GitHub Actions that are not pinned to a full commit SHA.",
+      "Check our release workflow for risky pull_request_target triggers before we merge."
+    ],
+    "zoho-books": [
+      "Which customer invoices in Zoho Books are overdue, and what is the total receivable?",
+      "Pull our profit and loss report for Q1 and compare operating expenses to last quarter.",
+      "Record the March office-supplies expense receipt and draft reminders for overdue accounts."
+    ],
+    "zoho-cliq": [
+      "Catch me up on unread messages in our #eng-releases Zoho Cliq channel from today.",
+      "Search Zoho Cliq for the final firewall IP list shared by ops this week.",
+      "Draft a release announcement for #general and wait for my approval before posting."
+    ],
+    "zoho-crm": [
+      "Which deals in Zoho CRM closing this quarter have had no activity in the last two weeks?",
+      "Pull the account summary, contacts and open opportunities for Meridian Logistics.",
+      "Log today's call notes on the Acme deal and advance its stage after I confirm."
+    ],
+    "zoho-desk": [
+      "Which open Zoho Desk tickets are closest to breaching their response SLA?",
+      "Find the matching help article for SSO setup and draft a reply to ticket #2841 for approval.",
+      "Summarize this week's top support categories and resolution times."
+    ],
+    "zoho-mail": [
+      "Search my Zoho Mail inbox for all vendor invoices received this month.",
+      "Summarize unread emails from our legal counsel and list any open sign-offs.",
+      "Draft a reply confirming Friday's kickoff agenda and hold it for my approval."
+    ],
+    "zoho-projects": [
+      "Which tasks and milestones in our Q2 Website project are overdue right now?",
+      "Summarize billable timesheet hours logged by team member this week.",
+      "Create the QA sign-off tasks under the Release 1.0 milestone and assign owners."
+    ],
+    "zoho-workdrive": [
+      "Find the latest signed partner agreement inside our Shared Legal team folder.",
+      "List files updated in the Brand Assets WorkDrive folder over the last 7 days.",
+      "Upload the finalized launch press kit to the Marketing / Releases folder."
+    ],
+    "zotero": [
+      "Search my Zotero library for every saved paper on CRDTs and local-first software.",
+      "Summarize the methodology and key findings from the three papers in my Pricing collection.",
+      "Pull exact page citations and BibTeX entries from my saved PDFs for section 2 of our report."
+    ]
+  }
+}
