@@ -128,10 +128,14 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       const btn = page.locator(`${where} .ml-open`);
       await btn.focus(); await page.keyboard.press('Enter'); await o.settle();
       check(`${name}: ${where} opens`, await seen(`${where} .ml-in`) && await btn.getAttribute('aria-expanded') === 'true');
-      // Under the hero's centred words in a narrow window they share their middle instead.
+      // The card that opens stands on the row's two edges; its button on the left one, or in the middle under the hero's centred words in a narrow window.
       const middle = where === '.hero' && d.size[0] < 500;
-      const edges = await page.evaluate(([w, middle]) => ['.ml-open', '.ml-lead', '.ml-in'].map(s => { const r = document.querySelector(`${w} ${s}`).getBoundingClientRect(); return Math.round(middle ? r.left + r.width / 2 : r.left); }), [where, middle]);
-      check(`${name}: ${where} its button and fields share one ${middle ? 'middle' : 'left edge'}`, Math.max(...edges) - Math.min(...edges) <= (middle ? 1 : 0), edges);
+      const [row, last, card, btnBox, form, field, go] = await page.evaluate(w => ['.dl-row', '.dl-row>:last-child', '.ml-panel', '.ml-open', '.ml-form', '.ml-in', '.ml-go'].map(s => { const r = document.querySelector(`${w} ${s}`).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }), where);
+      const near = (a, b) => Math.abs(a - b) <= 0.6;
+      check(`${name}: ${where} the row fills its measure, and the open card stands on its two edges`, near(last[1], row[1]) && near(card[0], row[0]) && near(card[1], row[1]), {row, last, card});
+      check(`${name}: ${where} its button stands ${middle ? 'in the middle' : 'on the left edge'}`, middle ? Math.abs(btnBox[0] + btnBox[1] - card[0] - card[1]) <= 2 : near(btnBox[0], card[0]), {btnBox, card});
+      check(`${name}: ${where} the field and its button are level in the card`, near(form[0] - card[0], card[1] - form[1]) && (d.size[0] < 600 ? near(field[0], go[0]) && near(field[1], go[1]) : near(field[2], go[2]) && near(field[3], go[3]) && go[0] >= field[1] - 0.6), {card, form, field, go});
+      check(`${name}: ${where} the card does not repeat its button`, !await seen(`${where} .ml-lead`));
       check(`${name}: ${where} keeps the focus on its button`, /ml-open/.test(await active(page)), await active(page));
     }
     const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button')].filter(e => e.offsetParent).map(e => e.textContent.trim()));
@@ -145,7 +149,7 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       const r = e.getBoundingClientRect();
       if (r.width && (r.left < -0.5 || r.right > w + 0.5)) out.push(`${e.className || e.tagName} leaves the page`);
       if (e.matches('a,button,.dl-store') && e.scrollWidth > e.clientWidth + 1) out.push(`${e.textContent.trim()} is cut`);
-      if (e.matches('.ml-open,.ml-in,.ml-go,.ml-copy,.dl-row .os') && r.height < 47.9) out.push(`${e.className} is ${r.height}px tall`);
+      if (e.matches('.ml-open,.ml-in,.ml-go,.ml-copy,.ml-share,.dl-row .os') && r.height < 47.9) out.push(`${e.className} is ${r.height}px tall`);
       if (e.matches('.dl-help a,.foot a:not(.brand)') && r.height < 43.9) out.push(`${e.textContent.trim()} is ${r.height}px tall`);
     }
     return out;
@@ -171,23 +175,60 @@ for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1
     const line = await page.evaluate(() => { const m = s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [r.left, r.right, r.top + r.height / 2]; }; return [m('.ml-open'), m('.try'), m('.ml-panel')]; });
     check(`${id}: button and film stand on one line, on the two edges of the panel`, Math.abs(line[0][2] - line[1][2]) < 1 && Math.abs(line[0][0] - line[2][0]) < 1 && Math.abs(line[1][1] - line[2][1]) < 1 && line[1][0] - line[0][1] >= 12, line);
   }
+  // The open card keeps clear of the window's lower edge on the laptop size it is drawn for.
+  if (w === 1440) { const free = await page.evaluate(() => innerHeight - document.querySelector('.hero .ml-panel').getBoundingClientRect().bottom); check(`${id}: the open card ends well above the fold`, free >= 80, free); }
   await o.ctx.close();
 });
 
-// On a phone the hero's box is centred with its words, and the download field's starts where its heading does.
+// On a phone the box keeps the pills' two columns: every part of it ends on the same two edges, and the halves are halves. Its words are centred in
+// the hero, and start where the heading does in the download field.
 for (const name of ['iphone', 'iphone-320', 'iphone-side', 'android', 'unknown-narrow']) for (const share of [undefined, 'ok']) job(`aligned:${name}:${share}`, async () => {
   const o = await open(name, {share}), {page} = o, id = `${name}, ${share ? 'share sheet' : 'no share sheet'}`;
-  // Where the words themselves stand, not the box they are set in.
   const got = await page.evaluate(() => {
+    // Where the words themselves stand, not the box they are set in.
     const words = s => { const e = document.querySelector(s), r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right]; };
-    const box = s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.right]; };
-    return {h1: box('.hero h1+p'), lead: words('.hero .ml-lead'), field: box('.hero .ml-in'), ctas: box('.hero .ml-cta-row'), note: words('.hero .ml-note'), film: box('.hero .try'),
-      share: box('.hero .ml-share'), meta: words('#download .dl-lead .meta'), dl: ['.ml-lead', '.ml-note', '.dl-files'].map(s => words('#download ' + s)[0]).concat(box('#download .ml-in')[0]), row: box('#download .dl-row')[0]};
+    const box = s => { const e = document.querySelector(s), b = e.getBoundingClientRect(); return e.getClientRects().length ? [b.left, b.right] : null; };
+    const of = w => Object.fromEntries(['.ml-in', '.ml-go', '.ml-copy', '.ml-share'].map(s => [s.slice(4), box(`${w} ${s}`)]));
+    return {h1: box('.hero h1+p'), lead: words('.hero .ml-lead'), note: words('.hero .ml-note'), film: box('.hero .try'), hero: of('.hero'), download: of('#download'),
+      meta: words('#download .dl-lead .meta'), dl: ['.ml-lead', '.ml-note', '.dl-files', '.dl-help'].map(s => words('#download ' + s)[0]),
+      pills: [...document.querySelectorAll('#download .dl-row :is(.os,.dl-store)')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; }), help: box('#download .dl-help a:last-child')};
   });
-  const mid = ([a, b]) => (a + b) / 2, c = mid(got.h1), near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
-  check(`${id}: hero words, field, buttons and film share one middle`, ['lead', 'field', 'ctas', 'film'].every(k => near(mid(got[k]), c)), got);
-  check(`${id}: hero note ${share ? 'and Share stand on the two edges of the field' : 'stands in the middle'}`, share ? near(got.note[0], got.field[0]) && near(got.share[1], got.field[1]) : near(mid(got.note), c), got);
-  check(`${id}: the download field keeps its heading's left edge`, got.dl.every(x => near(x, got.meta[0])) && near(got.row, got.meta[0]), got);
+  const mid = ([a, b]) => (a + b) / 2, near = (a, b, by = 0.6) => Math.abs(a - b) <= by, c = mid(got.h1);
+  check(`${id}: hero words, field, note and film share one middle`, near(mid(got.lead), c, 1.5) && near(mid(got.hero.in), c, 1.5) && near(mid(got.note), c, 1.5) && near(mid(got.film), c, 1.5), got);
+  for (const w of ['hero', 'download']) {
+    const {in: field, go, copy, share: sh} = got[w];
+    check(`${id}, ${w}: the field and the first button end on the same two edges`, near(field[0], go[0]) && near(field[1], go[1]), got[w]);
+    check(`${id}, ${w}: ${share ? 'Copy link and Share are the two halves' : 'Copy link takes the whole line'}`, near(copy[0], field[0]) && (share ? near(sh[1], field[1]) && near(copy[1] - copy[0], sh[1] - sh[0]) && sh[0] - copy[1] >= 8 : !sh && near(copy[1], field[1])), got[w]);
+  }
+  const f = got.download.in, left = got.pills.filter(p => near(p[0], f[0])), right = got.pills.filter(p => near(p[1], f[1]));
+  check(`${id}: the stores and the files stand in the same two columns`, left.length === 2 && right.length === 2, got.pills);
+  check(`${id}: the download field's words keep its heading's left edge`, got.dl.every(x => near(x, got.meta[0], 1.5)) && near(f[0], got.meta[0], 1.5), got);
+  if (o.d.size[0] < 600) check(`${id}: the second link of the two starts with the second column`, near(got.help[0], right[0][0], 1.5), got);
+  await o.ctx.close();
+});
+
+// A field has one line around it in every state: in use it grows heavier, wrong it turns red, and no second ring is drawn. The address to copy by
+// hand stands on the same two edges, comes up selected in a quiet tone, and what is said about it keeps to one line.
+for (const [name, theme] of [['iphone', 'light'], ['iphone-320', 'dark'], ['windows', 'dark'], ['ipad', 'light'], ['windows-narrow', 'light']]) job(`one-line:${name}`, async () => {
+  const o = await open(name, {theme, clipboard: 'denied', share: 'ok'}), {page} = o;
+  if (await o.seen('.hero .ml-open')) await page.click('.hero .ml-open');
+  const lines = () => page.evaluate(() => {
+    const css = getComputedStyle, probe = document.createElement('i'); probe.style.color = 'var(--accent)'; document.body.append(probe); const accent = css(probe).color; probe.style.color = 'var(--signal)'; const signal = css(probe).color; probe.remove();
+    const drawn = ['.ml-form', '.ml-in', '.ml-url'].map(s => { const c = css(document.querySelector('.hero ' + s)); return {s, ring: c.outlineStyle === 'none' ? null : [c.outlineWidth, c.outlineOffset, c.outlineColor], line: c.borderTopWidth !== '0px' && !/, 0\)$|\/ 0\)$/.test(c.borderTopColor) ? c.borderTopColor : null}; });
+    return {accent, signal, drawn, name: document.querySelector('.hero .ml-in').labels[0].textContent};
+  });
+  await page.fill('.hero .ml-in', 'nope'); await page.click('.hero .ml-go'); await o.settle(); await page.waitForTimeout(260);
+  let got = await lines();
+  const rings = got.drawn.filter(d => d.ring);
+  check(`${name}: a bad address has one red line, on the field's own edge`, rings.length === 1 && rings[0].ring.join() === `2px,-2px,${got.accent}` && got.drawn.filter(d => d.line && d.s !== '.ml-url').length === 1 && rings[0].line === got.accent, got);
+  check(`${name}: the field has its name`, got.name === 'Email address', got.name);
+  await page.click('.hero .ml-copy'); await o.settle(); await page.waitForTimeout(260);
+  got = await lines();
+  const at = await page.evaluate(() => { const r = s => { const b = document.querySelector('.hero ' + s).getBoundingClientRect(); return [b.left, b.right, b.height]; }, m = document.querySelector('.hero .ml-msg'), g = document.createRange(); g.selectNodeContents(m); return {url: r('.ml-url'), form: r('.ml-form'), said: g.getBoundingClientRect().height, tone: getComputedStyle(document.querySelector('.hero .ml-url'), '::selection').backgroundColor}; });
+  check(`${name}: the address to copy has one quiet ring`, got.drawn[2].ring && got.drawn[2].ring[1] === '-2px' && got.drawn[2].ring[2] !== got.accent && !got.drawn[2].line, got);
+  check(`${name}: it stands on the field's two edges, 48px tall`, Math.abs(at.url[0] - at.form[0]) <= 0.6 && Math.abs(at.url[1] - at.form[1]) <= 0.6 && at.url[2] >= 47.9, at);
+  check(`${name}: what is said keeps to one line`, at.said > 0 && at.said < 26, at.said);
+  if (ENGINE === 'chromium') check(`${name}: it is not selected in Signal`, at.tone && at.tone !== got.signal && !/255, 64, 25/.test(at.tone), at.tone);
   await o.ctx.close();
 });
 

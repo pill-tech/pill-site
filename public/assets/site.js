@@ -1385,7 +1385,7 @@ try{
       }
       // The clipboard said no: the address itself, short enough to type, selected and ready to be copied by hand.
       tell('handoff',slot+':copy-error');
-      say('Couldn’t copy. Select and copy the link above.','err');
+      say('Couldn’t copy. Select and copy this link.','err');
       url.hidden=false;url.focus({preventScroll:true});url.setSelectionRange(0,url.value.length);
     };
     copyBtn.addEventListener('click',copyLink);

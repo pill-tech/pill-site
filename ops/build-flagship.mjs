@@ -284,7 +284,7 @@ if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day
 // in its names; in the hero it stands between the row and the film, in the download field before the row. The film never carries it.
 // Names are matched as class names, attribute names and whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips a check.
 const classesIn = (html) => new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(m => m[1].split(/\s+/)));
-const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'ml-cta-row', 'ml-go', 'ml-copy', 'ml-url', 'ml-foot', 'ml-msg', 'ml-note', 'ml-share', 'send-link'];
+const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'ml-go', 'ml-foot', 'ml-msg', 'ml-note', 'ml-url', 'ml-copy', 'ml-share', 'send-link'];
 {
   const hero = (home.match(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
   const download = (home.match(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
@@ -295,7 +295,7 @@ const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'm
   if ((home.match(/<form\b[^>]*\saction="\/a\/send-link"/g) || []).length !== 2) problems.push('index.html: exactly two forms post to /a/send-link (the hero\'s and the download field\'s)');
   const boxes = {};
   for (const [slot, html] of [['hero', hero], ['download', download]]) {
-    const box = (html.match(/<div class="ml-box send-link" data-slot="[a-z]+">[\s\S]*?<button class="ml-share"[^>]*>[^<]*<\/button>\s*<\/div>\s*<\/div>\s*<\/div>/) || [])[0];
+    const box = (html.match(/<div class="ml-box send-link" data-slot="[a-z]+">[\s\S]*?<button class="ml-share"[^>]*>[\s\S]*?<\/button>\s*<\/div>\s*<\/div>\s*<\/div>/) || [])[0];
     if (!box) { problems.push(`index.html: no link box (.ml-box.send-link) in the ${slot}`); continue; }
     boxes[slot] = box.replace(/>\s+</g, '><').replace(new RegExp(`([-":])${slot}(?=[-"])`, 'g'), '$1SLOT');
     for (const [want, what] of [
@@ -304,7 +304,7 @@ const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'm
       ['<span>Send to my computer</span>', 'the words "Send to my computer"'],
       [`<div class="ml-panel" id="ml-panel-${slot}">`, 'the panel its button opens'],
       [`<form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="${slot}">`, 'a form posting to /a/send-link under its slot'],
-      [`<label for="ml-email-${slot}">Email address</label>`, 'a visible label on its field'],
+      [`<label class="vh" for="ml-email-${slot}">Email address</label>`, 'a name on its field'],
       ['<input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">', 'the hidden hp field'],
       ['<span>Email me the link</span></button>', 'an "Email me the link" button'],
       [`<button class="ml-copy" type="button" data-copy-link="${slot}">`, 'a copy button'],
@@ -312,7 +312,7 @@ const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'm
       ['value="https://pill.dev/#download" aria-label="Download link" readonly hidden>', 'the readable address for a refused clipboard'],
       [`<p class="ml-msg" id="ml-msg-${slot}" role="status" aria-live="polite"></p>`, 'an empty live status line'],
       [`<p class="ml-note" id="ml-note-${slot}">One email. No mailing list.</p>`, 'the line that says it is one email'],
-      [`<button class="ml-share" type="button" data-share-link="${slot}" data-track="cta:${slot}-share-link" hidden>Share…</button>`, 'a share button hidden until the device can share'],
+      [`<button class="ml-share" type="button" data-share-link="${slot}" data-track="cta:${slot}-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>Share</span></button>`, 'a share button hidden until the device can share'],
     ]) if (!box.includes(want)) problems.push(`index.html: the ${slot} link box lacks ${what}`);
     if (!new RegExp(`<input id="ml-email-${slot}" class="ml-in" type="email" name="email" autocomplete="email"[^>]* aria-describedby="ml-note-${slot}" required>`).test(box)) problems.push(`index.html: the ${slot} form has no email field`);
     // A press is no copy: send-link.js reports the copy once it worked.
@@ -328,7 +328,7 @@ const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'm
   const at = (re) => { const m = re.exec(hero); return m ? m.index : -1; };
   const [row, mbox, tryAt] = [at(/<div class="dl-row">/), at(/<div class="ml-box /), at(/<a class="try"/)];
   if (!(row >= 0 && mbox > row && tryAt > mbox)) problems.push('index.html: the hero must read .dl-row, then .ml-box, then the film link');
-  for (const id of ['mail', 'link', 'chev']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the link box uses is missing`);
+  for (const id of ['mail', 'link', 'share', 'chev']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the link box uses is missing`);
   for (const id of ['apple', 'linux']) if (!new RegExp(`<symbol id="${id}" viewBox="[^"]+"><path d="`).test(home)) problems.push(`index.html: the #${id} platform mark is missing`);
 }
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
@@ -351,6 +351,8 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   for (const m of css.matchAll(/([^{}]*)\{[^{}]*(?:--ml-box:block|--hero-row:none|--files:block)/g)) if (!m[1].includes('.can-send')) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} shows the link box before its buttons work (.can-send)`);
   // The hero's words and picture hold to the top of their row, so opening the box under the words moves neither.
   for (const part of ['intro', 'field']) has(new RegExp(`\\.hero \\.${part}\\{grid-area:1/[12];align-self:start`), `beside the field, .hero .${part} must hold to the top (align-self:start), or the open link box moves it`);
+  // One line around a field, in every state: its focus ring is drawn on its border (outline-offset:-2px), never as a second line around it.
+  has(/:is\(\.ml-in,\.ml-url\):focus-visible\{outline:2px solid var\(--fg\);outline-offset:-2px\}/, 'a field of the link box must grow its one line in focus, not add a ring');
   // Without script the address is there at every width: nothing may hide it.
   if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
   // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;

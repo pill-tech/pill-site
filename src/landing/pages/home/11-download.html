@@ -15,19 +15,17 @@
           <div class="ml-panel" id="ml-panel-download">
             <p class="ml-lead">Open Pill on your Mac or Linux computer.</p>
             <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="download">
-              <label for="ml-email-download">Email address</label>
+              <label class="vh" for="ml-email-download">Email address</label>
               <input id="ml-email-download" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="ml-note-download" required>
               <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-              <div class="ml-cta-row">
-                <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
-                <button class="ml-copy" type="button" data-copy-link="download"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
-              </div>
+              <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
             </form>
-            <input class="ml-url" type="text" value="https://pill.dev/#download" aria-label="Download link" readonly hidden>
             <div class="ml-foot">
               <p class="ml-msg" id="ml-msg-download" role="status" aria-live="polite"></p>
               <p class="ml-note" id="ml-note-download">One email. No mailing list.</p>
-              <button class="ml-share" type="button" data-share-link="download" data-track="cta:download-share-link" hidden>Share…</button>
+              <input class="ml-url" type="text" value="https://pill.dev/#download" aria-label="Download link" readonly hidden>
+              <button class="ml-copy" type="button" data-copy-link="download"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+              <button class="ml-share" type="button" data-share-link="download" data-track="cta:download-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>Share</span></button>
             </div>
           </div>
         </div>

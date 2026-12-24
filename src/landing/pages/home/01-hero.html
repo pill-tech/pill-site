@@ -9,6 +9,7 @@
   <symbol id="linux" viewBox="0 0 24 24"><path d="M12 1.6C14.3 1.6 15.6 3.4 15.6 5.6C15.6 6.9 15.9 7.9 16.6 8.9C18.1 11 19.6 13 19.6 15.6C19.6 17.6 18.8 19 17.6 19.9C16.4 20.8 14.4 21.2 12 21.2C9.6 21.2 7.6 20.8 6.4 19.9C5.2 19 4.4 17.6 4.4 15.6C4.4 13 5.9 11 7.4 8.9C8.1 7.9 8.4 6.9 8.4 5.6C8.4 3.4 9.7 1.6 12 1.6ZM4.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM12.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM8.4 15.2a3.6 5 0 1 0 7.2 0a3.6 5 0 1 0-7.2 0ZM9.45 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM12.25 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM10.1 7.8a1.9 .95 0 1 0 3.8 0a1.9 .95 0 1 0-3.8 0Z"/></symbol>
   <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></symbol>
   <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V3.4M7.8 7.4 12 3.2l4.2 4.2M8 11H6.4A2.4 2.4 0 0 0 4 13.4v5.2A2.4 2.4 0 0 0 6.4 21h11.2a2.4 2.4 0 0 0 2.4-2.4v-5.2a2.4 2.4 0 0 0-2.4-2.4H16"/></symbol>
   <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
 </svg>
 <main id="main">
@@ -40,19 +41,17 @@
           <div class="ml-panel" id="ml-panel-hero">
             <p class="ml-lead">Open Pill on your Mac or Linux computer.</p>
             <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
-              <label for="ml-email-hero">Email address</label>
+              <label class="vh" for="ml-email-hero">Email address</label>
               <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="ml-note-hero" required>
               <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-              <div class="ml-cta-row">
-                <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
-                <button class="ml-copy" type="button" data-copy-link="hero"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
-              </div>
+              <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
             </form>
-            <input class="ml-url" type="text" value="https://pill.dev/#download" aria-label="Download link" readonly hidden>
             <div class="ml-foot">
               <p class="ml-msg" id="ml-msg-hero" role="status" aria-live="polite"></p>
               <p class="ml-note" id="ml-note-hero">One email. No mailing list.</p>
-              <button class="ml-share" type="button" data-share-link="hero" data-track="cta:hero-share-link" hidden>Share…</button>
+              <input class="ml-url" type="text" value="https://pill.dev/#download" aria-label="Download link" readonly hidden>
+              <button class="ml-copy" type="button" data-copy-link="hero"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+              <button class="ml-share" type="button" data-share-link="hero" data-track="cta:hero-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>Share</span></button>
             </div>
           </div>
         </div>
