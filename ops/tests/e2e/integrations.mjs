@@ -49,16 +49,23 @@ const shot = (page, name, more) => page.screenshot({path: join(OUT, name + '.png
 async function act() {
   const found = page => page.$$eval('.ig-found .ig b', all => all.map(e => e.textContent));
   const groups = page => page.locator('.ig-cat:visible').count();
-  // The prompts have arrived when a word that only they hold finds something.
-  const search = async (page, q) => { await page.fill('#ig-q', q); await page.waitForTimeout(300); };
+  // The prompts are asked for as the search is first used. A check waits for them to have come, or failed to, and never for a time:
+  // a busy machine is slower than any that would be picked.
+  const settled = page => { const mine = r => r.url().includes('/integrations.json'); return Promise.race([page.waitForEvent('requestfinished', mine), page.waitForEvent('requestfailed', mine)]).then(() => page.waitForTimeout(100)); };
+  const asked = new WeakSet();
+  const search = async (page, q) => {
+    const first = !asked.has(page) && settled(page);
+    asked.add(page);
+    await page.fill('#ig-q', q);
+    await first;
+    await page.waitForFunction(() => { const says = document.querySelector('#ig-n').textContent; return says && says !== 'Searching…'; });
+  };
   // Every result in the window has its mark drawn: one that is not has no size.
   const blank = page => page.$$eval('.ig-found .ig use', all => all.filter(u => { const r = u.closest('.ig').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && !u.getBoundingClientRect().width; }).length);
-  const drawn = async page => { await page.waitForTimeout(700); assert.equal(await blank(page), 0, 'a result has no mark'); };
+  const drawn = async page => { for (let i = 0; i < 40 && await blank(page); i++) await page.waitForTimeout(100); assert.equal(await blank(page), 0, 'a result has no mark'); };
   await Promise.all([
     check('the marks stay drawn while a search is typed', {}, async p => {
       await p.goto(HUB, {waitUntil: 'networkidle'});
-      await p.focus('#ig-q');
-      await p.waitForTimeout(400);
       await search(p, 'invoic');
       await drawn(p);
       // From here the same results only narrow: none may lose its mark, even for a frame.
@@ -136,8 +143,9 @@ async function act() {
     }),
     check('a mark under the pointer says what to ask', {}, async p => {
       await p.goto(HUB);
+      const came = settled(p);
       await p.hover('.ig-wall a[data-s="figma"]');
-      await p.waitForTimeout(400);
+      await came;
       await p.hover('.ig-wall a[data-s="stripe"]');
       assert.equal(await p.textContent('.ig-say b'), 'Stripe');
       assert.match(await p.textContent('.ig-say p'), /Stripe/);
@@ -163,8 +171,8 @@ async function act() {
       await p.route('**/integrations.json*', r => up ? r.continue() : r.abort());
       await p.goto(HUB);
       await search(p, 'Gmail');
+      await p.waitForSelector('.ig-part:not([hidden])');
       assert.deepEqual(await found(p), ['Google Workspace']);
-      assert.ok(await p.locator('.ig-part').isVisible());
       assert.equal(await p.locator('.ig-none').isVisible(), false);
       assert.match(await p.textContent('.ig-part p'), /may be more/);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
@@ -225,6 +233,7 @@ async function act() {
         const b = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return [document.activeElement.textContent, r.left, r.right]; });
         assert.ok(b[1] >= 0 && b[2] <= 390, `${b[0]} is at ${b[1]} to ${b[2]}`);
       }
+      await p.waitForFunction(() => document.querySelector('.ig-cats').classList.contains('end'));
       assert.equal(await row(), 'past,end');
     }),
     check('one platform is said ahead of the install, and Pill before both', {viewport: {width: 390, height: 844}}, async p => {
