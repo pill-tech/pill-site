@@ -22,10 +22,10 @@ import {
   cleanCountry,
   cleanPath,
   cleanReferrerHost,
-  cleanTarget,
   cleanUtm,
   type Dataset,
   type Event,
+  eventTarget,
   eventValue,
   isEvent,
   type Row,
@@ -237,7 +237,8 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
   const name = body.event;
   if (!isEvent(name) || SERVER_EVENTS.includes(name)) return text("bad event", 400);
   const value = eventValue(name, body.value);
-  if (value === undefined) return text("bad event", 400);
+  const target = eventTarget(name, body.target);
+  if (value === undefined || target === undefined) return text("bad event", 400);
   const engagedMs = clampEngaged(name, body.engaged_ms);
   // An engaged event with no time in view says nothing: answered, not written.
   if (name === "engaged" && engagedMs <= 0) return noContent();
@@ -251,7 +252,7 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
     {
       event: name,
       path: cleanPath(body.path),
-      target: cleanTarget(body.target),
+      target,
       referrerHost: cleanReferrerHost(body.ref, [...OWN_HOSTS, self]),
       utmSource: cleanUtm(body.utm_source),
       utmMedium: cleanUtm(body.utm_medium),

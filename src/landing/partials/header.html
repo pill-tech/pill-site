@@ -3,13 +3,13 @@
   <a class="brand" href="{{p}}" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
   <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
   <nav aria-label="Main" id="nav">
-    <a href="{{h}}#projects">Demo</a>
+    <a href="{{h}}#projects" data-track="cta:nav-demo">Demo</a>
     <a href="{{h}}#mind">How it works</a>
     <a href="{{h}}#integrations">Integrations</a>
     <a href="{{h}}#privacy">Privacy</a>
   </nav>
   <div class="tools">
-    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <a class="get" href="{{h}}#download" data-track="cta:header-download">Download</a>
     <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
     <button class="icon js" id="theme" type="button" aria-label="Change appearance">

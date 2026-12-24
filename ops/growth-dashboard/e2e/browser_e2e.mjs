@@ -365,6 +365,46 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
       camp.rows[2].join("|") === "/nl|newsletter|9|12|0|0", camp.rows);
   check("inbound campaigns: inside its card, aligned with the inbound table", camp.inside && Math.abs(camp.edge) <= 1, camp);
 
+  // Funnel actions: every pair with what happened; one pair with every defined action, zeros included.
+  const actions = () => page.evaluate(() => {
+    const t = document.getElementById("funnel-actions"), card = t.closest(".card"), box = (n) => n.getBoundingClientRect();
+    return { head: [...t.querySelectorAll("thead th")].map((h) => h.textContent),
+      rows: [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent).join("|")),
+      totals: Object.fromEntries([...document.querySelectorAll("#fa-totals > div")].map((d) => [d.firstChild.textContent, d.lastChild.textContent])),
+      note: document.getElementById("fa-note").hidden ? "" : document.getElementById("fa-note").textContent,
+      inside: box(t.closest(".scroll-x")).left >= box(card).left && box(t.closest(".scroll-x")).right <= box(card).right + 0.5 };
+  });
+  let fa = await actions();
+  check("funnel actions: header", fa.head.join("|") === "Source|Campaign|Action|Placement|Count", fa.head);
+  check("funnel actions: all campaigns lists only what happened, short link and hand-made UTM alike",
+    ["via|acme|Email submitted|Hero|7", "via|acme|Email failed|Hero|2", "via|acme|Discord|Support|4", "ph|product-hunt|Link copied|Download|6"].every((r) => fa.rows.includes(r)) &&
+      !fa.rows.some((r) => /\|0$/.test(r)), fa.rows);
+  check("funnel actions: inside its card", fa.inside, fa);
+  await page.select("#fa-campaign", JSON.stringify(["via", "acme"]));
+  fa = await actions();
+  check("funnel actions: one campaign shows every defined action, zeros included",
+    fa.rows.length === 40 && fa.rows.every((r) => r.startsWith("via|acme|")) && fa.rows.includes("via|acme|Film opened|Hero|0") && fa.rows.includes("via|acme|Email submitted|Hero|7"), fa.rows);
+  check("funnel actions: its totals", fa.totals["Short-link visits"] === "42" && fa.totals["Home views"] === "30" && fa.totals["Download requests"] === "3" && fa.totals["Emails accepted"] === "0", fa.totals);
+  await page.select("#fa-page", "/support/");
+  fa = await actions();
+  check("funnel actions: the page filter narrows the table, not the totals",
+    fa.rows.includes("via|acme|Discord|Support|4") && fa.rows.includes("via|acme|Email submitted|Hero|0") && fa.totals["Home views"] === "30" && /not the totals/.test(fa.note), fa);
+  await page.select("#fa-page", "");
+  await page.select("#fa-os", "mac");
+  fa = await actions();
+  check("funnel actions: the OS filter narrows both", fa.rows.includes("via|acme|Discord|Support|4") && fa.rows.includes("via|acme|Email submitted|Hero|0") && fa.totals["Home views"] === "0", fa);
+  // via/acme has 42 short-link visits, none of them on macOS: the note speaks of the filters, never of how the link was made.
+  check("funnel actions: no visits under a filter says only that", fa.totals["Short-link visits"] === "0" && fa.note === "No short-link visits recorded for these filters.", fa);
+  await page.select("#fa-os", "");
+  await page.select("#fa-campaign", JSON.stringify(["ph", "product-hunt"]));
+  fa = await actions();
+  check("funnel actions: a pair with no visits says the same", fa.totals["Short-link visits"] === "0" && fa.totals["Home views"] === "16" && fa.note === "No short-link visits recorded for these filters.", fa);
+  await page.select("#fa-campaign", "");
+  // The bar is sticky: out of the picture's way for a moment.
+  await page.evaluate(() => { document.querySelector(".bar").style.position = "static"; });
+  await (await page.$('section[aria-labelledby="actions-h"]')).screenshot({ path: path.join(OUT, "funnel-actions.png") });
+  await page.evaluate(() => { document.querySelector(".bar").style.position = ""; });
+
   // Sync now (stub runner on the fixture server)
   // The result must still be on screen after the reload the sync triggers.
   await Promise.all([

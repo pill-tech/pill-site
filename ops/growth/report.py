@@ -45,6 +45,50 @@ CAMPAIGN_LIMIT = 50
 # The dashboard's channel names for workers/site-analytics/src/inbound.ts INBOUND_LINKS (by
 # utm_source, equal to the slug); an unlisted source shows as itself.
 CHANNEL_LABELS = {"x": "X", "github": "GitHub", "via": "Partner", "go": "Campaign"}
+# The website's funnel actions, in the order a visitor meets them: (event, target, action,
+# placement). The targets are the fixed names public/assets/analytics.js and the site Worker
+# write, so nothing a visitor typed or followed can become a row. A press and the server's
+# count of the same thing are separate lines and are never added up: a download request is
+# not an install, and Discord, X and GitHub links are intent, not joins, follows or stars.
+FUNNEL_CAMPAIGN_LIMIT = 200
+FUNNEL_PAGES = ("/", "/support/", "/privacy/", "/terms/")   # any other path is "other"
+FUNNEL_ACTIONS = (
+    ("click", "cta:nav-demo", "Demo link", "Header"),
+    ("click", "cta:film-open", "Film opened", "Hero"),
+    ("demo", "film:playing", "Film playing", "Film"),
+    ("demo", "film:ended", "Film finished", "Film"),
+    ("click", "cta:film-direct", "Film file opened", "Film"),
+    ("click", "cta:header-download", "Jump to download", "Header"),
+    ("click", "cta:film-bar-download", "Jump to download", "Film bar"),
+    ("click", "cta:film-end-download", "Jump to download", "Film end"),
+    ("click", "cta:footer-download", "Jump to download", "Footer"),
+    ("click", "hero-mac:mac", "macOS button", "Hero"),
+    ("click", "hero-linux:linux", "Linux button", "Hero"),
+    ("click", "dl:mac", "macOS button", "Download"),
+    ("click", "dl:linux", "Linux button", "Download"),
+    ("download", "mac", "Download request, macOS", "Server"),
+    ("download", "linux", "Download request, Linux", "Server"),
+    ("download", "releases", "Download request, all files", "Server"),
+) + tuple((event, target.format(slot), action, slot.capitalize())
+          for slot in ("hero", "download") for event, target, action in (
+              ("click", "cta:{}-email-submit", "Email submitted"),
+              ("email_link", "{}", "Email accepted"),
+              ("handoff", "{}:send-error", "Email failed"),
+              ("copy", "{}:download_link", "Link copied"),
+              ("handoff", "{}:copy-error", "Copy failed"),
+              ("click", "cta:{}-share-link", "Share requested"),
+              ("handoff", "{}:shared", "Link shared"))) + (
+    ("click", "cta:download-support", "Setup help", "Download"),
+    ("click", "cta:footer-support", "Support", "Footer"),
+    ("outbound", "download:discord", "Discord", "Download"),
+    ("outbound", "footer:discord", "Discord", "Footer"),
+    ("outbound", "support:discord", "Discord", "Support"),
+    ("outbound", "header:github", "GitHub", "Header"),
+    ("outbound", "footer:github", "GitHub", "Footer"),
+    ("outbound", "support:issues", "GitHub Issues", "Support"),
+    ("outbound", "support:docs", "Docs", "Support"),
+    ("outbound", "footer:x", "X", "Footer"),
+)
 # A search query is about pill.dev when "pill" is a word of it: pill.dev, pill-hub,
 # "pill cli"... but not pillow or spilled.
 BRAND_RE = re.compile(r"(?<![a-z0-9])pill(?![a-z0-9])")
@@ -277,6 +321,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None):
         "email_link_sessions": evn("email_link", "sessions"),
         "inbound_links": inbound_links(conn, s, e),
         "inbound_campaigns": inbound_campaigns(conn, s, e),
+        "funnel_actions": funnel_actions(conn, s, e),
     }
 
     # 3. Downloads & installs ------------------------------------------------------
@@ -537,6 +582,80 @@ def inbound_campaigns(conn, start, end, limit=CAMPAIGN_LIMIT):
     return rows[:int(limit)]
 
 
+def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
+    """What visitors of each (utm_source, utm_campaign) did on the site, for the "Funnel
+    actions" table. Unlike inbound_campaigns it starts from every pair seen in the window,
+    so a hand-made ?utm_source=ph link with no short link behind it is listed too, with its
+    short-link visits at 0.
+
+      actions    every defined action, in order: event, target, action, placement
+      campaigns  the pairs, most short-link visits first (`campaigns_total` counts them all)
+      totals     per pair and os: short-link visits, home and all-page views, download
+                 requests, emails accepted
+      rows       per pair, page, os and action: its count (only those that happened)
+
+    Counts are events, never people; no line follows one visitor to the next.
+    """
+    w = (start, end)
+    totals, rows = {}, []
+    for r in _rows(
+            conn, "SELECT utm_source s, utm_campaign c, os, event, path = '/' home, "
+            "SUM(events_count) n FROM wae_site_daily WHERE (event IN ('pageview', 'download', "
+            "'email_link') OR (event = 'inbound' AND target != '')) AND day BETWEEN ? AND ? "
+            "GROUP BY s, c, os, event, home", w):
+        t = totals.setdefault((r["s"] or "", r["c"] or "", r["os"] or "other"), {
+            "short_link_visits": 0, "home_views": 0, "page_views": 0,
+            "download_requests": 0, "emails_accepted": 0})
+        n = r["n"] or 0
+        if r["event"] == "pageview":
+            t["page_views"] += n
+            t["home_views"] += n if r["home"] else 0
+        else:
+            t[{"inbound": "short_link_visits", "download": "download_requests",
+               "email_link": "emails_accepted"}[r["event"]]] += n
+    names = {(e, t): i for i, (e, t, _a, _p) in enumerate(FUNNEL_ACTIONS)}
+    marks = ", ".join("(?, ?)" for _ in names)
+    pages = ", ".join("?" * len(FUNNEL_PAGES))
+    for r in _rows(
+            conn, f"SELECT utm_source s, utm_campaign c, os, event, target, CASE WHEN path IN "
+            f"({pages}) THEN path ELSE 'other' END page, SUM(events_count) n FROM "
+            f"wae_site_daily WHERE (event, target) IN (VALUES {marks}) AND day BETWEEN ? AND ? "
+            f"GROUP BY s, c, os, event, target, page",
+            FUNNEL_PAGES + tuple(v for pair in names for v in pair) + w):
+        rows.append(((r["s"] or "", r["c"] or ""), names[r["event"], r["target"]], r["page"],
+                     r["os"] or "other", _n(r["n"] or 0)))
+    pairs = {}
+    for (src, camp, _os), t in totals.items():
+        p = pairs.setdefault((src, camp), dict.fromkeys(t, 0))
+        for k, v in t.items():
+            p[k] += v
+    for pair, *_rest in rows:
+        pairs.setdefault(pair, {"short_link_visits": 0, "home_views": 0, "page_views": 0,
+                                "download_requests": 0, "emails_accepted": 0})
+    order = sorted(pairs, key=lambda k: (-pairs[k]["short_link_visits"], -pairs[k]["home_views"],
+                                         -pairs[k]["page_views"], k))
+    shown = order[:int(limit)]
+    rank = {k: i for i, k in enumerate(shown)}
+
+    def named(src, camp, more):
+        return dict({"source": src, "campaign": camp}, **{
+            k: _n(v) if isinstance(v, (int, float)) else v for k, v in more.items()})
+
+    return {
+        "actions": [{"event": e, "target": t, "action": a, "placement": p}
+                    for e, t, a, p in FUNNEL_ACTIONS],
+        "campaigns_total": len(order),
+        "campaigns": [named(*k, pairs[k]) for k in shown],
+        "totals": [named(src, camp, dict(t, os=os_)) for (src, camp, os_), t in sorted(
+            totals.items(), key=lambda x: (rank.get(x[0][:2], -1), x[0][2])) if (src, camp) in rank],
+        "rows": [named(*pair, {"event": FUNNEL_ACTIONS[i][0], "target": FUNNEL_ACTIONS[i][1],
+                               "action": FUNNEL_ACTIONS[i][2], "placement": FUNNEL_ACTIONS[i][3],
+                               "page": page, "os": os_, "count": n})
+                 for pair, i, page, os_, n in sorted(
+                     (r for r in rows if r[0] in rank),
+                     key=lambda r: (rank[r[0]], r[1], r[2], r[3]))]}
+
+
 def _series(conn, sql, args, start, end):
     got = {r["day"]: _n(r["v"]) for r in _rows(conn, sql, args)}
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
@@ -619,6 +738,30 @@ def retention_table(ret):
     return _table(["Cohort", "Hubs"] + [f"D{n}" for n in offs], rows)
 
 
+def funnel_md(fa, campaigns=10):
+    """The founder report's cut of funnel_actions: the first `campaigns` pairs, every page
+    and OS together."""
+    top = fa["campaigns"][:campaigns]
+    name = lambda c: (c["source"] or "untagged", c["campaign"] or "none")  # noqa: E731
+    out = ["Funnel actions:", "", _table(
+        ["Source", "Campaign", "Short-link visits", "Home views", "All page views",
+         "Download requests", "Emails accepted"], [
+            [*name(c), fmt(c["short_link_visits"]), fmt(c["home_views"]), fmt(c["page_views"]),
+             fmt(c["download_requests"]), fmt(c["emails_accepted"])] for c in top])]
+    keep, sums = {(c["source"], c["campaign"]) for c in top}, {}
+    for r in fa["rows"]:
+        if (r["source"], r["campaign"]) in keep:
+            k = (*name(r), r["action"], r["placement"])
+            sums[k] = sums.get(k, 0) + r["count"]
+    if sums:
+        out.append(_table(["Source", "Campaign", "Action", "Placement", "Count"],
+                          [[*k, fmt(_n(n))] for k, n in sums.items()]))
+    if fa["campaigns_total"] > len(top):
+        out.append(f"{fmt(fa['campaigns_total'] - len(top))} more campaigns are in the JSON "
+                   f"report and the dashboard.\n")
+    return out
+
+
 def render_md(m):
     d, w, dl, f, r = m["discovery"], m["website"], m["downloads"], m["fleet"], m["relay"]
     win = m["window"]
@@ -674,6 +817,8 @@ def render_md(m):
             ["Link", "Channel", "Clicks", "Pageviews", "Downloads", "Email links"], [
                 [x["path"], x["channel"], fmt(x["clicks"]), fmt(x["pageviews"]),
                  fmt(x["downloads"]), fmt(x["email_links"])] for x in w["inbound_campaigns"]])]
+    if (w.get("funnel_actions") or {}).get("campaigns"):
+        out += funnel_md(w["funnel_actions"])
     if w.get("email_links_sent"):
         out.append(f"Email links sent: **{fmt(w['email_links_sent'])}** "
                    f"({fmt(w['email_link_sessions'])} visitor-days)\n")

@@ -52,6 +52,21 @@ const double = (p: DataPoint | undefined, n: number) => p?.doubles[n - 1];
 
 // ---- POST /a/e ----
 
+test("a handoff is written with its campaign when its target is a known one, and refused otherwise", async () => {
+  const h = harness();
+  const ok = await h.run(post({ event: "handoff", target: "download:send-error", path: "/", os: "ios", viewport: "phone", utm_source: "go", utm_medium: "campaign", utm_campaign: "show-hn" }));
+  assert.equal(ok.status, 204);
+  assert.equal(h.points.length, 1);
+  const p = h.points[0];
+  assert.deepEqual([blob(p, 1), blob(p, 2), blob(p, 3), blob(p, 5), blob(p, 7), blob(p, 9), double(p, 1), double(p, 2)], ["handoff", "/", "download:send-error", "go", "show-hn", "ios", 1, 0]);
+  assert.equal(p?.blobs.length, 12);
+  for (const target of [undefined, "", "hero", "hero:cancelled", "hero:send-error TypeError: Failed to fetch", "me@example.com"]) {
+    const r = await h.run(post({ event: "handoff", target }));
+    assert.equal(r.status, 400, String(target));
+  }
+  assert.equal(h.points.length, 1);
+});
+
 test("a pageview is written with the locked columns and answered 204 no-store", async () => {
   const h = harness();
   const r = await h.run(

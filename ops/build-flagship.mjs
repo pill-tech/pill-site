@@ -40,10 +40,10 @@ const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// 
 // The stylesheet is site.css, then a file for each part of the home page that has its own (the hero's field, the film, a
 // project's threads, the list they cross out, the dial, the catalogue, the three chats), then the pages beside it.
 // The home page's scripts run as six groups, each in a scope of its own behind its own guard, so an error in one can never stop
-// the download for this machine or the phone's link: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
+// the download for this machine or the link to a computer: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
 // threads cross out; dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and their threads), film.js
 // (the film, opened in the page), field.js (the hero's moving field), texts.js (the three chats), dl.js (this machine's
-// download, and whether it is a phone), send-link.js (the phone's link, in the hero).
+// download, and whether Pill runs on it), send-link.js (the link to a computer it does run on, in the hero and the download field).
 // Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.
 const CSS = ['site.css', 'field.css', 'film.css', 'projects.css', 'mind.css', 'dial.css', 'tools.css', 'texts.css', 'pages.css'];
 const JS = [['workbook.js', 'site.js', 'mind.js', 'dial.js', 'tools.js', 'projects.js'], ['film.js'], ['field.js'], ['texts.js'], ['dl.js'], ['send-link.js']];
@@ -279,56 +279,104 @@ const home = OUT['index.html'].toString();
 for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
 // The download is one row of four, the same in the hero and in the download field: macOS and Linux (/dl/*, workers/site-analytics),
-// then the App Store and Google Play, coming soon. On a phone the hero adds the link to send yourself (POST /a/send-link, send-link.js),
-// between the row and the film; the download field and the film never carry it. Names are matched as class names, attribute names and
-// whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips a check.
+// then the App Store and Google Play, coming soon. For a device Pill does not run on, both also carry the way to a computer it does: the
+// box that emails, copies or shares the link (POST /a/send-link, send-link.js). It is the same box twice, word for word, but for the slot
+// in its names; in the hero it stands between the row and the film, in the download field before the row. The film never carries it.
+// Names are matched as class names, attribute names and whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips a check.
 const classesIn = (html) => new Set([...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(m => m[1].split(/\s+/)));
-const SEND = ['ml-box', 'ml-form', 'ml-in', 'ml-go', 'ml-share', 'ml-msg', 'ml-cta-row', 'send-link'];
+const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'ml-go', 'ml-foot', 'ml-msg', 'ml-note', 'ml-url', 'ml-copy', 'ml-share', 'send-link'];
 {
   const hero = (home.match(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
   const download = (home.match(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
   const film = (home.match(/<dialog class="film"[^>]*>([\s\S]*?)<\/dialog>/) || [])[1] || '';
-  for (const [where, html] of [['download field', download], ['film', film]]) {
-    for (const c of SEND) if (classesIn(html).has(c)) problems.push(`index.html: the ${where} carries the emailed link (${c})`);
-    if (/\sdata-(?:send|share)-link(?=[\s=>])|(?:action|href)="\/a\/send-link"|\bEmail me the link\b/.test(html)) problems.push(`index.html: the ${where} carries the emailed link`);
-  }
+  for (const c of SEND) if (classesIn(film).has(c)) problems.push(`index.html: the film carries the emailed link (${c})`);
+  if (/\sdata-(?:send|share|copy)-link(?=[\s=>])|(?:action|href)="\/a\/send-link"|\bEmail me the link\b/.test(film)) problems.push('index.html: the film carries the emailed link');
   for (const c of ['for-phone', 'for-desk']) if (classesIn(home).has(c)) problems.push(`index.html: class ${c} is left (the film always says Download Pill)`);
-  if ((home.match(/<form\b[^>]*\saction="\/a\/send-link"/g) || []).length !== 1) problems.push('index.html: exactly one form posts to /a/send-link (the hero\'s)');
-  const box = (hero.match(/<div class="ml-box send-link js">([\s\S]*?)<p class="ml-msg" role="status" aria-live="polite"><\/p>\s*<\/div>/) || [])[1];
-  if (!box) problems.push('index.html: no phone link box (.ml-box.send-link.js with its .ml-msg status line) in the hero');
-  else {
-    if (!/<form class="ml-form" action="\/a\/send-link" method="post" novalidate data-send-link="hero">/.test(box)) problems.push('index.html: the hero form does not post to /a/send-link as data-send-link="hero"');
-    if (!/<input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email"[^>]* required>/.test(box)) problems.push('index.html: the hero form has no email field');
-    if (!/<input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">/.test(box)) problems.push('index.html: the hero form has no hidden hp field');
-    if (!/<button class="ml-go" type="submit">[\s\S]*?<span>Email me the link<\/span><\/button>/.test(box)) problems.push('index.html: the hero form has no "Email me the link" button');
-    if (!/<button class="ml-share" type="button" data-share-link="hero" data-track-copy="download_link" aria-label="Copy link" title="Copy link">[\s\S]*?<span class="vh">Copy link<\/span><\/button>/.test(box)) problems.push('index.html: the hero share button is not the icon-only Copy link button (aria-label, title, hidden words)');
+  if ((home.match(/<form\b[^>]*\saction="\/a\/send-link"/g) || []).length !== 2) problems.push('index.html: exactly two forms post to /a/send-link (the hero\'s and the download field\'s)');
+  const boxes = {};
+  for (const [slot, html] of [['hero', hero], ['download', download]]) {
+    const box = (html.match(/<div class="ml-box send-link" data-slot="[a-z]+">[\s\S]*?<button class="ml-share"[^>]*>[\s\S]*?<\/button>\s*<\/div>\s*<\/div>\s*<\/div>/) || [])[0];
+    if (!box) { problems.push(`index.html: no link box (.ml-box.send-link) in the ${slot}`); continue; }
+    boxes[slot] = box.replace(/>\s+</g, '><').replace(new RegExp(`([-":])${slot}(?=[-"])`, 'g'), '$1SLOT');
+    for (const [want, what] of [
+      [`<div class="ml-box send-link" data-slot="${slot}">`, 'its own data-slot'],
+      [`<button class="ml-open" type="button" aria-expanded="false" aria-controls="ml-panel-${slot}">`, 'a closed "Send to my computer" button'],
+      ['<span>Send to my computer</span>', 'the words "Send to my computer"'],
+      [`<div class="ml-panel" id="ml-panel-${slot}">`, 'the panel its button opens'],
+      [`<form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="${slot}">`, 'a form posting to /a/send-link under its slot'],
+      [`<label class="vh" for="ml-email-${slot}">Email address</label>`, 'a name on its field'],
+      ['<input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">', 'the hidden hp field'],
+      ['<span>Email me the link</span></button>', 'an "Email me the link" button'],
+      [`<button class="ml-copy" type="button" data-copy-link="${slot}">`, 'a copy button'],
+      ['<span>Copy link</span></button>', 'the visible words "Copy link"'],
+      ['value="https://pill.dev/#download" aria-label="Download link" readonly hidden>', 'the readable address for a refused clipboard'],
+      [`<p class="ml-msg" id="ml-msg-${slot}" role="status" aria-live="polite"></p>`, 'an empty live status line'],
+      [`<p class="ml-note" id="ml-note-${slot}">One email. No mailing list.</p>`, 'the line that says it is one email'],
+      [`<button class="ml-share" type="button" data-share-link="${slot}" data-track="cta:${slot}-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>Share</span></button>`, 'a share button hidden until the device can share'],
+    ]) if (!box.includes(want)) problems.push(`index.html: the ${slot} link box lacks ${what}`);
+    if (!new RegExp(`<input id="ml-email-${slot}" class="ml-in" type="email" name="email" autocomplete="email"[^>]* aria-describedby="ml-note-${slot}" required>`).test(box)) problems.push(`index.html: the ${slot} form has no email field`);
+    // A press is no copy: send-link.js reports the copy once it worked.
+    if (/\sdata-track-copy=/.test(box)) problems.push(`index.html: the ${slot} link box counts a copy on the press`);
+    if (!/<noscript><p class="ml-plain">[\s\S]*?<b>pill\.dev\/#download<\/b>[\s\S]*?<\/noscript>/.test(html)) problems.push(`index.html: the ${slot} has no readable address without script`);
   }
-  // The phone's box stands between the row and the film's link, so a phone reads: words, row, link, film.
+  if (boxes.hero !== boxes.download) problems.push('index.html: the link box differs between the hero and the download field');
+  const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+  if (twice.length) problems.push(`index.html: an id is used twice: ${twice.join(', ')}`);
+  if (!(download.indexOf('class="ml-box ') >= 0 && download.indexOf('class="ml-box ') < download.indexOf('<div class="dl-row">'))) problems.push('index.html: the download field must read the link box, then .dl-row');
+  if (!/<h2 id="get" tabindex="-1">/.test(download)) problems.push('index.html: the download heading cannot take the focus from the film (tabindex="-1")');
+  // In the hero the box stands between the row and the film's link, so a phone reads: words, link, film.
   const at = (re) => { const m = re.exec(hero); return m ? m.index : -1; };
   const [row, mbox, tryAt] = [at(/<div class="dl-row">/), at(/<div class="ml-box /), at(/<a class="try"/)];
   if (!(row >= 0 && mbox > row && tryAt > mbox)) problems.push('index.html: the hero must read .dl-row, then .ml-box, then the film link');
-  for (const id of ['mail', 'link']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the phone's box uses is missing`);
+  for (const id of ['mail', 'link', 'share', 'chev']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the link box uses is missing`);
   for (const id of ['apple', 'linux']) if (!new RegExp(`<symbol id="${id}" viewBox="[^"]+"><path d="`).test(home)) problems.push(`index.html: the #${id} platform mark is missing`);
 }
 if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with no recipient is left');
 {
   const css = BUNDLES['assets/site.css'];
   if (/\.for-(?:phone|desk)(?![\w-])/.test(css)) problems.push('assets/site.css: a .for-phone/.for-desk rule is left');
-  if (!/(?:^|[}\n])\.hero \.ml-box\{display:none/.test(css)) problems.push('assets/site.css: the hero .ml-box must be hidden unless a phone shows it');
-  if (!/html\.is-phone\.ready \.hero \.ml-box\{display:block\}/.test(css)) problems.push('assets/site.css: a phone (html.is-phone) must see the hero .ml-box');
-  // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px.
-  if (!/html\.is-phone\.ready \.hero \.dl-row\{display:none\}/.test(css)) problems.push('assets/site.css: a phone (html.is-phone) must not see the hero .dl-row');
-  if (!/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.ready \.hero \.ml-box\{display:block\}[^@]*html:not\(\.is-desk\)\.ready \.hero \.dl-row\{display:none\}/.test(css)) problems.push('assets/site.css: under 600px a window that is not a known desk must swap the hero .dl-row for the .ml-box');
+  // Who sees the box is five switches on <html> (site.css): shut by default, so a Mac or a Linux computer never meets it.
+  const has = (re, what) => { if (!re.test(css)) problems.push(`assets/site.css: ${what}`); };
+  has(/(?:^|[}\n])html\{--ml-box:none;--ml-open:none;--ml-panel:block;[^}]*--hero-row:flex;/, 'the link box must be hidden unless a device asks for it');
+  has(/(?:^|[}\n])\.ml-box\{display:var\(--ml-box\)/, '.ml-box must follow --ml-box');
+  has(/(?:^|[}\n])\.hero \.dl-row\{display:var\(--hero-row\)\}/, 'the hero .dl-row must follow --hero-row');
+  // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px. Only once
+  // send-link.js has made its buttons work (.can-send): top.js alone (.ready) must never trade the files for a box that does nothing.
+  has(/html\.is-phone\.can-send\{--ml-box:block;--hero-row:none;/, 'a phone (html.is-phone) must see the box in place of the hero row');
+  has(/@media\(max-width:599px\)\{[^@]*html:not\(\.is-desk\)\.can-send\{--ml-box:block;--hero-row:none;/, 'under 600px a window that is not a known desk must see the box in place of the hero row');
+  // A tablet, a Windows PC and a Chromebook keep the row and open the box themselves.
+  has(/html\.is-away\.can-send\{--ml-box:block;--ml-open:flex;--ml-panel:none\}/, 'html.is-away must see the box closed behind its button');
+  has(/html\.is-away\.can-send \.ml-box\.open\{--ml-panel:block\}/, 'an open box must show its panel');
+  for (const c of ['ml-open', 'ml-in', 'ml-go', 'ml-copy', 'ml-share']) has(new RegExp(`\\.${c}(?:,\\.[a-z-]+)*\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
+  for (const m of css.matchAll(/([^{}]*)\{[^{}]*(?:--ml-box:block|--hero-row:none|--files:block)/g)) if (!m[1].includes('.can-send')) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} shows the link box before its buttons work (.can-send)`);
+  // The hero's words and picture hold to the top of their row, so opening the box under the words moves neither.
+  for (const part of ['intro', 'field']) has(new RegExp(`\\.hero \\.${part}\\{grid-area:1/[12];align-self:start`), `beside the field, .hero .${part} must hold to the top (align-self:start), or the open link box moves it`);
+  // One line around a field, in every state: its focus ring is drawn on its border (outline-offset:-2px), never as a second line around it.
+  has(/:is\(\.ml-in,\.ml-url\):focus-visible\{outline:2px solid var\(--fg\);outline-offset:-2px\}/, 'a field of the link box must grow its one line in focus, not add a ring');
+  // Without script the address is there at every width: nothing may hide it.
+  if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
   // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;
   // only a row under 310px (a 320px-class phone) lets them go.
   const tier = (w) => (css.match(new RegExp(`@container \\(max-width:${w}px\\)\\{([\\s\\S]*?)\\n\\}`)) || [])[1] || '';
   for (const w of [499, 399, 314]) if (!tier(w) || /display:none/.test(tier(w))) problems.push(`assets/site.css: the ${w}px row tier is missing or hides something (the marks must stay)`);
   if (!/@container \(max-width:309px\)\{\.dl-row \.os \.os-ico,\.dl-ico\{display:none\}\}/.test(css)) problems.push('assets/site.css: the platform marks may only step aside under a 310px row');
   if (!/\.dl-row \.os \.os-ico,\.dl-ico\{[^}]*fill:currentColor;stroke:none/.test(css)) problems.push('assets/site.css: the platform marks must be solid (fill:currentColor; stroke:none)');
-  if (/(?:^|[},])\s*(?:html[^{]*)?#download[^{]*\.ml-/.test(css)) problems.push('assets/site.css: a rule styles a .ml-* in the download field');
-  if (!/\.ml-in\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
+  if (!/\.ml-in(?:,\.[a-z-]+)*\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
 }
-if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\[data-share-link\]/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js (the phone\'s link) is missing');
+if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\.ml-copy/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js (the link to a computer) is missing');
+// The box may be seen only once both forms are bound: the class comes after the last listener, and from send-link.js alone.
+{
+  const js = BUNDLES['assets/site.js'], marks = [...js.matchAll(/\.classList\.(?:add|toggle)\('can-send'/g)];
+  if (marks.length !== 1 || marks[0].index < js.lastIndexOf("form.addEventListener('submit'") || /can-send/.test(BUNDLES['assets/top.js'])) problems.push('assets/site.js: send-link.js must set .can-send once, after both forms are bound');
+}
+// The ways to other people: Discord by its own address (a redirect, so the invite behind it can change), in the download field, the footer
+// and on the support page. Every link that leaves for GitHub, X or Discord from those parts is counted by a fixed name.
+for (const [file, slots] of [['index.html', ['header:github', 'download:discord', 'footer:github', 'footer:discord', 'footer:x']], ['support/index.html', ['support:discord', 'support:issues', 'support:docs', 'footer:discord']]]) {
+  const html = OUT[file].toString();
+  for (const n of slots) if (!html.includes(`data-outbound="${n}"`)) problems.push(`${file}: no link is counted as ${n}`);
+  for (const m of html.matchAll(/<a\b[^>]*data-outbound="[a-z]+:discord"[^>]*>/g)) if (!m[0].includes('href="https://pill.dev/discord"')) problems.push(`${file}: a Discord link does not go through https://pill.dev/discord`);
+  if (/discord\.(?:gg|com)/.test(html)) problems.push(`${file}: names a Discord invite; link https://pill.dev/discord`);
+}
 {
   const section = (re) => (home.match(re) || [])[1] || '';
   const parts = { hero: section(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/), download: section(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) };
@@ -336,7 +384,7 @@ if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\[data-share-link\]/.
     const row = (html.match(/<div class="dl-row">([\s\S]*?)<\/div>/) || [])[1];
     if (!row) { problems.push(`index.html: no .dl-row in the ${where}`); continue; }
     const kids = [...row.matchAll(/<(?:a|span) class="(btn os(?: dose)?|dl-store)"/g)].map(k => k[1]);
-    if (kids.join('|') !== 'btn os dose|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play (${kids.join(', ')})`);
+    if (kids.join('|') !== 'btn os|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play, with neither download filled before dl.js knows the machine (${kids.join(', ')})`);
     if (!/data-os="mac"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download has no Apple mark`);
     if (!/data-os="linux"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#linux"\/><\/svg>Linux<\/a>/.test(row)) problems.push(`index.html: the ${where} Linux download has no Tux mark`);
     if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>Coming soon<\/small><b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);
@@ -353,7 +401,7 @@ if (!/\.dl-row\{[^}]*flex-wrap:nowrap/.test(BUNDLES['assets/site.css'])) problem
   if (!/(?:^|\n)\s*\.dl-row\{[^}]*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(phone)) problems.push('assets/site.css: under 600px the .dl-row must stand two by two (grid-template-columns:repeat(2,minmax(0,1fr)))');
   if (!/(?:^|\n)\s*\.dl-row>\*\{[^}]*min-height:48px/.test(phone)) problems.push('assets/site.css: under 600px every .dl-row pill must be at least 48px tall');
 }
-if (!/\$\$\('\.os\[data-os\]'\)/.test(BUNDLES['assets/site.js'])) problems.push("assets/site.js: dl.js must move the filled download in both rows ($$('.os[data-os]'))");
+if (!/\$\$\('\.os\[data-os\]'\)/.test(BUNDLES['assets/site.js'])) problems.push("assets/site.js: dl.js must set the filled download in both rows ($$('.os[data-os]'))");
 // The site-wide policy: exactly one Content-Security-Policy line in _headers, under `/*`, never detached
 // (`! Content-Security-Policy`) for any path, checked directive by directive: no plugins, no <base> to
 // re-point relative URLs, no framing, and forms only to the site itself. A directive named twice fails:

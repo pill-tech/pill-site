@@ -14,7 +14,9 @@ import {
   cleanTarget,
   cleanUtm,
   EVENTS,
+  eventTarget,
   eventValue,
+  HANDOFF_TARGETS,
   isEvent,
   type Row,
   toDataPoint,
@@ -69,7 +71,9 @@ test("the event allowlist", () => {
     "install_sh",
     "inbound",
     "email_link",
+    "handoff",
   ]);
+  assert.ok(isEvent("handoff"));
   assert.ok(isEvent("inbound"));
   assert.ok(isEvent("email_link"));
   for (const e of EVENTS) assert.ok(Buffer.byteLength(e) <= 96);
@@ -77,6 +81,22 @@ test("the event allowlist", () => {
   assert.ok(!isEvent("PAGEVIEW"));
   assert.ok(!isEvent("purchase"));
   assert.ok(!isEvent(1));
+});
+
+test("a handoff carries one of its fixed targets or nothing at all", () => {
+  assert.deepEqual([...HANDOFF_TARGETS], [
+    "hero:shared", "hero:copy-error", "hero:send-error",
+    "download:shared", "download:copy-error", "download:send-error",
+  ]);
+  for (const t of HANDOFF_TARGETS) {
+    assert.equal(eventTarget("handoff", t), t);
+    assert.equal(cleanTarget(t), t);
+  }
+  for (const bad of ["", "hero", "hero:cancelled", "HERO:SHARED", " hero:shared", "hero:send-error:me@example.com", "footer:shared", 1, null, undefined, {}])
+    assert.equal(eventTarget("handoff", bad), undefined, String(bad));
+  // Every other event keeps the open, cleaned target it always had.
+  assert.equal(eventTarget("click", "CTA:Hero Email"), "cta:hero_email");
+  assert.equal(eventTarget("pageview", undefined), "");
 });
 
 test("paths lose query and hash and are capped at 128", () => {

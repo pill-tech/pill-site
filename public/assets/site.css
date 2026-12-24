@@ -208,9 +208,11 @@ a:hover{text-underline-offset:4px}
    of three is centred on its own. The desktop query starts at 900.02px, not 901px, so a zoomed window between 900 and 901px always gets one of them. */
 .models-row{display:contents}
 .models img{flex:none;object-fit:contain}
+/* Beside the field the words and the picture both hold to the top of their row, the words a step lower so the two stand level by eye. Centred, they
+   would both move when the link box opens under the words; held here, only what is below the box does. */
 @media(min-width:900.02px){
-  .hero .intro{grid-area:1/1}
-  .hero .field{grid-area:1/2}
+  .hero .intro{grid-area:1/1;align-self:start;margin-top:clamp(8px,max(4.6vw - 39px,10.2vw - 119px),41.5px)}
+  .hero .field{grid-area:1/2;align-self:start}
   .hero-models{grid-area:2/1/3/-1;justify-self:center;text-align:center;padding:clamp(4px,.8vw,12px) 0 clamp(26px,2.8vw,42px)}
   .intro{padding-block:clamp(28px,3.4vw,54px) clamp(14px,1.8vw,24px)}
   .hero .intro .actions{margin:clamp(8px,.8vw,12px) 0 0}
@@ -521,16 +523,22 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 @media(max-width:760px){.top .get{display:none}}
 footer{flex-wrap:wrap}
 footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px;border-top:var(--edge)}
-.ft-get{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
+.ft-get{padding-block:12px;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
+/* Two groups: where Pill's people are, then its papers. They stay whole, one under the other where they do not fit side by side. */
+.foot nav{flex-wrap:wrap;gap:0 clamp(32px,4.4vw,72px)}
+.foot nav div{display:flex;flex-wrap:wrap;gap:0 clamp(20px,2.1vw,32px)}
+@media(min-width:761px) and (max-width:930px){.foot nav{flex-direction:column;align-items:flex-start}}
 /* The update check, in the ledger's last line. */
 .ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
 .ledger .checks b{font-weight:inherit}
 /* The download: one row of four, the same in the hero and in the download field, on one line at every width: macOS and Linux
    (the one for this machine filled, dl.js; the other drawn in outline), then the two stores, coming soon. The row is its own
    container, so the four are measured against it (cqi): full beside the field and in the download field, compact on a phone. */
-.dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px)}
-.dl-row>*{display:inline-flex;align-items:center;flex:none;font-size:clamp(14px,2.95cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
-.dl-row .os{justify-content:center;gap:.5em;padding:0 1.05em;border:1.5px solid var(--fg);color:var(--fg)}
+/* --row-w: the measure of the row. The four fill it, and what opens under them (.ml-panel) is as wide, so both end on the same edge. */
+html{--row-w:564px}
+.dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px);max-width:var(--row-w)}
+.dl-row>*{display:inline-flex;align-items:center;justify-content:center;flex:1 0 auto;font-size:clamp(14px,3.15cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
+.dl-row .os{gap:.5em;padding:0 1.05em;border:1.5px solid var(--fg);color:var(--fg)}
 /* The platform marks (Apple, Tux, Apple, Play) are solid shapes in the text colour, one size in all four pills. */
 .dl-row .os .os-ico,.dl-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
 .dl-row .os.dose{background:var(--fg);color:var(--bg)}
@@ -572,19 +580,19 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* A phone's window: the pills stand 4px apart, so the marks keep their room. */
 @media(max-width:404px){.dl-row{gap:4px}}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
-.hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:94%}
+.hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:min(94%,var(--row-w))}
 .intro .actions{margin:clamp(8px,.8vw,12px) 0 clamp(26px,2.5vw,38px)}
 @media(max-width:900px){
-  .hero .dl-row{max-width:none;justify-content:center}
+  .hero .dl-row{max-width:var(--row-w);margin-inline:auto}
 }
 @media(max-width:600px){.hero .dl-row{margin-top:24px}.intro .actions{margin:8px 0 22px}}
 /* A phone's window (under 600px): the four stand two by two, macOS and Linux over the two stores, each pill half the row and the
    same width, so the words and marks have room inside the rounded ends. Placed after the row tiers above, so it wins over them here;
    a desk and a tablet keep the one line of four. */
 @media(max-width:599px){
-  .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:420px}
-  .hero .dl-row{margin-inline:auto;max-width:420px}
-  .dl-row>*{justify-content:center;width:100%;font-size:clamp(14px,3.9cqi,16px);min-height:48px}
+  html{--row-w:420px}
+  .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+  .dl-row>*{width:100%;font-size:clamp(14px,3.9cqi,16px);min-height:48px}
   .dl-row .os{gap:.48em;padding:0 16px}
   .dl-store{gap:.48em;padding:0 14px}
   .dl-row .os .os-ico,.dl-ico{display:block;width:1em;height:1em}
@@ -599,36 +607,160 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
   .dl-store-t small{font-size:10px}
   .dl-store-t b{font-size:12px}
 }
-/* The link a phone sends itself (send-link.js), in the hero: phones only (dl.js .is-phone; without it, a window under 600px that is not a known
-   desk). There it takes the download row's place in the hero (a phone cannot run Pill; the row stays in the download field), and its button
-   is the one signal-coloured action. A tablet and a computer never see it, and it takes no room there.
-   Beside the field (a large phone on its side) it lines up on the left; in one column it is centred. */
-.hero .ml-box{display:none;width:100%;max-width:420px;margin:28px 0 4px;font-size:16px;text-align:left}
-@media(max-width:900px){.hero .ml-box{margin:26px auto 2px}}
-html.is-phone.ready .hero .ml-box{display:block}
-html.is-phone.ready .hero .dl-row{display:none}
+/* The way to a computer Pill runs on (send-link.js), in the hero and in the download field. These switches say what a device sees of it:
+   the box itself, the button that opens it, what is inside, the hero's download row, which it replaces on a phone, and the name over the files.
+   All of them wait for .can-send, which send-link.js sets once every button in both boxes works. Until then, and wherever that script does not
+   arrive, there is no box and both files stand in both places. A Mac or a Linux computer sees none of it, and it takes no room there.
+   A phone (dl.js .is-phone, or by width alone where the device is not known) has the box open in the row's place. A tablet, a Windows PC and a
+   Chromebook (.is-away) keep the row and open the box themselves. */
+html{--ml-box:none;--ml-open:none;--ml-panel:block;--ml-say:left;--hero-row:flex;--files:none;--files-at:0}
+html.is-phone{--row-w:420px}
+html.is-phone.can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
 @media(max-width:599px){
-  html:not(.is-desk).ready .hero .ml-box{display:block}
-  html:not(.is-desk).ready .hero .dl-row{display:none}
+  html{--hero-row:grid;--ml-say:center}
+  html:not(.is-desk).can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
 }
-.ml-form{display:grid;gap:10px;margin:0}
-.ml-in{width:100%;min-width:0;min-height:48px;padding:10px 16px;font-size:max(16px,1em);border:1px solid var(--dim);border-radius:15px;background:var(--plate);color:var(--fg);transition:border-color .18s}
-.ml-in::placeholder{color:var(--dim)}
-.ml-in:focus{border-color:var(--fg)}
+html.is-away.can-send{--ml-box:block;--ml-open:flex;--ml-panel:none}
+html.is-away.can-send .ml-box.open{--ml-panel:block}
+@media(max-width:900px){html.is-phone{--ml-say:center}}
+.hero .dl-row{display:var(--hero-row)}
+/* --ml-line: the one line the field and the second buttons are drawn with, 3:1 or better on the page and on the card in both themes. */
+.ml-box{display:var(--ml-box);--ml-line:color-mix(in srgb,var(--fg) 52%,transparent);font-size:16px;text-align:left}
+.ml-panel{display:var(--ml-panel);max-width:var(--row-w)}
+/* In the hero, what is left to do under the row: the box, then the film. */
+.hero-more{margin:clamp(8px,.8vw,12px) 0 0}
+.hero .hero-more .actions{margin:0}
+.hero .ml-box{margin:28px 0 10px}
+.is-away .hero .ml-box{margin:0}
+/* Where the box waits behind its button, button and film share one line, as wide as the row over it and the card that opens under it: the button on
+   the left edge, the film on the right. Opening the box moves neither. */
+@media(min-width:500px){
+  .is-away.can-send .hero-more{display:grid;width:min(94%,var(--row-w))}
+  .is-away.can-send .hero-more>*{grid-area:1/1}
+  .is-away.can-send .hero-more .actions{place-self:start end}
+  .is-away.can-send .hero-more .try{min-height:48px;padding-block:0}
+}
+@media(max-width:900px){
+  .hero-more{margin:8px auto 24px}
+  .is-away.can-send .hero-more{width:min(100%,var(--row-w))}
+  .hero .ml-panel{margin-inline:auto}
+  .intro h1+p{text-wrap:balance}
+}
+@media(min-width:500px) and (max-width:900px){.hero-more:has(.ml-box.open){margin-bottom:36px}}
+@media(max-width:499px){.is-away .hero .ml-open{margin-inline:auto}.is-away .hero .ml-box.open{margin-bottom:12px}}
+/* Open, the card stands 36px clear of the names under it at every width (beside the picture, less what .hero-models keeps over them), so it reads
+   as its own button's. */
+@media(min-width:900.02px){.hero .intro:has(.ml-box.open){padding-bottom:calc(36px - clamp(4px,.8vw,12px))}}
+.ml-open{display:var(--ml-open);position:relative;width:fit-content;align-items:center;gap:9px;min-height:48px;font-weight:600}
+.ml-open svg{width:20px;height:20px}
+.hero .ml-open{gap:10px;font-size:18px}
+.hero .ml-open svg:first-child{width:23px;height:23px}
+@media(max-width:1100px){.hero .ml-open{font-size:16px}}
+@media(min-width:900.02px) and (max-width:1000px){.is-away .hero-more :is(.ml-open,.actions){font-size:14px}.is-away .hero-more :is(.ml-open,.try){gap:7px}}
+@media(max-width:600px){.hero .ml-open{gap:6px;font-size:15px}.hero .ml-open svg:first-child{width:21px;height:21px}}
+.ml-open .ml-chev{width:16px;height:16px;margin-left:-2px;transition:transform .28s var(--out)}
+.ml-open[aria-expanded=true] .ml-chev{transform:rotate(180deg)}
+@media(hover:hover){.ml-open:hover span{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}}
+/* Its ring is a capsule round the words, clear of the row over it and of the card under it. */
+.ml-open:focus-visible{outline:none}
+.ml-open:focus-visible:after{content:'';position:absolute;inset:14px 0;border-radius:999px;outline:2px solid;outline-offset:8px}
+/* On a phone the box keeps the pills' own two columns: the field and the first button take both, "Copy link" and "Share" one each, and "Copy link"
+   both where the device cannot share. So every part of it, the stores and the files end on the same two edges. */
+.ml-lead{font-size:1.0625em;font-weight:600;line-height:1.35;letter-spacing:-.018em;color:var(--fg);text-wrap:balance}
+.block p.ml-lead{color:var(--fg)}
+.hero .ml-lead{text-align:var(--ml-say)}
+.ml-form{display:grid;gap:10px;margin:14px 0 0}
+.ml-in,.ml-url{width:100%;min-width:0;min-height:48px;padding:0 20px;font-size:max(16px,1em);border:1px solid var(--ml-line);border-radius:999px;background:var(--plate);color:var(--fg);transition:border-color .18s}
+.ml-in::placeholder{color:color-mix(in srgb,var(--dim) 82%,var(--plate));opacity:1}
+@media(hover:hover){.ml-in:hover{border-color:var(--fg)}}
 .ml-in[aria-invalid=true]{border-color:var(--accent)}
-.ml-cta-row{display:flex;align-items:center;gap:10px;width:100%}
-.ml-go{flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding-inline:18px;border-radius:999px;background:var(--signal);color:#101110;font-weight:590;white-space:nowrap}
-.ml-go:disabled{opacity:.6;cursor:progress}
-.ml-share{flex:0 0 48px;width:48px;height:48px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--fg) 34%,transparent);color:var(--fg);transition:background-color .2s,border-color .2s,transform .18s}
-.ml-go svg,.ml-share svg{width:20px;height:20px}
-.ml-share[data-copied=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
-@media(hover:hover){.ml-share:hover{border-color:var(--fg)}}
-.ml-msg{margin:0;font-size:14px;line-height:1.4;text-align:center;color:var(--dim)}
-.ml-msg:not(:empty){margin-top:8px}
-.ml-msg[data-state=err]{color:var(--accent)}
-.ml-msg[data-state=ok]{color:var(--fg)}
+/* In use, a field's one line grows heavier where it stands: never a second ring around the first. */
+:is(.ml-in,.ml-url):focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+.ml-in[aria-invalid=true]:focus-visible{outline-color:var(--accent)}
+/* The address to copy by hand is not a field to fill in: a tone step, no line. It comes up selected, in a quiet tone of the text's own colour. */
+.ml-url{scroll-margin-bottom:36px;border-color:transparent;background:var(--control)}
+.ml-url::selection{background:color-mix(in srgb,var(--fg) 18%,transparent);color:var(--fg)}
+.ml-go,.ml-copy,.ml-share{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding-inline:16px;border-radius:999px;font-weight:600;white-space:nowrap}
+:is(.ml-go,.ml-copy,.ml-share) svg{width:19px;height:19px}
+.ml-go{background:var(--fg);color:var(--bg)}
+.hero .ml-go{background:var(--signal);color:#121311}
+/* While it sends, its words say so, in full tone. */
+.ml-go[aria-disabled=true]{cursor:progress}
+.ml-copy,.ml-share{border:1px solid var(--ml-line);color:var(--fg);transition:background-color .2s,border-color .2s,transform .18s}
+/* The focus comes to these after a send, by Enter as often as not, so their ring is part of the picture: the text's colour, one line. Round the first
+   button it stands 2px off, where the capsule's own line runs once the field holds it; on the second two their own line grows heavier. */
+.ml-go:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+:is(.ml-copy,.ml-share):focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+.ml-copy:has(+.ml-share[hidden]){grid-column:1/-1}
+.ml-copy[data-copied=true]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+@media(hover:hover){:is(.ml-copy,.ml-share):hover{border-color:var(--fg)}}
+/* One line under the first button: what the email is, until there is news, which takes its place. The address, when it has to be copied by hand,
+   comes right under that line, over the button that could not. */
+.ml-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ml-foot>:is(p,.ml-url){grid-column:1/-1}
+.ml-foot p{margin:0;padding-block:12px 6px;font-size:14px;line-height:1.4;color:var(--dim);text-wrap:balance}
+.hero .ml-foot p{text-align:var(--ml-say)}
+.ml-msg:empty,.ml-msg:not(:empty)+.ml-note{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
+.ml-foot .ml-msg[data-state=err]{color:var(--accent)}
+.ml-foot .ml-msg[data-state=ok]{color:var(--fg)}
+/* Behind its button the box is one card, a step of tone off the page, on the row's two edges. The button over it has said what it is for. */
+.is-away .ml-lead{display:none}
+.is-away .ml-panel{--ml-ground:light-dark(#fff,#0d0e0e);scroll-margin-bottom:24px;margin-top:4px;padding:14px;border-radius:38px;background:var(--surface)}
+.is-away .ml-form{margin:0}
+.is-away .ml-in{background:var(--ml-ground)}
+@media(prefers-reduced-motion:no-preference){.is-away .ml-box.open .ml-panel{animation:enter .36s var(--out) both}}
+/* With the room for it, the field holds its own button: one capsule, and one quiet line under it. */
+@media(min-width:600px){
+  .is-away .ml-panel{container-type:inline-size;padding:12px 12px 4px;border-radius:40px}
+  .is-away .ml-form{grid-template-columns:minmax(0,1fr) auto;gap:0;padding:3px;border:1px solid var(--ml-line);border-radius:999px;background:var(--ml-ground);transition:border-color .18s}
+  .is-away .ml-form .ml-in{padding:0 12px 0 17px;border-color:transparent;background:none}
+  .is-away .ml-go{min-width:10.5em;padding-inline:20px}
+  .is-away .ml-go svg{display:none}
+  .is-away .ml-form:has(.ml-in:hover){border-color:var(--fg)}
+  .is-away .ml-form:has([aria-invalid=true]){border-color:var(--accent)}
+  .is-away .ml-form:has(.ml-in:focus-visible){outline:2px solid var(--fg);outline-offset:-2px}
+  .is-away .ml-form:has([aria-invalid=true]:focus-visible){outline-color:var(--accent)}
+  .is-away .ml-form:has(.ml-in:focus-visible) .ml-in{outline:none}
+  .is-away .ml-foot{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 4px;padding-inline:21px 8px}
+  .is-away .ml-foot p{grid-area:1/1;padding-block:0;text-align:left}
+  .is-away .ml-foot .ml-copy{grid-area:1/2}
+  .is-away .ml-foot .ml-share{grid-area:1/3}
+  .is-away :is(.ml-copy,.ml-share){padding-inline:12px;border:0;font-size:15px}
+  .is-away :is(.ml-copy,.ml-share):focus-visible{outline-offset:-4px}
+  .is-away .ml-copy[data-copied=true]{background:none;color:var(--fg)}
+  .is-away .ml-url{grid-row:2;width:auto;margin:0 -8px 8px -21px}
+}
+/* A card under 450px (a window just wide enough for the picture beside it): the quiet line draws closer, to stay one line. */
+@container (max-width:425px){
+  .ml-foot{column-gap:0}
+  .ml-foot :is(.ml-copy,.ml-share){gap:6px;padding-inline:7px;font-size:14px}
+}
+@media(min-width:600px) and (hover:hover){.is-away :is(.ml-copy,.ml-share):hover span{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}}
+/* Without script there is no box to send from, and no telling what the device is: the address stands in for it, at every width. */
+.ml-plain{max-width:var(--row-w);margin-top:20px;font-size:16px;line-height:1.45;color:var(--reading);text-wrap:balance}
+.ml-plain b{color:var(--fg)}
+@media(max-width:900px){.hero .ml-plain{margin-inline:auto}}
+/* In the download field a phone reads: the box, the stores its own app will come from, then the files for a computer under their name. */
+#download .ml-box{margin-bottom:32px}
+.is-away #download .ml-box{margin:10px 0 0}
+#download .dl-row :is(.dl-files,.os){order:var(--files-at)}
+.dl-row .dl-files{display:var(--files);grid-column:1/-1;min-height:0;margin:22px 0 4px;border-radius:0;font-size:17px;line-height:1.35;letter-spacing:-.018em}
+html.is-phone.can-send #download .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* What to do next, on the page a download leaves behind: always there, never a step. On a phone each starts where a column of the pills does. */
+.dl-help{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:14px;font-size:var(--small)}
+.dl-help a{padding-block:12px;font-weight:550;text-underline-offset:.24em}
+@media(max-width:599px){.dl-help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;max-width:var(--row-w)}}
+/* Quiet links: the line under them is drawn in, until they are pointed at. */
+.dl-help a{text-decoration-color:color-mix(in srgb,currentColor 42%,transparent);transition:text-decoration-color .2s}
+@media(hover:hover){.dl-help a:hover{text-decoration-color:var(--accent)}}
+#get:focus{outline:none}
 /* The download field: the heading beside the row while both fit, then the row under it at the full width. */
-#download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
+/* Both start at the same height, so the heading holds still while the box opens. */
+#download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
+/* On this field's own ground the stores and the open box keep the step in tone they have on the page, in both themes. */
+#download .dl-store,.is-away #download .ml-panel{background:light-dark(#eeede8,#252626)}
+/* Beside the heading, the row stands level with its letters. */
+@media(min-width:1180.02px){#download .install{padding-top:calc(min(2.93vw,46px) - 27.5px)}}
 @media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}
 /* A chosen Outcome arrives in the order it happens: the ask, then its steps, one after another. */
 @media(prefers-reduced-motion:no-preference){
@@ -689,7 +821,7 @@ th,thead{font-weight:560;background:var(--surface)}
   .hero .field{width:109%}
 }
 
-/* The film. "See it in action" opens it in the page: a dark room in both themes. The picture itself is never scaled or faded:
+/* The film. "Watch the film" opens it in the page: a dark room in both themes. The picture itself is never scaled or faded:
    WebKit can leave a moving <video> layer blank on a phone, so the frame holds still at its size and the room fades in around it. */
 .try .len{margin-left:.5em;color:var(--dim);font-weight:500;font-variant-numeric:tabular-nums}
 .try svg{transition:transform .32s var(--out)}

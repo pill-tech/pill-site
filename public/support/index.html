@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=54ea3836">
+<link rel="stylesheet" href="/assets/site.css?v=9a9402fc">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/analytics.js?v=43480053"></script>
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -84,13 +84,13 @@
   <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
   <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
   <nav aria-label="Main" id="nav">
-    <a href="/#projects">Demo</a>
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
     <a href="/#mind">How it works</a>
     <a href="/#integrations">Integrations</a>
     <a href="/#privacy">Privacy</a>
   </nav>
   <div class="tools">
-    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     <a class="get" href="/#download" data-track="cta:header-download">Download</a>
     <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
     <button class="icon js" id="theme" type="button" aria-label="Change appearance">
@@ -107,14 +107,15 @@
     <p class="lede">Help with <span class="nm" translate="no">Pill</span> on your computer, your Hub and your phone.</p>
     <dl class="facts">
       <dt>Email</dt><dd><a href="mailto:support@pill.dev">support@pill.dev</a></dd>
-      <dt>Bugs</dt><dd><a href="https://github.com/pill-tech/pill/issues">GitHub Issues</a></dd>
-      <dt>Docs</dt><dd><a href="https://github.com/pill-tech/pill/tree/main/pill/docs">pill-tech/pill</a></dd>
+      <dt>Bugs</dt><dd><a href="https://github.com/pill-tech/pill/issues" data-outbound="support:issues">GitHub Issues</a></dd>
+      <dt>Docs</dt><dd><a href="https://github.com/pill-tech/pill/tree/main/pill/docs" data-outbound="support:docs">pill-tech/pill</a></dd>
+      <dt>Community</dt><dd><a href="https://pill.dev/discord" data-outbound="support:discord">Join the <span class="nm" translate="no">Pill</span> Discord</a></dd>
       <dt>Security</dt><dd><a href="mailto:security@pill.dev">security@pill.dev</a></dd>
     </dl>
   </header>
   <article class="doc-b">
     <h2>Ask us</h2>
-    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> with what you did, what you expected and what happened. Add your <span class="nm" translate="no">Pill</span> version (Settings › Updates) and your device. For a bug or a feature request, open an issue on <a href="https://github.com/pill-tech/pill/issues">GitHub</a>.</p>
+    <p>Email <a href="mailto:support@pill.dev">support@pill.dev</a> with what you did, what you expected and what happened. Add your <span class="nm" translate="no">Pill</span> version (Settings › Updates) and your device. For a bug or a feature request, open an issue on <a href="https://github.com/pill-tech/pill/issues" data-outbound="support:issues">GitHub</a>.</p>
 
     <h2>Pair your phone</h2>
     <ol class="doc-steps">
@@ -143,11 +144,16 @@
 <footer class="foot">
   <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
   <nav aria-label="Footer">
-    <a href="https://github.com/pill-tech/pill">GitHub</a>
-    <a href="https://x.com/pilldotdev" aria-label="@pilldotdev on X">X</a>
-    <a href="/support/">Support</a>
-    <a href="/privacy/">Privacy</a>
-    <a href="/terms/">Terms</a>
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+    </div>
+    <div>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
   </nav>
   <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
   <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>

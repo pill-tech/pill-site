@@ -1,0 +1,537 @@
+// Browser test of the way in: the hero, the link to a computer (.ml-box), the download field, the film's way out, the footer and Support,
+// on every kind of device the page tells apart. public/ is served at https://pill.dev by the browser itself, so the pages, the clipboard and
+// analytics.js behave as they do live, while no request leaves the machine: /a/e is recorded, /a/send-link answers what a check asks for,
+// and everything off the site is refused. No email is ever sent.
+// Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
+//   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
+//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/onboarding node ops/tests/e2e/onboarding.mjs
+// Env: NODE_MODULES (where playwright and axe-core are), OUT (screenshots), ENGINE (chromium, or webkit for the look of an iPhone).
+import {createRequire} from 'node:module';
+import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, extname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root, 'node_modules')), 'x.js'));
+const ENGINE = process.env.ENGINE || 'chromium', engine = require('playwright')[ENGINE], AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-onboarding'));
+mkdirSync(OUT, {recursive: true});
+const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.vtt': 'text/vtt', '.ico': 'image/x-icon'};
+
+let passed = 0;
+const failures = [];
+const check = (name, ok, detail) => { if (ok) passed++; else { failures.push(name); console.log('FAIL ' + name + (detail === undefined ? '' : '  ' + JSON.stringify(detail).slice(0, 500))); } };
+
+const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1';
+const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Safari/605.1.15';
+const chrome = (os, tail = '') => `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 ${tail}Safari/537.36`;
+// kind: what the page should make of it. dose: the download it fills.
+const DEVICES = {
+  'iphone': {ua: IOS, platform: 'iPhone', touch: 5, size: [390, 844], kind: 'phone'},
+  'iphone-320': {ua: IOS, platform: 'iPhone', touch: 5, size: [320, 568], kind: 'phone'},
+  'iphone-side': {ua: IOS, platform: 'iPhone', touch: 5, size: [844, 390], kind: 'phone'},
+  'android': {ua: chrome('Linux; Android 16; Pixel 10', 'Mobile '), platform: 'Linux armv81', uad: 'Android', touch: 5, size: [412, 915], kind: 'phone'},
+  'ipad': {ua: MAC, platform: 'MacIntel', touch: 5, size: [834, 1194], kind: 'away'},
+  'ipad-side': {ua: MAC, platform: 'MacIntel', touch: 5, size: [1194, 834], kind: 'away'},
+  'android-tablet': {ua: chrome('Linux; Android 16; SM-X910'), platform: 'Linux armv81', uad: 'Android', touch: 5, size: [800, 1280], kind: 'away'},
+  'android-desktop-site': {ua: chrome('X11; Linux x86_64'), platform: 'Linux armv81', uad: 'Linux', touch: 5, size: [800, 1280], kind: 'away'},
+  'windows': {ua: chrome('Windows NT 10.0; Win64; x64'), platform: 'Win32', uad: 'Windows', touch: 0, size: [1440, 900], kind: 'away'},
+  'windows-narrow': {ua: chrome('Windows NT 10.0; Win64; x64'), platform: 'Win32', uad: 'Windows', touch: 10, size: [390, 844], kind: 'away'},
+  'chromebook': {ua: chrome('X11; CrOS x86_64 16000.0.0'), platform: 'Linux x86_64', uad: 'Chrome OS', touch: 10, size: [1366, 768], kind: 'away'},
+  'mac': {ua: MAC, platform: 'MacIntel', touch: 0, size: [1440, 900], kind: 'desk', dose: 'mac'},
+  'mac-narrow': {ua: MAC, platform: 'MacIntel', touch: 0, size: [390, 844], kind: 'desk', dose: 'mac'},
+  'mac-zoom-200': {ua: MAC, platform: 'MacIntel', touch: 0, size: [720, 450], kind: 'desk', dose: 'mac'},
+  'mac-zoom-400': {ua: MAC, platform: 'MacIntel', touch: 0, size: [360, 225], kind: 'desk', dose: 'mac'},
+  'linux': {ua: chrome('X11; Linux x86_64'), platform: 'Linux x86_64', uad: 'Linux', touch: 0, size: [1440, 900], kind: 'desk', dose: 'linux'},
+  'linux-touch': {ua: chrome('X11; Linux x86_64'), platform: 'Linux x86_64', uad: 'Linux', touch: 10, size: [1440, 900], kind: 'desk', dose: 'linux'},
+  'unknown': {ua: 'Mozilla/5.0 (X; FreeBSD amd64)', platform: 'FreeBSD amd64', touch: 0, size: [1440, 900], kind: 'other'},
+  'unknown-narrow': {ua: 'Mozilla/5.0 (KAIOS)', platform: '', touch: 0, size: [390, 844], kind: 'other-narrow'},
+};
+
+const browser = await engine.launch(ENGINE === 'chromium' ? {args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']} : {});
+
+async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = '/', size, share, clipboard = 'ok', storage = true, scale = 1, without} = {}) {
+  const d = DEVICES[name], [width, height] = size || d.size;
+  const ctx = await browser.newContext({viewport: {width, height}, userAgent: d.ua, hasTouch: d.touch > 0, colorScheme: theme, reducedMotion: motion, javaScriptEnabled: js, deviceScaleFactor: scale});
+  const events = [], posts = [], away = [], errors = [];
+  let arrived = 0;
+  let answer = {status: 200, body: {ok: true}};
+  await ctx.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
+    if (url.origin !== 'https://pill.dev') { away.push(url.href); return route.abort(); }
+    if (url.pathname === without) return route.abort();
+    if (url.pathname === '/a/e') { events.push(JSON.parse(route.request().postData() || '{}')); return route.fulfill({status: 204}); }
+    if (url.pathname === '/a/send-link') {
+      posts.push(route.request().postDataJSON());
+      const a = answer;
+      if (a.wait) await new Promise(r => setTimeout(r, a.wait));
+      return a.abort ? route.abort() : route.fulfill({status: a.status, contentType: 'application/json', body: JSON.stringify(a.body)});
+    }
+    if (url.pathname.startsWith('/dl/') || url.pathname === '/discord') { away.push(url.pathname + url.search); return route.fulfill({status: 204}); }
+    let file = join(root, 'public', decodeURIComponent(url.pathname));
+    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (!existsSync(file)) return route.fulfill({status: 404, body: 'not found'});
+    return route.fulfill({status: 200, contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file)});
+  });
+  if (js) {
+    await ctx.exposeBinding('__event', (_s, t) => { events.push(JSON.parse(t)); arrived++; });
+    await ctx.addInitScript(({d, share, clipboard, storage}) => {
+      const set = (k, v) => Object.defineProperty(Navigator.prototype, k, {configurable: true, get: () => v});
+      set('webdriver', false); set('platform', d.platform); set('maxTouchPoints', d.touch);
+      set('userAgentData', d.uad ? {platform: d.uad} : undefined);
+      set('sendBeacon', (_u, b) => { window.__sent = (window.__sent || 0) + 1; b.text().then(t => window.__event(t)); return true; });
+      if (share === 'throws') Object.defineProperty(Navigator.prototype, 'share', {configurable: true, get() { throw new Error('stopped half way'); }});
+      else set('share', share ? data => { (window.__shared ||= []).push(data); return share === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('no', share)); } : undefined);
+      set('clipboard', {writeText: t => clipboard === 'ok' ? (window.__copied = t, Promise.resolve()) : Promise.reject(new DOMException('no', 'NotAllowedError'))});
+      if (clipboard !== 'ok') document.execCommand = () => false;
+      if (!storage) Object.defineProperty(window, 'sessionStorage', {get() { throw new DOMException('blocked', 'SecurityError'); }});
+    }, {d, share, clipboard, storage});
+  }
+  const page = await ctx.newPage();
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('https://pill.dev' + path, {waitUntil: 'load'});
+  if (js) await page.evaluate(() => document.fonts.ready);
+  const seen = sel => page.locator(sel).first().isVisible();
+  // A moment for the page to answer, then until every count it has sent has arrived here, however busy the machine. One it never sent is still missed.
+  const settle = async () => {
+    await page.waitForTimeout(60);
+    for (let i = 0; js && i < 300 && arrived < await page.evaluate(() => window.__sent || 0); i++) await page.waitForTimeout(10);
+  };
+  // The last `n` events after a mark, as "event target".
+  const since = mark => events.slice(mark).filter(e => !['scroll', 'engaged', 'pageview'].includes(e.event)).map(e => `${e.event} ${e.target}`);
+  return {name, d, ctx, page, events, posts, away, errors, seen, settle, since, answer: a => { answer = a; }, mark: () => events.length};
+}
+const active = page => page.evaluate(() => { const a = document.activeElement; return a.id || a.className || a.tagName; });
+const shot = (o, sel, file) => o.page.locator(sel).first().screenshot({path: join(OUT, file + '.png'), animations: 'disabled'});
+
+const jobs = [];
+const job = (name, fn) => jobs.push([name, fn]);
+
+// 1. What each device sees, and that all of it fits.
+for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
+  const o = await open(name), {page, d, seen} = o, k = d.kind;
+  const box = k === 'phone' || k === 'other-narrow', away = k === 'away';
+  check(`${name}: hero row ${box ? 'gives way to the box' : 'stays'}`, await seen('.hero .dl-row') === !box);
+  for (const where of ['.hero', '#download']) {
+    check(`${name}: ${where} email field shown at once: ${box}`, await seen(`${where} .ml-in`) === box);
+    check(`${name}: ${where} "Send to my computer": ${away}`, await seen(`${where} .ml-open`) === away);
+    const dose = await page.locator(`${where} .os.dose`).evaluateAll(els => els.map(e => e.dataset.os).join());
+    check(`${name}: ${where} fills ${d.dose || 'nothing'}`, dose === (d.dose || ''), dose);
+  }
+  check(`${name}: the files are always in the download field`, await seen('#download .os[data-os=mac]') && await seen('#download .os[data-os=linux]'));
+  check(`${name}: "Desktop downloads" names them on a phone only`, await seen('.dl-files') === box);
+  check(`${name}: setup help and Discord`, await seen('.dl-help a[href="/support/"]') && await seen('.dl-help a[href="https://pill.dev/discord"]'));
+  if (away) {
+    for (const where of ['.hero', '#download']) {
+      const btn = page.locator(`${where} .ml-open`);
+      await btn.focus(); await page.keyboard.press('Enter'); await o.settle();
+      check(`${name}: ${where} opens`, await seen(`${where} .ml-in`) && await btn.getAttribute('aria-expanded') === 'true');
+      // The card that opens stands on the row's two edges; its button on the left one, or in the middle under the hero's centred words in a narrow window.
+      const middle = where === '.hero' && d.size[0] < 500;
+      const [row, last, card, btnBox, form, field, go] = await page.evaluate(w => ['.dl-row', '.dl-row>:last-child', '.ml-panel', '.ml-open', '.ml-form', '.ml-in', '.ml-go'].map(s => { const r = document.querySelector(`${w} ${s}`).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }), where);
+      const near = (a, b) => Math.abs(a - b) <= 0.6;
+      check(`${name}: ${where} the row fills its measure, and the open card stands on its two edges`, near(last[1], row[1]) && near(card[0], row[0]) && near(card[1], row[1]), {row, last, card});
+      check(`${name}: ${where} its button stands ${middle ? 'in the middle' : 'on the left edge'}`, middle ? Math.abs(btnBox[0] + btnBox[1] - card[0] - card[1]) <= 2 : near(btnBox[0], card[0]), {btnBox, card});
+      check(`${name}: ${where} the field and its button are level in the card`, near(form[0] - card[0], card[1] - form[1]) && (d.size[0] < 600 ? near(field[0], go[0]) && near(field[1], go[1]) : near(field[2], go[2]) && near(field[3], go[3]) && go[0] >= field[1] - 0.6), {card, form, field, go});
+      check(`${name}: ${where} the card does not repeat its button`, !await seen(`${where} .ml-lead`));
+      check(`${name}: ${where} keeps the focus on its button`, /ml-open/.test(await active(page)), await active(page));
+    }
+    const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button')].filter(e => e.offsetParent).map(e => e.textContent.trim()));
+    check(`${name}: in the download field the row comes first, then the box, then help`, order.join('|') === 'macOS|Linux|Send to my computer|Email me the link|Copy link|Setup help|Join the Pill Discord', order);
+  }
+  const fit = await page.evaluate(() => {
+    const out = [], w = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > w) out.push(`page ${document.documentElement.scrollWidth} > ${w}`);
+    for (const e of document.querySelectorAll('.hero .ml-box *, .hero .dl-row *, #download *, .foot *, .hero h1, .hero p, .try')) {
+      if (!e.offsetParent || e.closest('.vh') || e.matches('.ml-msg,.ml-note')) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width && (r.left < -0.5 || r.right > w + 0.5)) out.push(`${e.className || e.tagName} leaves the page`);
+      if (e.matches('a,button,.dl-store') && e.scrollWidth > e.clientWidth + 1) out.push(`${e.textContent.trim()} is cut`);
+      if (e.matches('.ml-open,.ml-in,.ml-go,.ml-copy,.ml-share,.dl-row .os') && r.height < 47.9) out.push(`${e.className} is ${r.height}px tall`);
+      if (e.matches('.dl-help a,.foot a:not(.brand)') && r.height < 43.9) out.push(`${e.textContent.trim()} is ${r.height}px tall`);
+    }
+    return out;
+  });
+  check(`${name}: everything fits`, fit.length === 0, fit);
+  check(`${name}: no script error`, o.errors.length === 0, o.errors);
+  await o.ctx.close();
+});
+
+// Opening the box moves nothing but what is below it: not the headline, not the download, not its own button, the film beside it or the picture.
+for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1024, 768]], ['windows', [1280, 720]], ['windows', [1366, 768]], ['windows', [1366, 650]], ['windows', [1536, 730]], ['windows', [1600, 900]], ['windows', [1920, 1080]], ['windows', [2560, 1440]], ['chromebook'], ['ipad'], ['ipad-side'], ['android-tablet'], ['ipad', [507, 1194]], ['windows-narrow']]) job(`still:${name}:${size || ''}`, async () => {
+  const o = await open(name, {size}), {page} = o, [w, h] = size || o.d.size, id = `${name} (${w}x${h}px)`;
+  const at = () => page.evaluate(() => Object.fromEntries(['h1', 'h1+p', '.dl-row', '.ml-open', '.try', '.field'].map(s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [s, [r.left + scrollX, r.top + scrollY]]; })));
+  const shut = await at();
+  await page.click('.hero .ml-open'); await o.settle();
+  check(`${id}: the box is open`, await o.seen('.hero .ml-in'));
+  const open_ = await at();
+  // Stacked, the picture is below the box; in a narrow window the film is too.
+  const held = ['h1', 'h1+p', '.dl-row', '.ml-open', ...(w >= 500 ? ['.try'] : []), ...(w > 900 ? ['.field'] : [])];
+  const moved = held.filter(s => Math.hypot(open_[s][0] - shut[s][0], open_[s][1] - shut[s][1]) > 0.5);
+  check(`${id}: opening the box moves nothing beside or above it`, moved.length === 0, moved.map(s => [s, shut[s], open_[s]]));
+  if (w >= 500) {
+    const line = await page.evaluate(() => { const m = s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [r.left, r.right, r.top + r.height / 2]; }; return [m('.ml-open'), m('.try'), m('.ml-panel')]; });
+    check(`${id}: button and film stand on one line, on the two edges of the panel`, Math.abs(line[0][2] - line[1][2]) < 1 && Math.abs(line[0][0] - line[2][0]) < 1 && Math.abs(line[1][1] - line[2][1]) < 1 && line[1][0] - line[0][1] >= 12, line);
+  }
+  // A card that opens under the fold is brought into sight; one that is in sight already moves the page by nothing. It keeps clear of the names under it.
+  const now = await page.evaluate(() => { const r = s => document.querySelector('.hero ' + s).getBoundingClientRect(), c = r('.ml-panel'); return {top: r('.ml-open').top - document.querySelector('.top').getBoundingClientRect().bottom, free: innerHeight - c.bottom, y: scrollY, names: r('.models').top - c.bottom}; });
+  check(`${id}: the whole card and its button are in the window`, now.top >= 0 && now.free >= 23.5, now);
+  check(`${id}: the page moved only if it had to`, now.y === 0 || Math.abs(now.free - 24) <= 1, now);
+  if (w >= 500) check(`${id}: the card stands 36px clear of the names under it`, Math.abs(now.names - 36) <= 1, now);
+  // The open card keeps clear of the window's lower edge on the laptop size it is drawn for.
+  if (w === 1440) { const free = await page.evaluate(() => innerHeight - document.querySelector('.hero .ml-panel').getBoundingClientRect().bottom); check(`${id}: the open card ends well above the fold`, free >= 80, free); }
+  await o.ctx.close();
+});
+
+// On a phone the box keeps the pills' two columns: every part of it ends on the same two edges, and the halves are halves. Its words are centred in
+// the hero, and start where the heading does in the download field.
+for (const name of ['iphone', 'iphone-320', 'iphone-side', 'android', 'unknown-narrow']) for (const share of [undefined, 'ok']) job(`aligned:${name}:${share}`, async () => {
+  const o = await open(name, {share}), {page} = o, id = `${name}, ${share ? 'share sheet' : 'no share sheet'}`;
+  const got = await page.evaluate(() => {
+    // Where the words themselves stand, not the box they are set in.
+    const words = s => { const e = document.querySelector(s), r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.right]; };
+    const box = s => { const e = document.querySelector(s), b = e.getBoundingClientRect(); return e.getClientRects().length ? [b.left, b.right] : null; };
+    const of = w => Object.fromEntries(['.ml-in', '.ml-go', '.ml-copy', '.ml-share'].map(s => [s.slice(4), box(`${w} ${s}`)]));
+    return {h1: box('.hero h1+p'), lead: words('.hero .ml-lead'), note: words('.hero .ml-note'), film: box('.hero .try'), hero: of('.hero'), download: of('#download'),
+      meta: words('#download .dl-lead .meta'), dl: ['.ml-lead', '.ml-note', '.dl-files', '.dl-help'].map(s => words('#download ' + s)[0]),
+      pills: [...document.querySelectorAll('#download .dl-row :is(.os,.dl-store)')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; }), help: box('#download .dl-help a:last-child')};
+  });
+  const mid = ([a, b]) => (a + b) / 2, near = (a, b, by = 0.6) => Math.abs(a - b) <= by, c = mid(got.h1);
+  check(`${id}: hero words, field, note and film share one middle`, near(mid(got.lead), c, 1.5) && near(mid(got.hero.in), c, 1.5) && near(mid(got.note), c, 1.5) && near(mid(got.film), c, 1.5), got);
+  for (const w of ['hero', 'download']) {
+    const {in: field, go, copy, share: sh} = got[w];
+    check(`${id}, ${w}: the field and the first button end on the same two edges`, near(field[0], go[0]) && near(field[1], go[1]), got[w]);
+    check(`${id}, ${w}: ${share ? 'Copy link and Share are the two halves' : 'Copy link takes the whole line'}`, near(copy[0], field[0]) && (share ? near(sh[1], field[1]) && near(copy[1] - copy[0], sh[1] - sh[0]) && sh[0] - copy[1] >= 8 : !sh && near(copy[1], field[1])), got[w]);
+  }
+  const f = got.download.in, left = got.pills.filter(p => near(p[0], f[0])), right = got.pills.filter(p => near(p[1], f[1]));
+  check(`${id}: the stores and the files stand in the same two columns`, left.length === 2 && right.length === 2, got.pills);
+  check(`${id}: the download field's words keep its heading's left edge`, got.dl.every(x => near(x, got.meta[0], 1.5)) && near(f[0], got.meta[0], 1.5), got);
+  if (o.d.size[0] < 600) check(`${id}: the second link of the two starts with the second column`, near(got.help[0], right[0][0], 1.5), got);
+  await o.ctx.close();
+});
+
+// A field has one line around it in every state: in use it grows heavier, wrong it turns red, and no second ring is drawn. The address to copy by
+// hand stands on the same two edges, comes up selected in a quiet tone, and what is said about it keeps to one line.
+for (const [name, theme] of [['iphone', 'light'], ['iphone-320', 'dark'], ['windows', 'dark'], ['ipad', 'light'], ['windows-narrow', 'light']]) job(`one-line:${name}`, async () => {
+  const o = await open(name, {theme, clipboard: 'denied', share: 'ok'}), {page} = o;
+  if (await o.seen('.hero .ml-open')) await page.click('.hero .ml-open');
+  const lines = () => page.evaluate(() => {
+    const css = getComputedStyle, probe = document.createElement('i'); probe.style.color = 'var(--accent)'; document.body.append(probe); const accent = css(probe).color; probe.style.color = 'var(--signal)'; const signal = css(probe).color; probe.remove();
+    const drawn = ['.ml-form', '.ml-in', '.ml-url'].map(s => { const c = css(document.querySelector('.hero ' + s)); return {s, ring: c.outlineStyle === 'none' ? null : [c.outlineWidth, c.outlineOffset, c.outlineColor], line: c.borderTopWidth !== '0px' && !/, 0\)$|\/ 0\)$/.test(c.borderTopColor) ? c.borderTopColor : null}; });
+    return {accent, signal, drawn, name: document.querySelector('.hero .ml-in').labels[0].textContent};
+  });
+  await page.fill('.hero .ml-in', 'nope'); await page.click('.hero .ml-go'); await o.settle(); await page.waitForTimeout(260);
+  let got = await lines();
+  const rings = got.drawn.filter(d => d.ring);
+  check(`${name}: a bad address has one red line, on the field's own edge`, rings.length === 1 && rings[0].ring.join() === `2px,-2px,${got.accent}` && got.drawn.filter(d => d.line && d.s !== '.ml-url').length === 1 && rings[0].line === got.accent, got);
+  check(`${name}: the field has its name`, got.name === 'Email address', got.name);
+  await page.click('.hero .ml-copy'); await o.settle(); await page.waitForTimeout(260);
+  got = await lines();
+  const at = await page.evaluate(() => { const r = s => { const b = document.querySelector('.hero ' + s).getBoundingClientRect(); return [b.left, b.right, b.height]; }, m = document.querySelector('.hero .ml-msg'), g = document.createRange(); g.selectNodeContents(m); return {url: r('.ml-url'), form: r('.ml-form'), said: g.getBoundingClientRect().height, tone: getComputedStyle(document.querySelector('.hero .ml-url'), '::selection').backgroundColor}; });
+  check(`${name}: the address to copy has one quiet ring`, got.drawn[2].ring && got.drawn[2].ring[1] === '-2px' && got.drawn[2].ring[2] !== got.accent && !got.drawn[2].line, got);
+  check(`${name}: it stands on the field's two edges, 48px tall`, Math.abs(at.url[0] - at.form[0]) <= 0.6 && Math.abs(at.url[1] - at.form[1]) <= 0.6 && at.url[2] >= 47.9, at);
+  check(`${name}: what is said keeps to one line`, at.said > 0 && at.said < 26, at.said);
+  if (ENGINE === 'chromium') check(`${name}: it is not selected in Signal`, at.tone && at.tone !== got.signal && !/255, 64, 25/.test(at.tone), at.tone);
+  await o.ctx.close();
+});
+
+// The buttons too: a send by Enter leaves the focus on one of them, so their ring is part of what is said. It is 2px of the text's colour, never red,
+// and inside the card it stays off the card's edge and off the button over it. While a send is under way its button keeps its width and its full tone.
+for (const [name, theme, slot] of [['iphone', 'light', 'hero'], ['windows', 'dark', 'hero'], ['windows', 'light', 'download'], ['ipad', 'light', 'hero']]) job(`rings:${name}:${slot}`, async () => {
+  const at = slot === 'hero' ? '.hero' : '#download', id = `${name} ${slot}`, o = await open(name, {theme, share: 'ok'}), {page} = o;
+  const ring = (s, pseudo) => page.evaluate(([s, pseudo]) => {
+    const e = document.querySelector(s), c = getComputedStyle(e, pseudo), b = e.getBoundingClientRect(), by = parseFloat(c.outlineOffset) + parseFloat(c.outlineWidth);
+    return pseudo ? {on: document.activeElement === e, w: c.outlineWidth, fg: c.outlineColor === getComputedStyle(document.body).color, own: getComputedStyle(e).outlineStyle} : {on: document.activeElement === e, w: c.outlineWidth, fg: c.outlineColor === getComputedStyle(document.body).color, top: b.top - by, bottom: b.bottom + by};
+  }, [`${at} ${s}`, pseudo]);
+  const box = s => page.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); return {top: b.top, bottom: b.bottom, width: b.width}; }, `${at} ${s}`);
+  if (await o.seen(`${at} .ml-open`)) {
+    await page.focus(`${at} .ml-open`); await page.keyboard.press('Enter');
+    const got = await ring('.ml-open', '::after');
+    check(`${id}: "Send to my computer" has one quiet ring`, got.on && got.w === '2px' && got.fg && got.own === 'none', got);
+  }
+  const wide = await box('.ml-go');
+  o.answer({status: 200, body: {ok: true}, wait: 400});
+  await page.fill(`${at} .ml-in`, 'me@example.com'); await page.press(`${at} .ml-in`, 'Enter');
+  await page.waitForFunction(s => document.querySelector(s).textContent === 'Sending…', `${at} .ml-go`);
+  const busy = await box('.ml-go'), tone = await page.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, `${at} .ml-go`);
+  check(`${id}: a send under way keeps its button's width and tone`, Math.abs(busy.width - wide.width) <= 0.6 && tone === '1', {wide, busy, tone});
+  await page.waitForFunction(s => /^Sent/.test(document.querySelector(s).textContent), `${at} .ml-msg`);
+  const go = await ring('.ml-go'), form = await box('.ml-form');
+  check(`${id}: sent by Enter, the first button has one quiet ring`, go.on && go.w === '2px' && go.fg, go);
+  if (name !== 'iphone') check(`${id}: which runs on the field's own line`, Math.abs(go.top - form.top) <= 0.6 && Math.abs(go.bottom - form.bottom) <= 0.6, {go, form});
+  o.answer({status: 503, body: {ok: false}});
+  await page.fill(`${at} .ml-in`, 'me@example.com'); await page.press(`${at} .ml-in`, 'Enter');
+  await page.waitForFunction(s => /^Couldn/.test(document.querySelector(s).textContent), `${at} .ml-msg`);
+  const copy = await ring('.ml-copy'), under = await box('.ml-go');
+  check(`${id}: failed by Enter, "Copy link" has one quiet ring, clear of the button over it`, copy.on && copy.w === '2px' && copy.fg && copy.top > under.bottom, {copy, under});
+  await o.ctx.close();
+});
+
+// 2. Email, copy and share: what is said, where the focus goes, what is counted.
+for (const [name, slot] of [['iphone', 'hero'], ['iphone', 'download'], ['ipad', 'hero'], ['windows', 'download']]) job(`email:${name}:${slot}`, async () => {
+  const at = slot === 'hero' ? '.hero' : '#download', id = `${name} ${slot}`;
+  const o = await open(name, {path: '/?utm_source=go&utm_medium=campaign&utm_campaign=show-hn'}), {page} = o;
+  if (await o.seen(`${at} .ml-open`)) await page.click(`${at} .ml-open`);
+  const input = page.locator(`${at} .ml-in`), msg = page.locator(`${at} .ml-msg`), go = page.locator(`${at} .ml-go`);
+  let m = o.mark();
+  // The second is one only the Worker used to refuse: it was sent and counted first.
+  for (const bad of ['not-an-address', 'a..b@example.com']) {
+  await input.fill(bad); await go.click(); await o.settle();
+  check(`${id}: ${bad} is said, marked, and sent nowhere`, await msg.textContent() === 'Enter a valid email address.' && await input.getAttribute('aria-invalid') === 'true' && await input.getAttribute('aria-describedby') === `ml-msg-${slot}` && o.posts.length === 0 && o.since(m).length === 0, o.since(m));
+  check(`${id}: ${bad} puts the focus on the field`, await active(page) === `ml-email-${slot}`);
+  }
+  await input.fill('me@example.com');
+  check(`${id}: typing clears the mark`, await input.getAttribute('aria-invalid') === null && await msg.textContent() === '');
+  o.answer({status: 200, body: {ok: true}, wait: 250}); m = o.mark();
+  await input.press('Enter'); await page.evaluate(s => { const f = document.querySelector(s); f.requestSubmit(); f.requestSubmit(); }, `${at} .ml-form`);
+  check(`${id}: says it is sending`, await go.textContent() === 'Sending…');
+  await page.waitForFunction(s => document.querySelector(s).textContent, `${at} .ml-msg`);
+  check(`${id}: sent once, from its slot, with the campaign it came by`, o.posts.length === 1 && o.posts[0].source === slot && o.posts[0].email === 'me@example.com' && o.posts[0].utm_campaign === 'show-hn', o.posts);
+  check(`${id}: sent is said, the field is empty, the focus is on a button`, await msg.textContent() === 'Sent. Open the email on your computer.' && await input.inputValue() === '' && /ml-go/.test(await active(page)), await active(page));
+  await o.settle();
+  check(`${id}: one submit is one count, by Enter too`, o.since(m).join() === `click cta:${slot}-email-submit`, o.since(m));
+  for (const [what, a, words] of [
+    ['429', {status: 429, body: {ok: false, error: 'Too many requests. Try again in a minute.'}}, 'Too many requests. Try again in a minute.'],
+    ['503', {status: 503, body: {ok: false, error: 'Email delivery is temporarily unavailable. Use Copy link instead.'}}, 'Couldn’t send. Copy the link instead.'],
+    ['no answer', {abort: true}, 'Couldn’t send. Copy the link instead.'],
+  ]) {
+    o.answer(a); m = o.mark();
+    await input.fill('me@example.com'); await go.click();
+    await page.waitForFunction(s => document.querySelector(s).textContent, `${at} .ml-msg`); await o.settle();
+    check(`${id}: ${what} says "${words}"`, await msg.textContent() === words, await msg.textContent());
+    check(`${id}: ${what} keeps the address, puts the focus on Copy link and raises no keyboard`, await input.inputValue() === 'me@example.com' && /ml-copy/.test(await active(page)), await active(page));
+    check(`${id}: ${what} counts one try and one failure`, o.since(m).join() === `click cta:${slot}-email-submit,handoff ${slot}:send-error`, o.since(m));
+  }
+  // Should the Worker ever refuse an address the page let through, the field says so and the try still has its one outcome.
+  o.answer({status: 400, body: {ok: false, error: 'Enter a valid email address.'}}); m = o.mark();
+  await input.fill('me@example.com'); await go.click();
+  await page.waitForFunction(s => document.querySelector(s).textContent, `${at} .ml-msg`); await o.settle();
+  check(`${id}: a refused address is the field's to put right`, await msg.textContent() === 'Enter a valid email address.' && await input.getAttribute('aria-invalid') === 'true' && await active(page) === `ml-email-${slot}`);
+  check(`${id}: a refused address counts one try and one failure`, o.since(m).join() === `click cta:${slot}-email-submit,handoff ${slot}:send-error`, o.since(m));
+  check(`${id}: no address in any count`, !/example\.com|@|a\.\.b|not-an-address/.test(JSON.stringify(o.events)));
+  await shot(o, `${at} .ml-box`, `state-${name}-${slot}-failed`);
+  await o.ctx.close();
+});
+
+job('copy', async () => {
+  for (const [name, slot] of [['iphone', 'hero'], ['iphone', 'download'], ['windows', 'hero']]) {
+    const at = slot === 'hero' ? '.hero' : '#download', id = `${name} ${slot}`;
+    const o = await open(name), {page} = o;
+    if (await o.seen(`${at} .ml-open`)) await page.click(`${at} .ml-open`);
+    check(`${id}: no share sheet, no Share button`, !await o.seen(`${at} .ml-share`));
+    let m = o.mark();
+    await page.click(`${at} .ml-copy`); await o.settle();
+    check(`${id}: Copy link copies the counted address`, await page.evaluate(() => window.__copied) === 'https://pill.dev/?utm_source=handoff&utm_medium=link&utm_campaign=copy#download');
+    check(`${id}: and says so`, await page.locator(`${at} .ml-copy`).textContent() === 'Copied' && await page.locator(`${at} .ml-msg`).textContent() === 'Paste it on your computer.');
+    check(`${id}: one copy is one count`, o.since(m).join() === `copy ${slot}:download_link`, o.since(m));
+    await o.ctx.close();
+    const no = await open(name, {clipboard: 'denied', storage: false});
+    if (await no.seen(`${at} .ml-open`)) await no.page.click(`${at} .ml-open`);
+    m = no.mark();
+    await no.page.click(`${at} .ml-copy`); await no.settle();
+    const sel = await no.page.evaluate(s => { const u = document.querySelector(s); return [u.value, u.value.slice(u.selectionStart, u.selectionEnd), document.activeElement === u]; }, `${at} .ml-url`);
+    check(`${id}: a refused clipboard shows the address, selected`, await no.seen(`${at} .ml-url`) && sel.join() === 'https://pill.dev/#download,https://pill.dev/#download,true', sel);
+    check(`${id}: and counts the failure only`, no.since(m).join() === `handoff ${slot}:copy-error`, no.since(m));
+    check(`${id}: blocked storage breaks nothing`, no.errors.length === 0, no.errors);
+    await shot(no, `${at} .ml-box`, `state-${name}-${slot}-copy-denied`);
+    await no.ctx.close();
+  }
+});
+const COPIED = 'https://pill.dev/?utm_source=handoff&utm_medium=link&utm_campaign=copy#download', SHARED = COPIED.replace('campaign=copy', 'campaign=share');
+for (const slot of ['hero', 'download']) job('share:' + slot, async () => {
+  const at = slot === 'hero' ? '.hero' : '#download';
+  for (const [how, more, words, clip] of [
+    ['ok', [`handoff ${slot}:shared`], '', null],
+    ['AbortError', [], '', null],
+    ['NotAllowedError', [`copy ${slot}:download_link`], 'Paste it on your computer.', COPIED],
+    ['DataError', [`copy ${slot}:download_link`], 'Paste it on your computer.', COPIED],
+  ]) {
+    const o = await open('iphone', {share: how}), {page} = o, m = o.mark(), id = `share ${slot} ${how}`;
+    const want = [`click cta:${slot}-share-link`, ...more];
+    const clipboard = () => page.evaluate(() => window.__copied || null);
+    await page.click(`${at} .ml-share`); await o.settle();
+    check(`${id}: counts ${want.join(', ')}`, o.since(m).join() === want.join(), o.since(m));
+    check(`${id}: says ${words || 'nothing'}`, await page.locator(`${at} .ml-msg`).textContent() === words);
+    check(`${id}: the sheet is given the shared link`, await page.evaluate(() => window.__shared[0].url) === SHARED);
+    check(`${id}: the clipboard holds ${clip || 'nothing'}`, await clipboard() === clip, await clipboard());
+    if (how === 'ok') {
+      await page.click(`${at} .ml-copy`); await o.settle();
+      check(`${id}: Copy link still copies, sheet or no sheet`, await page.evaluate(() => window.__shared.length) === 1 && await clipboard() === COPIED);
+    }
+    await o.ctx.close();
+  }
+});
+
+// 3. The film's way out, by pointer and by keyboard.
+for (const [name, want] of [['iphone', 'get'], ['ipad', 'get'], ['windows', 'get'], ['mac', /btn os dose/], ['linux', /btn os dose/], ['mac-narrow', /btn os dose/]]) job('film:' + name, async () => {
+  const o = await open(name), {page} = o, m = o.mark();
+  await page.locator('.try').focus(); await page.keyboard.press('Enter');
+  await page.waitForSelector('#film[open]');
+  await page.evaluate(() => { const v = document.getElementById('film-video'); for (const e of ['playing', 'playing', 'ended', 'ended']) v.dispatchEvent(new Event(e)); });
+  await page.locator('.film-bar [data-film-go]').focus(); await page.keyboard.press('Enter');
+  // The page hands the focus on in the frame after the film has closed, and a software-drawn page can be slow to that frame. So it is waited
+  // for, never assumed, then looked at again: it must arrive, and stay. (WebKit drawing in software has taken 1.6 s; TIMES=1 prints each.)
+  await page.waitForSelector('#film:not([open])', {state: 'attached'});
+  const late = await page.evaluate(() => new Promise(done => {
+    const t = performance.now(), look = () => { const ms = Math.round(performance.now() - t); if (document.activeElement?.closest('#download') || ms > 5000) done(ms); else setTimeout(look, 10); };
+    look();
+  }));
+  if (process.env.TIMES) console.log(`focus after the film, ${name}: ${late} ms`);
+  check(`${name}: the focus leaves the film for the download`, late <= 5000, late);
+  await page.waitForTimeout(120);
+  const a = await active(page);
+  check(`${name}: after the film the focus is ${want === 'get' ? 'on the download heading' : 'on this machine’s file'}`, typeof want === 'string' ? a === want : want.test(a) && await page.evaluate(() => !!document.activeElement.closest('#download') && document.activeElement.dataset.os) === o.d.dose, a);
+  check(`${name}: and the download field is on screen`, await page.evaluate(() => { const r = document.getElementById('download').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > 0; }));
+  const got = o.since(m);
+  check(`${name}: the film counts its opening, playing, end and way out once each`, got.join() === 'click cta:film-open,demo film:playing,demo film:ended,click cta:film-bar-download', got);
+  if (want === 'get') { await page.keyboard.press('Tab'); const next = await active(page); check(`${name}: Tab goes on into the download field`, /ml-in|ml-email|btn os/.test(next), next); }
+  await o.ctx.close();
+});
+
+// 4. Every named way out and jump counts once, a middle-click too, and none names the invite.
+job('links', async () => {
+  const o = await open('mac', {path: '/?utm_source=x&utm_medium=social&utm_campaign=launch'}), {page} = o;
+  await page.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); }));
+  for (const [sel, want] of [
+    ['.top .github', 'outbound header:github'], ['.top nav a[href="#projects"]', 'click cta:nav-demo'], ['.top .get', 'click cta:header-download'],
+    ['.dl-help a[href="/support/"]', 'click cta:download-support'], ['.dl-help a[href*=discord]', 'outbound download:discord'],
+    ['.foot a[href*=github]', 'outbound footer:github'], ['.foot a[href*=discord]', 'outbound footer:discord'], ['.foot a[href*="x.com"]', 'outbound footer:x'],
+    ['.foot a[href="/support/"]', 'click cta:footer-support'], ['.ft-get', 'click cta:footer-download'], ['#hero-mac', 'click hero-mac:mac'], ['#download .os[data-os=linux]', 'click dl:linux'],
+  ]) {
+    const m = o.mark();
+    await page.click(sel); await o.settle();
+    check(`${want} counts once`, o.since(m).join() === want, o.since(m));
+  }
+  const m = o.mark();
+  await page.click('.foot a[href*=discord]', {button: 'middle'}); await page.waitForTimeout(200);
+  check('a middle-click on Discord counts once', o.since(m).join() === 'outbound footer:discord', o.since(m));
+  check('every count carries the campaign', o.events.every(e => e.utm_campaign === 'launch'));
+  check('no count names the invite', !/discord\.gg|usepill|pill\.dev\/discord/.test(JSON.stringify(o.events)));
+  check('a download carries its campaign to the Worker', /utm_campaign=launch/.test(await page.getAttribute('#hero-mac', 'href')));
+  await o.ctx.close();
+  const s = await open('mac', {path: '/support/'});
+  await s.page.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); }));
+  const n = s.mark();
+  await s.page.click('.facts a[href*=discord]'); await s.settle();
+  check('Support names Discord', s.since(n).join() === 'outbound support:discord', s.since(n));
+  check('Support facts read in order', (await s.page.locator('.facts dt').allTextContents()).join() === 'Email,Bugs,Docs,Community,Security');
+  await s.ctx.close();
+});
+
+// 5. No script: both files with neither filled, the address to type, and no box that could not work, in both places and at every width.
+job('no-js', async () => {
+  for (const name of ['iphone', 'iphone-320', 'ipad', 'ipad-side', 'windows', 'chromebook', 'mac', 'linux']) {
+    const o = await open(name, {js: false});
+    for (const at of ['.hero', '#download']) {
+      const id = `${name} (${o.d.size[0]}px), no script, ${at}`;
+      check(`${id}: both files, no box`, await o.seen(`${at} .os[data-os=mac]`) && await o.seen(`${at} .os[data-os=linux]`) && !await o.seen(`${at} .ml-box`));
+      check(`${id}: neither file is filled`, await o.page.locator(`${at} .os.dose`).count() === 0);
+      const plain = o.page.locator(`${at} .ml-plain`), box = await plain.boundingBox();
+      check(`${id}: the address to type is there and fits`, await plain.isVisible() && /pill\.dev\/#download/.test(await plain.textContent()) && box.x >= 0 && box.x + box.width <= o.d.size[0], box);
+      const row = await o.page.locator(`${at} .dl-row`).boundingBox(), gap = Math.round(box.y - row.y - row.height);
+      check(`${id}: it stands clear under the files`, gap >= 14 && gap <= 32, gap);
+    }
+    if (['iphone', 'ipad-side', 'windows'].includes(name)) { await o.page.screenshot({path: join(OUT, `nojs-${name}-first.png`)}); await shot(o, '#download', `nojs-${name}-download`); }
+    await o.ctx.close();
+  }
+  // Script on, but the page's own never arrives: still no guess at the machine.
+  for (const name of ['windows', 'mac']) {
+    const o = await open(name, {without: '/assets/site.js'});
+    check(`${name}, site.js missing: both files, neither filled`, await o.seen('.hero .os[data-os=mac]') && await o.seen('#download .os[data-os=linux]') && await o.page.locator('.os.dose').count() === 0);
+    await o.ctx.close();
+  }
+});
+
+// A phone that gets top.js but not the page's own script, or one whose script stops half way: both files stay in both places, and no form that
+// could not work is ever shown. Without top.js the box still works by itself.
+job('guard', async () => {
+  const files = async (o, id) => {
+    for (const at of ['.hero', '#download']) {
+      check(`${id}, ${at}: both files, neither filled`, await o.seen(`${at} .os[data-os=mac]`) && await o.seen(`${at} .os[data-os=linux]`) && await o.page.locator(`${at} .os.dose`).count() === 0);
+      check(`${id}, ${at}: nothing of the box is drawn`, await o.page.evaluate(w => [...document.querySelectorAll(`${w} .ml-box,${w} .ml-box *`)].every(e => e.getClientRects().length === 0), at));
+    }
+    check(`${id}: no "Desktop downloads" over the only files there are`, !await o.seen('.dl-files'));
+    check(`${id}: the page fits`, await o.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    for (const at of ['.hero', '#download']) { const n = o.away.length; await o.page.click(`${at} .os[data-os=mac]`); await o.settle(); check(`${id}, ${at}: the file still downloads`, o.away.slice(n).some(u => u.startsWith('/dl/mac')), o.away); }
+  };
+  for (const name of ['iphone', 'iphone-320', 'android', 'unknown-narrow', 'windows-narrow', 'ipad']) {
+    const o = await open(name, {without: '/assets/site.js'}), id = `${name}, only site.js missing`;
+    check(`${id}: top.js ran`, await o.page.evaluate(() => document.documentElement.classList.contains('ready')) && (o.d.size[0] > 760 || await o.seen('#menu')));
+    await files(o, id);
+    await o.ctx.close();
+  }
+  const half = await open('iphone', {share: 'throws'});
+  check('iphone, send-link.js stops half way: it did stop', half.errors.some(e => /stopped half way/.test(e)), half.errors);
+  await files(half, 'iphone, send-link.js stops half way');
+  await half.ctx.close();
+  const bare = await open('iphone', {without: '/assets/top.js'});
+  for (const at of ['.hero', '#download']) {
+    check(`iphone, only top.js missing, ${at}: the box is there`, await bare.seen(`${at} .ml-in`));
+    await bare.page.click(`${at} .ml-copy`); await bare.settle();
+    check(`iphone, only top.js missing, ${at}: and it works`, await bare.page.locator(`${at} .ml-msg`).textContent() === 'Paste it on your computer.');
+  }
+  await bare.ctx.close();
+});
+
+// The box opens with a move, unless motion is not wanted.
+job('motion', async () => {
+  for (const [motion, want] of [['no-preference', 'enter'], ['reduce', 'none']]) {
+    const o = await open('ipad', {motion});
+    await o.page.click('.hero .ml-open');
+    const got = await o.page.evaluate(() => getComputedStyle(document.querySelector('.hero .ml-panel')).animationName);
+    check(`motion ${motion}: the panel's animation is ${want}`, got === want, got);
+    await o.page.waitForTimeout(420);
+    check(`motion ${motion}: and it is there`, await o.page.evaluate(() => getComputedStyle(document.querySelector('.hero .ml-panel')).opacity) === '1');
+    // Shut again, its fields are out of the Tab order.
+    await o.page.click('.hero .ml-open');
+    check(`motion ${motion}: shut, it leaves nothing to tab to`, !await o.seen('.hero .ml-in') && await o.page.getAttribute('.hero .ml-open', 'aria-expanded') === 'false');
+    await o.ctx.close();
+  }
+});
+
+// 6. axe on what this test covers, open and shut, in both themes.
+for (const theme of ['dark', 'light']) job('axe:' + theme, async () => {
+  for (const name of ['iphone', 'ipad', 'mac']) {
+    const o = await open(name, {theme, share: 'ok'});
+    for (const b of await o.page.locator('.ml-open:visible').all()) await b.click();
+    await o.page.evaluate(AXE);
+    const bad = await o.page.evaluate(async () => (await window.axe.run({include: [['.intro'], ['#download'], ['.foot'], ['.top']]}, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']})).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')));
+    check(`axe ${theme} ${name}`, bad.length === 0, bad);
+    await o.ctx.close();
+  }
+});
+
+// 7. Pictures, for a person to look at.
+for (const theme of ['dark', 'light']) for (const [name, size] of [['iphone'], ['iphone-320'], ['ipad'], ['windows'], ['mac'], ['iphone-side']]) job(`shots:${name}:${theme}`, async () => {
+  const o = await open(name, {theme, size, share: /iphone|ipad/.test(name) ? 'ok' : undefined, scale: /iphone/.test(name) ? 2 : 1}), {page} = o;
+  await page.waitForTimeout(500);
+  await page.screenshot({path: join(OUT, `${name}-${theme}-first.png`)});
+  await shot(o, '#download', `${name}-${theme}-download`);
+  await shot(o, '.foot', `${name}-${theme}-footer`);
+  if (await o.seen('.hero .ml-open')) {
+    await page.click('.hero .ml-open'); await page.click('#download .ml-open'); await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(80);
+    await page.screenshot({path: join(OUT, `${name}-${theme}-first-open.png`)});
+    await shot(o, '#download', `${name}-${theme}-download-open`);
+  }
+  await o.ctx.close();
+});
+for (const theme of ['dark', 'light']) job('shots:guard:' + theme, async () => {
+  const o = await open('iphone', {theme, without: '/assets/site.js', scale: 2});
+  await o.page.screenshot({path: join(OUT, `guard-iphone-${theme}-first.png`)});
+  await shot(o, '#download', `guard-iphone-${theme}-download`);
+  await o.ctx.close();
+});
+job('shots:support', async () => {
+  for (const name of ['mac', 'iphone']) { const o = await open(name, {path: '/support/'}); await o.page.screenshot({path: join(OUT, `support-${name}.png`)}); await o.ctx.close(); }
+});
+
+// A few at a time, each in a context of its own.
+const queue = jobs.filter(([n]) => !process.env.ONLY || new RegExp(process.env.ONLY).test(n));
+await Promise.all(Array.from({length: Number(process.env.WORKERS) || 6}, async () => {
+  for (let j; (j = queue.shift());) { try { await j[1](); } catch (e) { check(j[0] + ' ran', false, String(e).slice(0, 400)); } }
+}));
+await browser.close();
+console.log(`${ENGINE}: ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);
+process.exit(failures.length ? 1 : 0);

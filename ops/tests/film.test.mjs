@@ -38,7 +38,7 @@ test('the film is one permanent <video>, fetched only when opened, with the vers
   // No poster up front: a visit that never opens the film fetches none of it. film.js sets it from data-poster on intent.
   assert.doesNotMatch(video, /(?<!data-)poster=/);
   assert.match(dialog, /<track kind="subtitles" src="\/assets\/you-say-yes\.vtt" srclang="en" label="English">/);
-  assert.match(home, /<a class="try" href="\/assets\/you-say-yes-v2\.mp4" data-film aria-haspopup="dialog">/);
+  assert.match(home, /<a class="try" href="\/assets\/you-say-yes-v2\.mp4" data-film data-track="cta:film-open" aria-haspopup="dialog">/);
   assert.doesNotMatch(home, /you-say-yes\.mp4|you-say-yes-poster/);
 });
 
@@ -47,7 +47,7 @@ test('the recovery line is hidden by default, with a live status, a hidden retry
   assert.ok(help, 'no hidden [data-film-fallback]');
   assert.match(help[1], /<p data-film-status role="status" aria-live="polite"><\/p>/);
   assert.match(help[1], /<button class="film-retry" type="button" data-film-retry hidden>Try again<\/button>/);
-  assert.match(help[1], /<a class="link" href="\/assets\/you-say-yes-v2\.mp4" data-film-direct>Open video directly<\/a>/);
+  assert.match(help[1], /<a class="link" href="\/assets\/you-say-yes-v2\.mp4" data-film-direct data-track="cta:film-direct">Open video directly<\/a>/);
 });
 
 test('film.js keeps the player: no clone, no emptied src, load() only on retry or after an error', () => {
@@ -67,6 +67,19 @@ test('film.js keeps the player: no clone, no emptied src, load() only on retry o
   assert.match(js, /if\(room\.open\)return true;\s*warm\(\);/);
   // A close timer from an earlier session never closes a new one.
   assert.match(js, /setTimeout\(\(\)=>\{if\(leaving\)room\.close\(\)\},250\)/);
+});
+
+test('leaving for the download: this machine\'s file takes the focus, or the heading where there is none', () => {
+  assert.match(hero, /<a class="film-go" href="#download" data-film-go data-track="cta:film-end-download" hidden>/);
+  assert.match(hero, /<a class="link" href="#download" data-film-go data-track="cta:film-bar-download">/);
+  assert.match(js, /const mine=\$\('\.os\.dose',to\),next=mine&&mine\.offsetParent!==null\?mine:\$\('h2',to\);/);
+  assert.match(home, /<h2 id="get" tabindex="-1">Download/);
+});
+
+test('the film tells analytics.js that it played and that it ended, once per opening each', () => {
+  assert.match(js, /if\(!room\.open\|\|told\[what\]\)return;told\[what\]=true/);
+  assert.match(js, /detail:\{event:'demo',target:'film:'\+what\}/);
+  assert.match(js, /go=null;told=\{\};quiet\(\);/);
 });
 
 test('film.css never transforms, fades or filters the <video> or anything around it', () => {

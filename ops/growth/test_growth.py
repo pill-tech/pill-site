@@ -1257,6 +1257,135 @@ class TestReport(TmpDir):
         self.assertEqual(json.loads(report.render_json(m))["website"]["inbound_campaigns"][0]
                          ["path"], "/via/acme")
 
+    def test_funnel_actions(self):
+        c = self.conn()
+        empty = report.funnel_actions(c, "2026-12-03", "2026-12-09")
+        self.assertEqual((empty["campaigns"], empty["totals"], empty["rows"],
+                          empty["campaigns_total"]), ([], [], [], 0))
+        self.assertEqual(len(empty["actions"]), len(report.FUNNEL_ACTIONS))
+        self.assertNotIn("Funnel actions", report.render_md(
+            report.build(c, dt.date(2026, 12, 9), 7)))
+        # Each action is one event and target, and one line: no two read the same.
+        for cols in (slice(0, 2), slice(2, 4)):
+            names = [a[cols] for a in report.FUNNEL_ACTIONS]
+            self.assertEqual(len(set(names)), len(names))
+
+        base = {"day": "2026-12-05", "path": "/", "target": "", "referrer_host": "",
+                "utm_source": "", "utm_campaign": "", "os": "ios", "country": "AE",
+                "engaged_ms_sum": 0}
+
+        def site(event, n, **kw):
+            db.upsert(c, "wae_site_daily", dict(base, event=event, events_count=n,
+                                                unique_sessions=n, **kw))
+
+        ph = {"utm_source": "go", "utm_campaign": "product-hunt"}
+        hn = {"utm_source": "go", "utm_campaign": "show-hn"}
+        site("inbound", 40, path="/go/product-hunt", target="go", **ph)
+        site("inbound", 25, path="/go/show-hn", target="go", **hn)
+        site("pageview", 38, **ph)
+        site("pageview", 6, path="/support/", os="mac", **ph)
+        site("pageview", 24, os="linux", **hn)
+        # A hand-made UTM link, no short link behind it: listed, with no short-link visit.
+        site("pageview", 9, utm_source="ph", utm_campaign="product-hunt")
+        site("download", 3, os="mac", target="mac", **ph)
+        site("click", 5, os="mac", target="hero-mac:mac", **ph)
+        site("click", 4, target="cta:hero-email-submit", **ph)
+        site("email_link", 3, target="hero", **ph)
+        site("handoff", 1, target="hero:send-error", **ph)
+        site("copy", 2, target="hero:download_link", **ph)
+        site("copy", 1, target="hero:download_link", os="android", **ph)
+        site("copy", 2, target="hero:download_link", country="DE", **ph)       # one row
+        site("outbound", 2, target="support:discord", path="/support/", os="mac", **ph)
+        site("outbound", 1, target="footer:discord", path="/legal-typo/", **ph)
+        site("click", 7, target="faq:cost", **ph)                              # not defined
+        site("copy", 8, target="hero:shared", **ph)                  # right name, wrong event
+        site("demo", 11, target="film:playing", os="linux", **hn)
+        site("outbound", 2, target="footer:x")                                 # untagged
+        site("inbound", 99, day="2026-11-01", path="/go/old", target="go", utm_source="go",
+             utm_campaign="old")                                      # outside the window
+        c.commit()
+
+        fa = report.funnel_actions(c, "2026-12-03", "2026-12-09")
+        zero = {"short_link_visits": 0, "home_views": 0, "page_views": 0,
+                "download_requests": 0, "emails_accepted": 0}
+        self.assertEqual(fa["campaigns"], [
+            {"source": "go", "campaign": "product-hunt", "short_link_visits": 40,
+             "home_views": 38, "page_views": 44, "download_requests": 3, "emails_accepted": 3},
+            {"source": "go", "campaign": "show-hn", **zero, "short_link_visits": 25,
+             "home_views": 24, "page_views": 24},
+            {"source": "ph", "campaign": "product-hunt", **zero, "home_views": 9,
+             "page_views": 9},
+            {"source": "", "campaign": "", **zero}])
+        # The totals are the same numbers, split by OS.
+        for k in zero:
+            self.assertEqual(sum(t[k] for t in fa["totals"]), sum(x[k] for x in fa["campaigns"]))
+        mac = [t for t in fa["totals"] if t["campaign"] == "product-hunt" and t["os"] == "mac"]
+        self.assertEqual([(t["home_views"], t["page_views"], t["download_requests"])
+                          for t in mac], [(0, 6, 3)])
+        rows = [(r["source"], r["campaign"], r["action"], r["placement"], r["page"], r["os"],
+                 r["count"]) for r in fa["rows"]]
+        self.assertEqual(rows, [
+            ("go", "product-hunt", "macOS button", "Hero", "/", "mac", 5),
+            ("go", "product-hunt", "Download request, macOS", "Server", "/", "mac", 3),
+            ("go", "product-hunt", "Email submitted", "Hero", "/", "ios", 4),
+            ("go", "product-hunt", "Email accepted", "Hero", "/", "ios", 3),
+            ("go", "product-hunt", "Email failed", "Hero", "/", "ios", 1),
+            ("go", "product-hunt", "Link copied", "Hero", "/", "android", 1),
+            ("go", "product-hunt", "Link copied", "Hero", "/", "ios", 4),
+            ("go", "product-hunt", "Discord", "Footer", "other", "ios", 1),
+            ("go", "product-hunt", "Discord", "Support", "/support/", "mac", 2),
+            ("go", "show-hn", "Film playing", "Film", "/", "linux", 11),
+            ("", "", "X", "Footer", "/", "ios", 2)])
+        # Pressing Share asks for the sheet; only "Link shared" says it was used.
+        self.assertIn(("click", "cta:hero-share-link", "Share requested", "Hero"),
+                      report.FUNNEL_ACTIONS)
+        # A cut list says how many there were, and drops the rows of the pairs it cut.
+        cut = report.funnel_actions(c, "2026-12-03", "2026-12-09", limit=1)
+        self.assertEqual((len(cut["campaigns"]), cut["campaigns_total"]), (1, 4))
+        self.assertEqual({(r["source"], r["campaign"]) for r in cut["rows"] + cut["totals"]},
+                         {("go", "product-hunt")})
+        # The summary payload, Markdown and JSON carry it.
+        m = report.build(c, dt.date(2026, 12, 9), 7)
+        self.assertEqual(m["website"]["funnel_actions"], fa)
+        md = report.render_md(m)
+        self.assertIn("| go | product-hunt | 40 | 38 | 44 | 3 | 3 |", md)
+        self.assertIn("| ph | product-hunt | 0 | 9 | 9 | 0 | 0 |", md)
+        self.assertIn("| Source | Campaign | Action | Placement | Count |", md)
+        self.assertIn("| go | product-hunt | Link copied | Hero | 5 |", md)
+        self.assertIn("| untagged | none | X | Footer | 2 |", md)
+        self.assertNotIn("more campaigns", md)
+        self.assertIn("3 more campaigns", "\n".join(report.funnel_md(fa, campaigns=1)))
+        self.assertEqual(json.loads(report.render_json(m))["website"]["funnel_actions"]
+                         ["campaigns_total"], 4)
+
+    def test_funnel_action_names_are_the_sites(self):
+        """Every defined target is written somewhere: the pages, the client or the Worker."""
+        root = os.path.join(HERE, "..", "..")
+
+        def text(*path):
+            with open(os.path.join(root, *path), encoding="utf-8") as f:
+                return f.read()
+
+        pages = text("public", "index.html") + text("public", "support", "index.html")
+        client, schema = text("public", "assets", "analytics.js"), text(
+            "workers", "site-analytics", "src", "schema.ts")
+        for event, target, _a, _p in report.FUNNEL_ACTIONS:
+            with self.subTest(target=target):
+                if target.endswith("-email-submit"):
+                    self.assertIn("cta:(hero|download)-email-submit", client)
+                elif event in ("click", "outbound") and not re.match(r"(hero-\w+|dl):", target):
+                    attr = "data-track" if event == "click" else "data-outbound"
+                    self.assertIn(f'{attr}="{target}"', pages)
+                elif event == "handoff":
+                    self.assertIn(f'"{target}"', schema)
+                elif event == "copy":
+                    self.assertIn("(hero|download):download_link", client)
+                elif event == "demo":
+                    self.assertIn("film:(playing|ended)", client)
+        # And every named way out on those pages is a defined action.
+        defined = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "outbound"}
+        self.assertEqual(set(re.findall(r'data-outbound="([^"]+)"', pages)), defined)
+
     def test_wae_site_rollup_keeps_every_event(self):
         # The site rollup is event-agnostic: inbound and email_link rows flow through it.
         for sql in (wae.site_rollup_sql("2026-12-08"), wae.site_sessions_sql("2026-12-08"),

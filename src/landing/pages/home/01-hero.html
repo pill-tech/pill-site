@@ -9,15 +9,17 @@
   <symbol id="linux" viewBox="0 0 24 24"><path d="M12 1.6C14.3 1.6 15.6 3.4 15.6 5.6C15.6 6.9 15.9 7.9 16.6 8.9C18.1 11 19.6 13 19.6 15.6C19.6 17.6 18.8 19 17.6 19.9C16.4 20.8 14.4 21.2 12 21.2C9.6 21.2 7.6 20.8 6.4 19.9C5.2 19 4.4 17.6 4.4 15.6C4.4 13 5.9 11 7.4 8.9C8.1 7.9 8.4 6.9 8.4 5.6C8.4 3.4 9.7 1.6 12 1.6ZM4.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM12.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM8.4 15.2a3.6 5 0 1 0 7.2 0a3.6 5 0 1 0-7.2 0ZM9.45 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM12.25 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM10.1 7.8a1.9 .95 0 1 0 3.8 0a1.9 .95 0 1 0-3.8 0Z"/></symbol>
   <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/></symbol>
   <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V3.4M7.8 7.4 12 3.2l4.2 4.2M8 11H6.4A2.4 2.4 0 0 0 4 13.4v5.2A2.4 2.4 0 0 0 6.4 21h11.2a2.4 2.4 0 0 0 2.4-2.4v-5.2a2.4 2.4 0 0 0-2.4-2.4H16"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
 </svg>
 <main id="main">
   <section class="wrap hero" aria-labelledby="title">
     <div class="intro">
       <h1 id="title"><span>What if all your</span> <span>agents operated as</span> <span>a singular <em>hive mind?</em></span></h1>
-      <p>Pill is a free, open-source AI workspace for Mac and Linux. In each project, your agents share one memory and work in parallel. What one learns, the others can use.</p>
-      <!-- The download, as in the download field (#download): the button for this machine is filled (dl.js). The ids name the hero's clicks (analytics.js: hero-mac:mac, hero-linux:linux; the download field's are dl:mac, dl:linux). -->
+      <p>Pill is a free, open-source AI workspace you run on Mac or Linux. Each project has its own memory. Your agents share it as they work in parallel.</p>
+      <!-- The download, as in the download field (#download): the button for this machine is filled (dl.js); neither is until it knows. The ids name the hero's clicks (analytics.js: hero-mac:mac, hero-linux:linux; the download field's are dl:mac, dl:linux). -->
       <div class="dl-row">
-        <a class="btn os dose" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
+        <a class="btn os" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill 1.0 for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
         <a class="btn os" id="hero-linux" href="/dl/linux" data-os="linux" aria-label="Download Pill 1.0 for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
         <span class="dl-store">
           <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
@@ -28,23 +30,35 @@
           <span class="dl-store-t"><small>Coming soon</small><b>Google Play</b></span>
         </span>
       </div>
-      <!-- A phone cannot run Pill, so on a phone the first step is the link: sent to yourself (POST /a/send-link, send-link.js), shared or copied.
-           Shown on phones only (dl.js .is-phone, or a phone-sized window that is not a known desktop); a tablet and a computer never see it. -->
-      <div class="ml-box send-link js">
-        <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
-          <label class="vh" for="ml-email-hero">Email address</label>
-          <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" required>
-          <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <div class="ml-cta-row">
-            <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
-            <button class="ml-share" type="button" data-share-link="hero" data-track-copy="download_link" aria-label="Copy link" title="Copy link"><svg aria-hidden="true"><use href="#link"/></svg><span class="vh">Copy link</span></button>
+      <noscript><p class="ml-plain">On another device? Open <b>pill.dev/#download</b> on your Mac or Linux computer.</p></noscript>
+      <!-- Pill runs on a Mac or a Linux computer. On any other device the way to it is the link: emailed to yourself (POST /a/send-link,
+           send-link.js), copied, or shared. A phone sees it in place of the row (dl.js .is-phone); a tablet, a Windows PC and a Chromebook keep
+           the row and open it with "Send to my computer" (dl.js .is-away). A Mac or a Linux computer never sees it.
+           The same box stands in the download field, word for word: only its slot differs, and build-flagship.mjs holds the two together. -->
+      <div class="hero-more">
+        <div class="ml-box send-link" data-slot="hero">
+          <button class="ml-open" type="button" aria-expanded="false" aria-controls="ml-panel-hero"><svg aria-hidden="true"><use href="#mail"/></svg><span>Send to my computer</span><svg class="ml-chev" aria-hidden="true"><use href="#chev"/></svg></button>
+          <div class="ml-panel" id="ml-panel-hero">
+            <p class="ml-lead">Open Pill on your Mac or Linux computer.</p>
+            <form class="ml-form" action="/a/send-link" method="post" novalidate data-send-link="hero">
+              <label class="vh" for="ml-email-hero">Email address</label>
+              <input id="ml-email-hero" class="ml-in" type="email" name="email" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="ml-note-hero" required>
+              <input class="vh" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button class="ml-go" type="submit"><svg aria-hidden="true"><use href="#mail"/></svg><span>Email me the link</span></button>
+            </form>
+            <div class="ml-foot">
+              <p class="ml-msg" id="ml-msg-hero" role="status" aria-live="polite"></p>
+              <p class="ml-note" id="ml-note-hero">One email. No mailing list.</p>
+              <input class="ml-url" type="text" value="https://pill.dev/#download" aria-label="Download link" readonly hidden>
+              <button class="ml-copy" type="button" data-copy-link="hero"><svg aria-hidden="true"><use href="#link"/></svg><span>Copy link</span></button>
+              <button class="ml-share" type="button" data-share-link="hero" data-track="cta:hero-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>Share</span></button>
+            </div>
           </div>
-        </form>
-        <p class="ml-msg" role="status" aria-live="polite"></p>
-      </div>
-      <div class="actions">
-        <!-- The film. Without script this is a link to the file; with it, the film opens in the page (film.js). -->
-        <a class="try" href="/assets/you-say-yes-v2.mp4" data-film aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>See it in action<span class="len"><span class="vh">Film, </span>1:13</span></a>
+        </div>
+        <div class="actions">
+          <!-- The film. Without script this is a link to the file; with it, the film opens in the page (film.js). -->
+          <a class="try" href="/assets/you-say-yes-v2.mp4" data-film data-track="cta:film-open" aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>Watch the film<span class="len"><span class="vh">, </span>1:13</span></a>
+        </div>
       </div>
     </div>
     <!-- The marks and the note under them. Beside the field they span the hero, centred under it; at 900px and under, the column reads intro, marks, note, field. -->
@@ -76,17 +90,17 @@
           <track kind="subtitles" src="/assets/you-say-yes.vtt" srclang="en" label="English">
         </video>
         <!-- The film ends on a drawn Download button. From the moment it is on screen it can be pressed: this lies exactly over it. -->
-        <a class="film-go" href="#download" data-film-go hidden><span class="vh">Download Pill</span></a>
+        <a class="film-go" href="#download" data-film-go data-track="cta:film-end-download" hidden><span class="vh">Download Pill</span></a>
       </div>
       <div class="film-bar">
         <h2 id="film-t">You say yes</h2>
-        <a class="link" href="#download" data-film-go>Download Pill</a>
+        <a class="link" href="#download" data-film-go data-track="cta:film-bar-download">Download Pill</a>
       </div>
       <!-- Only when the film will not start, or is slow to: what happened, another try, and the file itself (film.js). -->
       <div class="film-help" data-film-fallback hidden>
         <p data-film-status role="status" aria-live="polite"></p>
         <button class="film-retry" type="button" data-film-retry hidden>Try again</button>
-        <a class="link" href="/assets/you-say-yes-v2.mp4" data-film-direct>Open video directly</a>
+        <a class="link" href="/assets/you-say-yes-v2.mp4" data-film-direct data-track="cta:film-direct">Open video directly</a>
       </div>
     </div>
     <button class="icon film-x" type="button" aria-label="Close the film" data-film-x><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
