@@ -960,7 +960,7 @@
       "fact": "Your own Google or Microsoft app, an app password, or a mail server",
       "steps": [
         "Choose Connect, then pick where your mail lives.",
-        "For Google, enter your address and the client ID and client secret of your own OAuth client. For Microsoft, enter your address and your own app’s client ID; it needs a client secret only if you registered it as a web app. Then sign in in your browser.",
+        "For Google, enter your address and the client ID and client secret of your own OAuth client. For Microsoft, enter your address and your own app’s client ID; it needs a client secret only if you registered it as a web app. Then sign in using your browser.",
         "For Gmail, Outlook, iCloud or Fastmail with an app password, enter your address and that password. For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password."
       ],
       "access": "You sign in with Google or Microsoft through an app of your own, or give Pill an app password from Gmail, Outlook, iCloud or Fastmail. For another server, you give Pill its addresses and your mailbox password."
@@ -1694,7 +1694,7 @@
       "steps": [
         "Choose Connect, then pick where your calendars and contacts live.",
         "For Google, enter the client ID and client secret of your own OAuth client, then approve Calendar and Contacts in your browser.",
-        "For iCloud or Fastmail, enter your address and an app password. For Nextcloud, enter your server’s address, your username and an app password. For another server, enter its calendar and contacts addresses, your username and your password."
+        "For iCloud or Fastmail, enter your address and an app password. For Nextcloud, enter your server’s address, your username and an app password. For another server, enter its calendar address, its contacts address if you want contacts too, your username and your password."
       ]
     },
     "vercel": {

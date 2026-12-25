@@ -7,7 +7,8 @@
 
 /* One integration in a list. The tone behind it reaches past its words, so the mark stays on the heading's edge. */
 .ig-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px clamp(20px,2.4vw,40px);margin:14px -12px 0;padding:0;list-style:none}
-.ig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;height:100%;min-height:68px;padding:10px 12px;border-radius:16px;text-decoration:none}
+/* Held to the top, so the names of a row stand on one line whether what follows them takes one line or two. */
+.ig{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;height:100%;min-height:68px;padding:10px 12px;border-radius:16px;text-decoration:none}
 .ig-t{display:block;min-width:0;line-height:1.35}
 .ig-t b{display:block;font-size:var(--dial);line-height:1.3;letter-spacing:-.02em;color:var(--fg)}
 .ig-t span{display:block;margin-top:1px;font-size:15px;color:var(--dim);text-wrap:balance}
@@ -16,7 +17,7 @@
 .ig:focus-visible{outline-offset:-1px}
 
 /* The directory: its words beside one mark for every integration. */
-.ig-top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--gap);align-items:center;padding-block:clamp(36px,4.2vw,68px) clamp(40px,4.6vw,76px)}
+.ig-top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:var(--gap);align-items:center;padding-block:clamp(32px,3.2vw,56px)}
 .ig-top h1{font-size:clamp(44px,5.2vw,84px);line-height:1;letter-spacing:-.05em}
 .ig-top .lede{max-width:34ch;margin-top:clamp(16px,1.6vw,24px);font-size:clamp(18px,1.41vw,22px);line-height:1.45;color:var(--reading)}
 .ig-top .button{display:inline-flex;align-items:center;margin-top:clamp(22px,2vw,30px)}
@@ -25,23 +26,28 @@
 .ig-wall a{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--fg);transition:opacity .28s,transform .28s var(--out),background-color .18s}
 .ig-wall svg{width:64%;height:64%}
 .ig-wall .off{opacity:.13}
-.ig-wall .lit{position:relative;z-index:1;opacity:1;background:var(--plate);outline:2px solid var(--fg);transform:scale(1.4)}
+/* As large as it can be without lying on the marks beside it. */
+.ig-wall .lit{position:relative;z-index:1;opacity:1;background:var(--plate);outline:2px solid var(--fg);transform:scale(1.18)}
 .ig-say{display:flex;align-items:center;gap:16px;min-height:104px;margin-top:clamp(18px,1.8vw,28px);padding:18px 22px;border-radius:20px;background:var(--surface)}
 .ig-say b{display:block;font-size:var(--small);line-height:1.3;color:var(--dim)}
 .ig-say p{margin-top:2px;font-size:clamp(17px,1.36vw,21px);font-weight:540;line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
 
-/* The list, with the way through it beside it. */
-.ig-all{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);column-gap:clamp(36px,4.6vw,80px);align-items:start;padding-block:clamp(36px,3.6vw,56px) var(--pad);border-top:var(--edge)}
+/* The list, with the way through it beside it. Scrolled to, its top edge lies under the bar's own (the page keeps 12px there). */
+.ig-all{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);column-gap:clamp(36px,4.6vw,80px);align-items:start;padding-block:clamp(32px,2.8vw,44px) var(--pad);border-top:var(--edge);scroll-margin-top:-13px}
 .ig-rail{position:sticky;top:calc(var(--top-h) + 28px)}
 .ig-find{position:relative}
 .ig-find svg{position:absolute;left:18px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--dim);pointer-events:none}
-.ig-find input{display:block;width:100%;height:54px;padding:0 18px 0 48px;border:1.5px solid var(--dim);border-radius:999px;background:var(--plate);font-size:max(16px,var(--dial));-webkit-appearance:none;appearance:none}
+.ig-find input{display:block;width:100%;height:54px;padding:0 52px 0 48px;border:1.5px solid var(--dim);border-radius:999px;background:var(--plate);font-size:max(16px,var(--dial));-webkit-appearance:none;appearance:none}
 .ig-find input::placeholder{color:var(--dim);opacity:1}
 /* In focus its one line grows, as the link box's does; no second ring. */
 .ig-find input:focus-visible{border-color:var(--fg);outline:2px solid var(--fg);outline-offset:-2px}
 .ig-find input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.ig-x{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--dim)}
+.ig-find .ig-x svg{position:static;width:18px;height:18px;margin:0;color:inherit}
+.ig-x:focus-visible{outline-offset:-3px}
+@media(hover:hover){.ig-x:hover{background:var(--control);color:var(--fg)}}
 .ig-cats ul{display:grid;gap:2px;width:100%;margin:14px 0 0;padding:0;list-style:none}
-.ig-cats a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 18px;border-radius:999px;font-size:var(--dial);font-weight:540;letter-spacing:-.02em;white-space:nowrap}
+.ig-cats a{display:grid;grid-template-columns:1fr auto;align-items:baseline;align-content:center;gap:12px;min-height:44px;padding:0 18px;border-radius:999px;font-size:var(--dial);font-weight:540;letter-spacing:-.02em;white-space:nowrap}
 .ig-cats a span{font-size:.88em;font-weight:450;color:var(--dim)}
 .ig-cats [aria-current=true]{background:var(--fg);color:var(--bg)}
 .ig-cats [aria-current=true] span{color:inherit}
@@ -56,7 +62,8 @@
 .ig-lists.one .ig-cat{margin-top:0;padding-top:0;border-top:0}
 /* What a search finds: one column, each with the thing to ask that answers it. */
 .ig-found .ig-list{grid-template-columns:minmax(0,1fr);margin-top:20px}
-.ig-found .ig{align-items:start;padding-block:12px}
+.ig-found .ig-list:empty{display:none}
+.ig-found .ig{padding-block:12px}
 .ig-ask{width:fit-content;max-width:100%;margin-top:8px!important;padding:.5em .95em;border-radius:18px;background:var(--surface);color:var(--fg)!important;line-height:1.35}
 @media(hover:hover){.ig:hover .ig-ask{background:var(--control)}}
 .ig-part{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px}
@@ -65,6 +72,7 @@
 .ig-none p{max-width:48ch;color:var(--reading)}
 .ig-none .mini{margin:18px 8px 0 0}
 .ig-none .ig-clear{background:var(--control);color:var(--fg)}
+.ig-hub .split h2+p{margin-top:1em}
 .ig-hub .split>div>.button{display:inline-flex;align-items:center;margin-top:28px}
 .ig-hub .split .plug{justify-self:center}
 
@@ -84,7 +92,7 @@
 /* What Pill is, for whoever came straight here from a search. */
 .ig-pill{max-width:42ch;margin-top:12px;color:var(--reading);text-wrap:pretty}
 /* A tool for one platform says so before the way to a download that has two. */
-.ig-only{width:fit-content;margin-bottom:14px;padding:.42em 1em;border-radius:999px;background:var(--surface);font-size:var(--small);font-weight:560}
+.ig-only{margin-bottom:14px;font-weight:600}
 .ig-box{position:sticky;top:calc(var(--top-h) + 32px);padding-top:clamp(24px,2.4vw,36px)}
 .doc .ig-box .button{display:inline-flex;align-items:center;text-decoration:none}
 .ig-box .facts{margin-top:clamp(24px,2.4vw,34px)}
@@ -113,7 +121,7 @@
   .ig-map{display:none}
   .ig-top .lede{max-width:48ch}
   .ig-all{display:block;padding-top:0;border-top:0}
-  .ig-rail{z-index:5;top:var(--top-h);margin-inline:calc(-1*var(--gutter));padding:12px var(--gutter) 0;background:var(--bg);border-block:var(--edge)}
+  .ig-rail{z-index:5;top:calc(var(--top-h) - 1px);margin-inline:calc(-1*var(--gutter));padding:12px var(--gutter) 0;background:var(--bg);border-block:var(--edge)}
   .ig-cats{position:relative;margin-inline:calc(-1*var(--gutter));overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
   .ig-cats::-webkit-scrollbar{display:none}
   /* Where the row goes on, it fades: at its end, at its start, or both. The script says which. */
@@ -123,7 +131,7 @@
   .ig-cats ul{display:flex;gap:6px;width:max-content;margin:0;padding:10px var(--gutter) 12px}
   .ig-cats a{padding:0 16px;gap:8px;background:var(--surface)}
   .ig-lists{padding-top:clamp(28px,4.4vw,44px)}
-  .ig-cat,.ig-all{scroll-margin-top:150px}
+  .ig-cat{scroll-margin-top:150px}
 }
 /* On a tablet the facts stand beside the words, so the search is on the first screen with room under it. */
 @media(min-width:640px) and (max-width:1100px){
@@ -135,6 +143,13 @@
 @media(max-width:899px){
   .ig-doc .doc-h{padding-bottom:0}
   .ig-box{position:static}
+  .ig-doc .doc-steps li{max-width:66ch}
+}
+/* Two facts to a line where one leaves half the line empty, so the first step is on the first screen. */
+@media(min-width:700px) and (max-width:899px){
+  .ig-box .facts{grid-template-columns:repeat(2,auto minmax(0,1fr))}
+  .ig-box .facts dd:nth-of-type(odd){padding-right:16px}
+  .ig-doc .lede{max-width:46ch}
 }
 @media(max-width:699px){
   .ig-list{grid-template-columns:minmax(0,1fr)}

@@ -16,7 +16,7 @@
     "date": "2026-12-24"
   },
   "integrations": {
-    "sha": "15bba178",
+    "sha": "16520313",
     "date": "2026-12-24"
   },
   "integrations/alpha-vantage": {
@@ -684,7 +684,7 @@
     "date": "2026-12-24"
   },
   "integrations/emails": {
-    "sha": "18697a62",
+    "sha": "ca9566b1",
     "date": "2026-12-24"
   },
   "integrations/fastmail": {

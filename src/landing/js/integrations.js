@@ -4,7 +4,7 @@
 {
   const hub=$('.ig-hub');
   if(hub){
-    const form=$('.ig-find',hub),input=$('#ig-q'),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found),wide=$('.ig-wide',none),part=$('.ig-part',found),again=$('.ig-again',part);
+    const form=$('.ig-find',hub),input=$('#ig-q'),clear=$('.ig-x',form),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found),wide=$('.ig-wide',none),part=$('.ig-part',found),again=$('.ig-again',part);
     const row=$('.ig-cats',hub),cats=$$('a',row),groups=$$('.ig-cat',hub),wall=$('.ig-wall',hub),say=$('.ig-say',hub),all=$('#all');
     const STOP=new Set('a an and any are at by can do for from get how i in into is it me my of on or our pill the this that to up us use we what when which who with your'.split(' '));
     // Words without accents, case or a plain ending, so "invoices" and "invoicing" meet at "invoic".
@@ -65,7 +65,7 @@
       const typed=input.value.trim(),raw=words(typed),kept=raw.filter(w=>!STOP.has(w)),ask=(kept.length?kept:raw).map(stem),q=raw.join(' ');
       const inCat=x=>!cat||x.cat===cat;
       let on=null;
-      found.hidden=!typed;
+      found.hidden=!typed;clear.hidden=!input.value;
       if(typed){
         const every=ask.length?items.map(x=>[score(x,ask,q),x]).filter(h=>h[0]).sort((a,b)=>b[0]-a[0]||a[1].name.localeCompare(b[1].name)):[];
         const hits=every.filter(h=>inCat(h[1]));
@@ -103,11 +103,11 @@
     input.addEventListener('focus',load,{once:true});
     input.addEventListener('input',()=>{load();draw();if(input.value.trim())top()});
     form.addEventListener('submit',e=>{e.preventDefault();draw();$('.ig',out)?.focus()});
-    $('.ig-clear',none).addEventListener('click',()=>{input.value='';draw();input.focus()});
+    for(const b of [clear,$('.ig-clear',none)])b.addEventListener('click',()=>{input.value='';draw();input.focus()});
     again.addEventListener('click',()=>{load();draw();input.focus()});
     wide.addEventListener('click',()=>{pick('');input.focus()});
     // On a phone the categories are one row that is pushed sideways: the one chosen, or reached by Tab, is brought whole into it, and
-    // the row fades on the side where it goes on.
+    // the row fades on the side where it goes on. One that is pressed takes the focus before the press is over, and must stay under it.
     const edges=()=>{row.classList.toggle('past',row.scrollLeft>4);row.classList.toggle('end',row.scrollLeft+row.clientWidth>=row.scrollWidth-4)};
     const reveal=a=>{
       if(row.scrollWidth<=row.clientWidth)return;
@@ -116,7 +116,7 @@
     };
     row.addEventListener('scroll',edges,{passive:true});
     addEventListener('resize',edges);
-    row.addEventListener('focusin',e=>{const a=e.target.closest('a');if(a)reveal(a)});
+    row.addEventListener('focusin',e=>{const a=e.target.closest('a');if(a?.matches(':focus-visible'))reveal(a)});
     edges();
 
     // The category chosen, what is listed and the address always say the same: from a press, a link to /integrations/#software-cloud,

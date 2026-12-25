@@ -3,7 +3,7 @@
     <div class="ig-intro">
       <h1>{{h1}}</h1>
       <p class="lede">{{lede}}</p>
-      <a class="button" href="{{p}}#download" data-track="cta:integrations-install">Install Pill</a>
+      <a class="button signal" href="{{p}}#download" data-track="cta:integrations-install">Install Pill</a>
       <dl class="facts">
 {{facts}}
       </dl>
@@ -23,6 +23,7 @@
       <form class="ig-find js" action="{{p}}integrations/" role="search" data-index="{{index}}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
         <input id="ig-q" type="search" name="q" aria-label="Search integrations" placeholder="A tool, or a job" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button class="ig-x" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11"/></svg></button>
       </form>
       <nav class="ig-cats" aria-label="Categories">
         <ul>
@@ -52,7 +53,7 @@
       <div>
         <h2 id="own-title">Missing one?</h2>
         <p>Ask in one message. Pill builds the plugin, tests it and adds it to your integrations.</p>
-        <a class="button signal" href="{{p}}#download" data-track="cta:integrations-install-end">Install Pill</a>
+        <a class="button" href="{{p}}#download" data-track="cta:integrations-install-end">Install Pill</a>
       </div>
       <div class="plug" data-ui aria-hidden="true">
         <p class="bub me">Build a plugin for our inventory system.</p>

@@ -236,6 +236,32 @@ async function act() {
       await p.waitForFunction(() => document.querySelector('.ig-cats').classList.contains('end'));
       assert.equal(await row(), 'past,end');
     }),
+    ...[[390, 'software-cloud'], [834, 'web-media-design']].map(([width, c]) => check(`at ${width} one press chooses a category that is half out of sight`, {viewport: {width, height: 844}}, async p => {
+      await p.goto(HUB);
+      const b = await p.locator(`.ig-cats a[data-c="${c}"]`).boundingBox();
+      assert.ok(b.x < width && b.x + b.width > width, `${c} is at ${b.x} to ${b.x + b.width}`);
+      await p.mouse.move(b.x + 24, b.y + b.height / 2);
+      await p.mouse.down();
+      await p.waitForTimeout(120);
+      await p.mouse.up();
+      assert.equal(await p.getAttribute('.ig-cats [aria-current]', 'data-c'), c);
+      assert.equal(await groups(p), 1);
+    })),
+    check('what was typed can be cleared from the field', {viewport: {width: 390, height: 844}}, async p => {
+      await p.goto(HUB);
+      assert.equal(await p.locator('.ig-x').isVisible(), false);
+      await search(p, 'stripe');
+      await p.click('.ig-x');
+      assert.equal(await p.inputValue('#ig-q'), '');
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'ig-q');
+      assert.equal(await p.locator('.ig-x').isVisible(), false);
+      assert.equal(await groups(p), 8);
+    }),
+    check('the names of a row stand on one line', {}, async p => {
+      await p.goto(HUB);
+      const off = await p.$$eval('.ig-cat .ig-list', all => all.flatMap(l => { const tops = [...l.querySelectorAll('.ig')].map(a => [Math.round(a.getBoundingClientRect().top), Math.round(a.querySelector('b').getBoundingClientRect().top)]); return tops.filter(([row, name]) => tops.some(([r, n]) => r === row && n !== name)); }));
+      assert.equal(off.length, 0);
+    }),
     check('one platform is said ahead of the install, and Pill before both', {viewport: {width: 390, height: 844}}, async p => {
       for (const [s, says] of [['shopify', 'Works on Linux only'], ['apple-notes', 'Works on macOS only'], ['uber', 'Works on macOS only'], ['github', null]]) {
         await p.goto(`${HUB}${s}/`);
@@ -255,6 +281,12 @@ async function act() {
       await shot(p, 'phone-list');
       await search(p, 'invoice');
       await shot(p, 'phone-search');
+      // From the first screen too, a search brings its results up to the bar.
+      await p.goto(HUB);
+      await p.tap('#ig-q');
+      await p.keyboard.type('invoice');
+      await p.waitForFunction(() => document.querySelector('#ig-q').getBoundingClientRect().top < 100);
+      assert.ok((await p.locator('.ig-found .ig').first().boundingBox()).y < 420);
     }),
     check('the marks take no focus: the list under them is what a keyboard walks', {}, async p => {
       await p.goto(HUB);
