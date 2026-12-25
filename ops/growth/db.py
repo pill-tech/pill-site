@@ -6,6 +6,7 @@ of R2 bundles) lands on the same rows instead of adding new ones.
 Public API (also used by ops/growth-dashboard):
     default_path(env) open_db(path) open_memory_copy(path) TABLES
     upsert(conn, table, row) replace_day(conn, table, day, rows)
+    replace_search_pages(conn, day, engine, scope, rows)
     replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn) pick_channel(channels)
     prune_before(conn, before) enforce_reset(conn) reset_before(conn) clear_reset(conn)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
@@ -27,7 +28,7 @@ import urllib.parse
 
 from .net import GrowthError, days_between
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
 # The relay's release channel (pill_relay_analytics blob5): '' from hubs that predate the
 # field, else the hub's update channel. A hub reporting several on one day is stored once,
@@ -58,6 +59,16 @@ TABLES = {
     "search_daily": (
         ("day", "engine", "query", "clicks", "impressions", "ctr", "position"),
         ("day", "engine", "query"), "day"),
+    # Search by scope (v3). `overall` already includes `generativeAi` (AI Overviews and AI
+    # Mode): never add the two up. They live apart from search_daily, whose every row the
+    # reports sum. A search_scope_daily row says that day's site total AND pages were read
+    # for that scope: 0 means the engine reported none, no row means not known (yet).
+    "search_scope_daily": (
+        ("day", "engine", "scope", "clicks", "impressions", "ctr", "position"),
+        ("day", "engine", "scope"), "day"),
+    "search_page_daily": (
+        ("day", "engine", "scope", "page", "clicks", "impressions", "ctr", "position"),
+        ("day", "engine", "scope", "page"), "day"),
     "homebrew_daily": (
         ("day", "cask", "installs_30d", "installs_90d", "installs_365d"),
         ("day", "cask"), "day"),
@@ -148,6 +159,9 @@ def _v2_relay_channel(conn):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN channel TEXT NOT NULL DEFAULT ''")
 
 
+# v3: search by scope, site-wide and per page (new tables only; no v2 row is touched).
+V3_TABLES = ("search_scope_daily", "search_page_daily")
+
 MIGRATIONS = {
     1: [
         "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
@@ -160,6 +174,7 @@ MIGRATIONS = {
         "CREATE INDEX IF NOT EXISTS relay_active_hub ON relay_active_days (hub_cohort_hash, day)",
     ],
     2: [_v2_relay_channel],
+    3: [_create(t) for t in V3_TABLES],
 }
 
 
@@ -303,6 +318,15 @@ def replace_day(conn, table, day, rows):
     conn.execute(f"DELETE FROM {table} WHERE day = ?", (day,))
     for r in rows:
         upsert(conn, table, dict(r, day=day))
+
+
+def replace_search_pages(conn, day, engine, scope, rows):
+    """Swap one day's pages of one engine and scope for `rows` (a re-read day), so a page the
+    engine no longer reports for that day leaves the store."""
+    conn.execute("DELETE FROM search_page_daily WHERE day = ? AND engine = ? AND scope = ?",
+                 (day, engine, scope))
+    for r in rows:
+        upsert(conn, "search_page_daily", dict(r, day=day, engine=engine, scope=scope))
 
 
 # --- runs -------------------------------------------------------------------------
@@ -667,7 +691,8 @@ def export_bundle(conn, since, until, day=None, run=None):
 def apply_bundle(conn, bundle):
     """Upsert a bundle's rows (replaying bundles oldest first rebuilds the store).
 
-    Rolled-up WAE days are replaced whole, so a later bundle's fuller day wins.
+    Rolled-up WAE days, and a day's search pages per engine and scope, are replaced whole,
+    so a later bundle's fuller day wins.
     """
     if not isinstance(bundle, dict) or bundle.get("format") != BUNDLE_FORMAT:
         raise GrowthError("not a pill-growth bundle")
@@ -688,6 +713,9 @@ def apply_bundle(conn, bundle):
             elif table.startswith("wae_"):
                 for d in sorted({r["day"] for r in rows}):
                     conn.execute(f"DELETE FROM {table} WHERE day = ?", (d,))
+            elif table == "search_page_daily":
+                for key in sorted({(r["day"], r["engine"], r["scope"]) for r in rows}):
+                    replace_search_pages(conn, *key, rows=())
             for r in rows:
                 if table == "relay_cohorts":  # a v1 bundle has no channel: ''
                     conn.execute(

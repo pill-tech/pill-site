@@ -7,13 +7,12 @@ import secrets
 import sqlite3
 import sys
 
-from . import db, investor, r2, report, sources, wae
+from . import aeo, db, investor, r2, report, sources, wae
 from .net import Ctx, GrowthError, NotConfigured, PartialFailure, parse_day, redact
 
 SOURCE_NAMES = ("github", "homebrew", "gsc", "bing", "stores", "wae")
 ALIASES = {"all": SOURCE_NAMES, "search": ("gsc", "bing"), "wae_cohorts": ("wae",)}
 BUNDLE_LOOKBACK = 14        # GitHub traffic keeps 14 days: every bundle covers them
-GSC_LOOKBACK = 10
 SECRET_ENVS = ("GITHUB_TOKEN", "GH_TOKEN", "PILL_GROWTH_GITHUB_TOKEN", "CLOUDFLARE_API_TOKEN",
                "PILL_GROWTH_CF_TOKEN", "GSC_ACCESS_TOKEN", "GSC_CLIENT_SECRET",
                "GSC_REFRESH_TOKEN", "BING_WEBMASTER_API_KEY", "R2_GROWTH_ACCESS_KEY_ID",
@@ -92,7 +91,7 @@ def _snapshot(ctx, a, names, repos, casks, path):
     runners = {
         "github": lambda: sources.pull_github(ctx, conn, today, repos),
         "homebrew": lambda: sources.pull_homebrew(ctx, conn, today, casks),
-        "gsc": lambda: sources.pull_gsc(ctx, conn, today, GSC_LOOKBACK),
+        "gsc": lambda: sources.pull_gsc(ctx, conn, today, a.gsc_days),
         "bing": lambda: sources.pull_bing(ctx, conn, today),
         "stores": lambda: sources.pull_stores(ctx, conn, today),
         "wae": lambda: wae.sync_rollups(conn, wae.from_env(ctx), today, a.wae_days,
@@ -124,7 +123,7 @@ def _snapshot(ctx, a, names, repos, casks, path):
         pruned = {k: v for k, v in db.enforce_reset(conn).items() if v}
     reset_day = db.reset_before(conn)
 
-    lookback = max(BUNDLE_LOOKBACK, GSC_LOOKBACK, min(a.wae_days, wae.WAE_SAFE_DAYS) - 1)
+    lookback = max(BUNDLE_LOOKBACK, a.gsc_days, min(a.wae_days, wae.WAE_SAFE_DAYS) - 1)
     since = (today - _dt.timedelta(days=lookback)).isoformat()
     oldest = _oldest(results)
     if oldest and oldest < since:
@@ -206,6 +205,22 @@ def cmd_report(ctx, a):
     m = report.build(conn, today, a.days, a.scope, live, cohort_start=_cohort_start(ctx),
                      since=since)
     print(report.render_json(m) if a.format == "json" else report.render_md(m), end="")
+    return 0
+
+
+# --- AEO report ----------------------------------------------------------------------------
+
+def cmd_aeo_report(ctx, a):
+    if bool(a.urls) != bool(a.since):
+        raise GrowthError("an experiment check-in needs both --urls and --since")
+    conn = db.open_memory_copy(_path(ctx, a))
+    if a.urls:
+        m = aeo.experiment(conn, ctx.today(), aeo.parse_urls(a.urls), parse_day(a.since, "--since"),
+                           a.days, a.lag_days, since=_since(ctx))
+    else:
+        m = aeo.build(conn, ctx.today(), a.days, a.lag_days, a.min_ai_impressions,
+                      since=_since(ctx))
+    print(aeo.render_json(m) if a.format == "json" else aeo.render_md(m), end="")
     return 0
 
 
@@ -383,14 +398,19 @@ def cmd_rebuild_from_r2(ctx, a):
 
 # --- argument parsing ----------------------------------------------------------------
 
-def _days(v):
-    try:
-        n = int(v)
-    except ValueError:
-        raise argparse.ArgumentTypeError("must be an integer")
-    if not 1 <= n <= 365:
-        raise argparse.ArgumentTypeError("must be 1..365")
-    return n
+def _whole(low, high):
+    def parse(v):
+        try:
+            n = int(v)
+        except ValueError:
+            raise argparse.ArgumentTypeError("must be an integer")
+        if not low <= n <= high:
+            raise argparse.ArgumentTypeError(f"must be {low}..{high}")
+        return n
+    return parse
+
+
+_days = _whole(1, 365)
 
 
 def parser():
@@ -411,6 +431,11 @@ def parser():
                         "wae_cohorts")
     s.add_argument("--wae-days", type=_days, default=3,
                    help="UTC days of WAE to re-roll up, today included (1..90, default 3)")
+    s.add_argument("--gsc-days", type=_whole(1, sources.GSC_MAX_DAYS), metavar="N",
+                   default=sources.GSC_LOOKBACK,
+                   help=f"days of Search Console to re-read (1..{sources.GSC_MAX_DAYS}, default "
+                        f"{sources.GSC_LOOKBACK}); generative AI data starts "
+                        f"{sources.GSC_AI_SINCE.isoformat()}")
     s.add_argument("--dry-run", action="store_true",
                    help="pull and compute in memory; write nothing to disk or R2")
     s.add_argument("--no-r2", action="store_true", help="skip the R2 archive upload")
@@ -426,6 +451,23 @@ def parser():
                    help="UTC days re-read from live WAE before reporting (default 3; older "
                         "days come from stored snapshots)")
     r.set_defaults(fn=cmd_report)
+
+    e = sub.add_parser("aeo-report", parents=[common],
+                       help="Google AI and search visibility per page, against conversions")
+    e.add_argument("--days", type=_days, default=aeo.DAYS,
+                   help=f"window in days, compared with the one before (default {aeo.DAYS})")
+    e.add_argument("--lag-days", type=_whole(0, 30), default=sources.GSC_LAG_DAYS,
+                   help="newest days left out: Google may still change them (default "
+                        f"{sources.GSC_LAG_DAYS})")
+    e.add_argument("--min-ai-impressions", type=_whole(1, 10 ** 9), metavar="N",
+                   default=aeo.MIN_AI_IMPRESSIONS,
+                   help="AI impressions in a window that count as visible (default "
+                        f"{aeo.MIN_AI_IMPRESSIONS})")
+    e.add_argument("--format", choices=("md", "json"), default="md")
+    e.add_argument("--urls", metavar="/a/,/b/",
+                   help="an experiment's pages: compare them before and after --since instead")
+    e.add_argument("--since", metavar="YYYY-MM-DD", help="the day that experiment shipped (UTC)")
+    e.set_defaults(fn=cmd_aeo_report)
 
     i = sub.add_parser("investor-report", parents=[common], help="shareable investor report")
     i.add_argument("--from", dest="from_", required=True, metavar="YYYY-MM-DD")

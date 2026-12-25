@@ -298,6 +298,20 @@ def pull_homebrew(ctx, conn, today, casks):
 
 # --- Google Search Console ---------------------------------------------------------------
 
+GSC_SCOPES = ("overall", "generativeAi")   # Google's names; overall includes generativeAi
+GSC_AI_SINCE = _dt.date(2026, 5, 18)       # Google holds no generativeAi data before it
+GSC_LOOKBACK = 10            # days re-read by every snapshot
+GSC_MAX_DAYS = 220
+GSC_LAG_DAYS = 3             # Google may still change a day this recent
+GSC_PAGE = 25000             # rows per request (Google's most)
+GSC_MAX_PAGES = 40
+SITE_HOSTS = ("pill.dev", "www.pill.dev")
+WAE_PATH_MAX = 128           # cleanPath in workers/site-analytics/src/schema.ts
+_FILE_RE = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
+# What the URL standard leaves as it is in a path; everything else is percent-encoded.
+_PATH_SAFE = "".join(chr(c) for c in range(0x21, 0x7f) if chr(c) not in '"#<>?`{}')
+
+
 def gsc_config(ctx):
     site = ctx.getenv("GSC_SITE_URL") or "sc-domain:pill.dev"
     if ctx.getenv("GSC_ACCESS_TOKEN"):
@@ -327,34 +341,158 @@ def gsc_access_token(ctx):
                                   "Google sent a malformed one"))
 
 
-def pull_gsc(ctx, conn, today, lookback=10):
-    site, _ = gsc_config(ctx)
-    tok = gsc_access_token(ctx)
-    start = (today - _dt.timedelta(days=lookback)).isoformat()
-    end = (today - _dt.timedelta(days=1)).isoformat()
+def site_path(url):
+    """A pill.dev URL or path in the form the site Worker stores in WAE `path`, so the two
+    join: '/', '/integrations/github/'.
+
+    http, www, the query, the fragment and a trailing index.html are dropped, and a page
+    gets the trailing slash pill.dev redirects to (a file such as /llms.txt does not). The
+    `sc-domain:` property also reports subdomains: a page there comes back as
+    'docs.pill.dev/x', which never equals a path of the main site.
+    """
+    s = str(url or "").strip()
+    host = ""
+    if s.startswith("/"):
+        path = re.split(r"[?#]", s, maxsplit=1)[0]
+    else:
+        try:
+            p = urllib.parse.urlsplit(s)
+            host, path = (p.hostname or "").rstrip("."), p.path
+        except ValueError:
+            host, path = "", s
+    path = urllib.parse.quote(path or "/", safe=_PATH_SAFE)
+    if host not in SITE_HOSTS and not s.startswith("/"):
+        return (host + path)[:300]
+    if path.endswith("/index.html"):
+        path = path[:-len("index.html")]
+    last = path.rsplit("/", 1)[-1]
+    if last and not _FILE_RE.search(last):
+        path += "/"
+    return path[:WAE_PATH_MAX]
+
+
+def _float(v):
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        raise GrowthError(f"Search Console returned a non-number {str(v)[:30]!r}")
+
+
+def _gsc_query(ctx, site, tok, start, end, dims, scope):
+    """Every row of one Search Analytics query, as ({keys: row}, first_incomplete_date).
+
+    Rows are kept by their keys: two pages of an answer may repeat one when Google breaks
+    a tie differently between requests.
+    """
+    what = f"Search Console query ({scope}, {'+'.join(dims)})"
     url = (f"https://www.googleapis.com/webmasters/v3/sites/"
            f"{urllib.parse.quote(site, safe='')}/searchAnalytics/query")
-    rows_written = 0
-    for dims in (["date"], ["date", "query"]):
-        body = json.dumps({"startDate": start, "endDate": end, "dimensions": dims,
-                           "rowLimit": 25000, "dataState": "all"}).encode()
+    rows, incomplete = {}, None
+    for page in range(GSC_MAX_PAGES):
+        body = json.dumps({"startDate": start.isoformat(), "endDate": end.isoformat(),
+                           "dimensions": dims, "type": "web", "scope": scope,
+                           "rowLimit": GSC_PAGE, "startRow": page * GSC_PAGE,
+                           "dataState": "all"}).encode()
         r = ctx.request("POST", url, {"Authorization": f"Bearer {tok}",
-                                      "Content-Type": "application/json"}, body,
-                        what="Search Console query")
+                                      "Content-Type": "application/json"}, body, what=what)
         if r.status != 200:
-            raise ctx.fail("Search Console query", r)
-        for row in r.json("Search Console query").get("rows") or []:
-            keys = row.get("keys") or []
-            if not keys or not DAY_RE.match(str(keys[0])):
-                continue
-            query = "*" if len(dims) == 1 else str(keys[1] if len(keys) > 1 else "")[:300]
-            db.upsert(conn, "search_daily", {
-                "day": keys[0], "engine": "gsc", "query": query,
-                "clicks": float(row.get("clicks") or 0),
-                "impressions": float(row.get("impressions") or 0),
-                "ctr": float(row.get("ctr") or 0), "position": float(row.get("position") or 0)})
-            rows_written += 1
-    return {"rows": rows_written, "since": start, "until": end}
+            raise ctx.fail(what, r)
+        out = r.json(what)
+        if not isinstance(out, dict):
+            raise GrowthError(f"{what}: answer is not an object")
+        got = out.get("rows") or []      # no data at all: Google leaves `rows` out
+        meta = out.get("metadata")
+        first = str((meta if isinstance(meta, dict) else {}).get("first_incomplete_date") or "")
+        if DAY_RE.match(first):
+            incomplete = first
+        for row in got:
+            keys = tuple(str(k) for k in row.get("keys") or [])
+            if len(keys) == len(dims) and DAY_RE.match(keys[0]):
+                rows[keys] = {"clicks": _float(row.get("clicks")),
+                              "impressions": _float(row.get("impressions")),
+                              "ctr": _float(row.get("ctr")),
+                              # Never sent for generativeAi: NULL, not a rank of 0.
+                              "position": None if row.get("position") is None
+                              else _float(row["position"])}
+        if len(got) < GSC_PAGE:
+            return rows, incomplete
+    raise GrowthError(f"{what}: more than {GSC_PAGE * GSC_MAX_PAGES} rows; ask for fewer days")
+
+
+def _by_path(rows):
+    """{day: {path: row}} from {(day, URL): row}. URLs that are one page on pill.dev (http,
+    www, ?utm_..., #section) are added up, their position weighted by impressions."""
+    out = {}
+    for (day, url), r in rows.items():
+        t = out.setdefault(day, {}).setdefault(site_path(url), [0.0, 0.0, 0.0, 0.0])
+        t[0] += r["clicks"]
+        t[1] += r["impressions"]
+        if r["position"] is not None:
+            t[2] += r["position"] * r["impressions"]
+            t[3] += r["impressions"]
+    return {day: {path: {"clicks": c, "impressions": i, "ctr": c / i if i else 0.0,
+                         "position": pos / seen if seen else None}
+                  for path, (c, i, pos, seen) in pages.items()} for day, pages in out.items()}
+
+
+def pull_gsc(ctx, conn, today, lookback=GSC_LOOKBACK):
+    """Google web search: per day, query and page, overall and in generative AI features.
+
+    `overall` includes `generativeAi`. Site totals and queries go to search_daily, as the
+    reports read them; each scope's site total and pages go to search_scope_daily and
+    search_page_daily, both or neither. Google leaves days without data out of its answer:
+    one it has certainly processed (settled, and older than its newest day) is stored as 0,
+    any other stays unknown.
+    """
+    site, _ = gsc_config(ctx)
+    tok = gsc_access_token(ctx)
+    start, end = today - _dt.timedelta(days=lookback), today - _dt.timedelta(days=1)
+
+    def ask(dims, scope="overall", since=start):
+        return _gsc_query(ctx, site, tok, since, end, dims, scope)
+
+    site_days, incomplete = ask(["date"])     # a bad token or property fails here, at once
+    for (day,), r in site_days.items():
+        db.upsert(conn, "search_daily", dict(r, day=day, engine="gsc", query="*",
+                                             position=r["position"] or 0.0))
+    settled = min([(today - _dt.timedelta(days=GSC_LAG_DAYS)).isoformat(),
+                   max((d for d, in site_days), default="")])
+    out = {"rows": len(site_days), "since": start.isoformat(), "until": end.isoformat(),
+           "pages": {}}
+    errors = []
+    try:
+        queries, _ = ask(["date", "query"])
+        for (day, query), r in queries.items():
+            db.upsert(conn, "search_daily", dict(r, day=day, engine="gsc", query=query[:300],
+                                                 position=r["position"] or 0.0))
+        out["rows"] += len(queries)
+    except GrowthError as e:
+        errors.append(str(e))
+    for scope in GSC_SCOPES:
+        since = start if scope == "overall" else max(start, GSC_AI_SINCE)
+        if since > end:
+            continue
+        try:
+            pages = _by_path(ask(["date", "page"], scope, since)[0])
+            days, first = (site_days, incomplete) if scope == "overall" else \
+                ask(["date"], scope, since)
+        except GrowthError as e:
+            errors.append(str(e))
+            continue
+        for day, by_path in pages.items():
+            db.replace_search_pages(conn, day, "gsc", scope,
+                                    [dict(r, page=path) for path, r in by_path.items()])
+        for (day,), r in days.items():
+            db.upsert(conn, "search_scope_daily", dict(r, day=day, engine="gsc", scope=scope))
+        for day in db.day_list(since, end):
+            if day <= settled and day < (first or "9999"):
+                conn.execute("INSERT OR IGNORE INTO search_scope_daily (day, engine, scope, "
+                             "clicks, impressions, ctr) VALUES (?, 'gsc', ?, 0, 0, 0)",
+                             (day, scope))
+        out["pages"][scope] = sum(len(p) for p in pages.values())
+    if errors:
+        raise PartialFailure("; ".join(errors), out)
+    return out
 
 
 # --- Bing Webmaster ------------------------------------------------------------------

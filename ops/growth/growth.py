@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pill.dev growth CLI: snapshot, report, investor-report, check-config, R2 sync.
+"""pill.dev growth CLI: snapshot, report, aeo-report, investor-report, check-config, R2 sync.
 
 Standard library only, Python 3.9+. Runs as a script (`python3 -I ops/growth/growth.py`)
 or as `growth.growth` inside the package.

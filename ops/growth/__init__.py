@@ -14,6 +14,8 @@ or by file with `growth.load()` semantics (see growth.py). Modules:
     r2        stdlib SigV4 client and the archive / restore / rebuild flows
     report    metrics() and the founder funnel (Markdown / JSON)
     investor  investor reports (HTML / Markdown / JSON / CSV)
+    aeo       Google AI and search visibility per page, against conversions (Markdown / JSON)
     cli       the growth.py subcommands
 """
-__all__ = ["net", "db", "sources", "ghassets", "wae", "r2", "report", "investor", "cli"]
+__all__ = ["net", "db", "sources", "ghassets", "wae", "r2", "report", "investor", "aeo",
+           "cli"]

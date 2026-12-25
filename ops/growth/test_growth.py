@@ -576,31 +576,6 @@ class TestOtherSources(TmpDir):
         with self.assertRaises(net.NotConfigured):
             sources.pull_homebrew(ctx, c, NOW.date(), ["pill"])
 
-    def test_gsc_refresh_and_parse(self):
-        http = FakeHTTP()
-        http.add("POST", "https://oauth2.googleapis.com/token", J({"access_token": "ya29.x"}))
-
-        def query(method, url, headers, body):
-            self.assertIn(urllib.parse.quote("sc-domain:pill.dev", safe=""), url)
-            self.assertEqual(headers["Authorization"], "Bearer ya29.x")
-            req = json.loads(body)
-            if req["dimensions"] == ["date"]:
-                return J({"rows": [{"keys": ["2026-12-05"], "clicks": 9, "impressions": 300,
-                                    "ctr": 0.03, "position": 7.5}]})
-            return J({"rows": [{"keys": ["2026-12-05", "pill dev"], "clicks": 4,
-                                "impressions": 20, "ctr": 0.2, "position": 1.4}]})
-        http.add("POST", "https://www.googleapis.com/webmasters/", query)
-        ctx = make_ctx(http, env={"GSC_CLIENT_ID": "id", "GSC_CLIENT_SECRET": "sec",
-                                  "GSC_REFRESH_TOKEN": "ref"})
-        c = self.conn()
-        out = sources.pull_gsc(ctx, c, NOW.date())
-        self.assertEqual(out["rows"], 2)
-        rows = c.execute("SELECT query, clicks, impressions FROM search_daily ORDER BY query") \
-            .fetchall()
-        self.assertEqual([tuple(r) for r in rows], [("*", 9, 300), ("pill dev", 4, 20)])
-        with self.assertRaises(net.NotConfigured):
-            sources.gsc_config(make_ctx())
-
     def test_bing_parse_and_key_redaction(self):
         key = "BINGKEY+/123"
         http = FakeHTTP()
@@ -638,6 +613,370 @@ class TestOtherSources(TmpDir):
             json.dump({"rows": [{"day": "x", "store": "app_store", "metric": "u", "value": 1}]}, f)
         with self.assertRaises(net.GrowthError):
             sources.pull_stores(make_ctx(env={"PILL_GROWTH_STORE_EXPORT": path}), c, NOW.date())
+
+
+# --- Search Console: overall and generativeAi ------------------------------------------
+
+GSC_ENV = {"GSC_ACCESS_TOKEN": "ya29.tok"}
+GSC_URL = "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Apill.dev/searchAnalytics/query"
+
+
+def gsc_http(answers, asked=None, meta=None):
+    """Search Console holding `answers`: {(scope, dimension after date or ""): [(day, key,
+    clicks, impressions, position)]}. Like Google it filters by date, pages with startRow,
+    never sends a position for generativeAi, and leaves `rows` out when there are none."""
+    def handle(method, url, headers, body):
+        assert url == GSC_URL and headers["Authorization"] == "Bearer ya29.tok"
+        q = json.loads(body)
+        (asked if asked is not None else []).append(q)
+        dims, scope = q["dimensions"], q["scope"]
+        assert dims[0] == "date" and len(dims) <= 2 and q["type"] == "web"
+        assert not (scope == "generativeAi" and "query" in dims), "Google refuses this"
+        got = answers.get((scope, dims[1] if len(dims) == 2 else ""), [])
+        if isinstance(got, int):
+            return J({"error": {"message": "nope ya29.tok"}}, got)
+        rows = []
+        for day, key, clicks, imps, pos in got:
+            if q["startDate"] <= day <= q["endDate"]:
+                rows.append({"keys": [day] + ([key] if len(dims) == 2 else []), "clicks": clicks,
+                             "impressions": imps, "ctr": clicks / imps, "position": pos})
+                if scope == "generativeAi":
+                    del rows[-1]["position"]
+        out = {"responseAggregationType": "byPage"}
+        rows = rows[q["startRow"]:q["startRow"] + q["rowLimit"]]
+        if rows:
+            out["rows"] = rows
+        if meta:
+            out["metadata"] = meta
+        return J(out)
+    return FakeHTTP().add("POST", "https://www.googleapis.com/webmasters/", handle)
+
+
+GSC_ANSWERS = {
+    ("overall", ""): [("2026-12-04", "", 1, 50, 9.0), ("2026-12-05", "", 9, 300, 7.5),
+                      ("2026-12-08", "", 2, 40, 7.0)],
+    ("overall", "query"): [("2026-12-05", "pill dev", 4, 20, 1.4)],
+    ("overall", "page"): [
+        ("2026-12-05", "https://pill.dev/", 5, 100, 4.0),
+        ("2026-12-05", "http://www.pill.dev/?utm_source=x#download", 1, 300, 8.0),
+        ("2026-12-05", "https://pill.dev/integrations/github", 3, 50, 6.0),
+        ("2026-12-05", "https://sign.pill.dev/", 0, 7, 2.0)],
+    ("generativeAi", ""): [("2026-12-05", "", 2, 120, None)],
+    ("generativeAi", "page"): [("2026-12-05", "https://pill.dev/", 2, 80, None),
+                               ("2026-12-05", "https://pill.dev/integrations/github/", 0, 60, None)],
+}
+
+
+class TestSearchConsole(TmpDir):
+    def pull(self, c, answers=GSC_ANSWERS, lookback=10, now=NOW, **kw):
+        ctx = make_ctx(gsc_http(answers, **kw), env=GSC_ENV, now=now)
+        out = sources.pull_gsc(ctx, c, ctx.today(), lookback)
+        c.commit()
+        return out
+
+    def scopes(self, c):
+        return {(r[0], r[1]): tuple(r)[2:] for r in c.execute(
+            "SELECT day, scope, clicks, impressions, position FROM search_scope_daily")}
+
+    def pages(self, c, scope):
+        return {(r[0], r[1]): tuple(r)[2:] for r in c.execute(
+            "SELECT day, page, clicks, impressions, ctr, position FROM search_page_daily WHERE "
+            "engine = 'gsc' AND scope = ?", (scope,))}
+
+    def test_config_and_token_refresh(self):
+        with self.assertRaises(net.NotConfigured):
+            sources.gsc_config(make_ctx())
+        http_ = gsc_http(GSC_ANSWERS).add("POST", "https://oauth2.googleapis.com/token",
+                                          J({"access_token": "ya29.tok"}))
+        ctx = make_ctx(http_, env={"GSC_CLIENT_ID": "id", "GSC_CLIENT_SECRET": "sec",
+                                   "GSC_REFRESH_TOKEN": "ref"})
+        self.assertEqual(sources.pull_gsc(ctx, self.conn(), NOW.date())["rows"], 4)
+
+    def test_asks_each_scope_and_stores_them_apart(self):
+        asked, c = [], self.conn()
+        out = self.pull(c, asked=asked)
+        self.assertEqual([(q["scope"], q["dimensions"]) for q in asked], [
+            ("overall", ["date"]), ("overall", ["date", "query"]), ("overall", ["date", "page"]),
+            ("generativeAi", ["date", "page"]), ("generativeAi", ["date"])])
+        self.assertEqual({(q["startDate"], q["endDate"]) for q in asked},
+                         {("2026-11-29", "2026-12-08")})
+        self.assertEqual(out["pages"], {"overall": 3, "generativeAi": 2})
+        # search_daily is as it was before v3: site totals under '*', and queries.
+        self.assertEqual([tuple(r) for r in c.execute(
+            "SELECT day, query, clicks, impressions, position FROM search_daily ORDER BY 1, 2")], [
+            ("2026-12-04", "*", 1, 50, 9.0), ("2026-12-05", "*", 9, 300, 7.5),
+            ("2026-12-05", "pill dev", 4, 20, 1.4), ("2026-12-08", "*", 2, 40, 7.0)])
+        # One page however Google spells its URL, position weighted by impressions; a
+        # subdomain's root is never the home page.
+        self.assertEqual(self.pages(c, "overall"), {
+            ("2026-12-05", "/"): (6, 400, 0.015, 7.0),
+            ("2026-12-05", "/integrations/github/"): (3, 50, 0.06, 6.0),
+            ("2026-12-05", "sign.pill.dev/"): (0, 7, 0, 2.0)})
+        # generativeAi has no position: NULL, not 0.
+        self.assertEqual(self.pages(c, "generativeAi"), {
+            ("2026-12-05", "/"): (2, 80, 0.025, None),
+            ("2026-12-05", "/integrations/github/"): (0, 60, 0, None)})
+
+    def test_generative_ai_is_never_added_to_the_reports(self):
+        c = self.conn()
+        self.pull(c, {**GSC_ANSWERS, ("generativeAi", ""): [], ("generativeAi", "page"): []})
+        without = report.metrics(c, "2026-12-01", "2026-12-08")
+        self.pull(c)
+        self.assertGreater(c.execute("SELECT SUM(impressions) FROM search_scope_daily WHERE scope "
+                                     "= 'generativeAi'").fetchone()[0], 0)
+        m = report.metrics(c, "2026-12-01", "2026-12-08")
+        self.assertEqual(m, without)
+        self.assertEqual((m["discovery"]["search"]["gsc"]["clicks"],
+                          m["discovery"]["search"]["gsc"]["impressions"]), (12, 390))
+
+    def test_a_settled_day_without_rows_is_zero_and_a_later_one_unknown(self):
+        c = self.conn()
+        self.pull(c)
+        got = self.scopes(c)
+        self.assertEqual(got[("2026-12-05", "generativeAi")], (2, 120, None))
+        self.assertEqual(got[("2026-12-04", "generativeAi")], (0, 0, None))
+        self.assertEqual(got[("2026-12-04", "overall")], (1, 50, 9.0))
+        self.assertEqual(got[("2026-11-29", "overall")], (0, 0, None))
+        # 12-07 is within the last three days: Google may still add it. 12-08 it has sent.
+        self.assertEqual({d for d, s in got if s == "generativeAi"},
+                         {f"2026-{d}" for d in ("11-29", "11-30", "12-01", "12-02", "12-03",
+                                                "12-04", "12-05", "12-06")})
+        self.assertEqual({d for d, s in got if s == "overall"},
+                         {d for d, s in got if s == "generativeAi"} | {"2026-12-08"})
+        # A zero is only a zero in the new tables: no made-up day reaches search_daily.
+        self.assertEqual(c.execute("SELECT COUNT(DISTINCT day) FROM search_daily").fetchone()[0], 3)
+
+    def test_first_incomplete_date_holds_zeros_back(self):
+        c = self.conn()
+        self.pull(c, meta={"first_incomplete_date": "2026-12-02"})
+        self.assertEqual({d for d, s in self.scopes(c) if s == "generativeAi"},
+                         {"2026-11-29", "2026-11-30", "2026-12-01", "2026-12-05"})
+
+    def test_no_data_at_all_stores_nothing(self):
+        c = self.conn()
+        out = self.pull(c, {})
+        self.assertEqual((out["rows"], out["pages"]), (0, {"overall": 0, "generativeAi": 0}))
+        for t in ("search_daily",) + db.V3_TABLES:
+            self.assertEqual(c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0], 0, t)
+
+    def test_a_re_read_day_is_replaced_and_an_empty_answer_erases_nothing(self):
+        c = self.conn()
+        self.pull(c)
+        want = self.scopes(c), self.pages(c, "overall"), self.pages(c, "generativeAi")
+        self.pull(c)                                                           # idempotent
+        self.assertEqual((self.scopes(c), self.pages(c, "overall"),
+                          self.pages(c, "generativeAi")), want)
+        self.pull(c, {**GSC_ANSWERS, 
+            ("generativeAi", ""): [], ("generativeAi", "page"): [],
+            ("overall", "page"): [("2026-12-05", "https://pill.dev/support/", 1, 9, 3.0)]})
+        self.assertEqual(self.pages(c, "overall"), {
+            ("2026-12-05", "/support/"): (1, 9, 1 / 9, 3.0)})
+        self.assertEqual(self.scopes(c)[("2026-12-05", "generativeAi")], (2, 120, None))
+        self.assertEqual(self.pages(c, "generativeAi"), want[2])
+
+    def test_generative_ai_starts_when_google_does(self):
+        asked, c = [], self.conn()
+        self.pull(c, lookback=220, asked=asked)
+        self.assertEqual({q["startDate"] for q in asked if q["scope"] == "overall"},
+                         {"2026-05-03"})
+        self.assertEqual({q["startDate"] for q in asked if q["scope"] == "generativeAi"},
+                         {"2026-05-18"})
+        self.assertEqual(min(d for d, s in self.scopes(c) if s == "generativeAi"), "2026-05-18")
+        asked.clear()
+        out = self.pull(c, now=dt.datetime(2026, 5, 18, 12, tzinfo=UTC), asked=asked)
+        self.assertEqual({q["scope"] for q in asked}, {"overall"})
+        self.assertEqual(list(out["pages"]), ["overall"])
+
+    def test_long_answers_are_paged_and_bounded(self):
+        rows = [("2026-12-05", f"https://pill.dev/integrations/{i}/", 1, 10, 5.0) for i in range(5)]
+        answers = {**GSC_ANSWERS, ("overall", "page"): rows}
+        asked, c = [], self.conn()
+        with mock.patch.object(sources, "GSC_PAGE", 2):
+            self.pull(c, answers, asked=asked)
+            self.assertEqual([q["startRow"] for q in asked if q["dimensions"] == ["date", "page"]
+                              and q["scope"] == "overall"], [0, 2, 4])
+            self.assertEqual(len(self.pages(c, "overall")), 5)
+            with mock.patch.object(sources, "GSC_MAX_PAGES", 2):
+                with self.assertRaisesRegex(net.PartialFailure, "ask for fewer days"):
+                    self.pull(c, answers)
+        # A row Google repeats across two pages counts once.
+        with mock.patch.object(sources, "GSC_PAGE", 2):
+            self.pull(c, {**GSC_ANSWERS, ("overall", "page"): rows[:2] + rows[1:2]})
+        self.assertEqual(sum(v[0] for v in self.pages(c, "overall").values()), 2)
+
+    def test_one_failing_query_keeps_the_rest(self):
+        c = self.conn()
+        with self.assertRaises(net.PartialFailure) as e:
+            self.pull(c, {**GSC_ANSWERS, ("generativeAi", "page"): 400})
+        c.commit()
+        self.assertIn("generativeAi, date+page", str(e.exception))
+        self.assertNotIn("ya29.tok", str(e.exception))
+        self.assertEqual(len(self.pages(c, "overall")), 3)
+        # Its pages are unknown, so its days are too: never a covered day without pages.
+        self.assertEqual({s for _d, s in self.scopes(c)}, {"overall"})
+        # A rejected token fails on the first request, before anything is stored.
+        asked, c2 = [], db.open_db(":memory:")
+        with self.assertRaisesRegex(net.GrowthError, "HTTP 403") as e:
+            self.pull(c2, {("overall", ""): 403}, asked=asked)
+        self.assertNotIsInstance(e.exception, net.PartialFailure)
+        self.assertEqual(len(asked), 1)
+        c2.close()
+
+    def test_site_path_matches_the_workers_paths(self):
+        for url, want in (
+                ("https://pill.dev/", "/"), ("https://pill.dev", "/"), ("http://www.pill.dev/", "/"),
+                ("https://PILL.dev/index.html", "/"), ("https://pill.dev/#faq", "/"),
+                ("https://pill.dev/integrations/github/", "/integrations/github/"),
+                ("https://pill.dev/integrations/github?a=1#b", "/integrations/github/"),
+                ("https://pill.dev/integrations/index.html", "/integrations/"),
+                ("https://pill.dev/llms.txt", "/llms.txt"),
+                ("https://pill.dev/compare/v1.0", "/compare/v1.0/"),
+                ("https://pill.dev/caf\u00e9", "/caf%C3%A9/"), ("https://pill.dev/a%20b/", "/a%20b/"),
+                ("/integrations/github", "/integrations/github/"), ("/", "/"),
+                ("/dl/mac", "/dl/mac/"), ("//x", "//x/"),
+                ("https://sign.pill.dev/", "sign.pill.dev/"),
+                ("https://docs.pill.dev/a/b?q=1", "docs.pill.dev/a/b"),
+                ("https://pill.dev.evil.example/", "pill.dev.evil.example/")):
+            self.assertEqual(sources.site_path(url), want, url)
+            self.assertEqual(sources.site_path(want) if want.startswith("/") else want, want, url)
+        # The Worker cuts a path at 128 characters, wherever that falls.
+        deep = "/" + "a" * 200
+        self.assertEqual(sources.site_path("https://pill.dev" + deep + "/"), deep[:128])
+        self.assertEqual(sources.site_path(deep[:128]), deep[:128])
+
+    def test_snapshot_gsc_days_reach_the_store_and_the_bundle(self):
+        fake, asked = FakeR2(), []
+        gsc = gsc_http(GSC_ANSWERS, asked)
+
+        def both(method, url, headers, body, timeout):
+            return (gsc if "googleapis" in url else fake)(method, url, headers, body, timeout)
+        ctx = make_ctx(both, env=dict(GSC_ENV, **R2_ENV))
+        code, out, err = run_cli(["snapshot", "--db", self.dbpath, "--sources", "gsc", "--json"], ctx)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual({q["startDate"] for q in asked}, {"2026-11-29"})       # default: 10 days
+        asked.clear()
+        ctx.now_box[0] = NOW + dt.timedelta(days=1)       # the first archive holds everything
+        code, out, err = run_cli(["snapshot", "--db", self.dbpath, "--sources", "gsc",
+                                  "--gsc-days", "60", "--json"], ctx)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual({q["startDate"] for q in asked}, {"2026-10-11"})
+        res = json.loads(out)["sources"]
+        self.assertEqual(res["r2_archive"]["summary"]["since"], "2026-10-11")
+        bundle = json.loads(gzip.decompress(fake.objects[res["r2_archive"]["summary"]["snapshot"]][0]))
+        self.assertEqual(len(bundle["tables"]["search_page_daily"]["rows"]), 5)
+        for bad in ("0", "221", "x"):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                cli.parser().parse_args(["snapshot", "--gsc-days", bad])
+
+
+class TestSchemaV3(TmpDir):
+    """search_scope_daily and search_page_daily: migration, bundles, R2, archive-and-reset."""
+
+    def search(self, c, day, pages, scope="generativeAi"):
+        db.replace_search_pages(c, day, "gsc", scope, [
+            {"page": p, "clicks": 0, "impressions": n, "ctr": 0} for p, n in pages.items()])
+        db.upsert(c, "search_scope_daily", {"day": day, "engine": "gsc", "scope": scope, "clicks": 0,
+                                            "impressions": sum(pages.values()), "ctr": 0})
+        c.commit()
+
+    def raw(self):
+        c = sqlite3.connect(self.dbpath)
+        self.addCleanup(c.close)
+        return c
+
+    def old_rows(self, c):
+        return {t: v for t, v in table_rows(c).items() if t not in db.V3_TABLES}
+
+    def test_v2_store_migrates_keeping_every_row(self):
+        make_v2_store(self.dbpath)
+        raw = self.raw()
+        before = {t: [tuple(r) for r in raw.execute(
+            f"SELECT {', '.join(cols)} FROM {t} ORDER BY {', '.join(cols)}")]
+            for t, (cols, _pk, _d) in db.TABLES.items() if t not in db.V3_TABLES}
+        self.assertEqual(len(before["search_daily"]), 1)
+        mem = db.open_memory_copy(self.dbpath)            # the dashboard: the copy only
+        self.assertEqual(self.old_rows(mem), before)
+        self.assertEqual(table_rows(mem)["search_page_daily"], [])
+        mem.close()
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 2)
+        c = self.conn()
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 3)
+        self.assertEqual(self.old_rows(c), before)
+        self.assertEqual(db.meta_get(c, "star_salt"), "abc")
+        self.search(c, "2026-12-01", {"/": 5})
+        rows = table_rows(c)
+        with c:
+            for stmt in db.MIGRATIONS[3]:                 # running it again changes nothing
+                c.execute(stmt)
+        db.migrate(c)
+        self.assertEqual(table_rows(c), rows)
+        key = [r[1] for r in c.execute("PRAGMA table_info(search_page_daily)") if r[5]]
+        self.assertEqual(key, ["day", "engine", "scope", "page"])
+
+    def test_failed_migration_leaves_the_v2_store_whole(self):
+        make_v2_store(self.dbpath)
+
+        def boom(conn):
+            raise sqlite3.OperationalError("disk I/O error")
+        with mock.patch.dict(db.MIGRATIONS, {3: db.MIGRATIONS[3] + [boom]}):
+            with self.assertRaises(net.GrowthError):
+                db.open_db(self.dbpath)
+        raw = self.raw()
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertIsNone(raw.execute("SELECT 1 FROM sqlite_master WHERE name = "
+                                      "'search_scope_daily'").fetchone())
+        self.assertEqual(self.conn().execute("PRAGMA user_version").fetchone()[0], 3)
+
+    def test_bundles_replace_a_days_pages_and_older_bundles_still_replay(self):
+        c = self.conn()
+        self.search(c, "2026-12-05", {"/": 5, "/gone/": 1})
+        self.search(c, "2026-12-05", {"/": 7}, scope="overall")
+        first = json.loads(json.dumps(db.export_bundle(c, "2026-12-01", "2026-12-06")))
+        self.search(c, "2026-12-05", {"/": 6})            # re-read: /gone/ is no longer there
+        second = json.loads(json.dumps(db.export_bundle(c, "2026-12-01", "2026-12-06")))
+        c2 = db.open_db(":memory:")
+        self.addCleanup(c2.close)
+        db.apply_bundle(c2, first)
+        db.apply_bundle(c2, second)
+        self.assertEqual(table_rows(c2), table_rows(c))
+        for version in (1, 2):                            # no such tables yet: nothing is lost
+            old = {"format": db.BUNDLE_FORMAT, "schema_version": version, "tables": {
+                "search_daily": {"columns": ["day", "engine", "query", "clicks"],
+                                 "rows": [["2026-11-01", "gsc", "*", version]]}}}
+            db.apply_bundle(c2, old)
+        self.assertEqual(table_rows(c2)["search_page_daily"], table_rows(c)["search_page_daily"])
+        self.assertEqual(c2.execute("SELECT clicks FROM search_daily").fetchone()[0], 2)
+
+    def test_r2_restore_rebuild_and_reset_cover_the_new_tables(self):
+        fake, c = FakeR2(), self.conn()
+        ctx = make_ctx(fake, env=R2_ENV)
+        self.search(c, "2026-12-05", {"/": 5, "/gone/": 1})
+        self.search(c, "2026-12-08", {"/": 9})
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run1")
+        self.search(c, "2026-12-05", {"/": 6})
+        ctx.now_box[0] = NOW + dt.timedelta(days=1)
+        r2.archive_run(ctx, c, ctx.today(), "2026-11-26", "run2")
+        want = table_rows(c)
+        c.close()
+
+        def restored(fn, name):
+            path = os.path.join(self.tmp.name, name)
+            fn(ctx, path)
+            rc = sqlite3.connect(path)
+            self.addCleanup(rc.close)
+            return rc
+        for i, fn in enumerate((r2.sync_from_r2, r2.rebuild_from_r2)):
+            self.assertEqual(table_rows(restored(fn, f"a{i}.sqlite3")), want)
+        code, out, err = run_cli(["archive-and-reset", "--db", self.dbpath, "--before",
+                                  "2026-12-08"], ctx)
+        self.assertEqual(code, 0, err)
+        deleted = json.loads(out)["deleted"]
+        self.assertEqual((deleted["search_scope_daily"], deleted["search_page_daily"]), (1, 1))
+        for i, fn in enumerate((r2.sync_from_r2, r2.rebuild_from_r2)):
+            rc = restored(fn, f"b{i}.sqlite3")
+            assert_pruned(self, rc, "2026-12-08")
+            self.assertEqual(table_rows(rc)["search_page_daily"], [
+                ("2026-12-08", "gsc", "generativeAi", "/", 0, 9, 0, None)])
 
 
 # --- WAE -------------------------------------------------------------------------------
@@ -2694,6 +3033,8 @@ def make_v1_store(path):
     for stmt in db.MIGRATIONS[1]:
         if stmt.startswith("CREATE TABLE IF NOT EXISTS "):
             name = stmt.split()[5]
+            if name in db.V3_TABLES:
+                continue
             stmt = V1_RELAY_DDL.get(name, stmt)
         c.execute(stmt)
     for t, ddl in V1_RELAY_DDL.items():
@@ -2711,6 +3052,19 @@ def make_v1_store(path):
     c.execute("INSERT INTO gh_repo_daily (day, repo, stars) VALUES ('2026-12-01', 'o/r', 3)")
     c.execute("PRAGMA user_version = 1")
     c.commit()
+    c.close()
+
+
+def make_v2_store(path):
+    """The same store as the v2 tool left it: migrated once, without v3's tables."""
+    make_v1_store(path)
+    with mock.patch.object(db, "SCHEMA_VERSION", 2):
+        c = db.open_db(path)
+    db.upsert(c, "search_daily", {"day": "2026-12-01", "engine": "gsc", "query": "*", "clicks": 4,
+                                  "impressions": 90, "ctr": 4 / 90, "position": 8.5})
+    c.commit()
+    have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert not have & set(db.V3_TABLES) and c.execute("PRAGMA user_version").fetchone()[0] == 2
     c.close()
 
 
@@ -2820,14 +3174,14 @@ class TestRelayChannel(TmpDir):
         make_v1_store(self.dbpath)
         # A read-only in-memory copy (the dashboard) migrates the copy, never the file.
         mem = db.open_memory_copy(self.dbpath)
-        self.assertEqual(mem.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(mem.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
         mem.close()
         raw = sqlite3.connect(self.dbpath)
         self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 1)
         raw.close()
 
         c = self.conn()
-        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
         self.assertEqual(sorted(tuple(r) for r in c.execute(
             "SELECT day, event, intensity_bucket, country, channel, events_count, unique_hubs, "
             "avg_active_clients, avg_duration_ms FROM wae_relay_daily")), [
@@ -2892,9 +3246,9 @@ class TestRelayChannel(TmpDir):
         raw.close()
         c = self.conn()
         self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_relay_daily").fetchone()[0], 3)
-        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 2)
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
 
-    def test_fresh_store_is_v2(self):
+    def test_fresh_store_has_relay_channels(self):
         c = self.conn()
         for t in ("wae_relay_daily", "relay_active_days", "relay_cohorts"):
             self.assertIn("channel", [r[1] for r in c.execute(f"PRAGMA table_info({t})")], t)
@@ -2909,7 +3263,7 @@ class TestRelayChannel(TmpDir):
         db.recompute_relay_cohorts(c)
         c.commit()
         b = json.loads(json.dumps(db.export_bundle(c, "2026-12-02", "2026-12-02")))
-        self.assertEqual(b["schema_version"], 2)
+        self.assertEqual(b["schema_version"], db.SCHEMA_VERSION)
         self.assertEqual(b["tables"]["relay_cohorts"]["rows"], [[HUB_R, "2026-12-01", "redpill"]])
         full = json.loads(json.dumps(db.export_bundle(c, "2026-12-01", "2026-12-02")))
         c2 = db.open_db(os.path.join(self.tmp.name, "two.sqlite3"))
@@ -3081,7 +3435,7 @@ class TestPackaging(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "growth.py"), "--help"],
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for cmd in ("snapshot", "report", "investor-report", "check-config", "sync-to-r2",
+        for cmd in ("snapshot", "report", "aeo-report", "investor-report", "check-config", "sync-to-r2",
                     "sync-from-r2", "rebuild-from-r2"):
             self.assertIn(cmd, r.stdout)
 
