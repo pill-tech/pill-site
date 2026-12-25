@@ -3,3 +3,5 @@
 /assets/you-say-yes.mp4 /assets/you-say-yes-v2.mp4 301
 # Its first poster, for pages opened before then.
 /assets/you-say-yes-poster.webp /assets/you-say-yes-v2.jpg 301
+# Short download URL referenced by install.sh and install.ps1.
+/download /#download 302
