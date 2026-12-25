@@ -7,6 +7,11 @@ Terms:
             `ai_share` = ai / search impressions; `non_ai_*` = max(0, search - ai)
     funnel  pageviews and conversions (download + copy + email_link) by page. A copy of plain
             selected text (target `text`) is reading, not intent, and is not a conversion.
+    install clicks  presses of a page's install or download button that leads to the home
+            page's download section. The download that may follow counts for `/`, so without
+            them a page that sends people to install looks idle. That visitor's download is
+            already a conversion: the two are added up for one page (`intent`), never for
+            the site. On `/` those buttons only scroll and are not counted.
 
 Windows are `days` long and end `lag_days` ago (Google may still change later days); the
 previous window is the one of equal length just before. Google's days are Pacific Time and
@@ -37,12 +42,17 @@ LIMIT = 25                  # rows per list; `total` counts them all
 LOW_AI_CTR = 0.01           # at or under this, AI impressions bring next to no clicks
 MIN_CLICKS = 10             # search clicks in either window before a change is listed
 MIN_PAGEVIEWS = 20          # before a page's conversion rate means anything
-MIN_CONVERSIONS = 3
-VOLUME_SHARE = 0.10         # of all conversions on pages: high volume, whatever the rate
+MIN_INTENT = 3
+VOLUME_SHARE = 0.10         # of all pages' intent: high volume, whatever the rate
 DECAY_PCT = -20.0           # a drop at least this large is flagged
 CHECKPOINTS = (14, 28, 56)  # days after shipping (marketing/aeo/experiment-ledger)
 SOURCES = ("ai", "search", "funnel")
-FUNNEL_EVENTS = ("pageview", "download", "copy", "email_link", "engaged")
+# The rows of wae_site_daily that count, by the names the site gives its buttons
+# (data-track in src/landing). A new page's install button named cta:<page>-install counts too.
+FUNNEL_WHERE = (
+    "(event IN ('pageview', 'download', 'email_link', 'engaged') OR (event = 'copy' AND "
+    "target != 'text') OR (event = 'click' AND (target IN ('cta:header-download', "
+    "'cta:footer-download') OR target GLOB 'cta:*-install' OR target GLOB 'cta:*-install-*')))")
 # key, label, source, kind: `int` changes in %, `rate` in percentage points, `pos` in places.
 METRICS = (
     ("ai_impressions", "AI impressions", "ai", "int"),
@@ -57,12 +67,14 @@ METRICS = (
     ("pageviews", "Pageviews", "funnel", "int"),
     ("conversions", "Conversions", "funnel", "int"),
     ("conversion_rate", "Conversions / pageview", "funnel", "rate"),
+    ("install_clicks", "Install clicks", "funnel", "int"),
     ("engaged_avg_ms", "Avg engaged", "funnel", "ms"),
 )
-MOVERS = ("ai_impressions", "search_clicks", "conversion_rate")
-_LABEL = {k: label for k, label, _s, _k in METRICS}
-_SOURCE = {k: s for k, _l, s, _k in METRICS}
-_KIND = {k: kind for k, _l, _s, kind in METRICS}
+PAGE_METRICS = (("intent_rate", "Intent rate", "funnel", "rate"),)     # one page's only
+MOVERS = ("ai_impressions", "search_clicks", "intent_rate")
+_LABEL = {k: label for k, label, _s, _k in METRICS + PAGE_METRICS}
+_SOURCE = {k: s for k, _l, s, _k in METRICS + PAGE_METRICS}
+_KIND = {k: kind for k, _l, _s, kind in METRICS + PAGE_METRICS}
 
 
 # --- reading the store ----------------------------------------------------------------
@@ -96,7 +108,7 @@ def coverage(conn, w, floor=None):
 def _blank():
     return dict.fromkeys(("ai_clicks", "ai_impressions", "clicks", "impressions", "pos_sum",
                           "pos_impressions", "pageviews", "downloads", "copies", "email_links",
-                          "engaged_ms", "engaged_n", "funnel_rows"), 0)
+                          "install_clicks", "engaged_ms", "engaged_n", "funnel_rows"), 0)
 
 
 def _add(into, more):
@@ -125,16 +137,17 @@ def _raw(conn, w, floor):
                 _add(t, {"clicks": clicks or 0, "impressions": imps or 0, "pos_sum": pos or 0,
                          "pos_impressions": seen or 0})
     field = {"pageview": "pageviews", "download": "downloads", "copy": "copies",
-             "email_link": "email_links", "engaged": "engaged_n"}
+             "email_link": "email_links", "engaged": "engaged_n", "click": "install_clicks"}
     for path, event, n, ms in conn.execute(
             f"SELECT path, event, SUM(events_count), SUM(engaged_ms_sum) FROM wae_site_daily "
-            f"WHERE event IN ({', '.join('?' * len(FUNNEL_EVENTS))}) AND NOT (event = 'copy' AND "
-            f"target = 'text') AND day BETWEEN ? AND ? GROUP BY path, event",
-            FUNNEL_EVENTS + span):
+            f"WHERE {FUNNEL_WHERE} AND day BETWEEN ? AND ? GROUP BY path, event", span):
+        page = site_path(path)
+        if event == "click" and page == "/":
+            continue
         more = {field[event]: n or 0, "engaged_ms": (ms or 0) if event == "engaged" else 0,
                 "funnel_rows": 1}
         _add(site, more)
-        _add(pages.setdefault(site_path(path), _blank()), more)
+        _add(pages.setdefault(page, _blank()), more)
     return site, pages
 
 
@@ -143,8 +156,8 @@ def _metrics(raw, cov):
     the window, and for the funnel also where it recorded nothing for the page (some pages
     carry no counter)."""
     n = report._n
-    out = dict.fromkeys([k for k, *_ in METRICS] + ["non_ai_impressions", "downloads", "copies",
-                                                    "email_links"])
+    out = dict.fromkeys([k for k, *_ in METRICS + PAGE_METRICS] + [
+        "non_ai_impressions", "downloads", "copies", "email_links", "intent"])
     if cov["ai"]["days"]:
         out.update(ai_impressions=n(raw["ai_impressions"]), ai_clicks=n(raw["ai_clicks"]),
                    ai_ctr=ratio(raw["ai_clicks"], raw["ai_impressions"]))
@@ -159,9 +172,12 @@ def _metrics(raw, cov):
             out["ai_share"] = ratio(raw["ai_impressions"], raw["impressions"])
     if cov["funnel"]["days"] and raw["funnel_rows"]:
         conv = raw["downloads"] + raw["copies"] + raw["email_links"]
+        intent = conv + raw["install_clicks"]
         out.update(pageviews=n(raw["pageviews"]), downloads=n(raw["downloads"]),
                    copies=n(raw["copies"]), email_links=n(raw["email_links"]),
                    conversions=n(conv), conversion_rate=ratio(conv, raw["pageviews"]),
+                   install_clicks=n(raw["install_clicks"]), intent=n(intent),
+                   intent_rate=ratio(intent, raw["pageviews"]),
                    engaged_avg_ms=ratio(raw["engaged_ms"], raw["engaged_n"], 0))
     return out
 
@@ -212,7 +228,7 @@ def _movers(key, cur, prev, status, min_ai):
     rows, none = [], _metrics(_blank(), cur["coverage"])
     for page in set(cur["pages"]) | set(prev["pages"]):
         a, b = cur["pages"].get(page, none), prev["pages"].get(page, none)
-        if key == "conversion_rate":
+        if key == "intent_rate":
             if min(a["pageviews"] or 0, b["pageviews"] or 0) < MIN_PAGEVIEWS:
                 continue
         elif max(a[key], b[key]) < (min_ai if key == "ai_impressions" else MIN_CLICKS):
@@ -238,33 +254,33 @@ def _section(status, rows, **more):
 
 
 def _blind_spots(cur, min_ai):
-    """Pages that convert well and that Google's AI features hardly show, most conversions
-    first. "Hardly" is under min_ai for a full window, less in step when fewer days are
-    covered. A page needs MIN_PAGEVIEWS and MIN_CONVERSIONS to be ranked."""
+    """Pages whose visitors convert or go on to install, and that Google's AI features hardly
+    show, most intent first. "Hardly" is under min_ai for a full window, less in step when
+    fewer days are covered. A page needs MIN_PAGEVIEWS and MIN_INTENT to be ranked."""
     cov = cur["coverage"]
     statuses = {cov["ai"]["status"], cov["funnel"]["status"]}
     status = next(s for s in ("pending_data", "partial", "ok") if s in statuses)
     below = max(min_ai * (cov["ai"]["days"] or cov["ai"]["of"]) / cov["ai"]["of"], 1)
     pages = {p: m for p, m in cur["pages"].items() if m["pageviews"]}
     views = sum(m["pageviews"] for m in pages.values())
-    total = sum(m["conversions"] for m in pages.values())
-    site_rate = ratio(total, views)
+    total = sum(m["intent"] for m in pages.values())
+    typical = ratio(total, views)
     rows, thin = [], 0
     if status != "pending_data":
         for page, m in pages.items():
-            if not m["conversions"] or m["ai_impressions"] >= below:
+            if not m["intent"] or m["ai_impressions"] >= below:
                 continue
-            if m["pageviews"] < MIN_PAGEVIEWS or m["conversions"] < MIN_CONVERSIONS:
+            if m["pageviews"] < MIN_PAGEVIEWS or m["intent"] < MIN_INTENT:
                 thin += 1
                 continue
             why = [name for name, hit in (
-                ("rate", m["conversion_rate"] >= site_rate),
-                ("volume", m["conversions"] >= VOLUME_SHARE * total)) if hit]
+                ("rate", m["intent_rate"] >= typical),
+                ("volume", m["intent"] >= VOLUME_SHARE * total)) if hit]
             if why:
                 rows.append(dict(m, page=page, why=why))
-    rows.sort(key=lambda r: (-r["conversions"], -r["conversion_rate"], r["page"]))
+    rows.sort(key=lambda r: (-r["intent"], -r["intent_rate"], r["page"]))
     return _section(status, rows, ai_impressions_below=round(below, 1),
-                    conversion_rate_all_pages=site_rate,
+                    intent_rate_all_pages=typical,
                     too_little_data=None if status == "pending_data" else thin)
 
 
@@ -450,15 +466,16 @@ def render_md(m):
         return "\n".join(out).rstrip() + "\n"
 
     top, zero, blind = m["top_ai_pages"], m["zero_click_ai"], m["blind_spots"]
-    out += [_windows(m, (("Current", m["current"]), ("Previous", m["previous"]))),
+    out += ["Intent rate: (conversions + install clicks) / pageviews, per page", "",
+            _windows(m, (("Current", m["current"]), ("Previous", m["previous"]))),
             "## Site", "", report._table(["Metric", "Previous", "Current", "Change"], [
                 [_LABEL[k], _show(k, c["previous"]), _show(k, c["current"]), _delta(k, c)]
                 for k, c in m["site"].items()])]
     out += _listing("1. Top AI-visible pages", top, _pages(top["rows"], (
         "ai_impressions", "ai_clicks", "ai_ctr", "ai_share", "search_clicks", "pageviews",
-        "conversions", "conversion_rate")), pages=_count(top))
+        "conversions", "install_clicks", "intent_rate")), pages=_count(top))
     out += _listing("2. AI impressions, few or no clicks", zero, _pages(zero["rows"], (
-        "ai_impressions", "ai_clicks", "ai_ctr", "search_position", "conversion_rate")),
+        "ai_impressions", "ai_clicks", "ai_ctr", "search_position", "intent_rate")),
         pages=_count(zero), AI_impressions=f">= {m['min_ai_impressions']}",
         AI_CTR=f"<= {report.fmt(m['low_ai_ctr'], 'pct')}")
     out += ["## 3. Winners and losers", ""]
@@ -472,11 +489,11 @@ def render_md(m):
                  _delta(key, dict(r, status="ok")), "decay" if r["decay"] else ""]
                 for r in mv["winners"] + mv["losers"]]))
     out += _listing("4. Commercial blind spots", blind, _pages(
-        blind["rows"], ("conversions", "conversion_rate", "pageviews", "ai_impressions",
-                        "search_impressions", "search_position"), ["High"],
+        blind["rows"], ("conversions", "install_clicks", "intent_rate", "pageviews",
+                        "ai_impressions", "search_impressions", "search_position"), ["High"],
         lambda r: [" + ".join(r["why"])]), pages=_count(blind),
         AI_impressions=f"< {blind['ai_impressions_below']:g}",
-        rate_of_all_pages=_show("conversion_rate", blind["conversion_rate_all_pages"]),
+        intent_rate_of_all_pages=_show("intent_rate", blind["intent_rate_all_pages"]),
         too_little_data=_show("", blind["too_little_data"]))
     return "\n".join(out).rstrip() + "\n"
 

@@ -9,6 +9,7 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -49,6 +50,21 @@ def clean_token(tok, what, hint="copy the token again"):
     if not all("!" <= c <= "~" for c in tok):
         raise GrowthError(f"{what} contains whitespace, control or non-ASCII characters; {hint}")
     return tok
+
+
+def keychain(ctx, service, account):
+    """One generic password of the macOS login Keychain, or None: missing, or not on macOS
+    (PILL_GROWTH_FORCE_KEYCHAIN is for tests). Asked for by its exact service and account.
+    The caller cleans it and registers it with ctx.secret; it is never printed.
+
+    Add one with `security add-generic-password -s SERVICE -a ACCOUNT -w`: with -w last, the
+    value is asked for and stays out of the shell history.
+    """
+    if sys.platform != "darwin" and not ctx.env.get("PILL_GROWTH_FORCE_KEYCHAIN"):
+        return None
+    out = ctx.cli_output(["security", "find-generic-password", "-s", service, "-a", account,
+                          "-w"])
+    return out if out and out.strip() else None
 
 
 def redact(text, secrets):

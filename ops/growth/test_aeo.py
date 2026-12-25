@@ -153,6 +153,56 @@ class TestOpportunities(Store):
             "conversion_rate": 0.1, "engaged_avg_ms": 30000})
         self.assertEqual(self.build()["site"]["conversions"]["current"], 9)
 
+    def test_install_clicks_credit_the_page_and_never_the_site_twice(self):
+        self.cover(PREV[0], END)
+        gh = "/integrations/github/"
+        self.funnel(day(1), gh, pageview=50)
+        self.funnel(day(1), "/", pageview=100)
+        # The button leads to /#download: the download itself is recorded on "/".
+        self.funnel(day(1), gh, "cta:integration-install", click=8)
+        self.funnel(day(1), gh, "cta:header-download", click=2)
+        self.funnel(day(1), gh, "cta:footer-download", click=1)
+        self.funnel(day(1), gh, "cta:nav-demo", click=30)               # not an install
+        self.funnel(day(1), gh, "faq:install", click=30)
+        self.funnel(day(1), "/", "mac", download=9)
+        self.funnel(day(1), "/", "cta:header-download", click=40)       # scrolls down the page
+        self.funnel(day(1), "/integrations/", "cta:integrations-install", click=1)
+        self.funnel(day(1), "/integrations/", "cta:integrations-install-end", click=1)
+        self.funnel(day(1), "/compare/x/", "cta:compare-install", click=1)      # a page to come
+        m = self.build()
+        r = by_page(m["blind_spots"])
+        self.assertEqual({k: r[gh][k] for k in ("conversions", "conversion_rate", "install_clicks",
+                                                "intent", "intent_rate", "why")}, {
+            "conversions": 0, "conversion_rate": 0, "install_clicks": 11, "intent": 11,
+            "intent_rate": 0.22, "why": ["rate", "volume"]})
+        self.assertEqual((r["/"]["install_clicks"], r["/"]["intent"]), (0, 9))
+        self.assertEqual([x["page"] for x in m["blind_spots"]["rows"]], [gh, "/"])
+        self.assertEqual([m["site"][k]["current"] for k in ("conversions", "install_clicks")],
+                         [9, 14])
+        self.assertNotIn("intent_rate", m["site"])
+        x = aeo.experiment(self.c, TODAY, [gh], dt.date(2026, 12, 8))
+        self.assertEqual(x["groups"][0]["changes"]["install_clicks"]["current"], 11)
+        self.assertIn(f"| {gh} | 0 | 11 | 22.0% | 50 | 0 | 0 | \u2014 | rate + volume |",
+                      aeo.render_md(m))
+
+    def test_install_buttons_have_the_names_counted(self):
+        """Every tracked link to the download section, on any page of the site's source."""
+        root = os.path.join(HERE, "..", "..", "src", "landing")
+        found = set()
+        for folder, _dirs, files in os.walk(root):
+            for name in files:
+                if name.endswith(".html"):
+                    with open(os.path.join(folder, name), encoding="utf-8") as f:
+                        for a in re.findall(r"<a\b[^>]*>", f.read()):
+                            t = re.search(r'data-track="([^"]+)"', a)
+                            if t and "{{p}}#download" in a:
+                                found.add(t.group(1))
+        self.assertIn("cta:integration-install", found)
+        for i, target in enumerate(sorted(found)):
+            self.funnel(day(1), f"/p{i}/", target, click=1)
+        self.cover(PREV[0], END)
+        self.assertEqual(self.build()["site"]["install_clicks"]["current"], len(found), found)
+
     def test_blind_spots_convert_well_unseen(self):
         self.cover(PREV[0], END)
         for path, views, downloads, ai in (
@@ -173,7 +223,7 @@ class TestOpportunities(Store):
                          [("/", ["rate", "volume"]), ("/integrations/github/", ["rate"])])
         self.assertEqual((b["status"], b["too_little_data"], b["ai_impressions_below"]),
                          ("ok", 2, 50))
-        self.assertEqual(b["conversion_rate_all_pages"], round(87 / 2039, 4))
+        self.assertEqual(b["intent_rate_all_pages"], round(87 / 2039, 4))
         self.assertEqual(b["rows"][1]["ai_impressions"], 0)
         self.assertEqual([r["page"] for r in self.build(min_ai=20)["blind_spots"]["rows"]],
                          ["/integrations/github/"])
@@ -201,7 +251,7 @@ class TestOpportunities(Store):
                          [("/gone/", -60, -100.0, True), ("/down/", -20, -20.0, True),
                           ("/slip/", -19, -19.0, False)])
         self.assertEqual([r["page"] for r in mv["search_clicks"]["losers"]], ["/down/", "/slip/"])
-        rate = mv["conversion_rate"]
+        rate = mv["intent_rate"]
         self.assertEqual([(r["page"], r["delta"], r["pct"], r["decay"]) for r in rate["losers"]],
                          [("/", -0.1, -50.0, True)])
         self.assertEqual(rate["winners"], [])
@@ -299,11 +349,11 @@ class TestHonesty(Store):
         m = self.build()
         self.assertEqual((m["site"]["ai_impressions"]["status"], m["site"]["pageviews"]["status"]),
                          ("ok", "not_comparable"))
-        self.assertEqual(m["movers"]["conversion_rate"]["status"], "not_comparable")
+        self.assertEqual(m["movers"]["intent_rate"]["status"], "not_comparable")
         r = by_page(m["top_ai_pages"])["/"]
         # Nothing recorded for the page: it may carry no counter, so not 0.
         self.assertIsNone(r["pageviews"])
-        self.assertIn("| / | 60 | 1 | 1.7% | 30.0% | 9 | \u2014 | \u2014 | \u2014 |",
+        self.assertIn("| / | 60 | 1 | 1.7% | 30.0% | 9 | \u2014 | \u2014 | \u2014 | \u2014 |",
                       aeo.render_md(m))
         self.assertEqual(m["data_through"], {"ai": "2026-12-22", "search": "2026-12-22",
                                              "funnel": "2026-12-22"})

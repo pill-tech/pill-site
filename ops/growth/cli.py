@@ -263,7 +263,7 @@ def cmd_check_config(ctx, a):
     casks = ctx.getenv("PILL_GROWTH_CASKS") or ",".join(sources.DEFAULT_CASKS)
     probe("homebrew", lambda: f"public API, casks {','.join(sources.parse_casks(casks))}")
     probe("gsc", lambda: "{} via {}".format(*sources.gsc_config(ctx)))
-    probe("bing", lambda: f"site {sources.bing_config(ctx)}")
+    probe("bing", lambda: "site {0}, key from {2}".format(*sources.bing_config(ctx)))
     probe("stores", lambda: "export file " + ("present" if os.path.isfile(
         sources.stores_config(ctx)) else "missing"), optional=True)
     probe("wae", lambda: "account set, token from {}".format(wae.config(ctx, refresh=False)[2]))

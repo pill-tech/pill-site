@@ -30,13 +30,12 @@ import os
 import re
 import shutil
 import sqlite3
-import sys
 import tempfile
 import urllib.parse
 import xml.etree.ElementTree as ET
 
 from . import db
-from .net import GrowthError, NotConfigured, clean_token
+from .net import GrowthError, NotConfigured, clean_token, keychain as _read_keychain
 
 DEFAULT_BUCKET = "pill-growth-archive"
 KEYCHAIN_SERVICE = "pill-growth-r2"
@@ -59,11 +58,7 @@ class R2Config:
 
 
 def _keychain(ctx, account):
-    if sys.platform != "darwin" and not ctx.env.get("PILL_GROWTH_FORCE_KEYCHAIN"):
-        return None
-    out = ctx.cli_output(["security", "find-generic-password", "-s", KEYCHAIN_SERVICE,
-                          "-a", account, "-w"])
-    return out if out and out.strip() else None
+    return _read_keychain(ctx, KEYCHAIN_SERVICE, account)
 
 
 def check_endpoint(url):

@@ -7,7 +7,8 @@
        mkdir -p ~/.local/state/pill-growth && chmod 700 ~/.local/state/pill-growth
        launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-dashboard.plist
      Point your tailnet HTTPS proxy (e.g. `tailscale serve`) at 127.0.0.1:8499.
-     R2 credentials come from the pill-growth-r2 Keychain items, so none live here. -->
+     R2, Search Console and Bing credentials come from the pill-growth-r2, pill-growth-gsc and
+     pill-growth-bing Keychain items, so none live here. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.pill.growth-dashboard</string>

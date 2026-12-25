@@ -3,6 +3,11 @@
 Each `pull_*` function reads one source, writes its rows into the store and returns a
 small summary. It raises NotConfigured when the source has no settings yet (the run
 records it as skipped) and GrowthError when a configured source fails.
+
+Search Console and Bing credentials: the environment first; on macOS, only for what is
+left unset there, the login Keychain (net.keychain): service `pill-growth-gsc` with accounts
+`client_id`, `client_secret` and `refresh_token`, and service `pill-growth-bing` with
+account `api_key`.
 """
 import datetime as _dt
 import hashlib
@@ -11,7 +16,8 @@ import re
 import urllib.parse
 
 from . import db
-from .net import DAY_RE, GrowthError, NotConfigured, PartialFailure, clean_token
+from .net import (DAY_RE, GrowthError, NotConfigured, PartialFailure, clean_token,
+                  keychain)
 
 GH_API = "https://api.github.com"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
@@ -298,6 +304,9 @@ def pull_homebrew(ctx, conn, today, casks):
 
 # --- Google Search Console ---------------------------------------------------------------
 
+GSC_KEYCHAIN_SERVICE = "pill-growth-gsc"
+GSC_OAUTH = (("GSC_CLIENT_ID", "client_id"), ("GSC_CLIENT_SECRET", "client_secret"),
+             ("GSC_REFRESH_TOKEN", "refresh_token"))    # variable, Keychain account
 GSC_SCOPES = ("overall", "generativeAi")   # Google's names; overall includes generativeAi
 GSC_AI_SINCE = _dt.date(2026, 5, 18)       # Google holds no generativeAi data before it
 GSC_LOOKBACK = 10            # days re-read by every snapshot
@@ -312,23 +321,44 @@ _FILE_RE = re.compile(r"\.[A-Za-z][A-Za-z0-9]{0,7}$")
 _PATH_SAFE = "".join(chr(c) for c in range(0x21, 0x7f) if chr(c) not in '"#<>?`{}')
 
 
+def _env_or_keychain(ctx, service, names):
+    """The secret for each (variable, Keychain account) in `names`, cleaned and registered
+    for redaction, and where they came from. None when any is in neither place."""
+    got, source = [], "env"
+    for var, account in names:
+        value = ctx.getenv(var)
+        if not value:
+            value, source = keychain(ctx, service, account), "keychain"
+        if not value:
+            return None, source
+        got.append(ctx.secret(clean_token(value, f"{var} (or {service} {account})")))
+    return got, source
+
+
+def gsc_site(ctx):
+    return ctx.getenv("GSC_SITE_URL") or "sc-domain:pill.dev"
+
+
+def _gsc_oauth(ctx):
+    got, source = _env_or_keychain(ctx, GSC_KEYCHAIN_SERVICE, GSC_OAUTH)
+    if got is None:
+        raise NotConfigured("set GSC_ACCESS_TOKEN or GSC_CLIENT_ID/GSC_CLIENT_SECRET/"
+                            f"GSC_REFRESH_TOKEN (or the {GSC_KEYCHAIN_SERVICE} Keychain items)")
+    return got, source
+
+
 def gsc_config(ctx):
-    site = ctx.getenv("GSC_SITE_URL") or "sc-domain:pill.dev"
+    """(property, which credentials) or NotConfigured. Asks Google nothing."""
     if ctx.getenv("GSC_ACCESS_TOKEN"):
-        return site, "access token"
-    if all(ctx.getenv(k) for k in ("GSC_CLIENT_ID", "GSC_CLIENT_SECRET", "GSC_REFRESH_TOKEN")):
-        return site, "refresh token"
-    raise NotConfigured("set GSC_ACCESS_TOKEN or GSC_CLIENT_ID/GSC_CLIENT_SECRET/"
-                        "GSC_REFRESH_TOKEN")
+        return gsc_site(ctx), "access token from env"
+    return gsc_site(ctx), f"refresh token from {_gsc_oauth(ctx)[1]}"
 
 
 def gsc_access_token(ctx):
     tok = ctx.getenv("GSC_ACCESS_TOKEN")
     if tok:
         return ctx.secret(clean_token(tok, "GSC_ACCESS_TOKEN"))
-    cid = ctx.secret(clean_token(ctx.getenv("GSC_CLIENT_ID") or "", "GSC_CLIENT_ID"))
-    sec = ctx.secret(clean_token(ctx.getenv("GSC_CLIENT_SECRET") or "", "GSC_CLIENT_SECRET"))
-    ref = ctx.secret(clean_token(ctx.getenv("GSC_REFRESH_TOKEN") or "", "GSC_REFRESH_TOKEN"))
+    (cid, sec, ref), _ = _gsc_oauth(ctx)
     body = urllib.parse.urlencode({"grant_type": "refresh_token", "client_id": cid,
                                    "client_secret": sec, "refresh_token": ref}).encode()
     r = ctx.request("POST", "https://oauth2.googleapis.com/token",
@@ -444,8 +474,7 @@ def pull_gsc(ctx, conn, today, lookback=GSC_LOOKBACK):
     one it has certainly processed (settled, and older than its newest day) is stored as 0,
     any other stays unknown.
     """
-    site, _ = gsc_config(ctx)
-    tok = gsc_access_token(ctx)
+    site, tok = gsc_site(ctx), gsc_access_token(ctx)
     start, end = today - _dt.timedelta(days=lookback), today - _dt.timedelta(days=1)
 
     def ask(dims, scope="overall", since=start):
@@ -508,15 +537,21 @@ def bing_day(v):
     return _dt.datetime.fromtimestamp(int(m.group(1)) / 1000, _dt.timezone.utc).date().isoformat()
 
 
+BING_KEYCHAIN_SERVICE = "pill-growth-bing"
+
+
 def bing_config(ctx):
-    if not ctx.getenv("BING_WEBMASTER_API_KEY"):
-        raise NotConfigured("set BING_WEBMASTER_API_KEY")
-    return ctx.getenv("BING_SITE_URL") or "https://pill.dev/"
+    """(site, API key, where the key is from) or NotConfigured."""
+    got, source = _env_or_keychain(ctx, BING_KEYCHAIN_SERVICE,
+                                   (("BING_WEBMASTER_API_KEY", "api_key"),))
+    if got is None:
+        raise NotConfigured("set BING_WEBMASTER_API_KEY (or the "
+                            f"{BING_KEYCHAIN_SERVICE} Keychain item)")
+    return ctx.getenv("BING_SITE_URL") or "https://pill.dev/", got[0], source
 
 
 def pull_bing(ctx, conn, today):
-    site = bing_config(ctx)
-    key = ctx.secret(clean_token(ctx.getenv("BING_WEBMASTER_API_KEY"), "BING_WEBMASTER_API_KEY"))
+    site, key, _ = bing_config(ctx)
     base = "https://ssl.bing.com/webmaster/api.svc/json/"
     rows_written = 0
     for method in ("GetRankAndTrafficStats", "GetQueryStats"):

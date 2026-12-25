@@ -667,6 +667,121 @@ GSC_ANSWERS = {
 }
 
 
+def fake_keychain(items, asked=None):
+    """`security find-generic-password -s SERVICE -a ACCOUNT -w` over {(service, account):
+    value}; any other command, or a wider question, is an error."""
+    def run(argv, **kw):
+        if argv[:2] != ["security", "find-generic-password"]:
+            raise FileNotFoundError(argv[0])
+        assert len(argv) == 7 and (argv[2], argv[4], argv[6]) == ("-s", "-a", "-w"), argv
+        key = (argv[3], argv[5])
+        (asked if asked is not None else []).append(key)
+        return subprocess.CompletedProcess(argv, 0 if key in items else 44,
+                                           items.get(key, "") + "\n")
+    return run
+
+
+class TestKeychain(TmpDir):
+    """Search Console and Bing credentials from the macOS login Keychain."""
+
+    GSC = {("pill-growth-gsc", "client_id"): "kc-id", ("pill-growth-gsc", "client_secret"):
+           "kc-secret", ("pill-growth-gsc", "refresh_token"): "kc-refresh"}
+    BING = {("pill-growth-bing", "api_key"): "kc-bing+key"}
+    FORCE = {"PILL_GROWTH_FORCE_KEYCHAIN": "1"}
+
+    def google(self, sent):
+        def token(method, url, headers, body):
+            sent.append(dict(urllib.parse.parse_qsl(body.decode())))
+            return J({"access_token": "ya29.tok"})
+        return gsc_http(GSC_ANSWERS).add("POST", "https://oauth2.googleapis.com/token", token)
+
+    def test_gsc_reads_what_the_environment_leaves_unset(self):
+        sent, asked = [], []
+        ctx = make_ctx(self.google(sent), env=self.FORCE, run=fake_keychain(self.GSC, asked))
+        self.assertEqual(sources.pull_gsc(ctx, self.conn(), NOW.date())["rows"], 4)
+        self.assertEqual(sent, [{"grant_type": "refresh_token", "client_id": "kc-id",
+                                 "client_secret": "kc-secret", "refresh_token": "kc-refresh"}])
+        self.assertEqual(asked, list(self.GSC))                    # each exact item, once
+        self.assertLessEqual(set(self.GSC.values()) | {"ya29.tok"}, set(ctx.secrets))
+        # One variable set: it wins, and its item is not even read.
+        sent, asked = [], []
+        ctx = make_ctx(self.google(sent), env=dict(self.FORCE, GSC_REFRESH_TOKEN="env-refresh"),
+                       run=fake_keychain(self.GSC, asked))
+        sources.gsc_access_token(ctx)
+        self.assertEqual((sent[0]["client_id"], sent[0]["refresh_token"]), ("kc-id", "env-refresh"))
+        self.assertNotIn(("pill-growth-gsc", "refresh_token"), asked)
+
+    def test_environment_alone_never_opens_the_keychain(self):
+        def no(argv, **kw):
+            raise AssertionError(f"read the Keychain: {argv}")
+        triplet = {"GSC_CLIENT_ID": "id", "GSC_CLIENT_SECRET": "sec", "GSC_REFRESH_TOKEN": "ref"}
+        for env, want in ((GSC_ENV, "access token from env"), (triplet, "refresh token from env")):
+            ctx = make_ctx(env=dict(self.FORCE, **env), run=no)
+            self.assertEqual(sources.gsc_config(ctx), ("sc-domain:pill.dev", want))
+        ctx = make_ctx(env=dict(self.FORCE, BING_WEBMASTER_API_KEY="env-key"), run=no)
+        self.assertEqual(sources.bing_config(ctx), ("https://pill.dev/", "env-key", "env"))
+
+    def test_bing_reads_its_key_and_redacts_it(self):
+        urls = []
+
+        def bing(method, url, headers, body):
+            urls.append(url)
+            return 500, {}, f"bad request {url} kc-bing+key".encode()
+        ctx = make_ctx(FakeHTTP().add("GET", "https://ssl.bing.com/", bing), env=self.FORCE,
+                       run=fake_keychain(self.BING))
+        self.assertEqual(sources.bing_config(ctx)[1:], ("kc-bing+key", "keychain"))
+        with self.assertRaises(net.GrowthError) as e:
+            sources.pull_bing(ctx, self.conn(), NOW.date())
+        self.assertIn("apikey=kc-bing%2Bkey", urls[0])
+        self.assertNotIn("kc-bing", str(e.exception))
+
+    def test_missing_items_or_another_system_are_not_configured(self):
+        partly = {k: v for k, v in self.GSC.items() if k[1] != "client_secret"}
+        for ctx in (make_ctx(env=self.FORCE, run=fake_keychain({})),
+                    make_ctx(env=self.FORCE, run=fake_keychain(partly)),
+                    make_ctx(env=self.FORCE)):                         # no `security` command
+            with self.assertRaisesRegex(net.NotConfigured, "pill-growth-gsc Keychain items"):
+                sources.gsc_config(ctx)
+            with self.assertRaisesRegex(net.NotConfigured, "pill-growth-bing Keychain item"):
+                sources.bing_config(ctx)
+        with mock.patch.object(net.sys, "platform", "linux"):
+            asked = []
+            ctx = make_ctx(run=fake_keychain({**self.GSC, **self.BING}, asked))
+            for fn in (sources.gsc_config, sources.bing_config):
+                with self.assertRaises(net.NotConfigured):
+                    fn(ctx)
+            self.assertEqual(asked, [])
+        with mock.patch.object(net.sys, "platform", "darwin"):
+            ctx = make_ctx(run=fake_keychain(self.GSC))
+            self.assertEqual(sources.gsc_config(ctx)[1], "refresh token from keychain")
+
+    def test_a_malformed_item_is_named_and_never_shown(self):
+        ctx = make_ctx(env=self.FORCE, run=fake_keychain(
+            {**self.GSC, ("pill-growth-gsc", "client_secret"): "two words"}))
+        with self.assertRaisesRegex(net.GrowthError, "pill-growth-gsc client_secret") as e:
+            sources.gsc_access_token(ctx)
+        self.assertNotIn("two words", str(e.exception))
+
+    def test_commands_use_the_keychain_and_print_no_secret(self):
+        run = fake_keychain({**self.GSC, **self.BING})
+        code, out, err = run_cli(["check-config", "--json", "--db", self.dbpath],
+                                 make_ctx(env=self.FORCE, run=run))
+        checks = json.loads(out)
+        self.assertEqual((checks["gsc"]["status"], checks["gsc"]["detail"]),
+                         ("ready", "sc-domain:pill.dev via refresh token from keychain"))
+        self.assertEqual((checks["bing"]["status"], checks["bing"]["detail"]),
+                         ("ready", "site https://pill.dev/, key from keychain"))
+        http_ = self.google([]).add("GET", "https://ssl.bing.com/", lambda m, url, h, b: (
+            403, {}, f"denied {url}".encode()))
+        code, out2, err2 = run_cli(["snapshot", "--db", self.dbpath, "--sources", "search",
+                                    "--no-r2", "--json"], make_ctx(http_, env=self.FORCE, run=run))
+        res = json.loads(out2)["sources"]
+        self.assertEqual((code, res["gsc"]["status"], res["bing"]["status"]), (1, "ok", "error"))
+        stored = "\n".join(self.conn().iterdump())
+        for secret in list(self.GSC.values()) + ["kc-bing", "ya29.tok"]:
+            self.assertNotIn(secret, out + err + out2 + err2 + stored)
+
+
 class TestSearchConsole(TmpDir):
     def pull(self, c, answers=GSC_ANSWERS, lookback=10, now=NOW, **kw):
         ctx = make_ctx(gsc_http(answers, **kw), env=GSC_ENV, now=now)
