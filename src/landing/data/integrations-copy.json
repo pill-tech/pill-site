@@ -3007,7 +3007,7 @@
       "Track our active onboarding checklist experiment in Amplitude daily, flag sample-ratio or guardrail regressions early, and compile the ship-or-kill memo."
     ],
     "appdrop": [
-      "Package our latest signed iOS and Android release candidates after CI passes, publish fresh AppDrop install links, and prepare a QA tester checklist for the team.",
+      "Package our latest signed iOS and Android release candidates after CI passes, upload them to AppDrop once I approve, and prepare a QA tester checklist.",
       "Check every live macOS, iPhone, and Android build on our beta share page against recent git tags and flag stale links ready for replacement.",
       "Upload tonight's TestFlight-free iOS beta and Android APK together, verify both install links resolve cleanly, and draft the tester rollout message for my Inbox."
     ],
@@ -3077,7 +3077,7 @@
       "Trace tonight's active outage across Better Stack production logs, verify who is on call for the API policy, and draft an incident update for my approval."
     ],
     "betterleaks": [
-      "Scan this repository, full git history, and staged commits with Betterleaks before every release to catch leaked keys, rotate exposed tokens, and open a cleanup PR.",
+      "Scan this repository, its full git history, and staged commits with Betterleaks before every release, list each exposed token to rotate, and open a cleanup PR.",
       "Scan exported customer support bundles and log archives with Betterleaks before sharing externally so stray bearer tokens or passwords never leave our machine.",
       "Run a weekly Betterleaks sweep across all active project repos and config folders, compiling a prioritized secret-hygiene report for engineering."
     ],
@@ -3094,7 +3094,7 @@
     "bitwarden": [
       "Fetch the approved staging database admin credentials from Bitwarden just in time for our migration run, verify access, and let the vault re-lock automatically.",
       "Verify whether our domain registrar, DNS, and cloud recovery entries exist under the right shared Bitwarden collections before onboarding a new ops lead.",
-      "Retrieve our Cloudflare backup recovery record from Bitwarden after my approval so we can verify account ownership and update our disaster-recovery wiki."
+      "Retrieve our Cloudflare recovery record from Bitwarden after my approval, verify we still own the account, and log the check, never the secret, in our wiki."
     ],
     "blender": [
       "Render a full studio lighting sheet of our matte-white capsule model in Blender across four camera angles, focal lengths, and dark and light floors.",
@@ -3204,7 +3204,7 @@
     "contabo": [
       "Review every active Contabo VPS and VDS monthly against renewal dates, firewall rules, and disk headroom, and assemble a cost and hardening report.",
       "Lock down a new EU Contabo server before provisioning by building a firewall limited to our Hub IP, verifying ports, and waiting for my sign-off.",
-      "Snapshot prod-worker-01 before our Ubuntu upgrade, run pre-flight disk and service checks, and keep a tested rollback plan ready in the project wiki."
+      "Snapshot prod-worker-01 in Contabo before our Ubuntu upgrade, confirm the snapshot finished, and write a step-by-step rollback plan in the project wiki."
     ],
     "cosign": [
       "Verify keyless Cosign signatures and provenance attestations on every container image referenced in deploy/prod.yaml before rollout, blocking any unsigned digest.",
@@ -3264,7 +3264,7 @@
     "dovetail": [
       "Synthesize every onboarding interview transcript and highlight from Q1 in Dovetail into a ranked friction report backed by direct customer quotes.",
       "Cross-reference all Dovetail highlights tagged Pricing against churn feedback and draft an insight doc detailing why enterprise admins hesitated during setup.",
-      "Synthesize recent customer research projects every Friday and publish a weekly product-insights digest linking recurring pain points to roadmap priorities."
+      "Synthesize recent Dovetail research projects every Friday and draft a weekly insights digest for my approval, linking recurring pain points to roadmap priorities."
     ],
     "dropbox": [
       "Check our Design and Finance Dropbox folders weekly to verify the latest approved brand guidelines and budget sheets are current and flag accidental overwrites.",
@@ -3357,9 +3357,9 @@
       "Pull every verbatim quote from our design critique call about the mobile inbox layout and map each point to concrete UI polish tasks."
     ],
     "flighty": [
-      "Monitor my upcoming Flighty trips for gate changes, aircraft delays, and tight Frankfurt connection windows, alerting me early with backup routing options.",
+      "Check my upcoming Flighty trips every morning for gate changes, delays, and tight connections, and line up backup flights for any that look at risk.",
       "Summarize my Flighty flight history at year-end to compile total flights, miles, delay hours, and country counts for travel-tax and expense records.",
-      "Check tonight's London departure status, terminal, inbound aircraft, and weather risk in Flighty two hours before boarding so I leave at the right time."
+      "Check tonight's London departure in Flighty two hours before boarding, compare its status, gate, and delay with my calendar, and tell me when to leave."
     ],
     "flyctl": [
       "Watch Fly Machines across fra, iad, and ams for memory pressure or failed health checks, pull crash logs, and prepare a scaling or fix plan.",
@@ -3403,7 +3403,7 @@
     ],
     "github": [
       "Watch our open PRs every morning: reproduce any failing CI run in a sandbox, push a fix to a review branch, and queue anything blocked for my Inbox.",
-      "Audit every PR merged since v1.2.0 against our changelog, migration notes, and open issues, then open a release PR with the full notes and breaking-change checklist.",
+      "Audit every PR merged since v1.2.0 against our changelog and open issues, then open a release PR with the notes and a breaking-change checklist.",
       "Triage every new bug report as it lands, test whether it reproduces against main, link related PRs, and open a draft fix branch for high-impact bugs."
     ],
     "gitlab": [
@@ -3414,7 +3414,7 @@
     "gleif": [
       "Verify the Legal Entity Identifier, registered address, parent structure, and renewal status for every new European counterparty before we sign an MSA.",
       "Screen our entire vendor roster against GLEIF quarterly to confirm whether any suppliers share the same ultimate parent or have lapsed LEI registrations.",
-      "Check Pill Technologies OÜ's GLEIF registration details and upcoming renewal window alongside our corporate governance calendar."
+      "Check our own LEI record in GLEIF every quarter against our registered address and parent company, and flag any mismatch or upcoming renewal."
     ],
     "gltf-tools": [
       "Inspect every GLB and glTF asset in assets/3d/ against the Khronos spec, report mesh counts and GPU memory, and flag files exceeding our web budget.",
@@ -3427,14 +3427,14 @@
       "Track week-over-week organic search and referral cohorts in GA4, correlate surges with recent launches, and assemble a growth attribution brief."
     ],
     "google-places": [
-      "Build a vetted Tallinn work-trip shortlist from Google Places: quiet coffee shops open past 7 PM near Ahtri 12, nearby printers, and top-rated lunch venues.",
+      "Build a vetted Tallinn work-trip shortlist from Google Places: quiet coffee shops near our hotel open past 7 PM, nearby printers, and top-rated lunch venues.",
       "Compare walking distance, opening hours, phone numbers, and recent reviews for five client dinner spots near our conference venue into a clean decision sheet.",
       "Verify current opening hours, holiday closures, and contact details for three local print shops near our London hotel before we send rush files."
     ],
     "google-search-console": [
       "Diagnose Google Search Console every Monday for pages losing organic clicks over the last 28 days, correlate drops with query shifts, and list recovery fixes.",
       "Find high-impression queries ranking positions 6 to 15 with weak CTR in Search Console, then draft sharper titles and meta descriptions for each page.",
-      "Sweep pill.dev indexing, coverage, and canonical warnings in Google Search Console weekly and produce a prioritized technical SEO fix list."
+      "Sweep our site's indexing, coverage, and canonical warnings in Google Search Console weekly and produce a prioritized technical SEO fix list."
     ],
     "google-workspace": [
       "Sweep Gmail and Google Drive before month-end close to gather every Q1 supplier invoice, flag unpaid balances, and organize PDFs into our close folder.",
@@ -3568,13 +3568,13 @@
     ],
     "kicad": [
       "Run full electrical and design rule checks on rev3/controller.kicad_pcb, group every clearance or net violation by severity, and build a fix list before fab.",
-      "Generate a complete fab release package from KiCad—Gerbers, drill files, pick-and-place CSV, BOM, and 3D STEP model—and verify every output exists.",
+      "Generate a complete fab release package from KiCad with Gerbers, drill files, pick-and-place CSV, BOM, and 3D STEP model, and verify every output exists.",
       "Render top, bottom, and angled 3D board views alongside a mechanical STEP export from KiCad so hardware and enclosure teams can verify fit together."
     ],
     "kiwi": [
-      "Compare direct and one-stop Tallinn-to-Lisbon flights on Kiwi.com across May 12–18 by total travel time, baggage fees, and layover risk, with booking links.",
+      "Compare direct and one-stop Tallinn-to-Lisbon flights on Kiwi.com across May 12–18 by price, total travel time, and layover risk, with booking links.",
       "Build a multi-option itinerary sheet for our Dubai-to-Tokyo October trip filtering for return flights under 15 hours and clear fare trade-offs.",
-      "Track Tuesday morning London-to-Berlin one-way fares with cabin-bag options on Kiwi.com so I can book the cleanest schedule fast."
+      "Check Tuesday morning London-to-Berlin one-way fares on Kiwi.com every week, note how prices move, and send me the best option with its booking link."
     ],
     "klaviyo": [
       "Compare open rates, click rates, unsubscribes, and attributed revenue across our last ten Klaviyo campaigns to isolate which angles actually convert.",
@@ -3604,7 +3604,7 @@
     "lighthouse": [
       "Run mobile and desktop Lighthouse audits across every key page on our preview build before deploy, track Core Web Vitals diffs, and draft concrete fixes.",
       "Trace which images, fonts, or scripts are regressing Largest Contentful Paint on our pricing page and prepare a prioritized optimization PR.",
-      "Track accessibility, SEO, and best-practice scores across pill.dev weekly and compile a crisp regression report whenever any route drops below target."
+      "Track accessibility, SEO, and best-practice scores across our whole site weekly and compile a regression report whenever any route drops below target."
     ],
     "linear": [
       "Triage new bug reports in our Linear Inbox team every morning: check for duplicates, match against recent PRs, suggest priority labels, and queue updates.",
@@ -3614,7 +3614,7 @@
     "linode": [
       "Inventory all Linode instances, LKE clusters, block volumes, and Cloud Firewalls monthly, flagging unattached storage and overly broad ingress rules.",
       "Verify Cloud Firewall coverage across our production LKE worker fleet and draft minimal locking rules for any exposed ports before I approve.",
-      "Run pre-flight health checks and backups on staging-eu-02, estimate reboot impact, and queue resizing to the Dedicated CPU plan for my sign-off."
+      "Check the health of staging-eu-02 in Linode and back it up, estimate the reboot impact of resizing to the Dedicated CPU plan, and queue it for my sign-off."
     ],
     "marimo": [
       "Convert analysis.ipynb into a reactive marimo notebook, resolve circular cell dependencies, and verify every chart reproduces cleanly from raw inputs.",
@@ -3623,7 +3623,7 @@
     ],
     "mediainfo": [
       "Inspect every raw clip in footage/ with MediaInfo to catch mismatched frame rates, missing Rec.709 color tags, or non-standard audio before editing begins.",
-      "Verify our exported 4K launch master and web MP4 meet delivery specs—codec, bitrate, AAC 48 kHz stereo, and faststart moov placement—before upload.",
+      "Verify our exported 4K launch master and web MP4 meet delivery specs before upload: codec, bitrate, AAC 48 kHz stereo, and faststart moov placement.",
       "Generate a technical stream manifest across our entire campaign media folder so editors and engineers spot incompatible assets before rendering."
     ],
     "mercury": [
@@ -3762,7 +3762,7 @@
       "Catalog all signed PandaDoc agreements quarterly to extract renewal dates, auto-renew notice windows, and special terms into our contracts tracker."
     ],
     "pandoc": [
-      "Build a full multi-format publishing bundle from our Markdown handbook with Pandoc—styled Word via reference.docx, EPUB, and clean HTML with intact citations.",
+      "Build a full publishing bundle from our Markdown handbook with Pandoc: styled Word via reference.docx, EPUB, and clean HTML with intact citations.",
       "Convert legacy-guide.docx into clean GitHub-flavored Markdown with extracted images, normalized headings, and verified internal links ready for our docs repo.",
       "Compile product-spec.md into an executive Word review pack using our company template every time the spec updates, preserving tables of contents and footnotes."
     ],
@@ -3854,7 +3854,7 @@
     "ramp": [
       "Sweep Ramp transactions every Friday for missing receipts or accounting memos, match them against emailed vendor invoices, and queue updates for review.",
       "Analyze our top software vendors by monthly Ramp spend, flag sudden seat or renewal hikes, and assemble a vendor-renegotiation brief.",
-      "Review pending Ramp bills and employee reimbursements against budget owners and contract terms, then queue an approved payout batch in my Inbox."
+      "Review pending Ramp bills and employee reimbursements against budget owners and contract terms, then queue every one that checks out for my approval."
     ],
     "rcsb-pdb": [
       "Compare high-resolution human EGFR crystal structures and bound ligands in RCSB PDB, summarizing resolution, binding pockets, and key mutation sites.",
@@ -3889,7 +3889,7 @@
     "riverside": [
       "Search our latest Riverside studio recordings for our strongest privacy and architecture moments, cut three captioned vertical clips, and assemble a social pack.",
       "Turn yesterday's 45-minute Riverside interview into timestamped chapter notes, top guest quotes, and captioned highlight clips ready for review.",
-      "Tighten our upcoming launch episode intro script, verify spoken timing, and load the final version straight into the Riverside studio teleprompter."
+      "Tighten our launch episode intro script, check its spoken timing, and load the final version into the Riverside studio teleprompter once I approve it."
     ],
     "rootly": [
       "Correlate today's webhook outage in Rootly with similar past incidents and recent deploys, then draft a blameless retrospective with concrete follow-up owners.",
@@ -3942,13 +3942,13 @@
       "Validate the customer's shipping address, compare insured 2-day carrier quotes in Shippo, and pause for my confirmation before purchasing the label."
     ],
     "shopify": [
-      "Track every SKU's 7-day sell-through velocity against remaining Shopify inventory every morning, forecast stockout dates, and prepare a restock order sheet for anything under 14 days.",
-      "Cross-reference our highest-return Shopify products against variant stock, discount codes, and repeat-buyer cohorts to pinpoint which SKUs hurt margin and why.",
+      "Track every SKU's 7-day sell-through against Shopify inventory each morning, forecast stockout dates, and prepare a restock sheet for anything under 14 days.",
+      "Cross-reference our most-refunded Shopify products against variant stock, discount codes, and repeat buyers to pinpoint which SKUs hurt margin and why.",
       "Analyze monthly net revenue, average order value, and repeat-customer retention across Shopify collections to assemble a merchandising and bundle brief."
     ],
     "slack": [
       "Digest #product-launch and #engineering every morning into one calm brief: settled decisions, active blockers, and unanswered questions needing my call.",
-      "Cross-check Slack discussions for the final App Store subtitle and pricing copy we agreed on, flagging any drift against what is live on pill.dev.",
+      "Cross-check Slack discussions for the final App Store subtitle and pricing copy we agreed on, then flag every place our live site says something else.",
       "Turn today's merged releases into a crisp update draft for #releases on Slack and hold posting until I approve it in Inbox."
     ],
     "splunk": [
@@ -3982,7 +3982,7 @@
       "Apply our reviewed SQL migration to staging Supabase, verify RLS enforcement and table queries, and queue the production rollout for my approval."
     ],
     "tailscale": [
-      "Check every device on my Tailscale tailnet weekly for expiring device keys, outdated clients, or unexpected offline machines, and compile a maintenance checklist.",
+      "Check every device on my Tailscale tailnet weekly for expiring keys, machines that dropped offline, or relayed connections, and compile a maintenance checklist.",
       "Diagnose whether my home Mac Mini reaches the build server directly or via DERP relay, inspect route latency, and document NAT fixes to restore direct paths.",
       "Map online devices, Tailscale IPs, and reachability across our personal and build machines so every connected environment stays accounted for."
     ],
@@ -4037,9 +4037,9 @@
       "Update cv.typ with this year's shipped projects, rebuild the two-page Typst layout, and confirm balanced page breaks with zero orphaned headings."
     ],
     "uber": [
-      "Compare live Uber fares, surge pricing, and pickup times to Tallinn Airport ahead of my flight and queue an UberX quote waiting for my confirmation.",
-      "Collect every Uber business trip receipt from this month, extract dates, routes, and totals into an expense CSV, and file PDFs for accounting.",
-      "Check live traffic-adjusted Uber pickup estimates to Ahtri 12 before my meeting and present the confirmed fare before requesting any car."
+      "Compare live Uber fares and pickup times to Tallinn Airport with my flight and calendar, pick when to leave, and hold the ride for my confirmation.",
+      "Collect every Uber business trip receipt from this month, extract dates, routes, and totals into an expense CSV, and file the receipts for accounting.",
+      "Check live Uber pickup and fare estimates to every client meeting on tomorrow's calendar and show me each fare before requesting any car."
     ],
     "uk-legislation": [
       "Audit our UK privacy notice and marketing flows against UK Data Protection Act 2018 sections 1–5 and PECR Regulation 20, flagging any pending amendments.",
@@ -4112,7 +4112,7 @@
       "Verify our updated landing template renders cleanly across key routes, flush object and page caches via WP-CLI, and confirm live status codes."
     ],
     "xero": [
-      "Reconcile all overdue invoices in Xero against bank feeds and customer email threads each Monday, flag disputed balances, and draft tailored follow-up notices for my approval.",
+      "Reconcile overdue Xero invoices against bank transactions and customer emails each Monday, flag disputed balances, and draft follow-up notices for my approval.",
       "Match March's bank statement lines against Xero transactions end to end, isolate uncoded transfers or missing VAT receipts, and prepare a close-ready checklist.",
       "Verify signed SOW milestones and VAT treatment for Acme Corp, then draft the €2,400 consulting invoice in Xero and hold sending for my review."
     ],

@@ -60,7 +60,7 @@
     "date": "2026-12-25"
   },
   "integrations/ramp": {
-    "sha": "84186222",
+    "sha": "1cd59722",
     "date": "2026-12-25"
   },
   "integrations/edgartools": {
@@ -68,7 +68,7 @@
     "date": "2026-12-25"
   },
   "integrations/xero": {
-    "sha": "e078d53c",
+    "sha": "bd5eb740",
     "date": "2026-12-25"
   },
   "integrations/zoho-books": {
@@ -192,7 +192,7 @@
     "date": "2026-12-25"
   },
   "integrations/shopify": {
-    "sha": "79a31ce7",
+    "sha": "71f959b9",
     "date": "2026-12-25"
   },
   "integrations/stripe": {
@@ -260,7 +260,7 @@
     "date": "2026-12-25"
   },
   "integrations/contabo": {
-    "sha": "f9287531",
+    "sha": "fcc4c814",
     "date": "2026-12-25"
   },
   "integrations/digitalocean": {
@@ -292,7 +292,7 @@
     "date": "2026-12-25"
   },
   "integrations/linode": {
-    "sha": "c4abf533",
+    "sha": "49e05430",
     "date": "2026-12-25"
   },
   "integrations/opentofu": {
@@ -380,7 +380,7 @@
     "date": "2026-12-25"
   },
   "integrations/github": {
-    "sha": "6d8b45f4",
+    "sha": "1b8cca5c",
     "date": "2026-12-25"
   },
   "integrations/gitlab": {
@@ -392,7 +392,7 @@
     "date": "2026-12-25"
   },
   "integrations/appdrop": {
-    "sha": "9ce8713e",
+    "sha": "d67512b2",
     "date": "2026-12-25"
   },
   "integrations/vercel": {
@@ -444,7 +444,7 @@
     "date": "2026-12-25"
   },
   "integrations/gleif": {
-    "sha": "5cfccd44",
+    "sha": "390b9da6",
     "date": "2026-12-25"
   },
   "integrations/govinfo": {
@@ -584,7 +584,7 @@
     "date": "2026-12-25"
   },
   "integrations/mediainfo": {
-    "sha": "33958bd0",
+    "sha": "1b577cc5",
     "date": "2026-12-25"
   },
   "integrations/whisper-cpp": {
@@ -600,7 +600,7 @@
     "date": "2026-12-25"
   },
   "integrations/riverside": {
-    "sha": "bf30d443",
+    "sha": "5dc715b1",
     "date": "2026-12-25"
   },
   "integrations/runway": {
@@ -644,7 +644,7 @@
     "date": "2026-12-25"
   },
   "integrations/kicad": {
-    "sha": "70f83baf",
+    "sha": "b29cbf95",
     "date": "2026-12-25"
   },
   "integrations/openscad": {
@@ -660,7 +660,7 @@
     "date": "2026-12-25"
   },
   "integrations/lighthouse": {
-    "sha": "f2b81f6e",
+    "sha": "20d7e453",
     "date": "2026-12-25"
   },
   "integrations/agent-browser": {
@@ -708,7 +708,7 @@
     "date": "2026-12-25"
   },
   "integrations/slack": {
-    "sha": "393ce291",
+    "sha": "a97082ae",
     "date": "2026-12-25"
   },
   "integrations/telegram": {
@@ -724,11 +724,11 @@
     "date": "2026-12-25"
   },
   "integrations/flighty": {
-    "sha": "9fd87c50",
+    "sha": "5194a70f",
     "date": "2026-12-25"
   },
   "integrations/google-places": {
-    "sha": "62805f7c",
+    "sha": "9a55ecd2",
     "date": "2026-12-25"
   },
   "integrations/inbody": {
@@ -736,11 +736,11 @@
     "date": "2026-12-25"
   },
   "integrations/kiwi": {
-    "sha": "8fae891d",
+    "sha": "aaf6480a",
     "date": "2026-12-25"
   },
   "integrations/uber": {
-    "sha": "558e111d",
+    "sha": "3f1304c5",
     "date": "2026-12-25"
   },
   "integrations/whoop": {
@@ -796,7 +796,7 @@
     "date": "2026-12-25"
   },
   "integrations/pandoc": {
-    "sha": "7ab71c62",
+    "sha": "f15bede7",
     "date": "2026-12-25"
   },
   "integrations/diff-pdf": {
@@ -820,7 +820,7 @@
     "date": "2026-12-25"
   },
   "integrations/betterleaks": {
-    "sha": "faaf9614",
+    "sha": "b0c9e46b",
     "date": "2026-12-25"
   },
   "integrations/burp-suite": {
@@ -884,7 +884,7 @@
     "date": "2026-12-25"
   },
   "integrations/bitwarden": {
-    "sha": "e51fcbab",
+    "sha": "72693e1a",
     "date": "2026-12-25"
   },
   "integrations/openbao": {
@@ -892,7 +892,7 @@
     "date": "2026-12-25"
   },
   "integrations/tailscale": {
-    "sha": "314e2c72",
+    "sha": "20f5a4ed",
     "date": "2026-12-25"
   },
   "integrations/airtable": {
@@ -916,7 +916,7 @@
     "date": "2026-12-25"
   },
   "integrations/dovetail": {
-    "sha": "8caccbe6",
+    "sha": "b1d745f3",
     "date": "2026-12-25"
   },
   "integrations/linear": {

@@ -21,6 +21,8 @@ const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('ax
 const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-integrations'));
 mkdirSync(OUT, {recursive: true});
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['act', 'bar', 'sweep', 'look'];
+// What each integration's page and the search say you could ask, by its name in the address.
+const PROMPTS = Object.fromEntries(JSON.parse(readFileSync(join(pub, 'assets/integrations.json'), 'utf8')).map(e => [e.s, e.p]));
 const COUNT = JSON.parse(readFileSync(join(root, 'src/landing/data/integrations-manifest.json'), 'utf8')).count;
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json'};
@@ -148,8 +150,16 @@ async function act() {
       await came;
       await p.hover('.ig-wall a[data-s="stripe"]');
       assert.equal(await p.textContent('.ig-say b'), 'Stripe');
-      assert.match(await p.textContent('.ig-say p'), /Stripe/);
+      assert.equal(await p.textContent('.ig-say p'), PROMPTS.stripe[0]);
     }),
+    ...[1101, 1280, 1301, 1440, 1920].map(width => check(`at ${width} going from mark to mark moves nothing`, {viewport: {width, height: 900}}, async p => {
+      await p.goto(HUB);
+      const came = settled(p);
+      await p.hover('.ig-wall a[data-s="figma"]');
+      await came;
+      const heights = await p.$$eval('.ig-wall a', all => [...new Set(all.map(a => { a.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'})); return document.querySelector('.ig-say').offsetHeight; }))]);
+      assert.equal(heights.length, 1, `the panel is ${heights} tall`);
+    })),
     check('without the prompts, names still answer, nothing is said to be missing, and a second try finds it', {}, async p => {
       let up = false;
       await p.route('**/integrations.json*', r => up ? r.continue() : r.abort());
