@@ -183,9 +183,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Run a CIS benchmark scan on our production AWS account and list all Critical and High findings.</li>
-      <li>Check our Kubernetes cluster against Prowler’s security checks for privileged containers.</li>
-      <li>Compare this week’s Prowler compliance score against last month’s baseline.</li>
+      <li>Run a CIS benchmark Prowler scan across our production AWS account every week, diff results against last month’s baseline, and prioritize Critical fixes.</li>
+      <li>Inspect our production Kubernetes cluster with Prowler for privileged pods, weak RBAC, and exposed dashboards, then compile a hardened manifest checklist.</li>
+      <li>Generate an audit-ready Prowler compliance scorecard across AWS and Kubernetes mapping every High finding to a concrete remediation ticket.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

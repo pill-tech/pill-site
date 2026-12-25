@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Inspect the failed Vercel preview deployment on PR #308 and pull the build error.</li>
-      <li>Compare environment variables between Preview and Production on our web project.</li>
-      <li>Promote the verified preview deployment to production after I approve it.</li>
+      <li>Watch every Vercel preview deployment on open PRs, pull build errors when a preview fails, fix the broken route or import locally, and push to the branch.</li>
+      <li>Diff Preview and Production environment variables and domain settings on Vercel before each release to catch missing secrets or stale redirect rules.</li>
+      <li>Run smoke checks against our verified Vercel preview URL, confirm zero runtime log errors, and queue promoting it to production for my sign-off.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

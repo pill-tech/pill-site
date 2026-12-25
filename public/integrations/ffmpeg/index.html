@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Convert demo-raw.mov to web-ready H.264 MP4 at 1080p with AAC audio under 15 MB.</li>
-      <li>Trim hero-loop.mp4 from 00:04 to 00:18 and strip the audio track.</li>
-      <li>Extract crisp PNG frames at 1 fps from launch-cut.mp4 so we can inspect pacing.</li>
+      <li>Transcode demo-raw.mov into a full web delivery pack with FFmpeg: 1080p H.264 MP4 under 15 MB, silent hero loop, and 1 fps QA review frames.</li>
+      <li>Batch-process every clip in launch-cuts/ to normalize loudness, trim dead intros, strip unused audio tracks, and package web-optimized MP4 and WebM files.</li>
+      <li>Extract frame-accurate PNG sequences at 2 fps from our launch film so we can run a visual pacing audit before locking the final master.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

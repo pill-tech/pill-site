@@ -183,9 +183,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Render the upgraded payments Helm chart locally and diff what changes before we apply it.</li>
-      <li>List all Helm releases in the production namespace with their current chart versions and status.</li>
-      <li>Roll back the api-gateway Helm release to revision 14 after verifying the error spike.</li>
+      <li>Render our upgraded payments Helm chart locally, diff every generated Kubernetes manifest against production, and flag risky permission or image changes before apply.</li>
+      <li>Check every Helm release across production namespaces for outdated chart versions, drifted values, or failed upgrades, and assemble an upgrade plan.</li>
+      <li>Verify the error spike on api-gateway against its latest Helm revision diff and stage a clean rollback to revision 14 for my approval.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

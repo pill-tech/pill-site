@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Which feature flags in LaunchDarkly have not been evaluated in production for 30 days?</li>
-      <li>Check the current targeting rules for new-checkout-flow across staging and production.</li>
-      <li>Enable dark-mode-v2 for our internal beta segment in staging after I confirm.</li>
+      <li>Clean up LaunchDarkly every two weeks for flags untouched in 30 days or stuck at 100%, map their code references, and open cleanup PRs to remove dead flags.</li>
+      <li>Compare targeting rules for new-checkout-flow across staging and production, flag risky rule drift, and prepare a safe rollout checklist before launch.</li>
+      <li>Stage enabling dark-mode-v2 for our internal beta segment in staging, verify no conflicting prerequisites exist, and hold the toggle for my approval.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

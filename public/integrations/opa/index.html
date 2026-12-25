@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Evaluate our RBAC Rego policies against these sample API requests and check for leaks.</li>
-      <li>Run all OPA unit tests in policies/ and report any failing rules or coverage gaps.</li>
-      <li>Verify that our Terraform plan satisfies every security rule in policy/infra.rego.</li>
+      <li>Evaluate our RBAC Rego policies with Open Policy Agent against edge-case API payloads to prove tenant isolation holds and fix any leaky allow rule.</li>
+      <li>Run every OPA unit test in policies/, pinpoint coverage gaps across critical auth rules, and write missing regression tests before we merge.</li>
+      <li>Verify our production Terraform plan JSON satisfies every rule in policy/infra.rego and summarize exact blockers before approving deployment.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

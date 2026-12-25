@@ -183,9 +183,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Sort and index sample-01.bam, then report flagstat and mean depth of coverage.</li>
-      <li>Merge the three lane BAM files for cohort A and filter out unmapped reads.</li>
-      <li>Compare mapping quality and duplicate rates across all BAM files in alignments/.</li>
+      <li>Sort, index, and run flagstat and mean coverage depth across every BAM file in alignments/, flagging low-depth or high-duplicate lanes automatically.</li>
+      <li>Merge all three lane BAM files for cohort A with Samtools, filter unmapped and low-quality reads, and output a QC summary sheet alongside the final index.</li>
+      <li>Compare mapping quality, proper-pair rates, and PCR duplicate percentages across sequencing runs to catch library-prep regressions early.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

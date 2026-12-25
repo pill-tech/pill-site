@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Validate config.ocio and report any missing LUT files or broken display transforms.</li>
-      <li>List every color space, display and view defined in our studio’s OCIO configuration.</li>
-      <li>Check whether our ACEScg to Rec.709 view transform loads cleanly with zero warnings.</li>
+      <li>Validate config.ocio across every color space, display, view, and lookup table before color grading starts, flagging missing LUTs or broken transforms.</li>
+      <li>Verify our ACEScg to Rec.709 and Display P3 view transforms load with zero warnings across studio configs and document any drift between revisions.</li>
+      <li>Check our studio OCIO configuration ahead of a new film pipeline and produce a clean reference sheet of approved working spaces and display views.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

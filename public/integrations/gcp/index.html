@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Check Cloud Logging for 5xx errors on our Cloud Run API service over the last hour.</li>
-      <li>List all Compute Engine VMs and GKE clusters across our prod project with their regions.</li>
-      <li>Check our Cloud SQL backups and confirm the last automated snapshot succeeded.</li>
+      <li>Trace 5xx error bursts on our Cloud Run API through Cloud Logging and recent revisions, isolate the regression, and stage a traffic rollback if needed.</li>
+      <li>Check Compute Engine VMs, GKE clusters, and Cloud SQL backups across our production project weekly, flagging idle spend and any missed backup windows.</li>
+      <li>Verify our latest Cloud SQL automated snapshot and failover readiness, document gaps against our recovery targets, and update our ops wiki.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

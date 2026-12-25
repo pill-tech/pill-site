@@ -183,9 +183,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Which pods in the production namespace are in CrashLoopBackOff or restarting frequently?</li>
-      <li>Pull the last 150 log lines and recent events for the failing billing-worker pod.</li>
-      <li>Check CPU and memory usage across cluster nodes to see why new pods are stuck Pending.</li>
+      <li>Watch production Kubernetes namespaces for CrashLoopBackOff pods or Pending workloads, correlate pod logs with cluster resource pressure, and file a fix brief.</li>
+      <li>Trace the failing billing-worker pod across its last 200 log lines, cluster events, and deployment spec, then prepare a patched manifest PR.</li>
+      <li>Compare CPU and memory requests versus actual usage across every production deployment weekly and propose right-sized limits to stop scheduling stalls.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

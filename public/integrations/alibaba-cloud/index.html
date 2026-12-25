@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>List all running ECS instances in cn-shanghai and show which ones are under 10% CPU.</li>
-      <li>Check our OSS buckets for any public-read ACLs that should be locked down.</li>
-      <li>Stop the idle staging ECS instances in ap-southeast-1 after confirming no jobs are running.</li>
+      <li>Inspect running ECS instances across cn-shanghai and ap-southeast-1 every Friday, flag hosts averaging under 10% CPU, and queue a rightsizing plan for my approval.</li>
+      <li>Scan every OSS bucket for public-read ACLs or unencrypted storage, map which services depend on each bucket, and stage lock-down commands for sign-off.</li>
+      <li>Snapshot our staging ECS fleet before nightly maintenance, verify no active batch jobs remain, and power down idle instances until morning.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

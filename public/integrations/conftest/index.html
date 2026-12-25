@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Run our Rego policy checks against the Kubernetes manifests in deploy/prod/.</li>
-      <li>Which Terraform resources in infra/ fail our encryption or tagging policies?</li>
-      <li>Check the new Dockerfile against our base-image and non-root user policies.</li>
+      <li>Run our Rego policy suite with Conftest across every Kubernetes manifest, Dockerfile, and Terraform plan in this PR, then patch failing encryption or non-root rules.</li>
+      <li>Test deploy/prod/ and infra/ against our latest tagging, base-image, and network-isolation policies and open a hardening PR fixing every violation.</li>
+      <li>Expand our local Conftest Rego rules to catch privileged containers and unpinned base images, then verify the whole repository passes cleanly.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

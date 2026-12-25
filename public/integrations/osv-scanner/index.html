@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Scan our package-lock.json and Cargo.lock against OSV.dev and list every actionable CVE.</li>
-      <li>Check our production Docker image SBOM for High or Critical vulnerabilities.</li>
-      <li>Suggest the minimal safe version bumps that fix every vulnerability in requirements.txt.</li>
+      <li>Scan package-lock.json, Cargo.lock, and our production Docker SBOM against OSV.dev before release, then plan the minimal safe version bumps that fix every CVE.</li>
+      <li>Run a weekly OSV-Scanner sweep across all active repositories, separate reachable High CVEs from dev-only noise, and open clean upgrade PRs.</li>
+      <li>Check requirements.txt against OSV.dev, test the minimal patched dependency set in a sandbox, and verify our full test suite stays green.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

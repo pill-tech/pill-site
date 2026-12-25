@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Scan this repository and its full git history for leaked API keys or private tokens.</li>
-      <li>Check our staged changes before pushing to make sure no credentials slipped into config files.</li>
-      <li>Audit the exported support bundle folder for stray bearer tokens or database passwords.</li>
+      <li>Scan this repository, full git history, and staged commits with Betterleaks before every release to catch leaked keys, rotate exposed tokens, and open a cleanup PR.</li>
+      <li>Scan exported customer support bundles and log archives with Betterleaks before sharing externally so stray bearer tokens or passwords never leave our machine.</li>
+      <li>Run a weekly Betterleaks sweep across all active project repos and config folders, compiling a prioritized secret-hygiene report for engineering.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

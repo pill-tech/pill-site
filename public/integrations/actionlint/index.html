@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Check every workflow in .github/workflows for broken expressions or invalid action inputs.</li>
-      <li>Flag any workflow step that interpolates pull request titles directly into a shell command.</li>
-      <li>Why did the release workflow fail syntax checks after our matrix refactor?</li>
+      <li>Lint every file in .github/workflows on each pull request for injection risks or broken expressions, patch unsafe steps on a branch, and re-verify until clean.</li>
+      <li>Sweep all repository workflows for unquoted pull request titles or untrusted inputs reaching shell scripts, rewrite them safely via environment variables, and open a hardening PR.</li>
+      <li>Validate our refactored release matrix across every workflow file, trace why downstream job outputs broke, and commit the minimal tested fix.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

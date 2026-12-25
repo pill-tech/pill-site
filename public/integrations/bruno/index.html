@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Run the payments API Bruno collection against staging and summarize any failed assertions.</li>
-      <li>Export a JUnit report for the auth endpoints collection so we can attach it to the release.</li>
-      <li>Check which endpoints in our public API collection broke after the pagination change.</li>
+      <li>Run our payments and auth Bruno API collections against every staging deploy, bisect any failing assertions to the breaking commit, and file a regression summary.</li>
+      <li>Execute the full public API Bruno suite after our pagination refactor, export JUnit and JSON reports, and draft patches for every mismatched response contract.</li>
+      <li>Schedule nightly Bruno smoke runs across core customer endpoints, track response-time drift over 14 days, and alert my Inbox when p95 latency regresses.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Query Prometheus in Grafana for p95 API latency over the last 24 hours by route.</li>
-      <li>Check which Grafana alert rules are currently firing or muted.</li>
-      <li>Search Loki logs for out-of-memory kills in the worker namespace since yesterday’s deploy.</li>
+      <li>Query Prometheus p95 latency and Loki OOM kills across production routes after every deploy, correlate regressions with commits, and file a diagnostic brief.</li>
+      <li>Prune firing, flapping, and stale muted alert rules in Grafana each week, then draft cleaner thresholds and silence updates for my approval.</li>
+      <li>Trace worker namespace restarts from Loki logs into Prometheus memory curves and update our service health dashboard once I sign off.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

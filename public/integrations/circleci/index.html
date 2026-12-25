@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Which tests have been flaking most often in our CircleCI builds this week?</li>
-      <li>Pull the failure output from the lint-and-typecheck job on our latest PR.</li>
-      <li>Rerun the failed workflow from the failed job once the registry outage clears.</li>
+      <li>Track flaky tests across the last 100 CircleCI runs, isolate the root race conditions in code, and open targeted stabilization PRs for the top offenders.</li>
+      <li>Watch incoming PR pipelines on CircleCI, diagnose failing lint or typecheck jobs from step logs, and push tested fixes onto the branch for review.</li>
+      <li>Profile CircleCI credit burn and slow build steps every Monday, identify cache misses or oversized executors, and draft a config.yml speedup patch.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

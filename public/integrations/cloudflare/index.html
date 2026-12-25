@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>List all DNS records for <span class="nm" translate="no">pill.dev</span> and verify our SPF, DKIM and DMARC entries.</li>
-      <li>Check our Workers error rate and recent deployments for the site-analytics worker.</li>
-      <li>Purge the cached assets for /assets/site.css after confirming the new deploy is live.</li>
+      <li>Check DNS records, SPF, DKIM, DMARC, and TLS settings across all our Cloudflare domains weekly, flagging drift and staging fixes for my approval.</li>
+      <li>Monitor Workers error rates and cold-start spikes after every deploy, trace 5xx bursts to the breaking release, and prepare a rollback if errors persist.</li>
+      <li>Verify the new production asset bundle is live across edge routes, purge stale cache paths selectively, and confirm headers and status codes recover cleanly.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

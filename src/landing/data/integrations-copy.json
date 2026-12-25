@@ -2967,879 +2967,879 @@
   },
   "prompts": {
     "actionlint": [
-      "Check every workflow in .github/workflows for broken expressions or invalid action inputs.",
-      "Flag any workflow step that interpolates pull request titles directly into a shell command.",
-      "Why did the release workflow fail syntax checks after our matrix refactor?"
+      "Lint every file in .github/workflows on each pull request for injection risks or broken expressions, patch unsafe steps on a branch, and re-verify until clean.",
+      "Sweep all repository workflows for unquoted pull request titles or untrusted inputs reaching shell scripts, rewrite them safely via environment variables, and open a hardening PR.",
+      "Validate our refactored release matrix across every workflow file, trace why downstream job outputs broke, and commit the minimal tested fix."
     ],
     "adeu": [
-      "Apply our counsel's redlines to the MSA as tracked changes and add a comment on section 8.",
-      "List every open comment and unresolved tracked change in the draft partner agreement.",
-      "Produce a clean final copy of the SOW with all author names and revision metadata stripped."
+      "Apply our counsel's redlines to the vendor MSA as real Word tracked changes with section-8 commentary, keeping every clause traceable for negotiation.",
+      "Collect every unresolved tracked change and open margin comment in the draft partner agreement and build a clause-by-clause decision table for legal.",
+      "Produce a spotless final SOW copy with all tracked changes accepted and author names, comments, and revision metadata stripped before sending."
     ],
     "agent-browser": [
-      "Open our pricing page in a clean browser and check whether the annual toggle updates every tier.",
-      "Walk through the public signup flow on staging and flag any broken form validation.",
-      "Capture full-page screenshots of the checkout flow on desktop and mobile viewports."
+      "Run a clean-session visual and functional walkthrough of our pricing, signup, and checkout flows on every staging deploy, flagging broken validation or tier toggles.",
+      "Capture full-page desktop and mobile screenshots across our core marketing funnel in an isolated browser and compile a layout and copy regression report.",
+      "Test our public onboarding and download links from a fresh signed-out browser each week to verify zero broken redirects, console errors, or dead buttons."
     ],
     "airtable": [
-      "Which vendor renewals in the Ops base are coming due in the next 30 days?",
-      "Group open customer feedback records by product area and count how many are high priority.",
-      "Add the approved Q2 launch milestones to the Campaigns table and link each to its owner."
+      "Watch our Ops Airtable base every Monday for vendor renewals due within 30 days, cross-check contract terms, and queue renewal briefs in my Inbox.",
+      "Synthesize open customer feedback records in Airtable by product area and revenue impact, then assemble a prioritized Q2 roadmap brief for the team.",
+      "Sync our approved Q2 launch milestones into the Campaigns table, link every deliverable to its owner and due date, and wait for my sign-off on changes."
     ],
     "alibaba-cloud": [
-      "List all running ECS instances in cn-shanghai and show which ones are under 10% CPU.",
-      "Check our OSS buckets for any public-read ACLs that should be locked down.",
-      "Stop the idle staging ECS instances in ap-southeast-1 after confirming no jobs are running."
+      "Inspect running ECS instances across cn-shanghai and ap-southeast-1 every Friday, flag hosts averaging under 10% CPU, and queue a rightsizing plan for my approval.",
+      "Scan every OSS bucket for public-read ACLs or unencrypted storage, map which services depend on each bucket, and stage lock-down commands for sign-off.",
+      "Snapshot our staging ECS fleet before nightly maintenance, verify no active batch jobs remain, and power down idle instances until morning."
     ],
     "alpha-vantage": [
-      "Compare AAPL and MSFT quarterly revenue growth over the last eight quarters.",
-      "What is the 50-day and 200-day moving average for NVDA right now?",
-      "Pull the latest earnings surprises and news sentiment for Shopify ahead of our call."
+      "Track AAPL, MSFT, and NVDA across eight quarters of revenue growth, margins, and moving averages every Monday, and update our peer comparison sheet.",
+      "Compile an earnings-week briefing from Alpha Vantage fundamentals, EPS surprises, and news sentiment before each watchlist call so nothing catches us off guard.",
+      "Monitor daily forex and equity volatility across our exposure currencies, flag regime shifts past their 200-day trend, and assemble a treasury risk brief."
     ],
     "amazon-sp": [
-      "Which FBA SKUs have less than 14 days of inventory cover left?",
-      "Compare Amazon units sold and refund rates by ASIN over the last 30 days.",
-      "Draft a bullet-point and price update for our top-selling mug listing for my approval."
+      "Track every FBA SKU's 14-day sell-through velocity against remaining Seller Central stock each morning, forecast stockout dates, and prepare a replenishment plan.",
+      "Cross-reference Amazon unit sales, refund rates, and listing health across all ASINs every week to pinpoint margin-draining SKUs and root return causes.",
+      "Benchmark our top-converting listings against price pressure and refund feedback, then draft updated bullets and price adjustments for my approval."
     ],
     "amplitude": [
-      "Where are new signups dropping off between workspace creation and first invite?",
-      "Compare 30-day retention for teams that enabled Slack alerts versus those that did not.",
-      "Summarize the latest results from the onboarding checklist experiment."
+      "Diagnose our workspace-creation to first-invite funnel in Amplitude every Monday, isolate the sharpest drop-off segment, and file an engineering fix brief.",
+      "Compare 30-day retention across cohorts that enabled alerts versus those that did not, then assemble an activation playbook backed by real cohort numbers.",
+      "Track our active onboarding checklist experiment in Amplitude daily, flag sample-ratio or guardrail regressions early, and compile the ship-or-kill memo."
     ],
     "appdrop": [
-      "Create an install link for the latest TestFlight-free iOS beta build so the team can test it.",
-      "Which macOS and Android builds are currently live on our beta share page?",
-      "Upload the signed release candidate APK and give me the shareable install link."
+      "Package our latest signed iOS and Android release candidates after CI passes, publish fresh AppDrop install links, and prepare a QA tester checklist for the team.",
+      "Check every live macOS, iPhone, and Android build on our beta share page against recent git tags and flag stale links ready for replacement.",
+      "Upload tonight's TestFlight-free iOS beta and Android APK together, verify both install links resolve cleanly, and draft the tester rollout message for my Inbox."
     ],
     "apple-calendar": [
-      "What meetings do I have tomorrow, and where are the open 45-minute blocks?",
-      "Find the next two afternoons when I have no conflicts with my work or iCloud calendars.",
-      "Move Friday's design review to Tuesday at 2 PM and update the location link."
+      "Review my synced iCloud, Google, and Exchange calendars every Sunday evening to spot double-bookings, protect two deep-work blocks daily, and propose schedule adjustments.",
+      "Find open 45-minute afternoons across all my calendars this week for design reviews, draft the rescheduled Friday invite details, and wait for my sign-off.",
+      "Cross-check tomorrow's Apple Calendar meetings against my recent project notes and assemble a crisp morning brief with goals and open questions for each call."
     ],
     "apple-notes": [
-      "Find my Apple Notes from last month's customer interviews and list the recurring requests.",
-      "Pull the packing list and hotel confirmation details from my Lisbon trip note.",
-      "Which notes in my Product Ideas folder mention offline sync?"
+      "Synthesize all my Apple Notes from last month's customer interviews into a ranked brief of recurring feature requests and onboarding friction.",
+      "Sweep my Product Ideas Apple Notes folder for every note mentioning offline sync or pricing and weave the scattered thoughts into a structured spec draft.",
+      "Pull flight details, hotel confirmations, and packing checklists from my Lisbon trip Apple Notes into a single clean itinerary before departure."
     ],
     "apple-reminders": [
-      "What reminders are overdue or due before 6 PM today?",
-      "Add a reminder to renew the Estonia business registry filing next Monday at 9 AM.",
-      "Check off the grocery items we already picked up and list what is still left."
+      "Sweep all my Apple Reminders lists every morning, flag overdue filings and tasks due before 6 PM, and organize a realistic priority plan for today.",
+      "Turn action items from this week's project notes into dated Apple Reminders across the right lists, deduplicating anything already scheduled.",
+      "Review recurring admin and compliance reminders monthly, check off completed items after I confirm, and surface upcoming deadlines two weeks early."
     ],
     "argocd": [
-      "Which Kubernetes apps are out of sync with Git right now, and what drifted?",
-      "Pull the pod logs from the degraded checkout-api deployment in production.",
-      "Roll back the payments service to its previous healthy revision after confirming the diff."
+      "Watch every production Kubernetes app in Argo CD for Git drift, correlate out-of-sync manifests with recent commits, and queue safe sync actions for my approval.",
+      "Trace the degraded checkout-api deployment from Argo CD health status into pod logs and recent diffs, isolate the breaking manifest, and prepare a rollback PR.",
+      "Verify rollout health across our staging and production apps after each merge, and stage a rollback to the last healthy revision if error budgets spike."
     ],
     "asana": [
-      "Which tasks in the Q2 Launch project are overdue or blocked on another team?",
-      "Summarize this week's progress across the Mobile Redesign portfolio for Monday's update.",
-      "Create follow-up tasks from our QA notes and assign them to the right owners for approval."
+      "Scan the Q2 Launch Asana project every Monday for overdue or cross-team blocked tasks, trace each blocker to recent work, and draft an executive update.",
+      "Compile weekly progress, slipped milestones, and risk areas across the Mobile Redesign portfolio into a concise stakeholder status update for my approval.",
+      "Turn our QA review notes into structured Asana follow-up tasks with clear acceptance criteria and suggested owners, holding creation for my sign-off."
     ],
     "ashby": [
-      "Which Senior Backend candidates are waiting on interview scorecards right now?",
-      "Summarize the hiring pipeline and pass-through rates for our Staff Designer role.",
-      "Pull the submitted interview feedback for Jordan ahead of today's debrief."
+      "Check our active Ashby hiring pipelines every morning, flag Senior Backend candidates waiting past 48 hours on scorecards, and assemble a recruiter nudge list.",
+      "Analyze stage-by-stage pass-through rates and time-in-stage across open roles in Ashby each Friday to pinpoint where our Staff Designer funnel bottlenecks.",
+      "Synthesize every submitted interview scorecard and rubric note for Jordan into a balanced pre-debrief brief highlighting open technical questions."
     ],
     "attio": [
-      "Which enterprise deals in the Pipeline list have had no activity in the last 14 days?",
-      "Pull every contact, recent note and open opportunity linked to Northwind Labs.",
-      "Draft a call-summary note on Acme Corp's record and move the deal to Proposal for approval."
+      "Sweep our Attio enterprise Pipeline list every Monday for deals silent over 14 days, cross-check email context, and queue re-engagement drafts for approval.",
+      "Build a pre-call dossier for Northwind Labs pulling every Attio contact, historical note, and open opportunity alongside unresolved product questions.",
+      "Turn today's Acme Corp call notes into a structured Attio summary, map next steps to owners, and stage advancing the deal to Proposal for my sign-off."
     ],
     "australia-legislation": [
-      "Look up the Privacy Act 1988 and confirm whether the latest compilation is in force.",
-      "Find the Commonwealth statutory provisions on notifiable data breaches.",
-      "Check the current in-force text of section 18 of the Australian Consumer Law."
+      "Audit our Australian privacy policy against the latest in-force compilation of the Privacy Act 1988 and Notifiable Data Breaches scheme, flagging every compliance gap.",
+      "Cross-check our landing page claims and refund terms against section 18 of the Australian Consumer Law and compile a counsel-ready risk checklist.",
+      "Track legislative instrument updates affecting our Australian terms of service quarterly, citing exact register IDs and in-force dates in our legal wiki."
     ],
     "auto-editor": [
-      "Cut pauses longer than 0.4 seconds out of our raw podcast recording and export MP4.",
-      "Trim dead air from the product demo screencast and export a Resolve timeline.",
-      "Speed up silent sections in the coding walkthrough to 3x while keeping speech at normal speed."
+      "Cut dead air longer than 0.4 seconds from our raw podcast episodes, normalize pacing, and export both a clean review MP4 and an editable Resolve timeline.",
+      "Process every raw product walkthrough in recordings/ through Auto-Editor to speed silent coding stretches to 3x while preserving natural speech rhythm.",
+      "Batch-trim long pauses and still frames across our Q2 demo library and assemble a ready-to-edit Premiere or Final Cut timeline pack."
     ],
     "aws": [
-      "Break down our AWS spend by service over the last 30 days and flag the biggest jump.",
-      "List any S3 buckets without public access blocks or default encryption enabled.",
-      "Check the last hour of CloudWatch logs for the billing-worker Lambda after the timeout alert."
+      "Break down AWS spend by service and tag every Monday, trace any week-over-week spike to the exact EC2, RDS, or NAT resources, and propose concrete cuts.",
+      "Sweep every S3 bucket and IAM role for public access, missing encryption, or unused keys, then generate a prioritized remediation plan for my approval.",
+      "Correlate CloudWatch timeout errors on billing-worker with recent Lambda deploys and RDS metrics, isolate the bottleneck, and open a fix branch in our repo."
     ],
     "azure": [
-      "List all Azure VMs across our staging subscription that are still running outside work hours.",
-      "Check the health and node pool status of our production AKS cluster.",
-      "Which Key Vault certificates in prod are expiring within the next 45 days?"
+      "Inspect all staging Azure VMs and AKS clusters every Friday evening, calculate idle compute waste, and queue scheduled shutdown actions for my sign-off.",
+      "Monitor production Key Vault certificates and secrets weekly, flag anything expiring within 45 days alongside dependent services, and prepare a rotation checklist.",
+      "Cross-reference AKS cluster health, pod restarts, and storage account diagnostics after each deploy, and assemble a root-cause brief whenever latency degrades."
     ],
     "beancount": [
-      "Run a balance check on ledger.beancount and flag any accounts that fail assertions.",
-      "Show our year-to-date operating expenses broken down by category in EUR and USD.",
-      "Reconcile March bank transactions against our Beancount journal and list unmatched entries."
+      "Run full Beancount balance assertions across ledger.beancount after every import, isolate broken postings or currency mismatches, and compile a reconciliation sheet.",
+      "Reconcile March bank CSV statements against our Beancount journal line by line, flag unmatched or duplicate entries, and prepare categorized postings to review.",
+      "Generate a monthly multi-currency operating expense and cash-flow report in EUR and USD from our plain-text books, highlighting top category swings."
     ],
     "better-stack": [
-      "Which uptime monitors had downtime or slow responses in the last 7 days?",
-      "Who is on call for the API escalation policy tonight?",
-      "Search production logs for 502 errors on the webhook gateway in the last 30 minutes."
+      "Watch our Better Stack uptime monitors and webhook gateway logs continuously, correlate 502 spikes with recent deploys, and file a root-cause brief in my Inbox.",
+      "Analyze every uptime incident and slow-response window from the past 30 days against on-call escalations, then compile a reliability report with top recurring fixes.",
+      "Trace tonight's active outage across Better Stack production logs, verify who is on call for the API policy, and draft an incident update for my approval."
     ],
     "betterleaks": [
-      "Scan this repository and its full git history for leaked API keys or private tokens.",
-      "Check our staged changes before pushing to make sure no credentials slipped into config files.",
-      "Audit the exported support bundle folder for stray bearer tokens or database passwords."
+      "Scan this repository, full git history, and staged commits with Betterleaks before every release to catch leaked keys, rotate exposed tokens, and open a cleanup PR.",
+      "Scan exported customer support bundles and log archives with Betterleaks before sharing externally so stray bearer tokens or passwords never leave our machine.",
+      "Run a weekly Betterleaks sweep across all active project repos and config folders, compiling a prioritized secret-hygiene report for engineering."
     ],
     "bigcapital": [
-      "Pull our profit and loss statement and balance sheet for Q1 from Bigcapital.",
-      "Which customer invoices are more than 30 days past due?",
-      "Draft a journal entry for March's software subscriptions for me to review."
+      "Reconcile overdue invoices past 30 days in Bigcapital every Monday against incoming bank deposits, flag disputed balances, and draft follow-up reminders.",
+      "Pull our Q1 profit and loss statement and balance sheet from Bigcapital, explain every major variance against last quarter, and compile a board summary.",
+      "Reconcile March software subscription receipts against our chart of accounts and draft clean Bigcapital journal entries waiting for my review."
     ],
     "biomcp": [
-      "Find recent PubMed papers and active Phase 2 clinical trials targeting KRAS G12C.",
-      "Summarize known clinical significance and drug associations for the BRCA2 variant in this report.",
-      "Which recruiting clinical trials for GLP-1 agonists are currently open in Europe?"
+      "Synthesize recent PubMed papers and active Phase 2 clinical trials targeting KRAS G12C into a structured competitive landscape table with trial endpoints.",
+      "Cross-reference the BRCA2 variant in this sequencing report against PubMed literature and drug associations to build a cited clinician briefing pack.",
+      "Track every recruiting European GLP-1 agonist trial in BioMCP monthly, comparing inclusion criteria, sponsors, and primary completion dates."
     ],
     "bitwarden": [
-      "Look up the staging database admin credentials from my Bitwarden vault for this migration.",
-      "Check whether we already have a shared login stored for our domain registrar.",
-      "Retrieve the Cloudflare backup recovery entry so I can verify the account email."
+      "Fetch the approved staging database admin credentials from Bitwarden just in time for our migration run, verify access, and let the vault re-lock automatically.",
+      "Verify whether our domain registrar, DNS, and cloud recovery entries exist under the right shared Bitwarden collections before onboarding a new ops lead.",
+      "Retrieve our Cloudflare backup recovery record from Bitwarden after my approval so we can verify account ownership and update our disaster-recovery wiki."
     ],
     "blender": [
-      "Render three studio-lit 4K angles of the matte-white capsule model on a dark floor.",
-      "Adjust the rim light intensity and camera focal length to 85mm, then re-render the hero frame.",
-      "Inspect the materials and polygon count of product-hero.blend before we export for web."
+      "Render a full studio lighting sheet of our matte-white capsule model in Blender across four camera angles, focal lengths, and dark and light floors.",
+      "Inspect polygon count, texture memory, and PBR material setups in product-hero.blend, optimize heavy meshes, and re-render 4K hero frames for review.",
+      "Iterate rim lighting, camera framing, and turntable angles inside our warm Blender session to produce a consistent set of launch-page product stills."
     ],
     "box": [
-      "Find the signed 2026 office lease in our Legal Box folder and pull the renewal notice deadline.",
-      "Summarize the comments left on the Q3 board deck in Box since Tuesday.",
-      "Upload the final audited PDF report to the Finance / 2026 folder after I confirm."
+      "Scan our Legal Box folder quarterly to extract renewal notice deadlines, auto-renew clauses, and payment terms from every signed lease and vendor contract.",
+      "Synthesize every reviewer comment left on the Q3 board deck in Box since Tuesday into a prioritized revision checklist with suggested slide fixes.",
+      "Verify the final audited 2026 PDF report against our Finance checklist, then upload it to Finance / 2026 in Box once I confirm."
     ],
     "brex": [
-      "Which Brex card transactions over $250 this month are still missing receipts?",
-      "Compare SaaS spend by vendor across engineering and marketing budgets this quarter.",
-      "List pending employee reimbursements and bills waiting for approval."
+      "Sweep Brex card transactions over $250 every Friday for missing receipts or memos, match them against emailed invoices, and queue memo updates for approval.",
+      "Analyze quarterly SaaS spend by vendor across engineering and marketing Brex budgets, flag duplicate tools or sudden price hikes, and propose cuts.",
+      "Review pending employee reimbursements and vendor bills in Brex each Tuesday against policy limits and queue a clean approval batch in my Inbox."
     ],
     "browser-use-cloud": [
-      "Compare shipping rates and delivery dates for a 2 kg parcel across three EU carriers.",
-      "Check how our landing page pricing renders from a UK residential IP and summarize what visitors see.",
-      "Collect the published SOC 2 and security page links for our top ten vendor prospects."
+      "Dispatch a cloud browser agent across three EU carrier portals to compare 2 kg parcel rates, transit dates, and surcharges into a structured quote table.",
+      "Verify how our live pricing and checkout pages render from a UK residential IP, capture screenshots, and report any geo-currency or copy discrepancies.",
+      "Collect published SOC 2, security, and privacy documentation links across our top twenty vendor prospects into a clean due-diligence spreadsheet."
     ],
     "bruno": [
-      "Run the payments API Bruno collection against staging and summarize any failed assertions.",
-      "Export a JUnit report for the auth endpoints collection so we can attach it to the release.",
-      "Check which endpoints in our public API collection broke after the pagination change."
+      "Run our payments and auth Bruno API collections against every staging deploy, bisect any failing assertions to the breaking commit, and file a regression summary.",
+      "Execute the full public API Bruno suite after our pagination refactor, export JUnit and JSON reports, and draft patches for every mismatched response contract.",
+      "Schedule nightly Bruno smoke runs across core customer endpoints, track response-time drift over 14 days, and alert my Inbox when p95 latency regresses."
     ],
     "buffer": [
-      "What posts are queued across X and LinkedIn for the rest of this week?",
-      "Which posts from the last 30 days got the highest engagement rate across our channels?",
-      "Save three launch-day draft posts to our Buffer ideas list for review."
+      "Measure our Buffer engagement rates across X and LinkedIn over the past 30 days, identify which formats drove clicks, and outline next week's editorial mix.",
+      "Turn our shipped v1.1 changelog and screenshots into three platform-tailored draft posts saved to Buffer ideas, ready for my review before scheduling.",
+      "Review our queued Buffer calendar every Sunday to spot topic overlaps, weak hooks, or empty days across channels and propose tighter replacements."
     ],
     "buildkite": [
-      "Why did the main branch release pipeline fail on Buildkite, and which step errored?",
-      "List the slowest jobs in our CI pipeline over the last 20 builds.",
-      "Retry the flaky macOS signing job on build #4821 after confirming the failure was transient."
+      "Watch our main release Buildkite pipeline for failures, pull the failing job logs, reproduce the breakage in a sandbox, and push a fix branch for review.",
+      "Profile job durations across the last 50 Buildkite builds, isolate the slowest compilation and test bottlenecks, and open a pipeline optimization PR.",
+      "Detect transient infrastructure flakes on macOS signing jobs, retry confirmed flakes automatically, and group real test regressions into a daily CI health digest."
     ],
     "burp-suite": [
-      "Review my open Burp proxy history for API endpoints that return sensitive fields without auth.",
-      "Compare the response headers across all /api/v1/admin requests captured in this session.",
-      "Replay the password-reset request with an alternate Host header after I approve it in Burp."
+      "Inspect my open Burp Suite proxy history for API routes returning sensitive fields or missing authorization checks, and compile a reproducible security findings brief.",
+      "Compare security response headers, CORS rules, and auth tokens across every /api/v1/admin request captured in Burp to pinpoint inconsistent middleware coverage.",
+      "Prepare an alternate Host-header replay test for the password-reset endpoint, wait for my approval inside Burp Suite, and document the verified response."
     ],
     "cadquery": [
-      "Generate a 60×40×18 mm aluminum enclosure with M3 corner standoffs and export STEP.",
-      "Update the USB-C cutout width to 9.4 mm in enclosure.py and export both STEP and STL.",
-      "Create a flat DXF mounting plate drawing with 4.2 mm mounting holes on a 50 mm pitch."
+      "Generate our parametric 60×40×18 mm aluminum enclosure with M3 corner standoffs from CadQuery, verify hole clearances, and export production STEP and STL files.",
+      "Update the USB-C cutout and wall tolerances in enclosure.py across all three hardware variants, regenerate STEP and DXF drawings, and log dimension diffs.",
+      "Build a fab-ready mounting plate family in CadQuery with 50 mm hole pitch variations and package verified STEP, glTF preview, and DXF files together."
     ],
     "cal-com": [
-      "What bookings do I have on Cal.com this week, and did anyone reschedule?",
-      "Show my available 30-minute slots for Customer Discovery calls next Tuesday and Wednesday.",
-      "Update the Intro Call event type to add a 15-minute buffer before and after each meeting."
+      "Review my upcoming Cal.com bookings and reschedules every morning, pull context on each guest, and compile a pre-call brief before my first meeting.",
+      "Balance my Customer Discovery availability across next Tuesday and Wednesday, spot back-to-back fatigue, and stage adding 15-minute buffers to Intro Call for approval.",
+      "Analyze monthly Cal.com booking volume, no-show rates, and cancellation patterns by event type to recommend smarter scheduling windows."
     ],
     "canada-laws": [
-      "Pull section 5 of PIPEDA in English and confirm the exact revision date.",
-      "Compare the English and French text of section 91 of the Constitution Act, 1867.",
-      "Look up the Canada Business Corporations Act rules on director residency."
+      "Audit our Canadian customer onboarding flow against section 5 of PIPEDA pinned to its exact revision date, flagging any missing consent disclosures.",
+      "Compare the official English and French texts of section 91 of the Constitution Act, 1867 side by side and highlight nuance differences for our legal memo.",
+      "Cross-check our proposed Canadian subsidiary bylaws against Canada Business Corporations Act director residency rules and compile a filing checklist."
     ],
     "canny": [
-      "What are the top 10 most upvoted customer feature requests on our Canny board right now?",
-      "Find duplicate feedback posts asking for SSO or SAML so we can merge them.",
-      "Draft a status update on the Dark Mode post explaining that it shipped in version 1.0."
+      "Cluster duplicate customer feature requests across our Canny board every week, rank themes by requesting account value, and queue merge proposals for approval.",
+      "Cross-reference our top 20 upvoted Canny posts against shipped commits and open milestones so we know which customers to notify after every release.",
+      "Draft grounded status updates on Canny posts shipped in version 1.0, linking real changelog details and holding every public post for my approval."
     ],
     "circleci": [
-      "Which tests have been flaking most often in our CircleCI builds this week?",
-      "Pull the failure output from the lint-and-typecheck job on our latest PR.",
-      "Rerun the failed workflow from the failed job once the registry outage clears."
+      "Track flaky tests across the last 100 CircleCI runs, isolate the root race conditions in code, and open targeted stabilization PRs for the top offenders.",
+      "Watch incoming PR pipelines on CircleCI, diagnose failing lint or typecheck jobs from step logs, and push tested fixes onto the branch for review.",
+      "Profile CircleCI credit burn and slow build steps every Monday, identify cache misses or oversized executors, and draft a config.yml speedup patch."
     ],
     "citeurl": [
-      "Extract every case, statute and regulation cited in motion-to-dismiss.docx.",
-      "Generate clean links for all federal statutory citations in this memo.",
-      "Check whether any case citations in section 3 are missing volume or reporter numbers."
+      "Extract every case, statute, and regulation cited across motion-to-dismiss.docx with CiteURL, flag malformed volume or reporter numbers, and generate verified links.",
+      "Check all federal statutory citations in our Q2 compliance memo, verify section formatting consistently, and output a linked table of authorities.",
+      "Sweep every legal brief in filings/ before court submission to catch broken statutory references or incomplete reporter citations automatically."
     ],
     "clickup": [
-      "Which tasks in the Engineering Sprint list are still in review ahead of Friday's cut?",
-      "Summarize hours logged across client projects this week from ClickUp time tracking.",
-      "Create a checklist of launch blockers in the Release Space and assign due dates."
+      "Check the Engineering Sprint list in ClickUp every Thursday ahead of release cut, flagging stalled review items and drafting a blocker-clearing plan.",
+      "Reconcile ClickUp time-tracking hours across client projects every Friday against contracted budgets and flag any engagement approaching its cap.",
+      "Build a structured Release Space launch checklist from our QA findings with dependencies and target dates, then hold assignments for my sign-off."
     ],
     "close-crm": [
-      "Which warm leads in Close have not received a follow-up email or call in seven days?",
-      "Summarize every call note and email thread with Meridian Health before tomorrow's demo.",
-      "Log a summary of today's discovery call on their lead record and move the opportunity forward."
+      "Watch warm leads in Close CRM every morning for accounts untouched past seven days, review call and email history, and queue tailored follow-ups for sign-off.",
+      "Synthesize every Close call transcript, note, and email thread with Meridian Health into a pre-demo brief covering objections, pricing history, and champions.",
+      "Summarize today's discovery call, log structured next steps on the lead record, and stage moving the opportunity forward once I approve."
     ],
     "cloudflare": [
-      "List all DNS records for pill.dev and verify our SPF, DKIM and DMARC entries.",
-      "Check our Workers error rate and recent deployments for the site-analytics worker.",
-      "Purge the cached assets for /assets/site.css after confirming the new deploy is live."
+      "Check DNS records, SPF, DKIM, DMARC, and TLS settings across all our Cloudflare domains weekly, flagging drift and staging fixes for my approval.",
+      "Monitor Workers error rates and cold-start spikes after every deploy, trace 5xx bursts to the breaking release, and prepare a rollback if errors persist.",
+      "Verify the new production asset bundle is live across edge routes, purge stale cache paths selectively, and confirm headers and status codes recover cleanly."
     ],
     "coingecko": [
-      "Compare 7-day price changes and 24-hour trading volume for BTC, ETH and SOL.",
-      "Pull the 90-day daily closing prices for Bitcoin and Ethereum so we can chart them.",
-      "Which coins are trending on CoinGecko today, and what are their market caps?"
+      "Track 7-day price moves, 24-hour liquidity, and exchange depth across BTC, ETH, and SOL each morning, flagging unusual volume spikes in a concise brief.",
+      "Pull 90-day daily closing series and volatility metrics for our treasury watchlist from CoinGecko and compile a clean comparison table for review.",
+      "Cross-reference trending CoinGecko tokens against market cap, liquidity depth, and 30-day drawdowns to separate real volume shifts from thin spikes."
     ],
     "comfyui": [
-      "Run our product-backdrop ComfyUI workflow at 2048×2048 with four seed variations.",
-      "Upscale the selected hero render 2x using our saved upscaler workflow on my GPU.",
-      "Check which custom nodes or checkpoints are missing before running the video workflow."
+      "Run our product-backdrop ComfyUI workflow across four seeds at 2048×2048 on my GPU, bring back a contact sheet, and upscale the winner 2x.",
+      "Pre-flight our saved video and upscaling ComfyUI workflows for missing checkpoints or extensions, then batch-render approved campaign stills overnight.",
+      "Generate a matched set of editorial backgrounds from our brand palette in ComfyUI, upscale selected frames, and organize final assets by aspect ratio."
     ],
     "confluence": [
-      "Search our Engineering space for the current production database failover runbook.",
-      "Which onboarding pages in Confluence still reference the old VPN setup?",
-      "Draft an updated incident postmortem page in the SRE space from our timeline notes."
+      "Scan our Confluence Engineering and Onboarding spaces every month to find pages referencing retired VPN setups or outdated runbooks, and draft clean updates.",
+      "Cross-check our production database failover runbook in Confluence against current infrastructure configs and flag every step that drifted.",
+      "Turn today's incident timeline, root cause, and follow-up owners into a structured Confluence postmortem page in the SRE space for my review."
     ],
     "conftest": [
-      "Run our Rego policy checks against the Kubernetes manifests in deploy/prod/.",
-      "Which Terraform resources in infra/ fail our encryption or tagging policies?",
-      "Check the new Dockerfile against our base-image and non-root user policies."
+      "Run our Rego policy suite with Conftest across every Kubernetes manifest, Dockerfile, and Terraform plan in this PR, then patch failing encryption or non-root rules.",
+      "Test deploy/prod/ and infra/ against our latest tagging, base-image, and network-isolation policies and open a hardening PR fixing every violation.",
+      "Expand our local Conftest Rego rules to catch privileged containers and unpinned base images, then verify the whole repository passes cleanly."
     ],
     "contabo": [
-      "List all active Contabo VPS instances, their regions, IP addresses and renewal status.",
-      "Create a firewall allowing SSH only from our Hub IP before provisioning the new EU server.",
-      "Take a snapshot of prod-worker-01 before we run the Ubuntu upgrade."
+      "Review every active Contabo VPS and VDS monthly against renewal dates, firewall rules, and disk headroom, and assemble a cost and hardening report.",
+      "Lock down a new EU Contabo server before provisioning by building a firewall limited to our Hub IP, verifying ports, and waiting for my sign-off.",
+      "Snapshot prod-worker-01 before our Ubuntu upgrade, run pre-flight disk and service checks, and keep a tested rollback plan ready in the project wiki."
     ],
     "cosign": [
-      "Verify the keyless Cosign signature and provenance attestation on our latest container image.",
-      "Sign the release checksums file with our release key and output the bundle.",
-      "Check whether every image referenced in deploy/prod.yaml has a valid Cosign signature."
+      "Verify keyless Cosign signatures and provenance attestations on every container image referenced in deploy/prod.yaml before rollout, blocking any unsigned digest.",
+      "Sign our release checksums bundle and container images with Cosign during release prep, verify every signature offline, and attach verification receipts.",
+      "Check our entire production cluster image inventory weekly against Cosign attestations and flag any third-party image lacking verified build provenance."
     ],
     "courtlistener": [
-      "Verify every case citation in this draft brief and flag any that do not match real opinions.",
-      "Find recent Second Circuit opinions discussing software license termination clauses.",
-      "Pull the docket entries and latest filing date for case 1:24-cv-01234."
+      "Verify every case citation in this draft brief against real US CourtListener opinions, flagging hallucinated holdings, misquoted dicta, or mismatched docket numbers.",
+      "Research recent Second Circuit opinions interpreting software license termination clauses and assemble a cited precedent memo for our contract redline.",
+      "Monitor docket entries and new filings on case 1:24-cv-01234 every Monday and summarize procedural changes into our litigation tracker."
     ],
     "datadog": [
-      "Trace the checkout latency alert from the last hour down to the slowest database span.",
-      "Which monitors triggered more than three times this week?",
-      "Pull production error logs for the billing-api service around 14:20 UTC."
+      "Follow our checkout latency alert in Datadog from the firing monitor down to the slowest database span, correlate it with recent deploys, and draft a fix PR.",
+      "Triage every Datadog monitor that paged more than three times this month, distinguish real incidents from noisy thresholds, and prepare a cleanup plan.",
+      "Correlate billing-api error logs, APM traces, and host metrics around today's spike, then assemble an incident timeline and remediation checklist for the team."
     ],
     "deel": [
-      "Estimate the total monthly employer cost to hire a senior engineer in Germany versus Spain.",
-      "Which contractor agreements in Deel are expiring in the next 60 days?",
-      "Who on the product team has approved time off next week?"
+      "Model total monthly employer cost, statutory contributions, and onboarding timelines for hiring a senior engineer across Germany, Spain, and Estonia in Deel.",
+      "Review all Deel contractor agreements every month for contracts expiring within 60 days, compile scope history, and prepare a renewal decision sheet.",
+      "Cross-check approved product team time off in Deel against our upcoming release calendar every Monday so launch coverage gaps surface early."
     ],
     "defectdojo": [
-      "List all open High and Critical security findings across the web-app product in DefectDojo.",
-      "Import today's Trivy SARIF scan into the Q4 release engagement.",
-      "Which findings have been open past our 30-day SLA and still lack a mitigation note?"
+      "Import today's Trivy and Opengrep SARIF scans into our Q4 DefectDojo engagement, deduplicate repeat alerts, and compile a prioritized fix list for engineering.",
+      "Escalate every High and Critical finding across web-app in DefectDojo that breached our 30-day SLA, map each to an owner, and queue triage notes for approval.",
+      "Track open versus mitigated security findings across releases in DefectDojo every month and build an executive vulnerability burn-down brief."
     ],
     "dependency-track": [
-      "Which projects depend on a package with a Critical CVE right now?",
-      "Rank our worst vulnerable components by CVSS score and show which policy they violate.",
-      "Check whether the latest mobile app SBOM introduced any new license policy violations."
+      "Scan every project in Dependency-Track each Monday for Critical CVEs and violated security policies, ranking vulnerable components by exploitability and blast radius.",
+      "Inspect our latest mobile app SBOM in Dependency-Track before store submission to catch newly introduced CVEs or restricted license policy violations.",
+      "Cross-reference top Dependency-Track vulnerable packages across all repos to plan one coordinated upgrade wave instead of piecemeal patches."
     ],
     "descript": [
-      "Remove filler words and long pauses from episode-14's transcript and show me the cut list.",
-      "Pull three 45-second highlight clips with captions from the founder interview.",
-      "Export the cleaned podcast timeline for DaVinci Resolve."
+      "Clean filler words and dead air from episode 14 in Descript, pull three captioned 45-second social highlights, and export the final timeline for DaVinci Resolve.",
+      "Turn our raw founder interview in Descript into a tightened narrative cut, three vertical launch clips with captions, and a clean quote sheet for blog copy.",
+      "Mine transcripts across our last five customer calls in Descript to assemble a two-minute captioned testimonial reel ready for editorial polish."
     ],
     "dia": [
-      "Check my logged-in Work Dia profile for any unread notifications on our partner portal.",
-      "Research the latest pricing changes across three competitor portals using my Research profile.",
-      "Grab the invoice PDF from our cloud vendor's billing dashboard in my Finance Dia profile."
+      "Sweep our vendor billing dashboards in my Finance Dia profile on the first of each month, download every PDF invoice, and file them for accounting.",
+      "Track pricing tiers, feature matrices, and changelog updates across three competitor portals in my Research Dia profile and update our competitive wiki.",
+      "Check my Work Dia profile each morning for pending partner-portal notifications, export updated deal reports, and queue action items in my Inbox."
     ],
     "diff-pdf": [
-      "Highlight every visual change between vendor-msa-v2.pdf and vendor-msa-v3.pdf.",
-      "Compare the revised Q4 investor deck PDF against last week's version page by page.",
-      "Check whether the updated print proof shifted any margins or page breaks."
+      "Compare vendor-msa-v2.pdf against vendor-msa-v3.pdf page by page with diff-pdf, generate a highlighted visual redline copy, and summarize every substantive edit.",
+      "Inspect our revised Q4 investor deck PDF against last week's version to verify every requested chart and number changed without shifting layouts.",
+      "Run a pre-press visual diff on our updated print proof to verify margins, bleed alignment, and page breaks stayed locked across every spread."
     ],
     "digitalocean": [
-      "List all Droplets, managed databases and monthly cost drivers across our DigitalOcean account.",
-      "Check whether the staging Kubernetes cluster has any unhealthy nodes or pending upgrades.",
-      "Snapshot the prod-eu-1 Droplet before resizing it to the next memory tier."
+      "Review all DigitalOcean Droplets, managed databases, and Spaces usage every Monday, highlight underutilized spend, and stage a rightsizing plan for approval.",
+      "Monitor our staging and production Kubernetes clusters for unhealthy workloads or pending version upgrades, and draft a zero-downtime upgrade runbook.",
+      "Snapshot prod-eu-1 before resizing to the next memory tier, verify backup integrity and health checks, and pause for my approval before applying the resize."
     ],
     "docker": [
-      "Which containers on this machine are using the most memory or restarting repeatedly?",
-      "Tail the last 100 log lines from the postgres and redis services in our Compose stack.",
-      "Prune dangling images and stopped containers to reclaim disk space after confirming what goes."
+      "Monitor local Docker containers for memory leaks or restart loops, capture the last 200 log lines and resource stats, and diagnose the crashing service.",
+      "Inspect our Compose stack images, volumes, and dangling layers every week, calculate reclaimable disk space, and queue a safe cleanup list for my approval.",
+      "Spin up our local Postgres and Redis Compose stack cleanly, run integration health checks against every container, and flag any port or volume conflicts."
     ],
     "dovetail": [
-      "What are the top five friction points mentioned across our onboarding user interviews?",
-      "Pull direct customer quotes tagged with Pricing from Q1 research projects.",
-      "Create an insight doc summarizing why enterprise admins hesitated during setup."
+      "Synthesize every onboarding interview transcript and highlight from Q1 in Dovetail into a ranked friction report backed by direct customer quotes.",
+      "Cross-reference all Dovetail highlights tagged Pricing against churn feedback and draft an insight doc detailing why enterprise admins hesitated during setup.",
+      "Synthesize recent customer research projects every Friday and publish a weekly product-insights digest linking recurring pain points to roadmap priorities."
     ],
     "dropbox": [
-      "Find the latest approved brand guidelines PDF in our Design Dropbox folder.",
-      "Restore yesterday's version of budget-2026.xlsx before the broken formula edit.",
-      "Create a Dropbox file request link so external photographers can upload raw launch shots."
+      "Check our Design and Finance Dropbox folders weekly to verify the latest approved brand guidelines and budget sheets are current and flag accidental overwrites.",
+      "Compare yesterday's version of budget-2026.xlsx against the broken formula edit in Dropbox, confirm the clean revision, and restore it after I approve.",
+      "Set up a structured Dropbox file request link for external launch photographers with clear naming instructions and track incoming raw deliveries."
     ],
     "duckdb": [
-      "Query orders-2026.parquet and show monthly net revenue and refund rate by country.",
-      "Join customers.csv and invoices.csv to find the top 20 accounts by lifetime spend.",
-      "Find duplicate email addresses and missing postal codes across all CSV exports in data/."
+      "Query orders-2026.parquet with DuckDB every Monday to compute net revenue, refund rates, and margin by country, flagging any region dropping more than 10%.",
+      "Join customers.csv, invoices.csv, and churn exports in DuckDB to rank our top 20 lifetime accounts and isolate cohort patterns driving expansion.",
+      "Run a full data-hygiene audit across every CSV in data/ with DuckDB to catch duplicate emails, broken dates, and missing postal codes before import."
     ],
     "dune": [
-      "Fetch the latest results from our saved weekly active wallets dashboard on Dune.",
-      "Find existing Dune tables tracking USDC transfer volume on Base over the last 30 days.",
-      "Update our protocol fees query to exclude internal treasury rebalances and re-run it."
+      "Pull our weekly active wallets and USDC transfer metrics from Dune every Monday, correlate spikes with protocol launches, and compile an onchain growth brief.",
+      "Discover curated Base stablecoin tables on Dune, verify their coverage against our treasury addresses, and assemble a clean liquidity comparison sheet.",
+      "Refactor our saved Dune protocol-fees query to exclude internal treasury rebalances, re-run it, and verify historical totals align before updating the dashboard."
     ],
     "edgartools": [
-      "Pull the Risk Factors and MD&A revenue breakdown from Apple's latest 10-K.",
-      "List all Form 4 insider buys and sells at Datadog over the last six months.",
-      "Compare operating margins and R&D spend across the latest 10-Q filings for three public peers."
+      "Diff Risk Factors and MD&A revenue disclosures between Apple's latest 10-K and the prior year's filing to surface newly added material risks.",
+      "Track six months of Form 4 insider buys and sells alongside 13F institutional shifts for our public peer set and compile a conviction summary.",
+      "Extract operating margins, R&D intensity, and cash conversion across the latest 10-Q filings for three public peers into a side-by-side financial sheet."
     ],
     "elevenlabs": [
-      "Generate a calm, natural 30-second product launch voiceover using our approved voice.",
-      "Create three crisp UI click and transition sound effects for our release video.",
-      "Dub our 90-second demo narration into Spanish while keeping the original pacing."
+      "Produce a complete launch-video audio pack in ElevenLabs: a 30-second voiceover in our approved voice, matched UI transition SFX, and clean stem exports.",
+      "Dub our 90-second product demo narration into Spanish and German in ElevenLabs while preserving original pacing and timing cues for each scene.",
+      "Generate three pacing and tone variations of our onboarding voiceover script with subtle SFX accents so I can pick the final cut in Inbox."
     ],
     "emails": [
-      "Find every unread email from our accountant this month and list any open questions.",
-      "Summarize the supplier pricing thread from last week and pull out the final unit quotes.",
-      "Draft a polite reply confirming Thursday's delivery window and hold it for my approval."
+      "Triage my inbox every morning: pull vendor quotes, invoices, and contract deadlines into our project tracker, and leave reply drafts waiting in Inbox for my sign-off.",
+      "Track every unread thread from our accountant and legal counsel this month, assemble a single open-questions brief, and prepare grounded reply drafts for approval.",
+      "Reconcile supplier pricing threads from the last 30 days into a unit-cost comparison table and draft our confirmation email for Thursday's delivery window."
     ],
     "eur-lex": [
-      "Look up GDPR Article 28 on processor obligations and give me the official EUR-Lex link.",
-      "Find the EU AI Act (Regulation 2024/1689) provisions covering transparency obligations.",
-      "Check the latest consolidated text and CELEX number for the Digital Services Act."
+      "Audit our vendor DPA against GDPR Article 28 processor obligations with official EUR-Lex links and flag every clause missing mandatory audit or subprocessor terms.",
+      "Map our product release roadmap against EU AI Act (Regulation 2024/1689) transparency rules and compile an obligation matrix citing exact articles.",
+      "Cross-check our Estonian terms against the latest consolidated Digital Services Act text on EUR-Lex and update our compliance wiki with CELEX references."
     ],
     "european-law": [
-      "Look up Germany's commercial code (HGB) rules on statutory invoice retention periods.",
-      "Find the Swedish Employment Protection Act provisions on notice periods.",
-      "Pull the relevant articles of Spain's data protection statute (LOPDGDD) on employee privacy."
+      "Compare statutory invoice retention periods under Germany's HGB against our archiving policy across Austria, Spain, and Sweden to produce one EU retention matrix.",
+      "Check Swedish Employment Protection Act notice periods and Spain's LOPDGDD employee-privacy rules before hiring, summarizing mandatory contract clauses.",
+      "Verify our European expansion checklist against official national statutes in Germany, Ireland, and Poland so local counsel receives exact article citations."
     ],
     "exa": [
-      "Find recent technical engineering blog posts explaining how teams build zero-downtime Postgres migrations.",
-      "Fetch clean Markdown text from these five competitor documentation pages so we can compare them.",
-      "Build a list of open-source local-first developer tools launched in the last six months with links."
+      "Search engineering blogs and open-source repos with Exa for zero-downtime Postgres migration patterns, then synthesize a trade-off memo with primary links.",
+      "Fetch clean Markdown from five competitor documentation portals via Exa every month and diff their API limits, pricing tiers, and self-hosting support.",
+      "Build a curated dossier of open-source local-first developer tools launched in the last six months with architecture notes, licenses, and repository links."
     ],
     "excalidraw": [
-      "Turn our Hub-to-sandbox architecture Mermaid diagram into a clean Excalidraw PNG.",
-      "Sketch a three-step onboarding flow diagram with clear labels and save it as SVG.",
-      "Redraw the payment webhook sequence as a hand-drawn style diagram for the spec."
+      "Turn our Hub-to-sandbox architecture Mermaid specs into a consistent set of hand-drawn Excalidraw PNG and SVG diagrams matching our documentation palette.",
+      "Redraw our payment webhook and onboarding flows as editable Excalidraw diagrams so engineering and design can keep refining them alongside the spec.",
+      "Convert our quarterly system architecture notes into a layered visual walkthrough in Excalidraw and export crisp dark and light assets for the deck."
     ],
     "fal-ai": [
-      "Check pricing and inputs for the top fast image-editing models on fal.ai before running a batch.",
-      "Generate four editorial product background variations at 16:9 using our chosen model.",
-      "Upscale this 1080p still frame to 4K on fal.ai and save it to our assets folder."
+      "Compare speed, inputs, and credit cost across top image-editing models on fal.ai first, then run a controlled 16:9 editorial backdrop batch within budget.",
+      "Generate four product scene variations on fal.ai, upscale the winning 1080p frame to 4K, and save labeled finals directly into our campaign assets folder.",
+      "Run a structured image-to-video motion test across three candidate stills on fal.ai and present side-by-side outputs with exact credit spend."
     ],
     "fastmail": [
-      "Search my Fastmail inbox for every receipt from airlines and hotels in Q1.",
-      "What events are on my Fastmail calendar this Friday afternoon?",
-      "Draft a reply to Alex's domain transfer email and save it in Drafts for me to review."
+      "Sweep my Fastmail inbox every quarter for airline, hotel, and SaaS receipts, match them against card charges, and organize a close-ready expense pack.",
+      "Cross-check my Fastmail calendar against pending email commitments each morning to catch scheduling clashes early and leave draft replies ready for review.",
+      "Triage Alex's domain-transfer thread in Fastmail, verify DNS and registrar steps, and save a clear reply in Drafts for my final check."
     ],
     "fathom": [
-      "Pull every action item and owner promised during yesterday's customer advisory call.",
-      "Search our Fathom recordings from this month for every mention of annual billing.",
-      "Draft a follow-up email to the prospect quoting the exact timeline we agreed on the call."
+      "Review every Fathom customer advisory and sales call from this week, extract committed action items with owners, and queue tailored follow-up emails for approval.",
+      "Analyze all Fathom call transcripts from this month for mentions of annual billing, security, or self-hosting and compile an exact-quote objection brief.",
+      "Turn yesterday's prospect call transcript in Fathom into a crisp follow-up email quoting the exact timeline we agreed on, waiting in Inbox for sign-off."
     ],
     "ffmpeg": [
-      "Convert demo-raw.mov to web-ready H.264 MP4 at 1080p with AAC audio under 15 MB.",
-      "Trim hero-loop.mp4 from 00:04 to 00:18 and strip the audio track.",
-      "Extract crisp PNG frames at 1 fps from launch-cut.mp4 so we can inspect pacing."
+      "Transcode demo-raw.mov into a full web delivery pack with FFmpeg: 1080p H.264 MP4 under 15 MB, silent hero loop, and 1 fps QA review frames.",
+      "Batch-process every clip in launch-cuts/ to normalize loudness, trim dead intros, strip unused audio tracks, and package web-optimized MP4 and WebM files.",
+      "Extract frame-accurate PNG sequences at 2 fps from our launch film so we can run a visual pacing audit before locking the final master."
     ],
     "figma": [
-      "Read the Pricing Cards frame from this Figma URL and list every spacing, font and color token.",
-      "Compare the component states in the Mobile Nav Figma frame against what we shipped.",
-      "Pull the exact copy and hierarchy from the Onboarding Modal design before we build it."
+      "Compare every component state in our Figma design system against live production CSS and screenshots, then file a prioritized list of visual regressions and token mismatches.",
+      "Extract every spacing, typography, color token, and exact copy string from the Onboarding Modal Figma frame into a developer-ready implementation spec.",
+      "Inspect our Mobile Nav and Pricing Cards Figma frames before sprint kickoff to surface missing edge states, long-string overflows, and contrast risks."
     ],
     "figma-code-connect": [
-      "Map our Button and Badge Figma components to their React implementations in src/ui/.",
-      "Check which Figma design system components are still missing Code Connect links.",
-      "Update the Dialog Code Connect snippet after we renamed the onDismiss prop."
+      "Scan our entire Figma design system for components missing Code Connect links, then map Button, Badge, and Dialog to their real React code in src/ui/.",
+      "Scan recent component prop renames like onDismiss across src/ui/, update every stale Figma Code Connect snippet, and verify Dev Mode stays in sync.",
+      "Build a complete Code Connect coverage report pairing each Figma component with its live repository file so engineers stop guessing snippets."
     ],
     "firebase": [
-      "Summarize the top five Crashlytics crashes in the latest iOS release by affected users.",
-      "Inspect our Firestore security rules for any collections accidentally open to all signed-in users.",
-      "Deploy the updated Cloud Functions and Hosting rules to our staging Firebase project."
+      "Triage the top Crashlytics crashes after every iOS and Android release, map stack traces to recent commits, and open draft bug-fix branches for the worst ones.",
+      "Test our Firestore and Storage security rules against every client query path, flag collections exposed too broadly, and prepare a locked-down rules patch.",
+      "Validate updated Cloud Functions and Hosting rules in our staging Firebase project, verify smoke tests pass, and queue the production deploy for my sign-off."
     ],
     "fireflies": [
-      "Summarize the decisions and open questions from Tuesday's architecture review call.",
-      "Find every Fireflies transcript this quarter where a customer asked about self-hosting.",
-      "Pull exact quotes from the design critique call about the mobile inbox layout."
+      "Synthesize decisions, open technical risks, and assigned next steps from this week's architecture review transcripts in Fireflies into our project wiki.",
+      "Mine every Fireflies call transcript from this quarter where customers asked about self-hosting or pricing and rank the top deal blockers with verbatim quotes.",
+      "Pull every verbatim quote from our design critique call about the mobile inbox layout and map each point to concrete UI polish tasks."
     ],
     "flighty": [
-      "Is my evening flight to London on time, and which terminal and gate is it leaving from?",
-      "Check my connection window in Frankfurt tomorrow and flag any delay risk.",
-      "How many flights and miles have I logged in Flighty so far this year?"
+      "Monitor my upcoming Flighty trips for gate changes, aircraft delays, and tight Frankfurt connection windows, alerting me early with backup routing options.",
+      "Summarize my Flighty flight history at year-end to compile total flights, miles, delay hours, and country counts for travel-tax and expense records.",
+      "Check tonight's London departure status, terminal, inbound aircraft, and weather risk in Flighty two hours before boarding so I leave at the right time."
     ],
     "flyctl": [
-      "Tail the last 200 log lines from our production Fly.io app in fra and iad.",
-      "List all running Fly Machines, their regions, memory sizes and health check status.",
-      "Scale our worker process group to two machines in ams after verifying the deploy."
+      "Watch Fly Machines across fra, iad, and ams for memory pressure or failed health checks, pull crash logs, and prepare a scaling or fix plan.",
+      "Inventory all Fly.io apps, volumes, certificates, and regional machine sizes monthly to spot unused capacity and draft a cost-reduction checklist.",
+      "Verify a new worker release in staging on Fly.io, confirm healthy logs across regions, and stage scaling to two machines in ams for my approval."
     ],
     "forgejo": [
-      "List all open pull requests and issues labeled bug on our Codeberg repository.",
-      "Check the latest Forgejo Actions run logs to see why the Linux package build failed.",
-      "Create a new issue for the backup restore regression and tag it for the 1.2 milestone."
+      "Triage new bug issues and pull requests on our Forgejo repository every morning, inspect failing Actions logs, and prepare draft fix branches for review.",
+      "Trace why the Linux package build failed in Forgejo Actions, reproduce the error in a sandbox, and push a tested workflow patch to a review branch.",
+      "Compile every pull request and closed issue in the 1.2 milestone into release notes, verify open regressions, and stage the release draft for approval."
     ],
     "foundry": [
-      "Compile the Solidity contracts and run the full fuzz test suite with gas reporting.",
-      "Run our invariant tests against a local fork of Ethereum mainnet at the latest block.",
-      "Compare gas usage of the refactored vault withdraw function against main."
+      "Compile our Solidity contracts, run full fuzz and mainnet-fork invariant suites in Foundry, and report every failing property or gas regression against main.",
+      "Profile gas usage across the refactored vault withdraw path in Foundry, propose storage-packing optimizations, and benchmark savings with exact snapshots.",
+      "Run a pre-audit Foundry test campaign covering edge-case reentrancy and rounding invariants, summarizing uncovered branches for our security review."
     ],
     "frame-io": [
-      "List all unresolved reviewer comments on launch-film-v4 with their exact timecodes.",
-      "Which video cuts in the Q2 Campaign folder are still waiting on final sign-off?",
-      "Reply at 00:42 on v4 confirming we tightened the transition and swapped the music cue."
+      "Sweep every video cut in our Q2 Campaign Frame.io folder for unresolved reviewer comments, group edits by exact timecode, and build a prioritized cut checklist.",
+      "Track which campaign cuts on Frame.io are still waiting on final sign-off ahead of launch day and compile a status summary with open feedback items.",
+      "Cross-check our updated v5 render against every timecode note on launch-film-v4 and draft clear resolution replies at 00:42 for my approval."
     ],
     "fred": [
-      "Pull US CPI inflation and 10-year Treasury yield series from FRED over the last five years.",
-      "Compare Euro Area and US unemployment rates monthly since January 2022 as a CSV.",
-      "Fetch the latest Federal Funds Effective Rate observations and plot the 24-month trend."
+      "Pull US CPI inflation, Federal Funds Effective Rate, and 10-year Treasury yields from FRED monthly and update our macro assumptions CSV and trend charts.",
+      "Compare Euro Area and US unemployment, inflation, and rate spreads since January 2022 from FRED into a clean board-ready briefing pack.",
+      "Track housing, payrolls, and credit spread series in FRED every Friday and highlight any indicator crossing a 12-month extreme."
     ],
     "freecad": [
-      "Inspect the wall thickness and fillet radii on the bracket open in FreeCAD.",
-      "Export the active assembly in FreeCAD as both STEP for machining and STL for test printing.",
-      "Run a quick FEM stress check on the mounting arm with a 50 N downward load."
+      "Inspect wall thicknesses, fillet radii, and interference clearances on our open FreeCAD assembly, then run a 50 N FEM stress check on the mounting arm.",
+      "Export the verified active FreeCAD assembly into both machining-ready STEP and test-print STL files alongside a tolerance and mass summary.",
+      "Iterate bracket rib geometry inside our open FreeCAD model, re-run FEM stress checks after each change, and document safety-factor gains."
     ],
     "front": [
-      "Which messages in our Support Front inbox have been waiting over four hours for a first reply?",
-      "Summarize the full email thread with Acme Corp about their annual invoice adjustment.",
-      "Draft replies for the three refund requests in Billing and leave them in Front for my approval."
+      "Triage our Support Front inbox every morning: flag conversations waiting over four hours, pull account context, and leave draft replies ready for my sign-off.",
+      "Reconstruct the entire Acme Corp billing thread in Front alongside invoice records so I have every promised credit and deadline in one concise brief.",
+      "Group pending refund requests in our Billing Front inbox, verify eligibility against our policy, and save tailored response drafts for my approval."
     ],
     "gcp": [
-      "Check Cloud Logging for 5xx errors on our Cloud Run API service over the last hour.",
-      "List all Compute Engine VMs and GKE clusters across our prod project with their regions.",
-      "Check our Cloud SQL backups and confirm the last automated snapshot succeeded."
+      "Trace 5xx error bursts on our Cloud Run API through Cloud Logging and recent revisions, isolate the regression, and stage a traffic rollback if needed.",
+      "Check Compute Engine VMs, GKE clusters, and Cloud SQL backups across our production project weekly, flagging idle spend and any missed backup windows.",
+      "Verify our latest Cloud SQL automated snapshot and failover readiness, document gaps against our recovery targets, and update our ops wiki."
     ],
     "github": [
-      "Which open pull requests are waiting on my review, and do any have failing CI checks?",
-      "Pull the failed GitHub Actions job logs for PR #412 and summarize the root cause.",
-      "Draft release notes for v1.2.0 from every pull request merged since the last tag."
+      "Watch our open PRs every morning: reproduce any failing CI run in a sandbox, push a fix to a review branch, and queue anything blocked for my Inbox.",
+      "Audit every PR merged since v1.2.0 against our changelog, migration notes, and open issues, then open a release PR with the full notes and breaking-change checklist.",
+      "Triage every new bug report as it lands, test whether it reproduces against main, link related PRs, and open a draft fix branch for high-impact bugs."
     ],
     "gitlab": [
-      "List open merge requests targeting main that have unresolved review threads.",
-      "Inspect the failing GitLab CI job log on pipeline #9842 and pinpoint the broken test.",
-      "Summarize issues closed in the 2.4 milestone to prepare our release changelog."
+      "Watch open merge requests targeting main every morning, diagnose failing GitLab CI jobs from build logs, and push tested fixes to review branches.",
+      "Surface unresolved review threads and stalled merge requests across the 2.4 milestone, flag release blockers, and draft the full release changelog.",
+      "Profile our slowest GitLab CI pipeline stages over the last 30 runs, identify cache misses or redundant jobs, and open a pipeline optimization MR."
     ],
     "gleif": [
-      "Look up the Legal Entity Identifier for Pill Technologies OÜ and check its registration status.",
-      "Verify the registered address, legal parent and next renewal date for this vendor's LEI.",
-      "Confirm whether two European counterparties share the same ultimate parent in GLEIF."
+      "Verify the Legal Entity Identifier, registered address, parent structure, and renewal status for every new European counterparty before we sign an MSA.",
+      "Screen our entire vendor roster against GLEIF quarterly to confirm whether any suppliers share the same ultimate parent or have lapsed LEI registrations.",
+      "Check Pill Technologies OÜ's GLEIF registration details and upcoming renewal window alongside our corporate governance calendar."
     ],
     "gltf-tools": [
-      "Inspect mascot.glb and report its mesh count, texture sizes and estimated GPU memory.",
-      "Validate product-model.gltf against the Khronos glTF spec and list any warnings.",
-      "Compress textures to WebP and apply Draco compression so the GLB loads under 2 MB."
+      "Inspect every GLB and glTF asset in assets/3d/ against the Khronos spec, report mesh counts and GPU memory, and flag files exceeding our web budget.",
+      "Optimize mascot.glb with WebP texture compression and Draco geometry so it loads under 2 MB without visible quality loss, and log before-and-after metrics.",
+      "Run a pre-release glTF Transform pipeline across our AR product models to resize oversized textures, validate geometry, and verify clean web rendering."
     ],
     "google-analytics": [
-      "Which landing pages drove the most downloads and highest engagement over the last 30 days?",
-      "Compare desktop versus mobile conversion rates in our GA4 signup funnel this month.",
-      "Show our top organic search and referral traffic sources week over week."
+      "Measure GA4 landing page performance every Monday, ranking which pages drove qualified downloads and flagging sudden engagement drops by channel.",
+      "Compare desktop versus mobile conversion rates across every step of our GA4 signup funnel this month and isolate where mobile visitors stall.",
+      "Track week-over-week organic search and referral cohorts in GA4, correlate surges with recent launches, and assemble a growth attribution brief."
     ],
     "google-places": [
-      "Find quiet coffee shops with good reviews open after 7 PM near Ahtri 12 in Tallinn.",
-      "Check opening hours, phone numbers and ratings for three printers near our London hotel.",
-      "Compare walking distance and ratings for the top five lunch spots near the conference venue."
+      "Build a vetted Tallinn work-trip shortlist from Google Places: quiet coffee shops open past 7 PM near Ahtri 12, nearby printers, and top-rated lunch venues.",
+      "Compare walking distance, opening hours, phone numbers, and recent reviews for five client dinner spots near our conference venue into a clean decision sheet.",
+      "Verify current opening hours, holiday closures, and contact details for three local print shops near our London hotel before we send rush files."
     ],
     "google-search-console": [
-      "Which pages lost organic clicks over the last 28 days compared to the prior period?",
-      "Find search queries where we rank positions 6 to 15 with high impressions and low CTR.",
-      "List any pages on pill.dev that Google flagged with indexing or canonical issues."
+      "Diagnose Google Search Console every Monday for pages losing organic clicks over the last 28 days, correlate drops with query shifts, and list recovery fixes.",
+      "Find high-impression queries ranking positions 6 to 15 with weak CTR in Search Console, then draft sharper titles and meta descriptions for each page.",
+      "Sweep pill.dev indexing, coverage, and canonical warnings in Google Search Console weekly and produce a prioritized technical SEO fix list."
     ],
     "google-workspace": [
-      "Find the Q1 supplier invoices in Gmail and Drive, and list any unpaid balances.",
-      "Find a 45-minute slot on Google Calendar when all four product leads are free this week.",
-      "Summarize the unresolved comments in our Launch Plan Google Doc and draft a status email."
+      "Sweep Gmail and Google Drive before month-end close to gather every Q1 supplier invoice, flag unpaid balances, and organize PDFs into our close folder.",
+      "Summarize unresolved comments across our Launch Plan Google Doc, coordinate a free 45-minute Google Calendar slot for all four leads, and draft a status email for approval.",
+      "Triage unread client threads in Gmail alongside linked Drive specs every morning and queue concise reply drafts in my Inbox for sign-off."
     ],
     "govinfo": [
-      "Pull the current text of 17 U.S.C. § 107 on fair use from the US Code on GovInfo.",
-      "Search the Federal Register for final rules published by the FTC on negative-option billing.",
-      "Check the latest status and full text of the congressional bill referenced in this memo."
+      "Cross-check our US subscription checkout flow against FTC final rules on negative-option billing in the Federal Register and list required UI disclosures.",
+      "Pull the exact US Code text of 17 U.S.C. § 107 on fair use from GovInfo and map statutory factors onto our training-data policy memo.",
+      "Track the latest congressional bill status and full text referenced in our policy brief every week and summarize committee amendments."
     ],
     "grafana": [
-      "Query Prometheus in Grafana for p95 API latency over the last 24 hours by route.",
-      "Check which Grafana alert rules are currently firing or muted.",
-      "Search Loki logs for out-of-memory kills in the worker namespace since yesterday's deploy."
+      "Query Prometheus p95 latency and Loki OOM kills across production routes after every deploy, correlate regressions with commits, and file a diagnostic brief.",
+      "Prune firing, flapping, and stale muted alert rules in Grafana each week, then draft cleaner thresholds and silence updates for my approval.",
+      "Trace worker namespace restarts from Loki logs into Prometheus memory curves and update our service health dashboard once I sign off."
     ],
     "granola": [
-      "Pull all action items and decisions from my Granola meeting notes this week.",
-      "What did the design partner say about mobile notifications in our Granola call last Thursday?",
-      "Combine my last three hiring debrief notes into a side-by-side candidate summary."
+      "Sweep all my Granola meeting notes every Friday to extract every promise, decision, and unresolved question into a clean weekly follow-up tracker.",
+      "Combine my last three hiring debrief notes in Granola into a structured side-by-side candidate matrix comparing technical depth, strengths, and open concerns.",
+      "Trace every design-partner comment on mobile notifications across recent Granola transcripts and turn them into scoped product improvements."
     ],
     "greenhouse": [
-      "Which active candidates in Greenhouse have been sitting in Take-Home Review for over a week?",
-      "Summarize submitted scorecards for the Final Round candidates on our Rust Engineer role.",
-      "List open jobs by department with current applicant counts and offer conversion rates."
+      "Check active Greenhouse pipelines every morning for candidates stuck in Take-Home Review past five days and compile an owner-by-owner unblocking list.",
+      "Synthesize all submitted Final Round scorecards for our Rust Engineer candidates in Greenhouse into a side-by-side hiring committee brief.",
+      "Analyze open Greenhouse roles monthly by department, applicant source, and offer conversion rate to highlight which sourcing channels actually close."
     ],
     "growthbook": [
-      "Summarize the conversion lift and statistical significance of our pricing-page experiment.",
-      "Which feature flags in GrowthBook are still at 100% rollout and ready to clean up?",
-      "Draft a 10% staged rollout rule for the new onboarding checklist flag for my approval."
+      "Evaluate our pricing-page experiment in GrowthBook for conversion lift, guardrail metrics, and statistical power, then draft a ship-or-iterate memo.",
+      "Clean up GrowthBook every two weeks for feature flags sitting at 100% rollout, map where they live in code, and open cleanup PRs to retire them.",
+      "Draft a 10% staged rollout rule for the new onboarding checklist flag with clear rollback criteria and hold publishing for my approval."
     ],
     "gusto": [
-      "List all active employees and contractors in Gusto along with their departments and start dates.",
-      "Check which team members have approved or pending time-off requests next month.",
-      "Summarize total gross pay and contractor payouts by quarter from our historical Gusto records."
+      "Reconcile active Gusto employees and contractors quarterly against our org roster, flagging missing department tags, upcoming anniversaries, or stale contractor records.",
+      "Reconcile historical quarterly gross pay and contractor payouts from Gusto against our finance budget to track payroll burn and forecast runway.",
+      "Cross-check approved and pending Gusto time-off requests against sprint milestones each Monday and stage routine hour or profile updates for my approval."
     ],
     "helm": [
-      "Render the upgraded payments Helm chart locally and diff what changes before we apply it.",
-      "List all Helm releases in the production namespace with their current chart versions and status.",
-      "Roll back the api-gateway Helm release to revision 14 after verifying the error spike."
+      "Render our upgraded payments Helm chart locally, diff every generated Kubernetes manifest against production, and flag risky permission or image changes before apply.",
+      "Check every Helm release across production namespaces for outdated chart versions, drifted values, or failed upgrades, and assemble an upgrade plan.",
+      "Verify the error spike on api-gateway against its latest Helm revision diff and stage a clean rollback to revision 14 for my approval."
     ],
     "help-scout": [
-      "Summarize the most common bug reports in our Help Scout inbox over the last 14 days.",
-      "Pull the full conversation history for customer@example.com before our account call.",
-      "Which Help Scout Docs articles are linked most often in support replies this month?"
+      "Cluster recurring bug reports and friction themes across our Help Scout inbox every Friday and turn the top five patterns into an engineering triage brief.",
+      "Build a pre-call renewal dossier from every Help Scout conversation, escalation, and linked doc for our enterprise account so we walk in prepared.",
+      "Measure which Help Scout Docs articles support links most often each month and flag repeated customer questions that still lack clear documentation."
     ],
     "heroku": [
-      "Check our production Heroku app logs and dyno status after the memory quota warning.",
-      "List recent releases on api-prod and show which commit and config vars changed.",
-      "Roll back api-prod to v148 after confirming the migration caused the 500 errors."
+      "Correlate Heroku production memory warnings, dyno restarts, and recent config-var releases to isolate the root cause and draft a rollback or scaling plan.",
+      "Review every Heroku app, add-on tier, and Postgres plan monthly, flag overprovisioned dynos, and prepare a cost-savings checklist for my review.",
+      "Verify whether our latest migration triggered the 500 spike on api-prod and queue a rollback to v148 in my Inbox for fast sign-off."
     ],
     "hetzner-cloud": [
-      "List all Hetzner Cloud servers across fsn1 and hel1 with their type, IP and monthly cost.",
-      "Check firewall rules attached to our build runners to make sure only port 22 and 443 are open.",
-      "Create a snapshot of db-replica-01 before resizing it to a larger volume."
+      "Inspect all Hetzner Cloud servers, volumes, and load balancers across fsn1 and hel1 monthly, verify firewall ports stay locked to 22 and 443, and report waste.",
+      "Snapshot db-replica-01 before resizing its volume, verify replication lag and disk health, and pause for my approval before executing the resize.",
+      "Monitor build runner load across our Hetzner fleet each week and draft a right-sized server and firewall provisioning plan when queues back up."
     ],
     "hibob": [
-      "Who on the engineering team is out on holiday next week according to HiBob?",
-      "Pull our current headcount by department and country from the HiBob org chart.",
-      "Which new hires are starting in the next 30 days so we can prepare their onboarding?"
+      "Check upcoming HiBob engineering holiday schedules against our release calendar every Monday and flag any sprint week with thin on-call coverage.",
+      "Compile a monthly headcount, country, and department breakdown from the HiBob org chart alongside quarterly hiring-plan variances.",
+      "Identify every new hire starting in the next 30 days in HiBob and generate a tailored pre-boarding checklist for IT, access, and team leads."
     ],
     "hledger": [
-      "Generate a monthly income statement and balance sheet for 2026 from main.journal.",
-      "Import and categorize March's bank CSV against our hledger chart of accounts.",
-      "Verify that every checking and credit card account matches its closing bank statement balance."
+      "Import and categorize March's bank CSV into our hledger chart of accounts, verify every checking and card balance matches statements, and flag discrepancies.",
+      "Generate a monthly income statement, balance sheet, and cash-burn trend from main.journal and highlight every expense category up more than 15%.",
+      "Run a pre-close audit across all 2026 hledger journals to catch uncategorized postings, duplicate transfers, or broken currency conversions."
     ],
     "honeycomb": [
-      "Run a BubbleUp query on slow checkout traces over 2 seconds to see what they have in common.",
-      "Check our API availability SLO burn rate over the last 7 days.",
-      "Which customer tenant IDs are generating the highest rate of 429 errors today?"
+      "Run a BubbleUp investigation whenever checkout traces cross 2 seconds, isolate the shared tenant, deploy, or query dimension, and file a fix brief.",
+      "Track API availability SLO burn rates across all production services each morning and alert my Inbox early whenever burn threatens the monthly budget.",
+      "Trace today's 429 rate-limit spike by customer tenant ID and endpoint in Honeycomb, then recommend targeted quota adjustments or client retry fixes."
     ],
     "hospitable": [
-      "Show all check-ins and check-outs across our properties for the next seven days.",
-      "Pull unanswered guest messages in the Hospitable inbox and draft replies for my approval.",
-      "Summarize expected payouts and occupancy rates by property for next month."
+      "Map all check-ins, check-outs, and turnover gaps across our Hospitable properties every morning and compile a clean cleaning and maintenance schedule.",
+      "Triage unanswered guest messages in Hospitable against house rules and booking details, then hold tailored reply drafts in my Inbox for approval.",
+      "Forecast next month's expected payouts, occupancy gaps, and seasonal pricing opportunities by property from Hospitable booking history."
     ],
     "hostinger": [
-      "List all active VPS servers and domains on our Hostinger account with renewal dates.",
-      "Check the DNS records for our marketing microsite and add the new TXT verification record.",
-      "Restart the staging WordPress VPS and verify disk usage is under 80%."
+      "Check all Hostinger VPS machines, websites, and domains every month for upcoming renewals, disk usage over 80%, and stale DNS records.",
+      "Verify DNS records across our marketing microsite, stage the new TXT verification and mail records cleanly, and confirm propagation after my approval.",
+      "Check disk headroom and error logs on our staging WordPress VPS, clear safe temp files, and restart services only after confirming no active deploys."
     ],
     "hubspot": [
-      "Which deals closing this month in HubSpot have had no contact activity in 10 days?",
-      "Pull every open support ticket and recent sales note associated with Northwind Corp.",
-      "Update the close date and next-step note on the Acme deal after I confirm."
+      "Flag every HubSpot deal closing this month that has gone quiet for 10 days, cross-check open support tickets, and queue tailored follow-ups for approval.",
+      "Assemble a full account brief for Northwind Corp combining HubSpot sales notes, deal history, and open support tickets ahead of our renewal call.",
+      "Draft close-date updates and structured next-step notes on active pipeline deals after each call, holding every CRM write for my confirmation."
     ],
     "huggingface": [
-      "Find the top open-weight speech-to-text models on Hugging Face under an MIT or Apache license.",
-      "Download the quantized GGUF weights from our private model repo into models/.",
-      "Check the status and logs of our latest fine-tuning job running on Hugging Face Hub."
+      "Benchmark open-weight MIT and Apache speech-to-text models on Hugging Face by accuracy, latency, and VRAM footprint, then recommend our best local candidate.",
+      "Download quantized GGUF weights from our private Hugging Face model repo, verify checksums locally, and update our inference benchmark notes.",
+      "Monitor our active fine-tuning job on Hugging Face Hub, inspect training logs for loss plateaus or crashes, and summarize evaluation results when it finishes."
     ],
     "imagemagick": [
-      "Resize every PNG in screenshots/ to 1600px wide and convert them to optimized WebP.",
-      "Crop all team portraits in avatars/ to centered 512×512 squares and strip EXIF metadata.",
-      "Convert this batch of iPhone HEIC product photos into 85%-quality JPEGs for the catalog."
+      "Batch-process screenshots/ into responsive 1600px and 800px optimized WebP sets with ImageMagick, verify file sizes, and report total page-weight savings.",
+      "Crop all team portraits in avatars/ into centered 512×512 squares, normalize color profiles, and strip every EXIF metadata tag before publishing.",
+      "Convert our incoming batch of iPhone HEIC product photos into 85%-quality catalog JPEGs and WebP thumbnails with consistent framing and naming."
     ],
     "imessage": [
-      "Find the address and door code Sam texted me on iMessage last weekend.",
-      "Summarize unread iMessage threads from today that need a reply before tonight.",
-      "Draft an iMessage to Maya confirming dinner at 7:30 PM and wait for my yes before sending."
+      "Triage my unread iMessage threads every evening, pull out time-sensitive asks or logistics like door codes and addresses, and draft quick replies waiting for my yes.",
+      "Search past iMessage threads with vendors and teammates for agreed delivery times or contact details so nothing gets buried in chat history.",
+      "Review tonight's dinner plans with Maya from our iMessage thread, check calendar conflicts, and queue a confirmation text waiting for my approval before sending."
     ],
     "inbody": [
-      "Compare my skeletal muscle mass and body fat percentage across my last five InBody scans.",
-      "How has my segmental lean balance changed since January?",
-      "Summarize my weight, visceral fat level and basal metabolic rate trend over the past year."
+      "Track skeletal muscle mass, body fat percentage, visceral fat, and BMR across my last five InBody scans to see whether my training block is actually working.",
+      "Analyze my segmental lean balance changes since January across arms, legs, and trunk and highlight any left-right asymmetries worth addressing.",
+      "Build a 12-month body-composition progress brief from my InBody scan history showing exact rates of lean mass gain versus fat loss."
     ],
     "incident-io": [
-      "Summarize all SEV1 and SEV2 incidents from this quarter along with their root causes.",
-      "Who is currently on call for the Core Infrastructure schedule in incident.io?",
-      "List open incident follow-up actions that are past their target due date."
+      "Analyze every SEV1 and SEV2 incident from the past quarter in incident.io, group recurring root causes, and compile an engineering reliability roadmap.",
+      "Track overdue incident follow-up actions across teams every Monday, cross-check them against merged PRs, and draft status updates for my approval.",
+      "Pull the live timeline, active alerts, and current on-call responders for today's incident and assemble a clear stakeholder update for my sign-off."
     ],
     "intercom": [
-      "Summarize the top recurring billing questions in Intercom conversations this week.",
-      "Pull the full Intercom ticket history for Enterprise account Meridian before our renewal call.",
-      "Add an internal note on conversation #84219 with the root cause from our engineering logs."
+      "Analyze Intercom billing and onboarding conversations every week to quantify top support drivers and file a product-fix brief with real customer quotes.",
+      "Assemble a complete pre-renewal dossier for Meridian from Intercom ticket history, response times, and unresolved bugs before we talk pricing.",
+      "Correlate Intercom conversation #84219 with our production engineering logs and post a clear internal root-cause note for support without replying externally."
     ],
     "japan-laws": [
-      "Pull the current text of Article 27 of Japan's Act on the Protection of Personal Information (APPI).",
-      "Search e-Gov Laws for the Companies Act provisions governing remote board meetings.",
-      "Read the latest revision of Japan's Electronic Signature and Certification Business Act."
+      "Audit our Japanese user-consent flow against Article 27 of Japan's APPI on e-Gov Laws, translating key third-party transfer exceptions for our legal brief.",
+      "Verify Japan Companies Act provisions governing remote board meetings and electronic signatures from e-Gov Laws before drafting our Japan subsidiary resolutions.",
+      "Track current revisions to Japan's Electronic Signature and Certification Business Act on e-Gov Laws and update our Asia-Pacific compliance table."
     ],
     "jira": [
-      "Which Jira issues in the current sprint are still In Progress with two days left?",
-      "Group all unresolved P1 bugs under the Mobile 1.0 epic by assignee.",
-      "Create a Jira bug ticket from this Sentry stack trace and link it to the Payments epic."
+      "Watch our active Jira sprint daily for stalled In Progress tickets or unowned P1 bugs under the Mobile 1.0 epic, and prepare a morning triage brief.",
+      "Turn verified production Sentry stack traces into structured Jira bug tickets linked to the right epic and release version, waiting for my approval.",
+      "Reconcile every Jira issue resolved in the current release version against merged pull requests to catch missing tickets or untested scope before shipping."
     ],
     "jupyter": [
-      "Re-run revenue-forecast.ipynb top to bottom and export a clean HTML report without code cells.",
-      "Convert cohort-analysis.ipynb into a Reveal.js slide deck for Friday's review.",
-      "Strip all cached outputs from notebooks/ so our git diff stays clean."
+      "Re-run revenue-forecast.ipynb top to bottom after every monthly close, verify assertions pass, and export a clean code-free HTML board report.",
+      "Execute cohort-analysis.ipynb with fresh Q2 exports and compile a Reveal.js slide deck ready for Friday's product review.",
+      "Check every Jupyter notebook in notebooks/ before commit to strip cached outputs, catch broken cell order, and keep git diffs readable."
     ],
     "kicad": [
-      "Run electrical and design rule checks on rev3/controller.kicad_pcb and list every violation.",
-      "Export Gerbers, drill files, pick-and-place CSV and a BOM ready for fab upload.",
-      "Render top and bottom 3D board views plus a STEP model for mechanical fit checks."
+      "Run full electrical and design rule checks on rev3/controller.kicad_pcb, group every clearance or net violation by severity, and build a fix list before fab.",
+      "Generate a complete fab release package from KiCad—Gerbers, drill files, pick-and-place CSV, BOM, and 3D STEP model—and verify every output exists.",
+      "Render top, bottom, and angled 3D board views alongside a mechanical STEP export from KiCad so hardware and enclosure teams can verify fit together."
     ],
     "kiwi": [
-      "Find the cheapest direct or one-stop flights from Tallinn to Lisbon between May 12 and May 18.",
-      "Compare one-way morning flights from London to Berlin next Tuesday with baggage options.",
-      "Show return flight options from Dubai to Tokyo in October with total travel time under 15 hours."
+      "Compare direct and one-stop Tallinn-to-Lisbon flights on Kiwi.com across May 12–18 by total travel time, baggage fees, and layover risk, with booking links.",
+      "Build a multi-option itinerary sheet for our Dubai-to-Tokyo October trip filtering for return flights under 15 hours and clear fare trade-offs.",
+      "Track Tuesday morning London-to-Berlin one-way fares with cabin-bag options on Kiwi.com so I can book the cleanest schedule fast."
     ],
     "klaviyo": [
-      "Compare open rates, click rates and attributed revenue across our last five email campaigns.",
-      "Which automated flows in Klaviyo drove the highest conversion rate this month?",
-      "Check how many active subscribers are in our VIP Repeat Buyers segment."
+      "Compare open rates, click rates, unsubscribes, and attributed revenue across our last ten Klaviyo campaigns to isolate which angles actually convert.",
+      "Diagnose every automated Klaviyo lifecycle flow monthly for conversion drop-offs or stale templates and draft targeted copy tests for my approval.",
+      "Cross-reference our VIP Repeat Buyers segment in Klaviyo against recent order cadence to spot high-value customers slipping into churn risk."
     ],
     "korea-law": [
-      "Pull the current articles of South Korea's Personal Information Protection Act (PIPA) on consent.",
-      "Look up the Commercial Act provisions covering electronic shareholder notices.",
-      "Read the latest text of the Act on Consumer Protection in Electronic Commerce."
+      "Audit our Korean signup disclosures against South Korea's Personal Information Protection Act (PIPA) consent articles and compile a localization checklist.",
+      "Cross-check our e-commerce checkout and refund terms against Korea's Act on Consumer Protection in Electronic Commerce, citing each exact article.",
+      "Review Commercial Act provisions covering electronic shareholder notices from Korea National Law to prepare our local corporate governance memo."
     ],
     "kubectl": [
-      "Which pods in the production namespace are in CrashLoopBackOff or restarting frequently?",
-      "Pull the last 150 log lines and recent events for the failing billing-worker pod.",
-      "Check CPU and memory usage across cluster nodes to see why new pods are stuck Pending."
+      "Watch production Kubernetes namespaces for CrashLoopBackOff pods or Pending workloads, correlate pod logs with cluster resource pressure, and file a fix brief.",
+      "Trace the failing billing-worker pod across its last 200 log lines, cluster events, and deployment spec, then prepare a patched manifest PR.",
+      "Compare CPU and memory requests versus actual usage across every production deployment weekly and propose right-sized limits to stop scheduling stalls."
     ],
     "launchdarkly": [
-      "Which feature flags in LaunchDarkly have not been evaluated in production for 30 days?",
-      "Check the current targeting rules for new-checkout-flow across staging and production.",
-      "Enable dark-mode-v2 for our internal beta segment in staging after I confirm."
+      "Clean up LaunchDarkly every two weeks for flags untouched in 30 days or stuck at 100%, map their code references, and open cleanup PRs to remove dead flags.",
+      "Compare targeting rules for new-checkout-flow across staging and production, flag risky rule drift, and prepare a safe rollout checklist before launch.",
+      "Stage enabling dark-mode-v2 for our internal beta segment in staging, verify no conflicting prerequisites exist, and hold the toggle for my approval."
     ],
     "lean4": [
-      "Verify every theorem in Proofs/Consensus.lean and point to any remaining sorry placeholders.",
-      "Why does the induction step on line 84 of LedgerInvariant.lean fail type checking?",
-      "Check whether our refactored helper lemmas compile cleanly with zero warnings."
+      "Verify every theorem in Proofs/Consensus.lean on every branch, flag remaining sorry placeholders, and trace type-checking failures down to the exact tactic step.",
+      "Diagnose why the induction step on line 84 of LedgerInvariant.lean fails Lean type checking, test candidate helper lemmas, and commit a verified proof.",
+      "Run a clean Lean build across our entire formal-verification workspace before release to confirm zero warnings, axiom leaks, or unproved obligations."
     ],
     "lighthouse": [
-      "Audit https://pill.dev/ on mobile and desktop and list every Core Web Vitals issue.",
-      "Check accessibility and SEO scores on our local preview build before we deploy.",
-      "Which images or scripts are hurting Largest Contentful Paint on the pricing page?"
+      "Run mobile and desktop Lighthouse audits across every key page on our preview build before deploy, track Core Web Vitals diffs, and draft concrete fixes.",
+      "Trace which images, fonts, or scripts are regressing Largest Contentful Paint on our pricing page and prepare a prioritized optimization PR.",
+      "Track accessibility, SEO, and best-practice scores across pill.dev weekly and compile a crisp regression report whenever any route drops below target."
     ],
     "linear": [
-      "Which Linear issues in the current cycle are blocked or missing an assignee?",
-      "Triage the 12 new bug reports in the Inbox team and suggest priority labels.",
-      "File a Linear issue for the Safari sticky-header bug and assign it to the Web project."
+      "Triage new bug reports in our Linear Inbox team every morning: check for duplicates, match against recent PRs, suggest priority labels, and queue updates.",
+      "Check our active Linear cycle mid-week for blocked issues, unassigned scope, and spillover risk, then draft a realistic cycle-adjustment plan.",
+      "Turn verified QA bugs and customer escalations into scoped Linear issues with repro steps and project links, holding creation for my confirmation."
     ],
     "linode": [
-      "List all Linode instances, their regions, plans and attached block storage volumes.",
-      "Check which Cloud Firewalls are active on our production LKE worker nodes.",
-      "Resize staging-eu-02 to the next Dedicated CPU plan after confirming a brief reboot is okay."
+      "Inventory all Linode instances, LKE clusters, block volumes, and Cloud Firewalls monthly, flagging unattached storage and overly broad ingress rules.",
+      "Verify Cloud Firewall coverage across our production LKE worker fleet and draft minimal locking rules for any exposed ports before I approve.",
+      "Run pre-flight health checks and backups on staging-eu-02, estimate reboot impact, and queue resizing to the Dedicated CPU plan for my sign-off."
     ],
     "marimo": [
-      "Convert analysis.ipynb into a reactive marimo Python notebook and check for cell errors.",
-      "Export quarterly-metrics.py as a standalone HTML report for stakeholders.",
-      "Turn our exploratory marimo notebook into a clean runnable Python script."
+      "Convert analysis.ipynb into a reactive marimo notebook, resolve circular cell dependencies, and verify every chart reproduces cleanly from raw inputs.",
+      "Re-run quarterly-metrics.py with this month's dataset and export a standalone interactive HTML briefing stakeholders can open without Python installed.",
+      "Refactor our exploratory marimo notebook into a clean, parameterized Python pipeline script with reproducible outputs for scheduled runs."
     ],
     "mediainfo": [
-      "Inspect master-4k.mov and report its codec, bitrate, frame rate, color space and audio channels.",
-      "Which clips in footage/ have mismatched frame rates or missing Rec.709 color tags?",
-      "Check whether our exported launch MP4 uses AAC 48 kHz stereo and faststart moov placement."
+      "Inspect every raw clip in footage/ with MediaInfo to catch mismatched frame rates, missing Rec.709 color tags, or non-standard audio before editing begins.",
+      "Verify our exported 4K launch master and web MP4 meet delivery specs—codec, bitrate, AAC 48 kHz stereo, and faststart moov placement—before upload.",
+      "Generate a technical stream manifest across our entire campaign media folder so editors and engineers spot incompatible assets before rendering."
     ],
     "mercury": [
-      "Show current balances across all our Mercury checking and treasury accounts.",
-      "Categorize our largest Mercury vendor payments over the last 30 days.",
-      "Draft an ACH payment to our Estonian accounting firm for €1,450 so I can approve it in Mercury."
+      "Check balances across all Mercury checking and treasury accounts every Monday, categorize top 30-day vendor outflows, and flag unexpected recurring charges.",
+      "Reconcile March Mercury transactions against emailed vendor invoices and accounting records to catch duplicate bills or missing tax receipts early.",
+      "Verify the invoice amount, IBAN, and contract trail for our Estonian accounting firm, then draft the €1,450 transfer to wait for my approval in Mercury."
     ],
     "microsoft-sentinel": [
-      "List all open High-severity security incidents in Microsoft Sentinel from the last 48 hours.",
-      "Hunt across SigninLogs for impossible-travel logins or unusual MFA failures this week.",
-      "Summarize the alert timeline and affected hosts for incident #3092."
+      "Hunt across Microsoft Sentinel SigninLogs every morning for impossible-travel logins, MFA fatigue bursts, or anomalous token use, and file a prioritized brief.",
+      "Correlate all High-severity Sentinel incidents from the last 48 hours across affected hosts, identities, and alert timelines into an executive containment plan.",
+      "Analyze recurring Sentinel alerts over the last 30 days to separate true threat patterns from false positives and compile rule-tuning recommendations."
     ],
     "mixpanel": [
-      "Compare 7-day and 30-day retention between Mac and Linux installers in Mixpanel.",
-      "Where is the biggest drop-off in our project-creation funnel over the last two weeks?",
-      "Which core features are power users triggering most frequently this month?"
+      "Compare 7-day and 30-day retention between Mac and Linux installers in Mixpanel every week and pinpoint which first-session actions predict long-term retention.",
+      "Diagnose our project-creation funnel in Mixpanel over the last 14 days by OS and acquisition source to isolate the biggest onboarding bottleneck.",
+      "Track feature adoption among our top power-user cohorts monthly and compile a product usage brief showing which capabilities drive repeat engagement."
     ],
     "mlflow": [
-      "Compare validation loss, latency and hyperparameters across our last 15 MLflow runs.",
-      "Pull the confusion matrix and evaluation metrics artifact from our best-performing run.",
-      "Which model version is currently tagged as Production in the MLflow registry?"
+      "Compare validation loss, latency, and hyperparameters across our last 20 MLflow runs, pull the winning run's confusion matrix, and draft a promotion brief.",
+      "Check every model tagged Production in our MLflow registry against recent evaluation runs to catch silent drift or stale artifact lineages.",
+      "Trace evaluation regressions across this week's fine-tuning experiments in MLflow and compile a side-by-side ablation table for the ML team."
     ],
     "monarch": [
-      "Compare my dining, travel and subscription spending this month against my Monarch budget.",
-      "List all recurring subscriptions detected in Monarch over the last 90 days.",
-      "How has my total net worth and cash reserve changed since the start of the year?"
+      "Check dining, travel, and subscription spending in Monarch every Friday against monthly budgets, flagging categories trending over plan before month-end.",
+      "Detect every recurring subscription across the last 90 days of Monarch transactions, spot price increases or unused services, and build a cancel list.",
+      "Compile a quarterly net-worth, cash-reserve, and savings-rate review from Monarch accounts showing exact drivers of every balance shift."
     ],
     "monday-com": [
-      "Which items on the Q2 Product Roadmap board are marked Stuck or past their timeline?",
-      "Summarize workload and upcoming deadlines by owner across our Launch board.",
-      "Add the approved QA checklist items to the Release 1.1 group on monday.com."
+      "Scan our Q2 Product Roadmap board on monday.com every Monday for Stuck items or slipped timelines, and assemble a cross-team unblocking brief.",
+      "Balance upcoming launch deadlines against owner workload across our monday.com boards and propose reassignment options where bottlenecks cluster.",
+      "Convert our approved Release 1.1 QA checklist into structured monday.com items with owners and dependencies, waiting for my approval before writing."
     ],
     "mustang": [
-      "Validate invoice-2026-041.pdf against EN 16931 and XRechnung rules and report any errors.",
-      "Extract the structured XML line items, VAT totals and IBAN from this ZUGFeRD invoice.",
-      "Batch-validate every EU e-invoice in invoices/march/ before we send them to accounting."
+      "Batch-validate every EU e-invoice in invoices/march/ against EN 16931 and XRechnung rules offline, pinpoint schema errors, and generate a fix checklist.",
+      "Extract structured XML line items, VAT breakdowns, and IBANs from incoming ZUGFeRD and Factur-X invoices into a clean reconciliation sheet for accounting.",
+      "Verify invoice-2026-041.pdf end to end with Mustang before dispatch, checking tax totals, buyer references, and PDF/A compliance with zero errors."
     ],
     "ncbi-datasets": [
-      "Download the latest human reference genome metadata summary for BRCA1 from NCBI.",
-      "Fetch RefSeq gene and protein sequences for TP53 across human and mouse for comparison.",
-      "Summarize available complete SARS-CoV-2 assemblies collected in Europe this year."
+      "Download human and mouse RefSeq gene and protein sequences for TP53 and BRCA1 from NCBI Datasets, organize metadata cleanly, and prepare a comparison bundle.",
+      "Catalog available complete European SARS-CoV-2 assemblies collected this year in NCBI Datasets and compile a summary table by collection date and lineage.",
+      "Package updated reference genome metadata and sequence checksums from NCBI for our bioinformatics pipeline so every run stays pinned and reproducible."
     ],
     "neon": [
-      "List all Neon projects, branches and active compute sizes in our workspace.",
-      "Create a disposable Neon branch from main so we can test the billing schema migration safely.",
-      "Check which tables in our production Postgres branch are growing fastest."
+      "Create a disposable Neon branch from main for every schema migration PR, run the migration and query benchmarks against it, and report locks or regressions.",
+      "Prune every Neon project, stale preview branch, and compute autoscaling tier weekly to cut idle database spend and queue old branches for cleanup.",
+      "Monitor our fastest-growing Postgres tables on production, analyze index bloat and query patterns on a branch, and draft an optimization migration."
     ],
     "netlify": [
-      "List the last ten deploys for our docs site and check why the latest preview build failed.",
-      "Compare environment variables between production and branch deploys on Netlify.",
-      "Roll back our marketing site to yesterday's verified deploy after confirming the broken route."
+      "Watch Netlify preview and production deploys for build failures, trace broken routes or bundler errors from deploy logs, and push a fix branch.",
+      "Diff environment variables and redirect rules between production and branch deploys on Netlify, flagging secret drift or missing keys before release.",
+      "Verify the broken route on our marketing site against recent commits and stage a rollback to yesterday's verified deploy for my sign-off."
     ],
     "new-relic": [
-      "Run an NRQL query for our five slowest API transactions and error rates over the last 6 hours.",
-      "Follow the active checkout latency alert to the underlying service logs and stack traces.",
-      "Compare Apdex scores before and after this morning's backend deployment."
+      "Run an NRQL regression check after every backend deploy comparing Apdex, error rates, and our five slowest API transactions against the prior baseline.",
+      "Follow active checkout latency alerts in New Relic into service logs and stack traces, pinpoint the offending query or handler, and draft a fix PR.",
+      "Compile a weekly reliability brief from New Relic highlighting error budgets, slow database queries, and services trending toward alert thresholds."
     ],
     "nextcloud-files": [
-      "Find the signed contractor invoices inside our Nextcloud Finance folder for Q1.",
-      "List files modified in our shared Design folder over the last seven days.",
-      "Upload the finalized onboarding guide PDF to Team Docs in Nextcloud."
+      "Verify our Nextcloud Finance folder every quarter to verify every contractor invoice is signed, numbered cleanly, and matched against paid transfers.",
+      "Review all files modified in our shared Design folder on Nextcloud over the last seven days and compile a concise asset-delivery summary for the team.",
+      "Verify the finalized onboarding guide PDF passes formatting checks, upload it to Team Docs in Nextcloud, and organize older drafts into Archive."
     ],
     "nextcloud-talk": [
-      "Summarize unread messages in our Nextcloud Talk Ops room from today.",
-      "Search our Engineering room for the database backup schedule we agreed on.",
-      "Draft a release-ready message for the General room and wait for my approval before posting."
+      "Catch me up on unread messages across our Nextcloud Talk Ops and Engineering rooms every morning, extracting decisions, backup schedules, and open blockers.",
+      "Search our Engineering Nextcloud Talk room to verify the database backup schedule we agreed on and check whether our wiki runbook still matches.",
+      "Draft a concise release-ready update for our General room on Nextcloud Talk summarizing shipped changes and hold it for my approval before posting."
     ],
     "notesmd": [
-      "Search my Obsidian vault for every note tagged #pricing or mentioning annual plans.",
-      "Summarize the open TODO checkboxes across my weekly notes from the last month.",
-      "Create a new Markdown note linking my research notes on local-first sync."
+      "Sweep my Obsidian vault every Monday for open TODO checkboxes across the last four weeks of daily notes and compile a realistic priority plan.",
+      "Cross-reference every note in my vault tagged #pricing or mentioning annual plans to synthesize a clear packaging memo with backlinks to sources.",
+      "Weave my scattered local-first sync research notes into a linked Markdown architecture doc inside my vault while preserving existing tags and links."
     ],
     "notion": [
-      "Check our Launch Checklist database in Notion and list every task still not Done.",
-      "Search the workspace for our customer refund policy and summarize the key rules.",
-      "Draft a new meeting notes page in the Product Wiki from today's decisions."
+      "Check our Launch Checklist database in Notion every morning for stalled or unowned tasks, cross-check against merged PRs, and draft a daily status brief.",
+      "Check our Notion Product Wiki and customer refund policy docs for conflicting rules across pages, then propose clean unified edits for my approval.",
+      "Turn today's meeting decisions and action items into a structured Notion wiki page linked to the right project database items once I confirm."
     ],
     "ocrmypdf": [
-      "Add a searchable English and German OCR text layer to scanned-contract.pdf.",
-      "Deskew, rotate and OCR every scanned receipt PDF in receipts/2026-q1/.",
-      "Make this 40-page scanned manual searchable without reducing image sharpness."
+      "Batch-deskew, rotate, and add searchable OCR text layers to every scanned receipt PDF in receipts/2026-q1/ so finance can search and extract totals cleanly.",
+      "Add an English and German OCR layer to scanned-contract.pdf without degrading image sharpness, then verify key renewal dates are selectable and accurate.",
+      "Process our 40-page scanned hardware manual through OCRmyPDF, verify full-text searchability across tables, and package an archival PDF copy."
     ],
     "opa": [
-      "Evaluate our RBAC Rego policies against these sample API requests and check for leaks.",
-      "Run all OPA unit tests in policies/ and report any failing rules or coverage gaps.",
-      "Verify that our Terraform plan satisfies every security rule in policy/infra.rego."
+      "Evaluate our RBAC Rego policies with Open Policy Agent against edge-case API payloads to prove tenant isolation holds and fix any leaky allow rule.",
+      "Run every OPA unit test in policies/, pinpoint coverage gaps across critical auth rules, and write missing regression tests before we merge.",
+      "Verify our production Terraform plan JSON satisfies every rule in policy/infra.rego and summarize exact blockers before approving deployment."
     ],
     "openalex": [
-      "Find the 15 most-cited papers since 2022 on local-first collaborative software.",
-      "Verify whether every citation in our whitepaper bibliography exists in OpenAlex with its DOI.",
-      "Track recent publications and co-authors from the research group behind this paper."
+      "Verify every reference in our whitepaper bibliography against OpenAlex DOIs, flagging broken citations, missing co-authors, or unverified preprints before publication.",
+      "Map the 20 most-cited papers since 2022 on local-first collaborative software in OpenAlex, trace citation clusters, and compile a literature review brief.",
+      "Track new publications and co-author networks from key research labs in OpenAlex monthly and summarize breakthroughs relevant to our architecture."
     ],
     "openbao": [
-      "List which secret paths under kv/prod/ are due for rotation this quarter.",
-      "Issue a short-lived internal TLS certificate from our OpenBao PKI mount for staging.",
-      "Verify that the new service role only has read access to its own secret prefix."
+      "Review every secret path under kv/prod/ in OpenBao quarterly for overdue rotations, map dependent services, and prepare a zero-downtime rotation runbook.",
+      "Verify that our new service role in OpenBao can only read its own secret prefix and flag any overly permissive wildcard policy before launch.",
+      "Issue a short-lived internal TLS certificate from our staging OpenBao PKI mount, verify its SAN chain, and document renewal automation."
     ],
     "opencolorio": [
-      "Validate config.ocio and report any missing LUT files or broken display transforms.",
-      "List every color space, display and view defined in our studio's OCIO configuration.",
-      "Check whether our ACEScg to Rec.709 view transform loads cleanly with zero warnings."
+      "Validate config.ocio across every color space, display, view, and lookup table before color grading starts, flagging missing LUTs or broken transforms.",
+      "Verify our ACEScg to Rec.709 and Display P3 view transforms load with zero warnings across studio configs and document any drift between revisions.",
+      "Check our studio OCIO configuration ahead of a new film pipeline and produce a clean reference sheet of approved working spaces and display views."
     ],
     "opengrep": [
-      "Scan src/ with our local security rules for SQL injection and unsafe deserialization.",
-      "Check the new auth middleware against our taint-tracking rules before we merge.",
-      "Find every place in the TypeScript codebase where unvalidated URLs reach fetch()."
+      "Scan src/ with our local Opengrep taint-tracking rules on every auth or API change to catch SQL injection, unsafe deserialization, or unvalidated fetch() URLs.",
+      "Scan our entire TypeScript codebase with custom Opengrep rules for SSRF and unsanitized template sinks, then open a fix branch for confirmed findings.",
+      "Write targeted local Opengrep rules for our past P1 security bugs and verify they catch regression fixtures cleanly across 30+ languages."
     ],
     "openscad": [
-      "Check hole clearances and wall thicknesses in cable-clip.scad before we 3D print it.",
-      "Render top, side and isometric preview PNGs of the enclosure with a 2.5 mm wall parameter.",
-      "Export a print-ready STL of bracket.scad with 0.2 mm tolerance on the sliding rail."
+      "Measure hole clearances, overhangs, and wall thicknesses in cable-clip.scad and bracket.scad before 3D printing, tightening tolerances where fits risk binding.",
+      "Render top, side, and isometric OpenSCAD preview PNGs across 2.0 mm and 2.5 mm wall variants so we can inspect proportions before exporting STL.",
+      "Apply a 0.2 mm sliding-rail clearance to bracket.scad, verify zero geometry warnings, and export a print-ready STL alongside a dimensional check sheet."
     ],
     "opentimelineio": [
-      "List every video clip, duration and missing media reference in launch-edit.otio.",
-      "Check whether any edit ranges in the timeline extend past their source clip bounds.",
-      "Flatten the multi-track edit into a clean review timeline and redact private audio tracks."
+      "Inspect launch-edit.otio for missing media references, offline clips, or edit ranges extending past source bounds, and produce a clean conform fix report.",
+      "Flatten our multi-track editorial timeline in OpenTimelineIO into a clean client review cut with private scratch audio tracks safely redacted.",
+      "Compare clip durations, markers, and track changes between v3 and v4 OTIO timelines to generate an exact frame-level change list for sound mixing."
     ],
     "opentofu": [
-      "Run an OpenTofu plan in infra/prod/ and summarize every resource that will be created or replaced.",
-      "Check for infrastructure drift between our state file and live cloud resources.",
-      "Validate all OpenTofu modules and flag any deprecated provider syntax."
+      "Run an OpenTofu plan across infra/prod/ every Monday to detect live cloud drift, explain every unexpected resource change, and open a reconciliation PR.",
+      "Check all OpenTofu modules for deprecated provider syntax, hardcoded secrets, or destructive replacements, then patch and re-plan cleanly on a branch.",
+      "Verify the full blast radius of our proposed network refactor via OpenTofu plan and attach a plain-English risk summary before I approve apply."
     ],
     "osv-scanner": [
-      "Scan our package-lock.json and Cargo.lock against OSV.dev and list every actionable CVE.",
-      "Check our production Docker image SBOM for High or Critical vulnerabilities.",
-      "Suggest the minimal safe version bumps that fix every vulnerability in requirements.txt."
+      "Scan package-lock.json, Cargo.lock, and our production Docker SBOM against OSV.dev before release, then plan the minimal safe version bumps that fix every CVE.",
+      "Run a weekly OSV-Scanner sweep across all active repositories, separate reachable High CVEs from dev-only noise, and open clean upgrade PRs.",
+      "Check requirements.txt against OSV.dev, test the minimal patched dependency set in a sandbox, and verify our full test suite stays green."
     ],
     "pagerduty": [
-      "Who is on call right now across our primary and backup PagerDuty escalation policies?",
-      "Summarize the timeline, alerts and responder notes from last night's database incident.",
-      "Acknowledge incident #9184 and add a note that the rollback is underway."
+      "Analyze PagerDuty alert volume every Monday to rank the noisiest escalation policies, trace repeat pages to their root bugs, and file a noise-reduction plan.",
+      "Compile the complete incident timeline, correlated alerts, and responder notes from last night's database outage into a ready-to-review postmortem draft.",
+      "Check current primary and backup on-call coverage, verify incident #9184's rollback status, and queue an acknowledgement note for my approval."
     ],
     "pandadoc": [
-      "Which PandaDoc proposals sent this month have been viewed but not yet signed?",
-      "Draft a new annual subscription agreement from our Enterprise MSA template for Acme Corp.",
-      "Pull the signed contract PDF and renewal date for Northwind Labs."
+      "Monitor sent PandaDoc proposals every Monday for documents viewed multiple times without a signature, and queue tailored nudge drafts for my approval.",
+      "Populate a clean annual subscription agreement from our Enterprise MSA template for Acme Corp using verified pricing terms, holding send for my sign-off.",
+      "Catalog all signed PandaDoc agreements quarterly to extract renewal dates, auto-renew notice windows, and special terms into our contracts tracker."
     ],
     "pandoc": [
-      "Convert product-spec.md into a formatted Word document using our company reference.docx.",
-      "Build an EPUB and clean HTML version of our handbook while keeping citations and the TOC.",
-      "Convert legacy-guide.docx into clean GitHub-flavored Markdown with extracted images."
+      "Build a full multi-format publishing bundle from our Markdown handbook with Pandoc—styled Word via reference.docx, EPUB, and clean HTML with intact citations.",
+      "Convert legacy-guide.docx into clean GitHub-flavored Markdown with extracted images, normalized headings, and verified internal links ready for our docs repo.",
+      "Compile product-spec.md into an executive Word review pack using our company template every time the spec updates, preserving tables of contents and footnotes."
     ],
     "paypal": [
-      "List all open PayPal disputes or chargebacks and their response deadlines.",
-      "Summarize PayPal gross sales, fees and net payouts for March.",
-      "Draft a PayPal invoice for €850 to our client for design consulting for my approval."
+      "Watch our PayPal account daily for new disputes or chargebacks, gather matching order and delivery evidence, and queue response packs ahead of deadlines.",
+      "Reconcile March PayPal gross sales, processing fees, refunds, and net payouts against our accounting ledger and flag any settlement discrepancies.",
+      "Verify billable hours and tax details for our consulting client, then draft the €850 PayPal invoice and hold sending until I approve."
     ],
     "pdfcpu": [
-      "Inspect brochure-print.pdf and verify trim, bleed and media boxes on every page.",
-      "Check whether every font is embedded and whether any images are below 300 DPI for print.",
-      "Validate the final release report PDF to confirm zero structural PDF errors."
+      "Run a full pre-press pdfcpu audit across brochure-print.pdf to verify trim, bleed, and media boxes, embedded fonts, and 300 DPI image resolution on every page.",
+      "Batch-validate every final release report and investor PDF with pdfcpu before distribution to confirm zero structural errors or missing font subsets.",
+      "Inspect our print vendor's proof PDF against trim and bleed specs and produce a page-by-page pass/fail checklist before approving the print run."
     ],
     "pendo": [
-      "Which features have the lowest adoption among paying accounts after their first 30 days?",
-      "Summarize our latest NPS scores and group detractor comments by theme.",
-      "Compare completion rates across our in-app onboarding guides this month."
+      "Identify core features with the lowest 30-day adoption among paying accounts in Pendo, correlate them with support themes, and propose onboarding fixes.",
+      "Analyze our latest Pendo NPS responses every month, cluster detractor feedback by account tier and product area, and draft an action plan.",
+      "Compare completion and dismissal rates across all active in-app Pendo onboarding guides to pinpoint which walkthroughs stall or annoy users."
     ],
     "perplexity": [
-      "Compare current Estonian corporate income tax rules for retained vs distributed profits, with official sources.",
-      "Summarize recent changes to Apple App Store review guidelines affecting AI apps, with citations.",
-      "Research open-source self-hosted Postgres backup tools and compare RPO/RTO trade-offs with links."
+      "Research current Estonian corporate tax rules for retained versus distributed profits with official sources and compile a CFO decision memo.",
+      "Track recent Apple App Store review guideline updates affecting AI apps with cited sources and map every new requirement onto our pre-submission checklist.",
+      "Compare self-hosted open-source Postgres backup tools across RPO, RTO, encryption, and maintenance overhead with primary documentation links."
     ],
     "personio": [
-      "Who in the company has approved vacation or parental leave scheduled next month?",
-      "Summarize active applicant stages for our Product Designer opening in Personio.",
-      "Pull our current headcount and upcoming probation end dates for the engineering team."
+      "Cross-check approved Personio vacations and parental leave against next month's delivery schedule every Monday to surface capacity risks early.",
+      "Track active applicant stages and review bottlenecks for our Product Designer role in Personio and assemble a weekly hiring-manager brief.",
+      "Track upcoming engineering probation end dates and headcount changes in Personio monthly so managers get review reminders three weeks ahead."
     ],
     "pipedrive": [
-      "Which open deals in Pipedrive have passed their expected close date without an update?",
-      "Summarize total pipeline value by stage and owner for Q2.",
-      "Log a follow-up activity on the Meridian deal and move it to Negotiation after I confirm."
+      "Sweep Pipedrive every Monday for open deals past their expected close date with no recent activity, and draft tailored follow-up plans for approval.",
+      "Analyze Q2 pipeline value, win rates, and stage velocity by owner in Pipedrive to build a weighted revenue forecast with slipped-deal risks.",
+      "Turn today's Meridian call notes into a structured Pipedrive activity log and queue advancing the deal to Negotiation once I confirm."
     ],
     "planetscale": [
-      "List open deploy requests on our production PlanetScale database and check for schema warnings.",
-      "Create a development branch to test the new invoice_items index before opening a deploy request.",
-      "Check recent backups and query latency insights on our main branch."
+      "Spin up a PlanetScale development branch for every schema change, benchmark the new invoice_items index with query insights, and open a reviewed deploy request.",
+      "Inspect open PlanetScale deploy requests for locking DDL warnings, unindexed foreign keys, or backward-incompatible column drops before they merge.",
+      "Review weekly PlanetScale query latency insights and backup health across main, then propose targeted index migrations for our slowest tables."
     ],
     "playwright": [
-      "Run our checkout end-to-end Playwright suite in Chromium and WebKit and summarize any failures.",
-      "Capture dark mode and light mode screenshots of /integrations/ at desktop, tablet and mobile sizes.",
-      "Verify that keyboard navigation and the mobile menu work cleanly on our local staging server."
+      "Run our end-to-end Playwright checkout and auth suites across Chromium, Firefox, and WebKit on every release candidate, and attach failure traces and fix drafts.",
+      "Capture dark mode and light mode Playwright screenshots of /integrations/ across desktop, tablet, and phone viewports, then flag any overflow or contrast regressions.",
+      "Verify keyboard navigation, focus states, and mobile drawer interactions on our local staging server after UI edits and file a crisp QA report."
     ],
     "posthog": [
-      "Show our signup-to-download conversion funnel over the last 30 days by traffic source.",
-      "Which feature flags in PostHog are currently rolled out to beta users?",
-      "Compare weekly active user trends for our top five product events since the 1.0 launch."
+      "Diagnose our signup-to-download conversion funnel in PostHog every Monday by traffic source, flagging conversion drops alongside recent site deploys.",
+      "Review every PostHog feature flag currently rolled out to beta users, compare error and adoption trends, and stage graduation changes for my approval.",
+      "Track weekly active retention across our top five product events since 1.0 in PostHog and compile a crisp product-health scorecard."
     ],
     "productboard": [
-      "Which roadmap features have the highest customer-impact score from linked user insights?",
-      "Pull all recent customer feedback notes attached to our Mobile Offline Support feature.",
-      "Update the spec status on our Q3 prioritized features to match this week's planning decisions."
+      "Rank our Q3 Productboard roadmap features by linked customer-impact score and account tier, surfacing high-demand gaps missing from current specs.",
+      "Synthesize every recent customer feedback note attached to Mobile Offline Support into a concrete spec update with edge cases and user quotes.",
+      "Reconcile Productboard feature statuses against our actual engineering milestones every Friday and stage spec updates to keep the roadmap truthful."
     ],
     "prowler": [
-      "Run a CIS benchmark scan on our production AWS account and list all Critical and High findings.",
-      "Check our Kubernetes cluster against Prowler's security checks for privileged containers.",
-      "Compare this week's Prowler compliance score against last month's baseline."
+      "Run a CIS benchmark Prowler scan across our production AWS account every week, diff results against last month's baseline, and prioritize Critical fixes.",
+      "Inspect our production Kubernetes cluster with Prowler for privileged pods, weak RBAC, and exposed dashboards, then compile a hardened manifest checklist.",
+      "Generate an audit-ready Prowler compliance scorecard across AWS and Kubernetes mapping every High finding to a concrete remediation ticket."
     ],
     "proxmox": [
-      "List all running VMs and LXC containers on our Proxmox cluster with CPU and RAM usage.",
-      "Take a snapshot of the home-hub VM before we test the kernel upgrade.",
-      "Clone our Ubuntu base template into a new test VM on node pve-02."
+      "Monitor CPU, RAM, and storage utilization across every Proxmox VM and LXC container weekly, flagging noisy neighbors and capacity risks early.",
+      "Snapshot our home-hub VM before testing the kernel upgrade, verify backup storage headroom, and prepare a step-by-step rollback checklist.",
+      "Clone our Ubuntu base template into an isolated test VM on pve-02, verify network reachability, and hand me the ready sandbox details."
     ],
     "pylon": [
-      "Which open customer issues in Pylon are approaching SLA breach right now?",
-      "Summarize the full support history for Enterprise account Northwind across Slack and email.",
-      "Draft a reply to issue #1428 explaining the fix in v1.0.4 and hold it for my approval."
+      "Monitor open Pylon customer issues continuously for SLA breach risk, pull account context across Slack and email, and queue priority drafts for sign-off.",
+      "Compile Northwind's complete quarterly support dossier from Pylon conversations, recurring bugs, and resolution times ahead of our executive check-in.",
+      "Cross-check issue #1428 against our v1.0.4 fix commit, draft a clear resolution reply in Pylon, and hold sending for my approval."
     ],
     "qpdf": [
-      "Merge cover.pdf, body.pdf and appendix.pdf into one file in that exact order.",
-      "Extract pages 12 through 19 from annual-report.pdf into a standalone PDF.",
-      "Remove the known owner password from statement-locked.pdf and repair its cross-reference table."
+      "Assemble our final board pack with QPDF by merging cover.pdf, body.pdf, and appendix.pdf in exact order and verifying clean page structure.",
+      "Extract pages 12 through 19 from annual-report.pdf into a standalone investor excerpt without re-encoding text or degrading vector charts.",
+      "Remove the known password from statement-locked.pdf with QPDF, repair its cross-reference table, and verify the decrypted file opens cleanly for accounting."
     ],
     "quarto": [
-      "Render q1-research.qmd into both a polished PDF report and an HTML briefing page.",
-      "Re-run the code chunks in metrics-deck.qmd and build Reveal.js slides for Monday's review.",
-      "Compile our technical whitepaper project using the custom brand template."
+      "Re-run every code chunk in q1-research.qmd with fresh data and render both an executive PDF report and a hosted HTML briefing page in one pass.",
+      "Compile metrics-deck.qmd into Reveal.js slides for Monday's board review, verifying every generated chart fits cleanly without overflow.",
+      "Build our technical whitepaper Quarto project with our custom brand template and check all cross-references, citations, and figure numbers."
     ],
     "quickbooks": [
       "Which invoices are overdue?",
@@ -3847,334 +3847,334 @@
       "Which bills are due before Friday?"
     ],
     "railway": [
-      "Pull the build and runtime logs for our failing worker service in Railway production.",
-      "List all active services, attached databases and custom domains in our Railway project.",
-      "Redeploy the API service after confirming the missing environment variable is set."
+      "Watch Railway production services for deploy crashes or memory spikes, pull build and runtime logs, isolate the root error, and push a fix branch.",
+      "Inventory every Railway service, attached database, custom domain, and environment variable monthly to catch unused resources and configuration drift.",
+      "Confirm the missing environment variable is set across staging and production on Railway, then queue a clean API service redeploy for my approval."
     ],
     "ramp": [
-      "Which Ramp transactions this month are still missing receipts or accounting memos?",
-      "Show our top 10 software vendors by monthly Ramp spend and flag any sudden increases.",
-      "List pending bills and reimbursement approvals waiting in my Ramp queue."
+      "Sweep Ramp transactions every Friday for missing receipts or accounting memos, match them against emailed vendor invoices, and queue updates for review.",
+      "Analyze our top software vendors by monthly Ramp spend, flag sudden seat or renewal hikes, and assemble a vendor-renegotiation brief.",
+      "Review pending Ramp bills and employee reimbursements against budget owners and contract terms, then queue an approved payout batch in my Inbox."
     ],
     "rcsb-pdb": [
-      "Look up the high-resolution crystal structures and bound ligands for human EGFR in RCSB PDB.",
-      "Fetch the AlphaFold predicted structure and confidence scores for UniProt entry P04637.",
-      "Find structurally similar protein folds to PDB ID 6LU7."
+      "Compare high-resolution human EGFR crystal structures and bound ligands in RCSB PDB, summarizing resolution, binding pockets, and key mutation sites.",
+      "Fetch the AlphaFold predicted structure and per-residue pLDDT confidence scores for UniProt P04637 and highlight low-confidence disordered regions.",
+      "Search RCSB PDB for structurally similar folds to PDB ID 6LU7 and compile a ranked structural-homology table with RMSD and organism metadata."
     ],
     "readwise": [
-      "Search my Readwise highlights for everything I saved about pricing strategy and packaging.",
-      "Summarize the top five unread long-form articles sitting in my Readwise Reader queue.",
-      "Tag all highlights from my recent cryptography articles under #security-research."
+      "Synthesize every Readwise highlight I saved on pricing strategy and packaging into a structured research memo citing authors and source links.",
+      "Triage my Readwise Reader queue every Sunday, summarize the five highest-signal unread essays, and tag cryptography highlights under #security-research.",
+      "Cross-reference my recent Readwise Reader notes against our Q2 product roadmap to surface concrete ideas worth testing next sprint."
     ],
     "remote-com": [
-      "List our active international employees and contractors in Remote along with their countries.",
-      "Check upcoming payroll run cutoff dates and any pending time-off requests.",
-      "Verify which onboarding documents are still missing for our new hire in Portugal."
+      "Review active international employees and contractors in Remote.com monthly against upcoming payroll cutoffs, visa or contract dates, and country rules.",
+      "Check every new hire's onboarding status in Remote.com weekly, flag missing compliance documents for Portugal, and draft follow-up reminders.",
+      "Cross-check pending time-off requests and public holidays across all countries in Remote.com before locking each month's payroll and release calendar."
     ],
     "replicate": [
-      "Upscale this product screenshot 4x on Replicate and save the output to assets/.",
-      "Run a quick batch of four editorial texture backgrounds using our chosen Flux model.",
-      "Check the status and cost of our last three Replicate predictions."
+      "Run a controlled batch of four editorial texture backgrounds on Replicate, track exact prediction cost and latency, and save the finals to assets/.",
+      "Upscale our approved launch product screenshots 4x on Replicate, verify sharpness and dimensions locally, and organize print and web exports.",
+      "Benchmark our last month of Replicate predictions by model, failure rate, and spend to identify faster or cheaper open models for recurring jobs."
     ],
     "resend": [
-      "Check delivery and bounce rates for our transactional emails over the last 7 days.",
-      "Verify that our sending domain DKIM and SPF records are healthy in Resend.",
-      "Draft a release announcement broadcast to our changelog audience and hold it for approval."
+      "Monitor Resend delivery, bounce, and complaint rates daily across transactional templates, trace spikes to failing domains or payloads, and alert my Inbox.",
+      "Check our sending domain DKIM, SPF, and DMARC status in Resend weekly alongside recent deliverability logs so authentication drift never breaks mail.",
+      "Turn our v1.1 release notes into a clean changelog broadcast draft in Resend, verify links and preview rendering, and hold sending for my approval."
     ],
     "rippling": [
-      "Pull our current org chart and headcount by team from Rippling.",
-      "Who on the product and engineering teams has scheduled time off over the next two weeks?",
-      "List upcoming work anniversaries and new-hire start dates this month."
+      "Compile a monthly org-chart, headcount, and team-growth snapshot from Rippling reconciled against our approved hiring plan and departmental budgets.",
+      "Cross-check scheduled product and engineering time off in Rippling over the next two weeks against our release and on-call calendar.",
+      "Track upcoming new-hire start dates and work anniversaries in Rippling every Monday so onboarding access and team milestones never slip."
     ],
     "riverside": [
-      "Search yesterday's Riverside recording for the moment we discussed local-first privacy.",
-      "Turn the best three-minute segment into a captioned vertical clip for social.",
-      "Load our tightened intro script into the Riverside studio teleprompter."
+      "Search our latest Riverside studio recordings for our strongest privacy and architecture moments, cut three captioned vertical clips, and assemble a social pack.",
+      "Turn yesterday's 45-minute Riverside interview into timestamped chapter notes, top guest quotes, and captioned highlight clips ready for review.",
+      "Tighten our upcoming launch episode intro script, verify spoken timing, and load the final version straight into the Riverside studio teleprompter."
     ],
     "rootly": [
-      "Pull the incident timeline and similar past incidents for today's webhook outage.",
-      "Who is on call right now across our backend escalation schedules in Rootly?",
-      "Draft a blameless retrospective from incident #412's timeline and action items."
+      "Correlate today's webhook outage in Rootly with similar past incidents and recent deploys, then draft a blameless retrospective with concrete follow-up owners.",
+      "Benchmark all Rootly incidents from the past 90 days by mean time to detect and resolve, surfacing the top architectural fixes to cut repeat pages.",
+      "Pull live responder notes, alert timelines, and on-call schedules for the active backend incident and prepare a status update for my approval."
     ],
     "run-cloud": [
-      "Boot an iOS simulator on Run Cloud, install our latest build and screenshot the Inbox screen.",
-      "Walk through the Android onboarding flow on a cloud emulator and flag any layout clipping.",
-      "Verify dark mode and light mode rendering on iPhone 16 Pro and Pixel 9 in one QA pass."
+      "Boot an iOS simulator and Android emulator on Run Cloud after each mobile build, walk through onboarding and Inbox flows, and file screenshots of any clipping.",
+      "Run a full dark mode and light mode visual QA pass on iPhone 16 Pro and Pixel 9 for every release candidate and summarize layout regressions.",
+      "Reproduce our customer-reported mobile sign-in bug on a Run Cloud device, capture step-by-step screenshots, and attach the repro bundle to a fix PR."
     ],
     "runway": [
-      "Animate this 4K hero still into a subtle 5-second slow push-in clip on Runway.",
-      "Upscale the approved demo transition clip to 4K using our saved Runway workflow.",
-      "Check remaining Runway credits and the status of our queued video renders."
+      "Animate our approved 4K hero stills into subtle 5-second slow push-in clips on Runway, monitor render completion, and bring finished files into assets/.",
+      "Upscale our selected demo transition clips to 4K through our saved Runway workflow while tracking remaining credit balance across the batch.",
+      "Compare two camera-motion prompts on Runway for our launch opener, track spend, and queue the cleanest clips for visual review in Inbox."
     ],
     "samtools": [
-      "Sort and index sample-01.bam, then report flagstat and mean depth of coverage.",
-      "Merge the three lane BAM files for cohort A and filter out unmapped reads.",
-      "Compare mapping quality and duplicate rates across all BAM files in alignments/."
+      "Sort, index, and run flagstat and mean coverage depth across every BAM file in alignments/, flagging low-depth or high-duplicate lanes automatically.",
+      "Merge all three lane BAM files for cohort A with Samtools, filter unmapped and low-quality reads, and output a QC summary sheet alongside the final index.",
+      "Compare mapping quality, proper-pair rates, and PCR duplicate percentages across sequencing runs to catch library-prep regressions early."
     ],
     "sanity": [
-      "Query our Sanity dataset for all blog posts missing a meta description or OG image.",
-      "Draft a new changelog entry document in Sanity from our v1.1 release notes.",
-      "Check which documents in the Marketing dataset have unpublished edits waiting for review."
+      "Scan every blog post and landing document in our Sanity dataset weekly for missing meta descriptions, OG images, or broken links, and stage patches.",
+      "Turn our shipped v1.1 release notes into a structured Sanity changelog document matching our schema, leaving it unpublished until I review it.",
+      "Review all Sanity Marketing documents with unpublished edits every Friday, diff what changed, and compile a clean editorial sign-off checklist."
     ],
     "scancode-toolkit": [
-      "Scan this repository and list every third-party license and copyright holder found.",
-      "Flag any copyleft GPL or AGPL files inside our commercial app bundle before shipping.",
-      "Generate a clean SPDX bill of materials we can hand to legal for release sign-off."
+      "Scan this entire repository with ScanCode Toolkit before release to surface every third-party license and copyright holder and flag any GPL or AGPL conflicts.",
+      "Generate a clean SPDX and CycloneDX bill of materials from our commercial app bundle with attribution notices ready for legal sign-off.",
+      "Diff third-party license findings between our last release and main so legal reviews only newly introduced dependencies before launch."
     ],
     "sentry": [
-      "What are the top five unresolved Sentry errors by affected users since our last deploy?",
-      "Pull the full stack trace and suspect commit for the TypeError spiking in web-app.",
-      "Resolve the fixed null-pointer issue in Sentry once v1.0.5 is verified in production."
+      "Triage new unresolved Sentry issues after every production deploy, trace the top five by affected users to suspect commits, and open draft fix branches.",
+      "Correlate the spiking web-app TypeError with release source maps and user breadcrumbs, write a regression test locally, and queue resolving the issue once verified.",
+      "Run a weekly Sentry stability audit ranking slowest transactions and recurring unhandled errors so we can prioritize fixes for the next sprint."
     ],
     "seqkit": [
-      "Report read count, total bases, N50 and GC content for every FASTQ file in raw_reads/.",
-      "Filter out reads shorter than 150 bp and deduplicate sequences into clean.fastq.gz.",
-      "Take a reproducible random sample of 10,000 reads from run1.fastq.gz for quick testing."
+      "Profile read counts, total bases, N50, and GC content across every FASTQ file in raw_reads/ with SeqKit and flag outlier samples before alignment.",
+      "Filter reads shorter than 150 bp, deduplicate sequences into clean.fastq.gz, and log exact before-and-after read retention metrics for the lab notebook.",
+      "Generate a reproducible 10,000-read subsample from run1.fastq.gz with a fixed seed so our CI bioinformatics pipeline runs fast and deterministically."
     ],
     "shiphero": [
-      "Which SKUs in ShipHero have fewer than 50 units available across our warehouses?",
-      "List all orders currently on hold for address or fraud review.",
-      "Check incoming purchase orders expected this week and recent customer return reasons."
+      "Monitor ShipHero inventory across all warehouses each morning, forecast stockouts for SKUs under 50 units against incoming POs, and flag urgent reorders.",
+      "Triage orders on hold in ShipHero for address or fraud flags every afternoon, verify order details, and queue safe release or review actions for approval.",
+      "Analyze weekly ShipHero return reasons by SKU and fulfillment warehouse to isolate packing damage, sizing issues, or supplier defects."
     ],
     "shippo": [
-      "Compare UPS, FedEx and USPS rates for shipping a 1.5 kg box from Austin to Toronto.",
-      "Check tracking status on all Shippo parcels from this week and flag any delivery exceptions.",
-      "Validate the customer's shipping address and buy the cheapest 2-day label after I confirm."
+      "Track every Shippo parcel shipped this week continuously, flag carrier delivery exceptions early, and draft proactive customer updates for my approval.",
+      "Compare UPS, FedEx, and USPS rates and transit times across our top shipping lanes monthly to identify carrier mix changes that cut fulfillment cost.",
+      "Validate the customer's shipping address, compare insured 2-day carrier quotes in Shippo, and pause for my confirmation before purchasing the label."
     ],
     "shopify": [
-      "What were our top ten products by net revenue and units sold over the last 7 days?",
-      "Which variants in our Shopify store are down to fewer than 10 units in stock?",
-      "Compare average order value and repeat-customer share this month versus last month."
+      "Track every SKU's 7-day sell-through velocity against remaining Shopify inventory every morning, forecast stockout dates, and prepare a restock order sheet for anything under 14 days.",
+      "Cross-reference our highest-return Shopify products against variant stock, discount codes, and repeat-buyer cohorts to pinpoint which SKUs hurt margin and why.",
+      "Analyze monthly net revenue, average order value, and repeat-customer retention across Shopify collections to assemble a merchandising and bundle brief."
     ],
     "slack": [
-      "Catch me up on the decisions and blockers from #product-launch since yesterday morning.",
-      "Search Slack for the final copy we agreed on for the App Store subtitle.",
-      "Draft an update for #releases summarizing what shipped today and wait for my approval."
+      "Digest #product-launch and #engineering every morning into one calm brief: settled decisions, active blockers, and unanswered questions needing my call.",
+      "Cross-check Slack discussions for the final App Store subtitle and pricing copy we agreed on, flagging any drift against what is live on pill.dev.",
+      "Turn today's merged releases into a crisp update draft for #releases on Slack and hold posting until I approve it in Inbox."
     ],
     "splunk": [
-      "Run an SPL search for authentication failures grouped by source IP over the last 24 hours.",
-      "Which Splunk indexes had the highest ingestion volume spike this week?",
-      "Pull all error events from index=prod_api matching our failing request ID."
+      "Run daily SPL hunts across Splunk for authentication failure bursts, unusual source IPs, and 5xx anomalies, compiling a morning security and ops digest.",
+      "Monitor Splunk index ingestion volume every Monday to catch sudden log-volume spikes, pinpoint the chatty service, and recommend filtering fixes.",
+      "Trace a failing customer request ID across index=prod_api and upstream services in Splunk to assemble a complete failure timeline for debugging."
     ],
     "squawk": [
-      "Check db/migrations/0042_add_indexes.sql for operations that would lock production tables.",
-      "Which Postgres migrations in this pull request require a full table rewrite?",
-      "Suggest a zero-downtime rewrite for the NOT NULL column migration Squawk flagged."
+      "Check every Postgres migration in this pull request with Squawk for table locks or full rewrites, rewrite unsafe steps into zero-downtime SQL, and re-verify.",
+      "Sweep our upcoming release migrations against Squawk rules before cutover and produce a safe, ordered rollout plan for any lock-heavy changes.",
+      "Convert the flagged NOT NULL column migration into a multi-step expand-and-contract pattern and confirm zero Squawk warnings remain."
     ],
     "statsig": [
-      "Summarize the scorecard metrics and p-values for our new onboarding flow experiment.",
-      "Which feature gates in Statsig are currently passing for 100% of users?",
-      "Update the beta-testers gate to include our new design-partner organization after I confirm."
+      "Evaluate our onboarding flow experiment scorecard in Statsig across primary metrics, p-values, and guardrails, then compile a clear launch recommendation.",
+      "Clean up Statsig every two weeks for feature gates passing at 100%, locate every reference in our codebase, and open cleanup PRs to retire stale gates.",
+      "Verify targeting criteria and exposure rules for the beta-testers gate, then stage adding our new design-partner organization for my confirmation."
     ],
     "stripe": [
-      "Summarize net Stripe revenue, failed charges and new subscriptions over the last 30 days.",
-      "Look up customer billing@example.com and list their recent invoices and payment status.",
-      "Issue a refund for duplicate charge ch_3Q... after I confirm the amount."
+      "Reconcile every failed renewal and disputed charge from the last 30 days against customer emails and plan history, then queue refund and dunning actions for my approval.",
+      "Run a weekly Stripe cohort audit of involuntary churn, decline codes, and retry recovery rates, flagging sudden spikes with a concrete recovery plan.",
+      "Verify duplicate customer charges against invoice history and active subscription state, then queue exact refund actions in my Inbox for sign-off."
     ],
     "stripe-link": [
-      "Prepare a one-time virtual card through Stripe Link for our $49 domain renewal and request approval.",
-      "Check the status of my approved Link payment for today's cloud bill.",
-      "Confirm the saved shipping address and card label in my Link wallet before checkout."
+      "Reconcile approved Stripe Link payments against vendor invoices and cloud receipts every month so every one-time card charge reconciles cleanly in accounting.",
+      "Verify our saved shipping address, spend policy, and card label in Stripe Link before checkout, then request a one-time card approval for the $49 domain renewal.",
+      "Track pending and settled Stripe Link spend requests across recurring SaaS renewals and compile a monthly virtual-card spend summary."
     ],
     "supabase": [
-      "Check our Supabase security and performance advisors for missing RLS policies or slow indexes.",
-      "Inspect Edge Function error logs from the last hour on our production project.",
-      "Apply our reviewed SQL migration to the staging Supabase project and verify the new table."
+      "Run Supabase security and performance advisors every week to catch missing RLS policies or slow queries, then draft a reviewed SQL migration to fix them.",
+      "Correlate Edge Function error spikes over the last hour with database logs and recent deploys, isolate the bug, and stage a verified patch on staging.",
+      "Apply our reviewed SQL migration to staging Supabase, verify RLS enforcement and table queries, and queue the production rollout for my approval."
     ],
     "tailscale": [
-      "Which machines on my Tailscale tailnet are currently online and what are their IPs?",
-      "Check whether my home Mac Mini can reach the build server directly or over DERP relay.",
-      "List any devices on my tailnet with expiring keys or outdated Tailscale versions."
+      "Check every device on my Tailscale tailnet weekly for expiring device keys, outdated clients, or unexpected offline machines, and compile a maintenance checklist.",
+      "Diagnose whether my home Mac Mini reaches the build server directly or via DERP relay, inspect route latency, and document NAT fixes to restore direct paths.",
+      "Map online devices, Tailscale IPs, and reachability across our personal and build machines so every connected environment stays accounted for."
     ],
     "taiwan-laws": [
-      "Look up Taiwan's Personal Data Protection Act articles on cross-border data transfers.",
-      "Read the current Company Act provisions on shareholder meeting notice timelines.",
-      "Search Taiwan's Ministry of Justice database for the latest Labor Standards Act overtime rules."
+      "Audit our cross-border data-transfer addendum against Taiwan's Personal Data Protection Act on the Ministry of Justice database and cite exact Chinese articles.",
+      "Cross-check Taiwan Company Act shareholder notice timelines and Labor Standards Act overtime rules before onboarding local hires, compiling a bilingual brief.",
+      "Monitor recent amendments to Taiwan's central privacy and commercial statutes quarterly and update our APAC legal reference matrix."
     ],
     "tectonic": [
-      "Compile paper.tex into a clean PDF and report any undefined citations or LaTeX warnings.",
-      "Rebuild thesis.tex after updating the bibliography in references.bib.",
-      "Check whether the IEEE conference template compiles cleanly with all required packages."
+      "Compile paper.tex cleanly with Tectonic after every bibliography or figure edit, catch undefined citations or overfull boxes, and patch formatting errors.",
+      "Rebuild thesis.tex from fresh references.bib updates, verify every cross-reference resolves on a clean build, and package the submission-ready PDF.",
+      "Validate our IEEE conference manuscript template under Tectonic, confirm all packages fetch cleanly, and flag any layout violations against page limits."
     ],
     "telegram": [
-      "Catch me up on unread messages in our Founders Telegram group from today.",
-      "Search my Telegram chats for the bank IBAN and invoice link Alex sent last month.",
-      "Draft a reply in the Beta Testers group about tonight's build and wait for my approval."
+      "Triage unread messages across my Founders and Beta Testers Telegram groups every morning into one prioritized summary of bugs, questions, and decisions.",
+      "Search past Telegram chats for vendor IBANs, invoice links, and delivery commitments so I can reconcile them against our accounting folder fast.",
+      "Draft a clear build-status update for the Beta Testers Telegram group based on tonight's release notes and wait for my approval before sending."
     ],
     "tesseract-ocr": [
-      "Extract all text and totals from the receipt photos in expenses/march/.",
-      "Read the German and English text from this scanned customs form and flag low-confidence words.",
-      "Pull the serial numbers and dates from these ten equipment nameplate photos."
+      "Batch-OCR every receipt photo in expenses/march/ with Tesseract, extract dates, merchants, and totals into a CSV, and flag any low-confidence numbers for review.",
+      "Read the bilingual German and English text from this scanned customs form, highlight uncertain words by confidence score, and produce a clean summary table.",
+      "Extract serial numbers, model codes, and manufacture dates from these ten equipment nameplate photos into an inventory spreadsheet."
     ],
     "todoist": [
-      "What tasks are due today or overdue across my Work and Launch projects in Todoist?",
-      "Add three follow-up tasks from our release checklist with due dates this Thursday.",
-      "Check off the completed QA items in the Website Redesign project."
+      "Review my overdue and upcoming Todoist tasks across Work and Launch every morning, group quick wins versus deep work, and propose today's schedule.",
+      "Extract concrete follow-up actions from our release checklist into dated Todoist tasks under the right projects, skipping duplicates already on my list.",
+      "Prune stale tasks sitting untouched in Todoist for over 30 days every Friday and queue a cleanup list to reschedule, delegate, or close."
     ],
     "transistor": [
-      "Compare episode downloads over the first 7 days across our last ten podcast episodes.",
-      "Pull three memorable guest quotes from episode 22's Transistor transcript for social posts.",
-      "Draft show notes and schedule episode 25 for Tuesday at 8 AM UTC after I review it."
+      "Analyze first-7-day download curves across our last ten Transistor podcast episodes to see which guest topics and titles drove sustained growth.",
+      "Turn episode 22's Transistor transcript into show notes, chapter timestamps, and three shareable guest quote posts ready for launch week.",
+      "Draft polished show notes and metadata for episode 25 from our recording notes, then schedule it in Transistor for Tuesday at 8 AM UTC after I approve."
     ],
     "trello": [
-      "Which cards in the In Review list on our Content board have incomplete checklists?",
-      "Move the approved launch-graphics card to Ready to Publish and check off the QA items.",
-      "Summarize everything sitting in my Trello Inbox and Planner for this week."
+      "Check every card in In Review on our Content Trello board for incomplete checklists or missing assets, and assemble a pre-publish readiness brief.",
+      "Sweep my Trello Inbox and Planner every Monday to prioritize the week's deliverables, flag overdue cards, and propose a clean sprint order.",
+      "Verify all QA checklist items on the approved launch-graphics card and queue moving it to Ready to Publish once I sign off."
     ],
     "trivy": [
-      "Scan our production container image for Critical and High CVEs and list available fixes.",
-      "Audit our Terraform and Kubernetes manifests for risky permissions or exposed secrets.",
-      "Check this repository for leaked secrets and vulnerable dependencies before we cut a release."
+      "Scan our production container image, lockfiles, and IaC manifests with Trivy before every release, prioritizing fixable Critical CVEs and leaked secrets.",
+      "Check our Terraform and Kubernetes configs with Trivy for overly broad IAM permissions or exposed ports, then open a PR fixing every High misconfiguration.",
+      "Run a weekly Trivy vulnerability and secret sweep across all built images and compile a clean patch plan grouped by base image."
     ],
     "typefully": [
-      "What posts and threads are currently scheduled in my Typefully queue for this week?",
-      "Draft a five-post launch thread for X and LinkedIn in Typefully from our release notes.",
-      "Review my saved Typefully drafts and tighten the hooks for clarity."
+      "Turn our shipped v1.1 release notes and engineering highlights into a five-post X and LinkedIn thread in Typefully, holding scheduling for my review.",
+      "Sharpen my saved Typefully drafts and weekly queue every Sunday to tighten weak openings, cut repetition, and balance product, technical, and founder posts.",
+      "Cross-reference our best-performing past Typefully threads against this month's product milestones to pitch three high-signal post concepts."
     ],
     "typst": [
-      "Compile invoice-2026-014.typ into a print-ready PDF using our brand fonts.",
-      "Build our technical report from report.typ and verify every cross-reference and equation.",
-      "Generate an updated two-page CV PDF from cv.typ after adding this year's projects."
+      "Generate print-ready client invoice PDFs from invoice-2026-014.typ using our brand typography and verify every line item and VAT total matches our ledger.",
+      "Compile report.typ on every spec revision, verify equations, figures, and cross-references resolve cleanly, and export both screen and print PDFs.",
+      "Update cv.typ with this year's shipped projects, rebuild the two-page Typst layout, and confirm balanced page breaks with zero orphaned headings."
     ],
     "uber": [
-      "Check estimated Uber fares and pickup times from my hotel to Tallinn Airport right now.",
-      "Pull my Uber trip receipts from this month so I can include them in my expense report.",
-      "Quote an UberX ride to Ahtri 12 and ask for my confirmation before booking."
+      "Compare live Uber fares, surge pricing, and pickup times to Tallinn Airport ahead of my flight and queue an UberX quote waiting for my confirmation.",
+      "Collect every Uber business trip receipt from this month, extract dates, routes, and totals into an expense CSV, and file PDFs for accounting.",
+      "Check live traffic-adjusted Uber pickup estimates to Ahtri 12 before my meeting and present the confirmed fare before requesting any car."
     ],
     "uk-legislation": [
-      "Read sections 1 to 5 of the UK Data Protection Act 2018 and note any pending amendments.",
-      "Check where the Consumer Rights Act 2015 provisions on digital content apply across the UK.",
-      "Pull the current text of Regulation 20 of PECR on electronic marketing consent."
+      "Audit our UK privacy notice and marketing flows against UK Data Protection Act 2018 sections 1–5 and PECR Regulation 20, flagging any pending amendments.",
+      "Check territorial extent across England, Scotland, Wales, and Northern Ireland for Consumer Rights Act 2015 digital-content clauses before updating UK terms.",
+      "Review pending UK statutory instrument amendments affecting SaaS subscriptions quarterly and compile a cited legal-update brief for counsel."
     ],
     "uruguay-impo": [
-      "Read Article 9 of Uruguay's Law No. 18.331 on Personal Data Protection from IMPO.",
-      "Look up the tax exemption provisions for software exports in Uruguay's tax code.",
-      "Pull the exact current wording of the labor statute article cited in our local contract."
+      "Cross-check our Latin America privacy addendum against Article 9 of Uruguay's Law No. 18.331 on IMPO and flag any registration or consent gaps.",
+      "Verify current software-export tax exemption articles in Uruguay's tax code via IMPO and compile exact statutory citations for our finance memo.",
+      "Check the exact in-force wording of every labor statute article cited in our Uruguay contractor agreement before we send it for signature."
     ],
     "vanta": [
-      "Which SOC 2 compliance tests are currently failing in Vanta, and what fixes each one?",
-      "List vendors missing an annual security review or up-to-date SOC 2 report.",
-      "Which employees still have overdue security training or unmonitored laptops in Vanta?"
+      "Track failing SOC 2 compliance tests in Vanta every Monday, map each failure to its exact cloud or GitHub fix, and track closure until every check passes.",
+      "Sweep Vanta vendor records monthly for missing annual security reviews or expired SOC 2 reports, and queue tailored vendor-request emails for approval.",
+      "Track employees with overdue security training or unmonitored laptops in Vanta each Friday and assemble a polite follow-up list for ops."
     ],
     "vdirsyncer": [
-      "Sync my iCloud and Fastmail calendars and contacts locally and report any conflicts.",
-      "Find every contact in my synced address book who works at Northwind Labs.",
-      "Check which local calendar events were added since the last two-way sync."
+      "Run a two-way sync across my iCloud and Fastmail calendars and contacts locally, flag any merge conflicts, and summarize every newly added event.",
+      "Inspect my synced local address book for duplicate contacts or stale company records across Northwind Labs and produce a clean reconciliation list.",
+      "Verify nightly Calendar & Contacts sync health, check for stalled collections or auth expirations, and keep our offline contact mirror current."
     ],
     "vercel": [
-      "Inspect the failed Vercel preview deployment on PR #308 and pull the build error.",
-      "Compare environment variables between Preview and Production on our web project.",
-      "Promote the verified preview deployment to production after I approve it."
+      "Watch every Vercel preview deployment on open PRs, pull build errors when a preview fails, fix the broken route or import locally, and push to the branch.",
+      "Diff Preview and Production environment variables and domain settings on Vercel before each release to catch missing secrets or stale redirect rules.",
+      "Run smoke checks against our verified Vercel preview URL, confirm zero runtime log errors, and queue promoting it to production for my sign-off."
     ],
     "vhs": [
-      "Record install-demo.tape as a crisp 60fps MP4 and lightweight GIF for our README.",
-      "Re-record the CLI workflow demo with larger font size and dark mode colors.",
-      "Check whether all keystrokes and wait timings in onboarding.tape render without clipping."
+      "Record our full library of CLI demo tapes with VHS into 60fps dark mode MP4s and lightweight README GIFs, verifying zero prompt clipping or rushed waits.",
+      "Update font sizes, theme tokens, and keystroke pacing across onboarding.tape and install-demo.tape, re-render every asset, and verify visual sharpness.",
+      "Run all terminal demo tapes automatically after CLI flag changes to catch broken commands or stale output before we publish new docs."
     ],
     "vultr": [
-      "List all active Vultr instances, regions, hourly spend and attached block storage.",
-      "Snapshot our Amsterdam staging instance before we test the database upgrade.",
-      "Check DNS records and firewall rules for our Vultr-hosted relay servers."
+      "Inventory all Vultr instances, bare metal, block volumes, and hourly spend monthly, flagging idle servers and open firewall ports with a cleanup plan.",
+      "Snapshot our Amsterdam staging instance before testing the database upgrade, verify DNS and firewall rules, and pause for my approval before cutover.",
+      "Verify DNS records, private network routing, and firewall rules across our Vultr-hosted relay fleet and document any drift from our ops spec."
     ],
     "wacli": [
-      "Catch me up on unread messages in our Operations WhatsApp group from today.",
-      "Find the supplier invoice PDF and delivery date sent in my WhatsApp chat with Marco.",
-      "Draft a WhatsApp reply confirming tomorrow's courier pickup and wait for my approval."
+      "Summarize unread messages from our Operations WhatsApp group every morning, highlighting courier issues, supplier delays, and anything needing my reply.",
+      "Pull the supplier invoice PDF, confirmed delivery date, and pricing notes from my WhatsApp chat with Marco and file them into our ops tracker.",
+      "Draft a polite WhatsApp reply confirming tomorrow's courier pickup window and hold it in Inbox until I approve sending."
     ],
     "webflow": [
-      "List all CMS blog items in Webflow that are still in draft or missing alt text.",
-      "Check recent submissions from our Enterprise Contact form over the last 7 days.",
-      "Update the changelog CMS item for version 1.0 and hold publishing until I confirm."
+      "Scan every Webflow CMS blog item and landing page weekly for missing alt text, empty meta tags, or stale drafts, and stage clean patches for approval.",
+      "Review Enterprise Contact form submissions in Webflow every morning, enrich company context, and queue prioritized lead summaries in my Inbox.",
+      "Draft the version 1.0 changelog CMS item in Webflow from our shipped release notes, verify layout links, and hold publishing until I confirm."
     ],
     "whisper-cpp": [
-      "Transcribe customer-interview.m4a locally into clean Markdown with speaker timestamps.",
-      "Generate accurate SRT subtitles for our 2-minute launch film without uploading the audio.",
-      "Batch-transcribe all voice memos in recordings/ and extract action items."
+      "Batch-transcribe every voice memo and customer interview in recordings/ locally with whisper.cpp, extract decisions and action items, and file them in our wiki.",
+      "Generate frame-accurate SRT and VTT subtitles for our 2-minute launch film completely offline, checking line lengths and reading speed for captions.",
+      "Transcribe customer-interview.m4a word by word on my machine into timestamped Markdown and highlight every product objection or pricing cue."
     ],
     "whoop": [
-      "How have my recovery score, HRV and resting heart rate trended over the last 14 days?",
-      "Compare my sleep performance and deep sleep hours on workout days versus rest days.",
-      "Summarize my weekly strain and workout load for the past month."
+      "Correlate my last 30 days of WHOOP recovery, HRV, resting heart rate, and deep sleep against workout load to pinpoint what triggers low-recovery dips.",
+      "Compare my sleep performance and restorative sleep hours on high-strain training days versus rest days and assemble a practical weekly recovery plan.",
+      "Compile a Sunday evening WHOOP health brief summarizing weekly strain trends, sleep debt, and readiness targets for the week ahead."
     ],
     "women-business-law": [
-      "Compare Women, Business and the Law scores across Estonia, Germany, Spain and Sweden.",
-      "Which economies improved most in the Workplace and Entrepreneurship indicators since 2020?",
-      "Break down the eight legal indicator scores for the UK and Ireland side by side."
+      "Compare all eight World Bank Women, Business and the Law indicators across Estonia, Germany, Spain, and Sweden to inform our European benefits policy.",
+      "Rank which of the 190 economies improved fastest in Workplace and Entrepreneurship legal equality since 2020 and compile a cited research table.",
+      "Produce a side-by-side breakdown of UK and Ireland legal equality indicator scores highlighting statutory gaps relevant to regional HR benchmarks."
     ],
     "workable": [
-      "Which candidates in Workable are currently in the Technical Interview stage for our Backend role?",
-      "List upcoming approved time-off requests across the team for next month.",
-      "Summarize applicant volume and source breakdown across our active job postings."
+      "Check active Workable hiring pipelines every Monday, flag Backend candidates stalled in Technical Interview, and prepare a recruiter action plan.",
+      "Analyze applicant volume, stage drop-off, and source quality across all live Workable job postings monthly to focus spend on channels that convert.",
+      "Cross-check approved team time-off requests in Workable against upcoming interview panels and stage routine candidate scheduling updates for approval."
     ],
     "wp-cli": [
-      "Check which WordPress plugins and themes have pending security updates on our site.",
-      "Flush object and page caches after verifying the updated landing page template.",
-      "Run a dry-run search-and-replace from staging URLs to production and export a DB backup first."
+      "Check WordPress plugins, themes, and core versions every Monday for security updates, test upgrades on staging, and queue production updates for approval.",
+      "Export a verified database backup first, run a dry-run URL search-and-replace from staging to production, and inspect every affected row before applying.",
+      "Verify our updated landing template renders cleanly across key routes, flush object and page caches via WP-CLI, and confirm live status codes."
     ],
     "xero": [
-      "Which Xero invoices are overdue by more than 14 days, and how much is outstanding?",
-      "Match March's bank statement lines against Xero transactions and flag any gaps.",
-      "Draft an invoice in Xero for Acme Corp for €2,400 consulting work for my review."
+      "Reconcile all overdue invoices in Xero against bank feeds and customer email threads each Monday, flag disputed balances, and draft tailored follow-up notices for my approval.",
+      "Match March's bank statement lines against Xero transactions end to end, isolate uncoded transfers or missing VAT receipts, and prepare a close-ready checklist.",
+      "Verify signed SOW milestones and VAT treatment for Acme Corp, then draft the €2,400 consulting invoice in Xero and hold sending for my review."
     ],
     "yara-x": [
-      "Scan the incoming uploads/ directory with our local YARA ruleset and list any matches.",
-      "Validate our custom rules/suspicious-scripts.yar file for syntax errors or slow patterns.",
-      "Check this unpacked third-party binary archive against our malware detection rules locally."
+      "Scan incoming uploads/ and unpacked third-party binary archives locally with our YARA-X ruleset, quarantining matches into an incident summary with hashes.",
+      "Lint and benchmark our custom rules/suspicious-scripts.yar files with YARA-X to catch syntax errors or slow regex patterns before deploying them.",
+      "Run a pre-release local YARA-X sweep across vendor SDK binaries and installer bundles to verify zero suspicious signatures before packaging."
     ],
     "your-browser": [
-      "Open my signed-in Stripe and tax portals in a dedicated tab window and collect Q1 PDFs.",
-      "Check our live Google Search Console coverage report using my existing Chrome session.",
-      "Walk through our logged-in vendor dashboard and export the active seat list as CSV."
+      "Open my signed-in Stripe and tax portals in a dedicated browser window each quarter, download every statement PDF, and organize them into our close folder.",
+      "Export active seat lists and renewal dates from our logged-in vendor dashboards into a clean CSV so finance can audit unused licenses.",
+      "Walk through our live Search Console and partner analytics dashboards in my existing Chrome session to compile a weekly traffic and coverage digest."
     ],
     "zendesk": [
-      "Which high-priority Zendesk tickets have been open longer than 24 hours without a reply?",
-      "Summarize every ticket submitted by Northwind Corp over the last quarter.",
-      "Draft a reply to ticket #5192 with the workaround steps and hold it for my approval."
+      "Watch high-priority Zendesk tickets every morning for anything waiting past 24 hours, pull engineering context on root causes, and queue reply drafts for sign-off.",
+      "Review every Zendesk ticket submitted by Northwind Corp this quarter alongside response times and unresolved bugs to build a pre-renewal health brief.",
+      "Match ticket #5192 to our verified workaround and release timeline, draft a clear customer response in Zendesk, and hold sending for my approval."
     ],
     "zizmor": [
-      "Audit every workflow in .github/workflows for script injection or over-broad token permissions.",
-      "List all GitHub Actions that are not pinned to a full commit SHA.",
-      "Check our release workflow for risky pull_request_target triggers before we merge."
+      "Scan every workflow in .github/workflows with zizmor for script injection, pull_request_target abuse, and broad token scopes, then open a hardening PR.",
+      "Find every GitHub Action across our org not pinned to a full commit SHA, resolve verified SHAs, and commit a clean pinned-actions update.",
+      "Run zizmor as a pre-release security gate on our release and publishing workflows and confirm zero High-severity workflow findings remain."
     ],
     "zoho-books": [
-      "Which customer invoices in Zoho Books are overdue, and what is the total receivable?",
-      "Pull our profit and loss report for Q1 and compare operating expenses to last quarter.",
-      "Record the March office-supplies expense receipt and draft reminders for overdue accounts."
+      "Reconcile all overdue invoices in Zoho Books against recent payments and customer threads each Monday, then queue tailored reminder drafts for my approval.",
+      "Compare Q1 profit and loss against last quarter in Zoho Books, trace every operating expense jump to underlying bills, and compile a finance brief.",
+      "Verify March office-supplies receipts, code VAT categories cleanly, and stage expense entries in Zoho Books alongside our monthly close checklist."
     ],
     "zoho-cliq": [
-      "Catch me up on unread messages in our #eng-releases Zoho Cliq channel from today.",
-      "Search Zoho Cliq for the final firewall IP list shared by ops this week.",
-      "Draft a release announcement for #general and wait for my approval before posting."
+      "Summarize unread messages in #eng-releases and #ops on Zoho Cliq each morning, pulling out agreed firewall IP updates, deploy windows, and blockers.",
+      "Cross-check Zoho Cliq engineering threads for this week's infrastructure changes and update our ops wiki wherever decisions moved past the doc.",
+      "Draft a crisp release announcement for #general on Zoho Cliq from today's changelog and hold posting until I approve."
     ],
     "zoho-crm": [
-      "Which deals in Zoho CRM closing this quarter have had no activity in the last two weeks?",
-      "Pull the account summary, contacts and open opportunities for Meridian Logistics.",
-      "Log today's call notes on the Acme deal and advance its stage after I confirm."
+      "Sweep Zoho CRM every Monday for quarterly deals idle past two weeks, review account history, and queue re-engagement emails and tasks for approval.",
+      "Build a pre-meeting executive brief for Meridian Logistics combining Zoho CRM contacts, open opportunities, past notes, and support context.",
+      "Convert today's Acme call transcript into structured Zoho CRM notes and next steps, holding the pipeline stage move until I confirm."
     ],
     "zoho-desk": [
-      "Which open Zoho Desk tickets are closest to breaching their response SLA?",
-      "Find the matching help article for SSO setup and draft a reply to ticket #2841 for approval.",
-      "Summarize this week's top support categories and resolution times."
+      "Monitor open Zoho Desk tickets continuously for SLA breach risk, match each issue to verified help articles, and queue reply drafts for my approval.",
+      "Analyze weekly Zoho Desk ticket volume, resolution times, and recurring categories every Friday to surface the top three product or doc fixes.",
+      "Verify the SSO setup steps against our current docs, draft a step-by-step reply to ticket #2841 in Zoho Desk, and hold it for sign-off."
     ],
     "zoho-mail": [
-      "Search my Zoho Mail inbox for all vendor invoices received this month.",
-      "Summarize unread emails from our legal counsel and list any open sign-offs.",
-      "Draft a reply confirming Friday's kickoff agenda and hold it for my approval."
+      "Sweep my Zoho Mail inbox every Monday for vendor invoices and legal counsel threads, extract unpaid totals and open sign-offs, and queue reply drafts.",
+      "Reconcile emailed vendor statements in Zoho Mail against our monthly finance checklist so missing receipts and due dates surface a week early.",
+      "Review Friday's kickoff thread in Zoho Mail, pull every stakeholder's agenda request, and hold a clear confirmation draft for my approval."
     ],
     "zoho-projects": [
-      "Which tasks and milestones in our Q2 Website project are overdue right now?",
-      "Summarize billable timesheet hours logged by team member this week.",
-      "Create the QA sign-off tasks under the Release 1.0 milestone and assign owners."
+      "Check tasks and milestones across our Q2 Website project in Zoho Projects every Monday, flagging slipped dependencies and drafting a recovery schedule.",
+      "Reconcile weekly billable timesheet hours by team member against project budgets in Zoho Projects and flag milestones trending over estimate.",
+      "Turn our Release 1.0 sign-off plan into assigned Zoho Projects tasks with due dates and milestone links, waiting for my approval before creating."
     ],
     "zoho-workdrive": [
-      "Find the latest signed partner agreement inside our Shared Legal team folder.",
-      "List files updated in the Brand Assets WorkDrive folder over the last 7 days.",
-      "Upload the finalized launch press kit to the Marketing / Releases folder."
+      "Catalog our Shared Legal team folder in Zoho WorkDrive quarterly to collect signed partner agreements and log renewal dates into our ops tracker.",
+      "Summarize every asset updated in our Brand Assets WorkDrive folder over the last seven days so marketing knows which finals are approved to ship.",
+      "Package our finalized launch press kit, upload it cleanly into Marketing / Releases on Zoho WorkDrive, and wait for my sign-off before sharing externally."
     ],
     "zotero": [
-      "Search my Zotero library for every saved paper on CRDTs and local-first software.",
-      "Summarize the methodology and key findings from the three papers in my Pricing collection.",
-      "Pull exact page citations and BibTeX entries from my saved PDFs for section 2 of our report."
+      "Synthesize methodology, trade-offs, and key findings across all saved CRDT and local-first papers in my Zotero library into a cited literature brief.",
+      "Pull exact page citations and clean BibTeX entries from my Zotero Pricing collection to back every empirical claim in section 2 of our report.",
+      "Cross-reference my newly saved Zotero PDFs against our current architecture spec to highlight assumptions challenged by recent published work."
     ]
   }
 }

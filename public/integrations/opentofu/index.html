@@ -183,9 +183,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Run an OpenTofu plan in infra/prod/ and summarize every resource that will be created or replaced.</li>
-      <li>Check for infrastructure drift between our state file and live cloud resources.</li>
-      <li>Validate all OpenTofu modules and flag any deprecated provider syntax.</li>
+      <li>Run an OpenTofu plan across infra/prod/ every Monday to detect live cloud drift, explain every unexpected resource change, and open a reconciliation PR.</li>
+      <li>Check all OpenTofu modules for deprecated provider syntax, hardcoded secrets, or destructive replacements, then patch and re-plan cleanly on a branch.</li>
+      <li>Verify the full blast radius of our proposed network refactor via OpenTofu plan and attach a plain-English risk summary before I approve apply.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

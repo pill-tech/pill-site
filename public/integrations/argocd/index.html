@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Which Kubernetes apps are out of sync with Git right now, and what drifted?</li>
-      <li>Pull the pod logs from the degraded checkout-api deployment in production.</li>
-      <li>Roll back the payments service to its previous healthy revision after confirming the diff.</li>
+      <li>Watch every production Kubernetes app in Argo CD for Git drift, correlate out-of-sync manifests with recent commits, and queue safe sync actions for my approval.</li>
+      <li>Trace the degraded checkout-api deployment from Argo CD health status into pod logs and recent diffs, isolate the breaking manifest, and prepare a rollback PR.</li>
+      <li>Verify rollout health across our staging and production apps after each merge, and stage a rollback to the last healthy revision if error budgets spike.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

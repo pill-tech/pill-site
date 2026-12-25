@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>List which secret paths under kv/prod/ are due for rotation this quarter.</li>
-      <li>Issue a short-lived internal TLS certificate from our OpenBao PKI mount for staging.</li>
-      <li>Verify that the new service role only has read access to its own secret prefix.</li>
+      <li>Review every secret path under kv/prod/ in OpenBao quarterly for overdue rotations, map dependent services, and prepare a zero-downtime rotation runbook.</li>
+      <li>Verify that our new service role in OpenBao can only read its own secret prefix and flag any overly permissive wildcard policy before launch.</li>
+      <li>Issue a short-lived internal TLS certificate from our staging OpenBao PKI mount, verify its SAN chain, and document renewal automation.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

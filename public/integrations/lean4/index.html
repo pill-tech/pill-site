@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Verify every theorem in Proofs/Consensus.lean and point to any remaining sorry placeholders.</li>
-      <li>Why does the induction step on line 84 of LedgerInvariant.lean fail type checking?</li>
-      <li>Check whether our refactored helper lemmas compile cleanly with zero warnings.</li>
+      <li>Verify every theorem in Proofs/Consensus.lean on every branch, flag remaining sorry placeholders, and trace type-checking failures down to the exact tactic step.</li>
+      <li>Diagnose why the induction step on line 84 of LedgerInvariant.lean fails Lean type checking, test candidate helper lemmas, and commit a verified proof.</li>
+      <li>Run a clean Lean build across our entire formal-verification workspace before release to confirm zero warnings, axiom leaks, or unproved obligations.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

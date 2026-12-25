@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Check db/migrations/0042_add_indexes.sql for operations that would lock production tables.</li>
-      <li>Which Postgres migrations in this pull request require a full table rewrite?</li>
-      <li>Suggest a zero-downtime rewrite for the NOT NULL column migration Squawk flagged.</li>
+      <li>Check every Postgres migration in this pull request with Squawk for table locks or full rewrites, rewrite unsafe steps into zero-downtime SQL, and re-verify.</li>
+      <li>Sweep our upcoming release migrations against Squawk rules before cutover and produce a safe, ordered rollout plan for any lock-heavy changes.</li>
+      <li>Convert the flagged NOT NULL column migration into a multi-step expand-and-contract pattern and confirm zero Squawk warnings remain.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Audit every workflow in .github/workflows for script injection or over-broad token permissions.</li>
-      <li>List all GitHub Actions that are not pinned to a full commit SHA.</li>
-      <li>Check our release workflow for risky pull_request_target triggers before we merge.</li>
+      <li>Scan every workflow in .github/workflows with zizmor for script injection, pull_request_target abuse, and broad token scopes, then open a hardening PR.</li>
+      <li>Find every GitHub Action across our org not pinned to a full commit SHA, resolve verified SHAs, and commit a clean pinned-actions update.</li>
+      <li>Run zizmor as a pre-release security gate on our release and publishing workflows and confirm zero High-severity workflow findings remain.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

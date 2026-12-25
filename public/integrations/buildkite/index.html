@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Why did the main branch release pipeline fail on Buildkite, and which step errored?</li>
-      <li>List the slowest jobs in our CI pipeline over the last 20 builds.</li>
-      <li>Retry the flaky macOS signing job on build #4821 after confirming the failure was transient.</li>
+      <li>Watch our main release Buildkite pipeline for failures, pull the failing job logs, reproduce the breakage in a sandbox, and push a fix branch for review.</li>
+      <li>Profile job durations across the last 50 Buildkite builds, isolate the slowest compilation and test bottlenecks, and open a pipeline optimization PR.</li>
+      <li>Detect transient infrastructure flakes on macOS signing jobs, retry confirmed flakes automatically, and group real test regressions into a daily CI health digest.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

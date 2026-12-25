@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Scan src/ with our local security rules for SQL injection and unsafe deserialization.</li>
-      <li>Check the new auth middleware against our taint-tracking rules before we merge.</li>
-      <li>Find every place in the TypeScript codebase where unvalidated URLs reach fetch().</li>
+      <li>Scan src/ with our local Opengrep taint-tracking rules on every auth or API change to catch SQL injection, unsafe deserialization, or unvalidated fetch() URLs.</li>
+      <li>Scan our entire TypeScript codebase with custom Opengrep rules for SSRF and unsanitized template sinks, then open a fix branch for confirmed findings.</li>
+      <li>Write targeted local Opengrep rules for our past P1 security bugs and verify they catch regression fixtures cleanly across 30+ languages.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

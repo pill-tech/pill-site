@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Inspect mascot.glb and report its mesh count, texture sizes and estimated GPU memory.</li>
-      <li>Validate product-model.gltf against the Khronos glTF spec and list any warnings.</li>
-      <li>Compress textures to WebP and apply Draco compression so the GLB loads under 2 MB.</li>
+      <li>Inspect every GLB and glTF asset in assets/3d/ against the Khronos spec, report mesh counts and GPU memory, and flag files exceeding our web budget.</li>
+      <li>Optimize mascot.glb with WebP texture compression and Draco geometry so it loads under 2 MB without visible quality loss, and log before-and-after metrics.</li>
+      <li>Run a pre-release glTF Transform pipeline across our AR product models to resize oversized textures, validate geometry, and verify clean web rendering.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

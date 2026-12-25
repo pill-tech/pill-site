@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Verify the keyless Cosign signature and provenance attestation on our latest container image.</li>
-      <li>Sign the release checksums file with our release key and output the bundle.</li>
-      <li>Check whether every image referenced in deploy/prod.yaml has a valid Cosign signature.</li>
+      <li>Verify keyless Cosign signatures and provenance attestations on every container image referenced in deploy/prod.yaml before rollout, blocking any unsigned digest.</li>
+      <li>Sign our release checksums bundle and container images with Cosign during release prep, verify every signature offline, and attach verification receipts.</li>
+      <li>Check our entire production cluster image inventory weekly against Cosign attestations and flag any third-party image lacking verified build provenance.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

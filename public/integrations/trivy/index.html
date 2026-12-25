@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Scan our production container image for Critical and High CVEs and list available fixes.</li>
-      <li>Audit our Terraform and Kubernetes manifests for risky permissions or exposed secrets.</li>
-      <li>Check this repository for leaked secrets and vulnerable dependencies before we cut a release.</li>
+      <li>Scan our production container image, lockfiles, and IaC manifests with Trivy before every release, prioritizing fixable Critical CVEs and leaked secrets.</li>
+      <li>Check our Terraform and Kubernetes configs with Trivy for overly broad IAM permissions or exposed ports, then open a PR fixing every High misconfiguration.</li>
+      <li>Run a weekly Trivy vulnerability and secret sweep across all built images and compile a clean patch plan grouped by base image.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

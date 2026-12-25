@@ -178,9 +178,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Query orders-2026.parquet and show monthly net revenue and refund rate by country.</li>
-      <li>Join customers.csv and invoices.csv to find the top 20 accounts by lifetime spend.</li>
-      <li>Find duplicate email addresses and missing postal codes across all CSV exports in data/.</li>
+      <li>Query orders-2026.parquet with DuckDB every Monday to compute net revenue, refund rates, and margin by country, flagging any region dropping more than 10%.</li>
+      <li>Join customers.csv, invoices.csv, and churn exports in DuckDB to rank our top 20 lifetime accounts and isolate cohort patterns driving expansion.</li>
+      <li>Run a full data-hygiene audit across every CSV in data/ with DuckDB to catch duplicate emails, broken dates, and missing postal codes before import.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

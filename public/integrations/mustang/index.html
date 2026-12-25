@@ -184,9 +184,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Validate invoice-2026-041.pdf against EN 16931 and XRechnung rules and report any errors.</li>
-      <li>Extract the structured XML line items, VAT totals and IBAN from this ZUGFeRD invoice.</li>
-      <li>Batch-validate every EU e-invoice in invoices/march/ before we send them to accounting.</li>
+      <li>Batch-validate every EU e-invoice in invoices/march/ against EN 16931 and XRechnung rules offline, pinpoint schema errors, and generate a fix checklist.</li>
+      <li>Extract structured XML line items, VAT breakdowns, and IBANs from incoming ZUGFeRD and Factur-X invoices into a clean reconciliation sheet for accounting.</li>
+      <li>Verify invoice-2026-041.pdf end to end with Mustang before dispatch, checking tax totals, buyer references, and PDF/A compliance with zero errors.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>

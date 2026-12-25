@@ -177,9 +177,9 @@
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
     <ul class="doc-asks">
-      <li>Report read count, total bases, N50 and GC content for every FASTQ file in raw_reads/.</li>
-      <li>Filter out reads shorter than 150 bp and deduplicate sequences into clean.fastq.gz.</li>
-      <li>Take a reproducible random sample of 10,000 reads from run1.fastq.gz for quick testing.</li>
+      <li>Profile read counts, total bases, N50, and GC content across every FASTQ file in raw_reads/ with SeqKit and flag outlier samples before alignment.</li>
+      <li>Filter reads shorter than 150 bp, deduplicate sequences into clean.fastq.gz, and log exact before-and-after read retention metrics for the lab notebook.</li>
+      <li>Generate a reproducible 10,000-read subsample from run1.fastq.gz with a fixed seed so our CI bioinformatics pipeline runs fast and deterministically.</li>
     </ul>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
