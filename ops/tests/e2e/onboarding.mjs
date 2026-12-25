@@ -408,7 +408,7 @@ job('links', async () => {
   await page.click('.foot a[href*=discord]', {button: 'middle'}); await page.waitForTimeout(200);
   check('a middle-click on Discord counts once', o.since(m).join() === 'outbound footer:discord', o.since(m));
   check('every count carries the campaign', o.events.every(e => e.utm_campaign === 'launch'));
-  check('no count names the invite', !/discord\.gg|usepill|pill\.dev\/discord/.test(JSON.stringify(o.events)));
+  check('no count names the invite', !/discord\.gg|pilldotdev|pill\.dev\/discord/.test(JSON.stringify(o.events)));
   check('a download carries its campaign to the Worker', /utm_campaign=launch/.test(await page.getAttribute('#hero-mac', 'href')));
   await o.ctx.close();
   const s = await open('mac', {path: '/support/'});
