@@ -142,7 +142,8 @@ class TestOpportunities(Store):
         self.funnel(day(1), "/integrations/github", pageview=10)       # the same page
         self.funnel(day(1), "/integrations/github/", "mac", download=2)
         self.funnel(day(1), "/integrations/github/", "install_sh", copy=1)
-        self.funnel(day(1), "/integrations/github/", "text", copy=50)  # quoting is not intent
+        for reading in ("text", "code_snippet", "pill_cli"):           # not an install command
+            self.funnel(day(1), "/integrations/github/", reading, copy=50)
         self.funnel(day(1), "/integrations/github/", "hero", email_link=1)
         self.funnel(day(1), "/integrations/github/", "cta:x", click=9)
         self.funnel(day(1), "/dl/mac", "mac", download=5)              # no page known
@@ -175,6 +176,11 @@ class TestOpportunities(Store):
                                                 "intent", "intent_rate", "why")}, {
             "conversions": 0, "conversion_rate": 0, "install_clicks": 11, "intent": 11,
             "intent_rate": 0.22, "why": ["rate", "volume"]})
+        self.assertEqual(r[gh]["cta_clicks_per_100_pv"], 22.0)
+        self.assertEqual(r[gh]["install_buttons"], {
+            "cta:footer-download": {"clicks": 1, "clicks_per_100_pv": 2.0},
+            "cta:header-download": {"clicks": 2, "clicks_per_100_pv": 4.0},
+            "cta:integration-install": {"clicks": 8, "clicks_per_100_pv": 16.0}})
         self.assertEqual((r["/"]["install_clicks"], r["/"]["intent"]), (0, 9))
         self.assertEqual([x["page"] for x in m["blind_spots"]["rows"]], [gh, "/"])
         self.assertEqual([m["site"][k]["current"] for k in ("conversions", "install_clicks")],
@@ -182,7 +188,48 @@ class TestOpportunities(Store):
         self.assertNotIn("intent_rate", m["site"])
         x = aeo.experiment(self.c, TODAY, [gh], dt.date(2026, 12, 8))
         self.assertEqual(x["groups"][0]["changes"]["install_clicks"]["current"], 11)
-        self.assertIn(f"| {gh} | 0 | 11 | 22.0% | 50 | 0 | 0 | \u2014 | rate + volume |",
+        self.assertIn(f"| {gh} | 0 | 0 | 0 | 11 | 22 | 22.0% | 50 | 0 | 0 | \u2014 | rate + "
+                      f"volume |", aeo.render_md(m))
+
+    def test_the_home_page_does_not_set_the_bar_for_the_others(self):
+        self.cover(PREV[0], END)
+        self.google(day(1), "/", ai=(9, 900))
+        self.funnel(day(1), "/", pageview=2500)
+        self.funnel(day(1), "/", "mac", download=300)               # 12%, and 9 in 10 of all
+        for name, views, clicks in (("slack", 250, 25), ("github", 200, 10), ("notion", 300, 4)):
+            self.funnel(day(1), f"/integrations/{name}/", pageview=views)
+            self.funnel(day(1), f"/integrations/{name}/", "cta:integration-install", click=clicks)
+        b = self.build()["blind_spots"]
+        self.assertEqual(b["typical_intent_rate"], round(39 / 750, 4))
+        self.assertEqual([(r["page"], r["why"]) for r in b["rows"]],
+                         [("/integrations/slack/", ["rate"])])
+        # With nothing but the home page to go by, it is its own measure.
+        self.c.execute("DELETE FROM wae_site_daily WHERE path != '/'")
+        self.c.execute("DELETE FROM search_page_daily")
+        b = self.build()["blind_spots"]
+        self.assertEqual((b["typical_intent_rate"], [r["page"] for r in b["rows"]]), (0.12, ["/"]))
+
+    def test_outcomes_are_listed_apart(self):
+        self.cover(PREV[0], END)
+        self.google(day(1), "/", ai=(1, 60), overall=(4, 200, 5))
+        self.funnel(day(1), "/", pageview=200)
+        self.funnel(day(1), "/", "mac", download=7)
+        self.funnel(day(1), "/", "linux", download=1)
+        self.funnel(day(1), "/", "brew", copy=2)
+        self.funnel(day(1), "/", "hero:download_link", copy=3)
+        self.funnel(day(1), "/", "hero", email_link=4)
+        # Sharing the link is meant to install, on "/" too; its download button only scrolls.
+        self.funnel(day(1), "/", "cta:hero-share-link", click=5)
+        self.funnel(day(1), "/", "cta:download-share-link", click=1)
+        self.funnel(day(1), "/", "cta:footer-download", click=90)
+        m = self.build()
+        r = by_page(m["top_ai_pages"])["/"]
+        want = {"downloads": 8, "copies": 5, "email_links": 4, "conversions": 17,
+                "install_clicks": 6, "cta_clicks_per_100_pv": 3.0}
+        self.assertEqual({k: r[k] for k in want}, want)
+        self.assertEqual({k: m["site"][k]["current"] for k in want}, want)
+        self.assertEqual(r["intent"], 23)
+        self.assertIn("| / | 60 | 1 | 1.7% | 30.0% | 4 | 200 | 8 | 5 | 4 | 6 | 3 |",
                       aeo.render_md(m))
 
     def test_install_buttons_have_the_names_counted(self):
@@ -223,7 +270,7 @@ class TestOpportunities(Store):
                          [("/", ["rate", "volume"]), ("/integrations/github/", ["rate"])])
         self.assertEqual((b["status"], b["too_little_data"], b["ai_impressions_below"]),
                          ("ok", 2, 50))
-        self.assertEqual(b["intent_rate_all_pages"], round(87 / 2039, 4))
+        self.assertEqual(b["typical_intent_rate"], round(27 / 1039, 4))     # all but "/"
         self.assertEqual(b["rows"][1]["ai_impressions"], 0)
         self.assertEqual([r["page"] for r in self.build(min_ai=20)["blind_spots"]["rows"]],
                          ["/integrations/github/"])
@@ -353,7 +400,7 @@ class TestHonesty(Store):
         r = by_page(m["top_ai_pages"])["/"]
         # Nothing recorded for the page: it may carry no counter, so not 0.
         self.assertIsNone(r["pageviews"])
-        self.assertIn("| / | 60 | 1 | 1.7% | 30.0% | 9 | \u2014 | \u2014 | \u2014 | \u2014 |",
+        self.assertIn("| / | 60 | 1 | 1.7% | 30.0% | 9 |" + " \u2014 |" * 6,
                       aeo.render_md(m))
         self.assertEqual(m["data_through"], {"ai": "2026-12-22", "search": "2026-12-22",
                                              "funnel": "2026-12-22"})
@@ -395,6 +442,25 @@ class TestExperiment(Store):
         self.assertIn("| AI impressions | 40 | 60 | +50.0% |", md)
         self.assertIn("| AI impressions | 0 | 10 | new |", md)
         self.assertIn("Checkpoint: +14d", md)
+
+    def test_one_buttons_rate_before_and_after(self):
+        self.cover(dt.date(2026, 11, 1), END)
+        page, button = "/integrations/slack/", "cta:integration-install"
+        for d, views, clicks, header in (("2026-12-05", 200, 10, 6), ("2026-12-09", 100, 9, 0)):
+            self.funnel(d, page, pageview=views)
+            self.funnel(d, page, button, click=clicks)
+            if header:
+                self.funnel(d, page, "cta:header-download", click=header)
+        g = self.check(dt.date(2026, 12, 8), urls=[page])["groups"][0]
+        self.assertEqual(g["install_buttons_per_100_pv"], {
+            button: {"status": "ok", "current": 9.0, "previous": 5.0, "delta": 4.0, "pct": 80.0},
+            "cta:header-download": {"status": "ok", "current": 0.0, "previous": 3.0, "delta": -3.0,
+                                    "pct": -100.0}})
+        self.assertEqual(g["changes"]["cta_clicks_per_100_pv"]["delta"], 1.0)
+        md = aeo.render_md(self.check(dt.date(2026, 12, 8), urls=[page]))
+        self.assertIn(f"| {button} / 100 views | 5 | 9 | +4.0 |", md)
+        g = self.check(TODAY, urls=[page])["groups"][0]["install_buttons_per_100_pv"][button]
+        self.assertEqual((g["status"], g["current"]), ("pending_data", None))
 
     def test_durability_check_reads_the_newest_window(self):
         self.cover(dt.date(2026, 8, 1), END)

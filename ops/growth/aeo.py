@@ -5,13 +5,15 @@ Terms:
     ai      Search Console scope `generativeAi`: AI Overviews and AI Mode, web search
     search  scope `overall`, which already includes ai: the two are never added up.
             `ai_share` = ai / search impressions; `non_ai_*` = max(0, search - ai)
-    funnel  pageviews and conversions (download + copy + email_link) by page. A copy of plain
-            selected text (target `text`) is reading, not intent, and is not a conversion.
-    install clicks  presses of a page's install or download button that leads to the home
-            page's download section. The download that may follow counts for `/`, so without
-            them a page that sends people to install looks idle. That visitor's download is
-            already a conversion: the two are added up for one page (`intent`), never for
-            the site. On `/` those buttons only scroll and are not counted.
+    funnel  pageviews and conversions by page: downloads, copies of an install command or of
+            the download link, and emailed download links. Any other copy (a sentence, a
+            snippet) is reading, not a conversion.
+    install clicks  presses of a page's button that leads to the home page's download
+            section, or that shares the download link. The download that may follow counts
+            for `/`, so without them a page that sends people to install looks idle. That
+            visitor's download is already a conversion: the two are added up for one page
+            (`intent`), never for the site. On `/` the first kind only scrolls and is not
+            counted. `cta_clicks_per_100_pv` is their rate, of events, not of people.
 
 Windows are `days` long and end `lag_days` ago (Google may still change later days); the
 previous window is the one of equal length just before. Google's days are Pacific Time and
@@ -49,11 +51,14 @@ CHECKPOINTS = (14, 28, 56)  # days after shipping (marketing/aeo/experiment-ledg
 SOURCES = ("ai", "search", "funnel")
 # The rows of wae_site_daily that count, by the names the site gives its buttons
 # (data-track in src/landing). A new page's install button named cta:<page>-install counts too.
+# Install commands are matched as report.py matches them.
+SHARE_CLICK = "target GLOB 'cta:*-share-link'"
 FUNNEL_WHERE = (
     "(event IN ('pageview', 'download', 'email_link', 'engaged') OR (event = 'copy' AND "
-    "target != 'text') OR (event = 'click' AND (target IN ('cta:header-download', "
-    "'cta:footer-download') OR target GLOB 'cta:*-install' OR target GLOB 'cta:*-install-*')))")
-# key, label, source, kind: `int` changes in %, `rate` in percentage points, `pos` in places.
+    "(target LIKE '%install%' OR target LIKE '%brew%' OR target LIKE '%:download_link')) OR "
+    "(event = 'click' AND (target IN ('cta:header-download', 'cta:footer-download') OR "
+    f"target GLOB 'cta:*-install' OR target GLOB 'cta:*-install-*' OR {SHARE_CLICK})))")
+# key, label, source, kind: `int` changes in %, `rate` in percentage points, `num` by difference.
 METRICS = (
     ("ai_impressions", "AI impressions", "ai", "int"),
     ("ai_clicks", "AI clicks", "ai", "int"),
@@ -61,13 +66,17 @@ METRICS = (
     ("search_impressions", "All search impressions", "search", "int"),
     ("search_clicks", "All search clicks", "search", "int"),
     ("search_ctr", "All search CTR", "search", "rate"),
-    ("search_position", "Avg position", "search", "pos"),
+    ("search_position", "Avg position", "search", "num"),
     ("ai_share", "AI share of impressions", "ai", "rate"),
     ("non_ai_clicks", "Non-AI search clicks", "ai", "int"),
     ("pageviews", "Pageviews", "funnel", "int"),
     ("conversions", "Conversions", "funnel", "int"),
     ("conversion_rate", "Conversions / pageview", "funnel", "rate"),
+    ("downloads", "Downloads", "funnel", "int"),
+    ("copies", "Install copies", "funnel", "int"),
+    ("email_links", "Email links", "funnel", "int"),
     ("install_clicks", "Install clicks", "funnel", "int"),
+    ("cta_clicks_per_100_pv", "Install clicks / 100 views", "funnel", "num"),
     ("engaged_avg_ms", "Avg engaged", "funnel", "ms"),
 )
 PAGE_METRICS = (("intent_rate", "Intent rate", "funnel", "rate"),)     # one page's only
@@ -75,6 +84,10 @@ MOVERS = ("ai_impressions", "search_clicks", "intent_rate")
 _LABEL = {k: label for k, label, _s, _k in METRICS + PAGE_METRICS}
 _SOURCE = {k: s for k, _l, s, _k in METRICS + PAGE_METRICS}
 _KIND = {k: kind for k, _l, _s, kind in METRICS + PAGE_METRICS}
+
+
+PER_100 = "cta_clicks_per_100_pv"
+BUTTON = "button "           # raw sums also hold the clicks of each install button
 
 
 # --- reading the store ----------------------------------------------------------------
@@ -113,7 +126,7 @@ def _blank():
 
 def _add(into, more):
     for k, v in more.items():
-        into[k] += v
+        into[k] = into.get(k, 0) + v
     return into
 
 
@@ -138,14 +151,17 @@ def _raw(conn, w, floor):
                          "pos_impressions": seen or 0})
     field = {"pageview": "pageviews", "download": "downloads", "copy": "copies",
              "email_link": "email_links", "engaged": "engaged_n", "click": "install_clicks"}
-    for path, event, n, ms in conn.execute(
-            f"SELECT path, event, SUM(events_count), SUM(engaged_ms_sum) FROM wae_site_daily "
-            f"WHERE {FUNNEL_WHERE} AND day BETWEEN ? AND ? GROUP BY path, event", span):
+    for path, event, button, share, n, ms in conn.execute(
+            f"SELECT path, event, CASE event WHEN 'click' THEN target END button, {SHARE_CLICK}, "
+            f"SUM(events_count), SUM(engaged_ms_sum) FROM wae_site_daily WHERE {FUNNEL_WHERE} AND "
+            f"day BETWEEN ? AND ? GROUP BY path, event, button", span):
         page = site_path(path)
-        if event == "click" and page == "/":
+        if button and page == "/" and not share:
             continue
         more = {field[event]: n or 0, "engaged_ms": (ms or 0) if event == "engaged" else 0,
                 "funnel_rows": 1}
+        if button:
+            more[BUTTON + button] = n or 0
         _add(site, more)
         _add(pages.setdefault(page, _blank()), more)
     return site, pages
@@ -157,7 +173,7 @@ def _metrics(raw, cov):
     carry no counter)."""
     n = report._n
     out = dict.fromkeys([k for k, *_ in METRICS + PAGE_METRICS] + [
-        "non_ai_impressions", "downloads", "copies", "email_links", "intent"])
+        "non_ai_impressions", "intent", "install_buttons"])
     if cov["ai"]["days"]:
         out.update(ai_impressions=n(raw["ai_impressions"]), ai_clicks=n(raw["ai_clicks"]),
                    ai_ctr=ratio(raw["ai_clicks"], raw["ai_impressions"]))
@@ -178,6 +194,10 @@ def _metrics(raw, cov):
                    conversions=n(conv), conversion_rate=ratio(conv, raw["pageviews"]),
                    install_clicks=n(raw["install_clicks"]), intent=n(intent),
                    intent_rate=ratio(intent, raw["pageviews"]),
+                   cta_clicks_per_100_pv=ratio(raw["install_clicks"] * 100, raw["pageviews"], 1),
+                   install_buttons={k[len(BUTTON):]: {
+                       "clicks": n(v), "clicks_per_100_pv": ratio(v * 100, raw["pageviews"], 1)}
+                       for k, v in sorted(raw.items()) if k.startswith(BUTTON)},
                    engaged_avg_ms=ratio(raw["engaged_ms"], raw["engaged_n"], 0))
     return out
 
@@ -206,17 +226,31 @@ def _comparable(cur, prev):
     return out
 
 
-def _change(key, cur, prev, status):
-    """One metric's change. `pct` is None from 0 (new) and wherever it cannot be compared."""
-    out = {"status": status[_SOURCE[key]], "current": cur[key], "previous": prev[key],
-           "delta": None, "pct": None}
-    if out["status"] == "ok" and None not in (cur[key], prev[key]):
-        out.update(delta=round(cur[key] - prev[key], 4), pct=pct_delta(cur[key], prev[key]))
+def _diff(cur, prev, status):
+    """One number's change. `pct` is None from 0 (new) and wherever it cannot be compared."""
+    out = {"status": status, "current": cur, "previous": prev, "delta": None, "pct": None}
+    if status == "ok" and None not in (cur, prev):
+        out.update(delta=round(cur - prev, 4), pct=pct_delta(cur, prev))
     return out
+
+
+def _change(key, cur, prev, status):
+    return _diff(cur[key], prev[key], status[_SOURCE[key]])
 
 
 def _changes(cur, prev, status):
     return {k: _change(k, cur, prev, status) for k, *_ in METRICS}
+
+
+def _buttons(cur, prev, status):
+    """Each install button's clicks per 100 views, before and after: an experiment on a page
+    is often judged by one of them."""
+    def rate(w, name):
+        if not w["pageviews"]:
+            return None
+        return w["install_buttons"].get(name, {"clicks_per_100_pv": 0.0})["clicks_per_100_pv"]
+    names = set(cur["install_buttons"] or ()) | set(prev["install_buttons"] or ())
+    return {b: _diff(rate(cur, b), rate(prev, b), status["funnel"]) for b in sorted(names)}
 
 
 def _movers(key, cur, prev, status, min_ai):
@@ -256,15 +290,19 @@ def _section(status, rows, **more):
 def _blind_spots(cur, min_ai):
     """Pages whose visitors convert or go on to install, and that Google's AI features hardly
     show, most intent first. "Hardly" is under min_ai for a full window, less in step when
-    fewer days are covered. A page needs MIN_PAGEVIEWS and MIN_INTENT to be ranked."""
+    fewer days are covered. A page needs MIN_PAGEVIEWS and MIN_INTENT to be ranked.
+
+    A rate is high next to that of the pages other than `/`: the home page also takes the
+    downloads the others send it, and has most of the views, so an average with it in would
+    hide them all."""
     cov = cur["coverage"]
     statuses = {cov["ai"]["status"], cov["funnel"]["status"]}
     status = next(s for s in ("pending_data", "partial", "ok") if s in statuses)
     below = max(min_ai * (cov["ai"]["days"] or cov["ai"]["of"]) / cov["ai"]["of"], 1)
     pages = {p: m for p, m in cur["pages"].items() if m["pageviews"]}
-    views = sum(m["pageviews"] for m in pages.values())
     total = sum(m["intent"] for m in pages.values())
-    typical = ratio(total, views)
+    others = [m for p, m in pages.items() if p != "/"] or list(pages.values())
+    typical = ratio(sum(m["intent"] for m in others), sum(m["pageviews"] for m in others))
     rows, thin = [], 0
     if status != "pending_data":
         for page, m in pages.items():
@@ -280,7 +318,7 @@ def _blind_spots(cur, min_ai):
                 rows.append(dict(m, page=page, why=why))
     rows.sort(key=lambda r: (-r["intent"], -r["intent_rate"], r["page"]))
     return _section(status, rows, ai_impressions_below=round(below, 1),
-                    intent_rate_all_pages=typical,
+                    typical_intent_rate=typical,
                     too_little_data=None if status == "pending_data" else thin)
 
 
@@ -368,8 +406,9 @@ def experiment(conn, today, urls, shipped, days=DAYS, lag_days=GSC_LAG_DAYS, sin
                 if pick(page):
                     _add(raw, r)
             return _metrics(raw, w["coverage"])
-        return {"page": name, "changes": _changes(total(post) if post else none, total(pre),
-                                                  status)}
+        now, was = total(post) if post else none, total(pre)
+        return {"page": name, "changes": _changes(now, was, status),
+                "install_buttons_per_100_pv": _buttons(now, was, status)}
 
     groups = [group(u, lambda p, u=u: p == u) for u in urls]
     if len(urls) > 1:
@@ -398,15 +437,15 @@ def _show(key, v):
 
 
 def _delta(key, c):
-    """A change: % for counts, points for rates, places for position; its status when it
-    cannot be compared."""
+    """A change: % for counts, points for rates, the difference for a plain number; its
+    status when it cannot be compared."""
     if c["status"] != "ok":
         return c["status"]
     if c["delta"] is None:
         return DASH
     if _KIND[key] == "rate":
         return f"{c['delta'] * 100:+.1f} pp"
-    if _KIND[key] == "pos":
+    if _KIND[key] == "num":
         return f"{c['delta']:+.1f}"
     if c["pct"] is None:
         return "new" if c["delta"] else "0"
@@ -462,18 +501,21 @@ def render_md(m):
         for g in m["groups"]:
             out += [f"## {g['page']}", "", report._table(["Metric", "Before", "After", "Change"], [
                 [_LABEL[k], _show(k, c["previous"]), _show(k, c["current"]), _delta(k, c)]
-                for k, c in g["changes"].items()])]
+                for k, c in g["changes"].items()] + [
+                [f"{b} / 100 views", _show(PER_100, c["previous"]), _show(PER_100, c["current"]),
+                 _delta(PER_100, c)] for b, c in g["install_buttons_per_100_pv"].items()])]
         return "\n".join(out).rstrip() + "\n"
 
     top, zero, blind = m["top_ai_pages"], m["zero_click_ai"], m["blind_spots"]
-    out += ["Intent rate: (conversions + install clicks) / pageviews, per page", "",
+    out += ["Conversions: downloads + install copies + email links · Intent rate: (conversions + "
+            "install clicks) / pageviews, per page", "",
             _windows(m, (("Current", m["current"]), ("Previous", m["previous"]))),
             "## Site", "", report._table(["Metric", "Previous", "Current", "Change"], [
                 [_LABEL[k], _show(k, c["previous"]), _show(k, c["current"]), _delta(k, c)]
                 for k, c in m["site"].items()])]
     out += _listing("1. Top AI-visible pages", top, _pages(top["rows"], (
         "ai_impressions", "ai_clicks", "ai_ctr", "ai_share", "search_clicks", "pageviews",
-        "conversions", "install_clicks", "intent_rate")), pages=_count(top))
+        "downloads", "copies", "email_links", "install_clicks", PER_100)), pages=_count(top))
     out += _listing("2. AI impressions, few or no clicks", zero, _pages(zero["rows"], (
         "ai_impressions", "ai_clicks", "ai_ctr", "search_position", "intent_rate")),
         pages=_count(zero), AI_impressions=f">= {m['min_ai_impressions']}",
@@ -489,11 +531,12 @@ def render_md(m):
                  _delta(key, dict(r, status="ok")), "decay" if r["decay"] else ""]
                 for r in mv["winners"] + mv["losers"]]))
     out += _listing("4. Commercial blind spots", blind, _pages(
-        blind["rows"], ("conversions", "install_clicks", "intent_rate", "pageviews",
-                        "ai_impressions", "search_impressions", "search_position"), ["High"],
+        blind["rows"], ("downloads", "copies", "email_links", "install_clicks", PER_100,
+                        "intent_rate", "pageviews", "ai_impressions", "search_impressions",
+                        "search_position"), ["High"],
         lambda r: [" + ".join(r["why"])]), pages=_count(blind),
         AI_impressions=f"< {blind['ai_impressions_below']:g}",
-        intent_rate_of_all_pages=_show("intent_rate", blind["intent_rate_all_pages"]),
+        intent_rate_of_pages_but_home=_show("intent_rate", blind["typical_intent_rate"]),
         too_little_data=_show("", blind["too_little_data"]))
     return "\n".join(out).rstrip() + "\n"
 
