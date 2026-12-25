@@ -37,7 +37,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - A request to an AI goes straight from your computer to the company that runs it, never through us.
 - Your sign-ins stay sealed on your computer.
 - When an agent needs an API key or a password, it asks you in a sealed card in your Inbox. The secret never appears in a chat, and it stays locked on your computer.
-- The Pill apps contain no telemetry, analytics or crash reporting. The only thing they ask us for is the next version: the update check runs every 6 hours.
+- The Pill apps contain no client-side telemetry, analytics or crash reporting. For updates and runtime components, Pill contacts releases.pill.dev: the Hub checks for updates at startup and about every 6 hours on the stable track, the desktop app checks once a day, a node with Isolated VM enabled downloads the signed Isolated VM guest image once when none is installed (served without being counted), and when you add cloud sandboxes, the Hub downloads pill-node from releases.pill.dev if a sandbox lacks it. Optional Pill services (the pill.link relay, push notifications and the QuickBooks Online sign-in broker at oauth.pill.dev) run only if you turn them on. See the [Privacy policy](https://pill.dev/privacy/) and [Security policy](https://github.com/pill-tech/pill/blob/main/SECURITY.md) for full network details.
 - The pill.dev website sets no cookies and runs no third-party analytics, advertising or tracking scripts. Visits are counted in aggregate by pill.dev itself.
 
 ## Platforms, price and license
@@ -58,11 +58,14 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [QuickBooks Online](https://pill.dev/integrations/quickbooks/): how sign-in works, what Pill can reach, and where the data goes
 - [Disconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/disconnect/): from Pill or from QuickBooks
 - [Connect or reconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/reconnect/): the first sign-in, and signing in again
-- [Source code on GitHub](https://github.com/pill-tech/pill)
+- [GitHub organization](https://github.com/pill-tech): public Pill repositories (pill, pill-router, pill-link, home-sandbox, pill-dia-mcp, pill-site, homebrew-tap)
+- [Source code on GitHub](https://github.com/pill-tech/pill): public open-source Pill repository (MIT License)
 - [Docs](https://github.com/pill-tech/pill/tree/main/pill/docs)
 - [Security policy](https://github.com/pill-tech/pill/blob/main/SECURITY.md)
 - [MIT License](https://github.com/pill-tech/pill/blob/main/LICENSE)
-- Contact: support@pill.dev, [@pilldotdev on X](https://x.com/pilldotdev)
+- [Discord](https://pill.dev/discord): official Pill community server
+- [Press kit](https://pill.dev/press-kit): logos, app icon, product shots and a fact sheet, as a zip
+- Contact: support@pill.dev, security@pill.dev, [@pilldotdev on X](https://x.com/pilldotdev)
 
 ## Integrations
 

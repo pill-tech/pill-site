@@ -60,6 +60,8 @@ TYPES = {
     # The film and its captions: the same type on every machine (.vtt has no mimetypes entry on some).
     ".mp4": "video/mp4",
     ".vtt": "text/vtt; charset=utf-8",
+    # The press kit: application/zip on every machine (some tables give application/x-zip-compressed).
+    ".zip": "application/zip",
     ".html": "text/html",
     ".css": "text/css",
     ".js": "application/javascript",

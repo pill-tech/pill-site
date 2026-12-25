@@ -525,10 +525,13 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 footer{flex-wrap:wrap}
 footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px;border-top:var(--edge)}
 .ft-get{padding-block:12px;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
-/* Two groups: where Pill's people are, then its papers. They stay whole, one under the other where they do not fit side by side. */
+/* Two groups of four: where else Pill is, with its press kit, then its own pages. They stay whole, one under the other where they do not
+   fit side by side: between the logo and the download up to 1240px, so the download keeps its place at the end of the row. */
 .foot nav{flex-wrap:wrap;gap:0 clamp(32px,4.4vw,72px)}
 .foot nav div{display:flex;flex-wrap:wrap;gap:0 clamp(20px,2.1vw,32px)}
-@media(min-width:761px) and (max-width:930px){.foot nav{flex-direction:column;align-items:flex-start}}
+@media(min-width:761px) and (max-width:1240px){.foot nav{flex-direction:column;align-items:flex-start}}
+/* A group is one line on a phone 360px wide. */
+@media(max-width:389px){.foot nav div{column-gap:13px}}
 /* The update check, in the ledger's last line. */
 .ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
 .ledger .checks b{font-weight:inherit}

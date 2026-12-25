@@ -11,6 +11,11 @@
 /assets/*
   Cache-Control: public, max-age=3600
 
+# The press kit downloads under its own name. Its Cache-Control is /assets/*'s: Cloudflare joins a header set by two rules.
+/assets/pill-press-kit-v1.0.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="pill-press-kit-v1.0.zip"
+
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 

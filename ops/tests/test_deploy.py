@@ -225,6 +225,14 @@ class Collect(unittest.TestCase):
                 files, _ = pd.collect(self.root)
             self.assertEqual(files["/assets/film.jpg"]["type"], "image/jpeg")
 
+    def test_press_kit_zip_type_is_fixed(self):
+        # The press kit: application/zip whatever this machine guesses.
+        write(os.path.join(self.root, "assets", "kit.zip"), "x")
+        for guess in (None, ("application/x-zip-compressed", None)):
+            with mock.patch.object(pd.mimetypes, "guess_type", return_value=guess or (None, None)):
+                files, _ = pd.collect(self.root)
+            self.assertEqual(files["/assets/kit.zip"]["type"], "application/zip")
+
     def test_redirects_sent_as_config(self):
         # public/_redirects goes up as a config field beside _headers, never as an asset.
         rules = "/assets/old.mp4 /assets/new.mp4 301\n"

@@ -58,6 +58,9 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   Intuit's browser callback on to the device the browser runs on, and nowhere else (`src/return-url.ts`): a Hub
   there finishes the sign-in, and for any other Hub the person pastes the address into Pill. It stores and logs nothing, as `privacy.html` says and `test/config.test.ts` holds it to; keep the three in step. Its
   `wrangler.toml` lists the secrets and the DNS record it needs. Deployed with wrangler, separate from Pages.
+- `src/landing/static/assets/pill-press-kit-v1.0.zip` is the press kit: logos, mascot, app icon, product shots and a fact sheet.
+  `pill.dev/press-kit`, which the footer links to, is a 302 to the current one in `public/_redirects`. A new version gets a new
+  file name and its own rule in `public/_headers`.
 - `ops/quickbooks-app-logo-100x100.png` is the app logo uploaded to the Intuit Developer portal (100 by 100,
   drawn from `src/landing/static/icon-512.png`). It is not served by the site.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the
@@ -153,6 +156,6 @@ Rollback: Pages dashboard (Deployments, Rollback), or check out an earlier `main
   (`--all-history` checks every commit too).
 - MIT licensed: see `LICENSE`. The license covers the code and site source, not the pill.dev name
   or its brand assets (including the logo, wordmark, mascot, and icon files in `src/landing/brand/`,
-  `src/landing/static/{favicon*,apple-touch-icon.png,icon-*.png}`, `public/assets/pill-dev-*`,
+  `src/landing/static/{favicon*,apple-touch-icon.png,icon-*.png}`, `public/assets/pill-dev-*`, the press kit,
   `ops/growth-dashboard/static/img/`, `ops/growth-dashboard/static/favicon.svg`, and `og.png`). The
   bundled fonts keep their own SIL Open Font License 1.1 (the `OFL-*.txt` files beside them).

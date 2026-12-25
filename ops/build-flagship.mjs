@@ -88,10 +88,10 @@ function keep(html) {
 // A note for whoever edits a page stays in the source: every comment but a placeholder is left out of what ships.
 const bare = html => html.replace(/[ \t]*<!--(?![A-Z]+-->)[\s\S]*?-->\n?/g, '');
 
-const DESC = `What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for Mac and Linux: one shared memory per project, and ${INT.count} built-in integrations, from Google Workspace to GitHub.`;
+const DESC = `Free, open-source AI workspace for macOS and Linux. Every project is its own hive mind with shared memory, parallel threads, and ${INT.count} built-in integrations.`;
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: what if all your agents operated as a singular hive mind?', desc: DESC, js: true, analytics: true},
-  {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data on pill.dev.', analytics: true},
+  {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data across Pill, pill.dev, pill.link, and oauth.pill.dev, and your rights.', analytics: true},
   {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
   {key: 'terms', file: 'terms/index.html', title: 'Terms of use and End-User License Agreement (EULA): Pill', crumb: 'Terms of use and EULA', desc: 'The terms for using Pill and pill.dev, and the End-User License Agreement (EULA) for the Pill software.', analytics: true},
   ...INT.pages,
@@ -128,7 +128,7 @@ const org = {
   '@type': 'Organization', '@id': ORG_ID, name: 'Pill Technologies OÜ', url: SITE,
   logo: SITE + '/icon-512.png', email: 'support@pill.dev', identifier: '17658519',
   address: {'@type': 'PostalAddress', streetAddress: 'Ahtri tn 12', postalCode: '15551', addressLocality: 'Tallinn', addressRegion: 'Harju maakond', addressCountry: 'EE'},
-  sameAs: ['https://x.com/pilldotdev', 'https://github.com/pill-tech/pill'],
+  sameAs: ['https://x.com/pilldotdev', 'https://github.com/pill-tech', 'https://github.com/pill-tech/pill'],
 };
 const website = {'@type': 'WebSite', '@id': SITE_ID, name: 'Pill', alternateName: 'pill.dev', url: SITE + '/', inLanguage: 'en', publisher: {'@id': ORG_ID}};
 function graph(pg, url) {
@@ -261,11 +261,13 @@ const MAX_FILE = 25 * 1024 * 1024;
 }
 // public/_redirects (hand-written, like _headers): each rule is `from to [code]`, and a local `to` must exist, so a
 // retired address (the film's first file) always lands on one that is served.
+const SHORT = new Set(); // the addresses it sends on, which a page may link to (/press-kit)
 if (existsSync(join(pub, '_redirects'))) rd(join(pub, '_redirects'), 'utf8').split('\n').forEach((raw, i) => {
   const line = raw.trim(), at = `_redirects: line ${i + 1}`;
   if (!line || line.startsWith('#')) return;
   const [from, to, code = '302', ...rest] = line.split(/\s+/);
   if (!to || rest.length || !/^\//.test(from) || !/^(?:30[12378]|200)$/.test(code)) { problems.push(`${at} is not "from to [code]"`); return; }
+  SHORT.add(from);
   const path = to.replace(/[?#].*$/, '');
   if (path.startsWith('/') && !path.includes(':') && !path.includes('*') && !OUT[path.slice(1)] && !existsSync(join(pub, path))) problems.push(`${at}: ${path} does not exist`);
   // Cloudflare follows a redirect even when a file is still there; a retired file is left behind by mistake, so it fails here.
@@ -289,7 +291,7 @@ for (const pg of PAGES) {
   for (const m of html.matchAll(/\b(?:href|src|data-poster|poster)="(\/[^"#?]*)/g)) {
     const p = m[1].endsWith('/') ? m[1] + 'index.html' : m[1];
     if (p.startsWith('/dl/')) continue; // served by workers/site-analytics
-    if (!OUT[p.slice(1)] && !existsSync(join(pub, p))) problems.push(`${pg.file}: ${m[1]} does not exist`);
+    if (!OUT[p.slice(1)] && !existsSync(join(pub, p)) && !SHORT.has(p)) problems.push(`${pg.file}: ${m[1]} does not exist`);
   }
   // A link into a page (/privacy/#quickbooks) lands on a part that is there.
   for (const m of html.matchAll(/\bhref="(\/[^"#?]*)?#([^"]+)"/g)) {
