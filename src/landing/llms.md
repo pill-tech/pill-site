@@ -45,7 +45,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Version 1.0 runs on macOS and Linux. Windows is not supported yet.
 - The iPhone and Android apps are coming soon to the App Store and Google Play. Until then, text it from iMessage, WhatsApp or Telegram.
 - Pill is free and open source under the MIT License. You pay only for the AI you run it on.
-- What you need: a Mac or Linux computer, and your own Claude, ChatGPT or Gemini account.
+- What you need: a Mac or Linux computer, and at least one supported Claude, ChatGPT or Gemini account or API key.
 
 ## Key links
 
