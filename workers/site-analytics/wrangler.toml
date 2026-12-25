@@ -64,9 +64,9 @@ class_name = "EmailQuota"
 tag = "v1"
 new_sqlite_classes = ["EmailQuota"]
 
-# Optional download overrides, set once a direct file or store URL is live:
-# [vars]
-# DL_MAC_URL = "https://releases.pill.dev/..."
+# Direct download overrides (unlisted targets fall back to GitHub Releases latest or /#download):
+[vars]
+DL_MAC_URL = "https://releases.pill.dev/v1.0.0/Pill-v1.0.0-macos-universal.dmg"
 # DL_LINUX_URL = "https://releases.pill.dev/..."
 # DL_IOS_URL = "https://apps.apple.com/app/..."
 # DL_ANDROID_URL = "https://play.google.com/store/apps/details?id=..."
