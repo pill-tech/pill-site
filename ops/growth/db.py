@@ -8,6 +8,7 @@ Public API (also used by ops/growth-dashboard):
     upsert(conn, table, row) replace_day(conn, table, day, rows)
     replace_search_pages(conn, day, engine, scope, rows)
     replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn) pick_channel(channels)
+    own_hubs(conn) set_own_hubs(conn, hubs)
     prune_before(conn, before) enforce_reset(conn) reset_before(conn) clear_reset(conn)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
     retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day,
@@ -22,6 +23,7 @@ import contextlib
 import datetime as _dt
 import json
 import os
+import re
 import secrets
 import sqlite3
 import urllib.parse
@@ -546,6 +548,34 @@ def recompute_relay_cohorts(conn):
                      "excluded.channel = 'redpill' THEN 'redpill' WHEN relay_cohorts.channel "
                      "!= '' THEN relay_cohorts.channel ELSE excluded.channel END",
                      (h, first, ch or ""))
+
+
+OWN_HUBS_KEY = "own_hubs"
+_HUB_RE = re.compile(r"[0-9a-f]{16}")
+
+
+def own_hubs(conn):
+    """The cohort hashes of our own hubs that report as a release (a QA build), sorted: they
+    count nowhere. Kept in `meta` and never in the repository, a bundle or a report."""
+    return json.loads(meta_get(conn, OWN_HUBS_KEY, "[]"))
+
+
+def set_own_hubs(conn, hubs):
+    """Keep `hubs` as the whole list, and drop what is stored of them: their active days and
+    cohorts. The relay events they are already rolled up in (wae_relay_daily) leave when
+    those days are rolled up again. Returns how many active days went."""
+    hubs = list(hubs)
+    for h in hubs:
+        if not isinstance(h, str) or not _HUB_RE.fullmatch(h):
+            raise GrowthError(f"bad hub {h!r}: want its cohort hash, 16 lowercase hex digits")
+    hubs = sorted(set(hubs))
+    meta_set(conn, OWN_HUBS_KEY, json.dumps(hubs))
+    gone = 0
+    for h in hubs:
+        gone += conn.execute("DELETE FROM relay_active_days WHERE hub_cohort_hash = ?",
+                             (h,)).rowcount
+        conn.execute("DELETE FROM relay_cohorts WHERE hub_cohort_hash = ?", (h,))
+    return gone
 
 
 def record_relay_activity(conn, pairs):

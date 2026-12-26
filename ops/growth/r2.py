@@ -8,7 +8,8 @@ Layout in the private bucket (default `pill-growth-archive`):
     v1/sqlite/growth-YYYY-MM.sqlite3.gz       monthly checkpoint (last run of the month wins)
     v1/sqlite/pre-launch-<UTC stamp>.sqlite3.gz  the whole store before archive-and-reset
     v1/manifest.json                          days archived, SHA-256 of every object,
-                                              and the reset cutoff (`reset_before`)
+                                              the reset cutoff (`reset_before`) and our
+                                              own hubs, never counted (`own_hubs`)
 
 Credentials: the environment first: R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID,
 R2_GROWTH_SECRET_ACCESS_KEY (R2_GROWTH_BUCKET optional). Only on macOS, and only for the
@@ -278,6 +279,7 @@ def archive_run(ctx, conn, today, since, run_id=None, r2=None):
     manifest["sqlite"]["latest"] = dict(entry, key=LATEST_SQLITE_KEY)
     manifest["sqlite"].setdefault("monthly", {})[f"{today:%Y-%m}"] = dict(entry, key=monthly)
     _note_reset(manifest, db.reset_before(conn))
+    _note_own_hubs(manifest, conn)
     manifest["updated_at"] = now
     manifest["format"] = "pill-growth-manifest/1"
     r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
@@ -292,6 +294,13 @@ def _note_reset(manifest, before):
     have = manifest.get("reset_before")
     if before and (not isinstance(have, str) or have < before):
         manifest["reset_before"] = before
+
+
+def _note_own_hubs(manifest, conn):
+    """Keep our own hubs in the manifest, so a rebuild leaves them out of what it replays. A
+    store whose list was never set (a new one) does not empty the manifest's."""
+    if db.meta_get(conn, db.OWN_HUBS_KEY) is not None:
+        manifest["own_hubs"] = db.own_hubs(conn)
 
 
 def pre_launch_key(stamp):
@@ -336,6 +345,7 @@ def refresh_latest(ctx, conn, r2=None):
                                     "bytes": len(backup), "updated_at": now,
                                     "schema_version": db.SCHEMA_VERSION}
     _note_reset(manifest, db.reset_before(conn))
+    _note_own_hubs(manifest, conn)
     manifest["updated_at"] = now
     manifest["format"] = "pill-growth-manifest/1"
     r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
@@ -493,6 +503,9 @@ def rebuild_from_r2(ctx, path, r2=None):
             if isinstance(before, str) and before:
                 with conn:
                     db.enforce_reset(conn, before)
+            if manifest.get("own_hubs"):
+                with conn:
+                    db.set_own_hubs(conn, manifest["own_hubs"])
             conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             conn.execute("PRAGMA journal_mode=DELETE")
         finally:

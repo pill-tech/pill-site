@@ -47,10 +47,11 @@ kept QA sandbox hubs sit connected for hours with no traffic and are not users. 
 counts only when its session began that same day: the traffic it reports is all since the
 last heartbeat, so a hub used one evening and shut down the next morning would otherwise be
 active, and retained, on a day nobody used it. Hubs on the `internal` or `dev` relay
-channel (RELAY_IGNORED_CHANNELS) never count. A hub seen under several channels on one
+channel (RELAY_IGNORED_CHANNELS) never count, nor do our own that report as a release
+(db.own_hubs: `growth.py own-hubs`). A hub seen under several channels on one
 day is stored once, under db.pick_channel ('redpill' over 'stable' over ''), so report
 scope `public` can leave dogfood hubs out. `wae_relay_daily` still rolls up every raw
-event, by channel, for diagnostics.
+event but those of our own hubs, by channel, for diagnostics.
 
 Homepage download intent (home_intent_sql, EXP-01) counts a day's salted sessions on `/`
 three times under the same filters: those with a pageview (P), those that asked the Worker
@@ -326,17 +327,21 @@ def fleet_period_sql(period_kind, start, end_ex, limit=PAGE, offset=0):
             + _page(limit, offset))
 
 
-def relay_rollup_sql(day, limit=PAGE, offset=0):
+def _not_own(own):
+    return f" AND blob2 NOT IN {_in(own)}" if own else ""
+
+
+def relay_rollup_sql(day, limit=PAGE, offset=0, own=()):
     sel, names = _dims(RELAY_DIMS)
     return (f"SELECT {sel}, SUM(_sample_interval) AS events_count, "
             f"COUNT(DISTINCT blob2) AS unique_hubs, "
             f"SUM(_sample_interval * double2) AS active_clients_sum, "
             f"SUM(_sample_interval * double1) AS duration_ms_sum "
-            f"FROM {dataset(RELAY)} WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}"
-            + _page(limit, offset))
+            f"FROM {dataset(RELAY)} WHERE {one_day(day)}{_not_own(own)} "
+            f"GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
 
 
-def relay_pairs_sql(day, limit=PAGE, offset=0):
+def relay_pairs_sql(day, limit=PAGE, offset=0, own=()):
     """The (hub, channel) pairs active on `day`, on a counted channel: a tunnel opened, a
     heartbeat, or a disconnect with unreported traffic from a session begun that day."""
     began = "toUnixTimestamp(timestamp) - double1 / 1000"
@@ -344,7 +349,8 @@ def relay_pairs_sql(day, limit=PAGE, offset=0):
             f"WHERE (blob1 IN {_in(RELAY_ACTIVE_EVENTS)} OR (blob1 = 'hub_offline' AND "
             f"blob3 IN {_in(RELAY_BUSY)} AND "
             f"{began} >= toUnixTimestamp(toDateTime('{_day(day)} 00:00:00')))) AND "
-            f"blob2 != '' AND blob5 NOT IN {_in(RELAY_IGNORED_CHANNELS)} AND {one_day(day)} "
+            f"blob2 != '' AND blob5 NOT IN {_in(RELAY_IGNORED_CHANNELS)} AND "
+            f"{one_day(day)}{_not_own(own)} "
             f"GROUP BY hub, channel ORDER BY hub, channel" + _page(limit, offset))
 
 
@@ -593,10 +599,10 @@ def _sync_relay(conn, client, span, floor, now_iso):
     cohort (first active day, channel) from the stored active days, so a hub that no
     longer qualifies on any day leaves relay_cohorts too."""
     names = [n for _c, n in RELAY_DIMS]
-    truncated, pairs_n = [], 0
+    truncated, pairs_n, own = [], 0, db.own_hubs(conn)
     for d in span:
-        rows, t1 = paged(client, lambda lim, off: relay_rollup_sql(d, lim, off))
-        hubs, t2 = paged(client, lambda lim, off: relay_pairs_sql(d, lim, off))
+        rows, t1 = paged(client, lambda lim, off: relay_rollup_sql(d, lim, off, own))
+        hubs, t2 = paged(client, lambda lim, off: relay_pairs_sql(d, lim, off, own))
         if t1 or t2:
             truncated.append(d)
             continue

@@ -287,6 +287,27 @@ def cmd_import_x(ctx, a):
     return 0
 
 
+def cmd_own_hubs(ctx, a):
+    """List our own hubs that report as a release, after any --add and --remove. They count
+    nowhere (db.own_hubs)."""
+    path = _path(ctx, a)
+    if not os.path.exists(path):
+        raise GrowthError(f"no database at {path}; run `growth.py snapshot` first")
+    with db.write_lock(path):
+        conn = db.open_db(path)
+        try:
+            out = {"own_hubs": db.own_hubs(conn)}
+            if a.add or a.remove:
+                with conn:
+                    out["active_days_dropped"] = db.set_own_hubs(
+                        conn, set(out["own_hubs"]) - set(a.remove) | set(a.add))
+                out["own_hubs"] = db.own_hubs(conn)
+        finally:
+            conn.close()
+    print(json.dumps(out, indent=2, sort_keys=True))
+    return 0
+
+
 # --- check-config ------------------------------------------------------------------------
 
 def cmd_check_config(ctx, a):
@@ -489,6 +510,14 @@ def parser():
                        help="store a snapshot of the X account, read in the signed-in browser")
     x.add_argument("--file", required=True, metavar="PATH", help="its JSON, or - for stdin")
     x.set_defaults(fn=cmd_import_x)
+
+    w = sub.add_parser("own-hubs", parents=[common],
+                       help="list or change our own hubs that report as a release (QA builds) "
+                            "and must not count; then roll up the days they ran again "
+                            "(snapshot --sources wae --wae-days N)")
+    w.add_argument("--add", nargs="+", default=[], metavar="HASH", help="cohort hashes")
+    w.add_argument("--remove", nargs="+", default=[], metavar="HASH")
+    w.set_defaults(fn=cmd_own_hubs)
 
     r = sub.add_parser("report", parents=[common], help="founder growth funnel")
     r.add_argument("--days", type=_days, default=7, help="window in days (7, 30, 90...)")

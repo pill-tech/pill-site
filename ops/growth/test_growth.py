@@ -4091,6 +4091,89 @@ class TestRelayChannel(TmpDir):
             self.assertEqual((m["hubs_dau"], m["hubs_mau"], m["new_hubs"]), (3, 3, 3))
             self.assertEqual(m["retention"]["all"]["d1"]["retained"], 1)
 
+    def test_our_own_hubs_count_nowhere(self):
+        # A QA build that reports as a release: same channel, tunnels and heartbeats as a user's.
+        raw = RELAY_RAW + (("tunnel_open", HUB_U, "stable", "", 0, 1, "10:00:00"),
+                           ("tunnel_open", HUB_U, "stable", "", 0, 1, "10:05:00"),
+                           ("hub_heartbeat", HUB_U, "stable", "heavy", 0, 3, "10:20:00"))
+        c = self.conn()
+
+        def relay():
+            self.sync(c, raw)
+            m = report.metrics(c, "2026-12-08", "2026-12-08", "public",
+                               cohort_start="2026-12-01")["relay"]
+            return (m["hubs_mau"], m["new_hubs"], m["retention"]["all"]["size"],
+                    m["tunnels_opened"], [x["bucket"] for x in m["intensity"]])
+        self.assertEqual(relay(), (3, 3, 3, 3, ["light", "heavy"]))
+        with c:
+            self.assertEqual(db.set_own_hubs(c, [HUB_U]), 1)
+        # Out of the hub counts at once, out of the event totals once the day is re-rolled.
+        self.assertEqual({r[0] for t in ("relay_active_days", "relay_cohorts") for r in c.execute(
+            f"SELECT hub_cohort_hash FROM {t}")}, {HUB_S, HUB_R, HUB_MIX})
+        for _ in range(2):
+            self.assertEqual(relay(), (2, 2, 2, 1, ["light"]))
+        with c:                                        # taken off the list, it counts again
+            db.set_own_hubs(c, [])
+        self.assertEqual(relay(), (3, 3, 3, 3, ["light", "heavy"]))
+
+    def test_own_hubs_are_cohort_hashes_only(self):
+        c = self.conn()
+        with c:
+            db.set_own_hubs(c, [HUB_U])
+        for bad in ("abc123", HUB_INT.upper(), HUB_U + "\n", "x' OR 1=1 --", "", None, 7):
+            with self.assertRaises(net.GrowthError):
+                db.set_own_hubs(c, [HUB_S, bad])
+        self.assertEqual(db.own_hubs(c), [HUB_U])
+        self.assertNotIn("NOT IN ()", wae.relay_pairs_sql("2026-12-08"))
+        for sql in (wae.relay_pairs_sql, wae.relay_rollup_sql):
+            self.assertIn(f" AND blob2 NOT IN ('{HUB_U}') GROUP BY",
+                          sql("2026-12-08", own=[HUB_U]))
+
+    def test_own_hubs_command(self):
+        def run(*argv):
+            return run_cli(["own-hubs", "--db", self.dbpath, *argv], make_ctx())
+        self.assertEqual(run()[0], 1)                            # no store yet: made by no typo
+        self.assertFalse(os.path.exists(self.dbpath))
+        c = self.conn()
+        db.record_relay_activity(c, [("2026-12-08", HUB_U, "stable"), ("2026-12-08", HUB_S)])
+        c.commit()
+        self.assertEqual(json.loads(run()[1]), {"own_hubs": []})
+        self.assertEqual(json.loads(run("--add", HUB_U, HUB_QA)[1]),
+                         {"own_hubs": sorted([HUB_U, HUB_QA]), "active_days_dropped": 1})
+        self.assertEqual(json.loads(run("--remove", HUB_QA)[1])["own_hubs"], [HUB_U])
+        self.assertEqual(run("--add", "nope")[0], 1)
+        self.assertEqual(json.loads(run()[1]), {"own_hubs": [HUB_U]})
+        self.assertEqual([r[0] for r in c.execute("SELECT hub_cohort_hash FROM relay_cohorts")],
+                         [HUB_S])
+
+    def test_a_rebuild_leaves_our_own_hubs_out(self):
+        fake, c = FakeR2(), self.conn()
+        ctx = make_ctx(fake, env=R2_ENV)
+        db.record_relay_activity(c, [("2026-12-08", HUB_U, "stable"), ("2026-12-08", HUB_S)])
+        c.commit()
+        r2.archive_run(ctx, c, dt.date(2026, 12, 8), "2026-11-24", "run1")  # it still counted
+        with c:
+            db.set_own_hubs(c, [HUB_U])
+        r2.archive_run(ctx, c, NOW.date(), "2026-12-09", "run2")
+        self.assertEqual(json.loads(fake.objects[r2.MANIFEST_KEY][0])["own_hubs"], [HUB_U])
+        for name, restore in (("rebuilt", r2.rebuild_from_r2), ("synced", r2.sync_from_r2)):
+            path = os.path.join(self.tmp.name, name + ".sqlite3")
+            restore(ctx, path)
+            rb = db.open_db(path)
+            self.addCleanup(rb.close)
+            self.assertEqual(db.own_hubs(rb), [HUB_U], name)
+            for t in ("relay_active_days", "relay_cohorts"):
+                self.assertEqual([r[0] for r in rb.execute(f"SELECT hub_cohort_hash FROM {t}")],
+                                 [HUB_S], (name, t))
+        # The list stays out of the daily bundles, and a new store does not empty it.
+        for key, (body, _sha) in fake.objects.items():
+            if key.endswith(".json.gz"):
+                self.assertNotIn("own_hubs", gzip.decompress(body).decode(), key)
+        new = db.open_db(os.path.join(self.tmp.name, "new.sqlite3"))
+        self.addCleanup(new.close)
+        r2.archive_run(ctx, new, NOW.date(), "2026-12-09", "run3")
+        self.assertEqual(json.loads(fake.objects[r2.MANIFEST_KEY][0])["own_hubs"], [HUB_U])
+
     def test_resync_drops_a_qa_hub_counted_by_the_old_offline_rule(self):
         c = self.conn()
         # What the v1 rule stored for the kept QA sandbox (hub_offline after >= 15 min).
