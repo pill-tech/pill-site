@@ -98,7 +98,7 @@ const DESC = `Free, open-source AI workspace for macOS and Linux. Every project 
 const PAGES = [
   {key: 'home', file: 'index.html', title: 'Pill: what if all your agents operated as a singular hive mind?', desc: DESC, js: true, analytics: true},
   {key: 'privacy', file: 'privacy/index.html', title: 'Privacy policy: Pill', crumb: 'Privacy policy', desc: 'How Pill Technologies OÜ handles personal data across Pill, pill.dev, pill.link, and oauth.pill.dev, and your rights.', analytics: true},
-  {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
+  {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: Discord, email, GitHub issues, docs, and pairing your phone.', analytics: true},
   {key: 'terms', file: 'terms/index.html', title: 'Terms of use and End-User License Agreement (EULA): Pill', crumb: 'Terms of use and EULA', desc: 'The terms for using Pill and pill.dev, and the End-User License Agreement (EULA) for the Pill software.', analytics: true},
   {key: 'use-cases/local-first-ai-workspace', file: 'use-cases/local-first-ai-workspace/index.html', title: 'Local-first AI workspace with shared memory: Pill', crumb: 'Local-first AI workspace', desc: 'Self-host Pill on macOS or Linux. See what your Hub stores, what AI providers receive and how agents share project memory.', analytics: true},
   {key: 'compare/desktop-agents', file: 'compare/desktop-agents/index.html', title: 'Pill vs Claude Desktop, Claude Code, Cursor and Goose', crumb: 'Compare desktop AI agents', desc: 'Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.', analytics: true},
@@ -417,6 +417,9 @@ for (const [file, slots] of [['index.html', ['header:github', 'hero:github-relea
   for (const m of html.matchAll(/<a\b[^>]*data-outbound="[a-z]+:discord"[^>]*>/g)) if (!m[0].includes('href="https://pill.dev/discord"')) problems.push(`${file}: a Discord link does not go through https://pill.dev/discord`);
   if (/discord\.(?:gg|com)/.test(html)) problems.push(`${file}: names a Discord invite; link https://pill.dev/discord`);
 }
+// The same everywhere else: an invite written into a page dies with the invite, so none is, and every page's footer has the address.
+for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|js|json)$/.test(f) && /discord\.gg|discord(?:app)?\.com\/invite/i.test(b.toString())) problems.push(`${f}: names a Discord invite; link https://pill.dev/discord`);
+for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://pill.dev/discord" data-outbound="footer:discord">')) problems.push(`${pg.file}: no Discord link in the footer`);
 {
   const section = (re) => (home.match(re) || [])[1] || '';
   const parts = { hero: section(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/), download: section(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) };
