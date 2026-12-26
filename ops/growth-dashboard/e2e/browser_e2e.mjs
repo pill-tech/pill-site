@@ -543,17 +543,17 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
       card: [document.getElementById("dl-h").textContent, text(document.getElementById("dl-total"))],
       tarball: document.getElementById("tarball").textContent, format: list("by-format"),
       relay: facts("relay-facts"), os: list("by-os"), gh: list("gh-files"), page: document.getElementById("main").innerText,
-      ghHead: document.getElementById("gh-files-h").textContent, links: document.getElementById("inbound-campaigns").innerText + document.getElementById("fa-campaign").innerText,
+      ghTotal: document.getElementById("gh-files-total").textContent, links: document.getElementById("inbound-campaigns").innerText + document.getElementById("fa-campaign").innerText,
     };
   });
   const c1 = await counts();
   check("downloads: people, not requests; GitHub and manifests left out", c1.kpi.join("|") === "1,276|Daily unique sum · 6 via Homebrew", c1.kpi);
   check("downloads: chart, funnel and card give the headline's figure", c1.tab === "Unique downloads" && c1.chart === "Total 1,276" && c1.chartName.startsWith("Unique downloads, 9 Nov to 8 Dec, total 1,276,") &&
     c1.funnel.join("|") === "Unique downloads|1,276" && c1.card.join("|") === "Unique downloads|Total 1,276 · 6 via Homebrew", c1);
-  check("downloads: split by system and format, no bar above the total", c1.os.join("|") === "linux 1,234|macos 36|windows 9" && c1.format.join("|") === "tar.gz 1,234|dmg 36|zip 9" &&
+  check("downloads: split by system and format, no bar above the total", c1.os.join("|") === "Linux 1,234|macOS 36|Windows 9" && c1.format.join("|") === "tar.gz 1,234|dmg 36|zip 9" &&
     c1.tarball === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", c1);
   check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206/.test(c1.page) && !c1.page.includes("1,279"), c1.page.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
-  check("downloads: GitHub's files stand apart with their own sum", c1.ghHead === "GitHub release files · 17 · not in downloads" && c1.gh.join("|") === "macos 11|linux 6", c1);
+  check("downloads: GitHub's files stand apart with their own sum", c1.ghTotal === "17 · not in total" && c1.gh.join("|") === "macOS 11|Linux 6", c1);
   check("relay: no tunnels per pair in Public", c1.relay["Tunnels per pair"] === "—" && !("Pair to tunnel" in c1.relay), c1.relay);
   check("inbound: a scanner's probe is no campaign", !c1.links.includes(".env"), c1.links);
   await (await page.$('article[aria-labelledby="dl-h"]')).screenshot({ path: path.join(OUT, "downloads-card.png") });

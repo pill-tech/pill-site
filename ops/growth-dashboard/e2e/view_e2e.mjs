@@ -93,13 +93,13 @@ const look = (frame) => frame.evaluate(() => {
   const step = [...document.querySelectorAll("#gr-funnel li")].find((li) => text(li.querySelector("b")) === "Downloads");
   const bars = (id) => [...document.querySelectorAll(`#${id} .gr-bar-row`)].map((li) => text(li.querySelector("b")) + " " + text(li.querySelector(".gr-bar-val"))).join("|");
   const cut = [kpi, $("gr-trend-b"), document.querySelector("article[aria-labelledby=gr-dl-h]")].flatMap((n) => (n ? [...n.querySelectorAll("*")] : []))
-    .filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === "hidden" && text(n)).map((n) => n.className + ": " + text(n));
+    .concat([...document.querySelectorAll(".gr-kpi-lbl, .gr-kpi-sub")]).filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === "hidden" && text(n)).map((n) => n.className + ": " + text(n));
   return {
     kpi: kpi && ["val", "delta", "sub"].map((c) => text(kpi.querySelector(".gr-kpi-" + c)) || ""),
     tab: text(document.querySelector('#gr-seg-b [data-series="downloads"]')), chart: text($("gr-total-b")), readout: text(document.querySelector("#gr-chart-b .u-chart-readout")),
     funnel: step && [text(step.querySelector(".gr-bar-lbl > span")), text(step.querySelector(".gr-bar-val"))],
     card: [text($("gr-dl-h")), text($("gr-dl-total"))], os: bars("gr-by-os"), arch: bars("gr-by-arch"), format: bars("gr-by-format"), tarball: text($("gr-tarball")),
-    github: text($("gr-gh-files-h")), labels: [...document.querySelectorAll(".gr-kpi-lbl")].map(text), page: document.body.innerText,
+    github: [text($("gr-gh-files-total")), bars("gr-gh-files")], ink: ["gr-by-os", "gr-gh-files"].map((id) => { const f = document.querySelector(`#${id} .gr-fill`); return f && getComputedStyle(f).backgroundColor; }), labels: [...document.querySelectorAll(".gr-kpi-lbl")].map(text), page: document.body.innerText,
     over: document.documentElement.scrollWidth - innerWidth, cut,
   };
 });
@@ -107,12 +107,13 @@ const press = (frame, sel) => frame.evaluate((s) => document.querySelector(s).cl
 
 // What the dataset says of one window, in the View's words.
 const num = (n) => new Intl.NumberFormat("en-US").format(n);
+const OS = { macos: "macOS", linux: "Linux", windows: "Windows" };
 function told(o) {
   const dl = o.metrics.downloads, f = o.metrics.fleet, total = num(dl.unique_downloads);
   const brew = dl.homebrew_downloads ? num(dl.homebrew_downloads) + " via Homebrew" : "";
-  const words = (...w) => w.filter(Boolean).join(" · "), list = (key, by) => dl[key].map((x) => `${x[by] || "unknown"} ${num(x.downloads)}`).join("|");
+  const words = (...w) => w.filter(Boolean).join(" · "), list = (key, by) => dl[key].map((x) => `${(by === "os" && OS[x.os]) || x[by] || "unknown"} ${num(x.downloads)}`).join("|");
   return { total, brew, sub: words("Daily unique sum", brew), card: words("Total " + total, brew), os: list("by_os", "os"), arch: list("by_arch", "arch"), format: list("by_format", "format"),
-    tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `GitHub release files · ${num(dl.github_release_downloads)} · not in downloads` };
+    tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `${num(dl.github_release_downloads)} · not in total|${list("github_release_by_os", "os")}` };
 }
 const REQUESTS = /\bFetches\b|Confirmed|Up to |, up to/;             // how a count of requests was once named
 const month = told(DATA.overview.scopes.public["30"]), now = DATA.overview.live.public.today, today = told(now);
@@ -129,10 +130,10 @@ for (const mode of ["dark", "light"]) {
     check(`${name}: chart, funnel and card give the same figure`, v.tab === "Unique downloads" && v.chart === `Total ${month.total}` && /Unique downloads/.test(v.readout) &&
       v.funnel.join("|") === `Unique downloads|${month.total}` && v.card.join("|") === `Unique downloads|${month.card}`, v);
     check(`${name}: the splits are the dataset's`, v.os === month.os && v.arch === month.arch && v.format === month.format && v.tarball.startsWith(month.tarball), v);
-    check(`${name}: GitHub's files stay apart`, v.github === month.github, v.github);
+    check(`${name}: GitHub's files stay apart, a tone back`, v.github.join("|") === month.github && (!v.ink[0] || !v.ink[1] || v.ink[0] !== v.ink[1]), [v.github, v.ink]);
     check(`${name}: no count of requests`, !REQUESTS.test(v.page), v.page.match(REQUESTS));
     check(`${name}: the other KPIs as they were`, v.labels.join("|") === "Visitor-days|Pageviews|Download intent (website)|Unique downloads|Monthly active installs|GitHub stars|Remote hubs, monthly|Hub D30 retention", v.labels);
-    check(`${name}: the page fits, and no download text is cut`, v.over <= 0 && v.cut.length === 0, [v.over, v.cut]);
+    check(`${name}: the page fits, and no KPI or download text is cut`, v.over <= 0 && v.cut.length === 0, [v.over, v.cut]);
     await shoot(page, frame, `view-${mode}-${width}`);
 
     await press(frame, '#gr-period [data-days="today"]');

@@ -13,6 +13,7 @@
     pageviews: "Pageviews", hubs: "Active remote hubs",
     downloads: "Unique downloads", stars: "New GitHub stars"
   };
+  var OS_NAMES = { macos: "macOS", linux: "Linux", windows: "Windows" };
   var WINDOW_TITLES = { "today": "Today", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
 
   var state = { days: "30", live: false, scope: "public", retMode: "rate", series: { a: "pageviews", b: "downloads" }, fa: { pair: "", page: "", os: "" }, data: null, seq: 0 };
@@ -543,12 +544,12 @@
     fill("tarball", "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : ""));
     var brew = viaHomebrew(dl.homebrew_downloads);
     fill("dl-total", "Total ", el("b", null, num(dl.unique_downloads)), brew ? " · " + brew : null);
-    bars("by-os", dl.by_os, "os", "downloads");
+    bars("by-os", dl.by_os, "os", "downloads", { labels: OS_NAMES });
     bars("by-arch", dl.by_arch, "arch", "downloads");
     bars("by-format", dl.by_format, "format", "downloads");
     // A count per release asset, whoever fetched it: beside the downloads, never in them.
-    fill("gh-files-h", "GitHub release files · " + num(dl.github_release_downloads) + " · not in downloads");
-    bars("gh-files", dl.github_release_by_os, "os", "downloads");
+    fill("gh-files-total", num(dl.github_release_downloads) + " · not in total");
+    bars("gh-files", dl.github_release_by_os, "os", "downloads", { labels: OS_NAMES });
     $("brew-wrap").hidden = !dl.homebrew.length;
     table("brew", ["Cask", "30 days", "90 days", "365 days"], dl.homebrew.map(function (b) {
       return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)];
