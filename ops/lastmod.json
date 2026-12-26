@@ -692,8 +692,8 @@
     "date": "2026-12-25"
   },
   "integrations/google-workspace": {
-    "sha": "0511d210",
-    "date": "2026-12-25"
+    "sha": "d86c7e57",
+    "date": "2026-12-26"
   },
   "integrations/zoho-mail": {
     "sha": "feca109f",
@@ -708,8 +708,8 @@
     "date": "2026-12-25"
   },
   "integrations/slack": {
-    "sha": "0bfdea31",
-    "date": "2026-12-25"
+    "sha": "3cb5958e",
+    "date": "2026-12-26"
   },
   "integrations/telegram": {
     "sha": "bef0bf06",

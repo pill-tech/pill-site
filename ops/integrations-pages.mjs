@@ -90,6 +90,13 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const accounts = e => e.accounts && !['none', 'extension_pair'].includes(e.sign_in[0]);
   // A step as the page shows it: the way to Pill is a link, and the place in Settings is what to look for.
   const step = s => `<li><span>${esc(s).replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>').replace(/\b[Cc]hoose (Connect\b|Add .+?(?=\.|, and enter| and enter))/, m => m.replace(/(?<=hoose ).+/, '<b>$&</b>'))}</span></li>`;
+  // What a sign-in alone does not do, said before the install: a link in it, [words](#id), goes to a place on the same page. Few have
+  // one. It is set at the size of the facts, so the install under it stays on the first screen, and here rather than in
+  // integrations.css, whose hash is in the address every page under /integrations/ asks for it by.
+  const lead = e => {
+    const says = copy.setup[e.slug]?.lead;
+    return says ? `\n    <p class="ig-pill" style="max-width:54ch;font-size:var(--small)">${esc(says).replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>')}</p>` : '';
+  };
   const reach = e => {
     const v = words(e), r = copy.reach;
     return [
@@ -145,6 +152,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
     return fill(detail, {
       icon: svg(e.slug), name: esc(e.name), size: size(e), cat: esc(c.label), anchor: c.anchor,
       lede: esc(e.summary + '.'), intro: esc(copy.intro),
+      lead: lead(e), setupId: lead(e) ? ' id="setup"' : '',
       only: only ? `\n      <p class="ig-only">${copy.platformNote[only]}</p>` : '',
       facts: facts(e).map(([t, d]) => `        <dt>${t}</dt><dd>${d}</dd>`).join('\n'),
       setup: `${free ? 'Use' : 'Open'} ${esc(e.name)} in Pill`,

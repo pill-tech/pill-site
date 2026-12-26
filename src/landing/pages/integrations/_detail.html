@@ -6,7 +6,7 @@
     <span class="ig-ic big">{{icon}}</span>
     <h1 class="ig-h1{{size}}">{{name}} in Pill</h1>
     <p class="lede">{{lede}}</p>
-    <p class="ig-pill">{{intro}}</p>
+    <p class="ig-pill">{{intro}}</p>{{lead}}
     <div class="ig-box">{{only}}
       <a class="button signal" href="{{p}}#download" data-track="cta:integration-install">Install Pill</a>
       <dl class="facts">
@@ -15,7 +15,7 @@
     </div>
   </header>
   <article class="doc-b">
-    <h2>{{setup}}</h2>
+    <h2{{setupId}}>{{setup}}</h2>
     <ol class="doc-steps">
 {{steps}}
     </ol>
