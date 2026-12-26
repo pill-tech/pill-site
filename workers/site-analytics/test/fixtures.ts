@@ -19,6 +19,8 @@ export const UA = {
   lighthouse: "Mozilla/5.0 (Linux; Android 11) Chrome-Lighthouse",
   curl: "curl/8.7.1",
   wget: "Wget/1.24.5",
+  windowsPowerShell: "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.26100.2161",
+  powerShell: "Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.26100; en-US) PowerShell/7.5.4",
   python: "python-requests/2.32.3",
   go: "Go-http-client/2.0",
 };

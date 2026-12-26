@@ -33,6 +33,8 @@ test("browser and tool families", () => {
   assert.equal(familyOf(req(UA.linuxFirefox)), "firefox");
   assert.equal(familyOf(req(UA.curl)), "curl");
   assert.equal(familyOf(req(UA.wget)), "wget");
+  assert.equal(familyOf(req(UA.windowsPowerShell)), "powershell");
+  assert.equal(familyOf(req(UA.powerShell)), "powershell");
   assert.equal(familyOf(req("")), "other");
 });
 

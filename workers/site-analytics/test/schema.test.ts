@@ -48,7 +48,7 @@ test("the data point has the locked column order", () => {
 });
 
 test("the column order stays locked for the new server events", () => {
-  for (const event of ["inbound", "email_link"] as const) {
+  for (const event of ["inbound", "email_link", "install_ps1"] as const) {
     const p = toDataPoint({ ...row, event, target: "x", utmSource: "x", utmMedium: "social", utmCampaign: "" });
     assert.deepEqual(p.indexes, [event]);
     assert.deepEqual(p.blobs, [event, "/", "x", "news.ycombinator.com", "x", "social", "", "EE", "mac", "dark", "desktop", "0123456789abcdef"]);
@@ -72,8 +72,10 @@ test("the event allowlist", () => {
     "inbound",
     "email_link",
     "handoff",
+    "install_ps1",
   ]);
   assert.ok(isEvent("handoff"));
+  assert.ok(isEvent("install_ps1"));
   assert.ok(isEvent("inbound"));
   assert.ok(isEvent("email_link"));
   for (const e of EVENTS) assert.ok(Buffer.byteLength(e) <= 96);

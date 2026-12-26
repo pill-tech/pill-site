@@ -49,9 +49,10 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `src/landing/static/assets/`, then redraw the share card and rebuild. Redraw them when `field.js` changes what the
   field looks like.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
-  `pill.dev/dl/*` and `pill.dev/install.sh` (Workers Analytics Engine, deployed with wrangler, separate
-  from Pages). `public/assets/analytics.js` is its browser side, loaded on the landing, privacy,
-  support, terms and integration pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into each, and
+  `pill.dev/dl/*`, `pill.dev/install.sh` and `pill.dev/install.ps1` (Workers Analytics Engine, deployed with
+  wrangler, separate from Pages). `src/targets.ts` pins each Linux package and `wrangler.toml` the Mac one: at a
+  release, move them and `test/stable-installers.json` to the new stable manifest and run `LIVE_PINS=1 npm test`.
+  `public/assets/analytics.js` is its browser side, loaded on the landing, privacy, support, terms and integration pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into each, and
   `--check` fails if one drifts.
 - `workers/oauth-broker/` is `oauth.pill.dev`, the stateless OAuth broker for QuickBooks Online (Intuit). It
   holds Pill's Intuit client secret, adds it to a Hub's token, refresh and revocation requests, and sends
@@ -75,8 +76,8 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `ops/installers.json` (commit, each file's SHA-256 and size); `--check` fails if a file is not
   those bytes, has no release keys block, or (`install.sh`) is cut short, or if `_headers` stops
   serving either as `text/plain; charset=utf-8`. Re-sync after every installer change merged to
-  `pill-tech/pill` `main`. The Worker on `pill.dev/install.sh` passes the Pages file through
-  unchanged and counts the fetch; `/install.ps1` is plain Pages.
+  `pill-tech/pill` `main`. The Worker on both addresses passes the Pages file
+  through unchanged and counts the fetch.
 - `public/oauth/client.json` is Pill's OAuth Client ID Metadata Document (CIMD) for remote MCP
   servers, kept by hand (`build-flagship.mjs` does not generate it) and served as
   `application/json; charset=utf-8` through `public/_headers`; `ops/tests/cimd.test.mjs` holds it

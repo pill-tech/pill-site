@@ -12,7 +12,8 @@
 
 // Append only: "inbound" (a pill.dev/<slug> short link, src/inbound.ts) and "email_link"
 // (a download link emailed by POST /a/send-link) are written by the Worker alone. "handoff" is
-// how passing the link on turned out in the browser, one of HANDOFF_TARGETS.
+// how passing the link on turned out in the browser, one of HANDOFF_TARGETS. "install_ps1" is
+// "install_sh" for /install.ps1, the Worker's alone too.
 export const EVENTS = [
   "pageview",
   "click",
@@ -26,6 +27,7 @@ export const EVENTS = [
   "inbound",
   "email_link",
   "handoff",
+  "install_ps1",
 ] as const;
 export type Event = (typeof EVENTS)[number];
 

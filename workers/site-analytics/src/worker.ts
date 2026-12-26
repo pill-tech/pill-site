@@ -4,7 +4,7 @@
 //   POST /a/e             one event from /assets/analytics.js → 204
 //   POST /a/send-link     email the download link via Resend (src/email.ts) → 200 JSON
 //   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
-//   GET  /install.sh      the Pages file, byte for byte; a 200 GET is counted
+//   GET  /install.sh, /install.ps1   the Pages file, byte for byte; a 200 GET is counted
 //   GET  /<slug>[/<c>]    an inbound short link (/x, /github, /via, /go): counted, 302 with utm_*;
 //                         a link-preview fetcher gets the landing page HTML instead (src/inbound.ts)
 //   anything else         passed through to Cloudflare Pages untouched (the /x* and
@@ -31,7 +31,7 @@ import {
   type Row,
   toDataPoint,
 } from "./schema.ts";
-import { httpsUrl, resolveTarget, type TargetEnv } from "./targets.ts";
+import { httpsUrl, resolveTarget, type TargetEnv, withUtm } from "./targets.ts";
 
 /** Cloudflare's rate limiting binding, as far as this Worker uses it. */
 export interface RateLimit {
@@ -48,7 +48,7 @@ export interface Env extends TargetEnv, EmailEnv {
    * session_hash is "none" and /a/send-link answers 503 (its keys are never made without it).
    */
   ANALYTICS_SALT?: string;
-  /** Where /install.sh is fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
+  /** Where /install.sh and /install.ps1 are fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
   INSTALL_SH_ORIGIN?: string;
   /**
    * Per-client and per-recipient cap on /a/send-link (wrangler.toml [[ratelimits]]).
@@ -69,11 +69,16 @@ export interface Ctx {
 export const MAX_BODY = 4096;
 const OWN_HOSTS = ["pill.dev", "pill-site.pages.dev"];
 // Events only the Worker writes: a page cannot claim a download or an install.
-const SERVER_EVENTS: readonly Event[] = ["download", "install_sh", "inbound", "email_link"];
+const SERVER_EVENTS: readonly Event[] = ["download", "install_sh", "install_ps1", "inbound", "email_link"];
+/** The installers the Worker passes through, each with the event its fetch is counted as. */
+const INSTALLERS: ReadonlyMap<string, Event> = new Map([
+  ["/install.sh", "install_sh"],
+  ["/install.ps1", "install_ps1"],
+]);
 
 /**
  * On every answer the Worker writes itself (Pages pass-throughs keep their own headers;
- * /install.sh gets only the two in INSTALL_SECURITY). HSTS here is defense in depth beside
+ * an installer gets only the two in INSTALL_SECURITY). HSTS here is defense in depth beside
  * the zone's.
  */
 export const NO_STORE: Readonly<Record<string, string>> = Object.freeze({
@@ -81,14 +86,14 @@ export const NO_STORE: Readonly<Record<string, string>> = Object.freeze({
   "X-Content-Type-Options": "nosniff",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 });
-/** What a proxied /install.sh must carry; the Pages origin's `_headers` already sends both. */
+/** What a proxied installer must carry; the Pages origin's `_headers` already sends both. */
 const INSTALL_SECURITY: readonly (readonly [string, string])[] = [
   ["Strict-Transport-Security", "max-age=31536000; includeSubDomains"],
   ["X-Content-Type-Options", "nosniff"],
 ];
 
 /**
- * The origin's /install.sh response with INSTALL_SECURITY on it. When the origin already
+ * The origin's installer response with INSTALL_SECURITY on it. When the origin already
  * sends both exactly (Pages does), it is returned as is, the same object. Otherwise only
  * the missing or different ones are set on a copy: same status, other headers and body.
  */
@@ -274,13 +279,22 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
   const target = rest.replace(/\/$/, "").toLowerCase();
   const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env) : undefined;
   if (!resolved) return text("not found", 404);
+  const url = new URL(request.url);
+  const own = [...OWN_HOSTS, url.hostname];
+  const q = url.searchParams;
+  // analytics.js appends the tab's stored referrer host as ?ref=. A hand-made link's
+  // ?ref=twitter is no host: it becomes utm_source unless utm_source or src is set.
+  const ref = q.get("ref") ?? "";
+  const refHost = cleanReferrerHost(ref, own);
+  const utm = {
+    source: cleanUtm(q.get("utm_source") || q.get("src") || (refHost || ref.includes(".") ? "" : ref)),
+    medium: cleanUtm(q.get("utm_medium")),
+    campaign: cleanUtm(q.get("utm_campaign")),
+  };
   // Everyone gets the redirect. Counted: a person's click (see isHumanClick), never a
   // bot, a prefetch or prerender (it may never be opened), or a bare GET from a link
   // scanner or script with neither a Referer nor Sec-Fetch-User: ?1.
   if (request.method === "GET" && !isBot(request) && !isPrefetch(request) && isHumanClick(request)) {
-    const url = new URL(request.url);
-    const own = [...OWN_HOSTS, url.hostname];
-    const q = url.searchParams;
     const referer = request.headers.get("Referer") ?? "";
     // The page the click came from, when it is ours (same-origin Referers keep their path).
     let path = `/dl/${target}`;
@@ -290,11 +304,6 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
     } catch {
       // no Referer, or not a URL
     }
-    // analytics.js appends the tab's stored referrer host as ?ref=. A hand-made link's
-    // ?ref=twitter is no host: it becomes utm_source unless utm_source or src is set.
-    const ref = q.get("ref") ?? "";
-    const refHost = cleanReferrerHost(ref, own);
-    const source = q.get("utm_source") || q.get("src") || (refHost || ref.includes(".") ? "" : ref);
     record(
       env,
       ctx,
@@ -305,9 +314,9 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
         path,
         target,
         referrerHost: refHost || cleanReferrerHost(referer, own),
-        utmSource: cleanUtm(source),
-        utmMedium: cleanUtm(q.get("utm_medium")),
-        utmCampaign: cleanUtm(q.get("utm_campaign")),
+        utmSource: utm.source,
+        utmMedium: utm.medium,
+        utmCampaign: utm.campaign,
         os: osOf(request),
         theme: "unknown",
         viewport: "unknown",
@@ -320,7 +329,7 @@ function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string)
   }
   return new Response(null, {
     status: 302,
-    headers: { Location: resolved.url, ...NO_STORE, "Referrer-Policy": "strict-origin-when-cross-origin" },
+    headers: { Location: resolved.carryUtm ? withUtm(resolved.url, utm) : resolved.url, ...NO_STORE, "Referrer-Policy": "strict-origin-when-cross-origin" },
   });
 }
 
@@ -516,8 +525,8 @@ async function inbound(request: Request, env: Env, ctx: Ctx, now: Date, pages: P
 }
 
 /**
- * The upstream request for /install.sh: INSTALL_SH_ORIGIN when it is an https URL with
- * no userinfo, else the request itself. Its bytes are piped into a shell, so plain
+ * The upstream request for an installer: INSTALL_SH_ORIGIN when it is an https URL with
+ * no userinfo, else the request itself. Its bytes are run by a shell, so plain
  * http (rewritable on the way) is never fetched.
  */
 export function installUpstream(request: Request, env: Env): Request {
@@ -527,12 +536,12 @@ export function installUpstream(request: Request, env: Env): Request {
   return new Request(new URL(url.pathname + url.search, new URL(origin).origin), request);
 }
 
-async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise<Response> {
+async function install(request: Request, env: Env, ctx: Ctx, now: Date, path: string, event: Event): Promise<Response> {
   let upstream: Response;
   try {
     upstream = await fetch(installUpstream(request, env));
   } catch {
-    return text("install.sh is unavailable, try again shortly", 502);
+    return text(`${path.slice(1)} is unavailable, try again shortly`, 502);
   }
   if (request.method === "GET" && upstream.status === 200 && !isInstallCrawler(request) && !isPrefetch(request)) {
     const own = [...OWN_HOSTS, new URL(request.url).hostname];
@@ -541,8 +550,8 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date): Promise
       ctx,
       request,
       {
-        event: "install_sh",
-        path: "/install.sh",
+        event,
+        path,
         target: familyOf(request),
         referrerHost: cleanReferrerHost(request.headers.get("Referer"), own),
         utmSource: "",
@@ -586,7 +595,8 @@ export async function handle(
   if (pathname === "/a/send-link") return sendLink(request, env, ctx, now, fetchImpl);
   if (pathname.startsWith("/a/")) return text("not found", 404);
   if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4));
-  if (pathname === "/install.sh") return install(request, env, ctx, now);
+  const installer = INSTALLERS.get(pathname);
+  if (installer) return install(request, env, ctx, now, pathname, installer);
   // pill.dev/x* also matches /xml and /x/a/b: those get Pages' own answer (or its 404).
   return (await inbound(request, env, ctx, now, pages)) ?? pages(request);
 }

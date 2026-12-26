@@ -26,11 +26,12 @@ export function osOf(request: Request): Os {
   return "other";
 }
 
-/** The browser or tool family: the coarse half of the session hash, and install.sh's target. */
+/** The browser or tool family: the coarse half of the session hash, and an installer fetch's target. */
 export function familyOf(request: Request): string {
   const s = ua(request);
   if (/^curl\//i.test(s)) return "curl";
   if (/^wget\//i.test(s)) return "wget";
+  if (/PowerShell\//i.test(s)) return "powershell"; // `irm`, 5.1 ("WindowsPowerShell/") and 7
   if (/Edg(e|A|iOS)?\//.test(s)) return "edge";
   if (/OPR\/|Opera/.test(s)) return "opera";
   if (/SamsungBrowser\//.test(s)) return "samsung";
@@ -45,9 +46,10 @@ export function familyOf(request: Request): string {
 // that sees a post with it), mail-security link scanners (Safe Links, Proofpoint,
 // Mimecast, Barracuda), URL and vulnerability scanners, uptime and synthetic monitors,
 // and headless or automated browsers. Page events and downloads drop all of these, plus
-// scripted HTTP clients. `(?<!cu)bot\b` spares CUBOT phones.
+// scripted HTTP clients. `(?<!cu)bot\b` spares CUBOT phones, `(?<!\d-)preview` a
+// "PowerShell/7.6.0-preview.4".
 const CRAWLER =
-  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|mastodon|pleroma|akkoma|misskey|cardyb|iframely|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor|bytespider|gptbot|claudebot|anthropic-ai|perplexitybot|oai-searchbot|amazonbot|petalbot|semrush|ahrefs|mj12bot|dotbot|censys|shodan|zgrab|nuclei|nikto|sqlmap|playwright|puppeteer|selenium|webdriver|cypress|linkchecker|lychee|safelinks|proofpoint|mimecast|barracuda|urlscan|virustotal|checkly|datadog|newrelic|gtmetrix/i;
+  /(?<!cu)bot\b|crawl|spider|slurp|scrape|headless|phantomjs|lighthouse|pagespeed|(?<!\d-)preview|facebookexternalhit|whatsapp|telegrambot|discordbot|slackbot|twitterbot|linkedinbot|applebot|skypeuripreview|mastodon|pleroma|akkoma|misskey|cardyb|iframely|embedly|bingpreview|mediapartners|ia_archiver|feedfetcher|uptime|pingdom|monitor|bytespider|gptbot|claudebot|anthropic-ai|perplexitybot|oai-searchbot|amazonbot|petalbot|semrush|ahrefs|mj12bot|dotbot|censys|shodan|zgrab|nuclei|nikto|sqlmap|playwright|puppeteer|selenium|webdriver|cypress|linkchecker|lychee|safelinks|proofpoint|mimecast|barracuda|urlscan|virustotal|checkly|datadog|newrelic|gtmetrix/i;
 const SCRIPTED =
   /^(curl|wget)\/|python-requests|python-urllib|aiohttp|httpx|go-http-client|okhttp|java\/|libwww|node-fetch|undici|axios|httpie|postman|playwright|puppeteer|selenium|webdriver|cypress|zgrab|nuclei|nikto|sqlmap/i;
 
@@ -80,8 +82,8 @@ export function isUnfurler(from: Request | string): boolean {
 }
 
 /**
- * Bots for /install.sh: only crawlers and verified bots. curl, wget and a low bot
- * score are what a real `curl -fsSL https://pill.dev/install.sh | bash` looks like.
+ * Bots for /install.sh and /install.ps1: only crawlers and verified bots. curl, wget and a
+ * low bot score are what a real `curl -fsSL https://pill.dev/install.sh | bash` looks like.
  */
 export function isInstallCrawler(request: Request): boolean {
   if (cfOf(request).botManagement?.verifiedBot === true) return true;

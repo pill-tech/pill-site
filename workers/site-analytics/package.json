@@ -1,7 +1,7 @@
 {
   "name": "@pill-tech/pill-site-analytics",
   "version": "0.1.0",
-  "description": "pill.dev first-party, cookieless analytics: /a/e, /a/send-link, /dl/*, /install.sh and inbound short links on Cloudflare Workers + Analytics Engine, with a Durable Object for the email caps.",
+  "description": "pill.dev first-party, cookieless analytics: /a/e, /a/send-link, /dl/*, /install.sh, /install.ps1 and inbound short links on Cloudflare Workers + Analytics Engine, with a Durable Object for the email caps.",
   "license": "MIT",
   "type": "module",
   "private": true,

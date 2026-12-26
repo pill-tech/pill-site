@@ -199,6 +199,7 @@ test("wrangler.toml: one wildcard route per inbound slug, no exact or /* inbound
     "pill.dev/a/*",
     "pill.dev/dl/*",
     "pill.dev/install.sh",
+    "pill.dev/install.ps1",
     "pill.dev/x*",
     "pill.dev/github*",
     "pill.dev/via*",
@@ -238,14 +239,16 @@ test("the routes catch every inbound URL, query strings included", () => {
     assert.equal(routed(`https://pill.dev${path}`), false, path);
   }
   assert.ok(routed("https://pill.dev/a/send-link"));
-  assert.ok(routed("https://pill.dev/install.sh"));
-  assert.equal(routed("https://pill.dev/install.sh?x=1"), false);
+  for (const path of ["/install.sh", "/install.ps1"]) {
+    assert.ok(routed(`https://pill.dev${path}`), path);
+    assert.equal(routed(`https://pill.dev${path}?x=1`), false, path);
+  }
 });
 
 test("no inbound slug is a prefix of a real Pages path (the wildcard would sit in front of it)", () => {
   const top = readdirSync(new URL("../../../public/", import.meta.url));
   assert.ok(top.includes("index.html") && top.includes("privacy"), "public/ was read");
-  // Only the inbound wildcards: /install.sh is the Worker's own exact route on purpose.
+  // Only the inbound wildcards: /install.sh and /install.ps1 are the Worker's own exact routes on purpose.
   const inboundRoutes = Object.keys(INBOUND_LINKS).map((slug) => `pill.dev/${slug}*`);
   for (const name of top) {
     for (const slug of Object.keys(INBOUND_LINKS)) assert.ok(!name.startsWith(slug), `${name} starts with /${slug}`);

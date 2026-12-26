@@ -1,4 +1,4 @@
-// The Worker end to end: /a/e, /dl/<target> and /install.sh.
+// The Worker end to end: /a/e, /dl/<target>, /install.sh and /install.ps1.
 // (test/entry.test.ts checks src/index.ts exports nothing workerd would refuse.)
 
 import assert from "node:assert/strict";
@@ -8,6 +8,7 @@ import { afterEach, test } from "node:test";
 import worker from "../src/index.ts";
 import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY, NO_STORE, type RateLimit, secureInstall } from "../src/worker.ts";
 import type { DataPoint } from "../src/schema.ts";
+import { LINUX_PICKER, type Target, TARGETS } from "../src/targets.ts";
 import { UA } from "./fixtures.ts";
 
 const NOW = new Date("2026-12-09T12:00:00Z");
@@ -162,6 +163,7 @@ test("invalid events are refused with 400 and write nothing", async () => {
     // Only the Worker writes downloads and installs.
     { event: "download", target: "mac" },
     { event: "install_sh" },
+    { event: "install_ps1", target: "powershell" },
     // Nor inbound short-link clicks or sent email links.
     { event: "inbound", target: "x", utm_source: "x" },
     { event: "email_link", target: "hero" },
@@ -494,7 +496,65 @@ test("/dl/*: AI, SEO, security, headless and link-scanner agents are redirected,
   assert.equal(h.points.length, 0);
 });
 
-// ---- /install.sh ----
+test("/dl/linux-<arch>-<format>: the pinned file, counted once under its own name, campaign kept out of the link", async () => {
+  const files = {
+    "linux-x64-deb": "Pill-v1.0.1-linux-x86_64.deb",
+    "linux-x64-rpm": "Pill-v1.0.1-linux-x86_64.rpm",
+    "linux-x64-appimage": "Pill-v1.0.1-linux-x86_64.AppImage",
+    "linux-arm64-deb": "Pill-v1.0.1-linux-aarch64.deb",
+    "linux-arm64-rpm": "Pill-v1.0.1-linux-aarch64.rpm",
+    "linux-arm64-appimage": "Pill-v1.0.1-linux-aarch64.AppImage",
+  };
+  for (const [target, file] of Object.entries(files)) {
+    const h = harness();
+    const location = `https://releases.pill.dev/v1.0.1/${file}`;
+    const query = "?utm_source=HN&utm_medium=cpc&utm_campaign=launch&url=https://evil.example/&version=9.9.9";
+    const r = await h.run(dl(`/dl/${target}${query}`, { "User-Agent": UA.linuxFirefox, Referer: "https://pill.dev/" }));
+    assert.equal(r.status, 302, target);
+    assert.equal(r.headers.get("location"), location, target);
+    assert.equal(r.headers.get("cache-control"), "no-store", target);
+    assert.equal(r.headers.get("set-cookie"), null, target);
+    assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 11)), [["download", "/", target, "", "hn", "cpc", "launch", "AE", "linux", "unknown", "unknown"]], target);
+    // The same guards as every /dl/ target: redirected, not counted.
+    for (const request of [
+      dl(`/dl/${target}`, {}, "HEAD"),
+      dl(`/dl/${target}`, { "Sec-Purpose": "prefetch" }),
+      dl(`/dl/${target}`, { "User-Agent": UA.googlebot }),
+      dl(`/dl/${target}`, { "User-Agent": UA.curl }),
+      bareDl(`/dl/${target}`),
+    ]) {
+      assert.equal((await h.run(request)).headers.get("location"), location, target);
+    }
+    assert.equal(h.points.length, 1, target);
+  }
+});
+
+test("/dl/linux today: GitHub Releases, a download, no campaign in the link", async () => {
+  const h = harness();
+  const r = await h.run(dl("/dl/linux?utm_source=hn", { Referer: "https://pill.dev/" }));
+  assert.equal(r.headers.get("location"), "https://github.com/pill-tech/pill/releases/latest");
+  assert.deepEqual(h.points[0]?.blobs.slice(0, 3), ["download", "/", "linux"]);
+});
+
+test("/dl/linux after its one-line cutover: the picker with the cleaned campaign, counted as outbound", async () => {
+  const targets = TARGETS as Record<string, Target>;
+  const today = TARGETS.linux as Target;
+  targets.linux = LINUX_PICKER;
+  try {
+    const h = harness();
+    const go = async (query: string, method = "GET") => (await h.run(dl(`/dl/linux${query}`, { Referer: "https://pill.dev/" }, method))).headers.get("location");
+    assert.equal(await go("?utm_source=Hacker%20News&utm_medium=social&utm_campaign=Launch&ref=news.ycombinator.com&next=https://evil.example/"), "https://pill.dev/?utm_source=hacker_news&utm_medium=social&utm_campaign=launch#linux-packages");
+    assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 7)), [["outbound", "/", "linux", "news.ycombinator.com", "hacker_news", "social", "launch"]]);
+    assert.equal(await go(""), "https://pill.dev/#linux-packages");
+    assert.equal(await go("?utm_campaign=launch", "HEAD"), "https://pill.dev/?utm_campaign=launch#linux-packages");
+    assert.equal(await go("?utm_source=%23%26%3F"), "https://pill.dev/#linux-packages");
+    assert.ok(h.points.every((p) => p.indexes[0] === "outbound"));
+  } finally {
+    targets.linux = today;
+  }
+});
+
+// ---- /install.sh and /install.ps1 ----
 
 const SCRIPT = new TextEncoder().encode("#!/bin/sh\nset -eu\necho 'pill' é\r\n");
 const realFetch = globalThis.fetch;
@@ -610,6 +670,65 @@ test("/install.sh: INSTALL_SH_ORIGIN, and an unreachable origin is a 502", async
   assert.equal(r.headers.get("cache-control"), "no-store");
 });
 
+const ps1 = (headers: Record<string, string> = {}, method = "GET", path = "/install.ps1"): Request =>
+  withCf(
+    new Request(`https://pill.dev${path}`, { method, headers: { "User-Agent": UA.powerShell, "CF-Connecting-IP": "192.0.2.8", ...headers } }),
+    { country: "DE" },
+  );
+
+test("/install.ps1: exact bytes and headers from the origin, and a PowerShell GET is counted", async () => {
+  const seen = origin();
+  const h = harness();
+  const r = await h.run(ps1());
+  assert.deepEqual(seen.map((q) => q.url), ["https://pill.dev/install.ps1"]);
+  assert.equal(r.status, 200);
+  assert.deepEqual(new Uint8Array(await r.arrayBuffer()), SCRIPT);
+  for (const [name, value] of [["content-type", "application/x-sh"], ["etag", '"abc123"'], ["x-custom", "kept"], ["cache-control", "public, max-age=0, must-revalidate"], ["x-content-type-options", "nosniff"]] as const) {
+    assert.equal(r.headers.get(name), value, name);
+  }
+  assert.deepEqual(h.points.map((p) => p.indexes), [["install_ps1"]]);
+  assert.deepEqual(h.points[0]?.blobs.slice(0, 11), ["install_ps1", "/install.ps1", "powershell", "", "", "", "", "DE", "windows", "unknown", "unknown"]);
+  assert.match(blob(h.points[0], 12) ?? "", /^[0-9a-f]{16}$/);
+  // Pages sends HSTS and nosniff itself: its response goes out as the same object.
+  const pages = new Response(SCRIPT, { headers: { "Strict-Transport-Security": "max-age=31536000; includeSubDomains", "X-Content-Type-Options": "nosniff" } });
+  globalThis.fetch = (async () => pages) as typeof fetch;
+  assert.equal(await h.run(ps1()), pages);
+});
+
+test("/install.ps1: every client that runs it counts; HEAD, prefetches, previews, crawlers and non-200 do not", async () => {
+  origin();
+  const h = harness();
+  const preview = UA.powerShell.replace("7.5.4", "7.6.0-preview.4");
+  for (const ua of [UA.windowsPowerShell, preview, UA.curl, UA.winEdge]) await h.run(ps1({ "User-Agent": ua }));
+  assert.deepEqual(h.points.map((p) => blob(p, 3)), ["powershell", "powershell", "curl", "edge"]);
+  for (const ua of [UA.googlebot, "WhatsApp/2.23.20.0 A", "Mozilla/5.0 SkypeUriPreview Preview/0.5", "Iframely/1.3.1 (+https://iframely.com/docs/about)"]) await h.run(ps1({ "User-Agent": ua }));
+  await h.run(ps1({ "Sec-Purpose": "prefetch" }));
+  assert.equal((await h.run(ps1({}, "HEAD"))).status, 200);
+  for (const status of [304, 404, 500]) {
+    origin(status);
+    assert.equal((await h.run(ps1())).status, status);
+  }
+  assert.equal(h.points.length, 4);
+});
+
+test("/install.ps1: the exact path only, the same origin rule, not limited, a 502 that names it", async () => {
+  const l = limiter(0);
+  const seen = origin();
+  const h = harness({ ANALYTICS_LIMITER: l.binding, INSTALL_SH_ORIGIN: "https://pill-site.pages.dev" });
+  await h.run(ps1());
+  assert.equal(seen[0]?.url, "https://pill-site.pages.dev/install.ps1");
+  assert.equal(h.points.length, 1);
+  assert.deepEqual(l.keys, []);
+  for (const path of ["/install.ps1/", "/INSTALL.PS1", "/install.ps", "/install"]) await h.run(ps1({}, "GET", path));
+  assert.equal(h.points.length, 1);
+  globalThis.fetch = (async () => {
+    throw new Error("down");
+  }) as typeof fetch;
+  const r = await h.run(ps1());
+  assert.equal(r.status, 502);
+  assert.equal(await r.text(), "install.ps1 is unavailable, try again shortly");
+});
+
 // ---- ANALYTICS_LIMITER ----
 
 function limiter(allow: number, fail = false) {
@@ -723,6 +842,7 @@ test("every answer the Worker writes carries HSTS beside no-store and nosniff", 
     ["/github/launch", new Request("https://pill.dev/github/launch", { headers: { "User-Agent": UA.iphone } }), 302],
     ["/x POST", new Request("https://pill.dev/x", { method: "POST" }), 405],
     ["/install.sh unreachable", sh(), 502],
+    ["/install.ps1 unreachable", ps1(), 502],
   ];
   for (const [label, request, status] of cases) {
     const r = await h.run(request);

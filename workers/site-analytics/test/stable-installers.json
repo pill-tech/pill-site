@@ -1,0 +1,72 @@
+{
+  "source": "https://releases.pill.dev/channels/stable.json",
+  "channel": "stable",
+  "version": "1.0.1",
+  "manifest_seq": 2,
+  "commit": "6d906fe99fc4865bc4a92eadec05107cb7033d7e",
+  "installers": [
+    {
+      "name": "Pill-v1.0.1-linux-aarch64.AppImage",
+      "os": "linux",
+      "arch": "aarch64",
+      "kind": "installer",
+      "sha256": "7b035d6acc18fd6508981028634b8fceb03f30f21af2dd7849c86af7fecbd77b",
+      "size": 340347400,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-aarch64.AppImage"
+    },
+    {
+      "name": "Pill-v1.0.1-linux-aarch64.deb",
+      "os": "linux",
+      "arch": "aarch64",
+      "kind": "installer",
+      "sha256": "8bc6472806eb37075a9b19864cad2570843c11620208d6307dee7407f2573336",
+      "size": 296293302,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-aarch64.deb"
+    },
+    {
+      "name": "Pill-v1.0.1-linux-aarch64.rpm",
+      "os": "linux",
+      "arch": "aarch64",
+      "kind": "installer",
+      "sha256": "ee0306c1d93814a344da911f7d0a12ae43bc5e121d7d3a4212072f0b67782be7",
+      "size": 295641468,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-aarch64.rpm"
+    },
+    {
+      "name": "Pill-v1.0.1-linux-x86_64.AppImage",
+      "os": "linux",
+      "arch": "x86_64",
+      "kind": "installer",
+      "sha256": "e1b5991b28aa48dac9b8abfd0e53208bafdeeeecaa1ef3adcd374df84ac85542",
+      "size": 354437624,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-x86_64.AppImage"
+    },
+    {
+      "name": "Pill-v1.0.1-linux-x86_64.deb",
+      "os": "linux",
+      "arch": "x86_64",
+      "kind": "installer",
+      "sha256": "35d2d6397b2698ae65d67077e490d952373900ebc633d022aabf1ad0fe573b8c",
+      "size": 307873972,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-x86_64.deb"
+    },
+    {
+      "name": "Pill-v1.0.1-linux-x86_64.rpm",
+      "os": "linux",
+      "arch": "x86_64",
+      "kind": "installer",
+      "sha256": "a7e205de974491283adf4828f54e7c51eb82fda103fe309a3a74f29ad766f22a",
+      "size": 307239426,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-x86_64.rpm"
+    },
+    {
+      "name": "Pill-v1.0.1-macos-universal.dmg",
+      "os": "macos",
+      "arch": "universal",
+      "kind": "installer",
+      "sha256": "ee9171a332f926860de2a20fdc210565ef5185cf2c976d3d6dad67b97cc53c59",
+      "size": 492055529,
+      "url": "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-macos-universal.dmg"
+    }
+  ]
+}

@@ -24,6 +24,7 @@ routes = [
   { pattern = "pill.dev/a/*", zone_name = "pill.dev" },
   { pattern = "pill.dev/dl/*", zone_name = "pill.dev" },
   { pattern = "pill.dev/install.sh", zone_name = "pill.dev" },
+  { pattern = "pill.dev/install.ps1", zone_name = "pill.dev" },
   { pattern = "pill.dev/x*", zone_name = "pill.dev" },
   { pattern = "pill.dev/github*", zone_name = "pill.dev" },
   { pattern = "pill.dev/via*", zone_name = "pill.dev" },
@@ -38,7 +39,7 @@ dataset = "pill_site_analytics"
 # Per-client cap on /a/e and /dl/* rows (an IPv4 address or IPv6 /64), a minute's
 # allowance as pill-link's limiters. Over it, the row is dropped and the answer is
 # still 204 / 302: a download is never blocked. Optional: the code runs without it.
-# /install.sh is not limited (CI fleets behind one address are real installs).
+# /install.sh and /install.ps1 are not limited (CI fleets behind one address are real installs).
 [[ratelimits]]
 name = "ANALYTICS_LIMITER"
 namespace_id = "7201"
@@ -64,7 +65,8 @@ class_name = "EmailQuota"
 tag = "v1"
 new_sqlite_classes = ["EmailQuota"]
 
-# Direct download overrides (unlisted targets fall back to GitHub Releases latest or /#download):
+# Direct download overrides (unlisted targets fall back to GitHub Releases latest or /#download).
+# DL_MAC_URL moves with the six Linux package pins in src/targets.ts, at each release:
 [vars]
 DL_MAC_URL = "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-macos-universal.dmg"
 # DL_LINUX_URL = "https://releases.pill.dev/..."
