@@ -548,11 +548,14 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 .dl-row :is(.os,.dl-store){display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;min-height:50px;border-radius:50px;white-space:nowrap;line-height:1.15}
 .dl-row .os{gap:.5em;padding:0 .5em;border:1.5px solid var(--fg);color:var(--fg);-webkit-tap-highlight-color:transparent}
 .dl-row .os:after{content:none}
+/* The ring is the text's colour, as on the box's first button (.ml-go), and stands clear of the pill beside it and of the card under it. */
+.dl-row .os:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 /* The platform marks (Apple, Tux, Apple, Play) are solid shapes in the text colour, one size in all four pills. */
 .dl-row .os .os-ico,.dl-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
 .dl-row .os.dose{background:var(--fg);color:var(--bg)}
 .hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
+.dl-row .os:active{transform:scale(.98)}
 /* The stores are not pressed, so they stand lower and quieter than the two that are. */
 .dl-row .dl-store{gap:.5em;min-height:42px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
 .dl-ico{color:var(--fg);opacity:.82}
@@ -560,23 +563,40 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 .dl-store-t small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.01em}
 .dl-store-t b{font-size:13.5px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
 /* The packages: one card, a step of tone off the page, on the row's two edges, as the card that sends the link is. A column for each kind of processor,
-   three files in each, then how to tell which one it is. The filled button over them is the one dose, so the files are quiet capsules. */
+   three files in each, then how to tell which one it is. The filled button over them is the one dose, so the files are quiet capsules, a step lighter
+   than the card in both themes. The card stands nearer its own button than the stores under it, which are not part of the choice.
+   --rest: what is still to open of it, while it opens (dl.js). */
 .pkg-chev{width:1em;height:1em;stroke-width:2.4;transition:transform .28s var(--out)}
 .pkg[open] .pkg-chev{transform:rotate(180deg)}
-.pkg{scroll-margin-bottom:24px}
-.pkg-panel{margin-top:10px;padding:16px 14px 4px;border-radius:38px;background:var(--surface);font-size:15px;line-height:1.4;text-align:left}
+.pkg{scroll-margin-bottom:calc(24px + var(--rest,0px))}
+.pkg-panel{--file:light-dark(#fff,#282929);--file-over:light-dark(#e1e0db,#393a36);margin:8px 0 10px;padding:18px 14px 4px;border-radius:38px;background:var(--surface);font-size:15px;line-height:1.4;text-align:left}
 .pkg-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}
 .pkg-arch{display:grid;gap:8px}
-.pkg-arch .pkg-h{padding:0 18px 2px;font-size:14px;font-weight:600;color:var(--fg)}
-.pkg-file{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px 0 18px;border-radius:999px;background:light-dark(#fff,#0d0e0e);font-weight:600;transition:background-color .2s}
-.pkg-file svg{width:17px;height:17px;stroke-width:2}
+.pkg-arch .pkg-h{padding:0 18px 2px;font-size:15px;font-weight:650;color:var(--fg)}
+/* A name is read first, then its ending, then the arrow, which comes up to full tone with the file it belongs to. */
+.pkg-file{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px 0 18px;border-radius:999px;background:var(--file);font-weight:560;white-space:nowrap;transition:background-color .2s,transform .18s}
+.pkg-file span span{font-weight:450;color:var(--dim)}
+.pkg-file svg{width:17px;height:17px;stroke-width:2;color:var(--dim);transition:color .2s,transform .28s var(--out)}
+.pkg-file:is(:focus-visible,:active) svg{color:var(--fg)}
+.pkg-file:active{background:var(--file-over);transform:scale(.985)}
 .pkg-panel .pkg-cpu{margin-top:12px;padding:0 18px;font-size:14px;color:var(--dim);text-wrap:pretty}
 .pkg-cpu code{font:.93em/1 "JetBrains Mono",monospace;letter-spacing:0;color:var(--fg);white-space:nowrap}
+/* The first is what to type, the rest what comes back: it stands on a tone of its own, and one press selects the whole of it. */
+.pkg-cpu code:first-child{padding:.2em .45em;border-radius:6px;background:var(--file);-webkit-user-select:all;user-select:all}
 .pkg-out{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 18px;font-size:14px;font-weight:550;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 42%,transparent);text-underline-offset:.24em;transition:text-decoration-color .2s}
 .pkg-out svg{width:11px;height:11px;stroke-width:2.4}
-@media(hover:hover){.pkg-file:hover{background:light-dark(#e1e0db,#393a36)}.pkg-out:hover{text-decoration-color:var(--accent)}}
+@media(hover:hover){.pkg-file:hover{background:var(--file-over)}.pkg-file:hover svg{color:var(--fg);transform:translateY(2px)}.pkg-out:hover{text-decoration-color:var(--accent)}}
 .pkg-panel a:focus-visible{outline:2px solid var(--fg);outline-offset:-2px;border-radius:999px}
-@media(prefers-reduced-motion:no-preference){.pkg[open] .pkg-panel{animation:enter .36s var(--out) both}}
+/* The mirror's ring draws in round its words, clear of the line over it and of the card's edge. */
+.pkg-panel .pkg-out:focus-visible{outline-offset:-8px}
+/* It opens to its own height, as an answer does (.qa), so the stores under it slide and do not jump; elsewhere it is simply there. */
+@media(prefers-reduced-motion:no-preference){
+  .pkg[open] .pkg-panel{animation:enter .36s var(--out) both}
+  @supports selector(::details-content){
+    .pkg::details-content{display:flow-root;block-size:0;overflow:clip;transition:block-size .42s var(--out),content-visibility .42s allow-discrete}
+    .pkg[open]::details-content{block-size:auto}
+  }
+}
 /* A row under 510px draws closer, and its card keeps the two columns; under 440px the arrows step aside, so every name stays on one line. */
 @container (max-width:509px){
   .dl-row :is(.os,.dl-store){font-size:14.5px}
@@ -587,8 +607,8 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
   .pkg-arch .pkg-h,.pkg-panel .pkg-cpu,.pkg-out{padding-inline:14px}
 }
 @container (max-width:439px){.pkg-file svg{display:none}}
-/* On the narrowest phones "64-bit" would break at its hyphen: there the line breaks before it. */
-@media(max-width:374px){.pkg-panel .pkg-cpu{text-wrap:balance}}
+/* On a phone the line is two, and one filled to its end would break "64-bit" at its hyphen: two even ones do not. */
+@media(max-width:599px){.pkg-panel .pkg-cpu{text-wrap:balance}}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
 .hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:min(94%,var(--row-w))}
 .intro .actions{margin:clamp(8px,.8vw,12px) 0 clamp(26px,2.5vw,38px)}
@@ -605,7 +625,8 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
   html{--row-w:420px;--lx-w:100%;--lx-x:0px;--mac-end:-1;--lx-at:2;--shop-at:3}
   .dl-row :is(.os,.dl-store){font-size:16px}
   .pkg-panel{padding-inline:14px}
-  .pkg-cols{grid-template-columns:minmax(0,1fr)}
+  .pkg-cols{grid-template-columns:minmax(0,1fr);row-gap:24px}
+  .pkg-arch .pkg-h{font-size:16px}
   .pkg-file{padding:0 16px 0 18px;font-size:16px}
   .pkg-file svg{display:block;width:18px;height:18px}
   .pkg-arch .pkg-h,.pkg-panel .pkg-cpu,.pkg-out{padding-inline:18px}
@@ -760,6 +781,7 @@ html.is-away.can-send .ml-box.open{--ml-panel:block}
 #download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
 /* On this field's own ground the stores and the open box keep the step in tone they have on the page, in both themes. */
 #download :is(.dl-store,.pkg-panel),.is-away #download .ml-panel{background:light-dark(#eeede8,#252626)}
+#download .pkg-panel{--file:light-dark(#fff,#353636);--file-over:light-dark(#e1e0db,#474844)}
 /* Beside the heading, the row stands level with its letters. */
 @media(min-width:1180.02px){#download .install{padding-top:calc(min(2.93vw,46px) - 27.5px)}}
 @media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}

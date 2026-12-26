@@ -280,6 +280,14 @@ describe('what the build refuses', {concurrency: 4}, () => {
   refuses('two pages with one title', /the same title as/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'gitlab').name = 'GitHub'; }));
   refuses('a rounded count beside the real one', /gives a rounded count of integrations/, s => s.edit('src/landing/pages/home/10-faq.html', t => t.replace('{{count}} integrations', '220+ integrations')));
   refuses('a promise that a sign-in is gone at once', /that a sign-in is gone at once/, s => s.json(DATA + 'copy.json', o => { o.disconnectCopy.signed_in += ' It is gone straight away.'; }));
+  // The files follow the stable release, so the home page names no version: not in its words, in the name of a button, in the footer or in the data.
+  const HOME = 'src/landing/pages/home/';
+  for (const [where, change] of [
+    ['the download strip', s => s.edit(HOME + '11-download.html', t => t.replace('<span>Free</span>', '<span>Pill 1.0.1</span><span>Free</span>'))],
+    ['the name of a button', s => s.edit(HOME + '01-hero.html', t => t.replace('aria-label="Download Pill for macOS"', 'aria-label="Download Pill 1.0 for macOS"'))],
+    ['the home footer', s => s.edit('src/landing/partials/footer.html', t => t.replace('Download Pill{{v}}', 'Download Pill 1.0'))],
+    ['the structured data', s => s.edit('ops/build-flagship.mjs', t => t.replace("operatingSystem: 'macOS, Linux',", "operatingSystem: 'macOS, Linux', softwareVersion: '1.0.1',"))],
+  ]) refuses(`a version in ${where} of the home page`, /index\.html: says (?:Pill 1\.0|"softwareVersion")[^,]*, which the next release makes untrue/, change);
   refuses('a page nothing makes any more', /public\/integrations\/gone\/index\.html: nothing makes it/, s => { mkdirSync(join(s.dir, 'public/integrations/gone')); writeFileSync(join(s.dir, 'public/integrations/gone/index.html'), 'x'); });
   refuses('a page for one the hub holds back', /which the hub holds back/, s => s.json(DATA + 'manifest.json', o => { o.held.push(o.integrations[0].slug); }));
 });

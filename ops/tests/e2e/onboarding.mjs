@@ -452,19 +452,20 @@ for (const [name, size] of LINUXES) job(`packages:${name}:${size || ''}`, async 
     check(`${id}: opening it moves nothing beside or above it`, moved.length === 0, moved.map(s => [s, shut[s], opened[s]]));
     const got = await page.evaluate(at => {
       const r = s => { const b = document.querySelector(`${at} ${s}`).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }, all = [...document.querySelectorAll(`${at} .pkg a`)];
-      const words = e => { const g = document.createRange(); g.selectNodeContents(e.firstChild); return g.getClientRects().length; };
-      return {row: r('.dl-row'), card: r('.pkg-panel'), button: r('.pkg>summary'), cols: [...document.querySelectorAll(`${at} .pkg-arch`)].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }),
+      const words = e => { const g = document.createRange(); g.selectNodeContents(e.firstChild); return new Set([...g.getClientRects()].map(b => Math.round(b.bottom / 8))).size; };
+      return {row: r('.dl-row'), card: r('.pkg-panel'), button: r('.pkg>summary'), store: r('.dl-store'), cols: [...document.querySelectorAll(`${at} .pkg-arch`)].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }),
         tight: [...document.querySelectorAll(`${at} .dl-row :is(.os,.dl-store)`)].filter(e => { const b = e.getBoundingClientRect(), k = [...e.children].map(c => c.getBoundingClientRect()), g = document.createRange(); g.selectNodeContents(e); const i = g.getBoundingClientRect(); return Math.min(i.left, ...k.map(c => c.left)) - b.left < 11.5 || b.right - Math.max(i.right, ...k.map(c => c.right)) < 11.5; }).map(e => e.textContent.trim().replace(/\s+/g, ' ')),
         small: all.filter(e => e.getBoundingClientRect().height < 47.9).length, cut: all.filter(e => e.scrollWidth > e.clientWidth + 1 || words(e) > 1).map(e => e.textContent), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth};
     }, at);
     const near = (a, b) => Math.abs(a - b) <= 0.6;
     check(`${id}: the card stands on the row's two edges, under its button`, near(got.card[0], got.row[0]) && near(got.card[1], got.row[1]) && got.card[2] - got.button[3] >= 8, got);
+    check(`${id}: and nearer its button than the stores under it`, got.store[2] < got.card[3] || got.store[2] - got.card[3] >= 2 * (got.card[2] - got.button[3]), got);
     check(`${id}: the two processors stand ${w < 600 ? 'one over the other' : 'side by side'}`, w < 600 ? got.cols[1][2] >= got.cols[0][3] : near(got.cols[0][2], got.cols[1][2]) && got.cols[1][0] >= got.cols[0][1] + 8, got.cols);
     check(`${id}: every link is 48px tall, on one line, and the page fits`, got.small === 0 && got.cut.length === 0 && got.wide <= 0, got);
     check(`${id}: every mark and word of the row keeps clear of its pill's round ends`, got.tight.length === 0, got.tight);
-    // The keyboard meets the files in the order they read, then the mirror, then what comes after the row.
+    // The keyboard meets the files in the order they read, then the mirror, then what comes after the row. WebKit brings one into sight a moment after the key.
     const met = [];
-    for (let i = 0; i < 7; i++) { await page.keyboard.press('Tab'); met.push(await page.evaluate(() => { const a = document.activeElement, r = a.getBoundingClientRect(); return (a.getAttribute('aria-label') || a.textContent.trim()) + (r.top >= 0 && r.bottom <= innerHeight + 0.5 ? '' : ' (out of sight)'); })); }
+    for (let i = 0; i < 7; i++) { await page.keyboard.press('Tab'); met.push(await page.evaluate(async () => { const a = document.activeElement, inSight = () => { const r = a.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 0.5; }; for (let i = 0; i < 40 && !inSight(); i++) await new Promise(r => setTimeout(r, 10)); return (a.getAttribute('aria-label') || a.textContent.trim()) + (inSight() ? '' : ' (out of sight)'); })); }
     const F = ['Ubuntu / Debian (.deb)', 'Fedora / RHEL (.rpm)', 'AppImage'];
     check(`${id}: Tab goes through the six by their full names, then the mirror`, met.join('|') === [...F.map(f => f + ', Intel / AMD 64-bit'), ...F.map(f => f + ', ARM64'), 'GitHub Releases mirror'].join('|'), met);
     m = o.mark();
@@ -476,11 +477,24 @@ for (const [name, size] of LINUXES) job(`packages:${name}:${size || ''}`, async 
 });
 // Opened by hand near the foot of the window, the whole card comes into sight; where it already is, the page stays.
 job('packages:in-sight', async () => {
-  for (const size of [[1440, 900], [1366, 650], [1280, 720], [390, 844]]) {
-    const o = await open('linux', {size}), {page} = o;
-    await page.click('.hero .pkg>summary'); await page.waitForTimeout(450);
+  for (const motion of ['reduce', 'no-preference']) for (const size of [[1440, 900], [1366, 650], [1280, 720], [390, 844]]) {
+    const o = await open('linux', {size, motion}), {page} = o;
+    await page.click('.hero .pkg>summary'); await page.waitForTimeout(motion === 'reduce' ? 450 : 1400);
     const now = await page.evaluate(() => { const c = document.querySelector('.hero .pkg-panel').getBoundingClientRect(), b = document.querySelector('.hero .pkg>summary').getBoundingClientRect(); return {bar: document.querySelector('.top').getBoundingClientRect().bottom, button: b.top, end: c.bottom, h: innerHeight, y: scrollY}; });
-    check(`${size.join('x')}: the card and its button are in the window`, now.button >= now.bar - 0.5 && (now.end <= now.h + 0.5 || now.button <= now.bar + 40), now);
+    check(`${size.join('x')}, motion ${motion}: the card and its button are in the window`, now.button >= now.bar - 0.5 && (now.end <= now.h + 0.5 || now.button <= now.bar + 40), now);
+    await o.ctx.close();
+  }
+});
+// How to tell the processor never breaks inside "64-bit", at any width.
+job('packages:64-bit', async () => {
+  for (const at of ['.hero', '#download']) {
+    const o = await open('linux', {size: [320, 800]}), {page} = o, broken = [];
+    await page.evaluate(at => { document.querySelector(`${at} .pkg`).open = true; }, at);
+    for (let w = 320; w <= 1200; w += w < 620 ? 1 : 10) {
+      await page.setViewportSize({width: w, height: 800});
+      if (await page.evaluate(at => { const p = document.querySelector(`${at} .pkg-cpu`), t = [...p.childNodes].find(n => n.nodeType === 3 && n.data.includes('64-bit')), i = t.data.indexOf('64-bit'), g = document.createRange(); g.setStart(t, i); g.setEnd(t, i + 6); return new Set([...g.getClientRects()].map(b => Math.round(b.top))).size > 1; }, at)) broken.push(w);
+    }
+    check(`${at}: "64-bit" stays whole from 320 to 1200px`, broken.length === 0, broken);
     await o.ctx.close();
   }
 });
@@ -629,6 +643,12 @@ job('motion', async () => {
     await o.page.click('.hero .pkg>summary');
     const card = await o.page.evaluate(() => { const c = s => getComputedStyle(document.querySelector('.hero ' + s)); return [c('.pkg-panel').animationName, c('.pkg-chev').transitionDuration].join(); });
     check(`motion ${motion}: the Linux packages open the same way`, card === (motion === 'reduce' ? 'none,0s' : 'enter,0.28s'), card);
+    await o.page.waitForTimeout(500);
+    // Shut with a move or without one, they end as they began: no room taken, and no file to tab to.
+    const tall = () => o.page.evaluate(() => document.querySelector('.hero .pkg').getBoundingClientRect().height - document.querySelector('.hero .pkg>summary').getBoundingClientRect().height);
+    const full = await tall();
+    await o.page.click('.hero .pkg>summary'); await o.page.waitForTimeout(600);
+    check(`motion ${motion}: and shut again`, full > 200 && Math.abs(await tall()) < 0.6 && !await o.seen('.hero .pkg-file'), [full, await tall()]);
     check(`motion ${motion}: shut, it leaves nothing to tab to`, !await o.seen('.hero .ml-in') && await o.page.getAttribute('.hero .ml-open', 'aria-expanded') === 'false');
     await o.ctx.close();
   }

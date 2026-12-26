@@ -20,12 +20,17 @@
 }
 // The Linux packages (.pkg) are a <details> in both rows, so they open and download without this script. It adds two things.
 // #linux-packages is the download field's: a visit that arrives there, or follows a link to it, finds the packages open. That is no press, so it is not counted.
-// Opened by hand, they come into the window if they end under it, and move the page by nothing if they do not.
+// Opened by hand, they come into the window if they end under it, and move the page by nothing if they do not. The card opens to its height
+// (site.css), so the part of it still to come is told to the window beforehand (--rest).
 {
   const field=$('#linux-packages'),arrive=()=>{if(location.hash==='#linux-packages')field.open=true};
   addEventListener('hashchange',arrive);
   arrive();
   for(const p of $$('.pkg'))$('summary',p).addEventListener('click',()=>{
-    if(!p.open)p.addEventListener('toggle',()=>{if(p.open)p.scrollIntoView({block:'nearest'})},{once:true});
+    if(!p.open)p.addEventListener('toggle',()=>{
+      if(!p.open)return;
+      p.style.setProperty('--rest',Math.max(0,$('.pkg-panel',p).getBoundingClientRect().bottom-p.getBoundingClientRect().bottom)+'px');
+      p.scrollIntoView({block:'nearest'});
+    },{once:true});
   });
 }

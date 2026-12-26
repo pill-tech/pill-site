@@ -129,7 +129,8 @@ const ENT_LEFT = /&(?:#\d+|#x[0-9a-f]+|\w+);/i;
 const FAQ = [...counted(read('pages/home/10-faq.html')).matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map(m => ({q: text(m[1]), a: text(m[2])}));
 
-// The version the home page offers ("Pill 1.0"), for the structured data.
+// The home page names no version: its files are whatever release is the stable one (workers/site-analytics), so a number written here goes stale
+// with the next. The other pages' footers still say this one.
 const VERSION = '1.0';
 const ORG_ID = SITE + '/#organization', SITE_ID = SITE + '/#website';
 const org = {
@@ -143,7 +144,7 @@ function graph(pg, url) {
   if (pg.key === 'home') return [
     org, website,
     {'@type': 'SoftwareApplication', '@id': SITE + '/#software', name: 'Pill', description: pg.desc, url: SITE + '/',
-      applicationCategory: 'BusinessApplication', operatingSystem: 'macOS, Linux', softwareVersion: VERSION,
+      applicationCategory: 'BusinessApplication', operatingSystem: 'macOS, Linux',
       license: 'https://opensource.org/licenses/MIT', downloadUrl: SITE + '/#download', image: OG.image,
       offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher: {'@id': ORG_ID}},
     {'@type': 'FAQPage', '@id': SITE + '/#faq', url: SITE + '/', isPartOf: {'@id': SITE_ID},
@@ -180,7 +181,7 @@ function page(pg) {
   // "Integrations" in the bar is that section on the home page, and the directory from anywhere else.
   const nav = fill(keep(read('partials/header.html')).replaceAll('{{i}}', home ? '/integrations/' : '#integrations').replaceAll('{{h}}', home));
   const body = fill(keep(bare(pg.body ?? source(pg.key))));
-  const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home));
+  const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home).replaceAll('{{v}}', home && ' ' + VERSION));
   const head = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
@@ -445,7 +446,7 @@ for (const [file, slots] of [['index.html', ['header:github', 'hero:github-relea
     for (const [cpu, name] of LINUX_CPU) {
       if (!picker.includes(`<div class="pkg-arch" role="group" aria-labelledby="${slot}-linux-${cpu}-h">`) || !picker.includes(`<p class="pkg-h" id="${slot}-linux-${cpu}-h">${name}</p>`)) bad(`have no group named ${name}`);
       for (const [kind, label] of LINUX_FILE)
-        if (!picker.includes(`<a class="pkg-file"${where === 'hero' ? ` id="hero-linux-${cpu}-${kind}"` : ''} href="/dl/linux-${cpu}-${kind}" aria-label="${label}, ${name}">${label}<svg aria-hidden="true">`)) bad(`lack ${label} for ${name}, named in the hero alone`);
+        if (!picker.includes(`<a class="pkg-file"${where === 'hero' ? ` id="hero-linux-${cpu}-${kind}"` : ''} href="/dl/linux-${cpu}-${kind}" aria-label="${label}, ${name}"><span>${label.replace(/\(.+\)$/, '<span>$&</span>')}</span><svg aria-hidden="true">`)) bad(`lack ${label} for ${name}, named in the hero alone`);
     }
     if (!picker.includes('Run <code>uname -m</code>: <code>x86_64</code> is Intel / AMD 64-bit; <code>aarch64</code> or <code>arm64</code> is ARM64.')) bad('do not say how to tell the processor');
     if (!picker.includes(`<a class="pkg-out" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="${where}:github-releases">GitHub Releases mirror<svg aria-hidden="true">`)) bad('have no GitHub Releases mirror, counted as a way out');
@@ -600,8 +601,10 @@ for (const pg of PAGES) {
     });
     const app = by('SoftwareApplication');
     if (app?.offers?.price !== '0' || app?.operatingSystem !== 'macOS, Linux') problems.push('index.html: SoftwareApplication offer or operating system');
-    // Read in the words the page shows: the names of its buttons give no version, so a patch release leaves nothing in them to go stale.
-    if (!text(home).includes(`Pill ${app?.softwareVersion}`)) problems.push(`index.html: SoftwareApplication says version ${app?.softwareVersion}, the page does not offer "Pill ${app?.softwareVersion}"`);
+    // Its files follow the stable release by themselves, so a version beside them, in words, in a name or in the data, is wrong from the next one on.
+    // Read as written and as shown: the page wraps its product names in tags, which would hide "Pill 1.0" from the first alone.
+    const stale = `${home}\n${text(home)}`.match(/\bPill v?\d+\.\d+[\d.]*|"softwareVersion"/);
+    if (stale) problems.push(`index.html: says ${stale[0]}, which the next release makes untrue`);
   } else {
     const items = by('BreadcrumbList')?.itemListElement || [];
     const trail = [...above(pg), pg];
