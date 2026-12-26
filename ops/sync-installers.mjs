@@ -2,9 +2,11 @@
 // Copies the installers into public/, byte for byte, and records where they came from.
 //   node ops/sync-installers.mjs <pill checkout> [rev]
 // <pill checkout> is a clone of pill-tech/pill; rev (default origin/main) is the commit to take them from.
-// https://pill.dev/install.sh and https://pill.dev/install.ps1 are pill/scripts/install.sh and
+// public/install.sh and public/install.ps1 are pill/scripts/install.sh and
 // pill/scripts/install.ps1 at that commit, never edited here: ops/installers.json names the commit and
 // each file's SHA-256 and size, and `node ops/build-flagship.mjs --check` fails if public/ holds other bytes.
+// These copies are the emergency fallback: workers/site-analytics serves the scripts published with the stable
+// release first. No release needs this run; a change of release keys does.
 
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';

@@ -626,6 +626,7 @@ const headers = rd(join(pub, '_headers'), 'utf8');
 for (const f of ['robots.txt', 'sitemap.xml', 'llms.txt']) if (!headers.includes(`\n/${f}\n  Cache-Control: public, max-age=3600\n`)) problems.push(`_headers: no Cache-Control for /${f}`);
 // /install.sh and /install.ps1 are pill/scripts/ from pill-tech/pill, byte for byte, never edited here: ops/sync-installers.mjs
 // copies them and writes ops/installers.json (commit, each file's SHA-256 and size); other bytes, or a copy cut short, fail.
+// They are the emergency fallback: workers/site-analytics serves the stable release's own scripts first, so a release needs no re-sync.
 {
   const sync = 'run node ops/sync-installers.mjs <pill checkout> <rev>';
   const WANT = {'install.sh': 'pill/scripts/install.sh', 'install.ps1': 'pill/scripts/install.ps1'};

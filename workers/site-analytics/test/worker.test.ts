@@ -496,7 +496,7 @@ test("/dl/*: AI, SEO, security, headless and link-scanner agents are redirected,
   assert.equal(h.points.length, 0);
 });
 
-test("/dl/linux-<arch>-<format>: the pinned file, counted once under its own name, campaign kept out of the link", async () => {
+test("/dl/linux-<arch>-<format>: without the bucket: the fallback file, counted once under its own name, campaign kept out of the link", async () => {
   const files = {
     "linux-x64-deb": "Pill-v1.0.1-linux-x86_64.deb",
     "linux-x64-rpm": "Pill-v1.0.1-linux-x86_64.rpm",

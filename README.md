@@ -50,8 +50,11 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   field looks like.
 - `workers/site-analytics/` is the first-party, cookieless analytics Worker on `pill.dev/a/*`,
   `pill.dev/dl/*`, `pill.dev/install.sh` and `pill.dev/install.ps1` (Workers Analytics Engine, deployed with
-  wrangler, separate from Pages). `src/targets.ts` pins each Linux package and `wrangler.toml` the Mac one: at a
-  release, move them and `test/stable-installers.json` to the new stable manifest and run `LIVE_PINS=1 npm test`.
+  wrangler, separate from Pages). A Pill release needs no change here: `src/releases.ts` reads the stable release
+  from the `releases-pill-dev` bucket, so `/dl/mac`, the six `/dl/linux-<arch>-<format>` links, `/install.sh` and
+  `/install.ps1` follow a publish within 60 seconds. The addresses in `src/targets.ts` and `DL_MAC_URL` in
+  `wrangler.toml` are the fallback for when it cannot be read or is not a plain stable release. `LIVE_PINS=1 npm test`
+  checks both against what is being served.
   `public/assets/analytics.js` is its browser side, loaded on the landing, privacy, support, terms and integration pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into each, and
   `--check` fails if one drifts.
 - `workers/oauth-broker/` is `oauth.pill.dev`, the stateless OAuth broker for QuickBooks Online (Intuit). It
@@ -75,9 +78,11 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   `node ops/sync-installers.mjs <pill checkout> <rev>` copies both at one commit and writes
   `ops/installers.json` (commit, each file's SHA-256 and size); `--check` fails if a file is not
   those bytes, has no release keys block, or (`install.sh`) is cut short, or if `_headers` stops
-  serving either as `text/plain; charset=utf-8`. Re-sync after every installer change merged to
-  `pill-tech/pill` `main`. The Worker on both addresses passes the Pages file
-  through unchanged and counts the fetch.
+  serving either as `text/plain; charset=utf-8`. They are the emergency fallback: the Worker on both
+  addresses serves the scripts published with the stable release (`channels/stable/install.sh` and
+  `.ps1` in the `releases-pill-dev` bucket), and these only when one is missing, unreadable or not
+  whole. So no release needs a re-sync. Re-sync when the release keys change: a fallback with the old
+  keys refuses every new release.
 - `public/oauth/client.json` is Pill's OAuth Client ID Metadata Document (CIMD) for remote MCP
   servers, kept by hand (`build-flagship.mjs` does not generate it) and served as
   `application/json; charset=utf-8` through `public/_headers`; `ops/tests/cimd.test.mjs` holds it

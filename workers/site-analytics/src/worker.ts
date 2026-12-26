@@ -4,7 +4,8 @@
 //   POST /a/e             one event from /assets/analytics.js → 204
 //   POST /a/send-link     email the download link via Resend (src/email.ts) → 200 JSON
 //   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
-//   GET  /install.sh, /install.ps1   the Pages file, byte for byte; a 200 GET is counted
+//   GET  /install.sh, /install.ps1   the stable release's script (src/releases.ts), else the
+//                         Pages file, byte for byte; a 200 GET is counted
 //   GET  /<slug>[/<c>]    an inbound short link (/x, /github, /via, /go): counted, 302 with utm_*;
 //                         a link-preview fetcher gets the landing page HTML instead (src/inbound.ts)
 //   anything else         passed through to Cloudflare Pages untouched (the /x* and
@@ -14,6 +15,7 @@ import { cfOf, clientAddress, familyOf, isBot, isHumanClick, isInstallCrawler, i
 import { cleanSource, clientKey, deliver, type EmailEnv, type Fetch, idempotencyKey, MAX_EMAIL_BODY, recipientKey, validEmail } from "./email.ts";
 import { resolveInbound } from "./inbound.ts";
 import { askQuota, type QuotaNamespace } from "./quota.ts";
+import { type InstallerName, type ReleasesBucket, stableInstaller, stableRelease } from "./releases.ts";
 import {
   asOs,
   asTheme,
@@ -31,7 +33,7 @@ import {
   type Row,
   toDataPoint,
 } from "./schema.ts";
-import { httpsUrl, resolveTarget, type TargetEnv, withUtm } from "./targets.ts";
+import { httpsUrl, isRelease, resolveTarget, type TargetEnv, withUtm } from "./targets.ts";
 
 /** Cloudflare's rate limiting binding, as far as this Worker uses it. */
 export interface RateLimit {
@@ -48,7 +50,9 @@ export interface Env extends TargetEnv, EmailEnv {
    * session_hash is "none" and /a/send-link answers 503 (its keys are never made without it).
    */
   ANALYTICS_SALT?: string;
-  /** Where /install.sh and /install.ps1 are fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
+  /** The bucket behind releases.pill.dev, only read. Without it, /dl/ and the installers use their fallbacks. */
+  RELEASES_BUCKET?: ReleasesBucket;
+  /** Where the fallback /install.sh and /install.ps1 are fetched from (https only); unset or invalid: the request itself, which reaches Pages. */
   INSTALL_SH_ORIGIN?: string;
   /**
    * Per-client and per-recipient cap on /a/send-link (wrangler.toml [[ratelimits]]).
@@ -70,10 +74,10 @@ export const MAX_BODY = 4096;
 const OWN_HOSTS = ["pill.dev", "pill-site.pages.dev"];
 // Events only the Worker writes: a page cannot claim a download or an install.
 const SERVER_EVENTS: readonly Event[] = ["download", "install_sh", "install_ps1", "inbound", "email_link"];
-/** The installers the Worker passes through, each with the event its fetch is counted as. */
-const INSTALLERS: ReadonlyMap<string, Event> = new Map([
-  ["/install.sh", "install_sh"],
-  ["/install.ps1", "install_ps1"],
+/** The installers, each with the event its fetch is counted as. */
+const INSTALLERS: ReadonlyMap<string, readonly [InstallerName, Event]> = new Map([
+  ["/install.sh", ["install.sh", "install_sh"]],
+  ["/install.ps1", ["install.ps1", "install_ps1"]],
 ]);
 
 /**
@@ -86,11 +90,21 @@ export const NO_STORE: Readonly<Record<string, string>> = Object.freeze({
   "X-Content-Type-Options": "nosniff",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 });
-/** What a proxied installer must carry; the Pages origin's `_headers` already sends both. */
+/** What every installer must carry; the Pages origin's `_headers` already sends both. */
 const INSTALL_SECURITY: readonly (readonly [string, string])[] = [
   ["Strict-Transport-Security", "max-age=31536000; includeSubDomains"],
   ["X-Content-Type-Options", "nosniff"],
 ];
+
+/**
+ * On an installer from the release bucket. Pages sends max-age=0, so max-age=60 is also how
+ * to tell from outside which of the two answered.
+ */
+const INSTALL_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+  "Content-Type": "text/plain; charset=utf-8",
+  "Cache-Control": "public, max-age=60, must-revalidate",
+  ...Object.fromEntries(INSTALL_SECURITY),
+});
 
 /**
  * The origin's installer response with INSTALL_SECURITY on it. When the origin already
@@ -274,10 +288,11 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
   return noContent();
 }
 
-function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string): Response {
+async function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
   const target = rest.replace(/\/$/, "").toLowerCase();
-  const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env) : undefined;
+  const stable = isRelease(target) ? await stableRelease(env.RELEASES_BUCKET, now) : undefined;
+  const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env, stable) : undefined;
   if (!resolved) return text("not found", 404);
   const url = new URL(request.url);
   const own = [...OWN_HOSTS, url.hostname];
@@ -525,8 +540,8 @@ async function inbound(request: Request, env: Env, ctx: Ctx, now: Date, pages: P
 }
 
 /**
- * The upstream request for an installer: INSTALL_SH_ORIGIN when it is an https URL with
- * no userinfo, else the request itself. Its bytes are run by a shell, so plain
+ * The upstream request for the fallback installer: INSTALL_SH_ORIGIN when it is an https
+ * URL with no userinfo, else the request itself. Its bytes are run by a shell, so plain
  * http (rewritable on the way) is never fetched.
  */
 export function installUpstream(request: Request, env: Env): Request {
@@ -536,12 +551,20 @@ export function installUpstream(request: Request, env: Env): Request {
   return new Request(new URL(url.pathname + url.search, new URL(origin).origin), request);
 }
 
-async function install(request: Request, env: Env, ctx: Ctx, now: Date, path: string, event: Event): Promise<Response> {
-  let upstream: Response;
+/** The stable release's installer, or undefined: not published there yet, unreadable or not whole. */
+async function released(request: Request, env: Env, now: Date, name: InstallerName): Promise<Response | undefined> {
+  if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+  const bytes = await stableInstaller(env.RELEASES_BUCKET, name, now);
+  if (!bytes) return undefined;
+  return new Response(request.method === "HEAD" ? null : bytes, { headers: { ...INSTALL_HEADERS, "Content-Length": String(bytes.byteLength) } });
+}
+
+async function install(request: Request, env: Env, ctx: Ctx, now: Date, [name, event]: readonly [InstallerName, Event]): Promise<Response> {
+  let upstream = await released(request, env, now, name);
   try {
-    upstream = await fetch(installUpstream(request, env));
+    upstream ??= await fetch(installUpstream(request, env));
   } catch {
-    return text(`${path.slice(1)} is unavailable, try again shortly`, 502);
+    return text(`${name} is unavailable, try again shortly`, 502);
   }
   if (request.method === "GET" && upstream.status === 200 && !isInstallCrawler(request) && !isPrefetch(request)) {
     const own = [...OWN_HOSTS, new URL(request.url).hostname];
@@ -551,7 +574,7 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date, path: st
       request,
       {
         event,
-        path,
+        path: `/${name}`,
         target: familyOf(request),
         referrerHost: cleanReferrerHost(request.headers.get("Referer"), own),
         utmSource: "",
@@ -566,8 +589,9 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date, path: st
       now,
     );
   }
-  // Status, headers and bytes are the origin's, so its SHA-256 still checks out; only HSTS
-  // and nosniff are filled in if the origin left them out (see secureInstall).
+  // The bytes are the release's or the origin's own, so their SHA-256 still checks out. From the
+  // origin, status and headers are its too; only HSTS and nosniff are filled in where they
+  // are missing (see secureInstall).
   // (The runtime asks the origin for br/gzip whatever the client sent, and the Worker
   // only ever sees "Accept-Encoding: br, gzip"; the edge decodes for a client that did
   // not ask for compression, such as `curl -fsSL`.)
@@ -596,7 +620,7 @@ export async function handle(
   if (pathname.startsWith("/a/")) return text("not found", 404);
   if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4));
   const installer = INSTALLERS.get(pathname);
-  if (installer) return install(request, env, ctx, now, pathname, installer);
+  if (installer) return install(request, env, ctx, now, installer);
   // pill.dev/x* also matches /xml and /x/a/b: those get Pages' own answer (or its 404).
   return (await inbound(request, env, ctx, now, pages)) ?? pages(request);
 }

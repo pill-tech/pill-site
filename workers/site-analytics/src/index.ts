@@ -4,7 +4,8 @@
 //   POST /a/e             one event from /assets/analytics.js → 204
 //   POST /a/send-link     email the download link via Resend (src/email.ts)
 //   GET  /dl/<target>     count a download, 302 to it (src/targets.ts)
-//   GET  /install.sh, /install.ps1   the Pages file, byte for byte; a 200 GET is counted
+//   GET  /install.sh, /install.ps1   the stable release's script (src/releases.ts), else the
+//                         Pages file, byte for byte; a 200 GET is counted
 //   GET  /x, /github      inbound short links, counted, 302 with utm_* (src/inbound.ts)
 //   anything else         on the /x* and /github* routes: passed through to Pages
 //

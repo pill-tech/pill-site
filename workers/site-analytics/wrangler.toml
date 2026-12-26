@@ -31,6 +31,13 @@ routes = [
   { pattern = "pill.dev/go*", zone_name = "pill.dev" },
 ]
 
+# The bucket behind releases.pill.dev, for the stable release's installers (src/releases.ts).
+# This Worker only reads it. Not over https://releases.pill.dev: that is the pill-releases
+# Worker on this zone, which may refuse the fetch (error 1042) and would count it.
+[[r2_buckets]]
+binding = "RELEASES_BUCKET"
+bucket_name = "releases-pill-dev"
+
 # ops/growth reads this dataset's columns by position (src/schema.ts).
 [[analytics_engine_datasets]]
 binding = "SITE_ANALYTICS"
@@ -66,7 +73,8 @@ tag = "v1"
 new_sqlite_classes = ["EmailQuota"]
 
 # Direct download overrides (unlisted targets fall back to GitHub Releases latest or /#download).
-# DL_MAC_URL moves with the six Linux package pins in src/targets.ts, at each release:
+# DL_MAC_URL is only used when the stable release cannot be read from RELEASES_BUCKET, like the
+# six Linux package addresses in src/targets.ts: a release needs no change to either.
 [vars]
 DL_MAC_URL = "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-macos-universal.dmg"
 # DL_LINUX_URL = "https://releases.pill.dev/..."

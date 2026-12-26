@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { httpsUrl, LINUX_PICKER, resolveTarget, TARGETS, withUtm } from "../src/targets.ts";
+import { type Installer, STABLE } from "./releases-fake.ts";
 
 const RELEASES = "https://github.com/pill-tech/pill/releases/latest";
 
@@ -54,28 +55,9 @@ test("httpsUrl", () => {
   assert.equal(httpsUrl(""), undefined);
 });
 
-// ---- The release pins ----
+// ---- The fallback addresses (test/releases.test.ts has the live release) ----
 
-interface Installer {
-  name: string;
-  os: string;
-  arch: string;
-  kind: string;
-  sha256: string;
-  size: number;
-  url: string;
-}
-interface Manifest {
-  source: string;
-  channel: string;
-  version: string;
-  commit: string;
-  installers: Installer[];
-}
-const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-// The installers of the stable manifest the pins were taken from, as it listed them.
-const STABLE = JSON.parse(read("stable-installers.json")) as Manifest;
-const DL_MAC_URL = /^DL_MAC_URL = "([^"]+)"$/m.exec(read("../wrangler.toml"))?.[1];
+const DL_MAC_URL = /^DL_MAC_URL = "([^"]+)"$/m.exec(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"))?.[1];
 
 /** Every /dl/ target that is one file: the manifest's os, arch and file ending it must be. */
 const FILES: Readonly<Record<string, readonly [os: string, arch: string, ending: string]>> = {
@@ -88,7 +70,7 @@ const FILES: Readonly<Record<string, readonly [os: string, arch: string, ending:
   "linux-arm64-appimage": ["linux", "aarch64", ".AppImage"],
 };
 
-test("each file target is the stable manifest's installer for that os, arch and format", () => {
+test("each installer's fallback is one release's file for its os, arch and format", () => {
   assert.match(STABLE.version, /^\d+\.\d+\.\d+$/);
   assert.equal(STABLE.channel, "stable");
   assert.ok(DL_MAC_URL, "wrangler.toml sets DL_MAC_URL");
@@ -101,9 +83,10 @@ test("each file target is the stable manifest's installer for that os, arch and 
     assert.equal(file.name, `Pill-v${STABLE.version}-${os}-${arch}${ending}`, target);
     assert.equal(file.url, `https://releases.pill.dev/v${STABLE.version}/${file.name}`, target);
     assert.ok(file.size > 0 && /^[0-9a-f]{64}$/.test(file.sha256), target);
+    assert.deepEqual(TARGETS[target]?.file, { os, arch, ending }, target);
     assert.deepEqual(resolveTarget(target, { DL_MAC_URL }), { url: file.url, event: "download" }, target);
   }
-  // Nothing in the manifest is left without a button: a new installer needs a decision here.
+  // Nothing in that manifest is left without a button: a new installer needs a decision here.
   assert.equal(STABLE.installers.length, Object.keys(FILES).length);
 });
 
@@ -117,19 +100,6 @@ test("only the literal names resolve, and no variable moves a Linux file", () =>
   }
   const elsewhere = { DL_MAC_URL: "https://x.example/", DL_LINUX_URL: "https://x.example/", DL_IOS_URL: "https://x.example/", DL_ANDROID_URL: "https://x.example/" };
   for (const target of Object.keys(FILES).filter((k) => k !== "mac")) assert.deepEqual(resolveTarget(target, elsewhere), resolveTarget(target, {}), target);
-});
-
-// At a release: `LIVE_PINS=1 npm test` holds the pins to the manifest and files being served.
-test("the pins are what releases.pill.dev serves now", { skip: process.env.LIVE_PINS ? false : "set LIVE_PINS=1 (network)" }, async () => {
-  const live = (await (await fetch(STABLE.source)).json()) as Omit<Manifest, "installers"> & { artifacts: Installer[] };
-  assert.deepEqual([live.channel, live.version, live.commit], [STABLE.channel, STABLE.version, STABLE.commit]);
-  const installers = live.artifacts.filter((a) => a.kind === "installer");
-  assert.deepEqual(installers.map(({ name, os, arch, kind, sha256, size, url }) => ({ name, os, arch, kind, sha256, size, url })), STABLE.installers);
-  for (const file of STABLE.installers) {
-    const head = await fetch(file.url, { method: "HEAD", redirect: "manual" });
-    assert.equal(head.status, 200, file.name);
-    assert.equal(Number(head.headers.get("content-length")), file.size, file.name);
-  }
 });
 
 // ---- The /dl/linux cutover ----

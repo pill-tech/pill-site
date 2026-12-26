@@ -1,6 +1,7 @@
 // public/install.sh and public/install.ps1 are pill/scripts/ from pill-tech/pill, byte for byte: ops/installers.json
 // names the commit and each file's SHA-256 and size, `_headers` serves both as text, and build-flagship --check fails
-// on any drift. Standard library only. Run: node --test ops/tests/installers.test.mjs
+// on any drift. They are what pill.dev serves when the stable release's own scripts cannot be read
+// (workers/site-analytics/src/releases.ts). Standard library only. Run: node --test ops/tests/installers.test.mjs
 
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
