@@ -28,7 +28,6 @@ def _load(name):
 views, fixtures = _load("views"), _load("test_dashboard")
 server, db = views.server, views.db
 TODAY = fixtures.TODAY
-MIB = 1024 * 1024
 
 
 def packed(obj):
@@ -46,6 +45,7 @@ class Base(fixtures.Base):
     def seeded(self):
         fixtures.seed(self.path)
         fixtures.today_so_far(self.path)
+        fixtures.x_snapshots(self.path)
         return self.cfg()
 
 
@@ -66,7 +66,8 @@ class TestGrowthOverview(Base):
                                                  for r in site["inbound_campaigns"]]
                     t = o["trend_window"]
                     o["metrics"]["series"] = {
-                        k: [[d, dict(map(tuple, v)).get(d, 0)] for d in
+                        k: [[d, dict(map(tuple, v)).get(d, None if k in server.X_SERIES else 0)]
+                            for d in
                             (db.day_list(t["start"], t["end"]) if t["start"] <= t["end"] else [])]
                         for k, v in b["series"][scope].items()}
                     o = dict(o, archive_status=b["archive_status"],
@@ -111,13 +112,16 @@ class TestGrowthOverview(Base):
         put("search_daily", [{"day": d, "engine": e, "query": f"a long search query no {j}",
                               "clicks": 99, "impressions": 9999}
                              for d in days[::5] for e in ("gsc", "bing") for j in range(12)])
+        put("x_daily", [dict({k: 12345 for k in db.X_COUNTERS + db.X_FLOWS}, day=d,
+                             handle="pilldotdev", captured_at="2026-12-31T00:00:00Z")
+                        for d in days])
         db.record_relay_activity(c, [(d, f"{j:016x}") for j in range(30)
                                      for d in days[j * 20::9]])
         c.commit()
         c.close()
         size = len(packed(views.growth_overview(self.cfg())))
         self.assertGreater(size, 200 * 1024)          # a store with something in it
-        self.assertLess(size, MIB // 2)
+        self.assertLess(size, 600 * 1024)               # of the 1 MiB Pill allows
 
     def test_empty_store(self):
         b = views.growth_overview(self.cfg())
@@ -153,6 +157,22 @@ class TestGrowthView(Base):
             self.assertIn("dl.unique_downloads", card, name)
             self.assertLessEqual(set(re.findall(r"\bdl\.(\w+)", card)), set(m["downloads"]), name)
             self.assertLessEqual(set(re.findall(r"\bf\.(\w+)", card)), set(m["fleet"]), name)
+
+
+    def test_the_x_card_reads_only_what_the_dataset_has(self):
+        o = views.growth_overview(self.seeded())["live"]["public"]["today"]
+        kpi = {k["key"]: k for k in o["kpis"]}["x_followers"]
+        for name in ("view/growth.html", "static/app.js"):
+            page = self.pages[name]
+            card = page[page.index("function renderX("):page.index("function renderDiscovery(")]
+            self.assertLessEqual(set(re.findall(r"\bx\.(\w+)", card)),
+                                 set(o["metrics"]["discovery"]["x"]), name)
+            self.assertLessEqual(set(re.findall(r"\bnow\.(\w+)", card)), set(o["x_live"]), name)
+            sub = page[page.index("function xFollowersSub("):page.index("function xFollowersSub(") + 700]
+            self.assertLessEqual(set(re.findall(r"\bk\.(\w+)", sub[:sub.index("Counting since")])),
+                                 set(kpi), name)
+        for name, page in self.pages.items():                 # X names no figure of its so
+            self.assertNotIn("organic", page.lower(), name)
 
 
 class TestSyncs(Base):

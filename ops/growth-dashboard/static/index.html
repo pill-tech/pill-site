@@ -73,6 +73,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         <div class="seg seg-sm" role="radiogroup" aria-label="Left chart">
           <button type="button" role="radio" data-series="pageviews" aria-checked="true">Pageviews</button>
           <button type="button" role="radio" data-series="hubs" aria-checked="false">Remote hubs</button>
+          <button type="button" role="radio" data-series="x_impressions" aria-checked="false">X impressions</button>
         </div>
         <span class="card-total" data-total></span>
       </header>
@@ -83,6 +84,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         <div class="seg seg-sm" role="radiogroup" aria-label="Right chart">
           <button type="button" role="radio" data-series="downloads" aria-checked="true">Unique downloads</button>
           <button type="button" role="radio" data-series="stars" aria-checked="false">New stars</button>
+          <button type="button" role="radio" data-series="x_followers" aria-checked="false">X followers</button>
         </div>
         <span class="card-total" data-total></span>
       </header>
@@ -121,7 +123,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <ol class="bars" id="by-format"></ol>
       <p class="caption" id="tarball"></p>
       <div class="apart">
-        <div class="apart-h"><h3>GitHub release files</h3><span class="card-total" id="gh-files-total"></span></div>
+        <div class="group-h"><h3>GitHub release files</h3><span class="card-total" id="gh-files-total"></span></div>
         <ol class="bars" id="gh-files"></ol>
       </div>
       <div id="brew-wrap" hidden><h3>Homebrew</h3><table class="tbl" id="brew"></table></div>
@@ -184,6 +186,18 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
     </header>
     <div class="scroll-x heat-wrap"><table class="heat" id="retention"></table></div>
     <p class="caption" id="ret-caption"></p>
+  </section>
+
+  <section class="card" aria-labelledby="x-h">
+    <header class="card-h"><h2 id="x-h">X · @pilldotdev</h2><span class="card-total" id="x-synced"></span></header>
+    <dl class="facts facts-sub" id="x-facts"></dl>
+    <div class="group">
+      <div class="group-h"><h3>Engagements</h3><span class="card-total" id="x-engagements"></span></div>
+      <ol class="bars" id="x-kinds"></ol>
+    </div>
+    <div class="apart" id="x-promoted-wrap" hidden>
+      <div class="group-h"><h3>Promoted impressions</h3><span class="card-total" id="x-promoted"></span></div>
+    </div>
   </section>
 
   <section class="grid2">

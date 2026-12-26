@@ -1,5 +1,5 @@
 // The Growth View (view/growth.html) in Pill's own runtime: its linter, then the page drawn at the widths
-// a View is seen at, in Dark and Light, with every download figure on it held to the dataset's. Run it in
+// a View is seen at, in Dark and Light, with every download and X figure on it held to the dataset's. Run it in
 // a disposable sandbox or CI VM (it downloads Chromium), after a change to the View or before publishing
 // one. PILL is a checkout of pill-tech/pill:
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --view-data /tmp/view.json
@@ -77,13 +77,16 @@ async function open(width, mode, overview = DATA.overview) {
   return { page, frame };
 }
 
-// The whole page in one picture: the frame made as tall as what it holds.
-async function shoot(page, frame, name) {
+// The whole page in one picture: the frame made as tall as what it holds. And, with `part`, that part alone.
+async function shoot(page, frame, name, part) {
   await page.evaluate(() => { document.getElementById("stage").style.height = "800px"; });
   const h = await frame.evaluate(() => document.documentElement.scrollHeight);
   await page.evaluate((px) => { document.getElementById("stage").style.height = px + "px"; }, h);
   await new Promise((r) => setTimeout(r, 200));
   await page.screenshot({ path: path.join(OUT, name + ".png"), fullPage: true });
+  if (!part) return;
+  const clip = await frame.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; }, part);
+  await page.screenshot({ path: path.join(OUT, name + "-x.png"), clip });
 }
 
 // Every place the View gives a download figure.
@@ -103,6 +106,25 @@ const look = (frame) => frame.evaluate(() => {
     over: document.documentElement.scrollWidth - innerWidth, cut,
   };
 });
+
+// Every place it gives the X account's, and how the KPI tiles fill their rows.
+const lookX = (frame) => frame.evaluate(() => {
+  const text = (n) => (n ? n.textContent.trim() : null), $ = (id) => document.getElementById(id), box = (n) => n.getBoundingClientRect();
+  const kpi = [...document.querySelectorAll(".gr-kpi")].find((k) => text(k.querySelector(".gr-kpi-lbl")) === "X followers"), rows = {};
+  document.querySelectorAll(".gr-kpi").forEach((k) => { const r = (rows[Math.round(box(k).top)] ||= { n: 0, right: 0 }); r.n++; r.right = Math.max(r.right, box(k).right); });
+  const card = document.querySelector("section[aria-labelledby=gr-x-h]");
+  return {
+    kpi: kpi && ["val", "delta", "sub"].map((c) => text(kpi.querySelector(".gr-kpi-" + c)) || ""),
+    facts: [...document.querySelectorAll("#gr-x-facts > div")].map((d) => [...d.children].map(text).join("|")), synced: text($("gr-x-synced")),
+    engagements: text($("gr-x-engagements")), kinds: [...document.querySelectorAll("#gr-x-kinds > li")].map((li) => (li.querySelector("b") ? text(li.querySelector("b")) + " " + text(li.querySelector(".gr-bar-val")) : text(li))).join("|"),
+    promoted: $("gr-x-promoted-wrap").hidden ? "" : text($("gr-x-promoted")), foot: text($("gr-foot-run")), a: text($("gr-total-a")), b: text($("gr-total-b")),
+    drawn: ["a", "b"].map((s) => document.querySelectorAll(`#gr-chart-${s} svg path`).length), said: text($("gr-chart-b")),
+    rows: Object.values(rows).map((r) => r.n), short: Object.values(rows).map((r) => Math.round(box($("gr-kpis")).right - r.right)),
+    // Each fact's top beside its figure's: tiles of one row have their figures on one line.
+    level: [...document.querySelectorAll(".gr-fact")].filter((f) => f.offsetParent).map((f) => Math.round(box(f.querySelector("dd")).top - box(f).top)),
+    cut: [...card.querySelectorAll("*")].filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === "hidden" && text(n)).map((n) => n.className + ": " + text(n)),
+  };
+});
 const press = (frame, sel) => frame.evaluate((s) => document.querySelector(s).click(), sel);
 
 // What the dataset says of one window, in the View's words.
@@ -115,6 +137,22 @@ function told(o) {
   return { total, brew, sub: words("Daily unique sum", brew), card: words("Total " + total, brew), os: list("by_os", "os"), arch: list("by_arch", "arch"), format: list("by_format", "format"),
     tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `${num(dl.github_release_downloads)} · not in total|${list("github_release_by_os", "os")}` };
 }
+// And of the X account. A count nobody read is a dash; how it moved says from which day.
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const known = (n) => (n === null ? "—" : num(n)), day = (d) => `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1]}`, eve = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+const uae = (iso) => { const u = new Date(Date.parse(iso) + 4 * 36e5).toISOString(); return `${day(u.slice(0, 10))} ${u.slice(11, 16)} UAE`; };
+const moved = (n, from, start, words) => (n === null ? "" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n))} ${from === eve(start) ? words : "since " + day(from)}`);
+function toldX(o) {
+  const x = o.metrics.discovery.x, k = o.kpis.find((i) => i.key === "x_followers"), words = o.days === "today" ? "today" : "in window";
+  const sub = !k.day ? "" : o.days === "today" && k.day !== o.today ? "Not synced today" : [moved(k.gained, k.gained_from, o.window.start, words), k.gained_live ? moved(k.gained_live, k.live_from, o.today, "today") : ""].filter(Boolean).join(" · ") || "Counting since " + day(k.day);
+  const kinds = [["Likes", x.likes], ["Replies", x.replies], ["Reposts", x.reposts], ["Bookmarks", x.bookmarks]].filter((r) => r[1] !== null);
+  const at = o.x_live.captured_at ? uae(o.x_live.captured_at) : null;
+  return { value: known(k.current), sub, synced: at ? "Last synced " + at : "Not synced yet", foot: "X (@pilldotdev) " + (at || "not synced yet"),
+    facts: [`Followers|${known(k.current)}|${sub}`, `Posts|${known(o.x_live.posts_total)}|${moved(x.posts_total_gained, x.posts_total_from, o.window.start, words)}`,
+      `Impressions|${known(x.impressions)}|Content${x.content_days < o.window.days ? ` · ${x.content_days} of ${o.window.days} days` : ""}`, `Profile visits|${known(x.profile_visits)}|${x.new_follows === null ? "" : num(x.new_follows) + " new follows"}`],
+    engagements: "Total " + known(x.engagements), kinds: kinds.map((r) => `${r[0]} ${num(r[1])}`).join("|") || "No snapshot in this window", promoted: x.promoted_impressions > 0 ? num(x.promoted_impressions) + " · not in impressions" : "" };
+}
+const sameX = (v, t) => v.kpi[0] === t.value && v.kpi[2] === t.sub && v.synced === t.synced && v.facts.join() === t.facts.join() && v.engagements === t.engagements && v.kinds === t.kinds && v.promoted === t.promoted && v.foot.endsWith(t.foot);
 const REQUESTS = /\bFetches\b|Confirmed|Up to |, up to/;             // how a count of requests was once named
 const month = told(DATA.overview.scopes.public["30"]), now = DATA.overview.live.public.today, today = told(now);
 for (const mode of ["dark", "light"]) {
@@ -132,14 +170,29 @@ for (const mode of ["dark", "light"]) {
     check(`${name}: the splits are the dataset's`, v.os === month.os && v.arch === month.arch && v.format === month.format && v.tarball.startsWith(month.tarball), v);
     check(`${name}: GitHub's files stay apart, a tone back`, v.github.join("|") === month.github && (!v.ink[0] || !v.ink[1] || v.ink[0] !== v.ink[1]), [v.github, v.ink]);
     check(`${name}: no count of requests`, !REQUESTS.test(v.page), v.page.match(REQUESTS));
-    check(`${name}: the other KPIs as they were`, v.labels.join("|") === "Visitor-days|Pageviews|Download intent (website)|Unique downloads|Monthly active installs|GitHub stars|Remote hubs, monthly|Hub D30 retention", v.labels);
+    check(`${name}: the other KPIs as they were`, v.labels.join("|") === "Visitor-days|Pageviews|Download intent (website)|Unique downloads|Monthly active installs|GitHub stars|X followers|Remote hubs, monthly|Hub D30 retention", v.labels);
     check(`${name}: the page fits, and no KPI or download text is cut`, v.over <= 0 && v.cut.length === 0, [v.over, v.cut]);
-    await shoot(page, frame, `view-${mode}-${width}`);
+    const x = await lookX(frame), mx = DATA.overview.scopes.public["30"], tx = toldX(mx);
+    check(`${name}: X is the dataset's in the headline, the card and the footer`, sameX(x, tx) && x.cut.length === 0, [x, tx]);
+    check(`${name}: figures in a row of facts are level`, x.level.length === 12 && new Set(x.level).size === 1, x.level);
+    check(`${name}: KPI tiles fill every row`, x.rows.join() === (width > 600 ? "3,3,3" : "2,2,2,2,1") && x.short.every((d) => Math.abs(d) <= 1), [x.rows, x.short]);
+    await shoot(page, frame, `view-${mode}-${width}`, "section[aria-labelledby=gr-x-h]");
+
+    await press(frame, '#gr-seg-a [data-series="x_impressions"]');
+    await press(frame, '#gr-seg-b [data-series="x_followers"]');
+    const c = await lookX(frame), read = DATA.overview.series.public.x_followers.filter((p) => p[0] >= mx.window.start && p[0] <= mx.window.end).pop();
+    check(`${name}: X charts sum impressions and give the last count of followers`, c.a === "Total " + known(mx.metrics.discovery.x.impressions) && c.b === (read ? `${day(read[0])} ${num(read[1])}` : "—") &&
+      (read ? c.drawn[1] > 0 : c.said === "No snapshot in this window"), [c, read]);
+    await shoot(page, frame, `view-x-${mode}-${width}`);
+    await press(frame, '#gr-seg-a [data-series="pageviews"]');
+    await press(frame, '#gr-seg-b [data-series="downloads"]');
 
     await press(frame, '#gr-period [data-days="today"]');
     const t = await look(frame), y = now.kpis.find((k) => k.key === "downloads").previous;
     check(`${name}: Today has yesterday beside it`, t.kpi.join("|") === [today.total, `Yesterday ${y === null ? "—" : num(y)}`, today.brew].join("|") && t.chart === `Today ${today.total}` &&
       t.card[1] === today.card && t.os === today.os && t.over <= 0, t);
+    const n = await lookX(frame), yx = now.kpis.find((k) => k.key === "x_followers").previous;
+    check(`${name}: Today has X's own yesterday, and unknown is no 0`, sameX(n, toldX(now)) && n.kpi[1] === `Yesterday ${known(yx)}` && n.cut.length === 0, [n, toldX(now)]);
     await shoot(page, frame, `view-today-${mode}-${width}`);
     await press(frame, '#gr-period [data-days="30"]');
 
@@ -155,14 +208,34 @@ for (const mode of ["dark", "light"]) {
   }
 }
 
-// A dataset from before unique downloads counted requests: read again as the View opens.
-{
-  const old = structuredClone(DATA.overview);
-  for (const set of [old.scopes, old.live]) for (const scope of Object.values(set)) for (const o of Object.values(scope)) delete o.metrics.downloads.unique_downloads;
-  const { page } = await open(960, "dark", old);
+// A dataset from before unique downloads (it counted requests) or the X account: still drawn, and read again as
+// the View opens.
+const each = (o, change) => { for (const set of [o.scopes, o.live]) for (const scope of Object.values(set)) for (const w of Object.values(scope)) change(w); return o; };
+for (const [what, change] of [["unique downloads", (o) => { delete o.metrics.downloads.unique_downloads; }],
+  ["the X account", (o) => { delete o.metrics.discovery.x; delete o.x_live; o.kpis = o.kpis.filter((k) => k.key !== "x_followers"); }]]) {
+  const { page, frame } = await open(960, "dark", each(structuredClone(DATA.overview), change));
   await page.waitForFunction(() => window.said.runs.length > 0, { timeout: 5000 }).catch(() => {});
-  const runs = await page.evaluate(() => window.said.runs);
-  check("a dataset from before is refreshed on opening", runs.join() === "growth_overview", runs);
+  const said = await page.evaluate(() => ({ ...window.said, ...window.mount.diagnostics() }));
+  check(`a dataset from before ${what} is refreshed on opening`, said.runs.join() === "growth_overview" && !said.faults.length && !said.errors.length && (await look(frame)).kpi, said);
+  await page.close();
+}
+
+// Nobody has read the X account yet: dashes, and every row still full.
+{
+  const none = each(structuredClone(DATA.overview), (o) => {
+    for (const part of [o.metrics.discovery.x, o.x_live, o.kpis.find((k) => k.key === "x_followers")]) for (const k of Object.keys(part)) if (!["key", "label", "kind", "handle"].includes(k)) part[k] = k === "content_days" ? 0 : null;
+  });
+  for (const s of Object.values(none.series)) s.x_followers = s.x_impressions = [];
+  for (const width of WIDTHS) {
+    const { page, frame } = await open(width, "dark", none);
+    const v = await lookX(frame);
+    check(`no X snapshot, ${width}: dashes, never 0`, sameX(v, toldX(none.scopes.public["30"])) && v.kpi[0] === "—" && v.facts.every((f) => f.includes("|—|")) && v.engagements === "Total —" && !v.promoted && new Set(v.level).size === 1, v);
+    await press(frame, '#gr-seg-b [data-series="x_followers"]');
+    const c = await lookX(frame);
+    check(`no X snapshot, ${width}: the chart says so`, c.b === "—" && c.said === "No snapshot in this window", c);
+    if (width === 960 || width === 340) await shoot(page, frame, `view-x-none-${width}`, "section[aria-labelledby=gr-x-h]");
+    await page.close();
+  }
 }
 
 await browser.close();

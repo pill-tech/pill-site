@@ -141,6 +141,7 @@ def main():
         c.commit()
         c.close()
         t.today_so_far(path)    # a sync part way through today, after the last full day
+        t.x_snapshots(path)     # and the X account, read this morning
     day = dt.date(2026, 12, 10 if a.mode == "unsynced" else 9)
     cfg = t.server.Config(db_path=path, env={}, today=day,
                           sync_runner=stub_sync, r2_probe=lambda: True, port=a.port)

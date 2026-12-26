@@ -28,7 +28,7 @@ import urllib.parse
 
 from .net import GrowthError, days_between
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
 # The relay's release channel (pill_relay_analytics blob5): '' from hubs that predate the
 # field, else the hub's update channel. A hub reporting several on one day is stored once,
@@ -36,6 +36,14 @@ RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
 RELAY_IGNORED_CHANNELS = ("internal", "dev")
 RELAY_CHANNEL_RANK = {"redpill": 3, "stable": 2}
 EVERY_CHANNEL = "*"         # wae_downloads_daily: every release channel together
+# The company's X account (x_daily). What its profile counts, as of a moment; what the Content
+# panel of its Account Analytics counts over a day; and what X reports as promoted, a figure
+# of its own that is never added to the panel's or taken from it.
+X_HANDLE = "pilldotdev"
+X_COUNTERS = ("followers", "following", "posts_total")
+X_CONTENT = ("impressions", "profile_visits", "engagements", "likes", "replies", "reposts",
+             "bookmarks", "new_follows")
+X_FLOWS = X_CONTENT + ("promoted_impressions",)
 
 # table -> (columns, primary key, which column dates the row for bundles, or None)
 TABLES = {
@@ -121,6 +129,11 @@ TABLES = {
     "relay_active_days": (
         ("day", "hub_cohort_hash", "channel"),
         ("day", "hub_cohort_hash"), "day"),
+    # The X account by UTC day (v6, sources.store_x). A figure nobody read is NULL, never 0.
+    # Read before the day was over (captured_at), the day's flows are only what it had so far.
+    "x_daily": (
+        ("day", "handle") + X_COUNTERS + X_FLOWS + ("source_panel", "captured_at"),
+        ("day", "handle"), "day"),
 }
 # The tables whose days say how far back the store reaches, each with what makes a row hold
 # something. A daily snapshot (stars, assets, casks) always does. A flow read back over a
@@ -131,7 +144,7 @@ DATA_ROWS = {
     "wae_relay_daily": "events_count > 0", "relay_active_days": "1",
     "gh_repo_daily": "1", "gh_traffic_daily": "count > 0 OR uniques > 0",
     "search_daily": "clicks > 0 OR impressions > 0", "homebrew_daily": "1",
-    "store_daily": "value != 0", "gh_release_assets_daily": "1"}
+    "store_daily": "value != 0", "gh_release_assets_daily": "1", "x_daily": "1"}
 # Those the site, download, fleet and remote-hub counts come from.
 COUNTED_TABLES = ("wae_site_totals_daily", "wae_releases_daily", "wae_relay_daily",
                   "relay_active_days")
@@ -150,6 +163,7 @@ _TYPES = {
     "view_sessions": "INTEGER", "intent_sessions": "INTEGER", "either_sessions": "INTEGER",
     "complete": "INTEGER", "unique_downloads": "INTEGER", "unique_hubs": "INTEGER",
     "avg_active_clients": "REAL", "avg_duration_ms": "REAL",
+    **{c: "INTEGER" for c in X_COUNTERS + X_FLOWS if c != "impressions"},
 }
 
 
@@ -196,6 +210,8 @@ V3_TABLES = ("search_scope_daily", "search_page_daily")
 V4_TABLES = ("wae_home_intent_daily",)
 # v5: unique downloads (a new table only).
 V5_TABLES = ("wae_downloads_daily",)
+# v6: the X account (a new table only).
+V6_TABLES = ("x_daily",)
 
 MIGRATIONS = {
     1: [
@@ -212,6 +228,7 @@ MIGRATIONS = {
     3: [_create(t) for t in V3_TABLES],
     4: [_create(t) for t in V4_TABLES],
     5: [_create(t) for t in V5_TABLES],
+    6: [_create(t) for t in V6_TABLES],
 }
 
 
@@ -381,6 +398,13 @@ def finish_run(conn, run_id, finished_at, ok, skipped, errors):
                       json.dumps(errors, sort_keys=True), run_id))
 
 
+def record_run(conn, run_id, at, ok):
+    """A run that began and ended at `at`, in the caller's transaction: it is stored with
+    what it took in, or not at all."""
+    conn.execute("INSERT INTO runs (run_id, started_at, finished_at, sources_ok) VALUES "
+                 "(?, ?, ?, ?)", (run_id, at, at, json.dumps(sorted(ok))))
+
+
 # --- derived values ----------------------------------------------------------------
 
 def data_days_sql(tables=tuple(DATA_ROWS)):
@@ -417,6 +441,11 @@ def asset_delta(conn, repo, tag, asset, day, count):
         return count if tracked else 0
     prev = row[0]
     return count - prev if count >= prev else count
+
+
+def x_day_over(row):
+    """Whether an x_daily row was read once its day was over: its flows are the day's own."""
+    return row["captured_at"][:10] > row["day"]
 
 
 def latest_starred_at(conn, repo):
@@ -706,7 +735,8 @@ BUNDLE_FORMAT = "pill-growth-bundle/1"
 
 
 def export_bundle(conn, since, until, day=None, run=None):
-    """Every row dated within [since, until] in every data table, as plain JSON.
+    """Every row dated within [since, until] in every data table, as plain JSON (of x_daily,
+    every row through `until`: import-x may add any past day, and a year is 365 small rows).
 
     Hub cohort hashes and hashed stargazers are included (the archive is private and the
     rebuild needs them); the star salt (`meta`) and run errors never are.
@@ -716,6 +746,8 @@ def export_bundle(conn, since, until, day=None, run=None):
     for table, (cols, _pk, date_col) in TABLES.items():
         if isinstance(date_col, tuple):  # a period: every one overlapping the range
             where, args = f"{date_col[1]} >= ? AND {date_col[0]} <= ?", (since, until)
+        elif table == "x_daily":
+            where, args = f"{date_col} <= ?", (until,)
         else:
             where, args = f"{date_col} >= ? AND {date_col} <= ?", (since, until)
         rows = conn.execute(f"SELECT {', '.join(cols)} FROM {table} WHERE {where} "

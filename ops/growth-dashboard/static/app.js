@@ -11,7 +11,8 @@
   var MINUS = "−";
   var SERIES = {
     pageviews: "Pageviews", hubs: "Active remote hubs",
-    downloads: "Unique downloads", stars: "New GitHub stars"
+    downloads: "Unique downloads", stars: "New GitHub stars",
+    x_followers: "X followers", x_impressions: "X impressions"
   };
   var OS_NAMES = { macos: "macOS", linux: "Linux", windows: "Windows" };
   var WINDOW_TITLES = { "today": "Today", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
@@ -192,6 +193,7 @@
     renderFleet(m.fleet, d.today);
     renderRelay(m.relay, d.live);
     renderRetention(m.relay.retention);
+    renderX(d);
     renderDiscovery(m.discovery, d.github_live, d.search_through);
     renderFoot(d, a);
   }
@@ -210,6 +212,20 @@
   // while the store's last full day is older than yesterday.
   function liveStars(n, from) {
     return n > 0 ? "+" + num(n) + (from === state.data.today ? " today" : " since " + shortDay(from)) : "";
+  }
+
+  // How a count of the X account moved, from the day it is measured from: in the window's own
+  // words when that is the evening before, `eve`.
+  function xChange(n, from, eve, words) {
+    if (!isNum(n)) return "";
+    return (n > 0 ? "+" : n < 0 ? MINUS : "") + num(Math.abs(n)) + " " + (from === eve ? words : "since " + shortDay(from));
+  }
+  function xFollowersSub(k, d) {
+    var today = d.days === "today";
+    if (!k.day) return "";
+    if (today && k.day !== d.today) return "Not synced today";
+    return [xChange(k.gained, k.gained_from, addDays(d.window.start, -1), today ? "today" : "in window"),
+      k.gained_live ? xChange(k.gained_live, k.live_from, addDays(d.today, -1), "today") : ""].filter(Boolean).join(" · ") || "Counting since " + shortDay(k.day);
   }
 
   // A live window's change compares its full days only, never the part of today it holds.
@@ -238,6 +254,7 @@
 
   function kpiSub(k, d) {
     var today = d.days === "today";
+    if (k.key === "x_followers") return xFollowersSub(k, d);
     if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
     switch (k.key) {
       case "visitor_days": return "Daily unique sum";
@@ -299,8 +316,9 @@
   }
 
   // full: the last full day of a live window. The days after it are still being collected:
-  // their stretch is dashed and ends in a hollow dot. A day not synced yet has no point.
-  function lineChart(host, series, label, full) {
+  // their stretch is dashed and ends in a hollow dot. A day with no count has no point, and no
+  // line runs across it. level: a count as of each day (followers), which has no total.
+  function lineChart(host, series, label, full, level) {
     clear(host);
     var W = Math.max(host.clientWidth || 0, 240), H = Math.max(host.clientHeight || 0, 160);
     var vals = series.map(function (p) { return isNum(p[1]) ? p[1] : 0; });
@@ -314,9 +332,10 @@
     // whether the axis reads 4 or 100,000.
     var padL = Math.ceil(tickWidth(host, ticks.map(num))) + TICK_GAP, padR = 12, padT = 10, padB = 26;
     var iw = W - padL - padR, ih = H - padT - padB;
-    var total = vals.reduce(function (s, v) { return s + v; }, 0);
+    var read = series.filter(function (p) { return isNum(p[1]); });
+    var total = level ? (read.length ? read[read.length - 1][1] : null) : vals.reduce(function (s, v) { return s + v; }, 0);
     var summary = label + ", " + (series.length ? shortDay(series[0][0]) + " to " + shortDay(series[series.length - 1][0]) : "no days") +
-      ", total " + num(total) + ", peak " + num(max);
+      (level ? ", last " : ", total ") + num(total) + ", peak " + num(max);
     var root = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": summary, tabindex: series.length ? 0 : null });
     var y = function (v) { return padT + ih - (v / top) * ih; };
     var x = function (i) { return series.length <= 1 ? padL + iw / 2 : padL + (i * iw) / (series.length - 1); };
@@ -345,15 +364,22 @@
       root.appendChild(svg("text", { class: "tick", x: x(i), y: H - 6, "text-anchor": anchor }, shortDay(series[i][0])));
     });
     var isPart = function (i) { return !!full && series[i][0] > full; };
-    var known = series.filter(function (p) { return isNum(p[1]); }).length;
-    var pts = vals.slice(0, known).map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
-    var whole = pts.filter(function (_p, i) { return !isPart(i); });
-    if (whole.length > 1) {
-      root.appendChild(svg("polygon", { class: "area", points: x(0).toFixed(1) + "," + y(0) + " " + whole.join(" ") + " " + x(whole.length - 1).toFixed(1) + "," + y(0) }));
-      root.appendChild(svg("polyline", { class: "line", points: whole.join(" ") }));
-    }
-    if (known > whole.length && known > 1) root.appendChild(svg("polyline", { class: "line part", points: pts.slice(Math.max(whole.length - 1, 0)).join(" ") }));
-    if (known === 1 || known > whole.length) root.appendChild(svg("circle", { class: isPart(known - 1) ? "dot part" : "dot", cx: x(known - 1), cy: y(vals[known - 1]), r: 4 }));
+    var at = function (i) { return x(i).toFixed(1) + "," + y(vals[i]).toFixed(1); };
+    var runs = [];
+    series.forEach(function (p, i) {
+      if (!isNum(p[1])) return;
+      if (i && isNum(series[i - 1][1])) runs[runs.length - 1].push(i); else runs.push([i]);
+    });
+    runs.forEach(function (run) {
+      var whole = run.filter(function (i) { return !isPart(i); }), end = run[run.length - 1];
+      if (whole.length > 1) {
+        var line = whole.map(at).join(" ");
+        root.appendChild(svg("polygon", { class: "area", points: x(whole[0]).toFixed(1) + "," + y(0) + " " + line + " " + x(whole[whole.length - 1]).toFixed(1) + "," + y(0) }));
+        root.appendChild(svg("polyline", { class: "line", points: line }));
+      }
+      if (isPart(end) && run.length > 1) root.appendChild(svg("polyline", { class: "line part", points: run.slice(Math.max(whole.length - 1, 0)).map(at).join(" ") }));
+      if (run.length === 1 || isPart(end)) root.appendChild(svg("circle", { class: isPart(end) ? "dot part" : "dot", cx: x(end), cy: y(vals[end]), r: 4 }));
+    });
     var cursor = svg("line", { class: "cursor", y1: padT, y2: padT + ih, visibility: "hidden" });
     var dot = svg("circle", { class: "dot", r: 4, visibility: "hidden" });
     root.appendChild(cursor); root.appendChild(dot);
@@ -413,10 +439,13 @@
   function renderTrend(cardId, series, key) {
     var card = $(cardId), data = (series && series[key]) || [], d = state.data;
     // Today's chart leads up to it with the days before: the total is the window's alone.
-    var total = data.reduce(function (s, p) { return s + (isNum(p[1]) && p[0] >= d.window.start ? p[1] : 0); }, 0);
+    var own = data.filter(function (p) { return isNum(p[1]) && p[0] >= d.window.start; }), last = own[own.length - 1];
+    // Followers are a count as of a day, not one day's own: the last day read, never a sum.
+    var level = key === "x_followers";
+    var total = !last ? null : level ? last[1] : own.reduce(function (s, p) { return s + p[1]; }, 0);
     var t = clear(card.querySelector("[data-total]"));
-    append(t, [d.days === "today" ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, d.days === "today" && !(data.length && isNum(data[data.length - 1][1])) ? DASH : num(total))]);
-    lineChart(card.querySelector("[data-chart]"), data, SERIES[key], d.live ? d.through_day : null);
+    append(t, [d.days === "today" ? "Today " : level ? (last ? shortDay(last[0]) + " " : "") : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(total))]);
+    lineChart(card.querySelector("[data-chart]"), data, SERIES[key], d.live && !level ? d.through_day : null, level);
   }
 
   // --- bar lists -------------------------------------------------------------------------
@@ -433,7 +462,7 @@
     var list = clear($(id));
     list.classList.toggle("bars-ratio", !!opts.ratioKey);
     var rows = (items || []).filter(function (x) { return isNum(x[valueKey]); });
-    if (!rows.length) { list.appendChild(el("li", { class: "dim" }, el("span", { class: "lbl" }, "None in this window"))); return; }
+    if (!rows.length) { list.appendChild(el("li", { class: "dim" }, el("span", { class: "lbl" }, opts.empty || "None in this window"))); return; }
     var max = opts.max || Math.max.apply(null, rows.map(function (x) { return x[valueKey]; })) || 1;
     rows.forEach(function (x) {
       var lbl = x[labelKey] === null || x[labelKey] === undefined || x[labelKey] === "" ? "unknown" : String(x[labelKey]);
@@ -627,6 +656,30 @@
     $("ret-caption").textContent = cap.join(" · "); $("ret-caption").hidden = !cap.length;
   }
 
+  function renderX(d) {
+    var x = d.metrics.discovery.x, now = d.x_live, eve = addDays(d.window.start, -1);
+    var words = d.days === "today" ? "today" : "in window";
+    var followers = d.kpis.filter(function (k) { return k.key === "x_followers"; })[0];
+    if (now.captured_at) fill("x-synced", "Last synced ", el("b", null, stamp(now.captured_at)));
+    else fill("x-synced", "Not synced yet");
+    var read = x.content_days < d.window.days ? " · " + num(x.content_days) + " of " + num(d.window.days) + " days" : "";
+    var box = clear($("x-facts"));
+    [["Followers", now.followers, xFollowersSub(followers, d)],
+      ["Posts", now.posts_total, xChange(x.posts_total_gained, x.posts_total_from, eve, words)],
+      ["Impressions", x.impressions, "Content" + read],
+      ["Profile visits", x.profile_visits, isNum(x.new_follows) ? num(x.new_follows) + " new follows" : ""]
+    ].forEach(function (f) {
+      box.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, num(f[1])), el("dd", { class: "sub" }, f[2])));
+    });
+    fill("x-engagements", "Total ", el("b", null, num(x.engagements)));
+    bars("x-kinds", [["Likes", x.likes], ["Replies", x.replies], ["Reposts", x.reposts], ["Bookmarks", x.bookmarks]].map(function (r) {
+      return { kind: r[0], count: r[1] };
+    }), "kind", "count", { empty: "No snapshot in this window" });
+    // What X counts as promoted: beside the Content panel's impressions, never in them.
+    $("x-promoted-wrap").hidden = !(x.promoted_impressions > 0);
+    fill("x-promoted", num(x.promoted_impressions) + " · not in impressions");
+  }
+
   function renderDiscovery(d, live, through) {
     var spd = d.stars_per_day;
     // Today alone has no daily average: its own count.
@@ -673,13 +726,15 @@
       parts.push("No snapshot yet");
     }
     if (a.earliest_day) parts.push("Store " + dayRange(a.earliest_day, a.latest_day) + " · " + num(a.db_days) + "d");
+    parts.push("X (@pilldotdev) " + (d.x_live.captured_at ? stamp(d.x_live.captured_at) : "not synced yet"));
     parts.push("Read " + stamp(d.generated_at));
     var f = clear($("foot"));
     parts.forEach(function (p) { f.appendChild(el("span", null, p)); });
   }
 
+  // X is read by hand, not by a sync: here only when that failed. The footer says when it was.
   function sourceNames(list, status) {
-    return (list || []).filter(function (x) { return x.status === status; }).map(function (x) { return x.name; });
+    return (list || []).filter(function (x) { return x.status === status && (x.name !== "x" || status === "error"); }).map(function (x) { return x.name; });
   }
 
   // --- sync ---------------------------------------------------------------------------------

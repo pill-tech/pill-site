@@ -129,6 +129,33 @@ def count_downloads(c, day, people):
                                                  "segment": segment, "unique_downloads": n})
 
 
+def x_snapshots(path, first="2026-11-01", last="2026-12-08", today="2026-12-09"):
+    """The X account as the daily routine reads it: each morning the day before, whole, and on
+    `today` its counts and what the day has so far. Nobody read 2026-11-20. From 1,000 on the
+    first day, 7 followers, 10 impressions and a post more a day; three days had a promotion."""
+    c = db.open_db(path)
+    for i, day in enumerate(db.day_list(dt.date.fromisoformat(first), dt.date.fromisoformat(last))):
+        read = dt.date.fromisoformat(day) + dt.timedelta(days=1)
+        row = {"day": day, "followers": 1000 + 7 * i, "following": 3, "posts_total": 40 + i,
+               "impressions": 200 + 10 * i, "profile_visits": 6, "engagements": 20, "likes": 8,
+               "replies": 3, "reposts": 2, "bookmarks": 4, "new_follows": 7}
+        if day in ("2026-12-01", "2026-12-02", "2026-12-03"):
+            row["promoted_impressions"] = 11000
+        if day != "2026-11-20":
+            put_x(c, row, f"{read}T06:05:00Z")
+    if today:
+        put_x(c, {"day": today, "followers": 1264, "following": 3, "posts_total": 79,
+                  "impressions": 44, "likes": 1}, f"{today}T06:05:00Z")
+    c.commit()
+    c.close()
+
+
+def put_x(c, row, at):
+    server.cli.sources.store_x(c, server.cli.sources.parse_x(json.dumps(
+        {"captured_at": at, "source_panel": "Content", "rows": [row]}),
+        dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc)))
+
+
 def star_today(path, total=28, new=3, day="2026-12-09", repo="pill-tech/pill"):
     """What Sync now stores for GitHub: the day's star count and who starred that day."""
     c = db.open_db(path)
@@ -404,7 +431,7 @@ class TestOverview(Base):
                 start = dt.date.fromisoformat(o["window"]["start"])
                 pend = dt.date.fromisoformat(o["previous_window"]["end"])
                 self.assertEqual(pend, start - dt.timedelta(days=1))
-                self.assertEqual(len(o["kpis"]), 8)
+                self.assertEqual(len(o["kpis"]), 9)
                 self.assertEqual([f["stage"] for f in o["funnel"]],
                                  ["Discovery", "Website", "Intent", "Downloads", "Active fleet",
                                   "Remote"])
@@ -1105,6 +1132,24 @@ class TestSourceStatus(Base):
         self.assertNotIn("r.sources", foot)
         self.assertEqual(server.archive_status(db.open_db(self.path), self.cfg())["sources"], [])
 
+    def test_an_x_import_is_no_snapshot(self):
+        daily = ("2026-12-05T03:15", ["github", "wae"], dict(self.HOURLY, x="import-x"), {})
+        self.assertEqual(self.runs(daily)[1]["x"], "skipped")
+        # A week of imports after the last snapshot: the others stand as it left them.
+        a, got = self.runs(("2026-12-06T06:05", ["x"], {}, {}), ("2026-12-12T06:05", ["x"], {}, {}))
+        self.assertEqual((got["github"], got["wae"], got["stores"], got["x"]),
+                         ("ok", "ok", "skipped", "ok"))
+        self.assertEqual((a["last_run"]["started_at"], a["last_run"]["sources_ok"]),
+                         ("2026-12-05T03:15:00+00:00", 2))
+        self.assertEqual(a["synced"]["x"]["day"], "2026-12-12")
+        # Only ever imports: no snapshot yet, and X stands.
+        c = db.open_db(self.path)
+        c.execute("DELETE FROM runs WHERE sources_ok != '[\"x\"]'")
+        c.commit()
+        c.close()
+        a, got = self.runs()
+        self.assertEqual((a["last_run"], got), (None, {"x": "ok"}))
+
     def test_launch_agent_templates_pull_the_same_sources(self):
         jobs = {}
         for name in ("snapshot", "sync-hourly"):
@@ -1237,7 +1282,7 @@ class TestLive(Base):
         self.assertIsNone(k["fleet_mau"]["dau_avg"])
         for key, points in o["metrics"]["series"].items():       # no point, not a drop to 0
             self.assertEqual(points[-1], ["2026-12-10", None], key)
-            self.assertIsNotNone(points[-2][1], key)
+            self.assertEqual(points[-2][1] is None, key in server.X_SERIES, key)
         # 2026-12-09 is only partly stored, so it is no reference either.
         self.assertFalse(o["previous_window"]["comparable"])
         self.assertIsNone(k["pageviews"]["previous"])
@@ -1292,6 +1337,126 @@ class TestLive(Base):
             o = server.overview(self.cfg(), days, "public", live=True)
             self.assertTrue(o["empty"])
             self.assertFalse(o["synced_today"])
+
+
+class TestX(Base):
+    """The X account beside the rest: as last read, unknown where nobody read it."""
+
+    def setUp(self):
+        super().setUp()
+        seed(self.path)
+
+    def x(self, days="30", live=False, **kw):
+        o = server.overview(self.cfg(**kw), days, "public", live)
+        return {k["key"]: k for k in o["kpis"]}["x_followers"], o["metrics"]["discovery"]["x"], o
+
+    def pick(self, obj, *names):
+        return [obj[n] for n in names]
+
+    HEAD = ("current", "compared", "previous", "delta_pct", "gained", "gained_from", "gained_live",
+            "live_from", "day")
+
+    def test_the_headline_is_the_last_count_and_the_change_full_days(self):
+        x_snapshots(self.path)
+        k, x, o = self.x()
+        self.assertEqual((k["label"], self.pick(k, *self.HEAD)), ("X followers", [
+            1264, 1259, 1049, 20.0, 210, "2026-11-08", 5, "2026-12-08", "2026-12-09"]))
+        self.assertEqual(self.pick(o["x_live"], "followers", "posts_total", "captured_at"),
+                         [1264, 79, "2026-12-09T06:05:00Z"])
+        # 29 of the 30 days, 11-20 being unknown; today's 44 impressions are not in yet.
+        self.assertEqual(self.pick(x, "impressions", "profile_visits", "engagements", "likes",
+                                   "replies", "reposts", "bookmarks", "new_follows",
+                                   "content_days", "posts_total_gained"),
+                         [12360, 174, 580, 232, 87, 58, 116, 203, 29, 30])
+        s = o["metrics"]["series"]
+        self.assertEqual([dict(map(tuple, s[k]))["2026-11-20"] for k in server.X_SERIES], [None] * 2)
+        self.assertEqual((s["x_followers"][-1], s["x_impressions"][-1]),
+                         (["2026-12-08", 1259], ["2026-12-08", 570]))
+
+    def test_live_and_today(self):
+        x_snapshots(self.path)
+        today_so_far(self.path)
+        k, x, o = self.x(live=True)
+        self.assertEqual(self.pick(k, *self.HEAD), [
+            1264, 1259, 1056, 19.2, 208, "2026-11-09", None, "2026-12-09", "2026-12-09"])
+        self.assertEqual((x["impressions"], x["content_days"]), (12360 - 280 + 44, 29))
+        self.assertEqual(o["metrics"]["series"]["x_impressions"][-1], ["2026-12-09", 44])
+        k, x, o = self.x("today")
+        self.assertEqual(self.pick(k, *self.HEAD), [
+            1264, None, 1259, None, 5, "2026-12-08", None, "2026-12-09", "2026-12-09"])
+        self.assertEqual((x["impressions"], x["likes"], x["replies"]), (44, 1, None))
+        self.assertEqual([v for _d, v in o["metrics"]["series"]["x_followers"]],
+                         [1224 + 7 * i for i in range(6)] + [1264])
+        # The morning after, before anyone read it: the last count, and nothing said of today.
+        k, x, o = self.x("today", today=dt.date(2026, 12, 10))
+        self.assertEqual(self.pick(k, *self.HEAD), [
+            1264, None, None, None, None, "2026-12-09", None, "2026-12-09", "2026-12-09"])
+        self.assertEqual((x["impressions"], x["content_days"]), (None, 0))
+        self.assertEqual(o["metrics"]["series"]["x_followers"][-1], ["2026-12-10", None])
+
+    def test_yesterday_is_yesterdays_own_count(self):
+        x_snapshots(self.path, last="2026-12-06")
+        k, _x, _o = self.x("today")
+        self.assertEqual(self.pick(k, "current", "previous", "gained", "gained_from"),
+                         [1264, None, 19, "2026-12-06"])
+
+    def test_no_snapshot_is_unknown_everywhere(self):
+        for days, live in (("30", False), ("30", True), ("today", True), ("all", False)):
+            k, x, o = self.x(days, live)
+            self.assertEqual({k[n] for n in self.HEAD}, {None}, days)
+            self.assertEqual({v for n, v in x.items() if n not in ("handle", "content_days")}, {None})
+            self.assertEqual(set(o["x_live"].values()), {None})
+            for key in server.X_SERIES:
+                self.assertEqual({v for _d, v in o["metrics"]["series"][key]}, {None}, (days, key))
+
+    def test_counting_from_the_launch_day(self):
+        x_snapshots(self.path)
+        env = {"PILL_GROWTH_SINCE": "2026-12-01"}
+        k, x, _o = self.x(env=env)
+        self.assertEqual(self.pick(k, "current", "previous", "gained", "gained_from"),
+                         [1264, None, 56, "2026-11-30"])
+        self.assertEqual((x["content_days"], x["promoted_impressions"]), (8, 33000))
+        self.assertEqual(self.x("all", env=env)[1], x)
+
+    def test_promoted_moves_no_other_figure(self):
+        x_snapshots(self.path)
+        before = self.x()[2]
+        c = db.open_db(self.path)
+        put_x(c, {"day": "2026-12-05", "promoted_impressions": 50000}, "2026-12-09T07:00:00Z")
+        c.commit()
+        c.close()
+        after = self.x()[2]
+        for o, want in ((before, 33000), (after, 83000)):
+            self.assertEqual(o["metrics"]["discovery"]["x"].pop("promoted_impressions"), want)
+            for part in (o["metrics"]["discovery"]["x"], o["x_live"]):
+                part.pop("captured_at")                          # the last read moved on
+            o.pop("generated_at")
+        self.assertEqual(after, before)
+        self.assertNotIn("83000", json.dumps(after))
+
+    def test_the_rest_of_the_dashboard_does_not_move(self):
+        want = {(d, live): self.x(d, live)[2] for d in ("7", "30", "all") for live in (False, True)}
+        x_snapshots(self.path)
+        for (d, live), old in want.items():
+            o = self.x(d, live)[2]
+            self.assertEqual(o["funnel"], old["funnel"])
+            self.assertEqual([k for k in o["kpis"] if k["key"] != "x_followers"],
+                             [k for k in old["kpis"] if k["key"] != "x_followers"])
+            for part in ("website", "downloads", "fleet", "relay"):
+                self.assertEqual(o["metrics"][part], old["metrics"][part])
+
+    def test_an_import_while_the_dashboard_runs_and_a_sync_without_one(self):
+        """What the daily routine does, then what Sync now does with no file to read."""
+        sources = {"wae": {"status": "ok"}, "x": {"status": "skipped", "reason": "import-x"}}
+        cfg = self.cfg(sync_runner=lambda *_a: (0, json.dumps({"day": "2026-12-09",
+                                                               "sources": sources}), ""))
+        with self.serve(cfg) as (_cfg, port):
+            read = lambda: self.get_json(port, "/api/overview?days=30")[2]["x_live"]  # noqa: E731
+            self.assertIsNone(read()["followers"])
+            x_snapshots(self.path)
+            self.assertEqual(read()["followers"], 1264)
+            status, body = server.run_sync(cfg)
+            self.assertEqual((status, body["ok"], body["sources_skipped"]), (200, True, 1))
 
 
 class TestSync(Base):

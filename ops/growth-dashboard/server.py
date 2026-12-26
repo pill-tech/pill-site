@@ -65,6 +65,8 @@ TODAY_TREND_DAYS = 7      # its charts show today at the end of this many days
 # KPIs that count a window's events from Cloudflare: unknown, not 0, until today's sync.
 FLOW_KPIS = ("visitor_days", "pageviews", "intent", "downloads")
 SERIES_SOURCE = {"pageviews": "wae", "downloads": "wae", "hubs": "wae", "stars": "github"}
+# The X account's daily series hold a day only when a snapshot has it: any other is None.
+X_SERIES = ("x_followers", "x_impressions")
 SCOPES = ("public", "all")
 REPORT_FORMATS = {
     "html": ("text/html; charset=utf-8", "html"),
@@ -277,13 +279,20 @@ def _json_list(s, default):
 SOURCE_STATUS_DAYS = 2    # covers the daily run, whatever the hourly and partial ones left out
 
 
+def _x_import(run):
+    """Whether a run only brought in an X snapshot (growth.py import-x)."""
+    return _json_list(run["sources_ok"], []) == ["x"] and \
+        not _json_list(run["sources_skipped"], {}) and not _json_list(run["errors_json"], {})
+
+
 def source_status(runs):
     """[{name, status}]: where each source stands, over every kind of run.
 
     The hourly sync never archives to R2, a Links sync pulls Cloudflare alone and a manual
     run may take any subset, so one run's `skipped` often says only what that run was for.
     A source stands as its newest pull of the last SOURCE_STATUS_DAYS left it (ok or
-    error), and as skipped when there was none. `runs`: newest first.
+    error), and as skipped when there was none. Those days end on the newest run that is a
+    snapshot: an X import says nothing of the other sources. `runs`: newest first.
     """
     stands, skipped, newest = {}, set(), None
     for run in runs:
@@ -293,8 +302,9 @@ def source_status(runs):
             day = _dt.date.fromisoformat(str(run["started_at"])[:10])
         except ValueError:
             continue
-        newest = newest or day
-        if (newest - day).days > SOURCE_STATUS_DAYS:
+        if not _x_import(run):
+            newest = newest or day
+        if newest and (newest - day).days > SOURCE_STATUS_DAYS:
             break
         for status, names in (("ok", _json_list(run["sources_ok"], [])),
                               ("error", _json_list(run["errors_json"], {}))):
@@ -307,14 +317,14 @@ def source_status(runs):
 
 
 def archive_status(conn, cfg):
-    """The last collector run and the last R2 archive, from the `runs` table.
+    """The last snapshot and the last R2 archive, from the `runs` table.
 
     Only source names and states leave here: run errors can hold API details, so they are
     never returned (the sync endpoint returns its own redacted messages).
     """
     runs = conn.execute("SELECT started_at, finished_at, sources_ok, sources_skipped, "
                         "errors_json FROM runs ORDER BY started_at DESC").fetchall()
-    last = runs[0] if runs else None
+    last = next((r for r in runs if not _x_import(r)), None)
     run = None
     if last:
         ok = _json_list(last["sources_ok"], [])
@@ -429,7 +439,7 @@ def fleet_kpi(cur, full, prev):
                 if full is not None else None, previous=None, delta_pct=None)
 
 
-def overview_kpis(cur, full, prev, stars):
+def overview_kpis(cur, full, prev, stars, x):
     """The headline KPIs: `current` is `cur`'s figure, today included when it is live.
 
     The change never sets part of a day against a whole one: it compares `full`, the
@@ -462,6 +472,12 @@ def overview_kpis(cur, full, prev, stars):
         kpi("stars", "GitHub stars", lambda m: m["discovery"]["stars_total"],
             current=stars["stars_total"], gained=cur["discovery"]["new_stars"],
             gained_live=stars["new_stars"], live_from=stars["from_day"]),
+        # Likewise (report.x_live). `day` is the last read's; each change says what it counts from.
+        kpi("x_followers", "X followers", lambda m: m["discovery"]["x"]["followers"],
+            current=x["followers"], day=x["followers_day"],
+            gained=cur["discovery"]["x"]["followers_gained"],
+            gained_from=cur["discovery"]["x"]["followers_from"],
+            gained_live=x["followers_gained"], live_from=x["followers_from"]),
         kpi("remote_mau", "Remote hubs, monthly", lambda m: m["relay"]["hubs_mau"],
             devices_per_hub=r["devices_per_hub"]),
         kpi("hub_d30", "Hub D30 retention",
@@ -523,6 +539,7 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         full = cur if not live else metrics(start0, full_end) if full_days else None
         prev = metrics(pstart, pend) if comparable else None
         stars = report.github_live(conn, end, today, since)
+        x = report.x_live(conn, end, today, since)
         trend = start
         if days_key == TODAY:
             trend0 = end - _dt.timedelta(days=TODAY_TREND_DAYS - 1)
@@ -538,14 +555,15 @@ def overview(cfg, days_key, scope, live=False, conn=None):
     for v in cur["fleet"]["version_adoption"]:
         if v["version"] == "hub":
             v["version"] = HUB_UNKNOWN
-    kpis = overview_kpis(cur, full, prev, stars)
+    kpis = overview_kpis(cur, full, prev, stars, x)
     # A day no sync has reached is unknown, never 0.
     synced_day = {n: (status["synced"].get(n) or {}).get("day") or "" for n in ("wae", "github")}
     synced_today = synced_day["wae"] >= today.isoformat()
     if live:
-        for key, points in cur["series"].items():
-            known = max(synced_day[SERIES_SOURCE[key]], full_end.isoformat())
-            cur["series"][key] = [[d, v if d <= known else None] for d, v in points]
+        for key, source in SERIES_SOURCE.items():
+            known = max(synced_day[source], full_end.isoformat())
+            cur["series"][key] = [[d, v if d <= known else None]
+                                  for d, v in cur["series"][key]]
     if days_key == TODAY:
         by_key = {k["key"]: k for k in kpis}
         if not synced_today:
@@ -554,6 +572,9 @@ def overview(cfg, days_key, scope, live=False, conn=None):
                 by_key[key]["current"] = None
         if synced_day["github"] < today.isoformat():
             by_key["stars"]["gained"] = None
+        # Beside today stands yesterday's own count, never an older one.
+        if prev is not None and prev["discovery"]["x"]["followers_day"] != pend.isoformat():
+            by_key["x_followers"]["previous"] = None
     out = {
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "today": today.isoformat(), "through_day": full_end.isoformat(),
@@ -570,6 +591,7 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         "funnel": overview_funnel(cur),
         "metrics": cur,
         "github_live": stars,
+        "x_live": x,
         "search_through": search_through,
         "archive_status": status,
     }

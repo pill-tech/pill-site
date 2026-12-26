@@ -231,8 +231,8 @@ def ratio(a, b, digits=4):
 
 
 def pct_delta(cur, prev):
-    """Exact period-over-period change in percent (one decimal); None when prev is 0."""
-    if cur is None or prev is None or not prev:
+    """Exact period-over-period change in percent (one decimal); None when prev is 0 or less."""
+    if cur is None or prev is None or prev <= 0:     # a net change can be below 0
         return None
     return round((cur - prev) * 100.0 / prev, 1)
 
@@ -342,6 +342,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                                / per_day, 2),
         "peak_star_day": star_days[0] if star_days else None,
     }
+    discovery["x"], x_series = x_account(conn, start, end, floor, full_end)
 
     # 2. Website --------------------------------------------------------------------
     ev = {r["event"]: r for r in _rows(
@@ -546,6 +547,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                         f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
         "stars": _series(conn, "SELECT day, COUNT(*) v FROM gh_stargazers WHERE day BETWEEN ? "
                          "AND ? GROUP BY day", w, start, end),
+        # A day nobody read is unknown (None), never 0.
+        **{k: [[d, by_day.get(d)] for d in db.day_list(start, end)]
+           for k, by_day in x_series.items()},
     }
     return {"window": {"start": s, "end": e, "days": days}, "scope": scope,
             "discovery": discovery, "website": website, "downloads": downloads,
@@ -615,6 +619,59 @@ def github_live(conn, end, today, since=None):
     return {"from_day": f, "stars_total": sum(repos.values()), "repos": repos,
             "new_stars": _one(conn, "SELECT COUNT(*) FROM gh_stargazers WHERE day BETWEEN "
                               "? AND ?", (f, t))}
+
+
+def _x_rows(conn, end, floor):
+    """The X account's stored days through `end`, oldest first. With a launch day (`floor`),
+    none from before its eve: growth since the launch is measured from the count that evening."""
+    first = (floor - _dt.timedelta(days=1)).isoformat() if floor else ""
+    return _rows(conn, "SELECT * FROM x_daily WHERE handle = ? AND day BETWEEN ? AND ? "
+                 "ORDER BY day", (db.X_HANDLE, first, end.isoformat()))
+
+
+def _x_counts(rows, start):
+    """Each count of db.X_COUNTERS as last read in `rows` and on which day (`<name>_day`), with
+    its change (`_gained`) since the last one read before `start`, else since the first one
+    read (`_from` is that day). One not read, or read once, has no change: None, not 0."""
+    out = {}
+    for name in db.X_COUNTERS:
+        read = [(r["day"], r[name]) for r in rows if r[name] is not None]
+        day, count = read[-1] if read else (None, None)
+        base = next((b for b in reversed(read) if b[0] < start.isoformat()),
+                    read[0] if read else (None, None))
+        out.update({name: count, f"{name}_day": day, f"{name}_from": base[0],
+                    f"{name}_gained": None if base[0] == day else count - base[1]})
+    out["captured_at"] = max((r["captured_at"] for r in rows), default=None)
+    return out
+
+
+def x_account(conn, start, end, floor=None, full_end=None):
+    """The company's X account over [start, end], from what import-x stored: (figures, daily
+    series).
+
+    Counts are as last read by `end` (_x_counts). The Content panel's figures are sums over the
+    days that have them (`content_days`), and promoted_impressions is beside them, never in
+    them. A day read only while it was going on had more to come: it counts when it is after
+    `full_end`, one of a live window's days so far, and is otherwise unknown.
+    """
+    rows = _x_rows(conn, end, floor)
+    days = {r["day"]: r for r in rows if r["day"] >= start.isoformat()}
+    read = [r for d, r in days.items() if db.x_day_over(r) or d > (full_end or end).isoformat()]
+    out = dict(_x_counts(rows, start), handle=db.X_HANDLE,
+               content_days=sum(any(r[c] is not None for c in db.X_CONTENT) for r in read))
+    for c in db.X_FLOWS:
+        known = [r[c] for r in read if r[c] is not None]
+        out[c] = _n(sum(known)) if known else None
+    return out, {"x_followers": {d: r["followers"] for d, r in days.items()},
+                 "x_impressions": {r["day"]: _n(r["impressions"]) for r in read
+                                   if r["impressions"] is not None}}
+
+
+def x_live(conn, end, today, since=None):
+    """The X account's counts as last read, today included, and their change after `end`, the
+    window's last day: as github_live, for the dashboard only."""
+    return _x_counts(_x_rows(conn, _date(today), effective_since(conn, since)),
+                     _date(end) + _dt.timedelta(days=1))
 
 
 def inbound_probes(conn, s, e):
@@ -1078,6 +1135,16 @@ def render_md(m):
     peak = d["peak_star_day"]
     out.append(f"Star velocity: **{d['stars_per_day']}/day** ({fmt(d['new_stars'])} new)"
                + (f", peak {peak['day']} (+{peak['n']})" if peak else "") + "\n")
+    x = d["x"]
+    if x["captured_at"]:
+        out += [f"X (@{x['handle']}, last read {x['captured_at']}):", "", _table(
+            ["Followers", "Gained", "Counted from", "Posts", "Impressions (Content)",
+             "Profile visits", "Engagements", "New follows", "Days read",
+             "Promoted impressions (not added)"], [[
+                 fmt(x["followers"]), fmt(x["followers_gained"]), x["followers_from"] or "n/a",
+                 fmt(x["posts_total"]), fmt(x["impressions"]), fmt(x["profile_visits"]),
+                 fmt(x["engagements"]), fmt(x["new_follows"]),
+                 f"{x['content_days']} of {win['days']}", fmt(x["promoted_impressions"])]])]
     if d["github_top_referrers"]:
         out += ["GitHub referrers (14-day):", "", _table(["Referrer", "Views", "Uniques"], [
             [x["referrer"], fmt(x["count"]), fmt(x["uniques"])]

@@ -94,7 +94,7 @@ class TmpDir(unittest.TestCase):
         return c
 
 
-LATER_TABLES = db.V3_TABLES + db.V4_TABLES + db.V5_TABLES      # not in a v2 store
+LATER_TABLES = db.V3_TABLES + db.V4_TABLES + db.V5_TABLES + db.V6_TABLES     # not in a v2 store
 
 
 def table_rows(conn, skip=()):
@@ -780,6 +780,325 @@ class TestOtherSources(TmpDir):
             sources.pull_stores(make_ctx(env={"PILL_GROWTH_STORE_EXPORT": path}), c, NOW.date())
 
 
+# --- the X account ------------------------------------------------------------------------
+
+def x_file(rows, at="2026-12-09T06:05:00Z", **more):
+    """An import-x snapshot of {day: figures}."""
+    return json.dumps(dict({"captured_at": at, "source_panel": "Content",
+                            "rows": [dict(v, day=d) for d, v in rows.items()]}, **more))
+
+
+class TestX(TmpDir):
+    CONTENT = dict(impressions=400, profile_visits=9, engagements=30, likes=11, replies=6,
+                   reposts=2, bookmarks=8, new_follows=5)
+
+    def put(self, rows, at="2026-12-09T06:05:00Z", now=NOW, **more):
+        """Import through the CLI, as the daily routine does."""
+        path = os.path.join(self.tmp.name, "x.json")
+        with open(path, "w") as f:
+            f.write(x_file(rows, at, **more))
+        code, out, err = run_cli(["import-x", "--file", path, "--db", self.dbpath],
+                                 make_ctx(now=now))
+        self.assertEqual((code, err), (0, ""))
+        return json.loads(out)
+
+    def day(self, day):
+        row = self.conn().execute("SELECT * FROM x_daily WHERE day = ?", (day,)).fetchone()
+        return {k: v for k, v in dict(row or {}).items() if v is not None}
+
+    def x(self, start, end, **kw):
+        m = report.metrics(self.conn(), start, end, **kw)
+        return m["discovery"]["x"], m["series"]
+
+    # import-x --------------------------------------------------------------------------
+
+    def test_import_stores_the_days_and_a_run(self):
+        out = self.put({"2026-12-08": self.CONTENT,
+                        "2026-12-09": {"followers": 31, "following": 0, "posts_total": 9}})
+        self.assertEqual(out, {"handle": "pilldotdev", "days": 2, "changed": 2,
+                               "captured_at": "2026-12-09T06:05:00Z"})
+        self.assertEqual(self.day("2026-12-08"), dict(
+            self.CONTENT, day="2026-12-08", handle="pilldotdev", source_panel="Content",
+            captured_at="2026-12-09T06:05:00Z"))
+        self.assertEqual(self.day("2026-12-09"), {
+            "day": "2026-12-09", "handle": "pilldotdev", "followers": 31, "following": 0,
+            "posts_total": 9, "captured_at": "2026-12-09T06:05:00Z"})
+        runs = self.conn().execute("SELECT * FROM runs").fetchall()
+        self.assertEqual([(json.loads(r["sources_ok"]), r["sources_skipped"], r["errors_json"],
+                           r["finished_at"]) for r in runs], [(["x"], "{}", "{}", NOW.isoformat())])
+        self.assertEqual(self.put({"2026-12-08": self.CONTENT})["changed"], 0)     # again
+
+    def test_import_reads_stdin(self):
+        with mock.patch("sys.stdin", io.StringIO(x_file({"2026-12-09": {"followers": 31}}))):
+            code, _out, err = run_cli(["import-x", "--file", "-", "--db", self.dbpath], make_ctx())
+        self.assertEqual((code, err, self.day("2026-12-09")["followers"]), (0, "", 31))
+
+    def test_a_bad_snapshot_is_refused_whole(self):
+        good, ok = {"2026-12-08": {"followers": 30}}, {"followers": 1}
+        for text, why in (
+                ("nope", "not JSON"), ("[]", "not a JSON object"),
+                (x_file({}), "list of days"), (x_file(good, handle="dullaahh"), "handle"),
+                (x_file(good, posts=1), "unknown field 'posts'"),
+                (x_file(good, source_panel="Promoted"), "promoted_impressions"),
+                (x_file({"2026-12-08": {"impressions": 1}}, source_panel=None), "need"),
+                (x_file(good, at="2026-12-09"), "captured_at"),
+                (x_file(good, at="2026-12-09T06:05:00"), "captured_at"),
+                (x_file(good, at=None), "captured_at"), (x_file(good, at=1), "captured_at"),
+                (x_file(good, at="2026-12-10T06:05:00Z"), "future"),
+                (x_file({"2026-12-9": ok}), "YYYY-MM-DD"), (x_file({"2026-02-30": ok}), "date"),
+                (x_file({"2026-12-10": ok}), "later than captured_at"),
+                (x_file({"2026-12-08": {}}), "no figure"),
+                (x_file({"2026-12-08": {"likes": None}}), "no figure"),
+                (x_file({"2026-12-08": {"impression": 1}}), "unknown field 'impression'"),
+                *((x_file({"2026-12-08": {"followers": v}}), "whole number")
+                  for v in (-1, 1.5, 12.0, "1,234", "31", True, 10 ** 13))):
+            # A good row before the bad one is not stored either.
+            if '"rows": [{' in text:
+                text = text.replace('"rows": [', '"rows": [{"day": "2026-12-01", "followers": 7}, ')
+            with mock.patch("sys.stdin", io.StringIO(text)):
+                code, out, err = run_cli(["import-x", "--file", "-", "--db", self.dbpath],
+                                         make_ctx())
+            self.assertEqual((code, out), (1, ""), text)
+            self.assertIn(why, err, text)
+            self.assertNotIn("Traceback", err)
+        c = self.conn()
+        self.assertEqual([c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+                          for t in ("x_daily", "runs")], [0, 0])
+        code, _out, err = run_cli(["import-x", "--file", os.path.join(self.tmp.name, "none"),
+                                   "--db", self.dbpath], make_ctx())
+        self.assertEqual((code, err.startswith("growth: FileNotFoundError")), (1, True))
+
+    def test_the_store_and_its_run_are_written_together(self):
+        self.put({"2026-12-08": {"followers": 30}})
+        with mock.patch.object(db, "record_run", side_effect=sqlite3.OperationalError("full")), \
+                mock.patch("sys.stdin", io.StringIO(x_file({"2026-12-08": {"followers": 99}}))):
+            code, _out, _err = run_cli(["import-x", "--file", "-", "--db", self.dbpath], make_ctx())
+        self.assertEqual((code, self.day("2026-12-08")["followers"]), (1, 30))
+
+    def test_a_running_snapshot_refuses_the_import(self):
+        with db.write_lock(self.dbpath), \
+                mock.patch("sys.stdin", io.StringIO(x_file({"2026-12-08": {"followers": 1}}))):
+            code, _out, err = run_cli(["import-x", "--file", "-", "--db", self.dbpath], make_ctx())
+        self.assertEqual((code, "another growth.py run" in err), (1, True))
+
+    def test_the_later_capture_wins_and_gaps_are_filled(self):
+        self.put({"2026-12-07": dict(self.CONTENT, followers=20)}, "2026-12-08T06:05:00Z")
+        # Read again later: only what it holds changes.
+        self.put({"2026-12-07": {"impressions": 410}}, "2026-12-09T06:05:00Z")
+        # An older file found afterwards fills what nobody read, and rolls nothing back.
+        self.put({"2026-12-07": {"impressions": 1, "followers": 2, "posts_total": 8}},
+                 "2026-12-08T01:00:00Z")
+        self.assertEqual(self.day("2026-12-07"), dict(
+            self.CONTENT, day="2026-12-07", handle="pilldotdev", impressions=410, followers=20,
+            posts_total=8, source_panel="Content", captured_at="2026-12-09T06:05:00Z"))
+
+    def test_what_a_day_had_so_far_never_stands_for_the_day(self):
+        self.put({"2026-12-08": dict(self.CONTENT, followers=30, promoted_impressions=5)},
+                 "2026-12-08T20:00:00Z")
+        x, series = self.x("2026-12-02", "2026-12-08")
+        self.assertEqual((x["followers"], x["impressions"], x["promoted_impressions"],
+                          x["content_days"]), (30, None, None, 0))
+        self.assertEqual(series["x_impressions"][-1], ["2026-12-08", None])
+        # A live window counts it while that day is still going on.
+        x, series = self.x("2026-12-02", "2026-12-08", full_end="2026-12-07")
+        self.assertEqual((x["impressions"], x["content_days"]), (400, 1))
+        self.assertEqual(series["x_impressions"][-1], ["2026-12-08", 400])
+        # The next morning's reading replaces all of it, what it could not read included.
+        self.put({"2026-12-08": {"impressions": 900}}, "2026-12-09T06:05:00Z")
+        self.assertEqual(self.day("2026-12-08"), {
+            "day": "2026-12-08", "handle": "pilldotdev", "followers": 30, "impressions": 900,
+            "source_panel": "Content", "captured_at": "2026-12-09T06:05:00Z"})
+        self.assertEqual(self.x("2026-12-02", "2026-12-08")[0]["impressions"], 900)
+
+    # snapshot --sources x -------------------------------------------------------------------
+
+    def snapshot(self, path=None, now=NOW):
+        env = {"PILL_GROWTH_X_EXPORT": path} if path else {}
+        code, out, _err = run_cli(["snapshot", "--sources", "stores,x", "--no-r2", "--json",
+                                   "--db", self.dbpath], make_ctx(env=env, now=now))
+        return code, json.loads(out)["sources"]["x"]
+
+    def test_a_snapshot_reads_a_fresh_file_and_never_fails_for_want_of_one(self):
+        path = os.path.join(self.tmp.name, "x.json")
+        self.assertEqual([self.snapshot()[0], self.snapshot(path)[0]], [0, 0])
+        for got in (self.snapshot(), self.snapshot(path)):                 # unset, then no file
+            self.assertEqual((got[0], got[1]["status"]), (0, "skipped"))
+        with open(path, "w") as f:
+            f.write(x_file({"2026-12-08": self.CONTENT}))
+        code, got = self.snapshot(path)
+        self.assertEqual((code, got["status"], got["summary"]["changed"]), (0, "ok", 1))
+        code, got = self.snapshot(path)                                    # the same one an hour on
+        self.assertEqual((code, got["status"]), (0, "skipped"))
+        self.assertIn("2026-12-09T06:05:00Z", got["reason"])
+        with open(path, "w") as f:
+            f.write("{")
+        code, got = self.snapshot(path)
+        self.assertEqual((code, got["status"], got["error"]), (1, "error", "X snapshot is not JSON"))
+        self.assertEqual(self.day("2026-12-08")["impressions"], 400)
+
+    # Counting ---------------------------------------------------------------------------------
+
+    def test_no_snapshot_is_unknown_never_zero(self):
+        x, series = self.x("2026-12-01", "2026-12-08")
+        self.assertEqual((x.pop("handle"), x.pop("content_days")), ("pilldotdev", 0))
+        self.assertEqual(set(x.values()), {None})
+        for key in ("x_followers", "x_impressions"):
+            self.assertEqual(series[key], [[f"2026-12-0{d}", None] for d in range(1, 9)])
+        self.assertNotIn("X (@pilldotdev", report.render_md(report.build(self.conn(), NOW.date())))
+        # A day read as 0 is 0.
+        self.put({"2026-12-08": {"followers": 0, "impressions": 0}})
+        x, series = self.x("2026-12-01", "2026-12-08")
+        self.assertEqual((x["followers"], x["followers_gained"], x["impressions"], x["likes"],
+                          x["content_days"]), (0, None, 0, None, 1))
+        self.assertEqual(series["x_impressions"][-2:], [["2026-12-07", None], ["2026-12-08", 0]])
+
+    def test_growth_is_measured_from_the_last_count_before_the_window(self):
+        self.put({"2026-11-30": {"followers": 20, "posts_total": 4},
+                  "2026-12-03": {"followers": 18}, "2026-12-07": {"followers": 25, "posts_total": 6}})
+        got = lambda *w, **kw: [self.x(*w, **kw)[0][k] for k in (  # noqa: E731
+            "followers", "followers_day", "followers_gained", "followers_from", "posts_total_gained")]
+        self.assertEqual(got("2026-12-01", "2026-12-08"),
+                         [25, "2026-12-07", 5, "2026-11-30", 2])
+        self.assertEqual(got("2026-12-01", "2026-12-05"), [18, "2026-12-03", -2, "2026-11-30", None])
+        # The first count is in the window: from that day on, and the day says so.
+        self.assertEqual(got("2026-11-01", "2026-12-08"), [25, "2026-12-07", 5, "2026-11-30", 2])
+        # Nobody read it during the window: the count stands, how it moved is unknown.
+        self.assertEqual(got("2026-12-08", "2026-12-08"), [25, "2026-12-07", None, "2026-12-07", None])
+
+    def test_counting_starts_on_the_launch_day(self):
+        self.put({d: dict(self.CONTENT, followers=n) for d, n in (
+            ("2026-11-20", 3), ("2026-11-30", 10), ("2026-12-01", 14), ("2026-12-08", 30))})
+        x, series = self.x("2026-11-09", "2026-12-08", since="2026-12-01")
+        self.assertEqual((x["followers"], x["followers_gained"], x["followers_from"],
+                          x["impressions"], x["content_days"]), (30, 20, "2026-11-30", 800, 2))
+        self.assertEqual(series["x_followers"][0], ["2026-12-01", 14])
+        # With no count from its eve, growth starts at the first one after it.
+        x = self.x("2026-11-09", "2026-12-08", since="2026-11-25")[0]
+        self.assertEqual((x["followers_gained"], x["followers_from"]), (20, "2026-11-30"))
+        # Before the launch nothing was read, however old the store.
+        self.assertIsNone(self.x("2026-12-08", "2026-12-08", since="2026-12-20")[0]["followers"])
+        # A reset store goes by its cutoff the same way.
+        c = self.conn()
+        with c:
+            deleted = db.prune_before(c, "2026-12-01")
+        self.assertEqual(deleted["x_daily"], 2)
+        x = self.x("2026-11-09", "2026-12-08")[0]
+        self.assertEqual((x["followers_gained"], x["followers_from"]), (16, "2026-12-01"))
+
+    def test_live_counts_today_apart_from_the_window(self):
+        self.put({"2026-12-07": {"followers": 25}, "2026-12-08": {"followers": 28}})
+        live = lambda today="2026-12-09", **kw: [report.x_live(  # noqa: E731
+            self.conn(), "2026-12-08", today, **kw)[k] for k in (
+                "followers", "followers_day", "followers_gained", "followers_from")]
+        self.assertEqual(live(), [28, "2026-12-08", None, "2026-12-08"])       # not read today
+        self.put({"2026-12-09": {"followers": 31}})
+        self.assertEqual(live(), [31, "2026-12-09", 3, "2026-12-08"])
+        self.assertEqual(live(since=dt.date(2026, 12, 9)), [31, "2026-12-09", 3, "2026-12-08"])
+        self.assertEqual(live(since=dt.date(2026, 12, 10)), [31, "2026-12-09", None, "2026-12-09"])
+
+    def test_promoted_is_never_in_another_figure(self):
+        rows = {f"2026-12-0{d}": self.CONTENT for d in range(1, 9)}
+        self.put(rows)
+        before = report.metrics(self.conn(), "2026-12-01", "2026-12-08")
+        text = investor.render_md(investor.build(self.conn(), "2026-12-01", "2026-12-08"))
+        self.put({"2026-12-03": {"promoted_impressions": 50000}}, source_panel=None)
+        after = report.metrics(self.conn(), "2026-12-01", "2026-12-08")
+        self.assertEqual(after["discovery"]["x"].pop("promoted_impressions"), 50000)
+        self.assertIsNone(before["discovery"]["x"].pop("promoted_impressions"))
+        self.assertEqual(after, before)
+        # The investor report says it is a separate count, and gives none.
+        self.assertEqual(investor.render_md(investor.build(
+            self.conn(), "2026-12-01", "2026-12-08")), text)
+        self.assertNotIn("50,000", text)
+        # The founder report names it, beside the panel's.
+        self.assertIn("| 3,200 | 72 | 240 | 40 | 8 of 9 | 50,000 |", report.render_md(
+            report.build(self.conn(), NOW.date(), 9)))
+
+    # The archive --------------------------------------------------------------------------------
+
+    def test_archive_restore_and_rebuild_keep_every_day(self):
+        fake = FakeR2()
+        self.put({"2026-12-07": dict(self.CONTENT, followers=20)}, "2026-12-08T06:05:00Z")
+        c = self.conn()
+        ctx = make_ctx(fake, env=R2_ENV, now=dt.datetime(2026, 12, 8, 12, tzinfo=UTC))
+        r2.archive_run(ctx, c, dt.date(2026, 12, 8), "2026-11-24", "run1")
+        # A month-old day imported later is past the bundle's lookback, and still archived.
+        self.put({"2026-11-02": {"followers": 4}, "2026-12-07": {"impressions": 450},
+                  "2026-12-08": self.CONTENT})
+        ctx.now_box[0] = NOW
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run2")
+        want = table_rows(c)["x_daily"]
+        self.assertEqual([r[0] for r in want], ["2026-11-02", "2026-12-07", "2026-12-08"])
+        for name, restore in (("sync", r2.sync_from_r2), ("rebuild", r2.rebuild_from_r2)):
+            path = os.path.join(self.tmp.name, name + ".sqlite3")
+            restore(ctx, path)
+            got = db.open_db(path)
+            self.addCleanup(got.close)
+            self.assertEqual(table_rows(got)["x_daily"], want, name)
+
+    def test_a_v5_store_and_its_bundles_still_load(self):
+        with mock.patch.object(db, "SCHEMA_VERSION", 5):
+            old = self.conn()
+            old.execute("DROP TABLE x_daily")               # v1's step builds today's tables
+            db.upsert(old, "homebrew_daily", {"day": "2026-12-01", "cask": "pill"})
+            old.commit()
+            tables = {k: v for k, v in db.TABLES.items() if k != "x_daily"}
+            with mock.patch.object(db, "TABLES", tables):
+                bundle = json.loads(json.dumps(db.export_bundle(old, "2026-12-01", "2026-12-08")))
+        self.put({"2026-12-08": self.CONTENT})
+        c = self.conn()
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
+        self.assertEqual(len(table_rows(c)["homebrew_daily"]), 1)
+        before = table_rows(c)
+        self.assertNotIn("x_daily", bundle["tables"])
+        db.apply_bundle(c, bundle)
+        self.assertEqual(table_rows(c), before)
+
+    # The investor report --------------------------------------------------------------------------
+
+    def test_investor_report_gives_x_when_it_was_read(self):
+        c = self.conn()
+        db.upsert(c, "wae_site_totals_daily", {"day": "2026-10-01", "event": "pageview",
+                                               "events_count": 1, "unique_sessions": 1})
+        c.commit()
+        data = investor.build(c, "2026-12-01", "2026-12-08")
+        self.assertIsNone(data["x"])
+        self.assertFalse([k for k in data["kpis"] if "x_" in k["key"]])
+        for fmt in ("html", "md", "csv"):
+            text = investor.render(data, fmt)
+            self.assertNotIn("pilldotdev", text, fmt)
+            self.assertNotIn("X figures", text, fmt)
+        self.put({"2026-11-22": self.CONTENT, "2026-11-23": {"followers": 9}, "2026-11-30": {
+            "followers": 10}, **{f"2026-12-0{d}": dict(self.CONTENT, followers=10 + d)
+                                 for d in range(1, 8)}, "2026-12-08": {"followers": 30, "posts_total": 7}})
+        data = investor.build(c, "2026-12-01", "2026-12-08")
+        k = {x["key"]: (x["label"], x["current"], x["previous"], x["delta_pct"]) for x in data["kpis"]}
+        self.assertEqual(k["x_followers"], ("X followers", 30, 10, 200.0))
+        self.assertEqual(k["new_x_followers"], ("New X followers", 20, 1, 1900.0))
+        self.assertEqual(k["x_impressions"], ("X impressions", 2800, None, None))
+        self.assertEqual(data["x"], {
+            "account": "@pilldotdev", "followers": 30, "followers_gained": 20,
+            "counted_from": None, "posts": 7, "impressions": 2800, "profile_visits": 63,
+            "engagements": 210, "days_read": 7, "days": 8})
+        md = investor.render(data, "md")
+        self.assertIn("## X (@pilldotdev)", md)
+        self.assertIn("| 30 | 20 | 7 | 2,800 | 63 | 210 |", md)
+        self.assertIn("\nImpressions, visits and engagements: 7 of 8 days\n", md)
+        self.assertIn("Content panel", data["methodology"])
+        self.assertNotIn("organic", md.lower())                        # X never calls it that
+        html_doc = investor.render(data, "html")
+        self.assertIn("<h2>X (@pilldotdev)</h2>", html_doc)
+        self.assertEqual(len(data["kpis"]) % 3, 0)                     # rows of three, all full
+        rows = list(csv_rows(investor.render(data, "csv")))
+        self.assertIn(["x", "followers_gained", "@pilldotdev", "20", "", "", ""], rows)
+        # Counted from a day inside the period: said so.
+        data = investor.build(c, "2026-11-01", "2026-12-08", since="2026-11-10")
+        self.assertEqual((data["x"]["followers_gained"], data["x"]["counted_from"]),
+                         (21, "2026-11-23"))
+        self.assertIn("Gained since 2026-11-23 · Impressions, visits and engagements: 8 of 29 days",
+                      investor.render(data, "md"))
+
+
 # --- Search Console: overall and generativeAi ------------------------------------------
 
 GSC_ENV = {"GSC_ACCESS_TOKEN": "ya29.tok"}
@@ -1187,8 +1506,9 @@ class TestSchemaV3(TmpDir):
         self.search(c, "2026-12-01", {"/": 5})
         rows = table_rows(c)
         with c:
-            for stmt in db.MIGRATIONS[3] + db.MIGRATIONS[4] + db.MIGRATIONS[5]:  # again: changes nothing
-                c.execute(stmt)
+            for v in range(3, db.SCHEMA_VERSION + 1):     # again: changes nothing
+                for stmt in db.MIGRATIONS[v]:
+                    c.execute(stmt)
         db.migrate(c)
         self.assertEqual(table_rows(c), rows)
         key = [r[1] for r in c.execute("PRAGMA table_info(search_page_daily)") if r[5]]
@@ -2808,7 +3128,7 @@ class TestCli(TmpDir):
         res = json.loads(out)["sources"]
         self.assertEqual(res["github"]["status"], "error")
         self.assertNotIn("ghp_SECRET_TOKEN", out + err)
-        for name in ("homebrew", "gsc", "bing", "stores", "wae", "r2_archive"):
+        for name in ("homebrew", "gsc", "bing", "stores", "x", "wae", "r2_archive"):
             self.assertEqual(res[name]["status"], "skipped", name)
         c = self.conn()
         # o/r's rows survive o/broken's failure (per-repo savepoints).
@@ -2897,7 +3217,8 @@ class TestCli(TmpDir):
         checks = json.loads(out)
         for name in ("github", "gsc", "bing", "wae", "r2_archive"):
             self.assertEqual(checks[name]["status"], "ready", name)
-        self.assertEqual(checks["stores"]["status"], "optional")
+        self.assertEqual((checks["stores"]["status"], checks["x"]["status"]),
+                         ("optional", "optional"))
         for secret in ("ghp_CHECKME", "bingk", "ya29.secret", "cf_tok", "SECRETKEY/xyz", "AKID"):
             self.assertNotIn(secret, out + err)
         self.assertFalse(os.path.exists(self.dbpath))
@@ -4263,10 +4584,11 @@ class TestHomeIntent(TmpDir):
         with mock.patch.object(db, "SCHEMA_VERSION", 3):
             make_v2_store(self.dbpath)
             old = db.open_db(self.dbpath)
-            for t in db.V4_TABLES + db.V5_TABLES:
+            later = db.V4_TABLES + db.V5_TABLES + db.V6_TABLES
+            for t in later:
                 old.execute(f"DROP TABLE IF EXISTS {t}")
             old.commit()
-            rows = table_rows(old, skip=db.V4_TABLES + db.V5_TABLES)
+            rows = table_rows(old, skip=later)
             old.close()
         c = self.sync([event(self.D1, "pageview"), event(self.D1, "download", "mac")])
         self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
@@ -4414,7 +4736,7 @@ class TestPackaging(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "growth.py"), "--help"],
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for cmd in ("snapshot", "report", "aeo-report", "intent-report", "investor-report", "check-config", "sync-to-r2",
+        for cmd in ("snapshot", "import-x", "report", "aeo-report", "intent-report", "investor-report", "check-config", "sync-to-r2",
                     "sync-from-r2", "rebuild-from-r2"):
             self.assertIn(cmd, r.stdout)
 

@@ -12,7 +12,8 @@ is that script, the same for all four. The work is here, where it is tested:
 A View switches windows with no request, so growth_overview holds them all. To stay far
 under Pill's 1 MiB dataset limit, what every window repeats is given once: the store's
 status, and each scope's daily series in full (a window's own days are its `trend_window`;
-a day that is not listed is 0, one no sync has reached is null). Campaign rows carry only what the View's table shows.
+a day that is not listed is 0, one no sync has reached is null; in the X account's series, a
+day that is not listed is unknown). Campaign rows carry only what the View's table shows.
 """
 import datetime as _dt
 import functools
@@ -82,8 +83,9 @@ def growth_overview(cfg):
             out["scopes"][scope] = {d: window(d, False)[0] for d in server.WINDOWS}
             live = {d: window(d, True) for d in (server.TODAY,) + tuple(server.WINDOWS)}
             out["live"][scope] = {d: o for d, (o, _series) in live.items()}
-            out["series"][scope] = {k: [p for p in days if p[1] != 0]
-                                    for k, days in live["all"][1].items()}
+            out["series"][scope] = {
+                k: [p for p in days if p[1] != (None if k in server.X_SERIES else 0)]
+                for k, days in live["all"][1].items()}
     finally:
         conn.close()
     return out

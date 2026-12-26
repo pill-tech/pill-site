@@ -10,7 +10,7 @@ import sys
 from . import aeo, db, investor, r2, report, sources, wae
 from .net import Ctx, GrowthError, NotConfigured, PartialFailure, parse_day, redact
 
-SOURCE_NAMES = ("github", "homebrew", "gsc", "bing", "stores", "wae")
+SOURCE_NAMES = ("github", "homebrew", "gsc", "bing", "stores", "x", "wae")
 ALIASES = {"all": SOURCE_NAMES, "search": ("gsc", "bing"), "wae_cohorts": ("wae",)}
 BUNDLE_LOOKBACK = 14        # GitHub traffic keeps 14 days: every bundle covers them
 SECRET_ENVS = ("GITHUB_TOKEN", "GH_TOKEN", "PILL_GROWTH_GITHUB_TOKEN", "CLOUDFLARE_API_TOKEN",
@@ -82,11 +82,15 @@ def cmd_snapshot(ctx, a):
         return _snapshot(ctx, a, names, repos, casks, path)
 
 
+def _run_id(now):
+    return f"{now:%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
+
+
 def _snapshot(ctx, a, names, repos, casks, path):
     conn = db.open_memory_copy(path) if a.dry_run else db.open_db(path)
     today = ctx.today()
     now = ctx.now().astimezone(_dt.timezone.utc)
-    run_id = f"{now:%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
+    run_id = _run_id(now)
     db.start_run(conn, run_id, now.isoformat())
     runners = {
         "github": lambda: sources.pull_github(ctx, conn, today, repos),
@@ -94,6 +98,7 @@ def _snapshot(ctx, a, names, repos, casks, path):
         "gsc": lambda: sources.pull_gsc(ctx, conn, today, a.gsc_days),
         "bing": lambda: sources.pull_bing(ctx, conn, today),
         "stores": lambda: sources.pull_stores(ctx, conn, today),
+        "x": lambda: sources.pull_x(ctx, conn),
         "wae": lambda: wae.sync_rollups(conn, wae.from_env(ctx), today, a.wae_days,
                                         now.isoformat()),
     }
@@ -257,6 +262,31 @@ def cmd_investor(ctx, a):
     return 0
 
 
+# --- the X account ----------------------------------------------------------------------
+
+def cmd_import_x(ctx, a):
+    """Store an X snapshot (sources.parse_x says what it holds) and a run of source `x`, both
+    or neither. The next snapshot archives it to R2."""
+    if a.file == "-":
+        text = sys.stdin.read()
+    else:
+        with open(os.path.expanduser(a.file), encoding="utf-8") as f:
+            text = f.read()
+    now = ctx.now().astimezone(_dt.timezone.utc)
+    rows = sources.parse_x(text, now)
+    path = _path(ctx, a)
+    with db.write_lock(path):
+        conn = db.open_db(path)
+        try:
+            with conn:
+                out = sources.store_x(conn, rows)
+                db.record_run(conn, _run_id(now), now.isoformat(), ["x"])
+        finally:
+            conn.close()
+    print(json.dumps(out, indent=2, sort_keys=True))
+    return 0
+
+
 # --- check-config ------------------------------------------------------------------------
 
 def cmd_check_config(ctx, a):
@@ -277,6 +307,8 @@ def cmd_check_config(ctx, a):
     probe("bing", lambda: "site {0}, key from {2}".format(*sources.bing_config(ctx)))
     probe("stores", lambda: "export file " + ("present" if os.path.isfile(
         sources.stores_config(ctx)) else "missing"), optional=True)
+    probe("x", lambda: "snapshot file " + ("present" if os.path.isfile(
+        sources.x_config(ctx)) else "missing"), optional=True)
     probe("wae", lambda: "account set, token from {}".format(wae.config(ctx, refresh=False)[2]))
     probe("r2_archive", lambda: "bucket {}, credentials from {}".format(
         *(lambda c: (c.bucket, c.source))(r2.config(ctx))))
@@ -438,8 +470,8 @@ def parser():
                                    + ",".join(sources.DEFAULT_REPOS) + ")")
     s.add_argument("--casks", help="comma-separated Homebrew casks (default $PILL_GROWTH_CASKS)")
     s.add_argument("--sources", default="all",
-                   help="all, or a comma list of github,homebrew,search,gsc,bing,stores,wae,"
-                        "wae_cohorts")
+                   help="all, or a comma list of github,homebrew,search,gsc,bing,stores,x,"
+                        "wae,wae_cohorts")
     s.add_argument("--wae-days", type=_days, default=3,
                    help="UTC days of WAE to re-roll up, today included (1..90, default 3)")
     s.add_argument("--gsc-days", type=_whole(1, sources.GSC_MAX_DAYS), metavar="N",
@@ -452,6 +484,11 @@ def parser():
     s.add_argument("--no-r2", action="store_true", help="skip the R2 archive upload")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_snapshot)
+
+    x = sub.add_parser("import-x", parents=[common],
+                       help="store a snapshot of the X account, read in the signed-in browser")
+    x.add_argument("--file", required=True, metavar="PATH", help="its JSON, or - for stdin")
+    x.set_defaults(fn=cmd_import_x)
 
     r = sub.add_parser("report", parents=[common], help="founder growth funnel")
     r.add_argument("--days", type=_days, default=7, help="window in days (7, 30, 90...)")
@@ -541,7 +578,7 @@ def main(argv=None, ctx=None):
     except GrowthError as e:
         _say(ctx, f"growth: {e}")
         return 1
-    except (sqlite3.Error, OSError) as e:
+    except (sqlite3.Error, OSError, UnicodeDecodeError) as e:
         _say(ctx, f"growth: {type(e).__name__}: {e}")
         return 1
     except KeyboardInterrupt:

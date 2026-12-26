@@ -135,6 +135,13 @@ async function layout(page) {
       if (sub) r.s.push(box(sub).top);
       [...k.children].filter(shown).forEach((c) => r.kids.push(box(c).bottom));
     });
+    // How far each row of tiles is from filling the strip's width.
+    const strip = box(document.getElementById("kpis"));
+    const kpiFill = Object.values([...document.querySelectorAll(".kpi")].reduce((rows, k) => {
+      const key = Math.round(box(k).top);
+      (rows[key] = rows[key] || []).push(box(k).right);
+      return rows;
+    }, {})).map((right) => r1(strip.right - Math.max(...right)));
     const kpi = Object.values(kpiRows).map((r) => ({ value: spread(r.v), sub: spread(r.s), padOff: r1(r.bottom - Math.max(...r.kids) - r.pad) }));
 
     const bars = [...document.querySelectorAll("ol.bars")].filter(shown).map((ol) => {
@@ -176,6 +183,7 @@ async function layout(page) {
     const heatTh = document.querySelector("#retention thead th");
     const facts = [...document.querySelectorAll("#relay-facts > div")].map(box);
     const factCols = new Set(facts.map((f) => Math.round(f.left))).size;
+    const xFacts = [...document.querySelectorAll("#x-facts > div")].map((d) => [...d.children].map((n) => Math.round(box(n).top)));
     const factRows = {};
     document.querySelectorAll("#relay-facts > div").forEach((d) => {
       const key = Math.round(box(d).top);
@@ -200,10 +208,10 @@ async function layout(page) {
       })(),
       brand: [...document.querySelectorAll(".brand > *")].filter(shown).map((n) => ({ cls: n.className, right: r1(box(n).right) })),
       pairs, h3,
-      kpi,
+      kpi, kpiFill,
       bars, charts,
       heatInset: heatTh ? r1(textBox(heatTh).left - box(document.getElementById("ret-h")).left) : null,
-      tallHeads, factCols, factCount: facts.length, factDd: Object.values(factRows).map(spread),
+      tallHeads, factCols, factCount: facts.length, factDd: Object.values(factRows).map(spread), xFacts,
     };
   });
 }
@@ -222,6 +230,7 @@ function checkLayout(name, [width], L, label, opts = {}) {
   const lead = L.h3.filter((h) => h.lead), rest = L.h3.filter((h) => !h.lead);
   check(`${name}: lead subheadings sit evenly under the card header`, lead.length > 0 && lead.every((h) => h.gap >= 10 && h.gap <= 18) && Math.max(...lead.map((h) => h.gap)) - Math.min(...lead.map((h) => h.gap)) <= 1, lead);
   check(`${name}: later subheadings keep >=16px above them`, rest.length > 0 && rest.every((h) => h.gap >= 16), rest);
+  check(`${name}: every row of KPI tiles is full`, L.kpiFill.length === (width > 760 ? 3 : 5) && L.kpiFill.every((d) => d <= 2), L.kpiFill);
   check(`${name}: KPI values in a row share one baseline`, L.kpi.every((r) => r.value <= 2), L.kpi);
   check(`${name}: KPI details in a row share one line`, L.kpi.every((r) => r.sub <= 1), L.kpi);
   // "All" must leave no empty trailing track; with a change line, a row whose tiles all lack
@@ -239,6 +248,9 @@ function checkLayout(name, [width], L, label, opts = {}) {
   check(`${name}: retention table lines up with its heading`, L.heatInset !== null && Math.abs(L.heatInset) <= 1, L.heatInset);
   check(`${name}: table headings stay on one line`, L.tallHeads.length === 0, L.tallHeads);
   check(`${name}: pill.link facts fill whole rows`, L.factCols === (width <= 600 ? 2 : 4) && L.factCount % L.factCols === 0, { cols: L.factCols, n: L.factCount });
+  const xRow = (i) => L.xFacts.filter((f) => f[0] === L.xFacts[i][0]);
+  check(`${name}: X facts fill whole rows, their lines level`, L.xFacts.length === 4 && xRow(0).length === (width <= 600 ? 2 : 4) &&
+    L.xFacts.every((f, i) => xRow(i).every((g) => g.join() === f.join())), L.xFacts);
   check(`${name}: pill.link values in a row share one line`, L.factDd.length > 0 && L.factDd.every((s) => s <= 1), L.factDd);
 }
 
@@ -267,7 +279,7 @@ for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
       }));
       check(`${name}: theme follows the system`, m.theme === theme, m.theme);
       check(`${name}: no horizontal overflow`, m.overflow <= 0 && m.bodyOverflow <= 0, m);
-      check(`${name}: 8 KPIs and 2 charts`, m.kpis === 8 && m.charts === 2, m);
+      check(`${name}: 9 KPIs and 2 charts`, m.kpis === 9 && m.charts === 2, m);
       check(`${name}: window ends on the last full day`, m.meta.startsWith("Through 8 Dec 2026 UTC"), m.meta);
       check(`${name}: empty state ${label === "empty" ? "shown" : "hidden"}`, m.empty === (label === "empty"), m.empty);
       const L = await layout(page);
@@ -286,7 +298,7 @@ for (const vp of [[1024, 900], [920, 900], [834, 1194], [390, 844]]) {
     const name = `seeded dark ${q} ${vp[0]}x${vp[1]}`;
     const { page, log } = await open(SEEDED, "dark", vp, q);
     const o = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelectorAll(".kpi-delta").length, document.getElementById("live-state").textContent]);
-    check(`${name}: live, fits, one reference line per KPI`, o[0] <= 0 && o[1] === 8 && o[2].startsWith("Live · synced "), o);
+    check(`${name}: live, fits, one reference line per KPI`, o[0] <= 0 && o[1] === 9 && o[2].startsWith("Live · synced "), o);
     checkLayout(name, vp, await layout(page), q.includes("today") ? "today" : "seeded");
     await page.screenshot({ path: path.join(OUT, `${q.includes("today") ? "today" : "live"}-dark-${vp[0]}.png`), fullPage: true });
     clean(name, log);
@@ -305,7 +317,7 @@ for (const vp of [[1024, 900], [920, 900], [834, 1194], [390, 844]]) {
     tip: (document.querySelector("#trend-a .tip") || {}).textContent,
   }));
   const u = await read();
-  check("not synced today: unknown, not 0", [0, 1, 2, 3].every((i) => u.kpis[i][0] === "—" && u.kpis[i][2] === "Not synced today") && u.kpis[4][2] === "Not synced today" && u.kpis[5][0] === "28" && u.kpis[5][2] === "Not synced today" && u.total === "Today —", u);
+  check("not synced today: unknown, not 0", [0, 1, 2, 3].every((i) => u.kpis[i][0] === "—" && u.kpis[i][2] === "Not synced today") && u.kpis[4][2] === "Not synced today" && u.kpis[5][0] === "28" && u.kpis[5][2] === "Not synced today" && u.kpis[6].join("|") === "1,264|Yesterday —|Not synced today" && u.total === "Today —", u);
   check("not synced today: says so and when it last was", u.chip === "Not synced today · last 9 Dec 03:16 UTC", u.chip);
   check("not synced today: only headlines and charts", u.shown.join() === "Headlines,Daily trends", u.shown);
   check("not synced today: yesterday's part is dashed, today has no point", u.part === 2, u.part);
@@ -343,7 +355,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
       url: location.search,
     }));
     check(`period ${days}: selected and loaded`, s.checked === days && s.url.includes("days=" + days), s);
-    check(`period ${days}: deltas ${days === "all" ? "hidden" : "shown"}`, days === "all" ? s.deltas === 0 : s.deltas === 8, s.deltas);
+    check(`period ${days}: deltas ${days === "all" ? "hidden" : "shown"}`, days === "all" ? s.deltas === 0 : s.deltas === 9, s.deltas);
     if (days === "all") checkLayout("period all light 1440x900", [1440, 900], await layout(page), "seeded", { all: true });
   }
   await overview(page, "30");
@@ -366,6 +378,28 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   check("stars: table shows the count synced today", st.row.slice(1, 3).join() === "28,15" && st.rate === "0.03 stars/d · +3 today", st);
   check("stars: chart holds full days only", st.total === "Total 1", st);
   await page.click('#trend-b [data-series="downloads"]');
+
+  // The X account: the headline as last read, the window's own figures beside it, promotion apart.
+  const xs = () => page.evaluate(() => {
+    const text = (id) => document.getElementById(id).textContent, k = [...document.querySelectorAll(".kpi")].find((n) => n.querySelector(".kpi-label").textContent === "X followers");
+    return { kpi: ["value", "delta", "sub"].map((c) => k.querySelector(".kpi-" + c).textContent).join("|"), synced: text("x-synced"),
+      facts: [...document.querySelectorAll("#x-facts > div")].map((d) => [...d.children].map((n) => n.textContent).join("|")),
+      kinds: [...document.querySelectorAll("#x-kinds li")].map((li) => li.querySelector(".lbl").textContent + " " + (li.querySelector(".val") || { textContent: "" }).textContent).join("|"),
+      engagements: text("x-engagements"), promoted: document.getElementById("x-promoted-wrap").hidden ? "" : text("x-promoted"), foot: text("foot"),
+      a: document.querySelector("#trend-a [data-total]").textContent, b: document.querySelector("#trend-b [data-total]").textContent,
+      name: document.querySelector("#trend-b .chart svg").getAttribute("aria-label"), lines: ["a", "b"].map((t) => document.querySelectorAll(`#trend-${t} .line:not(.part)`).length), part: ["a", "b"].map((t) => document.querySelectorAll(`#trend-${t} .part`).length) };
+  });
+  const chart = async (a, b) => { await page.click(`#trend-a [data-series="${a}"]`); await page.click(`#trend-b [data-series="${b}"]`); await page.evaluate(() => scrollTo(0, 0)); };
+  await chart("x_impressions", "x_followers");
+  const x1 = await xs();
+  check("x: headline as last read, change on full days", x1.kpi === "1,264|+20.0% vs prior 30d|+210 in window · +5 today" && x1.synced === "Last synced 9 Dec 06:05 UTC", x1);
+  check("x: the card gives the window's figures and the days read", x1.facts.join(" / ") === "Followers|1,264|+210 in window · +5 today / Posts|79|+30 in window / Impressions|12,360|Content · 29 of 30 days / Profile visits|174|203 new follows", x1.facts);
+  check("x: engagements by kind, promoted impressions apart", x1.engagements === "Total 580" && x1.kinds === "Likes 232|Replies 87|Reposts 58|Bookmarks 116" && x1.promoted === "33,000 · not in impressions", x1);
+  check("x: charts sum impressions, not followers, and break at the day nobody read", x1.a === "Total 12,360" && x1.b === "8 Dec 1,259" && x1.name.includes(", last 1,259, peak 1,259") && x1.lines.join() === "2,2" && x1.part.join() === "0,0", x1);
+  check("x: the footer says when it was read, and no sync is blamed", x1.foot.includes("X (@pilldotdev) 9 Dec 06:05 UTC") && !/skipped:[^·]*\bx\b/.test(x1.foot), x1.foot);
+  await (await page.$('section[aria-labelledby="x-h"]')).screenshot({ path: path.join(OUT, "x-card.png") });
+  await (await page.$("#trend-b")).screenshot({ path: path.join(OUT, "x-followers-chart.png") });
+  await chart("pageviews", "downloads");
 
   // Live: today counted in every section, and the change on full days only.
   const look = () => page.evaluate(() => {
@@ -398,6 +432,10 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   check("live: ends today and says when it was synced", live.meta === "Through 9 Dec 2026 UTC · 29 full days vs 12 Oct–9 Nov" && live.chip === "Live · synced 9 Dec 03:16 UTC" && live.marked && live.url.includes("live=1"), live);
   check("live: today is in the figures, not in the change", live.kpis.Pageviews.join("|") === "180|+50.0% vs prior 29d|" && live.kpis["GitHub stars"].join("|") === "28|+150.0% vs prior 29d|+4 in window", live.kpis);
   check("live: the chart marks today as partial", live.part === 2 && live.total === "Total 180", live);
+  await chart("x_impressions", "x_followers");
+  const x2 = await xs();
+  await chart("pageviews", "downloads");
+  check("live: X counts today, its impressions so far dashed, its followers whole", x2.kpi === "1,264|+19.2% vs prior 29d|+208 in window" && x2.a === "Total 12,124" && x2.b === "9 Dec 1,264" && x2.part.join() === "2,0", x2);
   check("live: sections name what they hold", live.hubs === "Today" && live.ret.includes("Rates through 8 Dec 2026") && live.search === "Google to 2 Dec · Bing no data", live);
   await page.screenshot({ path: path.join(OUT, "live-30-light-1440.png"), fullPage: true });
   check("search: an engine with no data is unknown, not 0", live.engines[0].startsWith("Google|12|") && live.engines[1] === "Bing|—|—|—|—", live.engines);

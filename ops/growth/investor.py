@@ -43,6 +43,10 @@ METHODOLOGY = (
     "copied install commands and download links. Changes compare "
     "with the period of equal length just before; retention changes are in percentage "
     "points.")
+X_NOTE = (" X figures are the company account's own. Followers and posts are as last read. "
+          "Impressions, profile visits and engagements are those of the Content panel of X's "
+          "account analytics, over the days that were read; what X reports as promoted is a "
+          "separate count and is not in them.")
 PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads, active installs and "
                "pill.link remote-hub figures. A remote hub that ever reports the internal "
                "dogfood channel is excluded for its whole history; hubs from before the relay "
@@ -66,6 +70,35 @@ def _search_clicks(m):
 def _gh_views(m):
     return sum((v.get("views") or {}).get("count") or 0
                for v in m["discovery"]["github_traffic"].values())
+
+
+def _x_section(m):
+    """The X account over a period, or None when nothing was read by its end."""
+    x, win = m["discovery"]["x"], m["window"]
+    if not x["captured_at"]:
+        return None
+    eve = _dt.date.fromisoformat(win["start"]) - _dt.timedelta(days=1)
+    late = x["followers_gained"] is not None and x["followers_from"] != eve.isoformat()
+    return {"account": "@" + x["handle"], "followers": x["followers"],
+            "followers_gained": x["followers_gained"],
+            # Named when the change does not start where the period does.
+            "counted_from": x["followers_from"] if late else None,
+            "posts": x["posts_total"], "impressions": x["impressions"],
+            "profile_visits": x["profile_visits"], "engagements": x["engagements"],
+            "days_read": x["content_days"], "days": win["days"]}
+
+
+X_COLUMNS = (("followers", "Followers"), ("followers_gained", "Gained"), ("posts", "Posts"),
+             ("impressions", "Impressions"), ("profile_visits", "Profile visits"),
+             ("engagements", "Engagements"))
+
+
+def _x_basis(x):
+    """What the X row stands on, where it is less than the whole period."""
+    return " · ".join(
+        ([f"Gained since {x['counted_from']}"] if x["counted_from"] else []) +
+        ([f"Impressions, visits and engagements: {x['days_read']} of {x['days']} days"]
+         if x["days_read"] < x["days"] else []))
 
 
 def build(conn, start, end, scope="public", title=None, note=None, cohort_start=None,
@@ -96,6 +129,13 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
     def both(fn):
         return fn(cur), (fn(prev) if prev is not None else None)
 
+    x = _x_section(cur)
+    x_kpis = [] if x is None else [
+        _kpi("x_followers", "X followers", *both(lambda m: m["discovery"]["x"]["followers"])),
+        _kpi("new_x_followers", "New X followers",
+             *both(lambda m: m["discovery"]["x"]["followers_gained"])),
+        _kpi("x_impressions", "X impressions",
+             *both(lambda m: m["discovery"]["x"]["impressions"]))]
     d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
     kpis = [
         _kpi("website_visitor_days", "Website visitor-days",
@@ -113,6 +153,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
              *both(lambda m: m["fleet"]["dau_avg_total"])),
         _kpi("github_stars", "GitHub stars", *both(lambda m: m["discovery"]["stars_total"])),
         _kpi("new_stars", "New GitHub stars", *both(lambda m: m["discovery"]["new_stars"])),
+        *x_kpis,
         _kpi("remote_hubs", "Monthly active remote hubs", *both(lambda m: m["relay"]["hubs_mau"])),
         _kpi("hub_d30", "Hub D30 retention", d30[0], d30[1], "pct"),
     ]
@@ -156,12 +197,13 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         "downloads_by_arch": [{"arch": x["arch"] or "unknown", "downloads": x["downloads"]}
                               for x in dl["by_arch"]],
         "github": gh,
+        "x": x,
         "retention": {"as_of": ret["as_of"], "offsets": ret["offsets"],
                       "cohorts": ret["cohorts"], "all": ret["all"],
                       "excluded_initial_day": ret.get("excluded_initial_day")},
         "series": {"pageviews": cur["series"]["pageviews"],
                    "downloads": cur["series"]["downloads"]},
-        "methodology": METHODOLOGY + (" " + PUBLIC_NOTE if scope == "public" else "") + (
+        "methodology": METHODOLOGY + (X_NOTE if x else "") + (" " + PUBLIC_NOTE if scope == "public" else "") + (
             f" Hubs first seen on {ret['excluded_initial_day']}, the first day of relay data, "
             f"are left out of retention and new hubs: their real start date is unknown."
             if ret.get("excluded_initial_day") else ""),
@@ -230,6 +272,13 @@ def render_md(data):
         out += [f"| {g['repo']} | {_val(g['stars'])} | {_val(g['stars_gained'])} | "
                 f"{_val(g['views'])} | {_val(g['clones'])} | {_val(g['release_files'])} |"
                 for g in data["github"]]
+    if data["x"]:
+        x = data["x"]
+        out += ["", f"## X ({x['account']})", "",
+                "| " + " | ".join(label for _k, label in X_COLUMNS) + " |",
+                "|" + "---|" * len(X_COLUMNS),
+                "| " + " | ".join(_val(x[k]) for k, _label in X_COLUMNS) + " |"]
+        out += ["", _x_basis(x)] if _x_basis(x) else []
     out += ["", "## Remote hub retention", "", report.retention_table(data["retention"]).rstrip(),
             "", "---", "", f"_Methodology: {data['methodology']}_", "",
             f"_{data['company']}_"]
@@ -268,6 +317,9 @@ def render_csv(data):
     for g in data["github"]:
         for key in ("stars", "stars_gained", "forks", "views", "clones", "release_files"):
             wr.writerow(["github", key, g["repo"], _csvv(g[key]), "", ""])
+    if data["x"]:
+        for key in [k for k, _label in X_COLUMNS] + ["days_read"]:
+            wr.writerow(["x", key, data["x"]["account"], _csvv(data["x"][key]), "", ""])
     ret = data["retention"]
     for c in ret["cohorts"] + [ret["all"]]:
         wr.writerow(["retention", "hubs", c["cohort"], c["size"], "", ""])
@@ -355,6 +407,8 @@ table {{ width: 100%; border-collapse: collapse; font-size: 14px; }}
 th, td {{ text-align: right; padding: 7px 8px; border-bottom: 1px solid {PAPER2}; }}
 th:first-child, td:first-child {{ text-align: left; }}
 th {{ font-weight: 500; color: {GRAPHITE}; font-size: 13px; }}
+.even {{ table-layout: fixed; }}
+.basis {{ font-size: 13px; margin: 8px 0 0; }}
 .funnel li {{ display: grid; grid-template-columns: 140px 1fr 90px; align-items: center;
   gap: 12px; padding: 6px 0; }}
 .funnel ol {{ list-style: none; padding: 0; margin: 0; }}
@@ -401,6 +455,16 @@ def render_html(data):
         f"<td>{_e(report.fmt(g['stars_gained']))}</td><td>{_e(report.fmt(g['views']))}</td>"
         f"<td>{_e(report.fmt(g['clones']))}</td>"
         f"<td>{_e(report.fmt(g['release_files']))}</td></tr>" for g in data["github"])
+    x, x_section = data["x"], ""
+    if x:
+        x_section = (
+            f"\n<section><h2>X ({_e(x['account'])})</h2>\n<table class=\"even\"><thead><tr>"
+            + "".join(f"<th>{_e(label)}</th>" for _k, label in X_COLUMNS)
+            + "</tr></thead><tbody><tr>"
+            + "".join(f"<td>{_e(_val(x[k]))}</td>" for k, _label in X_COLUMNS)
+            + "</tr></tbody></table>"
+            + (f'<p class="muted basis">{_e(_x_basis(x))}</p>' if _x_basis(x) else "")
+            + "</section>")
     note = f'<p class="note">{_e(data["note"])}</p>' if data["note"] else ""
     doc = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -424,7 +488,7 @@ def render_html(data):
 <section><h2>GitHub</h2>
 <table><thead><tr><th>Repository</th><th>Stars</th><th>Gained</th><th>Views</th><th>Clones</th>
 <th>Release files</th></tr></thead><tbody>{gh_rows or '<tr><td colspan="6" class="muted">No data yet.</td></tr>'}
-</tbody></table></section>
+</tbody></table></section>{x_section}
 <section><h2>Remote hub retention</h2>
 <table><thead><tr><th>First seen</th><th>Hubs</th>{''.join(f'<th>D{n}</th>' for n in offs)}
 </tr></thead><tbody>{ret_rows}</tbody></table></section>

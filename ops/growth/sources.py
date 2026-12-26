@@ -1,4 +1,5 @@
-"""Outbound pullers: GitHub, Homebrew, Google Search Console, Bing Webmaster, stores.
+"""Outbound pullers: GitHub, Homebrew, Google Search Console, Bing Webmaster, stores; and
+the X snapshots `growth.py import-x` reads.
 
 Each `pull_*` function reads one source, writes its rows into the store and returns a
 small summary. It raises NotConfigured when the source has no settings yet (the run
@@ -12,12 +13,13 @@ account `api_key`.
 import datetime as _dt
 import hashlib
 import json
+import os
 import re
 import urllib.parse
 
 from . import db
 from .net import (DAY_RE, GrowthError, NotConfigured, PartialFailure, clean_token,
-                  keychain)
+                  keychain, parse_day)
 
 GH_API = "https://api.github.com"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
@@ -610,3 +612,126 @@ def pull_stores(ctx, conn, today):
                                         "value": value})
         n += 1
     return {"rows": n}
+
+
+# --- X (the company account), from snapshots read in the signed-in browser ---------------
+
+# X's API is paid, so nothing here calls it. A file holds what one sitting read:
+#   {"handle": "pilldotdev", "captured_at": "2026-12-27T06:05:00Z", "source_panel": "Content",
+#    "rows": [{"day": "2026-12-26", "impressions": 412, "profile_visits": 9, ...},
+#             {"day": "2026-12-27", "followers": 31, "following": 0, "posts_total": 9}]}
+# `captured_at` and `rows` are required, `source_panel` too with any of db.X_CONTENT. A row
+# holds a UTC `day` and whole numbers under the names in db.X_COUNTERS and db.X_FLOWS: that
+# day's own, never a 7-day total. One left out, or null, is not known.
+X_PANEL = "Content"
+X_MOST = 10 ** 12
+X_CLOCK_SKEW = _dt.timedelta(minutes=5)
+
+
+def x_config(ctx):
+    path = ctx.getenv("PILL_GROWTH_X_EXPORT")
+    if not path:
+        raise NotConfigured("comes in with `growth.py import-x`; or set PILL_GROWTH_X_EXPORT "
+                            "to its JSON file")
+    return os.path.expanduser(path.strip())
+
+
+def _only(obj, names, what):
+    """obj, when it is an object with no field beyond `names`: a misspelt one is no figure."""
+    if not isinstance(obj, dict):
+        raise GrowthError(f"{what} is not a JSON object")
+    extra = sorted(set(obj) - set(names))
+    if extra:
+        raise GrowthError(f"{what}: unknown field {extra[0][:40]!r}; use {', '.join(names)}")
+    return obj
+
+
+def _captured_at(v, now):
+    try:
+        at = _dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
+        at = at.astimezone(_dt.timezone.utc) if at.tzinfo else None
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        at = None
+    if at is None:
+        raise GrowthError("X snapshot: captured_at must be a UTC time like 2026-12-27T06:05:00Z")
+    if at > now + X_CLOCK_SKEW:
+        raise GrowthError("X snapshot: captured_at is in the future")
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_x(text, now):
+    """The x_daily rows of an X snapshot, every one checked before any is stored."""
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        raise GrowthError("X snapshot is not JSON")
+    _only(data, ("handle", "captured_at", "source_panel", "rows"), "X snapshot")
+    if data.get("handle", db.X_HANDLE) != db.X_HANDLE:
+        raise GrowthError(f"X snapshot: handle must be {db.X_HANDLE}")
+    panel = data.get("source_panel")
+    if panel not in (None, X_PANEL):
+        raise GrowthError(f"X snapshot: source_panel must be {X_PANEL}; what X reports as "
+                          "promoted goes in promoted_impressions")
+    at = _captured_at(data.get("captured_at"), now)
+    rows = data.get("rows")
+    if not isinstance(rows, list) or not rows:
+        raise GrowthError("X snapshot: rows must be a list of days")
+    figures, out = db.X_COUNTERS + db.X_FLOWS, []
+    for i, row in enumerate(rows):
+        _only(row, ("day",) + figures, f"X snapshot row {i + 1}")
+        day = parse_day(row.get("day"), f"X snapshot row {i + 1}: day").isoformat()
+        if day > at[:10]:
+            raise GrowthError(f"X snapshot {day}: later than captured_at")
+        known = {k: row[k] for k in figures if row.get(k) is not None}
+        for k, v in known.items():
+            if type(v) is not int or not 0 <= v <= X_MOST:
+                raise GrowthError(f"X snapshot {day}: {k} must be a whole number, 0 or more")
+        if not known:
+            raise GrowthError(f"X snapshot {day}: no figure")
+        if panel is None and set(known) & set(db.X_CONTENT):
+            raise GrowthError(f"X snapshot {day}: {', '.join(k for k in known if k in db.X_CONTENT)}"
+                              f' need "source_panel": "{X_PANEL}"')
+        out.append(dict(known, day=day, handle=db.X_HANDLE, captured_at=at))
+    return out
+
+
+def store_x(conn, rows):
+    """Merge parse_x's rows into x_daily; how many days they hold, and how many they changed.
+
+    A figure a snapshot leaves out keeps what is stored. Of two for one figure the later
+    capture's stands, in whatever order the files come. But what a day had so far does not
+    stand in for what it had: once a day is read after its end, its earlier flows go.
+    """
+    changed = set()
+    for row in rows:
+        key = (row["day"], row["handle"])
+        have = conn.execute("SELECT * FROM x_daily WHERE day = ? AND handle = ?", key).fetchone()
+        have = {k: v for k, v in dict(have or {}).items() if v is not None}
+        old, new = sorted((have, row), key=lambda r: r["captured_at"]) if have else ({}, row)
+        if old and db.x_day_over(new) and not db.x_day_over(old):
+            old = {k: v for k, v in old.items() if k not in db.X_FLOWS}
+        merged = {k: v for k, v in {**old, **new}.items() if k != "source_panel"}
+        if any(k in merged for k in db.X_CONTENT):
+            merged["source_panel"] = X_PANEL
+        if merged != have:
+            db.upsert(conn, "x_daily", merged)
+            changed.add(key)
+    return {"handle": db.X_HANDLE, "days": len({r["day"] for r in rows}), "changed": len(changed),
+            "captured_at": max(r["captured_at"] for r in rows)}
+
+
+def pull_x(ctx, conn):
+    """The snapshot file at PILL_GROWTH_X_EXPORT. No file yet, or one already stored, is
+    skipped: a sync never fails for want of a fresh one."""
+    path = x_config(ctx)
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        raise NotConfigured("no X snapshot file at PILL_GROWTH_X_EXPORT yet")
+    except (OSError, ValueError) as e:
+        raise GrowthError(f"cannot read the X snapshot file: {type(e).__name__}")
+    out = store_x(conn, parse_x(text, ctx.now()))
+    if not out["changed"]:
+        raise NotConfigured(f"nothing newer than the X snapshot of {out['captured_at']}")
+    return out
