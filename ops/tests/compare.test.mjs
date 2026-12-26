@@ -16,7 +16,7 @@ const page = read(`public${PATH}index.html`), source = read(`src/landing/pages${
 const main = page.match(/<main[\s\S]*<\/main>/)[0];
 const one = re => { const all = [...page.matchAll(re)]; assert.equal(all.length, 1, String(re)); return all[0][1]; };
 // Each part of the comparison: its heading, and its rows as [name, words].
-const parts = [...main.matchAll(/<h2>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
+const parts = [...main.matchAll(/<h2(?: id="best-fit")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 
 test('one title, description and canonical address, each short enough to be shown whole', () => {
@@ -71,6 +71,14 @@ test('the question is answered first, in 40 to 60 words, and names every tool', 
   for (const name of ['Pill', 'Claude Desktop', 'Claude Code', 'Cursor', 'Goose']) for (const said of [heading, answer]) assert.ok(plain(said).includes(name), name);
 });
 
+test('under the answer, one link leads to the choice and one date says when this was checked', () => {
+  const [, between] = main.match(/<\/section>([\s\S]*?)<h2>Architecture and shared memory<\/h2>/);
+  assert.equal(plain(between.replace(/<span/, ' <span')), 'See when each tool fits best Checked 26 December 2026');
+  assert.deepEqual([...main.matchAll(/href="#([^"]+)"/g)].map(m => m[1]), ['best-fit']);
+  assert.equal(page.split('id="best-fit"').length, 2);
+  assert.ok(main.includes('<h2 id="best-fit">When each tool fits best</h2>'));
+});
+
 test('each part says something of all four, in the same order', () => {
   const tools = ['Pill', 'Claude Desktop and Code', 'Cursor (Grok Build)', 'Goose'];
   const compared = parts.slice(0, -1), last = parts.at(-1);
@@ -83,6 +91,30 @@ test('each part says something of all four, in the same order', () => {
   assert.deepEqual(last[1].map(r => r[0]), tools.map(t => `Choose ${t}`));
   // The site's tables never wrap a cell, which prose this long would need.
   assert.ok(!main.includes('<table'));
+});
+
+test('what it says of data and access is no wider than its source', () => {
+  const said = (heading, name) => parts.find(p => p[0] === heading)[1].find(r => r[0] === name)[1];
+  const data = 'License, platforms, storage and telemetry', access = 'Approvals, autonomy and project isolation';
+  // The relay is end-to-end encrypted between a screen and the Hub. A download link is not, as the privacy policy says too.
+  assert.ok(said(data, 'Pill').includes('Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'));
+  assert.match(main, /<dd>MIT License\.(?:(?!<\/dd>)[\s\S])*<a href="\/privacy\/">privacy policy<\/a>\.<\/p><\/dd>/);
+  assert.ok(plain(read('public/privacy/index.html')).includes('file download links are not end-to-end encrypted'));
+  assert.ok(said(data, 'Goose').includes('GOOSE_TELEMETRY_ENABLED=false'));
+  assert.ok(said(data, 'Claude Desktop and Code').includes('Automatic redacted error reports depend on your plan, version and connection.'));
+  // It is the Cloud Agents' conversations that are kept, not all of them.
+  assert.ok(said(data, 'Cursor (Grok Build)').includes('Cloud Agents run in isolated VMs. Grok Build keeps their encrypted conversations indefinitely by default. You can delete them.'));
+  assert.ok(said(access, 'Goose').endsWith('The Goose server runs tools with your OS account’s permissions, without an OS sandbox.'));
+  // Claims that did not hold when they were checked, and praise nobody measured.
+  assert.ok(!/encrypted pill\.link relay|GOOSE_DISABLE_TELEMETRY|over 70|fast switching|lightweight/i.test(plain(main)));
+});
+
+test('each tool it is compared with has its own maker’s pages as sources, each linked once', () => {
+  const away = [...main.matchAll(/<a href="(https:[^"]+)">/g)].map(m => new URL(m[1])).filter(u => !u.hostname.endsWith('pill.dev'));
+  const hosts = {Claude: ['code.claude.com', 'support.claude.com'], Cursor: ['forum.cursor.com', 'docs.grok.com'], Goose: ['goose-docs.ai']};
+  for (const [tool, own] of Object.entries(hosts)) assert.ok(away.filter(u => own.includes(u.hostname)).length >= 4, tool);
+  assert.deepEqual(away.filter(u => !Object.values(hosts).flat().includes(u.hostname)).map(String), []);
+  assert.equal(new Set(away.map(String)).size, away.length);
 });
 
 test('both install buttons go to the download, under names the growth report counts as an install', () => {

@@ -1,10 +1,10 @@
 // Browser test of the pages under /compare/ and of /support/, which links to them, read from public/ as if at https://pill.dev, with the
 // policy of its _headers. No request leaves the machine.
-//   look   each page at eight sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
+//   look   each page at nine sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
 //          window, what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck, and every name in
 //          code inside its column; a picture of each in OUT
 //   act    each install button lands on the download and counts once, by its own name; on a phone it lands on the box that sends the
-//          link to a computer; Support leads to the page
+//          link to a computer; the link under the answer lands on the choice, clear of the bar; Support leads to the page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/compare node ops/tests/e2e/compare.mjs [look] [act]
@@ -48,7 +48,7 @@ const check = async (name, options, run) => {
   await context.close();
 };
 
-const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['mid-laptop', 1366, 768], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
+const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['mid-laptop', 1366, 768], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
 async function look() {
   for (const [path, page] of [[PAGE, 'compare'], [SUPPORT, 'support']]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
     const name = `${page}-${size}-${colorScheme}`;
@@ -63,6 +63,9 @@ async function look() {
           over: D.scrollWidth - D.clientWidth, title: Math.round(box('h1').height / parseFloat(getComputedStyle(h).lineHeight)), spill: Math.round(words.getBoundingClientRect().right - box('h1').right),
           button: a && {top: Math.round(a.top), bottom: Math.round(a.bottom), left: Math.round(a.left), width: Math.round(a.width), height: Math.round(a.height), line: getComputedStyle(document.querySelector('.doc-h .button')).textDecorationLine},
           beside: getComputedStyle(document.querySelector('.doc-h')).position === 'sticky', bottom: Math.round(box('.doc-h').bottom), line: Math.ceil(parseFloat(getComputedStyle(document.querySelector('.facts')).lineHeight)), answer: Math.round(box('.doc-b').top),
+          jump: (a => a && {top: Math.round(a.top), height: Math.round(a.height)})(box('.doc-b a[href="#best-fit"]')),
+          // The date beside it ends where the answer's card does, unless it has gone to a line of its own.
+          date: (d => d && {beside: d.top < box('.doc-b a[href="#best-fit"]').bottom - 9, short: Math.round(box('.doc-note').right - d.right)})(box('.doc-b a[href="#best-fit"] + span')),
           // A long name in code breaks inside its column: no line of it, its padding included, passes the column's edge.
           code: [...document.querySelectorAll('.doc-qa code')].map(c => ({text: c.textContent, past: Math.round(Math.max(...[...c.getClientRects()].map(l => l.right)) - c.closest('dd').getBoundingClientRect().right)})),
           styled: [...document.styleSheets].every(s => s.cssRules.length), background: getComputedStyle(document.body).backgroundColor,
@@ -84,6 +87,8 @@ async function look() {
         assert.ok(got.button.top > 0 && got.button.bottom <= height, `the install is at ${got.button.top} to ${got.button.bottom}, in a window of ${height}`);
         assert.ok(got.button.height >= 48 && got.button.width < width - 40, `the install is ${got.button.width} by ${got.button.height}`);
         assert.equal(got.button.line, 'none');
+        assert.ok(got.jump.height >= 40, `the link to the choice is ${got.jump.height}px high`);
+        assert.ok(!got.date.beside || Math.abs(got.date.short) <= 1, `the date ends ${got.date.short}px short of the card`);
         assert.ok(got.code.length > 20);
         assert.deepEqual(got.code.filter(c => c.past > 0), [], 'a name in code leaves its column');
         if (got.beside) assert.ok(got.title <= 2, `the title takes ${got.title} lines`);
@@ -133,6 +138,17 @@ async function act() {
       assert.equal(await p.locator('#download .os.dose').count(), 0, 'a download is filled in on a phone');
       assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, PAGE]]);
       await p.screenshot({path: join(OUT, `${target.replace(':', '-')}-${device}.png`)});
+    });
+  for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'laptop', 'tablet', 'phone'].includes(size)))
+    await check(`the link under the answer on a ${size}`, {viewport: {width, height}}, async (p, events) => {
+      await p.goto(SITE + PAGE, {waitUntil: 'networkidle'});
+      await p.focus('.doc-b a[href="#best-fit"]');
+      await p.keyboard.press('Enter');
+      await p.waitForURL(SITE + PAGE + '#best-fit');
+      await p.waitForFunction(() => { const r = document.querySelector('#best-fit').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; });
+      const [bar, top] = await p.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('#best-fit').getBoundingClientRect().top]);
+      assert.ok(top >= bar, `the heading is at ${top}, under a bar that ends at ${bar}`);
+      await p.screenshot({path: join(OUT, `compare-${size}-best-fit.png`)});
     });
   await check('Support leads to the page', {viewport: {width: 1440, height: 900}}, async p => {
     await p.goto(SITE + SUPPORT, {waitUntil: 'networkidle'});
