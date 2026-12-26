@@ -6,7 +6,6 @@ import { type InstallerFile, installerUrl, type StableRelease } from "./releases
 
 export interface TargetEnv {
   DL_MAC_URL?: string;
-  DL_LINUX_URL?: string;
   DL_IOS_URL?: string;
   DL_ANDROID_URL?: string;
 }
@@ -30,15 +29,14 @@ export interface Target {
 }
 
 /**
- * What /dl/linux becomes once the home page has its #linux-packages picker: a step on the way
- * to a file, so no download. The cutover is one line in TARGETS, `linux: LINUX_PICKER,`, and
- * only after pill.dev serves that section (before, the link would land on nothing).
+ * Where /dl/linux goes: the home page's packages, opened by #linux-packages. It names no file,
+ * so it is a step on the way to a download and never one itself, and no variable moves it.
  */
 export const LINUX_PICKER: Target = { url: "https://pill.dev/#linux-packages", kind: "outbound", carryUtm: true };
 
 export const TARGETS: Readonly<Record<string, Target>> = {
   mac: { url: RELEASES, override: "DL_MAC_URL", kind: "download", file: { os: "macos", arch: "universal", ending: ".dmg" } },
-  linux: { url: RELEASES, override: "DL_LINUX_URL", kind: "download" },
+  linux: LINUX_PICKER,
   // The other six installers. These addresses, and DL_MAC_URL in wrangler.toml, are only the
   // fallback for when the stable manifest cannot be read, so a release does not move them.
   // Written out in full: nothing in a request picks or builds an address.

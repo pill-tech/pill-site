@@ -9,9 +9,9 @@ import { type Installer, STABLE } from "./releases-fake.ts";
 
 const RELEASES = "https://github.com/pill-tech/pill/releases/latest";
 
-test("defaults: release targets are downloads; github and Coming-soon stores are outbound", () => {
+test("defaults: release targets are downloads; the Linux packages, github and Coming-soon stores are outbound", () => {
   assert.deepEqual(resolveTarget("mac", {}), { url: RELEASES, event: "download" });
-  assert.deepEqual(resolveTarget("linux", {}), { url: RELEASES, event: "download" });
+  assert.deepEqual(resolveTarget("linux", {}), { url: "https://pill.dev/#linux-packages", event: "outbound", carryUtm: true });
   assert.deepEqual(resolveTarget("releases", {}), { url: RELEASES, event: "download" });
   assert.deepEqual(resolveTarget("github", {}), { url: "https://github.com/pill-tech/pill", event: "outbound" });
   assert.deepEqual(resolveTarget("ios", {}), { url: "https://pill.dev/#download", event: "outbound" });
@@ -30,7 +30,6 @@ test("https overrides win, and make the stores downloads; malformed or non-https
     url: "https://releases.pill.dev/pill.dmg",
     event: "download",
   });
-  assert.equal(resolveTarget("linux", { DL_LINUX_URL: "https://releases.pill.dev/pill.tar.gz" })?.url, "https://releases.pill.dev/pill.tar.gz");
   assert.deepEqual(resolveTarget("ios", { DL_IOS_URL: "https://apps.apple.com/app/id1" }), {
     url: "https://apps.apple.com/app/id1",
     event: "download",
@@ -43,8 +42,10 @@ test("https overrides win, and make the stores downloads; malformed or non-https
     assert.deepEqual(resolveTarget("mac", { DL_MAC_URL: bad }), { url: RELEASES, event: "download" }, bad);
     assert.deepEqual(resolveTarget("ios", { DL_IOS_URL: bad }), { url: "https://pill.dev/#download", event: "outbound" }, bad);
   }
-  // github and releases take no override.
+  // github, releases and linux take no override, the DL_LINUX_URL there once was included.
   assert.deepEqual(resolveTarget("github", { DL_MAC_URL: "https://x.example/" }), { url: "https://github.com/pill-tech/pill", event: "outbound" });
+  const old = { DL_MAC_URL: "https://x.example/", DL_LINUX_URL: "https://releases.pill.dev/pill.tar.gz" };
+  assert.deepEqual(resolveTarget("linux", old), resolveTarget("linux", {}));
 });
 
 test("httpsUrl", () => {
@@ -102,10 +103,10 @@ test("only the literal names resolve, and no variable moves a Linux file", () =>
   for (const target of Object.keys(FILES).filter((k) => k !== "mac")) assert.deepEqual(resolveTarget(target, elsewhere), resolveTarget(target, {}), target);
 });
 
-// ---- The /dl/linux cutover ----
+// ---- /dl/linux, the home page's packages ----
 
-test("/dl/linux still goes to GitHub Releases; the picker it moves to is on pill.dev and no download", () => {
-  assert.deepEqual(TARGETS.linux, { url: RELEASES, override: "DL_LINUX_URL", kind: "download" });
+test("/dl/linux goes to the packages on pill.dev, and is no download", () => {
+  assert.equal(TARGETS.linux, LINUX_PICKER);
   assert.deepEqual(LINUX_PICKER, { url: "https://pill.dev/#linux-packages", kind: "outbound", carryUtm: true });
   // No file, store or other site is ever handed the visit's campaign.
   for (const [name, target] of Object.entries(TARGETS)) if (target.carryUtm) assert.equal(new URL(target.url).origin, "https://pill.dev", name);

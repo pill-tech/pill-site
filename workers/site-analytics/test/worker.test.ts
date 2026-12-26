@@ -8,7 +8,6 @@ import { afterEach, test } from "node:test";
 import worker from "../src/index.ts";
 import { allowedOrigin, type Ctx, type Env, handle, installUpstream, MAX_BODY, NO_STORE, type RateLimit, secureInstall } from "../src/worker.ts";
 import type { DataPoint } from "../src/schema.ts";
-import { LINUX_PICKER, type Target, TARGETS } from "../src/targets.ts";
 import { UA } from "./fixtures.ts";
 
 const NOW = new Date("2026-12-09T12:00:00Z");
@@ -345,10 +344,10 @@ test("/dl/mac: 302 to the release, counted with full attribution", async () => {
 
 test("/dl/*: external Referer, src as a utm_source fallback, path without a Referer", async () => {
   const h = harness();
-  await h.run(dl("/dl/linux?src=readme", { Referer: "https://github.com/pill-tech/pill" }));
+  await h.run(dl("/dl/linux-x64-deb?src=readme", { Referer: "https://github.com/pill-tech/pill" }));
   await h.run(dl("/dl/Github/"));
   assert.equal(blob(h.points[0], 1), "download");
-  assert.equal(blob(h.points[0], 2), "/dl/linux");
+  assert.equal(blob(h.points[0], 2), "/dl/linux-x64-deb");
   assert.equal(blob(h.points[0], 4), "github.com");
   assert.equal(blob(h.points[0], 5), "readme");
   // The repository page is not a download.
@@ -529,29 +528,19 @@ test("/dl/linux-<arch>-<format>: without the bucket: the fallback file, counted 
   }
 });
 
-test("/dl/linux today: GitHub Releases, a download, no campaign in the link", async () => {
+test("/dl/linux: the home page's packages with the cleaned campaign, counted as outbound", async () => {
   const h = harness();
-  const r = await h.run(dl("/dl/linux?utm_source=hn", { Referer: "https://pill.dev/" }));
-  assert.equal(r.headers.get("location"), "https://github.com/pill-tech/pill/releases/latest");
-  assert.deepEqual(h.points[0]?.blobs.slice(0, 3), ["download", "/", "linux"]);
-});
-
-test("/dl/linux after its one-line cutover: the picker with the cleaned campaign, counted as outbound", async () => {
-  const targets = TARGETS as Record<string, Target>;
-  const today = TARGETS.linux as Target;
-  targets.linux = LINUX_PICKER;
-  try {
-    const h = harness();
-    const go = async (query: string, method = "GET") => (await h.run(dl(`/dl/linux${query}`, { Referer: "https://pill.dev/" }, method))).headers.get("location");
-    assert.equal(await go("?utm_source=Hacker%20News&utm_medium=social&utm_campaign=Launch&ref=news.ycombinator.com&next=https://evil.example/"), "https://pill.dev/?utm_source=hacker_news&utm_medium=social&utm_campaign=launch#linux-packages");
-    assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 7)), [["outbound", "/", "linux", "news.ycombinator.com", "hacker_news", "social", "launch"]]);
-    assert.equal(await go(""), "https://pill.dev/#linux-packages");
-    assert.equal(await go("?utm_campaign=launch", "HEAD"), "https://pill.dev/?utm_campaign=launch#linux-packages");
-    assert.equal(await go("?utm_source=%23%26%3F"), "https://pill.dev/#linux-packages");
-    assert.ok(h.points.every((p) => p.indexes[0] === "outbound"));
-  } finally {
-    targets.linux = today;
-  }
+  const go = async (query: string, method = "GET") => {
+    const r = await h.run(dl(`/dl/linux${query}`, { Referer: "https://pill.dev/" }, method));
+    assert.equal(r.status, 302, query);
+    return r.headers.get("location");
+  };
+  assert.equal(await go("?utm_source=Hacker%20News&utm_medium=social&utm_campaign=Launch&ref=news.ycombinator.com&next=https://evil.example/"), "https://pill.dev/?utm_source=hacker_news&utm_medium=social&utm_campaign=launch#linux-packages");
+  assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 7)), [["outbound", "/", "linux", "news.ycombinator.com", "hacker_news", "social", "launch"]]);
+  assert.equal(await go(""), "https://pill.dev/#linux-packages");
+  assert.equal(await go("?utm_campaign=launch", "HEAD"), "https://pill.dev/?utm_campaign=launch#linux-packages");
+  assert.equal(await go("?utm_source=%23%26%3F"), "https://pill.dev/#linux-packages");
+  assert.ok(h.points.every((p) => p.indexes[0] === "outbound"));
 });
 
 // ---- /install.sh and /install.ps1 ----

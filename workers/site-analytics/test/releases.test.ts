@@ -88,7 +88,7 @@ test("a published v1.0.2 moves all seven /dl/ installers, past an old DL_MAC_URL
 
 test("the other targets neither follow the manifest nor read it", async () => {
   const s = site({ [STABLE_JSON]: manifest("1.0.2") });
-  assert.equal(await s.go("linux"), GITHUB);
+  assert.equal(await s.go("linux"), "https://pill.dev/#linux-packages");
   assert.equal(await s.go("releases"), GITHUB);
   assert.equal(await s.go("github"), "https://github.com/pill-tech/pill");
   assert.equal(await s.go("ios"), "https://pill.dev/#download");

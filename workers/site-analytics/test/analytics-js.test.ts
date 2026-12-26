@@ -574,9 +574,9 @@ test("Round 5: download capsules are /dl/mac and /dl/linux, counted as dl:<os> w
   assert.deepEqual([b.last()?.event, b.last()?.target], ["click", "dl:linux"]);
   assert.equal(mac.attrs.href, "/dl/mac?utm_source=readme");
   assert.equal(linux.attrs.href, "/dl/linux?utm_source=readme");
-  // The Worker knows both targets and counts a visit as a download.
+  // The Worker knows both targets: the Mac file is a download, the Linux packages are a step on the way to one.
   assert.equal(resolveTarget("mac", {})?.event, "download");
-  assert.equal(resolveTarget("linux", {})?.event, "download");
+  assert.equal(resolveTarget("linux", {})?.event, "outbound");
 });
 
 test("Linux packages: opening them counts by name, once and never on closing; each file counts as itself with attribution carried", () => {
