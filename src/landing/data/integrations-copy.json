@@ -56,8 +56,8 @@
       "offline": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your own machines.",
       "mac": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your Mac, with your permission.",
       "appdrop": "Use {name} in Pill, the AI workspace on your computer. {summary}. Builds go to appdrop.app; anyone with the link can install.",
-      "slack": "Connect Slack to Pill with your own private app from Pill’s manifest. Start Read-only or approve posts in Inbox; direct to Slack’s MCP server.",
-      "google-workspace": "Connect Google Workspace to Pill with your own Google Cloud OAuth client. Read Gmail and Drive or approve sends in Inbox; direct to Google’s MCP servers."
+      "slack": "Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.",
+      "google-workspace": "Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers."
     }
   },
   "categories": {
@@ -1116,7 +1116,10 @@
     },
     "google-workspace": {
       "fact": "OAuth 2.0, with your own app",
-      "lead": "Google Workspace requires your own Google Cloud OAuth client, not just a normal sign-in: follow the [setup steps](#setup) to create one as Pill shows, paste its client ID and secret, then sign in. Start Read-only to search Gmail and Drive, or grant Standard to send mail or share files with Inbox approval. Requests go straight from your Hub to Google’s MCP servers, never through Pill’s servers; what agents read goes to your AI provider.",
+      "lead": {
+        "beforeInstall": "In Pill, you need a Google Cloud Desktop OAuth client for AI agents, not a normal sign-in ([setup\u00a0steps](#setup)).",
+        "afterInstall": "Start Read-only to search Gmail and Drive; use Standard to send or share with your confirmation. Your Hub connects straight to Google’s MCP servers, bypassing Pill’s servers; what agents read goes to your AI provider."
+      },
       "steps": [
         "Choose Connect. Google asks for your own OAuth client: make one in Google Cloud as Pill shows.",
         "Paste its client ID and secret, then sign in with Google."
@@ -1603,7 +1606,10 @@
     },
     "slack": {
       "fact": "OAuth 2.0, with your own app",
-      "lead": "Slack requires your own private app, not just a normal sign-in: follow the [setup steps](#setup) to create it from Pill’s manifest, paste its Client ID and Client Secret, then sign in. Start Read-only to summarize channels and find decisions, or grant Standard to post messages after Inbox approval. Requests go straight from your Hub to Slack’s MCP server, never through Pill’s servers; what agents read goes to your AI provider.",
+      "lead": {
+        "beforeInstall": "Slack in Pill needs a private workspace app from Pill’s manifest, not a normal sign-in ([setup\u00a0steps](#setup)).",
+        "afterInstall": "Start Read-only to summarize channels; use Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, bypassing Pill’s servers; what agents read goes to your AI provider."
+      },
       "steps": [
         "Choose Connect. Slack asks for your own private app: create it in your workspace from the manifest Pill fills in.",
         "Paste its Client ID and Client Secret, then sign in with Slack."

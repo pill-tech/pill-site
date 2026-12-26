@@ -76,32 +76,47 @@ describe('what is published', {concurrency: true}, () => {
       assert.ok(steps(e.slug).toLowerCase().includes(signsIn ? 'choose connect' : `choose add ${name.toLowerCase()}`), `${e.slug} does not name the button: ${steps(e.slug)}`);
     }
   });
-  test('Slack and Google Workspace say first that a sign-in is not enough, then what is allowed and where it goes', () => {
+  test('Slack and Google Workspace say what a sign-in alone does not do before the install, then what is allowed and where it goes', () => {
     const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json')), html = s => read(`public/integrations/${s}/index.html`);
-    for (const [s, title, first, reads, acts, to] of [
-      ['slack', 'Slack integration: Pill', 'Slack requires your own private app, not just a normal sign-in:', 'Start Read-only to summarize channels and find decisions', 'grant Standard to post messages after Inbox approval', 'straight from your Hub to Slack’s MCP server, never through Pill’s servers; what agents read goes to your AI provider.'],
-      ['google-workspace', 'Google Workspace integration: Pill', 'Google Workspace requires your own Google Cloud OAuth client, not just a normal sign-in:', 'Start Read-only to search Gmail and Drive', 'grant Standard to send mail or share files with Inbox approval', 'straight from your Hub to Google’s MCP servers, never through Pill’s servers; what agents read goes to your AI provider.'],
+    const says = s => s.replace(/<[^>]+>/g, ''), after = 'bypassing Pill’s servers; what agents read goes to your AI provider.';
+    for (const [s, title, needs, then, description] of [
+      ['slack', 'Slack integration: Pill',
+        'Slack in Pill needs a private workspace app from Pill’s manifest, not a normal sign-in (setup&nbsp;steps).',
+        `Start Read-only to summarize channels; use Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, ${after}`,
+        'Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.'],
+      ['google-workspace', 'Google Workspace integration: Pill',
+        'In Pill, you need a Google Cloud Desktop OAuth client for AI agents, not a normal sign-in (setup&nbsp;steps).',
+        `Start Read-only to search Gmail and Drive; use Standard to send or share with your confirmation. Your Hub connects straight to Google’s MCP servers, ${after}`,
+        'Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers.'],
     ]) {
-      const page = html(s), head = page.match(/<header class="doc-h">[\s\S]*?<\/header>/)[0], [intro, lead, ...more] = [...head.matchAll(/<p class="ig-pill"[^>]*>([\s\S]*?)<\/p>/g)].map(m => m[1]);
-      const says = lead.replace(/<[^>]+>/g, '');
-      assert.match(intro.replace(/<[^>]+>/g, ''), /^Pill is an AI workspace you run on your computer/, s);
-      assert.equal(more.length, 0, s);
-      assert.ok(says.startsWith(first), `${s}: ${says}`);
-      // What it needs, what it may read, what it may do, where it goes: in that order, and all ahead of the install.
-      const order = [first, reads, acts, to].map(w => says.indexOf(w));
+      const page = html(s), head = page.match(/<header class="doc-h">[\s\S]*?<\/header>/)[0], box = head.indexOf('<div class="ig-box"');
+      const paras = [...head.matchAll(/<p class="ig-pill"([^>]*)>([\s\S]*?)<\/p>/g)];
+      assert.equal(paras.length, 3, s);
+      assert.match(says(paras[0][2]), /^Pill is an AI workspace you run on your computer/, s);
+      assert.deepEqual(paras.slice(1).map(m => says(m[2])), [needs, then], s);
+      // What Pill is, what the tool needs, the install, what it may do and where that goes, the facts: in that order.
+      const order = [paras[0].index, paras[1].index, box, head.indexOf('class="button signal"'), paras[2].index, head.indexOf('<dl class="facts">')];
       assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), `${s}: ${order}`);
-      assert.ok(head.indexOf(lead) < head.indexOf('class="button signal"'), s);
-      // Its link goes to the heading of the steps, the one the HowTo names too.
-      assert.deepEqual([...lead.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(m => m.slice(1)), [['#setup', 'setup steps']], s);
+      // The answer is as large as the line on Pill above it, never a footnote to it.
+      assert.equal(paras[1][1], '', s);
+      assert.ok(!/font-size/.test(paras[2][1]), s);
+      // The same room over the button and under it, and no word broken at its hyphen.
+      assert.equal(head.match(/<div class="ig-box" style="padding-top:([^"]+)">/)?.[1], paras[2][1].match(/^ style="margin-top:([^"]+)"$/)?.[1], s);
+      for (const m of paras.slice(1)) assert.ok(!/\w-\w/.test(m[2].replace(/<span style="white-space:nowrap">[^<]+<\/span>/g, '').replace(/<[^>]+>/g, '')), `${s}: a word can break at its hyphen`);
+      // An approval is given in the conversation, and Google decides when it asks: neither is promised to be in Inbox.
+      assert.ok(!/Inbox/.test(needs + then + description) && !/Inbox/.test(head), s);
+      // Its one link stays on one line, and goes to the heading of the steps, the one the HowTo names too.
+      assert.deepEqual([...head.matchAll(/<a href="(#[^"]+)">([^<]+)<\/a>/g)].map(m => m.slice(1)), [['#setup', 'setup&nbsp;steps']], s);
       assert.equal(page.split(' id="setup"').length, 2, s);
       assert.match(page, /<h2 id="setup">Open [^\n]+<\/h2>\n\s*<ol class="doc-steps">/, s);
       assert.ok(page.includes(`"@id": "https://pill.dev/integrations/${s}/#setup"`), s);
       assert.ok(page.includes(`<title>${title}</title>`), s);
-      assert.match(page.match(/<meta name="description" content="([^"]+)">/)[1], /with your own (?:private app|Google Cloud OAuth client)[ .].*Inbox; direct to (?:Slack|Google)’s MCP servers?\.$/, s);
+      for (const by of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(page.includes(`<meta ${by} content="${description}">`), `${s}: ${by}`);
+      assert.ok(page.includes(`"description": "${description}"`) && description.length <= 158, s);
     }
     // No other page has a lead, or the anchor only a lead links to.
     assert.deepEqual(manifest.integrations.map(e => e.slug).filter(s => setup[s]?.lead).sort(), ['google-workspace', 'slack']);
-    for (const {slug: s} of manifest.integrations) if (!setup[s]?.lead) assert.ok(!html(s).includes(' id="setup"') && html(s).split('class="ig-pill"').length === 2, s);
+    for (const {slug: s} of manifest.integrations) if (!setup[s]?.lead) assert.ok(!html(s).includes(' id="setup"') && html(s).includes('<div class="ig-box">') && html(s).split('class="ig-pill"').length === 2, s);
   });
   test('one the hub holds back has its steps ready, so it can be published the day it is offered', () => {
     const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json'));

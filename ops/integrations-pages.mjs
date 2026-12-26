@@ -90,13 +90,13 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const accounts = e => e.accounts && !['none', 'extension_pair'].includes(e.sign_in[0]);
   // A step as the page shows it: the way to Pill is a link, and the place in Settings is what to look for.
   const step = s => `<li><span>${esc(s).replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>').replace(/\b[Cc]hoose (Connect\b|Add .+?(?=\.|, and enter| and enter))/, m => m.replace(/(?<=hoose ).+/, '<b>$&</b>'))}</span></li>`;
-  // What a sign-in alone does not do, said before the install: a link in it, [words](#id), goes to a place on the same page. Few have
-  // one. It is set at the size of the facts, so the install under it stays on the first screen, and here rather than in
-  // integrations.css, whose hash is in the address every page under /integrations/ asks for it by.
-  const lead = e => {
-    const says = copy.setup[e.slug]?.lead;
-    return says ? `\n    <p class="ig-pill" style="max-width:54ch;font-size:var(--small)">${esc(says).replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>')}</p>` : '';
-  };
+  // What a sign-in alone does not do, for the few that have a lead: what it needs is said before the install, as large as the line on
+  // Pill above it, and what it may do and where that goes right after. A link in it, [words](#id), goes to a place on the same page,
+  // and a word with a hyphen is never broken at it. The button has the same room over and under it, little enough that all of it is
+  // on the first screen of a short laptop and a small phone. That is set here and not in integrations.css, whose hash is in the
+  // address every page under /integrations/ asks for it by.
+  const lead = e => copy.setup[e.slug]?.lead, ROOM = 'clamp(16px,1.6vw,24px)';
+  const says = (s, style = '') => `<p class="ig-pill"${style}>${esc(s).replace(/\w+-\w+/g, '<span style="white-space:nowrap">$&</span>').replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>').replaceAll('\u00a0', '&nbsp;')}</p>`;
   const reach = e => {
     const v = words(e), r = copy.reach;
     return [
@@ -152,7 +152,9 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
     return fill(detail, {
       icon: svg(e.slug), name: esc(e.name), size: size(e), cat: esc(c.label), anchor: c.anchor,
       lede: esc(e.summary + '.'), intro: esc(copy.intro),
-      lead: lead(e), setupId: lead(e) ? ' id="setup"' : '',
+      needs: lead(e) ? `\n    ${says(lead(e).beforeInstall)}` : '', setupId: lead(e) ? ' id="setup"' : '',
+      room: lead(e) ? ` style="padding-top:${ROOM}"` : '',
+      then: lead(e) ? `\n      ${says(lead(e).afterInstall, ` style="margin-top:${ROOM}"`)}` : '',
       only: only ? `\n      <p class="ig-only">${copy.platformNote[only]}</p>` : '',
       facts: facts(e).map(([t, d]) => `        <dt>${t}</dt><dd>${d}</dd>`).join('\n'),
       setup: `${free ? 'Use' : 'Open'} ${esc(e.name)} in Pill`,

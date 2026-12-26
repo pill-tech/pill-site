@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Slack integration: Pill</title>
-<meta name="description" content="Connect Slack to Pill with your own private app from Pill’s manifest. Start Read-only or approve posts in Inbox; direct to Slack’s MCP server.">
+<meta name="description" content="Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.">
 <link rel="canonical" href="https://pill.dev/integrations/slack/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/slack/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Slack integration: Pill">
-<meta property="og:description" content="Connect Slack to Pill with your own private app from Pill’s manifest. Start Read-only or approve posts in Inbox; direct to Slack’s MCP server.">
+<meta property="og:description" content="Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Slack integration: Pill">
-<meta name="twitter:description" content="Connect Slack to Pill with your own private app from Pill’s manifest. Start Read-only or approve posts in Inbox; direct to Slack’s MCP server.">
+<meta name="twitter:description" content="Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/slack/",
       "url": "https://pill.dev/integrations/slack/",
       "name": "Slack",
-      "description": "Connect Slack to Pill with your own private app from Pill’s manifest. Start Read-only or approve posts in Inbox; direct to Slack’s MCP server.",
+      "description": "Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -157,9 +157,10 @@
     <h1 class="ig-h1">Slack in <span class="nm" translate="no">Pill</span></h1>
     <p class="lede">Channels, threads and direct messages.</p>
     <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
-    <p class="ig-pill" style="max-width:54ch;font-size:var(--small)">Slack requires your own private app, not just a normal sign-in: follow the <a href="#setup">setup steps</a> to create it from <span class="nm" translate="no">Pill</span>’s manifest, paste its Client ID and Client Secret, then sign in. Start Read-only to summarize channels and find decisions, or grant Standard to post messages after Inbox approval. Requests go straight from your Hub to Slack’s MCP server, never through <span class="nm" translate="no">Pill</span>’s servers; what agents read goes to your AI provider.</p>
-    <div class="ig-box">
+    <p class="ig-pill">Slack in <span class="nm" translate="no">Pill</span> needs a private workspace app from <span class="nm" translate="no">Pill</span>’s manifest, not a normal <span style="white-space:nowrap">sign-in</span> (<a href="#setup">setup&nbsp;steps</a>).</p>
+    <div class="ig-box" style="padding-top:clamp(16px,1.6vw,24px)">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
+      <p class="ig-pill" style="margin-top:clamp(16px,1.6vw,24px)">Start <span style="white-space:nowrap">Read-only</span> to summarize channels; use Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, bypassing <span class="nm" translate="no">Pill</span>’s servers; what agents read goes to your AI provider.</p>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#everyday-personal">Everyday &amp; personal</a></dd>
         <dt>Sign-in</dt><dd>OAuth 2.0, with your own app</dd>
