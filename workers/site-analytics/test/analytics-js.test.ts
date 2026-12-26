@@ -710,7 +710,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
     "cta:download-share-link", "cta:download-support", "cta:film-bar-download", "cta:film-direct", "cta:film-end-download", "cta:film-open",
-    "cta:footer-download", "cta:footer-support", "cta:header-download", "cta:hero-share-link", "cta:nav-demo",
+    "cta:footer-download", "cta:footer-press-kit", "cta:footer-support", "cta:header-download", "cta:hero-share-link", "cta:nav-demo",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
