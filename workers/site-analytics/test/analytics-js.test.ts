@@ -773,7 +773,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   assert.deepEqual(outbound, ["header:github", "hero:github-releases", "download:github-releases", "download:discord", "footer:github", "footer:discord", "footer:x"]);
   assert.equal((home.match(/href="https:\/\/pill\.dev\/discord"/g) ?? []).length, 2);
   const support = [...PUBLIC("support/index.html").matchAll(/data-outbound="([^"]*)"/g)].map((m) => m[1]);
-  assert.deepEqual(support, ["header:github", "support:issues", "support:docs", "support:discord", "support:issues", "footer:github", "footer:discord", "footer:x"]);
+  assert.deepEqual(support, ["header:github", "support:issues", "support:docs", "support:discord", "support:discord", "support:issues", "footer:github", "footer:discord", "footer:x"]);
   const packages = ["x64", "arm64"].flatMap((cpu) => ["deb", "rpm", "appimage"].map((kind) => `linux-${cpu}-${kind}`));
   const dl = ["hero-mac:mac", "dl:mac", ...packages.flatMap((p) => [`hero-${p}:${p}`, `dl:${p}`])];
   for (const n of [...track, ...demo, ...outbound, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl]) assert.equal(cleanTarget(n), n, n);
