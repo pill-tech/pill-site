@@ -1752,10 +1752,13 @@ class TestWaeSql(unittest.TestCase):
         pairs = wae.relay_pairs_sql("2026-12-01")
         self.assertIn("SELECT blob2 AS hub, blob5 AS channel FROM", pairs)
         self.assertIn("GROUP BY hub, channel ORDER BY hub, channel LIMIT", pairs)
-        self.assertIn("WHERE blob1 = 'hub_heartbeat' AND blob2 != '' AND "
-                      "blob5 NOT IN ('internal', 'dev') AND", pairs)
-        # A bare disconnect, however long the session, is not an active day any more.
-        for gone in ("hub_online", "tunnel_open", "hub_offline", "double1", " OR "):
+        # Any one of the three signals, all of them on a counted channel and on that day.
+        self.assertIn("WHERE (blob1 IN ('hub_heartbeat', 'tunnel_open') OR "
+                      "(blob1 = 'hub_offline' AND blob3 IN ('light', 'moderate', 'heavy') AND "
+                      "toUnixTimestamp(timestamp) - double1 / 1000 >= "
+                      "toUnixTimestamp(toDateTime('2026-12-01 00:00:00')))) AND blob2 != '' AND "
+                      "blob5 NOT IN ('internal', 'dev') AND timestamp >=", pairs)
+        for gone in ("hub_online", "tunnel_close", "push_wake", "idle"):
             self.assertNotIn(gone, pairs)
 
     def test_allowlist_and_validation(self):
@@ -3890,68 +3893,47 @@ class TestLaunchAccuracy(TmpDir):
         self.assertIn("timestamp >= toDateTime('2026-12-08 00:00:00')", median[0])
 
 
-# --- relay channel & heartbeat-only active hubs (schema v2) ------------------------------
+# --- relay channel (schema v2) & what makes a remote hub active ---------------------------
 
 HUB_S, HUB_U, HUB_R, HUB_QA, HUB_DEV, HUB_INT, HUB_MIX = (
     f"{c * 16}" for c in "56789ab")
+HOUR_MS = 3600 * 1000
 
-# (event, hub, channel, duration_ms, active_clients): one fake UTC day of relay events.
+# (event, hub, channel, intensity, duration_ms, active_clients, time): one UTC day of relay
+# events, 2026-12-08 unless the time names another.
 RELAY_RAW = (
-    ("hub_heartbeat", HUB_S, "stable", 0, 2),
-    ("hub_heartbeat", HUB_R, "", 0, 1),            # before the hub upgraded...
-    ("hub_heartbeat", HUB_R, "redpill", 0, 1),     # ...and after, the same day
-    ("hub_offline", HUB_QA, "", 2 * 3600 * 1000, 0),   # kept QA sandbox: no heartbeat at all
-    ("hub_online", HUB_QA, "", 0, 0),
-    ("hub_heartbeat", HUB_DEV, "dev", 0, 1),
-    ("hub_heartbeat", HUB_INT, "internal", 0, 1),
-    ("hub_heartbeat", HUB_MIX, "dev", 0, 1),
-    ("hub_heartbeat", HUB_MIX, "stable", 0, 1),
-    ("tunnel_open", HUB_S, "stable", 0, 0),
-    ("tunnel_open", HUB_DEV, "dev", 0, 0),
+    ("hub_heartbeat", HUB_S, "stable", "light", 0, 2, "10:00:00"),
+    ("hub_heartbeat", HUB_R, "", "light", 0, 1, "10:00:00"),          # before it upgraded...
+    ("hub_heartbeat", HUB_R, "redpill", "light", 0, 1, "11:00:00"),   # ...and after
+    ("hub_online", HUB_QA, "", "", 0, 0, "10:00:00"),
+    ("hub_offline", HUB_QA, "", "idle", 2 * HOUR_MS, 0, "12:00:00"),  # kept QA sandbox
+    ("hub_heartbeat", HUB_DEV, "dev", "light", 0, 1, "10:00:00"),
+    ("hub_heartbeat", HUB_INT, "internal", "light", 0, 1, "10:00:00"),
+    ("hub_heartbeat", HUB_MIX, "dev", "light", 0, 1, "10:00:00"),
+    ("hub_heartbeat", HUB_MIX, "stable", "light", 0, 1, "10:00:00"),
+    ("tunnel_open", HUB_S, "stable", "", 0, 1, "10:00:00"),
+    ("tunnel_open", HUB_DEV, "dev", "", 0, 1, "10:00:00"),
 )
 
 
 def relay_answer(raw=RELAY_RAW, day="2026-12-08"):
-    """A fake WAE that evaluates the relay WHERE clauses it is sent over `raw`; every other
+    """A fake WAE that runs the relay SQL as written over `raw`, in SQLite; every other
     dataset answers as wae_answer."""
+    mem = sqlite3.connect(":memory:")
+    mem.row_factory = sqlite3.Row
+    mem.create_function("toDateTime", 1, lambda s: s)
+    mem.create_function("toUnixTimestamp", 1, lambda s: int(
+        dt.datetime.fromisoformat(s).replace(tzinfo=dt.timezone.utc).timestamp()))
+    mem.execute("CREATE TABLE pill_relay_analytics (timestamp, blob1, blob2, blob3, blob4, "
+                "blob5, double1, double2, _sample_interval)")
+    mem.executemany("INSERT INTO pill_relay_analytics VALUES (?, ?, ?, ?, 'US', ?, ?, ?, 1)", [
+        (at if " " in at else f"{day} {at}", ev, hub, bucket, ch, dur, ac)
+        for ev, hub, ch, bucket, dur, ac, at in raw])
+
     def answer(sql):
         if "FROM pill_relay_analytics" not in sql:
             return wae_answer(sql, day)
-        if f"toDateTime('{day} 00:00:00')" not in sql.split("AND timestamp <")[0]:
-            return []
-        limit, offset = _limit_offset(sql)
-        rows = list(raw)
-        if "blob2 AS hub" in sql:
-            ok = []
-            for ev, hub, ch, dur, _ac in rows:
-                if not hub:
-                    continue
-                hit = ev == "hub_heartbeat" and "blob1 = 'hub_heartbeat'" in sql
-                # The pre-v2 clause, honoured if it ever comes back:
-                hit = hit or (ev == "hub_offline" and "blob1 = 'hub_offline'" in sql
-                              and dur >= 15 * 60 * 1000)
-                if hit and "blob5 NOT IN ('internal', 'dev')" in sql and \
-                        ch in ("internal", "dev"):
-                    hit = False
-                if hit:
-                    ok.append((hub, ch))
-            got = [{"hub": h, "channel": ch} for h, ch in sorted(set(ok))]
-        else:
-            self_check = "blob5 AS channel" in sql
-            assert self_check, sql
-            agg = {}
-            for ev, hub, ch, dur, ac in rows:
-                k = (ev, "", "US", ch)
-                a = agg.setdefault(k, [0, set(), 0, 0])
-                a[0] += 1
-                a[1].add(hub)
-                a[2] += ac
-                a[3] += dur
-            got = [{"event": k[0], "intensity_bucket": k[1], "country": k[2], "channel": k[3],
-                    "events_count": str(a[0]), "unique_hubs": str(len(a[1])),
-                    "active_clients_sum": str(a[2]), "duration_ms_sum": str(a[3])}
-                   for k, a in sorted(agg.items())]
-        return got[offset:offset + limit] if limit is not None else got
+        return [{k: str(r[k]) for k in r.keys()} for r in mem.execute(sql)]
     return answer
 
 
@@ -4014,7 +3996,7 @@ def make_v2_store(path):
 
 
 class TestRelayChannel(TmpDir):
-    """#36442: hub_heartbeat-only active days, the relay channel (blob5) and scope=public."""
+    """What makes a remote hub active, the relay channel (blob5) and scope=public."""
 
     def sync(self, c, raw=RELAY_RAW):
         ctx = make_ctx(wae_http(relay_answer(raw)), env=WAE_ENV)
@@ -4023,13 +4005,21 @@ class TestRelayChannel(TmpDir):
         finally:
             c.commit()
 
-    def test_zero_heartbeat_offline_hub_and_ignored_channels_never_active(self):
+    def active(self, *raw):
+        """The hubs a day of these events leaves active, after a sync into a fresh store."""
+        c = db.open_db(os.path.join(self.tmp.name, f"active-{len(os.listdir(self.tmp.name))}"))
+        self.addCleanup(c.close)
+        self.assertEqual(self.sync(c, raw)["relay"]["status"], "ok")
+        return {(d, h): ch for d, h, ch in c.execute(
+            "SELECT day, hub_cohort_hash, channel FROM relay_active_days")}
+
+    def test_idle_offline_hub_and_ignored_channels_never_active(self):
         c = self.conn()
         out = self.sync(c)
         self.assertEqual(out["relay"]["status"], "ok")
         active = dict(c.execute("SELECT hub_cohort_hash, channel FROM relay_active_days "
                                 "WHERE day = '2026-12-08'"))
-        # The QA hub sat connected for 2h but never sent a heartbeat: not active. Hubs only on
+        # The QA hub sat connected for 2h with no traffic: not active. Hubs only on
         # dev/internal are not either; a hub on dev and stable counts as stable.
         self.assertEqual(active, {HUB_S: "stable", HUB_R: "redpill", HUB_MIX: "stable"})
         self.assertEqual(out["relay"]["relay_pairs"], 3)
@@ -4045,6 +4035,61 @@ class TestRelayChannel(TmpDir):
         # Re-rolling is idempotent.
         self.sync(c)
         self.assertEqual(c.execute("SELECT COUNT(*) FROM relay_active_days").fetchone()[0], 3)
+
+    def test_a_tunnel_makes_a_hub_active_without_a_heartbeat(self):
+        # Used for its first few minutes, then nothing woke the relay's object until the hub
+        # went offline two hours later: no heartbeat was ever written.
+        D = "2026-12-08"
+        online = ("hub_online", HUB_U, "stable", "", 0, 0, "10:00:00")
+        tunnels = tuple(("tunnel_open", HUB_U, "stable", "", 0, 1, f"10:{m}:00")
+                        for m in ("01", "03", "08"))
+        offline = ("hub_offline", HUB_U, "stable", "moderate", 2 * HOUR_MS, 0, "12:00:00")
+        self.assertEqual(self.active(online, *tunnels, offline), {(D, HUB_U): "stable"})
+        self.assertEqual(self.active(online, *tunnels), {(D, HUB_U): "stable"})   # still on
+        self.assertEqual(self.active(online), {})
+        self.assertEqual(self.active(*(t[:2] + ("dev",) + t[3:] for t in tunnels),
+                                     *(t[:1] + (HUB_INT, "internal") + t[3:] for t in tunnels),
+                                     *(t[:1] + ("",) + t[2:] for t in tunnels)), {})
+
+    def test_a_disconnect_counts_only_with_traffic(self):
+        def off(bucket, ch="stable", dur=2 * HOUR_MS):
+            return self.active(("hub_offline", HUB_U, ch, bucket, dur, 0, "12:00:00"))
+        for bucket in ("light", "moderate", "heavy"):
+            self.assertEqual(off(bucket), {("2026-12-08", HUB_U): "stable"}, bucket)
+            for ch in ("dev", "internal"):
+                self.assertEqual(off(bucket, ch), {}, (bucket, ch))
+        for bucket in ("idle", ""):
+            for dur in (30 * 1000, 2 * HOUR_MS):    # an ephemeral burst, a kept QA sandbox
+                self.assertEqual(off(bucket, dur=dur), {}, (bucket, dur))
+
+    def test_a_disconnect_never_counts_traffic_of_the_day_before(self):
+        # Used on the 7th, shut down on the 8th. What the disconnect reports is all since the
+        # last heartbeat (none here), so only the tunnel's own day was active: no D1 return.
+        used = ("tunnel_open", HUB_U, "stable", "", 0, 1, "2026-12-07 20:00:00")
+        off = ("hub_offline", HUB_U, "stable", "moderate", 13 * HOUR_MS, 0)
+        self.assertEqual(self.active(used, off + ("2026-12-08 09:00:00",)),
+                         {("2026-12-07", HUB_U): "stable"})
+        # A session begun at midnight or later is that day's.
+        self.assertEqual(self.active(off + ("2026-12-08 13:00:00",)),
+                         {("2026-12-08", HUB_U): "stable"})
+
+    def test_resync_adds_a_hub_the_heartbeat_rule_missed(self):
+        c = self.conn()
+        db.replace_relay_day(c, "2026-12-08", [(HUB_S, "stable")])     # as stored before
+        db.recompute_relay_cohorts(c)
+        c.commit()
+        raw = RELAY_RAW + (("tunnel_open", HUB_U, "stable", "", 0, 1, "2026-12-07 20:00:00"),
+                           ("tunnel_open", HUB_U, "stable", "", 0, 1, "10:00:00"))
+        for _ in range(2):                                             # and is idempotent
+            self.assertEqual(self.sync(c, raw)["relay"]["relay_pairs"], 5)
+            self.assertEqual(dict(c.execute("SELECT hub_cohort_hash, first_seen_day FROM "
+                                            "relay_cohorts")),
+                             {HUB_S: "2026-12-08", HUB_R: "2026-12-08", HUB_MIX: "2026-12-08",
+                              HUB_U: "2026-12-07"})
+            m = report.metrics(c, "2026-12-07", "2026-12-08", "public",
+                               cohort_start="2026-12-01")["relay"]
+            self.assertEqual((m["hubs_dau"], m["hubs_mau"], m["new_hubs"]), (3, 3, 3))
+            self.assertEqual(m["retention"]["all"]["d1"]["retained"], 1)
 
     def test_resync_drops_a_qa_hub_counted_by_the_old_offline_rule(self):
         c = self.conn()

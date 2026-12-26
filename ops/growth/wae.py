@@ -37,10 +37,16 @@ is re-rolled whole on every sync, so while it is open it holds today too. The co
 date ('week_to', 'month_to', keyed by day) runs from the bucket's start through that one
 day, so a report that ends on a full day never picks up hubs first seen after it.
 
-A relay hub is active on a UTC day only when it sent a `hub_heartbeat` that day (the
-relay sends one per sustained connection window). A bare `hub_offline`, however long the
-session it closes, no longer counts: kept QA sandbox hubs sit connected but idle for
-hours without a heartbeat and are not users. Hubs on the `internal` or `dev` relay
+A relay hub is active on a UTC day when a device opened a tunnel to it (`tunnel_open`), when
+it sent a `hub_heartbeat`, or when it went offline with traffic no heartbeat had reported (a
+`hub_offline` whose intensity is in RELAY_BUSY). The heartbeat alone misses real use: the
+relay writes one only if something wakes the hub's object 15 minutes or more after it came
+online or last sent one, so a hub used for its first few minutes and then left connected
+never sends any. An idle `hub_offline`, however long the session it closes, does not count:
+kept QA sandbox hubs sit connected for hours with no traffic and are not users. A busy one
+counts only when its session began that same day: the traffic it reports is all since the
+last heartbeat, so a hub used one evening and shut down the next morning would otherwise be
+active, and retained, on a day nobody used it. Hubs on the `internal` or `dev` relay
 channel (RELAY_IGNORED_CHANNELS) never count. A hub seen under several channels on one
 day is stored once, under db.pick_channel ('redpill' over 'stable' over ''), so report
 scope `public` can leave dogfood hubs out. `wae_relay_daily` still rolls up every raw
@@ -87,6 +93,8 @@ PAGE = 10000                 # rows per query
 MAX_PAGES = 20               # per day and query: past this, the day is truncated
 FLEET_KINDS = ("channel_check", "whats_new_check")
 RELAY_IGNORED_CHANNELS = db.RELAY_IGNORED_CHANNELS   # relay blob5: never an active hub
+RELAY_ACTIVE_EVENTS = ("hub_heartbeat", "tunnel_open")
+RELAY_BUSY = ("light", "moderate", "heavy")          # relay blob3 with traffic: not '' or idle
 NON_HUB_UAS = ("", "browser", "curl", "wget", "brew", "other")
 # The desktop app (`pill-desktop/<ver>`, and its update archives fetched by a pre-fix
 # shell): its update fetches are auto-updates of an install, never new downloads, and
@@ -329,10 +337,14 @@ def relay_rollup_sql(day, limit=PAGE, offset=0):
 
 
 def relay_pairs_sql(day, limit=PAGE, offset=0):
-    """The (hub, channel) pairs active on `day`: a heartbeat on a counted channel."""
+    """The (hub, channel) pairs active on `day`, on a counted channel: a tunnel opened, a
+    heartbeat, or a disconnect with unreported traffic from a session begun that day."""
+    began = "toUnixTimestamp(timestamp) - double1 / 1000"
     return (f"SELECT blob2 AS hub, blob5 AS channel FROM {dataset(RELAY)} "
-            f"WHERE blob1 = 'hub_heartbeat' AND blob2 != '' AND "
-            f"blob5 NOT IN {_in(RELAY_IGNORED_CHANNELS)} AND {one_day(day)} "
+            f"WHERE (blob1 IN {_in(RELAY_ACTIVE_EVENTS)} OR (blob1 = 'hub_offline' AND "
+            f"blob3 IN {_in(RELAY_BUSY)} AND "
+            f"{began} >= toUnixTimestamp(toDateTime('{_day(day)} 00:00:00')))) AND "
+            f"blob2 != '' AND blob5 NOT IN {_in(RELAY_IGNORED_CHANNELS)} AND {one_day(day)} "
             f"GROUP BY hub, channel ORDER BY hub, channel" + _page(limit, offset))
 
 
