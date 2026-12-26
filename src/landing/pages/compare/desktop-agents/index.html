@@ -1,0 +1,76 @@
+<main id="main" class="doc">
+  <header class="doc-h">
+    <!-- A step under the other pages' titles: "Compare desktop" then fits one line, and the column beside the text fits a laptop's window. -->
+    <h1 style="font-size:clamp(44px,4.3vw,66px)">Compare desktop AI agents</h1>
+    <p class="lede">Pill compared with Claude Desktop, Claude Code, Cursor (now Grok Build) and Goose across memory, models, tools and privacy.</p>
+    <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-install">Install Pill</a></p>
+    <dl class="facts">
+      <dt>License</dt><dd>MIT, free and open source</dd>
+      <dt>Platforms</dt><dd>macOS and Linux</dd>
+      <dt>App telemetry</dt><dd>Zero</dd>
+      <dt>Integrations</dt><dd><a href="{{p}}integrations/">{{count}} built in</a></dd>
+    </dl>
+  </header>
+  <article class="doc-b">
+    <section class="doc-note" aria-labelledby="direct-answer">
+      <h2 id="direct-answer">How does Pill compare to Claude Desktop, Claude Code, Cursor and Goose for running local AI agents?</h2>
+      <p>Pill is an MIT-licensed, self-hosted workspace where parallel threads in a project share one local memory, wiki and board across multiple AI providers. Claude Desktop and Claude Code center on Anthropic’s models, Cursor (now Grok Build) pairs an AI code editor with local and cloud agents, and Goose is an Apache-2.0 local agent app and CLI.</p>
+    </section>
+
+    <h2>Architecture and shared memory</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Self-hosted Hub on macOS or Linux plus connected machines and optional cloud Sandboxes. Parallel Discussions inside a project share Recall (searchable past conversations), a project wiki, an agent board and live project files, alongside built-in co-editing for Office files, PDFs, media and code.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Anthropic’s native desktop app combines Chat, Cowork (cloud-backed by default, with local VM execution available) and Claude Code, alongside the Claude Code CLI, IDE extensions and web sessions. Claude Code sessions start fresh and persist context in <code>CLAUDE.md</code> or <code>AGENTS.md</code> and per-repository auto memory (<code>MEMORY.md</code>), with subagents, git worktrees, cross-session messaging and experimental Agent Teams.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Renamed from Cursor to Grok Build by SpaceXSI in November 2026 while keeping <code>.cursor/</code> configuration paths. Pairs a desktop IDE and rewritten Agents Window with a terminal UI (<code>grok</code>), web app and mobile apps for parallel local and cloud VM agents, multiplayer Projects and <code>.cursor/rules/</code> or <code>AGENTS.md</code> context files.</dd>
+      <dt>Goose</dt><dd>Apache-2.0 Rust desktop app, CLI and embeddable Agent Client Protocol (ACP) backend under the Linux Foundation’s Agentic AI Foundation (originally created by Block). Centers on individual local sessions saved on disk, with optional memory extensions, YAML recipes and isolated subagents via its <code>summon</code> extension.</dd>
+    </dl>
+
+    <h2>AI models and subscriptions</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Bring supported AI accounts (such as Claude, ChatGPT or Gemini), add API keys or route through a gateway you choose. Different roles in one project can run different providers side by side. Pill itself is free, so you pay only your model providers.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Runs Anthropic’s Claude models through a Claude subscription, an Anthropic API key or third-party cloud platforms (Amazon Bedrock, Google Cloud’s Agent Platform or Microsoft Foundry). Non-Claude model families are not built in.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Multi-model under The X Subscription (and legacy Cursor plans). First-party Grok and Composer models draw from plan usage; third-party models from Anthropic, OpenAI, Google and open-weight providers run on eligible paid tiers via prepaid API credit, alongside Bring-Your-Own-Key (BYOK) where enabled.</dd>
+      <dt>Goose</dt><dd>Connects to over 85 cloud and API providers (including Anthropic, OpenAI, Gemini, OpenRouter and Amazon Bedrock) with your own keys, and can also load supported local models in-process without a separate inference server.</dd>
+    </dl>
+
+    <h2>Built-in integrations and MCP</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Ships <a href="{{p}}integrations/">{{count}} built-in, opt-in integrations</a>: {{cli}} open-source CLI tools, {{localMcp}} local Model Context Protocol (MCP) servers and {{hostedMcp}} hosted MCP integrations. Across the catalog, {{open}} need no sign-in. CLI tools and local MCP servers run on your own machines; your Hub connects directly to hosted MCP servers using outbound connections with no inbound webhooks. Custom plugins use the same schema.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Supports local <code>stdio</code> MCP servers (including one-click <code>.mcpb</code> Desktop Extensions) and remote HTTP, SSE or WebSocket connectors synced through <code>claude.ai</code>, plus MCP channels for pushing events into sessions and enterprise extension allowlists.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Supports local <code>stdio</code> and remote SSE or Streamable HTTP MCP servers via <code>.cursor/mcp.json</code>, <code>config.toml</code> or web team settings, alongside IDE extensions and GitHub, GitLab, Slack, Microsoft Teams, Linear and Jira integrations for cloud agents.</dd>
+      <dt>Goose</dt><dd>Built around MCP extensions (<code>builtin</code>, <code>platform</code>, local <code>stdio</code> and remote <code>streamable_http</code>), with an official directory of over 70 extensions plus external MCP servers and interactive MCP Apps UI components.</dd>
+    </dl>
+
+    <h2>Approvals, autonomy and project isolation</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Each project’s autonomy dial sets what runs on its own and what waits as an Ask in Inbox, paired with per-project integration grants by tier (such as Read-only or Standard). Separate projects keep separate Recall, wiki, board and grants; open projects’ Hives can ask each other for updates or handoffs, while a sealed compartment walls its projects off in both directions. Local commands can run in an Isolated VM that holds no model credentials, and secrets pasted in sealed Inbox forms stay out of chat and transcripts.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Deterministic permission rules (<code>allow</code>, <code>ask</code>, <code>deny</code>), <code>PreToolUse</code> hooks and permission modes (including <code>auto</code> classifier review, manual approval and plan mode), with OS-level sandboxing in Claude Code, explicit folder mounting in Claude Desktop and managed enterprise policies.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Agent, Plan and Ask modes (plus Auto and Always-approve in the terminal UI), command allowlists, lifecycle hooks, local terminal sandboxing (<code>sandbox.json</code> and <code>permissions.json</code>), <code>.cursorignore</code> exclusions and isolated VMs for cloud agents.</dd>
+      <dt>Goose</dt><dd>Three per-session permission modes (<code>auto</code>, <code>approve</code> and <code>smart_approve</code>), per-tool rules in <code>permission.yaml</code>, pattern-based prompt-injection checks and an optional Adversary Mode reviewer agent. Subagents run in isolated contexts (and are disabled in <code>approve</code> and <code>smart_approve</code>); Goose runs under your OS user account without an OS sandbox.</dd>
+    </dl>
+
+    <h2>License, platforms, storage and telemetry</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>MIT License. Runs on macOS and Linux (Windows isn’t supported yet), with a companion Android app from <a href="https://fdroid.pill.dev/">Pill’s F-Droid repository</a> (this build has no push notifications). Files, conversations, shared project memory and encrypted keys are stored on your Hub and connected machines; your chosen AI provider receives prompts and context, which can include file contents and tool results, and connected apps or optional cloud Sandboxes receive data for tasks you run through them. Zero app telemetry or crash reporting; automatic Hub update checks to releases.pill.dev can be turned off, the desktop app checks at launch at most once a day, and the optional end-to-end encrypted pill.link relay is off by default.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Proprietary. Runs on macOS, Windows and Linux (Claude Desktop for Linux in beta on Ubuntu and Debian). Claude Code stores local session transcripts on disk (30-day default cleanup in CLI), while cloud Cowork and web sessions store state on Anthropic servers. Claude Code sends operational metrics and redacted error reports by default (opt out via <code>DISABLE_TELEMETRY=1</code> and <code>DISABLE_ERROR_REPORTING=1</code>); consumer model-training consent is managed in Privacy settings.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Proprietary. Runs on macOS, Windows and Linux, plus web, iOS and Android for cloud agents. Standard Privacy Mode enforces no training and Zero Data Retention across most routed models (cloud agents use encrypted temporary cloud VMs; personal BYOK keys fall outside ZDR commitments). Enterprise deployments offer OpenTelemetry export and system-level telemetry controls.</dd>
+      <dt>Goose</dt><dd>Apache-2.0 open source. Runs on macOS, Linux and Windows (desktop app and CLI). Stores sessions locally on disk and credentials in the system keyring or <code>secrets.yaml</code>. Anonymous usage telemetry (PostHog) is opt-in on first run and can be disabled anytime (<code>GOOSE_DISABLE_TELEMETRY=1</code>), with optional OpenTelemetry export.</dd>
+    </dl>
+
+    <h2>When each tool fits best</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Choose Pill</dt><dd>When you want an MIT-licensed, self-hosted workspace on macOS or Linux where parallel threads share one project’s memory, wiki and board across multiple AI providers, with a per-project autonomy dial, {{count}} opt-in integrations and zero app telemetry.</dd>
+      <dt>Choose Claude Desktop and Code</dt><dd>When you standardize on Anthropic’s Claude models, want native macOS, Windows and Linux desktop, CLI and IDE workflows with first-party MCP and Cowork support, or deploy through Amazon Bedrock, Google Cloud’s Agent Platform or Microsoft Foundry.</dd>
+      <dt>Choose Cursor (Grok Build)</dt><dd>When you want an AI-first code editor for inline diffs and refactoring, fast switching between Grok, Composer and third-party coding models, and hosted cloud VMs connected to GitHub, Slack or Linear.</dd>
+      <dt>Choose Goose</dt><dd>When you want a lightweight Apache-2.0 local agent across macOS, Linux and Windows, direct in-process local model loading without a separate server, or an embeddable Rust and ACP runtime (<code>oi-kit</code>) inside your own application.</dd>
+    </dl>
+
+    <h2>Run Pill on your own computer</h2>
+    <p class="actions" style="margin-top:20px"><a class="button" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-install-end">Install Pill</a></p>
+    <dl class="doc-qa" style="margin-top:28px;text-wrap:pretty">
+      <dt><a href="{{p}}use-cases/local-first-ai-workspace/">Local-first AI workspace</a></dt><dd>What your Hub stores, what AI providers receive and how projects stay separate</dd>
+      <dt><a href="{{p}}integrations/">Integrations</a></dt><dd>All {{count}} built-in CLI and MCP connections, with setup and access tiers</dd>
+      <dt><a href="{{p}}privacy/">Privacy policy</a></dt><dd>What Pill counts, update checks and the optional pill.link relay</dd>
+    </dl>
+  </article>
+</main>

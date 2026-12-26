@@ -101,6 +101,7 @@ const PAGES = [
   {key: 'support', file: 'support/index.html', title: 'Support: Pill', crumb: 'Support', desc: 'Get help with Pill: email, GitHub issues, docs, and pairing your phone.', analytics: true},
   {key: 'terms', file: 'terms/index.html', title: 'Terms of use and End-User License Agreement (EULA): Pill', crumb: 'Terms of use and EULA', desc: 'The terms for using Pill and pill.dev, and the End-User License Agreement (EULA) for the Pill software.', analytics: true},
   {key: 'use-cases/local-first-ai-workspace', file: 'use-cases/local-first-ai-workspace/index.html', title: 'Local-first AI workspace with shared memory: Pill', crumb: 'Local-first AI workspace', desc: 'Self-host Pill on macOS or Linux. See what your Hub stores, what AI providers receive and how agents share project memory.', analytics: true},
+  {key: 'compare/desktop-agents', file: 'compare/desktop-agents/index.html', title: 'Pill vs Claude Desktop, Claude Code, Cursor and Goose', crumb: 'Compare desktop AI agents', desc: 'Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.', analytics: true},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},

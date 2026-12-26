@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Pill vs Claude Desktop, Claude Code, Cursor and Goose</title>
+<meta name="description" content="Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.">
+<link rel="canonical" href="https://pill.dev/compare/desktop-agents/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/compare/desktop-agents/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Pill vs Claude Desktop, Claude Code, Cursor and Goose">
+<meta property="og:description" content="Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Pill vs Claude Desktop, Claude Code, Cursor and Goose">
+<meta name="twitter:description" content="Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/compare/desktop-agents/",
+      "url": "https://pill.dev/compare/desktop-agents/",
+      "name": "Compare desktop AI agents",
+      "description": "Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/compare/desktop-agents/#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/compare/desktop-agents/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare desktop AI agents",
+          "item": "https://pill.dev/compare/desktop-agents/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-compare-desktop-agents">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc">
+  <header class="doc-h">
+    <h1 style="font-size:clamp(44px,4.3vw,66px)">Compare desktop AI agents</h1>
+    <p class="lede"><span class="nm" translate="no">Pill</span> compared with Claude Desktop, Claude Code, Cursor (now Grok Build) and Goose across memory, models, tools and privacy.</p>
+    <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="/#download" data-track="cta:compare-install">Install <span class="nm" translate="no">Pill</span></a></p>
+    <dl class="facts">
+      <dt>License</dt><dd>MIT, free and open source</dd>
+      <dt>Platforms</dt><dd>macOS and Linux</dd>
+      <dt>App telemetry</dt><dd>Zero</dd>
+      <dt>Integrations</dt><dd><a href="/integrations/">240 built in</a></dd>
+    </dl>
+  </header>
+  <article class="doc-b">
+    <section class="doc-note" aria-labelledby="direct-answer">
+      <h2 id="direct-answer">How does <span class="nm" translate="no">Pill</span> compare to Claude Desktop, Claude Code, Cursor and Goose for running local AI agents?</h2>
+      <p><span class="nm" translate="no">Pill</span> is an MIT-licensed, self-hosted workspace where parallel threads in a project share one local memory, wiki and board across multiple AI providers. Claude Desktop and Claude Code center on Anthropic’s models, Cursor (now Grok Build) pairs an AI code editor with local and cloud agents, and Goose is an Apache-2.0 local agent app and CLI.</p>
+    </section>
+
+    <h2>Architecture and shared memory</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Self-hosted Hub on macOS or Linux plus connected machines and optional cloud Sandboxes. Parallel Discussions inside a project share Recall (searchable past conversations), a project wiki, an agent board and live project files, alongside built-in co-editing for Office files, PDFs, media and code.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Anthropic’s native desktop app combines Chat, Cowork (cloud-backed by default, with local VM execution available) and Claude Code, alongside the Claude Code CLI, IDE extensions and web sessions. Claude Code sessions start fresh and persist context in <code translate="no">CLAUDE.md</code> or <code translate="no">AGENTS.md</code> and per-repository auto memory (<code translate="no">MEMORY.md</code>), with subagents, git worktrees, cross-session messaging and experimental Agent Teams.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Renamed from Cursor to Grok Build by SpaceXSI in November 2026 while keeping <code translate="no">.cursor/</code> configuration paths. Pairs a desktop IDE and rewritten Agents Window with a terminal UI (<code translate="no">grok</code>), web app and mobile apps for parallel local and cloud VM agents, multiplayer Projects and <code translate="no">.cursor/rules/</code> or <code translate="no">AGENTS.md</code> context files.</dd>
+      <dt>Goose</dt><dd>Apache-2.0 Rust desktop app, CLI and embeddable Agent Client Protocol (ACP) backend under the Linux Foundation’s Agentic AI Foundation (originally created by Block). Centers on individual local sessions saved on disk, with optional memory extensions, YAML recipes and isolated subagents via its <code translate="no">summon</code> extension.</dd>
+    </dl>
+
+    <h2>AI models and subscriptions</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Bring supported AI accounts (such as Claude, ChatGPT or Gemini), add API keys or route through a gateway you choose. Different roles in one project can run different providers side by side. <span class="nm" translate="no">Pill</span> itself is free, so you pay only your model providers.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Runs Anthropic’s Claude models through a Claude subscription, an Anthropic API key or third-party cloud platforms (Amazon Bedrock, Google Cloud’s Agent Platform or Microsoft Foundry). Non-Claude model families are not built in.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Multi-model under The X Subscription (and legacy Cursor plans). First-party Grok and Composer models draw from plan usage; third-party models from Anthropic, OpenAI, Google and open-weight providers run on eligible paid tiers via prepaid API credit, alongside Bring-Your-Own-Key (BYOK) where enabled.</dd>
+      <dt>Goose</dt><dd>Connects to over 85 cloud and API providers (including Anthropic, OpenAI, Gemini, OpenRouter and Amazon Bedrock) with your own keys, and can also load supported local models in-process without a separate inference server.</dd>
+    </dl>
+
+    <h2>Built-in integrations and MCP</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Ships <a href="/integrations/">240 built-in, opt-in integrations</a>: 115 open-source CLI tools, 25 local Model Context Protocol (MCP) servers and 100 hosted MCP integrations. Across the catalog, 80 need no sign-in. CLI tools and local MCP servers run on your own machines; your Hub connects directly to hosted MCP servers using outbound connections with no inbound webhooks. Custom plugins use the same schema.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Supports local <code translate="no">stdio</code> MCP servers (including one-click <code translate="no">.mcpb</code> Desktop Extensions) and remote HTTP, SSE or WebSocket connectors synced through <code translate="no">claude.ai</code>, plus MCP channels for pushing events into sessions and enterprise extension allowlists.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Supports local <code translate="no">stdio</code> and remote SSE or Streamable HTTP MCP servers via <code translate="no">.cursor/mcp.json</code>, <code translate="no">config.toml</code> or web team settings, alongside IDE extensions and GitHub, GitLab, Slack, Microsoft Teams, Linear and Jira integrations for cloud agents.</dd>
+      <dt>Goose</dt><dd>Built around MCP extensions (<code translate="no">builtin</code>, <code translate="no">platform</code>, local <code translate="no">stdio</code> and remote <code translate="no">streamable_http</code>), with an official directory of over 70 extensions plus external MCP servers and interactive MCP Apps UI components.</dd>
+    </dl>
+
+    <h2>Approvals, autonomy and project isolation</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Each project’s autonomy dial sets what runs on its own and what waits as an Ask in Inbox, paired with per-project integration grants by tier (such as Read-only or Standard). Separate projects keep separate Recall, wiki, board and grants; open projects’ Hives can ask each other for updates or handoffs, while a sealed compartment walls its projects off in both directions. Local commands can run in an Isolated VM that holds no model credentials, and secrets pasted in sealed Inbox forms stay out of chat and transcripts.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Deterministic permission rules (<code translate="no">allow</code>, <code translate="no">ask</code>, <code translate="no">deny</code>), <code translate="no">PreToolUse</code> hooks and permission modes (including <code translate="no">auto</code> classifier review, manual approval and plan mode), with OS-level sandboxing in Claude Code, explicit folder mounting in Claude Desktop and managed enterprise policies.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Agent, Plan and Ask modes (plus Auto and Always-approve in the terminal UI), command allowlists, lifecycle hooks, local terminal sandboxing (<code translate="no">sandbox.json</code> and <code translate="no">permissions.json</code>), <code translate="no">.cursorignore</code> exclusions and isolated VMs for cloud agents.</dd>
+      <dt>Goose</dt><dd>Three per-session permission modes (<code translate="no">auto</code>, <code translate="no">approve</code> and <code translate="no">smart_approve</code>), per-tool rules in <code translate="no">permission.yaml</code>, pattern-based prompt-injection checks and an optional Adversary Mode reviewer agent. Subagents run in isolated contexts (and are disabled in <code translate="no">approve</code> and <code translate="no">smart_approve</code>); Goose runs under your OS user account without an OS sandbox.</dd>
+    </dl>
+
+    <h2>License, platforms, storage and telemetry</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>MIT License. Runs on macOS and Linux (Windows isn’t supported yet), with a companion Android app from <a href="https://fdroid.pill.dev/"><span class="nm" translate="no">Pill</span>’s F-Droid repository</a> (this build has no push notifications). Files, conversations, shared project memory and encrypted keys are stored on your Hub and connected machines; your chosen AI provider receives prompts and context, which can include file contents and tool results, and connected apps or optional cloud Sandboxes receive data for tasks you run through them. Zero app telemetry or crash reporting; automatic Hub update checks to releases.pill.dev can be turned off, the desktop app checks at launch at most once a day, and the optional end-to-end encrypted pill.link relay is off by default.</dd>
+      <dt>Claude Desktop and Code</dt><dd>Proprietary. Runs on macOS, Windows and Linux (Claude Desktop for Linux in beta on Ubuntu and Debian). Claude Code stores local session transcripts on disk (30-day default cleanup in CLI), while cloud Cowork and web sessions store state on Anthropic servers. Claude Code sends operational metrics and redacted error reports by default (opt out via <code translate="no">DISABLE_TELEMETRY=1</code> and <code translate="no">DISABLE_ERROR_REPORTING=1</code>); consumer model-training consent is managed in Privacy settings.</dd>
+      <dt>Cursor (Grok Build)</dt><dd>Proprietary. Runs on macOS, Windows and Linux, plus web, iOS and Android for cloud agents. Standard Privacy Mode enforces no training and Zero Data Retention across most routed models (cloud agents use encrypted temporary cloud VMs; personal BYOK keys fall outside ZDR commitments). Enterprise deployments offer OpenTelemetry export and system-level telemetry controls.</dd>
+      <dt>Goose</dt><dd>Apache-2.0 open source. Runs on macOS, Linux and Windows (desktop app and CLI). Stores sessions locally on disk and credentials in the system keyring or <code translate="no">secrets.yaml</code>. Anonymous usage telemetry (PostHog) is opt-in on first run and can be disabled anytime (<code translate="no">GOOSE_DISABLE_TELEMETRY=1</code>), with optional OpenTelemetry export.</dd>
+    </dl>
+
+    <h2>When each tool fits best</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Choose <span class="nm" translate="no">Pill</span></dt><dd>When you want an MIT-licensed, self-hosted workspace on macOS or Linux where parallel threads share one project’s memory, wiki and board across multiple AI providers, with a per-project autonomy dial, 240 opt-in integrations and zero app telemetry.</dd>
+      <dt>Choose Claude Desktop and Code</dt><dd>When you standardize on Anthropic’s Claude models, want native macOS, Windows and Linux desktop, CLI and IDE workflows with first-party MCP and Cowork support, or deploy through Amazon Bedrock, Google Cloud’s Agent Platform or Microsoft Foundry.</dd>
+      <dt>Choose Cursor (Grok Build)</dt><dd>When you want an AI-first code editor for inline diffs and refactoring, fast switching between Grok, Composer and third-party coding models, and hosted cloud VMs connected to GitHub, Slack or Linear.</dd>
+      <dt>Choose Goose</dt><dd>When you want a lightweight Apache-2.0 local agent across macOS, Linux and Windows, direct in-process local model loading without a separate server, or an embeddable Rust and ACP runtime (<code translate="no">oi-kit</code>) inside your own application.</dd>
+    </dl>
+
+    <h2>Run <span class="nm" translate="no">Pill</span> on your own computer</h2>
+    <p class="actions" style="margin-top:20px"><a class="button" style="text-decoration:none" href="/#download" data-track="cta:compare-install-end">Install <span class="nm" translate="no">Pill</span></a></p>
+    <dl class="doc-qa" style="margin-top:28px;text-wrap:pretty">
+      <dt><a href="/use-cases/local-first-ai-workspace/">Local-first AI workspace</a></dt><dd>What your Hub stores, what AI providers receive and how projects stay separate</dd>
+      <dt><a href="/integrations/">Integrations</a></dt><dd>All 240 built-in CLI and MCP connections, with setup and access tiers</dd>
+      <dt><a href="/privacy/">Privacy policy</a></dt><dd>What <span class="nm" translate="no">Pill</span> counts, update checks and the optional pill.link relay</dd>
+    </dl>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+      <a href="/press-kit" data-track="cta:footer-press-kit">Press kit</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span> 1.0</a>
+  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+</footer>
+
+</body>
+</html>
