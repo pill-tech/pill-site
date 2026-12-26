@@ -95,6 +95,11 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 - DNS (`cf --profile main`, zone `pill.dev`): proxied CNAMEs `pill.dev` and `www.pill.dev` -> `pill-site.pages.dev`.
   Redirect rule (`http_request_dynamic_redirect`): `www.pill.dev/*` -> `301 https://pill.dev/*`, path and
   query kept; `/.well-known/` is exempt so Pages domain validation works.
+  A second rule there sends `pill.dev/discord` (any case, with or without the slash) to `302 https://discord.gg/pilldotdev`.
+  It answers before Pages and the Worker, so it is not in `public/_redirects`, drops the query and counts nothing; the
+  site's own links to it are counted as `download:discord`, `support:discord` and `footer:discord`. Pages link the
+  address, never the invite (`--check` fails otherwise). When the server's invite changes, change this rule with it: the
+  old invite stops working at once. Check with `curl -sI https://pill.dev/discord | grep -i location`.
   Zone settings: Always Use HTTPS on, Email Obfuscation off (so the contact address shows as text),
   Browser Cache TTL "respect existing headers" (so `_headers` cache values are what browsers get).
 
