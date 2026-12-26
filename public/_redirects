@@ -5,9 +5,9 @@
 /assets/you-say-yes-poster.webp /assets/you-say-yes-v2.jpg 301
 # Short download URL referenced by install.sh and install.ps1.
 /download /#download 302
-# Press kit v1.0, with or without the slash the other pages end in.
-/press-kit /assets/pill-press-kit-v1.0.zip 302
-/press-kit/ /assets/pill-press-kit-v1.0.zip 302
+# Press kit v1.1, with or without the slash the other pages end in.
+/press-kit /assets/pill-press-kit-v1.1.zip 302
+/press-kit/ /assets/pill-press-kit-v1.1.zip 302
 # Microsoft Sentinel, which the hub holds back for now (HIDDEN_BUILT_IN_INTEGRATIONS): its page's address goes to the directory. A 302,
 # so no browser remembers it once the page is back; these two lines go the day the build makes that page again.
 /integrations/microsoft-sentinel /integrations/ 302
