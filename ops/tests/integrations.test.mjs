@@ -285,7 +285,7 @@ describe('what the build refuses', {concurrency: 4}, () => {
   for (const [where, change] of [
     ['the download strip', s => s.edit(HOME + '11-download.html', t => t.replace('<span>Free</span>', '<span>Pill 1.0.1</span><span>Free</span>'))],
     ['the name of a button', s => s.edit(HOME + '01-hero.html', t => t.replace('aria-label="Download Pill for macOS"', 'aria-label="Download Pill 1.0 for macOS"'))],
-    ['the home footer', s => s.edit('src/landing/partials/footer.html', t => t.replace('Download Pill{{v}}', 'Download Pill 1.0'))],
+    ['the footer', s => s.edit('src/landing/partials/footer.html', t => t.replace('Download Pill</a>', 'Download Pill 1.0</a>'))],
     ['the structured data', s => s.edit('ops/build-flagship.mjs', t => t.replace("operatingSystem: 'macOS, Linux',", "operatingSystem: 'macOS, Linux', softwareVersion: '1.0.1',"))],
   ]) refuses(`a version in ${where} of the home page`, /index\.html: says (?:Pill 1\.0|"softwareVersion")[^,]*, which the next release makes untrue/, change);
   refuses('a page nothing makes any more', /public\/integrations\/gone\/index\.html: nothing makes it/, s => { mkdirSync(join(s.dir, 'public/integrations/gone')); writeFileSync(join(s.dir, 'public/integrations/gone/index.html'), 'x'); });

@@ -130,9 +130,6 @@ const ENT_LEFT = /&(?:#\d+|#x[0-9a-f]+|\w+);/i;
 const FAQ = [...counted(read('pages/home/10-faq.html')).matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map(m => ({q: text(m[1]), a: text(m[2])}));
 
-// The home page names no version: its files are whatever release is the stable one (workers/site-analytics), so a number written here goes stale
-// with the next. The other pages' footers still say this one.
-const VERSION = '1.0';
 const ORG_ID = SITE + '/#organization', SITE_ID = SITE + '/#website';
 const org = {
   '@type': 'Organization', '@id': ORG_ID, name: 'Pill Technologies OÜ', url: SITE,
@@ -182,7 +179,7 @@ function page(pg) {
   // "Integrations" in the bar is that section on the home page, and the directory from anywhere else.
   const nav = fill(keep(read('partials/header.html')).replaceAll('{{i}}', home ? '/integrations/' : '#integrations').replaceAll('{{h}}', home));
   const body = fill(keep(bare(pg.body ?? source(pg.key))));
-  const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home).replaceAll('{{v}}', home && ' ' + VERSION));
+  const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home));
   const head = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
