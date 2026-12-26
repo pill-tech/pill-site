@@ -157,6 +157,13 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 .card > .card-h + .split { margin-top: 0; }
 .split > div > h3:first-child { margin-top: 0; }
 .scroll-x { overflow-x: auto; }
+/* A count beside the card's own figure, never in it: under a hairline, its bars and figures a
+   tone back, so only what the total holds is in full ink. */
+.apart { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.apart-h { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.apart-h h3 { margin: 0; }
+.apart .bars li { color: var(--muted); }
+.apart .track rect.fg { fill: var(--muted); }
 /* Funnel actions: three filters beside the title, five totals, then the table. */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .filters label { min-width: 0; max-width: 100%; }
