@@ -57,6 +57,7 @@
     return Number.isInteger(v) ? NF.format(v) : NF1.format(v);
   }
   function pct(r) { return isNum(r) ? NF1.format(r * 100) + "%" : DASH; }
+  function times(r) { return isNum(r) ? NF1.format(r) + "×" : DASH; }
   function secs(ms) { return isNum(ms) ? NF1.format(ms / 1000) + " s" : DASH; }
   function parseDay(s) { var p = String(s).split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
   function dayStr(t) { return new Date(t).toISOString().slice(0, 10); }
@@ -237,11 +238,11 @@
       case "visitor_days": return "Daily unique sum";
       case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl · " + pct(k.download_conversion) + " conv" +
         (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " emailed" : "");
-      // Homebrew's cask fetches from releases.pill.dev: shown inside that figure, never beside it.
-      case "downloads": return num(k.releases_new) + " releases.pill.dev" +
-        (isNum(k.homebrew) && k.homebrew > 0 ? " (incl. " + num(k.homebrew) + " Homebrew)" : "") +
-        " · " + num(k.github) + " GitHub" +
-        (k.hub_updates || k.install_script_fetches ? " · excl. " + [[k.hub_updates, " hub updates"], [k.install_script_fetches, " script fetches"]]
+      // Files releases.pill.dev served. Homebrew's cask fetches there too: named inside the
+      // figure. GitHub's own count (mirrors and scrapers included) is named as left out.
+      case "downloads": return "Up to " + num(k.unique_max) + " unique" +
+        (isNum(k.homebrew) && k.homebrew > 0 ? " · incl. " + num(k.homebrew) + " Homebrew" : "") +
+        (k.github || k.hub_updates || k.install_script_fetches ? " · excl. " + [[k.github, " GitHub"], [k.hub_updates, " hub updates"], [k.install_script_fetches, " script fetches"]]
           .filter(function (x) { return x[0]; }).map(function (x) { return num(x[0]) + x[1]; }).join(", ") : "");
       case "fleet_mau": return (k.mau_period ? monthName(k.mau_period) + " · " : "") + num(k.dau_avg) + (today ? " today" : " avg/d");
       case "stars": return today ? (k.gained > 0 ? "+" : "") + num(k.gained) + " today" : [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
@@ -461,8 +462,8 @@
       var prev = i ? steps[i - 1].value : null;
       // Stages count different things (clicks, visitor-days, installs), so a step can
       // exceed the one before: shown as a multiple rather than a share over 100%.
-      var ratio = i && prev ? s.value / prev : null;
-      var conv = i === 0 ? "" : !isNum(ratio) ? DASH : ratio > 1 ? NF1.format(ratio) + "×" : pct(ratio);
+      var ratio = i && prev && isNum(s.value) ? s.value / prev : null;
+      var conv = i === 0 ? "" : ratio > 1 ? times(ratio) : pct(ratio);
       list.appendChild(el("li", null,
         el("span", { class: "stage" }, el("b", null, s.stage), el("span", null, s.detail)),
         track((s.value || 0) / max),
@@ -540,17 +541,17 @@
   function renderDownloads(dl, f) {
     var r = f.tarball_macos_linux_ratio;
     fill("tarball", "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : ""));
-    var src = dl.downloads_by_source || {};
-    bars("by-source", [
-      { source: "releases.pill.dev", downloads: src.releases_pill_dev || 0 },
-      { source: "GitHub Releases", downloads: src.github_releases || 0 }
-    ], "source", "downloads");
-    var brew = isNum(src.homebrew_cask) && src.homebrew_cask > 0;
-    $("brew-share").hidden = !brew;
-    fill("brew-share", brew ? "Homebrew cask " + num(src.homebrew_cask) + " · counted in releases.pill.dev" : "");
+    var facts = clear($("dl-facts"));
+    [["Fetches", dl.total_downloads], ["Unique, up to", dl.releases_unique_max],
+      ["Incl. Homebrew", dl.downloads_by_source.homebrew_cask]].forEach(function (f) {
+      facts.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, num(f[1]))));
+    });
     bars("by-os", dl.by_os, "os", "downloads");
     bars("by-arch", dl.by_arch, "arch", "downloads");
     bars("by-format", dl.by_format, "format", "downloads");
+    // A count per release asset, whoever fetched it: beside the downloads, never in them.
+    fill("gh-files-h", "GitHub release files · " + num(dl.github_release_downloads) + " · not in downloads");
+    bars("gh-files", dl.github_release_by_os, "os", "downloads");
     $("brew-wrap").hidden = !dl.homebrew.length;
     table("brew", ["Cask", "30 days", "90 days", "365 days"], dl.homebrew.map(function (b) {
       return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)];
@@ -580,7 +581,7 @@
     var facts = [
       [live ? "Today" : "Last full day", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)],
       ["Avg daily", num(r.hubs_dau_avg)], ["New hubs", num(r.new_hubs)], ["Tunnels opened", num(r.tunnels_opened)],
-      ["Pair to tunnel", pct(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
+      ["Tunnels per pair", times(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
     ];
     var dl = clear($("relay-facts"));
     facts.forEach(function (f) { dl.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, f[1]))); });
@@ -665,9 +666,10 @@
     var parts = [];
     var r = a.last_run;
     if (r) {
-      var skipped = sourceNames(r.sources, "skipped"), failed = sourceNames(r.sources, "error");
+      // Where each source stands, not what the last run (often of a few sources) took in.
+      var skipped = sourceNames(a.sources, "skipped"), failed = sourceNames(a.sources, "error");
       parts.push("Snapshot " + stamp(r.finished_at || r.started_at) + (r.finished ? "" : " · unfinished") +
-        " · " + num(r.sources_ok) + " ok" + (skipped.length ? " · skipped: " + skipped.join(", ") : "") +
+        " · " + num(sourceNames(a.sources, "ok").length) + " ok" + (skipped.length ? " · skipped: " + skipped.join(", ") : "") +
         (failed.length ? " · failed: " + failed.join(", ") : ""));
     } else {
       parts.push("No snapshot yet");

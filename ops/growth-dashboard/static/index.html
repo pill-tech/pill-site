@@ -112,10 +112,8 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <div class="scroll-x"><table class="tbl" id="inbound-campaigns"></table></div>
     </article>
     <article class="card" aria-labelledby="dl-h">
-      <header class="card-h"><h2 id="dl-h">Confirmed downloads</h2></header>
-      <h3>Source</h3>
-      <ol class="bars" id="by-source"></ol>
-      <p class="caption" id="brew-share" hidden></p>
+      <header class="card-h"><h2 id="dl-h">Confirmed downloads</h2><span class="card-total">releases.pill.dev</span></header>
+      <dl class="facts-row" id="dl-facts"></dl>
       <div class="split">
         <div><h3>OS</h3><ol class="bars" id="by-os"></ol></div>
         <div><h3>Architecture</h3><ol class="bars" id="by-arch"></ol></div>
@@ -123,6 +121,8 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <h3>Format</h3>
       <ol class="bars" id="by-format"></ol>
       <p class="caption" id="tarball"></p>
+      <h3 id="gh-files-h">GitHub release files</h3>
+      <ol class="bars" id="gh-files"></ol>
       <div id="brew-wrap" hidden><h3>Homebrew</h3><table class="tbl" id="brew"></table></div>
       <div id="stores-wrap" hidden><h3>Stores</h3><table class="tbl" id="stores"></table></div>
     </article>
@@ -169,7 +169,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
       <dl class="facts" id="relay-facts"></dl>
       <h3>Heartbeat intensity</h3>
       <ol class="bars" id="intensity"></ol>
-      <p class="caption" id="relay-note" hidden>Excl. tagged pre-release and dev hubs · Untagged history counted until upgrade · Pair to tunnel in All scope</p>
+      <p class="caption" id="relay-note" hidden>Excl. tagged pre-release and dev hubs · Untagged history counted until upgrade · Tunnels per pair in All scope</p>
     </article>
   </section>
 

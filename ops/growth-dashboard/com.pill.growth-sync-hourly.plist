@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Hourly pill.dev growth sync into the local store (macOS LaunchAgent template), so Live
+     and Today are at most an hour old. The same full snapshot as the daily
+     com.pill.growth-snapshot, less the R2 archive, which stays that agent's: every source
+     is pulled, so do not narrow it with a sources flag. The dashboard takes each source's
+     state from all recent runs, so the archive this one leaves out never shows as skipped.
+     Replace /Users/YOU, /path/to/pill-site and <cf-account-id>, then:
+       launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-sync-hourly.plist
+     Only one run writes at a time: one that starts during another exits non-zero, and the
+     next hour's catches up. Tokens as in com.pill.growth-snapshot.plist. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.pill.growth-sync-hourly</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-I</string>
+    <string>-B</string>
+    <string>/path/to/pill-site/ops/growth/growth.py</string>
+    <string>snapshot</string>
+    <string>--no-r2</string>
+    <string>--json</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PILL_GROWTH_DB</key><string>/Users/YOU/.local/state/pill-growth/growth.sqlite3</string>
+    <!-- ~/.local/bin for cf and gh (token helpers); add your node/nvm bin if cf lives there. -->
+    <key>PATH</key><string>/Users/YOU/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <!-- Cloudflare account for WAE (the token comes from `cf` OAuth or PILL_GROWTH_CF_TOKEN). -->
+    <key>PILL_GROWTH_CF_ACCOUNT</key><string>&lt;cf-account-id&gt;</string>
+    <key>PILL_GROWTH_REPOS</key><string>pill-tech/pill</string>
+  </dict>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>Umask</key><integer>63</integer>
+  <key>StandardErrorPath</key><string>/Users/YOU/.local/state/pill-growth/sync-hourly.log</string>
+  <key>StandardOutPath</key><string>/Users/YOU/.local/state/pill-growth/sync-hourly.log</string>
+</dict>
+</plist>

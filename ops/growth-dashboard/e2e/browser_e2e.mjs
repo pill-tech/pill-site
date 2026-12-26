@@ -527,6 +527,30 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   await (await page.$('section[aria-labelledby="actions-h"]')).screenshot({ path: path.join(OUT, "funnel-actions.png") });
   await page.evaluate(() => { document.querySelector(".bar").style.position = ""; });
 
+  // Counts that once read wrong: what is a download, GitHub beside it, tunnels per pair.
+  const counts = () => page.evaluate(() => {
+    const facts = (id) => Object.fromEntries([...document.querySelectorAll(`#${id} > div`)].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent]));
+    const list = (id) => [...document.querySelectorAll(`#${id} li`)].map((li) => li.querySelector(".lbl").textContent + " " + li.querySelector(".val").textContent);
+    const kpi = [...document.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label").textContent === "Confirmed downloads");
+    return {
+      kpi: [kpi.querySelector(".kpi-value").textContent, kpi.querySelector(".kpi-sub").textContent],
+      dl: facts("dl-facts"), relay: facts("relay-facts"), os: list("by-os"), gh: list("gh-files"),
+      ghHead: document.getElementById("gh-files-h").textContent, links: document.getElementById("inbound-campaigns").innerText + document.getElementById("fa-campaign").innerText,
+    };
+  });
+  const c1 = await counts();
+  check("downloads: releases.pill.dev only, GitHub and manifests left out", c1.kpi[0] === "1,273" && c1.kpi[1] === "Up to 1,273 unique · excl. 17 GitHub", c1.kpi);
+  check("downloads: the card repeats the headline and splits it by system", c1.dl.Fetches === "1,273" && c1.dl["Unique, up to"] === "1,273" && c1.os.join("|") === "linux 1,234|macos 30|windows 9", c1);
+  check("downloads: GitHub's files stand apart with their own sum", c1.ghHead === "GitHub release files · 17 · not in downloads" && c1.gh.join("|") === "macos 11|linux 6", c1);
+  check("relay: no tunnels per pair in Public", c1.relay["Tunnels per pair"] === "—" && !("Pair to tunnel" in c1.relay), c1.relay);
+  check("inbound: a scanner's probe is no campaign", !c1.links.includes(".env"), c1.links);
+  await (await page.$('article[aria-labelledby="dl-h"]')).screenshot({ path: path.join(OUT, "downloads-card.png") });
+  await press('#scope [data-scope="all"]', "scope=all");
+  const c2 = await counts();
+  check("relay: tunnels per pair is a multiple, not a rate", c2.relay["Tunnels per pair"] === "78.9×", c2.relay);
+  await (await page.$('article[aria-labelledby="relay-h"]')).screenshot({ path: path.join(OUT, "relay-card.png") });
+  await press('#scope [data-scope="public"]', "scope=public");
+
   // Sync now (stub runner on the fixture server)
   // The result must still be on screen after the reload the sync triggers.
   await Promise.all([
@@ -540,7 +564,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
     (await page.evaluate(() => document.getElementById("notice").textContent)) === "Synced · skipped: bing",
     await page.evaluate(() => document.getElementById("notice").textContent));
   const foot = await page.evaluate(() => document.getElementById("foot").innerText);
-  check("footer names skipped and failed sources", foot.includes("skipped: bing") && foot.includes("failed: gsc"), foot);
+  check("footer names skipped and failed sources", foot.includes("3 ok") && foot.includes("skipped: bing") && foot.includes("failed: gsc"), foot);
 
   // Investor report drawer
   const htmlReqs = () => log.requests.filter((u) => u.includes("/api/investor-report") && u.includes("format=html")).length;

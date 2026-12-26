@@ -6,7 +6,8 @@
        mkdir -p ~/.local/state/pill-growth && chmod 700 ~/.local/state/pill-growth
        launchctl bootstrap gui/$UID ~/Library/LaunchAgents/com.pill.growth-snapshot.plist
      Tokens: Keychain (pill-growth-r2, pill-growth-gsc, pill-growth-bing), `gh auth token`,
-     `cf` OAuth. -->
+     `cf` OAuth. For fresh numbers between two daily runs, add
+     com.pill.growth-sync-hourly.plist; keep PILL_GROWTH_REPOS the same in both. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.pill.growth-snapshot</string>
@@ -26,6 +27,7 @@
     <key>PATH</key><string>/Users/YOU/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <!-- Cloudflare account for WAE (the token comes from `cf` OAuth or PILL_GROWTH_CF_TOKEN). -->
     <key>PILL_GROWTH_CF_ACCOUNT</key><string>&lt;cf-account-id&gt;</string>
+    <key>PILL_GROWTH_REPOS</key><string>pill-tech/pill</string>
     <!-- Public launch day (UTC, YYYY-MM-DD). `snapshot` stores every day either way; only
          reports, investor reports and the dashboard start no earlier. Pin the dashboard's
          value here too if you add a report step to this job, e.g.:

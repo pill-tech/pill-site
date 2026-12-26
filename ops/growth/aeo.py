@@ -51,11 +51,11 @@ CHECKPOINTS = (14, 28, 56)  # days after shipping (marketing/aeo/experiment-ledg
 SOURCES = ("ai", "search", "funnel")
 # The rows of wae_site_daily that count, by the names the site gives its buttons
 # (data-track in src/landing). A new page's install button named cta:<page>-install counts too.
-# Install commands are matched as report.py matches them.
+# An install copy is what report.py counts as one.
 SHARE_CLICK = "target GLOB 'cta:*-share-link'"
 FUNNEL_WHERE = (
-    "(event IN ('pageview', 'download', 'email_link', 'engaged') OR (event = 'copy' AND "
-    "(target LIKE '%install%' OR target LIKE '%brew%' OR target LIKE '%:download_link')) OR "
+    "(event IN ('pageview', 'download', 'email_link', 'engaged') OR "
+    f"(event = 'copy' AND {report.INSTALL_COPY}) OR "
     "(event = 'click' AND (target IN ('cta:header-download', 'cta:footer-download') OR "
     f"target GLOB 'cta:*-install' OR target GLOB 'cta:*-install-*' OR {SHARE_CLICK})))")
 # key, label, source, kind: `int` changes in %, `rate` in percentage points, `num` by difference.

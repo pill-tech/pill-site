@@ -34,7 +34,7 @@ import re
 
 from . import db
 from .ghassets import normalize_arch, parse_gh_asset
-from .wae import EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS
+from .wae import EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS, TO_DATE
 from .net import GrowthError, parse_day
 
 SCOPES = ("public", "all")
@@ -95,6 +95,22 @@ BRAND_RE = re.compile(r"(?<![a-z0-9])pill(?![a-z0-9])")
 _NON_HUB = "(" + ", ".join(f"'{u}'" for u in NON_HUB_UAS) + ")"
 _NON_FLEET = "(" + ", ".join(f"'{u}'" for u in NON_FLEET_UAS) + ")"
 _COUNTED = "ua_version NOT IN (" + ", ".join(f"'{u}'" for u in EXCLUDED_UAS) + ")"
+# As wae._fleet_where: a dogfood build is an install on its own channel only.
+_FLEET_BUILD = f"(channel = '{INTERNAL_CHANNEL}' OR ua_version NOT LIKE '%-{INTERNAL_CHANNEL}%')"
+# A file people install: the releases worker counts a release's .json manifests too.
+_ARTIFACT = "kind = 'artifact_download' AND format != 'json'"
+# What public/assets/analytics.js names a copied install command (`install_sh`, `brew`) or
+# download link (`hero:download_link`; `download_link` before the box had a name). Never
+# `text`, `code_snippet` or `pill_cli`: a sentence or a command for a hub already installed.
+INSTALL_COPY = ("(target LIKE '%install%' OR target LIKE '%brew%' OR "
+                "target = 'download_link' OR target LIKE '%:download_link')")
+# An inbound "campaign" that is a scanner's probe (/github/.env, /x/wp-login.php), never a
+# link someone shared. The site Worker (inbound.ts validCampaign) refuses most of these now;
+# the days it stored before, and what still comes in as ?utm_campaign=, are dropped here.
+PROBE_RE = re.compile(
+    r"^\.|\.\.|\.$|^(?:wp-(?:admin|content|includes|json|login)|cgi-bin|phpmyadmin)\b|"
+    r"\.(?:env|php|git|ya?ml|json|xml|sql|bak|ini|conf|config|log|txt|zip|tar|gz|sh|cgi|aspx?|"
+    r"jsp)$", re.I)
 SINCE_ENV = "PILL_GROWTH_SINCE"
 
 
@@ -112,11 +128,19 @@ def effective_since(conn, since):
     return max(filter(None, (_date(since), _date(db.reset_before(conn)))), default=None)
 
 
+def comparison_floor(conn, since):
+    """The first day a previous period may start on: the later of effective_since and the
+    first day the store counted anything (visits, downloads, installs or hubs; any data
+    at all in a store without those). None for an empty store."""
+    first = db.first_data_day(conn, db.COUNTED_TABLES) or db.first_data_day(conn)
+    return max(filter(None, (effective_since(conn, since), _date(first))), default=None)
+
+
 def previous_comparable(pstart, since):
     """Whether a previous period starting on `pstart` can be compared with the one after
-    it: only when it lies wholly on or after `since` (pass effective_since, so a reset
-    cutoff counts too). One that starts earlier would be counted from `since` only, a
-    shorter span set against a full one."""
+    it: only when it lies wholly on or after `since` (pass comparison_floor, so a reset
+    cutoff and the first day counted do too). One that starts earlier would be counted
+    from `since` only, a shorter span set against a full one."""
     return not since or _date(pstart) >= _date(since)
 
 
@@ -163,6 +187,17 @@ def _n(v):
     if v is None:
         return 0
     return int(round(v)) if abs(v - round(v)) < 1e-9 else round(v, 2)
+
+
+def is_probe(campaign):
+    """Whether an inbound link's campaign is a scanner's probe (PROBE_RE)."""
+    return bool(PROBE_RE.search(campaign or ""))
+
+
+def _sum_known(values):
+    """Their sum, or None when any is unknown (None): a total never leaves one out."""
+    values = list(values)
+    return None if None in values else sum(values)
 
 
 def ratio(a, b, digits=4):
@@ -258,9 +293,14 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                      "WHERE repo = ? AND day <= ? ORDER BY day DESC LIMIT 1", (repo, e))[0]
         base = _rows(conn, "SELECT stars, forks FROM gh_repo_daily WHERE repo = ? AND day < ? "
                      "ORDER BY day DESC LIMIT 1", (repo, s))
+        # No snapshot before the window (the first one is in it): the stars given in it, as
+        # new_stars counts them.
+        gained = last["stars"] - base[0]["stars"] if base else _one(
+            conn, "SELECT COUNT(*) FROM gh_stargazers WHERE repo = ? AND day BETWEEN ? AND ?",
+            (repo, s, e))
         repos[repo] = {"stars": last["stars"], "forks": last["forks"],
                        "watchers": last["subscribers"], "open_issues": last["open_issues"],
-                       "stars_gained": None if not base else last["stars"] - base[0]["stars"],
+                       "stars_gained": gained,
                        "forks_gained": None if not base else last["forks"] - base[0]["forks"]}
     star_days = _rows(conn, "SELECT day, COUNT(*) n FROM gh_stargazers WHERE day BETWEEN ? AND ? "
                       "GROUP BY day ORDER BY n DESC, day", w)
@@ -298,9 +338,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         conn, "SELECT depth, SUM(unique_sessions) sessions FROM wae_site_scroll_daily WHERE "
         "day BETWEEN ? AND ? GROUP BY depth", w)}
     engaged_n = (ev.get("engaged") or {}).get("events") or 0
-    install_copies = _one(conn, "SELECT SUM(events_count) FROM wae_site_daily WHERE event = "
-                          "'copy' AND (lower(target) LIKE '%install%' OR lower(target) LIKE "
-                          "'%brew%') AND day BETWEEN ? AND ?", w)
+    install_copies = _one(conn, f"SELECT SUM(events_count) FROM wae_site_daily WHERE event = "
+                          f"'copy' AND {INSTALL_COPY} AND day BETWEEN ? AND ?", w)
+    probes, probe_sessions = inbound_probes(conn, s, e)
     website = {
         # Session hashes rotate daily: a sum over days counts visitor-days, not people.
         # Pageview sessions only: curl fetching install.sh is not a visitor.
@@ -324,7 +364,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "download_conversion": ratio(evn("download", "sessions"), pv_sessions),
         "install_sh_fetches": evn("install_sh"),
         # Inbound short links (pill.dev/x, /github...) and emailed download links (site worker).
-        "inbound_clicks": evn("inbound"), "inbound_sessions": evn("inbound", "sessions"),
+        # Scanner probes left out, as in the tables below.
+        "inbound_clicks": _n(max(evn("inbound") - probes, 0)),
+        "inbound_sessions": _n(max(evn("inbound", "sessions") - probe_sessions, 0)),
         "email_links_sent": evn("email_link"),
         "email_link_sessions": evn("email_link", "sessions"),
         "inbound_links": inbound_links(conn, s, e),
@@ -336,24 +378,28 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
     # A non-hub client (browser, curl, brew...) fetching an artifact is a new download; a
     # hub (pill-hub/<ver>) or the desktop app (`desktop`) fetching one is an auto-update of
     # an existing install.
-    new_dl = f"kind = 'artifact_download' AND ua_version IN {_NON_HUB}"
-    hub_dl = f"kind = 'artifact_download' AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}"
+    # Confirmed downloads are what releases.pill.dev served. GitHub only gives a count per
+    # asset, and mirrors and scrapers fetch every asset of a release alike, so GitHub's
+    # figure is kept apart: never in the total, the breakdowns or the daily series.
+    new_dl = f"{_ARTIFACT} AND ua_version IN {_NON_HUB}"
+    hub_dl = f"{_ARTIFACT} AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}"
 
     def rel_by(col):
-        # releases.pill.dev and installable GitHub Release assets, in one taxonomy.
         got = {}
         for r in _rows(conn, f"SELECT {col} k, SUM(events_count) n FROM wae_releases_daily "
                        f"WHERE {new_dl} AND day BETWEEN ? AND ?{chan} GROUP BY {col}", w):
             k = r["k"] or ""
             k = normalize_arch(k) if col == "arch" else k   # arm64/amd64 rows fold in
             got[k] = got.get(k, 0) + (r["n"] or 0)
-        for r in gh["rows"]:
-            got[r[col]] = got.get(r[col], 0) + r["n"]
         rows = sorted(((k, _n(v)) for k, v in got.items() if v), key=lambda kv: (-kv[1], kv[0]))
         return [{col: k, "downloads": v} for k, v in rows[:15]]
 
-    new_downloads = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
-                                  f"{new_dl} AND day BETWEEN ? AND ?{chan}", w))
+    # One download can take several requests (a retry, a resumed or ranged fetch). The day
+    # hashes are distinct per file and client only: someone who fetched two files is in
+    # both rows, so their sum is the most people it can have been.
+    new = _rows(conn, f"SELECT SUM(events_count) n, SUM(unique_day_hashes) u FROM "
+                f"wae_releases_daily WHERE {new_dl} AND day BETWEEN ? AND ?{chan}", w)[0]
+    new_downloads, unique_max = _n(new["n"]), _n(new["u"])
     hub_updates = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
                                 f"{hub_dl} AND day BETWEEN ? AND ?{chan}", w))
     scripts = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE kind = "
@@ -367,9 +413,12 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                  "cask = h.cask AND day BETWEEN ? AND ?) ORDER BY cask", w)
     stores = _rows(conn, "SELECT store, metric, SUM(value) value FROM store_daily WHERE day "
                    "BETWEEN ? AND ? GROUP BY store, metric ORDER BY store, metric", w)
-    gh_total = _n(gh["total"])
+    gh_total, gh_by_os = _n(gh["total"]), {}
+    for r in gh["rows"]:
+        gh_by_os[r["os"]] = gh_by_os.get(r["os"], 0) + r["n"]
     downloads = {
-        "releases_new_downloads": new_downloads, "releases_hub_updates": hub_updates,
+        "releases_new_downloads": new_downloads, "releases_unique_max": unique_max,
+        "releases_hub_updates": hub_updates,
         "releases_artifact_downloads": new_downloads + hub_updates,
         # install.sh on pill.dev (site worker) and install scripts on releases.pill.dev (releases worker). Not
         # added to downloads: the binary each install fetches is already counted there.
@@ -378,15 +427,17 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         # provenance, VM images and the desktop updater payload are not downloads.
         "github_release_downloads": gh_total,
         "github_release_by_repo": {k: _n(v) for k, v in sorted(gh["by_repo"].items())},
+        "github_release_by_os": [{"os": k, "downloads": _n(v)} for k, v in sorted(
+            gh_by_os.items(), key=lambda kv: (-kv[1], kv[0]))],
         "github_release_excluded_downloads": _n(gh["excluded"]),
-        "total_downloads": new_downloads + gh_total,
-        # Where the confirmed downloads came from. Homebrew's cask fetches its .dmg from
-        # releases.pill.dev (ua `brew`): already inside releases_pill_dev, shown apart
-        # and never added on top.
+        "total_downloads": new_downloads,
+        # `total` is releases.pill.dev's; github_releases stands beside it. Homebrew's cask
+        # fetches its .dmg from releases.pill.dev (ua `brew`): already inside
+        # releases_pill_dev, shown apart and never added on top.
         "downloads_by_source": {
             "releases_pill_dev": new_downloads, "github_releases": gh_total,
             "homebrew_cask": brew_fetches, "homebrew_included_in": "releases_pill_dev",
-            "total": new_downloads + gh_total},
+            "total": new_downloads},
         "by_os": rel_by("os"), "by_arch": rel_by("arch"), "by_format": rel_by("format"),
         "by_version": rel_by("version"),
         "homebrew": [dict(r) for r in brew],
@@ -396,23 +447,14 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
 
     # 4. Active installed fleet ------------------------------------------------------
     def period(kind):
-        out = {}
-        if not days:
-            return out  # a window wholly before `since` has no bucket of its own
-        for r in _rows(conn, f"SELECT channel, unique_hubs, period_key FROM "
-                       f"wae_releases_fleet_periods p WHERE period_kind = ? AND period_start = "
-                       f"(SELECT MAX(period_start) FROM wae_releases_fleet_periods WHERE "
-                       f"period_kind = ? AND period_start <= ? AND period_end >= ?){chan} "
-                       f"ORDER BY channel", (kind, kind, e, s)):
-            out[r["channel"]] = {"installs": r["unique_hubs"], "period": r["period_key"]}
-        return out
+        # A window wholly before `since` has no bucket of its own.
+        return fleet_period(conn, kind, s, e, chan) if days else {}
 
     dau_avg = {r["channel"]: round(r["n"] / per_day, 1) for r in _rows(
         conn, f"SELECT channel, SUM(unique_hubs) n FROM wae_releases_fleet_periods WHERE "
         f"period_kind = 'day' AND period_key BETWEEN ? AND ?{chan} GROUP BY channel "
         f"ORDER BY channel", avg_w)}
-    hub_only = f" AND ua_version NOT IN {_NON_FLEET} AND {_COUNTED}" + (
-        " AND ua_version NOT LIKE '%-redpill%'" if scope == "public" else "")
+    hub_only = f" AND ua_version NOT IN {_NON_FLEET} AND {_COUNTED} AND {_FLEET_BUILD}"
     last_check = _one(conn, f"SELECT MAX(day) FROM wae_releases_daily WHERE kind = "
                       f"'channel_check' AND day BETWEEN ? AND ?{chan}{hub_only}", w) or None
     adoption = _rows(conn, f"SELECT ua_version version, channel, SUM(unique_day_hashes) "
@@ -423,16 +465,12 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         conn, f"SELECT os, SUM(events_count) n FROM wae_releases_daily WHERE {new_dl} AND "
         f"format = 'tar.gz' AND day BETWEEN ? AND ?{chan} GROUP BY os",
         w)}
-    # Installable GitHub Release CLI tarballs too, as in confirmed downloads.
-    for r in gh["rows"]:
-        if r["format"] == "tar.gz":
-            tar[r["os"]] = tar.get(r["os"], 0) + _n(r["n"])
     dau, wau, mau = period("day"), period("week"), period("month")
     fleet = {
         "dau": dau, "wau": wau, "mau": mau, "dau_avg": dau_avg,
-        "dau_total": sum(v["installs"] for v in dau.values()),
-        "wau_total": sum(v["installs"] for v in wau.values()),
-        "mau_total": sum(v["installs"] for v in mau.values()),
+        "dau_total": _sum_known(v["installs"] for v in dau.values()),
+        "wau_total": _sum_known(v["installs"] for v in wau.values()),
+        "mau_total": _sum_known(v["installs"] for v in mau.values()),
         "dau_avg_total": round(sum(dau_avg.values()), 1),
         "version_adoption_day": last_check,
         "version_adoption": [{"version": r["version"] or "unknown", "channel": r["channel"],
@@ -483,6 +521,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "hubs_dau_avg": round(hub_days / per_day, 1),
         "new_hubs": new_hubs,
         "tunnels_opened": rn("tunnel_open"), "pair_redirects": rn("pair_redirect"),
+        # Tunnels opened per pair redirect: a multiple, not a rate (one pairing opens many).
         # Redirects carry no hub channel: a public ratio would mix bases (see the module doc).
         "pair_to_tunnel": (None if scope == "public"
                            else ratio(rn("tunnel_open"), rn("pair_redirect"))),
@@ -495,9 +534,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "pageviews": _series(conn, "SELECT day, SUM(events_count) v FROM wae_site_totals_daily "
                              "WHERE event = 'pageview' AND day BETWEEN ? AND ? GROUP BY day", w,
                              start, end),
-        "downloads": _series_add(_series(
+        "downloads": _series(
             conn, f"SELECT day, SUM(events_count) v FROM wae_releases_daily WHERE {new_dl} AND "
-            f"day BETWEEN ? AND ?{chan} GROUP BY day", w, start, end), gh["by_day"]),
+            f"day BETWEEN ? AND ?{chan} GROUP BY day", w, start, end),
         "hubs": _series(conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
                         f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
         "stars": _series(conn, "SELECT day, COUNT(*) v FROM gh_stargazers WHERE day BETWEEN ? "
@@ -506,6 +545,47 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
     return {"window": {"start": s, "end": e, "days": days}, "scope": scope,
             "discovery": discovery, "website": website, "downloads": downloads,
             "fleet": fleet, "relay": relay, "series": series}
+
+
+def fleet_period(conn, kind, s, e, chan=""):
+    """{channel: {installs, period}} of the day, week or month that holds the window's last
+    day `e`, counting no day after it. `chan` is metrics()'s channel filter.
+
+    An open week or month is stored whole through its last sync, days after `e` included.
+    Unless that sync was no later than `e`, what counts is its count to date
+    (wae.TO_DATE). A day rolled up before those were kept is worked out: the count is at
+    least the busiest stored day's, and at most the days' sum or the whole bucket. When
+    the two meet that is the count, else it is unknown (None), never a figure that takes
+    in hubs first seen later.
+    """
+    table = "wae_releases_fleet_periods"
+    rows = _rows(conn, f"SELECT * FROM {table} WHERE period_kind = ? AND period_start = (SELECT "
+                 f"MAX(period_start) FROM {table} WHERE period_kind = ? AND period_start <= ? "
+                 f"AND period_end >= ?) ORDER BY channel", (kind, kind, e, s))
+    if not rows:
+        return {}
+    key, first, last = (rows[0][k] for k in ("period_key", "period_start", "period_end"))
+
+    def shown(found):
+        return {c: {"installs": n, "period": key} for c, n in found}
+
+    def counted(where, args):
+        return shown(conn.execute(f"SELECT channel, unique_hubs FROM {table} WHERE {where}{chan} "
+                                  f"ORDER BY channel", args).fetchall())
+
+    if last <= e or max(r["updated_at"] or "" for r in rows)[:10] <= e:
+        return counted("period_kind = ? AND period_key = ?", (kind, key))
+    to_date = conn.execute(f"SELECT MAX(period_key) FROM {table} WHERE period_kind = ? AND "
+                           f"period_start = ? AND period_key <= ?",
+                           (TO_DATE[kind], first, e)).fetchone()[0]
+    if to_date:
+        return counted("period_kind = ? AND period_key = ?", (TO_DATE[kind], to_date))
+    whole = {r["channel"]: r["unique_hubs"] for r in rows}
+    return shown((c, low if low == min(total, whole.get(c, total)) else None)
+                 for c, low, total in conn.execute(
+        f"SELECT channel, MAX(unique_hubs), SUM(unique_hubs) FROM {table} WHERE period_kind = "
+        f"'day' AND period_key BETWEEN ? AND ?{chan} GROUP BY channel ORDER BY channel",
+        (first, e)).fetchall())
 
 
 def github_live(conn, end, today, since=None):
@@ -532,6 +612,15 @@ def github_live(conn, end, today, since=None):
                               "? AND ?", (f, t))}
 
 
+def inbound_probes(conn, s, e):
+    """(clicks, sessions) of the window's inbound rows that are a scanner's (is_probe)."""
+    got = [(r["n"] or 0, r["u"] or 0) for r in _rows(
+        conn, "SELECT utm_campaign c, SUM(events_count) n, SUM(unique_sessions) u FROM "
+        "wae_site_daily WHERE event = 'inbound' AND day BETWEEN ? AND ? GROUP BY utm_campaign",
+        (s, e)) if is_probe(r["c"])]
+    return sum(n for n, _u in got), sum(u for _n, u in got)
+
+
 def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
     """Per inbound short link: its clicks, then what visitors who arrived through it went
     on to do (pageviews, /dl downloads, emailed links).
@@ -539,13 +628,20 @@ def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
     A link is a (target, utm_source) pair seen on an `inbound` row in the window, shown
     by its slug (the target). Its later activity is attributed by its utm_source, so a
     link whose slug differs from its utm_source (pill.dev/nl -> utm_source=newsletter) is
-    one row, and a hand-made ?utm_source=x link counts for /x as well.
+    one row, and a hand-made ?utm_source=x link counts for /x as well. Scanner probes
+    (is_probe) are left out: they are no visit to the link.
     """
     w = (s, e)
-    links = _rows(
-        conn, "SELECT target slug, utm_source src, SUM(events_count) n, SUM(unique_sessions) u "
-        "FROM wae_site_daily WHERE event = 'inbound' AND target != '' AND day BETWEEN ? AND ? "
-        "GROUP BY target, utm_source", w)
+    found = {}
+    for r in _rows(
+            conn, "SELECT target slug, utm_source src, utm_campaign camp, SUM(events_count) n, "
+            "SUM(unique_sessions) u FROM wae_site_daily WHERE event = 'inbound' AND target != '' "
+            "AND day BETWEEN ? AND ? GROUP BY target, utm_source, utm_campaign", w):
+        if not is_probe(r["camp"]):
+            link = found.setdefault((r["slug"], r["src"]), dict(r, n=0, u=0))
+            link["n"] += r["n"] or 0
+            link["u"] += r["u"] or 0
+    links = list(found.values())
     if not links:
         return []
     srcs = sorted({r["src"] for r in links if r["src"]})
@@ -577,13 +673,14 @@ def inbound_campaigns(conn, start, end, limit=CAMPAIGN_LIMIT):
 
     A row is a (target, utm_source, utm_campaign) seen on an `inbound` row in the window;
     the bare link (no campaign) only counts untagged visits, so the rows of one slug add
-    up to its inbound_links row.
+    up to its inbound_links row. Scanner probes are left out of both.
     """
     w = (start, end)
-    links = _rows(
+    links = [r for r in _rows(
         conn, "SELECT target slug, utm_source src, utm_campaign camp, SUM(events_count) n, "
         "SUM(unique_sessions) u FROM wae_site_daily WHERE event = 'inbound' AND target != '' "
         "AND day BETWEEN ? AND ? GROUP BY target, utm_source, utm_campaign", w)
+        if not is_probe(r["camp"])]
     if not links:
         return []
     srcs = sorted({r["src"] for r in links if r["src"]})
@@ -626,7 +723,8 @@ def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
                  requests, emails accepted
       rows       per pair, page, os and action: its count (only those that happened)
 
-    Counts are events, never people; no line follows one visitor to the next.
+    Counts are events, never people; no line follows one visitor to the next. A pair whose
+    campaign is a scanner's probe is left out.
     """
     w = (start, end)
     totals, rows = {}, []
@@ -635,6 +733,8 @@ def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
             "SUM(events_count) n FROM wae_site_daily WHERE (event IN ('pageview', 'download', "
             "'email_link') OR (event = 'inbound' AND target != '')) AND day BETWEEN ? AND ? "
             "GROUP BY s, c, os, event, home", w):
+        if is_probe(r["c"]):
+            continue
         t = totals.setdefault((r["s"] or "", r["c"] or "", r["os"] or "other"), {
             "short_link_visits": 0, "home_views": 0, "page_views": 0,
             "download_requests": 0, "emails_accepted": 0})
@@ -654,6 +754,8 @@ def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
             f"wae_site_daily WHERE (event, target) IN (VALUES {marks}) AND day BETWEEN ? AND ? "
             f"GROUP BY s, c, os, event, target, page",
             FUNNEL_PAGES + tuple(v for pair in names for v in pair) + w):
+        if is_probe(r["c"]):
+            continue
         rows.append(((r["s"] or "", r["c"] or ""), names[r["event"], r["target"]], r["page"],
                      r["os"] or "other", _n(r["n"] or 0)))
     pairs = {}
@@ -693,22 +795,17 @@ def _series(conn, sql, args, start, end):
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
 
 
-def _series_add(series, by_day):
-    """A daily series with another day -> count map added in (days outside it ignored)."""
-    return [[d, _n(v + by_day.get(d, 0))] for d, v in series]
-
-
 def gh_release_downloads(conn, s, e, scope="all"):
-    """GitHub Release downloads in [s, e]: installable assets only (ghassets), by day,
-    repo, os, arch, format and version. `public` leaves out `-redpill.` prereleases like
+    """GitHub Release downloads in [s, e]: installable assets only (ghassets), by repo, os,
+    arch, format and version. `public` leaves out `-redpill.` prereleases like
     it leaves the redpill channel out of releases.pill.dev. `excluded` is what the
     filter dropped (checksums, signatures, manifests, VM images...), for diagnostics.
 
     Every query of gh_release_assets_daily for a download count goes through here."""
-    out = {"total": 0, "excluded": 0, "by_day": {}, "by_repo": {}, "rows": []}
-    for r in _rows(conn, "SELECT day, repo, asset_name, SUM(daily_delta) n FROM "
-                   "gh_release_assets_daily WHERE day BETWEEN ? AND ? GROUP BY day, repo, "
-                   "asset_name", (s, e)):
+    out = {"total": 0, "excluded": 0, "by_repo": {}, "rows": []}
+    for r in _rows(conn, "SELECT repo, asset_name, SUM(daily_delta) n FROM "
+                   "gh_release_assets_daily WHERE day BETWEEN ? AND ? GROUP BY repo, asset_name",
+                   (s, e)):
         n = r["n"] or 0
         info = parse_gh_asset(r["asset_name"])
         if info is None:
@@ -719,7 +816,6 @@ def gh_release_downloads(conn, s, e, scope="all"):
         if not n:
             continue
         out["total"] += n
-        out["by_day"][r["day"]] = out["by_day"].get(r["day"], 0) + n
         out["by_repo"][r["repo"]] = out["by_repo"].get(r["repo"], 0) + n
         out["rows"].append(dict(info, n=n))
     return out
@@ -746,6 +842,8 @@ def fmt(v, kind="int"):
         return "n/a"
     if kind == "pct":
         return f"{v * 100:.1f}%"
+    if kind == "x":
+        return f"{v:,.1f}×"
     if kind == "ms":
         return f"{v / 1000:.1f}s"
     if isinstance(v, float) and not v.is_integer():
@@ -859,12 +957,13 @@ def render_md(m):
             [x["target"], fmt(x["events"])] for x in w["top_ctas"]])]
 
     out += ["## 3. Downloads & installs", "",
-            _table(["New downloads (releases.pill.dev)", "GitHub Releases", "Total new",
+            _table(["New downloads (releases.pill.dev)", "Unique, at most",
                     "Homebrew (in releases.pill.dev)", "Hub auto-updates",
-                    "Install-script fetches"], [[
-                fmt(dl["releases_new_downloads"]), fmt(dl["github_release_downloads"]),
-                fmt(dl["total_downloads"]), fmt(dl["downloads_by_source"]["homebrew_cask"]),
-                fmt(dl["releases_hub_updates"]), fmt(dl["install_script_fetches"])]])]
+                    "Install-script fetches", "GitHub release files (not added)"], [[
+                fmt(dl["total_downloads"]), fmt(dl["releases_unique_max"]),
+                fmt(dl["downloads_by_source"]["homebrew_cask"]),
+                fmt(dl["releases_hub_updates"]), fmt(dl["install_script_fetches"]),
+                fmt(dl["github_release_downloads"])]])]
     for key, label in (("by_os", "os"), ("by_arch", "arch"), ("by_format", "format"),
                        ("by_version", "version")):
         if dl[key]:
@@ -892,11 +991,11 @@ def render_md(m):
                   is not None else "") + "\n")
 
     out += ["## 5. pill.link remote usage & retention", "",
-            _table(["Hubs DAU", "WAU", "MAU", "New hubs", "Tunnels", "Pair → tunnel",
+            _table(["Hubs DAU", "WAU", "MAU", "New hubs", "Tunnels", "Tunnels per pair",
                     "Devices/hub"], [[
                         fmt(r["hubs_dau"]), fmt(r["hubs_wau"]), fmt(r["hubs_mau"]),
                         fmt(r["new_hubs"]), fmt(r["tunnels_opened"]),
-                        fmt(r["pair_to_tunnel"], "pct"), fmt(r["devices_per_hub"])]])]
+                        fmt(r["pair_to_tunnel"], "x"), fmt(r["devices_per_hub"])]])]
     if r["intensity"]:
         out.append("Intensity: " + ", ".join(f"{x['bucket']} {fmt(x['windows'])}"
                                              for x in r["intensity"]) + "\n")

@@ -90,6 +90,26 @@ def main():
                 "version": "0.3.0", "os": os_, "arch": arch, "format": fmt,
                 "ua_version": "browser", "country": "DE", "events_count": n,
                 "unique_day_hashes": n, "bytes_sum": 0})
+        # Beside those: GitHub's own counts of a release's files, a manifest that is no
+        # download, and a scanner's probe of a short link.
+        for name, n in (("Pill-v0.3.0-macos-universal.dmg", 11), ("SHA256SUMS", 14),
+                        ("Pill-v0.3.0-linux-x86_64.deb", 6)):
+            t.db.upsert(c, "gh_release_assets_daily", {
+                "day": "2026-12-03", "repo": "pill-tech/pill", "tag": "v0.3.0",
+                "asset_name": name, "download_count": n, "daily_delta": n})
+        t.db.upsert(c, "wae_releases_daily", {
+            "day": "2026-12-03", "kind": "artifact_download", "channel": "stable",
+            "version": "0.3.0", "os": "linux", "arch": "x86_64", "format": "json",
+            "ua_version": "curl", "country": "DE", "events_count": 500,
+            "unique_day_hashes": 500, "bytes_sum": 0})
+        t.db.upsert(c, "wae_site_daily", dict(
+            site, day="2026-12-03", event="inbound", path="/x/.env", target="x",
+            utm_source="x", utm_campaign=".env", events_count=77, unique_sessions=77))
+        # Many tunnels per pairing: a multiple, shown in the All scope.
+        for event, n in (("tunnel_open", 789), ("pair_redirect", 10)):
+            t.db.upsert(c, "wae_relay_daily", {
+                "day": "2026-12-03", "event": event, "intensity_bucket": "", "country": "DE",
+                "events_count": n, "unique_hubs": 1})
         # Heartbeat intensity: a ratio list with shares and counts of different widths.
         for bucket, n in (("idle", 1234), ("light", 9), ("heavy", 1)):
             t.db.upsert(c, "wae_relay_daily", {

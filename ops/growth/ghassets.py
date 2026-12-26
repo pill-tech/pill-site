@@ -16,8 +16,8 @@ archives and `pill-desktop-v*` (the desktop updater's payload: an existing insta
 updating itself, not a new download).
 
 os, arch and format follow the releases worker's taxonomy
-(workers/releases-analytics/src/classify.ts) so GitHub and releases.pill.dev rows add up
-in one breakdown: os macos|linux|windows, arch universal|aarch64|x86_64 (amd64 and x64 ->
+(workers/releases-analytics/src/classify.ts) so GitHub and releases.pill.dev rows read
+alike: os macos|linux|windows, arch universal|aarch64|x86_64 (amd64 and x64 ->
 x86_64, arm64 -> aarch64), format dmg|deb|rpm|appimage|tar.gz|zip, version without its
 `v`, channel `redpill` for a `-redpill.` prerelease and `stable` otherwise.
 """

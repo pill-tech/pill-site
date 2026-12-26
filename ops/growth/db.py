@@ -106,6 +106,19 @@ TABLES = {
         ("day", "hub_cohort_hash", "channel"),
         ("day", "hub_cohort_hash"), "day"),
 }
+# The tables whose days say how far back the store reaches, each with what makes a row hold
+# something. A daily snapshot (stars, assets, casks) always does. A flow read back over a
+# lookback (GitHub traffic, search) is stored for days before there was anything to count
+# too, and those all-zero rows are not data.
+DATA_ROWS = {
+    "wae_site_totals_daily": "events_count > 0", "wae_releases_daily": "events_count > 0",
+    "wae_relay_daily": "events_count > 0", "relay_active_days": "1",
+    "gh_repo_daily": "1", "gh_traffic_daily": "count > 0 OR uniques > 0",
+    "search_daily": "clicks > 0 OR impressions > 0", "homebrew_daily": "1",
+    "store_daily": "value != 0", "gh_release_assets_daily": "1"}
+# Those the site, download, fleet and remote-hub counts come from.
+COUNTED_TABLES = ("wae_site_totals_daily", "wae_releases_daily", "wae_relay_daily",
+                  "relay_active_days")
 # Columns stored as '' (never NULL) when a row or an older bundle leaves them out.
 _DEFAULT_EMPTY = {("wae_relay_daily", "channel"), ("relay_cohorts", "channel"),
                   ("relay_active_days", "channel")}
@@ -345,6 +358,15 @@ def finish_run(conn, run_id, finished_at, ok, skipped, errors):
 
 
 # --- derived values ----------------------------------------------------------------
+
+def data_days_sql(tables=tuple(DATA_ROWS)):
+    """SELECT of the distinct days on which any of `tables` holds something."""
+    return " UNION ".join(f"SELECT day FROM {t} WHERE {DATA_ROWS[t]}" for t in tables)
+
+
+def first_data_day(conn, tables=tuple(DATA_ROWS)):
+    return conn.execute(f"SELECT MIN(day) FROM ({data_days_sql(tables)})").fetchone()[0]
+
 
 def previous_stars(conn, repo, day):
     row = conn.execute("SELECT stars FROM gh_repo_daily WHERE repo = ? AND day < ? "
@@ -707,9 +729,10 @@ def apply_bundle(conn, bundle):
                 raise GrowthError(f"bundle table {table} has unknown columns")
             rows = [dict(zip(cols, r)) for r in body.get("rows") or []]
             if table == "wae_releases_fleet_periods":
-                for d in sorted({r["period_key"] for r in rows if r["period_kind"] == "day"}):
+                # Each period whole, so a channel a later roll-up no longer counts leaves it.
+                for key in sorted({(r["period_kind"], r["period_key"]) for r in rows}):
                     conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = "
-                                 "'day' AND period_key = ?", (d,))
+                                 "? AND period_key = ?", key)
             elif table.startswith("wae_"):
                 for d in sorted({r["day"] for r in rows}):
                     conn.execute(f"DELETE FROM {table} WHERE day = ?", (d,))

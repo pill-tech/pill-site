@@ -444,7 +444,7 @@ class TestGhAssets(TmpDir):
                      "Pill-v1.0.0+-macos-universal.dmg", "Pill-v1.0.0--macos-universal.dmg"):
             self.assertIsNone(ghassets.parse_gh_asset(name), name)
 
-    def test_fleet_tarballs_count_github_cli_tarballs_too(self):
+    def test_fleet_tarballs_are_confirmed_downloads_only(self):
         c = self.conn()
         self.seed(c)
         rel_dl(c, "2026-12-08", 5, "linux", "x86_64", "tar.gz", ua="curl")
@@ -452,20 +452,12 @@ class TestGhAssets(TmpDir):
         c.commit()
         m = report.metrics(c, "2026-12-08", "2026-12-09", "all")
         f, dl = m["fleet"], m["downloads"]
-        # GitHub: pill-v1.0.0-macos-universal.tar.gz (2) and pill-v1.0.0-linux-arm64.tar.gz
-        # (2); releases.pill.dev: curl's linux tarball (5). Hub and desktop updates are not.
-        self.assertEqual((f["tarball_macos"], f["tarball_linux"]), (2, 2 + 5))
-        self.assertEqual(f["tarball_macos_linux_ratio"], report.ratio(2, 7, 2))
+        # releases.pill.dev: curl's linux tarball (5). Hub and desktop updates are not, nor
+        # are GitHub's two CLI tarballs (2 each), which no confirmed figure takes in.
+        self.assertEqual((f["tarball_macos"], f["tarball_linux"]), (0, 5))
+        self.assertEqual(f["tarball_macos_linux_ratio"], 0.0)
         by_fmt = {x["format"]: x["downloads"] for x in dl["by_format"]}
         self.assertEqual(by_fmt["tar.gz"], f["tarball_macos"] + f["tarball_linux"])
-        # A redpill GitHub tarball only counts in `all`.
-        gh_asset(c, "2026-12-09", "pill-v1.1.0-redpill.1-linux-x86_64.tar.gz", 4,
-                 tag="v1.1.0-redpill.1")
-        c.commit()
-        self.assertEqual(report.metrics(c, "2026-12-08", "2026-12-09", "all")["fleet"]
-                         ["tarball_linux"], 2 + 5 + 4)
-        self.assertEqual(report.metrics(c, "2026-12-08", "2026-12-09", "public")["fleet"]
-                         ["tarball_linux"], 2 + 5)
 
     def seed(self, c):
         # One launch-day release: every asset downloaded, as GitHub counts them.
@@ -484,7 +476,7 @@ class TestGhAssets(TmpDir):
         rel_dl(c, "2026-12-09", 6, "macos", "universal", "tar.gz", ua="1.0.0")
         c.commit()
 
-    def test_report_merges_filtered_github_downloads_once(self):
+    def test_github_downloads_stand_apart_from_confirmed_ones(self):
         c = self.conn()
         self.seed(c)
         m = report.metrics(c, "2026-12-08", "2026-12-09", "all")
@@ -495,37 +487,35 @@ class TestGhAssets(TmpDir):
         self.assertEqual(dl["github_release_excluded_downloads"],
                          5 * len([n for n in GH_NOISE if n]) + 40)
         self.assertEqual(dl["releases_new_downloads"], 14)          # browser + brew, no hub
-        self.assertEqual(dl["total_downloads"], 14 + gh)
+        self.assertEqual(dl["total_downloads"], 14)                 # GitHub never added in
         src = dl["downloads_by_source"]
         # Homebrew is shown apart but is part of releases.pill.dev: never added on top.
         self.assertEqual((src["releases_pill_dev"], src["github_releases"], src["homebrew_cask"],
-                          src["total"]), (14, gh, 4, 14 + gh))
-        self.assertEqual(src["releases_pill_dev"] + src["github_releases"], dl["total_downloads"])
+                          src["total"]), (14, gh, 4, 14))
         # Every breakdown and the daily series add up to the same total.
         for key in ("by_os", "by_arch", "by_format", "by_version"):
             self.assertEqual(sum(x["downloads"] for x in dl[key]), dl["total_downloads"], key)
         self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), dl["total_downloads"])
         self.assertEqual(m["series"]["downloads"],
-                         [["2026-12-08", 10 + 2 * len(GH_INSTALLS)], ["2026-12-09", 4 + 3 + 7]])
-        by_os = {x["os"]: x["downloads"] for x in dl["by_os"]}
-        self.assertEqual(by_os, {"macos": 14 + 2 * 3, "linux": 2 * 5 + 3 + 7, "windows": 2})
-        by_fmt = {x["format"]: x["downloads"] for x in dl["by_format"]}
-        self.assertEqual(by_fmt, {"dmg": 14 + 2, "deb": 2 * 2 + 3 + 7, "rpm": 2, "appimage": 2,
-                                  "tar.gz": 4, "zip": 4})
-        by_arch = {x["arch"]: x["downloads"] for x in dl["by_arch"]}
-        self.assertEqual(by_arch["x86_64"], 2 * 5 + 3 + 7)          # amd64 and x64 folded in
-        self.assertEqual(by_arch["aarch64"], 4)                     # arm64 folded in
-        by_ver = {x["version"]: x["downloads"] for x in dl["by_version"]}
-        self.assertEqual(by_ver, {"1.0.0": 14 + 2 * len(GH_INSTALLS) + 3, "1.1.0-redpill.1": 7})
+                         [["2026-12-08", 10], ["2026-12-09", 4]])
+        self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 14})
+        self.assertEqual({x["format"]: x["downloads"] for x in dl["by_format"]}, {"dmg": 14})
+        self.assertEqual({x["version"]: x["downloads"] for x in dl["by_version"]}, {"1.0.0": 14})
+        # GitHub has its own breakdown, with its own sum.
+        self.assertEqual(dl["github_release_by_os"], [
+            {"os": "linux", "downloads": 2 * 5 + 3 + 7}, {"os": "macos", "downloads": 2 * 3},
+            {"os": "windows", "downloads": 2}])
+        self.assertEqual(sum(x["downloads"] for x in dl["github_release_by_os"]), gh)
         md = report.render_md(report.build(c, dt.date(2026, 12, 9), 2, "all"))
         self.assertIn("Homebrew (in releases.pill.dev)", md)
-        self.assertIn(f"| 14 | {gh} | {14 + gh} | 4 |", md)
+        self.assertIn("GitHub release files (not added)", md)
+        self.assertIn(f"| 14 | 14 | 4 | 6 | 0 | {gh} |", md)
         # A releases.pill.dev row under an alias folds into the same arch row.
         rel_dl(c, "2026-12-09", 5, "macos", "arm64", "dmg", version="1.0.1")
         c.commit()
         again = {x["arch"]: x["downloads"] for x in
                  report.metrics(c, "2026-12-08", "2026-12-09", "all")["downloads"]["by_arch"]}
-        self.assertEqual((again["aarch64"], "arm64" in again), (4 + 5, False))
+        self.assertEqual((again["aarch64"], "arm64" in again), (5, False))
         self.assertEqual((ghassets.normalize_arch("AMD64"), ghassets.normalize_arch("x64"),
                           ghassets.normalize_arch("riscv64"), ghassets.normalize_arch("")),
                          ("x86_64", "x86_64", "riscv64", ""))
@@ -540,19 +530,62 @@ class TestGhAssets(TmpDir):
         dl = m["downloads"]
         gh = 2 * len(GH_INSTALLS) + 3
         self.assertEqual((dl["github_release_downloads"], dl["releases_new_downloads"],
-                          dl["total_downloads"]), (gh, 14, 14 + gh))
+                          dl["total_downloads"]), (gh, 14, 14))
         self.assertNotIn("redpill", json.dumps(dl))
-        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 14 + gh)
+        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 14)
 
     def test_since_and_window_bound_github_downloads(self):
         c = self.conn()
         self.seed(c)
         m = report.metrics(c, "2026-12-07", "2026-12-09", "all", since="2026-12-09")
         self.assertEqual(m["downloads"]["github_release_downloads"], 3 + 7)
-        self.assertEqual(m["series"]["downloads"], [["2026-12-09", 4 + 3 + 7]])
+        self.assertEqual(m["series"]["downloads"], [["2026-12-09", 4]])
         empty = report.metrics(c, "2026-12-01", "2026-12-02", "all")["downloads"]
         self.assertEqual((empty["github_release_downloads"], empty["total_downloads"],
                           empty["by_os"], empty["github_release_by_repo"]), (0, 0, [], {}))
+
+
+class TestConfirmedDownloads(TmpDir):
+    def test_manifests_are_not_downloads_and_uniques_stand_beside_fetches(self):
+        c = self.conn()
+        def fetch(fmt, ua, n, unique, channel="stable"):  # noqa: E306
+            db.upsert(c, "wae_releases_daily", {
+                "day": "2026-12-25", "kind": "artifact_download", "channel": channel,
+                "version": "1.0.0", "os": "macos", "arch": "universal", "format": fmt,
+                "ua_version": ua, "country": "US", "events_count": n,
+                "unique_day_hashes": unique, "bytes_sum": 0})
+        fetch("dmg", "browser", 33, 11)         # retries and ranged fetches
+        fetch("dmg", "brew", 2, 1)
+        fetch("json", "curl", 5, 5)             # node-manifest.json: no install
+        fetch("json", "1.0.0", 4, 4)            # nor is a hub reading one an update
+        fetch("tar.gz", "1.0.0", 3, 3)
+        c.commit()
+        m = report.metrics(c, "2026-12-25", "2026-12-25", "public")
+        dl = m["downloads"]
+        self.assertEqual((dl["total_downloads"], dl["releases_new_downloads"],
+                          dl["releases_unique_max"]), (35, 35, 12))
+        self.assertEqual((dl["releases_hub_updates"], dl["releases_artifact_downloads"]), (3, 38))
+        self.assertEqual({x["format"] for x in dl["by_format"]}, {"dmg"})
+        self.assertEqual(m["series"]["downloads"], [["2026-12-25", 35]])
+
+    def test_investor_report_lists_github_files_with_the_repository(self):
+        c = self.conn()
+        rel_dl(c, "2026-12-08", 10, "macos", "universal", "dmg")
+        gh_asset(c, "2026-12-08", "Pill-v1.0.0-linux-x86_64.deb", 59)
+        db.upsert(c, "gh_repo_daily", {"day": "2026-12-08", "repo": "pill-tech/pill", "stars": 4,
+                                       "forks": 1, "watchers": 4, "open_issues": 0,
+                                       "subscribers": 4})
+        c.commit()
+        d = investor.build(c, "2026-12-08", "2026-12-08")
+        self.assertEqual({k["key"]: k["current"] for k in d["kpis"]}["downloads"], 10)
+        self.assertEqual({f["stage"]: f["value"] for f in d["funnel"]}["Downloads"], 10)
+        self.assertEqual((d["github"][0]["repo"], d["github"][0]["release_files"]),
+                         ("pill-tech/pill", 59))
+        self.assertIn("never added to downloads", d["methodology"])
+        self.assertIn("| Release files |", investor.render(d, "md"))
+        self.assertIn("<th>Release files</th>", investor.render(d, "html"))
+        self.assertIn(["github", "release_files", "pill-tech/pill", "59", "", "", ""],
+                      list(csv_rows(investor.render(d, "csv"))))
 
 
 # --- Homebrew, Search Console, Bing, stores -------------------------------------------------
@@ -1401,6 +1434,145 @@ class TestWaeRollups(TmpDir):
             self.sync(c2, lambda sql: (422, b"unknown table pill_x_analytics"))
 
 
+# Launch week as Cloudflare holds it: (day, channel, ua_version, hub). Seven stable installs
+# on launch day and one new the day after; a dogfood hub tries upgrades on `stable`.
+LAUNCH_CHECKS = (
+    [("2026-12-24", "redpill", "0.1.1-redpill.50", h) for h in ("r1", "r2")] +
+    [("2026-12-25", "redpill", "1.0.1-redpill.6", h) for h in ("r1", "r2")] +
+    [("2026-12-25", "stable", "1.0.0", f"s{i}") for i in range(1, 8)] +
+    [("2026-12-25", "stable", "0.1.1-redpill.26", "t1"),
+     ("2026-12-25", "stable", "1.0.1-redpill.6", "t1"),
+     ("2026-12-26", "stable", "1.0.0", "s1"), ("2026-12-26", "stable", "1.0.0", "s8"),
+     ("2026-12-26", "redpill", "1.0.1-redpill.6", "r1")])
+
+
+def launch_answer(sql, checks=LAUNCH_CHECKS):
+    """A fake WAE that counts LAUNCH_CHECKS over the SQL's own time range and filters."""
+    if "FROM pill_releases_analytics" not in sql:
+        return []
+    first, until = re.findall(r"toDateTime\('(\d{4}-\d\d-\d\d) 00:00:00'\)", sql)
+    seen = {}
+    for day, chan, ua, hub in checks:
+        if not first <= day < until or ("blob7 NOT LIKE '%-redpill%'" in sql
+                                        and chan != "redpill" and "-redpill" in ua):
+            continue
+        key = (chan, ua) if "blob7 AS ua_version" in sql else (chan,)
+        seen.setdefault(key, set()).add(hub)
+    if "blob7 AS ua_version" in sql:
+        return [{"kind": "channel_check", "channel": c, "version": "", "os": "unknown",
+                 "arch": "unknown", "format": "json", "ua_version": ua, "country": "US",
+                 "events_count": str(len(h)), "unique_day_hashes": str(len(h)), "bytes_sum": "0"}
+                for (c, ua), h in sorted(seen.items())]
+    return [{"channel": c, "unique_hubs": str(len(h))} for (c,), h in sorted(seen.items())]
+
+
+class TestFleetPeriods(TmpDir):
+    """Active installs: one set of hubs in the day, week and month of a window's last day."""
+
+    def sync(self, c, today, days=3, answer=launch_answer):
+        ctx = make_ctx(wae_http(answer), env=WAE_ENV)
+        day = dt.date.fromisoformat(today)
+        wae.sync_rollups(c, wae.from_env(ctx), day, days=days, now_iso=today + "T04:51:12+00:00")
+        c.commit()
+
+    def fleet(self, c, start, end, scope="public", **kw):
+        f = report.metrics(c, start, end, scope, **kw)["fleet"]
+        return f, (f["dau_total"], f["wau_total"], f["mau_total"])
+
+    def test_a_dogfood_build_counts_on_its_own_channel_only(self):
+        for sql in (wae.fleet_daily_sql("2026-12-25"),
+                    wae.fleet_period_sql("week", "2026-12-21", "2026-12-28")):
+            self.assertIn("(blob2 = 'redpill' OR blob7 NOT LIKE '%-redpill%')", sql)
+        c = self.conn()
+        self.sync(c, "2026-12-26")
+        for scope, more in (("public", {}), ("all", {"redpill": 2})):
+            f, _totals = self.fleet(c, "2026-12-25", "2026-12-25", scope)
+            by_channel = {}
+            for v in f["version_adoption"]:
+                by_channel[v["channel"]] = by_channel.get(v["channel"], 0) + v["installs"]
+            self.assertEqual(by_channel, dict({"stable": 7}, **more), scope)
+            for kind in ("dau", "wau", "mau"):
+                self.assertEqual({k: v["installs"] for k, v in f[kind].items()}, by_channel,
+                                 (scope, kind))
+
+    def test_a_full_day_window_never_counts_today(self):
+        c = self.conn()
+        self.sync(c, "2026-12-26")
+        # The open buckets hold today's new install (8); launch day alone had 7.
+        self.assertEqual({r[0]: r[1] for r in c.execute(
+            "SELECT period_kind, unique_hubs FROM wae_releases_fleet_periods WHERE channel = "
+            "'stable' AND period_key IN ('2026-W52', '2026-12')")}, {"week": 8, "month": 8})
+        for kw in ({}, {"since": "2026-12-25"}):
+            for start in ("2026-12-19", "2026-11-26"):
+                f, totals = self.fleet(c, start, "2026-12-25", **kw)
+                self.assertEqual(totals, (7, 7, 7), (start, kw))
+                self.assertEqual((f["wau"]["stable"]["period"], f["mau"]["stable"]["period"]),
+                                 ("2026-W52", "2026-12"))
+            # Through today, live: today's two, and all eight so far.
+            self.assertEqual(self.fleet(c, "2026-12-20", "2026-12-26", **kw)[1], (2, 8, 8))
+        # Before the stable channel had any install, nothing is known to be missing.
+        self.assertEqual(self.fleet(c, "2026-12-18", "2026-12-24")[1], (0, 0, 0))
+
+    def test_a_closed_bucket_is_read_whole(self):
+        c = self.conn()
+        self.sync(c, "2026-12-26")
+        self.sync(c, "2027-01-04", days=12)
+        c.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind IN "
+                  "('week_to', 'month_to')")
+        self.assertEqual(self.fleet(c, "2026-12-21", "2026-12-27")[1][1], 8)
+        self.assertEqual(self.fleet(c, "2026-12-01", "2026-12-31")[1][2], 8)
+
+    def test_a_store_from_before_counts_to_date(self):
+        c = self.conn()
+        self.sync(c, "2026-12-26")
+        old = ("DELETE FROM wae_releases_fleet_periods WHERE period_kind IN "
+               "('week_to', 'month_to')")
+        c.execute(old)
+        # One active day settles it: the week can hold no more than that day had.
+        self.assertEqual(self.fleet(c, "2026-12-19", "2026-12-25")[1], (7, 7, 7))
+        self.assertEqual(self.fleet(c, "2026-12-20", "2026-12-26")[1], (2, 8, 8))
+        # Two do not (are Sunday's two among Friday's seven?): unknown, not today's bucket.
+        more = LAUNCH_CHECKS + [("2026-12-27", "stable", "1.0.0", "s9")]
+        self.sync(c, "2026-12-27", answer=lambda sql: launch_answer(sql, more))
+        self.assertEqual(self.fleet(c, "2026-12-20", "2026-12-26")[1], (2, 8, 8))
+        c.execute(old)
+        f, totals = self.fleet(c, "2026-12-20", "2026-12-26")
+        self.assertEqual(totals, (2, None, None))
+        self.assertEqual(f["mau"]["stable"], {"installs": None, "period": "2026-12"})
+        md = report.render_md(report.build(c, dt.date(2026, 12, 26), 7, "public"))
+        self.assertIn("| stable | 2 | n/a | n/a |", md)
+        d = investor.build(c, "2026-12-20", "2026-12-26")
+        for fmt in investor.FORMATS:
+            investor.render(d, fmt)
+        self.assertIsNone({k["key"]: k for k in d["kpis"]}["active_installs"]["current"])
+
+    def test_reset_and_replay_keep_counts_to_date(self):
+        c = self.conn()
+        self.sync(c, "2026-12-26")
+        # A bundle from before the filter still holds the dogfood hub; replayed first, its
+        # rows give way to the newer bundle's, a channel no longer counted included.
+        old = db.export_bundle(c, "2026-12-24", "2026-12-26")
+        cols = old["tables"]["wae_releases_fleet_periods"]["columns"]
+        rows = old["tables"]["wae_releases_fleet_periods"]["rows"]
+        week = next(r for r in rows if r[cols.index("period_key")] == "2026-W52")
+        gone = list(week)
+        gone[cols.index("channel")] = "unknown"
+        rows.append(gone)
+        other = db.open_db(os.path.join(self.tmp.name, "replayed.sqlite3"))
+        self.addCleanup(other.close)
+        db.apply_bundle(other, old)
+        db.apply_bundle(other, db.export_bundle(c, "2026-12-24", "2026-12-26"))
+        table = "SELECT * FROM wae_releases_fleet_periods ORDER BY 1, 2, 3"
+        self.assertEqual([tuple(r) for r in other.execute(table)],
+                         [tuple(r) for r in c.execute(table)])
+        with c:
+            db.prune_before(c, "2026-12-25")
+        self.assertEqual({r[0] for r in c.execute(
+            "SELECT DISTINCT period_key FROM wae_releases_fleet_periods WHERE period_kind = "
+            "'week_to'")}, {"2026-12-25", "2026-12-26"})
+        self.assertEqual(self.fleet(c, "2026-12-19", "2026-12-25")[1], (7, 7, 7))
+
+
 def retention_pairs():
     a = ["2026-01-01", "2026-01-02", "2026-01-08", "2026-01-31", "2026-04-01", "2026-06-30"]
     return ([(d, "hubA") for d in a] + [("2026-01-01", "hubB"), ("2026-01-02", "hubB")] +
@@ -1504,8 +1676,8 @@ class TestReport(TmpDir):
         self.assertEqual(f["dau"]["redpill"]["installs"], 3)
         self.assertEqual(f["tarball_macos_linux_ratio"], 3.0)
         adoption = {(x["version"], x["channel"]): x["installs"] for x in f["version_adoption"]}
-        self.assertEqual(adoption, {("0.3.0", "stable"): 40, ("0.3.1-redpill.2", "redpill"): 3,
-                                    ("0.3.1-redpill.2", "stable"): 1})
+        # The dogfood build that checked `stable` is no stable install, here or in the fleet.
+        self.assertEqual(adoption, {("0.3.0", "stable"): 40, ("0.3.1-redpill.2", "redpill"): 3})
         r = m["relay"]
         self.assertEqual((r["tunnels_opened"], r["pair_redirects"], r["devices_per_hub"]),
                          (9, 12, 2.0))
@@ -1897,6 +2069,128 @@ class TestGithubLive(TmpDir):
                          (16, 1, ["o/a", "o/b"]))
 
 
+class TestDataDays(TmpDir):
+    """What counts as the store's first day, and which earlier period can be compared."""
+
+    def seed(self):
+        """The live store's shape: lookbacks filled in with zeros, a few early repository
+        views, then Cloudflare's counts from 2026-12-10."""
+        c = self.conn()
+        for i, day in enumerate(db.day_list("2026-11-25", "2026-12-25")):
+            views = {"2026-11-27": 3, "2026-11-28": 19}.get(day, 0)
+            db.upsert(c, "gh_traffic_daily", {"day": day, "repo": "pill-tech/pill",
+                                              "kind": "views", "count": views,
+                                              "uniques": min(views, 1)})
+            db.upsert(c, "search_daily", {"day": day, "engine": "gsc", "query": "*",
+                                          "clicks": 0, "impressions": 0})
+            if day >= "2026-12-10":
+                db.upsert(c, "wae_site_totals_daily", {
+                    "day": day, "event": "pageview", "events_count": 10, "unique_sessions": 5,
+                    "engaged_ms_sum": 0})
+        c.commit()
+        return c
+
+    def test_zero_filled_days_are_not_data(self):
+        c = self.seed()
+        self.assertEqual(db.first_data_day(c), "2026-11-27")
+        self.assertEqual(db.first_data_day(c, db.COUNTED_TABLES), "2026-12-10")
+        self.assertEqual(set(db.DATA_ROWS) - set(db.TABLES), set())
+        empty = db.open_db(os.path.join(self.tmp.name, "empty.sqlite3"))
+        self.addCleanup(empty.close)
+        self.assertIsNone(db.first_data_day(empty))
+        self.assertIsNone(report.comparison_floor(empty, None))
+
+    def test_a_period_from_before_the_first_count_is_not_compared(self):
+        c = self.seed()
+        self.assertEqual(report.comparison_floor(c, None), dt.date(2026, 12, 10))
+        for start, ok in (("2026-12-18", True), ("2026-12-17", False), ("2026-11-26", False)):
+            d = investor.build(c, start, "2026-12-25")
+            self.assertEqual(d["previous_period"]["comparable"], ok, start)
+            if not ok:
+                self.assertTrue(all(k["previous"] is None for k in d["kpis"]), start)
+                self.assertIn("no comparable previous period (counting starts 2026-12-10)",
+                              investor.render(d, "md"))
+        # The launch day or a reset cutoff still wins when later.
+        self.assertEqual(report.comparison_floor(c, "2026-12-25"), dt.date(2026, 12, 25))
+        db.prune_before(c, "2026-12-20")
+        self.assertEqual(report.comparison_floor(c, None), dt.date(2026, 12, 20))
+
+    def test_stars_gained_without_an_earlier_snapshot(self):
+        c = self.conn()
+        for day, stars in (("2026-12-24", 3), ("2026-12-25", 4)):
+            db.upsert(c, "gh_repo_daily", {"day": day, "repo": "o/r", "stars": stars, "forks": 1,
+                                           "watchers": 1, "open_issues": 0, "subscribers": 1})
+        for i, day in enumerate(["2026-12-24"] * 3 + ["2026-12-25"]):
+            db.upsert(c, "gh_stargazers", {"repo": "o/r", "login_hash": f"{i:032x}",
+                                           "starred_at": day + "T00:00:00Z", "day": day})
+        c.commit()
+        def gained(c, start, **kw):  # noqa: E306
+            d = report.metrics(c, start, "2026-12-25", "public", **kw)["discovery"]
+            return d["github_repos"]["o/r"]["stars_gained"], d["new_stars"]
+        self.assertEqual(gained(c, "2026-11-26"), (4, 4))      # the first snapshot is in it
+        self.assertEqual(gained(c, "2026-12-25"), (1, 1))      # 4 against yesterday's 3
+        self.assertEqual(gained(c, "2026-11-26", since="2026-12-25"), (1, 1))
+        db.prune_before(c, "2026-12-25")                       # the reset takes that 3 away
+        self.assertEqual(gained(c, "2026-11-26"), (1, 1))
+
+
+class TestSiteCounts(TmpDir):
+    def site(self, c, event, n, **kw):
+        db.upsert(c, "wae_site_daily", dict({
+            "day": "2026-12-25", "event": event, "path": "/", "target": "", "referrer_host": "",
+            "utm_source": "", "utm_campaign": "", "os": "mac", "country": "US",
+            "events_count": n, "unique_sessions": n, "engaged_ms_sum": 0}, **kw))
+
+    def test_install_copies_are_what_the_site_sends(self):
+        with open(os.path.join(HERE, "..", "..", "public", "assets", "analytics.js"),
+                  encoding="utf-8") as f:
+            js = f.read()
+        c = self.conn()
+        # label() names a copied selection or button; the link boxes send a fixed name.
+        label = js[js.index("function label("):js.index("on(d,'copy'")]
+        names = set(re.findall(r"return '(\w+)'", label)) | set(re.findall(r"\?'(\w+)':'(?:\w+)'",
+                                                                          label))
+        self.assertEqual(names, {"install_sh", "brew", "pill_cli", "code_snippet"})
+        self.assertIn("copy:/^(hero|download):download_link$/", js)
+        for i, target in enumerate(("install_sh", "brew", "hero:download_link",
+                                    "download:download_link", "download_link")):
+            self.site(c, "copy", 10 ** i, target=target)
+        for target in ("text", "code_snippet", "pill_cli"):
+            self.site(c, "copy", 500000, target=target)
+        c.commit()
+        w = report.metrics(c, "2026-12-25", "2026-12-25")["website"]
+        self.assertEqual(w["install_command_copies"], 11111)
+
+    def test_scanner_probes_are_no_inbound_visits(self):
+        for camp in (".env", ".git", "..", "wp-login.php", "backup.sql", "config.json", "a..b",
+                     "wp-admin", "phpmyadmin", ".well-known", "x.ENV"):
+            self.assertTrue(report.is_probe(camp), camp)
+        for camp in ("", None, "bio", "launch", "v1.0_beta-2", "week1", "pill-site", "ph",
+                     "pill-dia-mcp", "env", "git", "php-meetup", "json", "ade_relaunch"):
+            self.assertFalse(report.is_probe(camp), camp)
+        c = self.conn()
+        for slug, camp, n in (("github", ".env", 4), ("github", "org", 2), ("x", "bio", 37),
+                              ("x", "wp-login.php", 9)):
+            self.site(c, "inbound", n, path=f"/{slug}/{camp}", target=slug, utm_source=slug,
+                      utm_campaign=camp)
+        db.upsert(c, "wae_site_totals_daily", {"day": "2026-12-25", "event": "inbound",
+                                               "events_count": 52, "unique_sessions": 52,
+                                               "engaged_ms_sum": 0})
+        c.commit()
+        m = report.build(c, dt.date(2026, 12, 25), 1)
+        w = m["website"]
+        self.assertEqual((w["inbound_clicks"], w["inbound_sessions"]), (39, 39))
+        self.assertEqual({r["slug"]: r["clicks"] for r in w["inbound_links"]},
+                         {"x": 37, "github": 2})
+        self.assertEqual([r["path"] for r in w["inbound_campaigns"]], ["/x/bio", "/github/org"])
+        self.assertEqual({(p["source"], p["campaign"]) for p in w["funnel_actions"]["campaigns"]},
+                         {("x", "bio"), ("github", "org")})
+        self.assertNotIn(".env", report.render_md(m))
+        # A link only scanners touched is not listed at all.
+        c.execute("DELETE FROM wae_site_daily WHERE utm_campaign IN ('org', 'bio')")
+        self.assertEqual(report.inbound_links(c, "2026-12-25", "2026-12-25"), [])
+
+
 class TestPartialDay(TmpDir):
     """metrics(full_end=): a window that runs into a day still being collected."""
 
@@ -1948,6 +2242,10 @@ class TestPartialDay(TmpDir):
 class TestInvestor(TmpDir):
     def seed(self):
         c = self.conn()
+        # Counting began before the first period compared (2026-10-02).
+        db.upsert(c, "wae_relay_daily", {"day": "2026-10-01", "event": "hub_online",
+                                         "intensity_bucket": "", "country": "US",
+                                         "events_count": 1, "unique_hubs": 1})
         for day, pv, sess in (("2026-11-10", 150, 60), ("2026-10-10", 100, 40)):
             db.upsert(c, "wae_site_totals_daily", {"day": day, "event": "pageview",
                                                    "events_count": pv, "unique_sessions": sess})
@@ -3476,12 +3774,13 @@ class TestRelayChannel(TmpDir):
         def pair_cell(scope):
             lines = report.render_md(report.build(c, NOW.date(), 10, scope,
                                                   cohort_start="2026-11-30")).splitlines()
-            i = next(n for n, ln in enumerate(lines) if "Pair → tunnel" in ln)
+            i = next(n for n, ln in enumerate(lines) if "Tunnels per pair" in ln)
             head = [x.strip() for x in lines[i].strip("|").split("|")]
             row = [x.strip() for x in lines[i + 2].strip("|").split("|")]
-            return row[head.index("Pair → tunnel")]
+            return row[head.index("Tunnels per pair")]
         self.assertEqual(pair_cell("public"), "n/a")
-        self.assertEqual(pair_cell("all"), "50.0%")
+        self.assertEqual(pair_cell("all"), "0.5×")
+        self.assertEqual(report.fmt(789 / 10, "x"), "78.9×")    # a multiple, never 7,890.0%
         data = investor.build(c, *W, "public", cohort_start="2026-11-30")
         for fmt in ("md", "csv", "html", "json"):
             investor.render(data, fmt)          # assert_clean passes, None renders

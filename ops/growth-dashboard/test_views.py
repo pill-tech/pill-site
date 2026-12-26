@@ -180,6 +180,22 @@ class TestLinkStats(Base):
         since = views.link_stats(self.cfg(env={"PILL_GROWTH_SINCE": "2026-12-01"}))
         self.assertEqual([r["clicks"] for r in since["windows"]["all"]], [12])
 
+    def test_scanner_probes_are_in_neither_view(self):
+        cfg = self.seeded()
+        c = db.open_db(self.path)
+        for camp, n in ((".env", 4), ("org", 2)):
+            db.upsert(c, "wae_site_daily", {
+                "day": "2026-12-08", "event": "inbound", "path": f"/github/{camp}",
+                "target": "github", "referrer_host": "", "utm_source": "github",
+                "utm_campaign": camp, "os": "other", "country": "US", "events_count": n,
+                "unique_sessions": n, "engaged_ms_sum": 0})
+        c.commit()
+        c.close()
+        for key, rows in views.link_stats(cfg)["windows"].items():
+            self.assertEqual([(r["campaign"], r["clicks"]) for r in rows],
+                             [] if key == "today" else [("org", 2)], key)
+        self.assertNotIn(".env", json.dumps(views.growth_overview(cfg)))
+
 
 class TestAction(Base):
     def test_env_names_and_path(self):

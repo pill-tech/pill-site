@@ -34,8 +34,11 @@ METHODOLOGY = (
     "public or owner APIs. Edge counts are weighted for sampling and distinct counts are "
     "estimates. Website session hashes rotate daily, so over a multi-day period the "
     "visitor figure is a sum of daily unique visitors (visitor-days), not distinct people. "
-    "Downloads are new downloads from browsers, curl and Homebrew plus GitHub release "
-    "downloads; hubs updating themselves are counted apart and left out. Changes compare "
+    "Downloads are files served by releases.pill.dev to browsers, curl and Homebrew; a "
+    "retried or resumed download can count more than once, and hubs updating themselves are "
+    "left out. GitHub counts every fetch of a release file, mirrors and scrapers included: "
+    "those are listed with the repository and never added to downloads. Install copies are "
+    "copied install commands and download links. Changes compare "
     "with the period of equal length just before; retention changes are in percentage "
     "points.")
 PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads, active installs and "
@@ -82,9 +85,10 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
     cur = report.metrics(conn, start, end, scope, cohort_start, since)
     # A previous period reaching back before the launch day or the reset cutoff is not
     # comparable: no previous figures and no change, never a full period set against a
-    # shortened one.
+    # shortened one. Nor is one from before anything was counted.
     counting_from = report.effective_since(conn, since)
-    comparable = report.previous_comparable(pstart, counting_from)
+    floor = report.comparison_floor(conn, since)
+    comparable = report.previous_comparable(pstart, floor)
     prev = report.metrics(conn, pstart, pend, scope, cohort_start, since) if comparable else None
 
     def both(fn):
@@ -96,7 +100,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
              *both(lambda m: m["website"]["visitor_days"])),
         _kpi("pageviews", "Pageviews", *both(lambda m: m["website"]["pageviews"])),
         _kpi("search_clicks", "Search clicks", *both(_search_clicks)),
-        _kpi("install_copies", "Install command copies",
+        _kpi("install_copies", "Install copies",
              *both(lambda m: m["website"]["install_command_copies"])),
         _kpi("downloads", "Downloads", *both(lambda m: m["downloads"]["total_downloads"])),
         _kpi("install_script_fetches", "Install-script fetches",
@@ -126,7 +130,8 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
     gh = [{"repo": repo, "stars": v["stars"], "stars_gained": v["stars_gained"],
            "forks": v["forks"],
            "views": (cur["discovery"]["github_traffic"].get(repo, {}).get("views") or {}).get("count"),
-           "clones": (cur["discovery"]["github_traffic"].get(repo, {}).get("clones") or {}).get("count")}
+           "clones": (cur["discovery"]["github_traffic"].get(repo, {}).get("clones") or {}).get("count"),
+           "release_files": dl["github_release_by_repo"].get(repo, 0)}
           for repo, v in cur["discovery"]["github_repos"].items()]
     ret = cur["relay"]["retention"]
     data = {
@@ -139,6 +144,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
                             "comparable": comparable},
         "since": since.isoformat() if since else None,
         "counting_from": counting_from.isoformat() if counting_from else None,
+        "comparable_from": floor.isoformat() if floor else None,
         "scope": scope,
         "kpis": kpis,
         "funnel": funnel,
@@ -195,7 +201,7 @@ def _versus(data):
     if pp.get("comparable", True):
         return f"vs {pp['from']} → {pp['to']}"
     return ("no comparable previous period (counting starts "
-            f"{data.get('counting_from') or data.get('since') or data['period']['from']})")
+            f"{data.get('comparable_from') or data['period']['from']})")
 
 
 def render_md(data):
@@ -215,10 +221,11 @@ def render_md(data):
         out += ["", "## Downloads by platform", "", "| OS | Downloads |", "|---|---|"]
         out += [f"| {x['os']} | {_val(x['downloads'])} |" for x in data["downloads_by_os"]]
     if data["github"]:
-        out += ["", "## GitHub", "", "| Repo | Stars | Gained | Views | Clones |",
-                "|---|---|---|---|---|"]
+        out += ["", "## GitHub", "", "| Repo | Stars | Gained | Views | Clones | Release files |",
+                "|---|---|---|---|---|---|"]
         out += [f"| {g['repo']} | {_val(g['stars'])} | {_val(g['stars_gained'])} | "
-                f"{_val(g['views'])} | {_val(g['clones'])} |" for g in data["github"]]
+                f"{_val(g['views'])} | {_val(g['clones'])} | {_val(g['release_files'])} |"
+                for g in data["github"]]
     out += ["", "## Remote hub retention", "", report.retention_table(data["retention"]).rstrip(),
             "", "---", "", f"_Methodology: {data['methodology']}_", "",
             f"_{data['company']}_"]
@@ -255,7 +262,7 @@ def render_csv(data):
     for x in data["downloads_by_arch"]:
         wr.writerow(["downloads_by_arch", "downloads", x["arch"], _csvv(x["downloads"]), "", ""])
     for g in data["github"]:
-        for key in ("stars", "stars_gained", "forks", "views", "clones"):
+        for key in ("stars", "stars_gained", "forks", "views", "clones", "release_files"):
             wr.writerow(["github", key, g["repo"], _csvv(g[key]), "", ""])
     ret = data["retention"]
     for c in ret["cohorts"] + [ret["all"]]:
@@ -388,7 +395,8 @@ def render_html(data):
     gh_rows = "".join(
         f"<tr><td>{_e(g['repo'])}</td><td>{_e(report.fmt(g['stars']))}</td>"
         f"<td>{_e(report.fmt(g['stars_gained']))}</td><td>{_e(report.fmt(g['views']))}</td>"
-        f"<td>{_e(report.fmt(g['clones']))}</td></tr>" for g in data["github"])
+        f"<td>{_e(report.fmt(g['clones']))}</td>"
+        f"<td>{_e(report.fmt(g['release_files']))}</td></tr>" for g in data["github"])
     note = f'<p class="note">{_e(data["note"])}</p>' if data["note"] else ""
     doc = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -411,7 +419,7 @@ def render_html(data):
 <div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>
 <section><h2>GitHub</h2>
 <table><thead><tr><th>Repository</th><th>Stars</th><th>Gained</th><th>Views</th><th>Clones</th>
-</tr></thead><tbody>{gh_rows or '<tr><td colspan="5" class="muted">No data yet.</td></tr>'}
+<th>Release files</th></tr></thead><tbody>{gh_rows or '<tr><td colspan="6" class="muted">No data yet.</td></tr>'}
 </tbody></table></section>
 <section><h2>Remote hub retention</h2>
 <table><thead><tr><th>First seen</th><th>Hubs</th>{''.join(f'<th>D{n}</th>' for n in offs)}

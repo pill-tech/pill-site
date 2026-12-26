@@ -253,23 +253,16 @@ def scrub(obj, secrets=(), key=None):
 
 # --- reads -----------------------------------------------------------------------------
 
-DAY_TABLES = ("wae_site_totals_daily", "wae_releases_daily", "wae_relay_daily",
-              "relay_active_days", "gh_repo_daily", "gh_traffic_daily", "search_daily",
-              "homebrew_daily", "store_daily", "gh_release_assets_daily")
-
-
-def _days_sql():
-    return " UNION ".join(f"SELECT day FROM {t}" for t in DAY_TABLES)
-
-
 def store_span(conn):
-    """(distinct days held, earliest day, latest day) across the data tables."""
-    row = conn.execute(f"SELECT COUNT(*), MIN(day), MAX(day) FROM ({_days_sql()})").fetchone()
+    """(days that hold something, the first, the last) across the data tables. A day whose
+    only rows are zeros a source's lookback filled in (db.DATA_ROWS) is none of them."""
+    row = conn.execute(f"SELECT COUNT(*), MIN(day), MAX(day) FROM "
+                       f"({db.data_days_sql()})").fetchone()
     return (row[0] or 0), row[1], row[2]
 
 
 def days_through(conn, day):
-    return conn.execute(f"SELECT COUNT(*) FROM ({_days_sql()}) WHERE day <= ?",
+    return conn.execute(f"SELECT COUNT(*) FROM ({db.data_days_sql()}) WHERE day <= ?",
                         (day,)).fetchone()[0] or 0
 
 
@@ -281,14 +274,47 @@ def _json_list(s, default):
     return v if isinstance(v, type(default)) else default
 
 
+SOURCE_STATUS_DAYS = 2    # covers the daily run, whatever the hourly and partial ones left out
+
+
+def source_status(runs):
+    """[{name, status}]: where each source stands, over every kind of run.
+
+    The hourly sync never archives to R2, a Links sync pulls Cloudflare alone and a manual
+    run may take any subset, so one run's `skipped` often says only what that run was for.
+    A source stands as its newest pull of the last SOURCE_STATUS_DAYS left it (ok or
+    error), and as skipped when there was none. `runs`: newest first.
+    """
+    stands, skipped, newest = {}, set(), None
+    for run in runs:
+        if not run["finished_at"]:
+            continue
+        try:
+            day = _dt.date.fromisoformat(str(run["started_at"])[:10])
+        except ValueError:
+            continue
+        newest = newest or day
+        if (newest - day).days > SOURCE_STATUS_DAYS:
+            break
+        for status, names in (("ok", _json_list(run["sources_ok"], [])),
+                              ("error", _json_list(run["errors_json"], {}))):
+            for name in names:
+                stands.setdefault(str(name), status)
+        skipped.update(map(str, _json_list(run["sources_skipped"], {})))
+    for name in skipped:
+        stands.setdefault(name, "skipped")
+    return [{"name": n, "status": stands[n]} for n in sorted(stands)]
+
+
 def archive_status(conn, cfg):
     """The last collector run and the last R2 archive, from the `runs` table.
 
     Only source names and states leave here: run errors can hold API details, so they are
     never returned (the sync endpoint returns its own redacted messages).
     """
-    last = conn.execute("SELECT started_at, finished_at, sources_ok, sources_skipped, "
-                        "errors_json FROM runs ORDER BY started_at DESC LIMIT 1").fetchone()
+    runs = conn.execute("SELECT started_at, finished_at, sources_ok, sources_skipped, "
+                        "errors_json FROM runs ORDER BY started_at DESC").fetchall()
+    last = runs[0] if runs else None
     run = None
     if last:
         ok = _json_list(last["sources_ok"], [])
@@ -305,16 +331,16 @@ def archive_status(conn, cfg):
     # Each source's newest successful pull. A pull stores the day it started on, so `day`
     # is the newest (partial) day the store can hold for it.
     synced = {}
-    for started, finished, ok in conn.execute(
-            "SELECT started_at, finished_at, sources_ok FROM runs WHERE finished_at IS NOT NULL "
-            "ORDER BY started_at DESC"):
-        for name in _json_list(ok, []):
-            synced.setdefault(str(name), {"day": str(started)[:10], "at": finished})
+    for r in runs:
+        if r["finished_at"]:
+            for name in _json_list(r["sources_ok"], []):
+                synced.setdefault(str(name), {"day": str(r["started_at"])[:10],
+                                              "at": r["finished_at"]})
     r2_run = synced.pop("r2_archive", None)
     r2_last = r2_run["at"] if r2_run else None
     archived = days_through(conn, r2_run["day"]) if r2_run else 0
     days, earliest, latest = store_span(conn)
-    return {"last_run": run, "synced": synced,
+    return {"last_run": run, "sources": source_status(runs), "synced": synced,
             "r2_last_sync": r2_last, "r2_archived_days": archived,
             "r2_configured": cfg.r2_configured(), "db_exists": os.path.exists(cfg.db_path),
             "db_days": days, "earliest_day": earliest, "latest_day": latest}
@@ -429,7 +455,8 @@ def overview_kpis(cur, full, prev, stars):
             download_conversion=w["download_conversion"],
             email_links_sent=w.get("email_links_sent", 0)),
         kpi("downloads", "Confirmed downloads", lambda m: m["downloads"]["total_downloads"],
-            releases_new=dl["releases_new_downloads"], github=dl["github_release_downloads"],
+            releases_new=dl["releases_new_downloads"], unique_max=dl["releases_unique_max"],
+            github=dl["github_release_downloads"],      # beside the figure, never in it
             homebrew=dl["downloads_by_source"]["homebrew_cask"],
             hub_updates=dl["releases_hub_updates"],
             install_script_fetches=dl["install_script_fetches"]),
@@ -456,7 +483,7 @@ def overview_funnel(m):
         {"stage": "Website", "detail": "Visitor-days", "value": w["visitor_days"]},
         {"stage": "Intent", "detail": "Install copies · /dl clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
-        {"stage": "Downloads", "detail": "releases.pill.dev · GitHub Releases",
+        {"stage": "Downloads", "detail": "releases.pill.dev",
          "value": dl["total_downloads"]},
         {"stage": "Active fleet", "detail": "Monthly active installs",
          "value": m["fleet"]["mau_total"]},
@@ -484,9 +511,9 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         def metrics(first, last):
             return report.metrics(conn, first, last, scope, since=since, full_end=full_end)
 
-        # From the launch day at most. A previous window reaching back before it or the
-        # reset cutoff is not comparable (it would be counted from there only): no
-        # previous figures.
+        # From the launch day at most. A previous window reaching back before it, the reset
+        # cutoff or the first day counted is not comparable (it would be counted from there
+        # only): no previous figures.
         start, _end = report.clamp_window(start0, end, since)
         # The change compares full days: all of a window's, or in a live one those before
         # today. Today alone has none: the day before it stands for reference, once full.
@@ -494,7 +521,8 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         span = max(full_days, 1)
         pstart, pend = start - _dt.timedelta(days=span), start - _dt.timedelta(days=1)
         counting_from = report.effective_since(conn, since)
-        comparable = report.previous_comparable(pstart, counting_from) and pend <= full_end
+        comparable = pend <= full_end and report.previous_comparable(
+            pstart, report.comparison_floor(conn, since))
         cur = metrics(start0, end)
         full = cur if not live else metrics(start0, full_end) if full_days else None
         prev = metrics(pstart, pend) if comparable else None

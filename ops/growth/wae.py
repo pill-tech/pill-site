@@ -28,6 +28,14 @@ fetches are new downloads, hub and desktop fetches are auto-updates. `0.1.0` (a 
 (EXCLUDED_UAS): the releases worker stops writing them, and these filters drop the rows
 it wrote before, so a re-roll cleans stored days too.
 
+A dogfood build (a `-redpill` version) counts toward the active fleet on the `redpill`
+channel only: one that checks another channel (an upgrade-path test) is no install of it.
+
+The week and month active counts are stored twice. The calendar bucket ('week', 'month')
+is re-rolled whole on every sync, so while it is open it holds today too. The count to
+date ('week_to', 'month_to', keyed by day) runs from the bucket's start through that one
+day, so a report that ends on a full day never picks up hubs first seen after it.
+
 A relay hub is active on a UTC day only when it sent a `hub_heartbeat` that day (the
 relay sends one per sustained connection window). A bare `hub_offline`, however long the
 session it closes, no longer counts: kept QA sandbox hubs sit connected but idle for
@@ -74,6 +82,8 @@ DESKTOP_UAS = ("desktop",)
 NON_FLEET_UAS = NON_HUB_UAS + DESKTOP_UAS
 EXCLUDED_UAS = ("0.1.0", "internal")  # dev builds and Pill's own CI: never counted
 PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
+# The same count from the period's start through one day (period_key is that day).
+TO_DATE = {"week": "week_to", "month": "month_to"}
 SALTED = "blob12 NOT IN ('', 'none')"
 _MISSING_RE = re.compile(r"(?i)(unknown[ _]table|table\b.{0,120}?(does ?n[o']t exist|not found)|"
                          r"dataset\b.{0,120}?(does ?n[o']t exist|not found))")
@@ -207,7 +217,8 @@ def releases_rollup_sql(day, limit=PAGE, offset=0):
 
 def _fleet_where(col):
     return (f"blob1 IN {_in(FLEET_KINDS)} AND {col} != '' AND "
-            f"blob7 NOT IN {_in(NON_FLEET_UAS + EXCLUDED_UAS)}")
+            f"blob7 NOT IN {_in(NON_FLEET_UAS + EXCLUDED_UAS)} AND "
+            f"(blob2 = 'redpill' OR blob7 NOT LIKE '%-redpill%')")
 
 
 def fleet_daily_sql(day, limit=PAGE, offset=0):
@@ -393,6 +404,17 @@ def _sync_site(conn, client, span, floor, now_iso):
     return {"days": len(span) - len(truncated), "truncated_days": truncated}
 
 
+def _replace_fleet_period(conn, kind, key, rows, start, end, now_iso):
+    """Swap one fleet period's rows (a channel each) for freshly counted ones."""
+    conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = ? AND "
+                 "period_key = ?", (kind, key))
+    for r in rows:
+        db.upsert(conn, "wae_releases_fleet_periods", {
+            "period_kind": kind, "period_key": key, "channel": _s(r.get("channel")),
+            "unique_hubs": int(num(r.get("unique_hubs"))), "period_start": start,
+            "period_end": end, "updated_at": now_iso})
+
+
 def _sync_releases(conn, client, span, floor, now_iso):
     names = [n for _c, n in RELEASE_DIMS]
     truncated = []
@@ -406,33 +428,23 @@ def _sync_releases(conn, client, span, floor, now_iso):
             dict(zip(names, _key(r, names)), events_count=num(r.get("events_count")),
                  unique_day_hashes=int(num(r.get("unique_day_hashes"))),
                  bytes_sum=num(r.get("bytes_sum"))) for r in rows])
-        conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = 'day' AND "
-                     "period_key = ?", (d,))
-        for r in fleet:
-            db.upsert(conn, "wae_releases_fleet_periods", {
-                "period_kind": "day", "period_key": d, "channel": _s(r.get("channel")),
-                "unique_hubs": int(num(r.get("unique_hubs"))), "period_start": d,
-                "period_end": d, "updated_at": now_iso})
+        _replace_fleet_period(conn, "day", d, fleet, d, d, now_iso)
     periods = 0
     for kind, bounds in (("week", _week_bounds), ("month", _month_bounds)):
         seen = set()
         for d in span:
             key, ps, pe = bounds(_dt.date.fromisoformat(d))
-            if key in seen or ps < floor:
+            if ps < floor:
                 continue  # a period reaching past the safe window would be partly counted
+            whole = (kind, key, pe.isoformat(), (pe - _dt.timedelta(days=1)).isoformat())
+            to_date = (TO_DATE[kind], d, _next(d), d)
+            for pk, pkey, end_ex, last in (() if key in seen else (whole,)) + (
+                    () if d in truncated else (to_date,)):
+                rows, _ = paged(client, lambda lim, off: fleet_period_sql(
+                    kind, ps.isoformat(), end_ex, lim, off))
+                _replace_fleet_period(conn, pk, pkey, rows, ps.isoformat(), last, now_iso)
+                periods += len(rows)
             seen.add(key)
-            rows, _ = paged(client, lambda lim, off: fleet_period_sql(
-                kind, ps.isoformat(), pe.isoformat(), lim, off))
-            conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = ? AND "
-                         "period_key = ?", (kind, key))
-            for r in rows:
-                db.upsert(conn, "wae_releases_fleet_periods", {
-                    "period_kind": kind, "period_key": key, "channel": _s(r.get("channel")),
-                    "unique_hubs": int(num(r.get("unique_hubs"))),
-                    "period_start": ps.isoformat(),
-                    "period_end": (pe - _dt.timedelta(days=1)).isoformat(),
-                    "updated_at": now_iso})
-                periods += 1
     return {"days": len(span) - len(truncated), "truncated_days": truncated,
             "fleet_periods": periods}
 

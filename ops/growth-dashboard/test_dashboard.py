@@ -10,6 +10,7 @@ import http.client
 import importlib.util
 import json
 import os
+import plistlib
 import re
 import shutil
 import socket
@@ -91,6 +92,12 @@ def seed(path):
         up("wae_releases_fleet_periods", {"period_kind": "month", "period_key": key,
                                           "channel": chan, "unique_hubs": n,
                                           "period_start": start, "period_end": end,
+                                          "updated_at": "2026-12-09T03:15:00Z"})
+    for chan, n in (("stable", 12), ("redpill", 5)):      # the open month through 12-08
+        up("wae_releases_fleet_periods", {"period_kind": "month_to", "period_key": "2026-12-08",
+                                          "channel": chan, "unique_hubs": n,
+                                          "period_start": "2026-12-01",
+                                          "period_end": "2026-12-08",
                                           "updated_at": "2026-12-09T03:15:00Z"})
     h0, h1, h2, h3 = HUB_HASHES
     # h0 is the left-censored first relay day; h1 kept at D30, h2 not, h3 kept (late).
@@ -465,7 +472,7 @@ class TestOverview(Base):
         self.assertIn("k.previous === 0 && k.compared > 0", js)
         self.assertIn("num(live.repos[name]), num(v.stars_gained)", js)
 
-    def test_confirmed_downloads_merge_installable_github_assets_by_source(self):
+    def test_github_assets_stand_beside_confirmed_downloads(self):
         c = db.open_db(self.path)
         for name, n in (("Pill-v1.0.0-linux-x86_64.deb", 4), ("Pill-v1.0.0-macos-universal.dmg", 2),
                         ("SHA256SUMS", 50), ("manifest.json", 30),
@@ -486,32 +493,77 @@ class TestOverview(Base):
                          ("Download intent (website)", "Confirmed downloads",
                           "Monthly active installs"))
         self.assertEqual(k["intent"]["current"], 5 + 12)
-        # 30 releases.pill.dev + 6 installable GitHub assets; checksums, manifests, VM
-        # images and signatures are not downloads.
+        # 30 from releases.pill.dev. The 6 installable GitHub assets (checksums, manifests,
+        # VM images and signatures are not even those) are named, never added.
         self.assertEqual((k["downloads"]["current"], k["downloads"]["releases_new"],
-                          k["downloads"]["github"], k["downloads"]["homebrew"]), (36, 30, 6, 0))
+                          k["downloads"]["unique_max"], k["downloads"]["github"],
+                          k["downloads"]["homebrew"]), (30, 30, 30, 6, 0))
         dl = o["metrics"]["downloads"]
         self.assertEqual(dl["downloads_by_source"]["github_releases"], 6)
-        self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 32, "linux": 4})
-        self.assertEqual(sum(v for _d, v in o["metrics"]["series"]["downloads"]), 36)
-        funnel = {f["stage"]: f["value"] for f in o["funnel"]}
-        self.assertEqual(funnel["Downloads"], 36)
-        with open(os.path.join(server.STATIC_DIR, "app.js")) as f:
+        self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 30})
+        self.assertEqual(dl["github_release_by_os"], [{"os": "linux", "downloads": 4},
+                                                      {"os": "macos", "downloads": 2}])
+        self.assertEqual(sum(v for _d, v in o["metrics"]["series"]["downloads"]), 30)
+        funnel = {f["stage"]: (f["value"], f["detail"]) for f in o["funnel"]}
+        self.assertEqual(funnel["Downloads"], (30, "releases.pill.dev"))
+        with open(os.path.join(server.STATIC_DIR, "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn('bars("by-source"', js)
-        # Homebrew is part of releases.pill.dev: the subline nests it there, never as a
-        # third source beside GitHub.
+        # The subline: Homebrew inside the figure, GitHub first among what it leaves out.
         sub = js[js.index('case "downloads":'):js.index('case "fleet_mau":')]
-        self.assertIn('num(k.releases_new) + " releases.pill.dev" +', sub)
-        self.assertIn('(isNum(k.homebrew) && k.homebrew > 0 ? " (incl. " + num(k.homebrew) + '
-                      '" Homebrew)" : "")', sub)
-        self.assertIn('" · " + num(k.github) + " GitHub" +', sub)
-        self.assertLess(sub.index("Homebrew)"), sub.index('" GitHub"'))
-        self.assertNotIn("via Homebrew", js)
-        self.assertIn('" · excl. " + [[k.hub_updates, " hub updates"], '
+        self.assertIn('"Up to " + num(k.unique_max) + " unique" +', sub)
+        self.assertIn('" · incl. " + num(k.homebrew) + " Homebrew"', sub)
+        self.assertIn('" · excl. " + [[k.github, " GitHub"], [k.hub_updates, " hub updates"], '
                       '[k.install_script_fetches, " script fetches"]]', sub)
-        with open(os.path.join(server.STATIC_DIR, "index.html")) as f:
-            self.assertIn('id="by-source"', f.read())
+        self.assertIn('bars("gh-files", dl.github_release_by_os', js)
+        with open(os.path.join(server.STATIC_DIR, "index.html"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn('id="gh-files"', page)
+        self.assertNotIn("by-source", js + page)
+
+    def test_todays_new_install_stays_out_of_full_day_windows(self):
+        c = db.open_db(self.path)
+        for kind, key, start, end, n in (
+                ("week", "2026-W50", "2026-12-07", "2026-12-13", 9),
+                ("week_to", "2026-12-08", "2026-12-07", "2026-12-08", 8),
+                ("week_to", "2026-12-09", "2026-12-07", "2026-12-09", 9),
+                ("month", "2026-12", "2026-12-01", "2026-12-31", 13),
+                ("month_to", "2026-12-09", "2026-12-01", "2026-12-09", 13)):
+            db.upsert(c, "wae_releases_fleet_periods", {
+                "period_kind": kind, "period_key": key, "channel": "stable", "unique_hubs": n,
+                "period_start": start, "period_end": end, "updated_at": "2026-12-09T15:00:00Z"})
+        c.commit()
+        c.close()
+        for live, want in ((False, (8, 12)), (True, (9, 13))):
+            o = server.overview(self.cfg(), "30", "public", live=live)
+            f = o["metrics"]["fleet"]
+            self.assertEqual((f["wau_total"], f["mau_total"]), want, live)
+            k = {x["key"]: x for x in o["kpis"]}["fleet_mau"]
+            self.assertEqual((k["current"], k["mau_period"]), (want[1], "2026-12"))
+            self.assertEqual({s["stage"]: s["value"] for s in o["funnel"]}["Active fleet"],
+                             want[1])
+
+    def test_zero_filled_lookbacks_are_no_data(self):
+        path = os.path.join(self.tmp, "lookback.sqlite3")
+        c = db.open_db(path)
+        for day in db.day_list("2026-11-01", "2026-12-08"):
+            db.upsert(c, "gh_traffic_daily", {"day": day, "repo": "pill-tech/pill",
+                                              "kind": "views", "count": 0, "uniques": 0})
+            if day >= "2026-11-20":
+                db.upsert(c, "wae_site_totals_daily", {
+                    "day": day, "event": "pageview", "events_count": 10, "unique_sessions": 5,
+                    "engaged_ms_sum": 0})
+        self.assertEqual(server.store_span(c), (19, "2026-11-20", "2026-12-08"))
+        self.assertEqual(server.days_through(c, "2026-11-21"), 2)
+        c.commit()
+        c.close()
+        for days, start, comparable in (("7", "2026-12-02", True), ("30", "2026-11-09", False),
+                                        ("90", "2026-09-10", False), ("all", "2026-11-20", False)):
+            o = server.overview(self.cfg(db_path=path), days, "public")
+            self.assertEqual((o["window"]["start"], o["previous_window"]["comparable"]),
+                             (start, comparable), days)
+            k = {x["key"]: x for x in o["kpis"]}["pageviews"]
+            self.assertEqual(k["previous"], 70 if comparable else None, days)
+            self.assertIsNone(o["counting_from"])
 
     def test_launch_cutoff_from_env(self):
         env = {"GITHUB_TOKEN": SECRET, "PILL_GROWTH_SINCE": "2026-12-01"}
@@ -681,10 +733,14 @@ class TestOverview(Base):
         m = re.search(r'<p class="caption" id="relay-note" hidden>([^<]*)</p>', html)
         self.assertIsNotNone(m)
         self.assertEqual(m.group(1), "Excl. tagged pre-release and dev hubs · Untagged history "
-                         "counted until upgrade · Pair to tunnel in All scope")
+                         "counted until upgrade · Tunnels per pair in All scope")
         self.assertNotIn("redpill", m.group(1).lower())
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
-            self.assertIn('$("relay-note").hidden = d.scope !== "public";', f.read())
+            js = f.read()
+        self.assertIn('$("relay-note").hidden = d.scope !== "public";', js)
+        # 789 tunnels over 10 pair redirects is 78.9×, never 7,890.0%.
+        self.assertIn('["Tunnels per pair", times(r.pair_to_tunnel)]', js)
+        self.assertNotIn("pct(r.pair_to_tunnel)", js)
 
     def test_reads_an_unmigrated_v1_store(self):
         """The live collector's store may still be v1 when a new dashboard starts: it reads
@@ -949,6 +1005,71 @@ SYNC_OK = json.dumps({"run_id": "r", "day": "2026-12-09", "db": "/x", "sources":
     "github": {"status": "ok", "summary": {"repos": 2}},
     "bing": {"status": "skipped", "reason": "set BING_WEBMASTER_API_KEY"},
     "r2_archive": {"status": "ok", "summary": {"snapshot": "v1/x"}}}})
+
+
+class TestSourceStatus(Base):
+    """The footer's sources: where each one stands, whatever the last run was for."""
+    HOURLY = {"homebrew": "404", "r2_archive": "--no-r2", "stores": "pending"}
+
+    def runs(self, *runs):
+        c = db.open_db(self.path)
+        for at, ok, skipped, errors in runs:
+            db.start_run(c, at, at + ":00+00:00")
+            if ok is not None:
+                db.finish_run(c, at, at + ":30+00:00", ok, skipped, errors)
+        c.commit()
+        a = server.archive_status(c, self.cfg())
+        c.close()
+        return a, {s["name"]: s["status"] for s in a["sources"]}
+
+    def test_partial_runs_do_not_flip_sources(self):
+        daily = ("2026-12-08T03:15", ["github", "gsc", "bing", "wae", "r2_archive"],
+                 {"homebrew": "404", "stores": "pending"}, {})
+        want = {"github": "ok", "gsc": "ok", "bing": "ok", "wae": "ok", "r2_archive": "ok",
+                "homebrew": "skipped", "stores": "skipped"}
+        self.assertEqual(self.runs(daily)[1], want)
+        # The hourly sync (no archive), Links' Cloudflare pull, a hand-picked subset.
+        self.assertEqual(self.runs(("2026-12-08T04:15", ["github", "gsc", "bing", "wae"],
+                                    self.HOURLY, {}))[1], want)
+        a, got = self.runs(("2026-12-08T05:00", ["wae"], {"r2_archive": "--no-r2"}, {}))
+        self.assertEqual(got, want)
+        self.assertEqual((a["last_run"]["sources_ok"], a["last_run"]["sources_skipped"]), (1, 1))
+        # One still running says nothing yet.
+        self.assertEqual(self.runs(("2026-12-08T06:15", None, None, None))[1], want)
+
+    def test_the_newest_pull_decides_and_old_ones_expire(self):
+        self.runs(("2026-12-05T03:15", ["gsc", "r2_archive", "wae"], {}, {}),
+                  ("2026-12-08T03:15", ["wae"], self.HOURLY, {"gsc": f"HTTP 401 {SECRET}"}))
+        a, got = self.runs(("2026-12-08T04:15", ["wae"], dict(self.HOURLY, gsc="no key"), {}))
+        # A failure stands until a pull works; an archive three days old is no longer ok.
+        self.assertEqual(got, {"wae": "ok", "gsc": "error", "r2_archive": "skipped",
+                               "homebrew": "skipped", "stores": "skipped"})
+        self.assertNotIn(SECRET, json.dumps(a))                     # names and states only
+        self.assertEqual(self.runs(("2026-12-08T05:15", ["wae", "gsc"], self.HOURLY, {}))[1]
+                         ["gsc"], "ok")
+
+    def test_footer_reads_the_standing_status(self):
+        with open(os.path.join(server.STATIC_DIR, "app.js"), encoding="utf-8") as f:
+            js = f.read()
+        foot = js[js.index("function renderFoot("):js.index("function sourceNames(")]
+        self.assertIn('sourceNames(a.sources, "skipped")', foot)
+        self.assertNotIn("r.sources", foot)
+        self.assertEqual(server.archive_status(db.open_db(self.path), self.cfg())["sources"], [])
+
+    def test_launch_agent_templates_pull_the_same_sources(self):
+        jobs = {}
+        for name in ("snapshot", "sync-hourly"):
+            with open(os.path.join(HERE, f"com.pill.growth-{name}.plist"), "rb") as f:
+                p = plistlib.load(f)
+            self.assertEqual(p["Label"], f"com.pill.growth-{name}")
+            jobs[name] = p
+        daily, hourly = jobs["snapshot"], jobs["sync-hourly"]
+        self.assertEqual([a for a in hourly["ProgramArguments"] if a != "--no-r2"],
+                         daily["ProgramArguments"])
+        self.assertNotIn("--no-r2", daily["ProgramArguments"])
+        self.assertEqual(hourly["EnvironmentVariables"], daily["EnvironmentVariables"])
+        self.assertEqual((hourly["StartInterval"], daily["StartCalendarInterval"]),
+                         (3600, {"Hour": 7, "Minute": 15}))
 
 
 class TestLive(Base):
