@@ -1,7 +1,8 @@
 // public/oauth/client.json is Pill's OAuth 2.0 Client ID Metadata Document (CIMD): a remote MCP server that only
-// takes CIMD clients fetches https://pill.dev/oauth/client.json, and the hub's loopback callback must be among its
-// redirect_uris. It is a public client (token_endpoint_auth_method "none", no secret), kept in public/ by hand like
-// the installers so a landing rebuild never drops it, and `_headers` serves it as JSON for an hour.
+// takes CIMD clients fetches https://pill.dev/oauth/client.json, and both of the hub's callbacks must be among its
+// redirect_uris: the loopback one and the hosted https://app.pill.link/oauth/callback. It is a public client
+// (token_endpoint_auth_method "none", no secret), kept in public/ by hand like the installers so a landing rebuild
+// never drops it, and `_headers` serves it as JSON for an hour.
 // Standard library only. Run: node --test ops/tests/cimd.test.mjs
 
 import assert from 'node:assert/strict';
@@ -16,11 +17,15 @@ const raw = readFileSync(join(root, 'public', 'oauth', 'client.json'), 'utf8');
 const doc = JSON.parse(raw);
 const headers = readFileSync(join(root, 'public', '_headers'), 'utf8');
 
-// What the hub builds for this URL, its loopback callback and the name "Pill", keys in the spec's order.
+// The hub's loopback callback, never dropped, and the hosted one, matched exactly.
+const LOOPBACK = 'http://127.0.0.1:51180/';
+const HOSTED = 'https://app.pill.link/oauth/callback';
+
+// The whole document for this URL, both callbacks and the name "Pill", keys in the spec's order.
 const WANT = {
   client_id: 'https://pill.dev/oauth/client.json',
   client_name: 'Pill',
-  redirect_uris: ['http://127.0.0.1:51180/'],
+  redirect_uris: [LOOPBACK, HOSTED],
   grant_types: ['authorization_code', 'refresh_token'],
   response_types: ['code'],
   token_endpoint_auth_method: 'none',
@@ -43,11 +48,16 @@ test('client.json: a JSON object with exactly the CIMD fields the hub sends', ()
   assert.ok(doc !== null && !Array.isArray(doc));
   assert.equal(doc.client_id, 'https://pill.dev/oauth/client.json');
   assert.equal(doc.client_name, 'Pill');
-  assert.deepEqual(doc.redirect_uris, ['http://127.0.0.1:51180/']);
+  assert.deepEqual(doc.redirect_uris, ['http://127.0.0.1:51180/', 'https://app.pill.link/oauth/callback']);
   assert.deepEqual([...doc.grant_types].sort(), ['authorization_code', 'refresh_token']);
   assert.deepEqual(doc.response_types, ['code']);
   assert.equal(doc.token_endpoint_auth_method, 'none');
   assert.deepEqual(Object.keys(doc).sort(), Object.keys(WANT).sort());
+});
+
+test('client.json: the loopback callback stays listed beside the hosted one', () => {
+  assert.ok(doc.redirect_uris.includes(LOOPBACK), 'the loopback callback was dropped');
+  assert.ok(doc.redirect_uris.includes(HOSTED), 'the hosted callback is missing');
 });
 
 test('client.json: a public client, with no secret', () => {

@@ -2,7 +2,8 @@
   "client_id": "https://pill.dev/oauth/client.json",
   "client_name": "Pill",
   "redirect_uris": [
-    "http://127.0.0.1:51180/"
+    "http://127.0.0.1:51180/",
+    "https://app.pill.link/oauth/callback"
   ],
   "grant_types": [
     "authorization_code",
