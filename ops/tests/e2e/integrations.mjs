@@ -85,6 +85,10 @@ async function act() {
       assert.ok(p.url().endsWith('#security-privacy'));
       const top = (await p.locator('#security-privacy').boundingBox()).y;
       assert.ok(top >= 0 && top < 300, `the category is at ${top}`);
+      // The answer is part of the page as it is sent.
+      assert.ok(await p.locator('#mcp').isVisible());
+      await p.click('#mcp a[href="/integrations/slack/"]');
+      assert.ok(p.url().endsWith('/integrations/slack/'));
     }),
     check('a name comes first, by either of its names', {}, async p => {
       await p.goto(HUB);
@@ -248,8 +252,6 @@ async function act() {
     }),
     ...[[390, 'software-cloud'], [834, 'web-media-design']].map(([width, c]) => check(`at ${width} one press chooses a category that is half out of sight`, {viewport: {width, height: 844}}, async p => {
       await p.goto(HUB);
-      // On a phone the row is under the first screen.
-      await p.$eval('.ig-rail', e => e.scrollIntoView({block: 'center'}));
       const b = await p.locator(`.ig-cats a[data-c="${c}"]`).boundingBox();
       assert.ok(b.x < width && b.x + b.width > width, `${c} is at ${b.x} to ${b.x + b.width}`);
       await p.mouse.move(b.x + 24, b.y + b.height / 2);
@@ -259,6 +261,75 @@ async function act() {
       assert.equal(await p.getAttribute('.ig-cats [aria-current]', 'data-c'), c);
       assert.equal(await groups(p), 1);
     })),
+    // As it loads, with nothing scrolled: the way to Pill, the search and the first of the categories are all in the window.
+    ...[[1440, 900], [834, 1194], [390, 844]].map(([width, height]) => check(`at ${width}x${height} the search and "All" are on the first screen, and the answer comes after them`, {viewport: {width, height}}, async p => {
+      await p.goto(HUB);
+      await p.evaluate(() => document.fonts.ready);
+      assert.equal(await p.evaluate(() => scrollY), 0);
+      const box = async q => { const b = await p.locator(q).boundingBox(); return {...b, end: b.y + b.height}; };
+      for (const q of ['.ig-top .button', '#ig-q', '.ig-cats a[data-c=""]']) { const b = await box(q); assert.ok(b.y >= 0 && b.end <= height, `${q} is at ${b.y} to ${b.end}`); }
+      const rail = await box('.ig-rail'), answer = await box('#mcp'), list = await box('.ig-lists');
+      // Beside the rail on a wide screen, under it on the others; over the list on all.
+      assert.ok(width > 1100 ? answer.x > rail.x + rail.width : answer.y >= rail.end, `the answer is at ${answer.x}, ${answer.y}`);
+      assert.ok(answer.end < list.y, `the list starts at ${list.y}, the answer ends at ${answer.end}`);
+    })),
+    check('the answer about them all stands while the whole list does, and makes way for a search or a category', {}, async p => {
+      const shown = () => p.locator('#mcp').isVisible();
+      await p.goto(HUB);
+      assert.ok(await shown());
+      await search(p, 'invoice');
+      assert.equal(await shown(), false, 'under a search');
+      await p.click('.ig-x');
+      assert.ok(await shown(), 'after the search is cleared');
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'ig-q');
+      // Spaces ask for nothing.
+      await p.fill('#ig-q', '   ');
+      assert.ok(await shown(), 'with only spaces typed');
+      await p.fill('#ig-q', '');
+      await p.click('.ig-cats a[data-c="software-cloud"]');
+      assert.equal(await shown(), false, 'in a category');
+      await search(p, 'logs');
+      await p.fill('#ig-q', '');
+      assert.equal(await shown(), false, 'in a category after its search is cleared');
+      await p.click('.ig-cats a[data-c=""]');
+      assert.ok(await shown(), 'under All');
+      await p.goto(HUB + '?q=calendar');
+      assert.equal(await shown(), false, 'on arrival with a search');
+      await p.goto(HUB + '#security-privacy');
+      assert.equal(await shown(), false, 'on arrival in a category');
+      await p.click('.ig-cat:visible .ig');
+      await p.waitForURL('**/integrations/*/');
+      await p.goBack();
+      await p.waitForFunction(() => document.querySelector('.ig-cats [aria-current]')?.dataset.c === 'security-privacy');
+      assert.equal(await shown(), false, 'after Back to a category');
+      await p.goto(HUB);
+      await p.evaluate(() => { location.hash = 'files-documents'; });
+      await p.waitForSelector('#mcp', {state: 'hidden'});
+      await p.goBack();
+      await p.waitForSelector('#mcp', {state: 'visible'});
+      assert.equal(await groups(p), 8);
+    }),
+    ...[[1440, 900], [834, 1194], [390, 844]].map(([width, height]) => check(`at ${width} a link to the answer shows it whole, clear of the bar and the rail, also from a category`, {viewport: {width, height}}, async p => {
+      const clear = async from => {
+        await p.waitForTimeout(150);
+        const [top, end, over] = await p.evaluate(() => { const a = document.querySelector('#mcp').getBoundingClientRect(), under = q => document.querySelector(q).getBoundingClientRect().bottom; return [a.top, a.bottom, Math.max(under('.top'), innerWidth > 1100 ? 0 : under('.ig-rail'))]; });
+        assert.ok(top >= over && end <= height, `${from}: it is at ${top} to ${end}, under ${over}`);
+      };
+      await p.goto(HUB + '#mcp');
+      await clear('on arrival');
+      await p.click('.ig-cats a[data-c="business-finance"]');
+      await p.evaluate(() => { location.hash = 'mcp'; });
+      await p.waitForSelector('#mcp', {state: 'visible'});
+      await clear('from a category');
+      assert.equal(await p.getAttribute('.ig-cats [aria-current]', 'data-c'), '');
+    })),
+    check('a keyboard goes from the categories to the links of the answer, then to the list', {}, async p => {
+      await p.goto(HUB);
+      await p.focus('.ig-cats li:last-child a');
+      const seen = [];
+      for (let i = 0; i < 6; i++) { await p.keyboard.press('Tab'); seen.push(await p.evaluate(() => { const a = document.activeElement; return `${a.closest('#mcp') ? 'answer' : a.closest('.ig-lists') ? 'list' : 'other'} ${a.pathname}`; })); }
+      assert.deepEqual(seen, [...['github', 'freecad', 'slack', 'linear', 'notion'].map(s => `answer /integrations/${s}/`), `list ${await p.locator('.ig-cat .ig').first().getAttribute('href')}`]);
+    }),
     check('what was typed can be cleared from the field', {viewport: {width: 390, height: 844}}, async p => {
       await p.goto(HUB);
       assert.equal(await p.locator('.ig-x').isVisible(), false);

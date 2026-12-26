@@ -44,9 +44,13 @@ describe('what is published', {concurrency: true}, () => {
   });
   test('the directory and llms.txt say how many connect each way, and link to one of each that does', () => {
     const of = mode => manifest.integrations.filter(e => e.mode === mode), [cli, local, hosted] = ['cli', 'stdio_mcp', 'remote_mcp'].map(m => of(m).length);
-    const hub = read('public/integrations/index.html'), answer = hub.match(/<section class="wrap ig-mcp"[\s\S]*?<\/section>/)[0], says = answer.replace(/<[^>]+>/g, '');
+    const hub = read('public/integrations/index.html'), answer = hub.match(/<section\b[^>]*\bid="mcp"[\s\S]*?<\/section>/)[0], text = answer.replace(/<[^>]+>/g, ''), says = text.replaceAll('&nbsp;', ' ');
+    // It is read after the way through the list, and before the list.
+    const order = ['class="ig-rail"', 'id="mcp"', 'class="ig-lists"'].map(s => hub.indexOf(s));
+    assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), order.join());
     // A number stays on the line of what it counts.
     assert.ok(hub.includes(`<dt>Connections</dt><dd>${cli}\u00a0CLI, ${local}\u00a0local\u00a0MCP, ${hosted}\u00a0hosted\u00a0MCP</dd>`));
+    for (const w of [`${manifest.integrations.length}&nbsp;built-in`, `${local}&nbsp;local`, `${hosted}&nbsp;hosted`]) assert.ok(text.includes(w), w);
     for (const w of [`${manifest.integrations.length} built-in integrations, ${local + hosted} use the Model Context Protocol (MCP) and ${cli} are command-line (CLI) tools`, `${local} local MCP servers`, `The ${hosted} hosted MCP integrations`]) assert.ok(says.includes(w), w);
     assert.ok(read('public/llms.txt').includes(`${cli} command-line (CLI) tools, ${local} local Model Context Protocol (MCP) servers and ${hosted} hosted MCP integrations`));
     const linked = [...answer.matchAll(/href="\/integrations\/([^"]+)\/"/g)].map(m => m[1]);

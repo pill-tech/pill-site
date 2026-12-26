@@ -9,7 +9,7 @@ try{
   const hub=$('.ig-hub');
   if(hub){
     const form=$('.ig-find',hub),input=$('#ig-q'),clear=$('.ig-x',form),lists=$('.ig-lists',hub),found=$('.ig-found',hub),out=$('.ig-list',found),count=$('#ig-n'),none=$('.ig-none',found),wide=$('.ig-wide',none),part=$('.ig-part',found),again=$('.ig-again',part);
-    const row=$('.ig-cats',hub),cats=$$('a',row),groups=$$('.ig-cat',hub),wall=$('.ig-wall',hub),say=$('.ig-say',hub),all=$('#all');
+    const row=$('.ig-cats',hub),cats=$$('a',row),groups=$$('.ig-cat',hub),wall=$('.ig-wall',hub),say=$('.ig-say',hub),all=$('#all'),answer=$('#mcp');
     const STOP=new Set('a an and any are at by can do for from get how i in into is it me my of on or our pill the this that to up us use we what when which who with your'.split(' '));
     // Words without accents, case or a plain ending, so "invoices" and "invoicing" meet at "invoic".
     const words=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)||[];
@@ -95,6 +95,8 @@ try{
         out.replaceChildren();count.textContent='';none.hidden=part.hidden=true;
         if(cat)on=new Set(items.filter(inCat).map(x=>x.slug));
       }
+      // The answer about them all is for the whole list: what was asked for stands first.
+      answer.hidden=!!typed||!!cat;
       for(const g of groups)g.hidden=!!typed||!!cat&&g.id!==cat;
       lists.classList.toggle('one',!!cat);
       for(const [s,a] of marks)a.classList.toggle('off',!!on&&!on.has(s));
@@ -139,7 +141,13 @@ try{
       e.preventDefault();
       pick(a.dataset.c);
     });
-    const arrive=()=>{const c=location.hash.slice(1);if(c===cat)return;choose(c);if(cat)all.scrollIntoView()};
+    // A link to the answer is followed while the answer is still put away, so the page goes to it once it is back.
+    const arrive=()=>{
+      const c=location.hash.slice(1),away=answer.hidden;
+      if(c===cat)return;
+      choose(c);
+      if(cat)all.scrollIntoView();else if(away&&c===answer.id)answer.scrollIntoView();
+    };
     addEventListener('hashchange',arrive);
 
     wall.addEventListener('pointerenter',load,{once:true});

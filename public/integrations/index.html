@@ -26,8 +26,8 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=156b4aaa">
-<script defer src="/assets/integrations.js?v=b82a2e0e"></script>
+<link rel="stylesheet" href="/assets/integrations.css?v=b969401b">
+<script defer src="/assets/integrations.js?v=5f909ad2"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -1527,11 +1527,6 @@
     </div>
   </header>
 
-  <section class="wrap ig-mcp" id="mcp" aria-labelledby="mcp-title">
-    <h2 id="mcp-title">Which integrations use MCP, and where do they run?</h2>
-    <p>Of <span class="nm" translate="no">Pill</span>’s 231 built-in integrations, 116 use the Model Context Protocol (MCP) and 115 are command-line (CLI) tools. CLI tools such as <a href="/integrations/github/">GitHub</a> and 23 local MCP servers such as <a href="/integrations/freecad/">FreeCAD</a> run on your own machines. The 93 hosted MCP integrations, including <a href="/integrations/slack/">Slack</a>, <a href="/integrations/linear/">Linear</a> and <a href="/integrations/notion/">Notion</a>, connect straight from your Hub to each service’s MCP server.</p>
-  </section>
-
   <div class="wrap ig-all" id="all">
     <div class="ig-rail">
       <form class="ig-find js" action="/integrations/" role="search" data-index="/assets/integrations.json?v=367929f8">
@@ -1553,18 +1548,23 @@
         </ul>
       </nav>
     </div>
-    <div class="ig-lists">
-      <div class="ig-found" hidden>
-        <h2>Search results</h2>
-        <p id="ig-n" role="status"></p>
-        <div class="ig-part" hidden><p>The full search did not load, so there may be more.</p><button class="mini ig-again" type="button">Try again</button></div>
-        <ul class="ig-list"></ul>
-        <div class="ig-none" hidden>
-          <p></p>
-          <button class="mini ig-wide" type="button">Search all integrations</button>
-          <button class="mini ig-clear" type="button">Clear search</button>
+    <div class="ig-main">
+      <section class="ig-mcp" id="mcp" aria-labelledby="mcp-title">
+        <h2 id="mcp-title">How many integrations use MCP, and where do they run?</h2>
+        <p>Of <span class="nm" translate="no">Pill</span>’s 231&nbsp;built-in integrations, 116 use the Model Context Protocol (MCP) and 115 are command-line (CLI) tools. CLI tools such as <a href="/integrations/github/">GitHub</a> and 23&nbsp;local MCP servers such as <a href="/integrations/freecad/">FreeCAD</a> run on your own machines. The 93&nbsp;hosted MCP integrations, including <a href="/integrations/slack/">Slack</a>, <a href="/integrations/linear/">Linear</a> and <a href="/integrations/notion/">Notion</a>, connect straight from your Hub to each service’s MCP server.</p>
+      </section>
+      <div class="ig-lists">
+        <div class="ig-found" hidden>
+          <h2>Search results</h2>
+          <p id="ig-n" role="status"></p>
+          <div class="ig-part" hidden><p>The full search did not load, so there may be more.</p><button class="mini ig-again" type="button">Try again</button></div>
+          <ul class="ig-list"></ul>
+          <div class="ig-none" hidden>
+            <p></p>
+            <button class="mini ig-wide" type="button">Search all integrations</button>
+            <button class="mini ig-clear" type="button">Clear search</button>
+          </div>
         </div>
-      </div>
       <section class="ig-cat" id="business-finance" aria-labelledby="business-finance-title">
         <h2 id="business-finance-title">Business &amp; finance</h2>
         <p>Accounting, company spend, CRM, marketing, commerce, payroll and hiring.</p>
@@ -1893,6 +1893,7 @@
           <li><a class="ig" href="/integrations/zoho-projects/"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#zoho-projects"/></svg></span><span class="ig-t"><b>Zoho Projects</b><span>Projects, tasks, milestones and timesheets</span></span></a></li>
         </ul>
       </section>
+      </div>
     </div>
   </div>
 

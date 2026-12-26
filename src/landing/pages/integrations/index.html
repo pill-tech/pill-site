@@ -18,11 +18,6 @@
     </div>
   </header>
 
-  <section class="wrap ig-mcp" id="mcp" aria-labelledby="mcp-title">
-    <h2 id="mcp-title">Which integrations use MCP, and where do they run?</h2>
-    <p>Of Pill’s {{count}} built-in integrations, {{mcp}} use the Model Context Protocol (MCP) and {{cli}} are command-line (CLI) tools. CLI tools such as <a href="{{p}}integrations/github/">GitHub</a> and {{localMcp}} local MCP servers such as <a href="{{p}}integrations/freecad/">FreeCAD</a> run on your own machines. The {{hostedMcp}} hosted MCP integrations, including <a href="{{p}}integrations/slack/">Slack</a>, <a href="{{p}}integrations/linear/">Linear</a> and <a href="{{p}}integrations/notion/">Notion</a>, connect straight from your Hub to each service’s MCP server.</p>
-  </section>
-
   <div class="wrap ig-all" id="all">
     <div class="ig-rail">
       <form class="ig-find js" action="{{p}}integrations/" role="search" data-index="{{index}}">
@@ -37,19 +32,25 @@
         </ul>
       </nav>
     </div>
-    <div class="ig-lists">
-      <div class="ig-found" hidden>
-        <h2>Search results</h2>
-        <p id="ig-n" role="status"></p>
-        <div class="ig-part" hidden><p>The full search did not load, so there may be more.</p><button class="mini ig-again" type="button">Try again</button></div>
-        <ul class="ig-list"></ul>
-        <div class="ig-none" hidden>
-          <p></p>
-          <button class="mini ig-wide" type="button">Search all integrations</button>
-          <button class="mini ig-clear" type="button">Clear search</button>
+    <div class="ig-main">
+      <section class="ig-mcp" id="mcp" aria-labelledby="mcp-title">
+        <h2 id="mcp-title">How many integrations use MCP, and where do they run?</h2>
+        <p>Of Pill’s {{count}}&nbsp;built-in integrations, {{mcp}} use the Model Context Protocol (MCP) and {{cli}} are command-line (CLI) tools. CLI tools such as <a href="{{p}}integrations/github/">GitHub</a> and {{localMcp}}&nbsp;local MCP servers such as <a href="{{p}}integrations/freecad/">FreeCAD</a> run on your own machines. The {{hostedMcp}}&nbsp;hosted MCP integrations, including <a href="{{p}}integrations/slack/">Slack</a>, <a href="{{p}}integrations/linear/">Linear</a> and <a href="{{p}}integrations/notion/">Notion</a>, connect straight from your Hub to each service’s MCP server.</p>
+      </section>
+      <div class="ig-lists">
+        <div class="ig-found" hidden>
+          <h2>Search results</h2>
+          <p id="ig-n" role="status"></p>
+          <div class="ig-part" hidden><p>The full search did not load, so there may be more.</p><button class="mini ig-again" type="button">Try again</button></div>
+          <ul class="ig-list"></ul>
+          <div class="ig-none" hidden>
+            <p></p>
+            <button class="mini ig-wide" type="button">Search all integrations</button>
+            <button class="mini ig-clear" type="button">Clear search</button>
+          </div>
         </div>
-      </div>
 {{list}}
+      </div>
     </div>
   </div>
 
