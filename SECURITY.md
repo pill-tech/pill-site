@@ -17,8 +17,8 @@ This repository holds the public site and the Workers in front of it:
   by `ops/build-flagship.mjs`), its security headers in `public/_headers`, and the deploy
   tooling in `ops/`.
 - **`workers/site-analytics`**: the first-party analytics Worker on `pill.dev/a/*`,
-  `pill.dev/dl/*`, `pill.dev/install.sh` and the inbound short links, including the
-  download-link email (`/a/send-link`) and its rate limits.
+  `pill.dev/dl/*`, `pill.dev/install.sh`, `pill.dev/install.ps1` and the inbound short links,
+  including the download-link email (`/a/send-link`) and its rate limits.
 - **`workers/releases-analytics`**: the `releases.pill.dev` Worker that serves release
   artifacts byte for byte from R2.
 - **`workers/oauth-broker`**: `oauth.pill.dev`, the stateless OAuth broker that adds Pill's Intuit
