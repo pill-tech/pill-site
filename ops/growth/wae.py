@@ -45,6 +45,12 @@ day is stored once, under db.pick_channel ('redpill' over 'stable' over ''), so 
 scope `public` can leave dogfood hubs out. `wae_relay_daily` still rolls up every raw
 event, by channel, for diagnostics.
 
+Homepage download intent (home_intent_sql, EXP-01) counts a day's salted sessions on `/`
+three times under the same filters: those with a pageview (P), those that asked the Worker
+for a file or copied an install command from a named box (I), and those with either (U).
+P + I - U is how many did both, so nobody is counted twice for two clicks, and a request
+whose pageview never arrived is left out. Only the three counts are stored.
+
 Rollups are read one UTC day at a time, paged with a deterministic ORDER BY and
 LIMIT/OFFSET. A day whose last allowed page is still full is never written: the stored
 day stays as it was and the run reports a PartialFailure.
@@ -85,6 +91,17 @@ PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
 # The same count from the period's start through one day (period_key is that day).
 TO_DATE = {"week": "week_to", "month": "month_to"}
 SALTED = "blob12 NOT IN ('', 'none')"
+# What counts as homepage download intent, frozen for both EXP-01 windows. The /dl/ targets
+# that are one file (workers/site-analytics/src/targets.ts): never `linux` or `releases`,
+# pages to choose on. And the copies a named command box reports once the clipboard took
+# them: never a selection copied by hand (`install_sh`, `brew`), a link or a handoff.
+INTENT_FILES = ("mac", "linux-x64-deb", "linux-x64-rpm", "linux-x64-appimage",
+                "linux-arm64-deb", "linux-arm64-rpm", "linux-arm64-appimage")
+INTENT_COPIES = ("hero:brew", "hero:install_sh", "download:brew", "download:install_sh")
+# utm_medium of paid traffic, beside anything that starts with "paid". The rest, untagged
+# visits included, is organic.
+PAID_MEDIUMS = ("cpc", "ppc", "cpm", "cpv", "cpa", "display", "banner", "retargeting",
+                "sponsored")
 _MISSING_RE = re.compile(r"(?i)(unknown[ _]table|table\b.{0,120}?(does ?n[o']t exist|not found)|"
                          r"dataset\b.{0,120}?(does ?n[o']t exist|not found))")
 
@@ -131,7 +148,7 @@ def one_day(day):
 
 def _in(values):
     for v in values:
-        if not isinstance(v, str) or not re.match(r"^[a-z0-9_.]*$", v):
+        if not isinstance(v, str) or not re.match(r"^[a-z0-9_.:-]*$", v):
             raise GrowthError(f"bad literal {v!r}")
     return "(" + ", ".join(f"'{v}'" for v in values) + ")"
 
@@ -205,6 +222,35 @@ def site_engaged_median_sql(since, until_ex):
     return (f"SELECT quantileWeighted(0.5, double2, _sample_interval) AS median_ms, "
             f"SUM(_sample_interval) AS events_count FROM {dataset(SITE)} "
             f"WHERE blob1 = 'engaged' AND {time_range(since, until_ex)}")
+
+
+_VIEW = "blob1 = 'pageview'"
+_INTENT = (f"((blob1 = 'download' AND blob3 IN {_in(INTENT_FILES)}) OR "
+           f"(blob1 = 'copy' AND blob3 IN {_in(INTENT_COPIES)}))")
+# column of wae_home_intent_daily -> the rows whose sessions it counts
+INTENT_SETS = {"view_sessions": _VIEW, "intent_sessions": _INTENT,
+               "either_sessions": f"({_VIEW} OR {_INTENT})"}
+# How the homepage's sessions are split, each split counted afresh: one visitor can be in two
+# segments of a split, so segments never add up to the whole. The Worker's own rows
+# (downloads) have no viewport, only an OS.
+INTENT_SPLITS = {
+    "all": "'all'",
+    "channel": f"if(blob6 LIKE 'paid%' OR blob6 IN {_in(PAID_MEDIUMS)}, 'channel:paid', "
+               f"'channel:organic')",
+    "device": "if(blob11 IN ('phone', 'tablet') OR (blob11 = 'unknown' AND "
+              "blob9 IN ('ios', 'android')), 'device:mobile', 'device:desktop')",
+    "os": "if(blob9 = 'mac', 'os:mac', if(blob9 = 'linux', 'os:linux', 'os:other'))",
+}
+
+
+def home_intent_sql(day, split, count):
+    """Distinct salted sessions on the homepage on `day`, by segment of `split`, among the
+    rows of one of INTENT_SETS. The three counts of a day differ in that clause alone."""
+    if split not in INTENT_SPLITS or count not in INTENT_SETS:
+        raise GrowthError(f"bad homepage intent count {split!r}, {count!r}")
+    return (f"SELECT {INTENT_SPLITS[split]} AS segment, COUNT(DISTINCT blob12) AS sessions "
+            f"FROM {dataset(SITE)} WHERE blob2 = '/' AND {SALTED} AND {one_day(day)} AND "
+            f"{INTENT_SETS[count]} GROUP BY segment ORDER BY segment")
 
 
 def releases_rollup_sql(day, limit=PAGE, offset=0):
@@ -404,6 +450,26 @@ def _sync_site(conn, client, span, floor, now_iso):
     return {"days": len(span) - len(truncated), "truncated_days": truncated}
 
 
+def _sync_home_intent(conn, client, span, floor, now_iso):
+    """Count each day's homepage download intent. A day the site rollup holds nothing for
+    gets no row: not known, rather than 0. The span ends today, which is not over yet."""
+    n = 0
+    for d in span:
+        rows = {}
+        if conn.execute("SELECT 1 FROM wae_site_totals_daily WHERE day = ?", (d,)).fetchone():
+            rows["all"] = {}
+            for split in INTENT_SPLITS:
+                for count in INTENT_SETS:
+                    for r in client.query(home_intent_sql(d, split, count)):
+                        rows.setdefault(_s(r.get("segment")), {})[count] = int(
+                            num(r.get("sessions")))
+            n += 1
+        db.replace_day(conn, "wae_home_intent_daily", d, [
+            dict(dict.fromkeys(INTENT_SETS, 0), **counts, segment=segment,
+                 complete=int(d < span[-1])) for segment, counts in rows.items()])
+    return {"days": n, "truncated_days": []}
+
+
 def _replace_fleet_period(conn, kind, key, rows, start, end, now_iso):
     """Swap one fleet period's rows (a channel each) for freshly counted ones."""
     conn.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = ? AND "
@@ -480,10 +546,11 @@ def _sync_relay(conn, client, span, floor, now_iso):
 
 
 def sync_rollups(conn, client, today, days=3, now_iso=None):
-    """Re-roll up the last `days` UTC days (today included) of all three datasets.
+    """Re-roll up the last `days` UTC days (today included) of all three datasets, and the
+    homepage download intent counted from the site's.
 
     Days are clamped to WAE_SAFE_DAYS, so a day WAE may have partly dropped is never
-    rewritten and archived history survives. Each dataset runs in its own savepoint: a
+    rewritten and archived history survives. Each step runs in its own savepoint: a
     dataset WAE does not have yet is skipped, a failing one is rolled back alone, a
     truncated day is left as stored. Raises PartialFailure (with the per-dataset status)
     when anything failed or was truncated, NotConfigured when no dataset exists yet.
@@ -494,8 +561,8 @@ def sync_rollups(conn, client, today, days=3, now_iso=None):
     span = db.day_list(start, today)
     now_iso = now_iso or today.isoformat()
     status, problems = {"since": start.isoformat(), "until": today.isoformat()}, []
-    for name, fn in (("site", _sync_site), ("releases", _sync_releases),
-                     ("relay", _sync_relay)):
+    for name, fn in (("site", _sync_site), ("home_intent", _sync_home_intent),
+                     ("releases", _sync_releases), ("relay", _sync_relay)):
         sp = f"wae_{name}"
         conn.execute(f"SAVEPOINT {sp}")
         try:

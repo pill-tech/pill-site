@@ -30,6 +30,7 @@ holding the launch day still counts hubs active earlier in that week or month.
 """
 import datetime as _dt
 import json
+import math
 import re
 
 from . import db
@@ -69,6 +70,12 @@ FUNNEL_ACTIONS = (
     ("download", "mac", "Download request, macOS", "Server"),
     ("download", "linux", "Download request, Linux", "Server"),
     ("download", "releases", "Download request, all files", "Server"),
+    ("download", "linux-x64-deb", "Download request, Linux x64 .deb", "Server"),
+    ("download", "linux-x64-rpm", "Download request, Linux x64 .rpm", "Server"),
+    ("download", "linux-x64-appimage", "Download request, Linux x64 AppImage", "Server"),
+    ("download", "linux-arm64-deb", "Download request, Linux ARM64 .deb", "Server"),
+    ("download", "linux-arm64-rpm", "Download request, Linux ARM64 .rpm", "Server"),
+    ("download", "linux-arm64-appimage", "Download request, Linux ARM64 AppImage", "Server"),
 ) + tuple((event, target.format(slot), action, slot.capitalize())
           for slot in ("hero", "download") for event, target, action in (
               ("click", "cta:{}-email-submit", "Email submitted"),
@@ -112,6 +119,9 @@ PROBE_RE = re.compile(
     r"^\.|\.\.|\.$|^(?:wp-(?:admin|content|includes|json|login)|cgi-bin|phpmyadmin)\b|"
     r"\.(?:env|php|git|ya?ml|json|xml|sql|bak|ini|conf|config|log|txt|zip|tar|gz|sh|cgi|aspx?|"
     r"jsp)$", re.I)
+# EXP-01's stop rules: the relative lift to reach, and the fewest full days on each side.
+INTENT_TARGET_LIFT = 0.15
+INTENT_MIN_DAYS = 7
 SINCE_ENV = "PILL_GROWTH_SINCE"
 
 
@@ -363,7 +373,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "outbound_clicks": evn("outbound"), "top_outbound": top_site("target", "outbound", limit=5),
         "download_clicks": evn("download"), "download_sessions": evn("download", "sessions"),
         "download_conversion": ratio(evn("download", "sessions"), pv_sessions),
-        "install_sh_fetches": evn("install_sh"),
+        "install_sh_fetches": evn("install_sh"), "install_ps1_fetches": evn("install_ps1"),
         # Inbound short links (pill.dev/x, /github...) and emailed download links (site worker).
         # Scanner probes left out, as in the tables below.
         "inbound_clicks": _n(max(evn("inbound") - probes, 0)),
@@ -421,9 +431,12 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "releases_new_downloads": new_downloads, "releases_unique_max": unique_max,
         "releases_hub_updates": hub_updates,
         "releases_artifact_downloads": new_downloads + hub_updates,
-        # install.sh on pill.dev (site worker) and install scripts on releases.pill.dev (releases worker). Not
-        # added to downloads: the binary each install fetches is already counted there.
-        "install_script_fetches": scripts + evn("install_sh"),
+        # install.sh and install.ps1 on pill.dev (site worker) and install scripts on
+        # releases.pill.dev (releases worker). Not added to downloads: the binary each
+        # install fetches is already counted there.
+        "install_script_fetches": scripts + evn("install_sh") + evn("install_ps1"),
+        "install_scripts": {"install_sh": evn("install_sh"), "install_ps1": evn("install_ps1"),
+                            "releases": scripts},
         # Installable packages only (ghassets): checksums, signatures, manifests,
         # provenance, VM images and the desktop updater payload are not downloads.
         "github_release_downloads": gh_total,
@@ -791,6 +804,132 @@ def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
                      key=lambda r: (rank[r[0]], r[1], r[2], r[3]))]}
 
 
+# --- homepage download intent (EXP-01) ------------------------------------------------
+
+def home_intent(conn, start, end):
+    """The share of homepage visitor-days that asked for a file or copied an install command.
+
+    Over the full days of [start, end] that were counted: visitor_days = sum of P (sessions
+    with a homepage pageview), intent_visitor_days = sum of P + I - U (those that also showed
+    intent, see wae.home_intent_sql), rate = the second over the first. Sessions rotate daily,
+    so it says what happened on the same day: not in what order, nor how many people over days.
+
+    Each segment has its own counts. They overlap, so no two are ever added up.
+
+      missing_days       no count is stored: not known, which is not 0
+      partial_days       last counted while the day was still going on: left out
+      inconsistent_days  per segment: the three counts contradict each other (Cloudflare
+                         may sample each query on its own): left out
+    """
+    span = db.day_list(_date(start), _date(end)) if _date(start) <= _date(end) else []
+    days = {}
+    for r in _rows(conn, "SELECT day, segment, view_sessions p, intent_sessions i, "
+                   "either_sessions u, complete FROM wae_home_intent_daily WHERE day BETWEEN ? "
+                   "AND ? ORDER BY day, segment", (str(start), str(end))):
+        days.setdefault(r["day"], {})[r["segment"]] = r
+    full = [d for d in span if days.get(d, {}).get("all", {}).get("complete")]
+    segments = []
+    for name in sorted({"all"}.union(*(days[d] for d in full)), key=lambda s: (s != "all", s)):
+        views = both = 0
+        bad = []
+        for d in full:
+            r = days[d].get(name)
+            if r is None:                 # counted that day, with nobody in this segment
+                continue
+            if not max(r["p"], r["i"]) <= r["u"] <= r["p"] + r["i"]:
+                bad.append(d)
+                continue
+            views += r["p"]
+            both += r["p"] + r["i"] - r["u"]
+        segments.append({"segment": name, "visitor_days": views, "intent_visitor_days": both,
+                         "rate": ratio(both, views), "inconsistent_days": bad})
+    return {"start": str(start), "end": str(end), "days": len(full),
+            "missing_days": [d for d in span if "all" not in days.get(d, {})],
+            "partial_days": [d for d in span if "all" in days.get(d, {}) and d not in full],
+            "segments": segments}
+
+
+def _lift(a, b):
+    """(relative lift, its approximate 95% interval) of b's rate over a's. The interval is the
+    log ratio's, taking visitor-days as independent. None where a side has nothing to divide."""
+    n1, x1, n2, x2 = (s[k] for s in (a, b) for k in ("visitor_days", "intent_visitor_days"))
+    if not (n1 and x1 and n2):
+        return None, None
+    lift = (x2 / n2) / (x1 / n1) - 1
+    if not x2:
+        return lift, None
+    se = math.sqrt(max(1 / x1 - 1 / n1 + 1 / x2 - 1 / n2, 0))
+    return round(lift, 4), [round((1 + lift) * math.exp(z * se) - 1, 4) for z in (-1.96, 1.96)]
+
+
+def intent_lift(conn, baseline, test):
+    """EXP-01's reading: home_intent over the (first day, last day) of `test` against that of
+    `baseline`, with the relative lift of each segment.
+
+    verdict (of `all` alone): `inconclusive` with the `reasons`, else `target_met`,
+    `below_target` (up, by less than INTENT_TARGET_LIFT) or `worse`. It knows nothing of the
+    guardrails, or of a change in where visitors came from: `channel:*` is there to check.
+    """
+    if not baseline[0] <= baseline[1] < test[0] <= test[1]:
+        raise GrowthError("the baseline window must end before the test window starts")
+    a, b = home_intent(conn, *baseline), home_intent(conn, *test)
+    empty = {"visitor_days": 0, "intent_visitor_days": 0, "rate": None, "inconsistent_days": []}
+    by = [{s["segment"]: s for s in w["segments"]} for w in (a, b)]
+    segments = []
+    for name in sorted(set(by[0]) | set(by[1]), key=lambda s: (s != "all", s)):
+        x, y = (dict(w.get(name, empty), segment=name) for w in by)
+        lift, ci = _lift(x, y)
+        segments.append({"segment": name, "baseline": x, "test": y, "lift": lift, "ci95": ci})
+    whole = segments[0]
+    reasons = []
+    for label, w, side in (("baseline", a, whole["baseline"]), ("test", b, whole["test"])):
+        for what, got in (("not counted", w["missing_days"]),
+                          ("counted before the day was over", w["partial_days"]),
+                          ("counts that contradict each other", side["inconsistent_days"])):
+            if got:
+                reasons.append(f"{label}: {what}: {', '.join(got)}")
+        if w["days"] < INTENT_MIN_DAYS:
+            reasons.append(f"{label}: {w['days']} full days, fewer than {INTENT_MIN_DAYS}")
+    if a["days"] != b["days"]:
+        reasons.append(f"windows differ: {a['days']} and {b['days']} full days")
+    if whole["lift"] is None:
+        reasons.append("no intent in the baseline, or no visitors: a lift cannot be worked out")
+    elif whole["ci95"] is None:
+        reasons.append("no intent in the test window")
+    elif whole["ci95"][0] <= 0 <= whole["ci95"][1]:
+        reasons.append("the 95% interval includes no change")
+    verdict = ("inconclusive" if reasons else "worse" if whole["lift"] < 0 else
+               "target_met" if whole["lift"] >= INTENT_TARGET_LIFT else "below_target")
+    return {"title": "Homepage download intent", "target_lift": INTENT_TARGET_LIFT,
+            "baseline": a, "test": b, "segments": segments, "verdict": verdict,
+            "reasons": reasons}
+
+
+def intent_lift_md(m):
+    def signed(v):
+        return "n/a" if v is None else f"{v * 100:+.1f}%"
+
+    def side(s):
+        return [fmt(s["visitor_days"]), fmt(s["intent_visitor_days"]), fmt(s["rate"], "pct")]
+
+    a, b = m["baseline"], m["test"]
+    out = [f"# {m['title']}",
+           f"Baseline **{a['start']} → {a['end']}** ({a['days']} full days) · test "
+           f"**{b['start']} → {b['end']}** ({b['days']} full days) · UTC", "",
+           f"Verdict: **{m['verdict'].replace('_', ' ')}** (target "
+           f"{signed(m['target_lift'])})", ""]
+    out += [f"- {r}" for r in m["reasons"]] + ([""] if m["reasons"] else [])
+    out += [_table(["Segment", "Baseline visitor-days", "With intent", "Rate",
+                    "Test visitor-days", "With intent", "Rate", "Lift", "95% interval"], [
+                        [s["segment"], *side(s["baseline"]), *side(s["test"]), signed(s["lift"]),
+                         " to ".join(map(signed, s["ci95"])) if s["ci95"] else "n/a"]
+                        for s in m["segments"]]),
+            "Segments overlap: never add them up. The interval is approximate, and the counts "
+            "are estimates when Cloudflare samples. Check the guardrails and the channel mix "
+            "before acting on it."]
+    return "\n".join(out) + "\n"
+
+
 def _series(conn, sql, args, start, end):
     got = {r["day"]: _n(r["v"]) for r in _rows(conn, sql, args)}
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
@@ -833,6 +972,7 @@ def build(conn, today, days=7, scope="all", live=None, cohort_start=None, since=
     m["title"] = "pill.dev founder growth funnel"
     m["generated_at"] = today.isoformat()
     m["live"] = live or {"wae": "off"}
+    m["website"]["home_intent"] = home_intent(conn, m["window"]["start"], m["window"]["end"])
     if live and live.get("engaged_median_ms") is not None:
         m["website"]["engaged_median_ms"] = _n(live["engaged_median_ms"])
     return m
@@ -950,6 +1090,14 @@ def render_md(m):
                  fmt(x["downloads"]), fmt(x["email_links"])] for x in w["inbound_campaigns"]])]
     if (w.get("funnel_actions") or {}).get("campaigns"):
         out += funnel_md(w["funnel_actions"])
+    hi = w.get("home_intent")
+    if hi and hi["days"]:
+        left_out = len(hi["missing_days"]) + len(hi["partial_days"])
+        out += [f"Homepage download intent ({hi['days']} full days, {left_out} not counted "
+                f"or not over):", "", _table(
+                    ["Segment", "Visitor-days", "With intent", "Rate"], [
+                        [x["segment"], fmt(x["visitor_days"]), fmt(x["intent_visitor_days"]),
+                         fmt(x["rate"], "pct")] for x in hi["segments"]])]
     if w.get("email_links_sent"):
         out.append(f"Email links sent: **{fmt(w['email_links_sent'])}** "
                    f"({fmt(w['email_link_sessions'])} visitor-days)\n")
@@ -965,6 +1113,10 @@ def render_md(m):
                 fmt(dl["downloads_by_source"]["homebrew_cask"]),
                 fmt(dl["releases_hub_updates"]), fmt(dl["install_script_fetches"]),
                 fmt(dl["github_release_downloads"])]])]
+    if dl["install_script_fetches"]:
+        s = dl["install_scripts"]
+        out.append(f"Install scripts: install.sh {fmt(s['install_sh'])}, install.ps1 "
+                   f"{fmt(s['install_ps1'])}, releases.pill.dev {fmt(s['releases'])}\n")
     for key, label in (("by_os", "os"), ("by_arch", "arch"), ("by_format", "format"),
                        ("by_version", "version")):
         if dl[key]:

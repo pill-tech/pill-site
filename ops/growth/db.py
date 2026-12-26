@@ -28,7 +28,7 @@ import urllib.parse
 
 from .net import GrowthError, days_between
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
 # The relay's release channel (pill_relay_analytics blob5): '' from hubs that predate the
 # field, else the hub's update channel. A hub reporting several on one day is stored once,
@@ -86,6 +86,13 @@ TABLES = {
     "wae_site_scroll_daily": (
         ("day", "depth", "events_count", "unique_sessions"),
         ("day", "depth"), "day"),
+    # Homepage download intent (v4, wae.home_intent_sql): distinct salted sessions a day that
+    # saw the homepage, that asked for a file or copied an install command there, and that did
+    # either. Counts only, never a session hash. `complete` is 1 once the day was over when it
+    # was read. A day has an `all` row or was not read; a segment without a row had no one.
+    "wae_home_intent_daily": (
+        ("day", "segment", "view_sessions", "intent_sessions", "either_sessions", "complete"),
+        ("day", "segment"), "day"),
     "wae_releases_daily": (
         ("day", "kind", "channel", "version", "os", "arch", "format", "ua_version", "country",
          "events_count", "unique_day_hashes", "bytes_sum"),
@@ -131,7 +138,9 @@ _TYPES = {
     "installs_90d": "INTEGER", "installs_365d": "INTEGER", "value": "REAL",
     "events_count": "REAL", "unique_sessions": "INTEGER", "engaged_ms_sum": "REAL",
     "depth": "INTEGER", "unique_day_hashes": "INTEGER", "bytes_sum": "REAL",
-    "unique_hubs": "INTEGER", "avg_active_clients": "REAL", "avg_duration_ms": "REAL",
+    "view_sessions": "INTEGER", "intent_sessions": "INTEGER", "either_sessions": "INTEGER",
+    "complete": "INTEGER", "unique_hubs": "INTEGER", "avg_active_clients": "REAL",
+    "avg_duration_ms": "REAL",
 }
 
 
@@ -174,6 +183,8 @@ def _v2_relay_channel(conn):
 
 # v3: search by scope, site-wide and per page (new tables only; no v2 row is touched).
 V3_TABLES = ("search_scope_daily", "search_page_daily")
+# v4: homepage download intent (a new table only).
+V4_TABLES = ("wae_home_intent_daily",)
 
 MIGRATIONS = {
     1: [
@@ -188,6 +199,7 @@ MIGRATIONS = {
     ],
     2: [_v2_relay_channel],
     3: [_create(t) for t in V3_TABLES],
+    4: [_create(t) for t in V4_TABLES],
 }
 
 

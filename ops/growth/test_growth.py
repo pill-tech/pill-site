@@ -94,9 +94,11 @@ class TmpDir(unittest.TestCase):
         return c
 
 
-def table_rows(conn):
+def table_rows(conn, skip=()):
     out = {}
     for t, (cols, _pk, _d) in db.TABLES.items():
+        if t in skip:
+            continue
         out[t] = [tuple(r) for r in conn.execute(
             f"SELECT {', '.join(cols)} FROM {t} ORDER BY {', '.join(cols)}")]
     return out
@@ -1033,14 +1035,15 @@ class TestSchemaV3(TmpDir):
         return c
 
     def old_rows(self, c):
-        return {t: v for t, v in table_rows(c).items() if t not in db.V3_TABLES}
+        return table_rows(c, skip=db.V3_TABLES + db.V4_TABLES)
 
     def test_v2_store_migrates_keeping_every_row(self):
         make_v2_store(self.dbpath)
         raw = self.raw()
         before = {t: [tuple(r) for r in raw.execute(
             f"SELECT {', '.join(cols)} FROM {t} ORDER BY {', '.join(cols)}")]
-            for t, (cols, _pk, _d) in db.TABLES.items() if t not in db.V3_TABLES}
+            for t, (cols, _pk, _d) in db.TABLES.items()
+            if t not in db.V3_TABLES + db.V4_TABLES}
         self.assertEqual(len(before["search_daily"]), 1)
         mem = db.open_memory_copy(self.dbpath)            # the dashboard: the copy only
         self.assertEqual(self.old_rows(mem), before)
@@ -1048,13 +1051,13 @@ class TestSchemaV3(TmpDir):
         mem.close()
         self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 2)
         c = self.conn()
-        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 3)
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
         self.assertEqual(self.old_rows(c), before)
         self.assertEqual(db.meta_get(c, "star_salt"), "abc")
         self.search(c, "2026-12-01", {"/": 5})
         rows = table_rows(c)
         with c:
-            for stmt in db.MIGRATIONS[3]:                 # running it again changes nothing
+            for stmt in db.MIGRATIONS[3] + db.MIGRATIONS[4]:  # again: changes nothing
                 c.execute(stmt)
         db.migrate(c)
         self.assertEqual(table_rows(c), rows)
@@ -1073,7 +1076,8 @@ class TestSchemaV3(TmpDir):
         self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 2)
         self.assertIsNone(raw.execute("SELECT 1 FROM sqlite_master WHERE name = "
                                       "'search_scope_daily'").fetchone())
-        self.assertEqual(self.conn().execute("PRAGMA user_version").fetchone()[0], 3)
+        self.assertEqual(self.conn().execute("PRAGMA user_version").fetchone()[0],
+                         db.SCHEMA_VERSION)
 
     def test_bundles_replace_a_days_pages_and_older_bundles_still_replay(self):
         c = self.conn()
@@ -1177,6 +1181,10 @@ def wae_answer(sql, day="2026-12-08"):
 
 def _wae_rows(sql):
     if "FROM pill_site_analytics" in sql:
+        if " AS segment, " in sql:              # homepage intent: 50 views, 20 intents, 55 either
+            either, views = "'pageview' OR" in sql, "blob1 = 'pageview'" in sql
+            return [{"segment": s, "sessions": "55" if either else "50" if views else "20"}
+                    for s in ("all",) if f"'{s}' AS segment" in sql]
         if "blob4 AS referrer_host" in sql and "engaged_ms_sum" in sql:
             return [dict(zip(SITE_DIM_NAMES, r[:8]), events_count=str(r[8]), engaged_ms_sum="0")
                     for r in SITE_ROWS]
@@ -1668,6 +1676,10 @@ class TestReport(TmpDir):
         self.assertEqual((dl["releases_new_downloads"], dl["releases_hub_updates"],
                           dl["releases_artifact_downloads"]), (60, 7, 67))
         self.assertEqual(dl["install_script_fetches"], 8)          # 5 releases + 3 install.sh
+        self.assertEqual(dl["install_scripts"], {"install_sh": 3, "install_ps1": 0, "releases": 5})
+        self.assertEqual([(s["segment"], s["visitor_days"], s["intent_visitor_days"], s["rate"])
+                          for s in w["home_intent"]["segments"]], [("all", 50, 15, 0.3)])
+        self.assertIn("| all | 50 | 15 | 30.0% |", report.render_md(m))
         self.assertEqual(dl["total_downloads"], 60)                # no updates, no scripts
         self.assertEqual(sum(x["downloads"] for x in dl["by_os"]), 60)
         self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 60)
@@ -2008,6 +2020,13 @@ class TestReport(TmpDir):
                     self.assertIn("(hero|download):download_link", client)
                 elif event == "demo":
                     self.assertIn("film:(playing|ended)", client)
+        # The /dl/ files are the Worker's: each has its line here and counts as homepage intent.
+        targets = text("workers", "site-analytics", "src", "targets.ts")
+        files = {"mac"} | set(re.findall(r'^  "(linux-[a-z0-9-]+)": \{ url: "https://releases', targets,
+                                         re.M))
+        self.assertEqual(set(wae.INTENT_FILES), files)
+        self.assertEqual({t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "download"},
+                         files | {"linux", "releases"})
         # And every named way out and every named button on those pages is a defined action.
         defined = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "outbound"}
         self.assertEqual(set(re.findall(r'data-outbound="([^"]+)"', pages)), defined)
@@ -3448,7 +3467,7 @@ def make_v1_store(path):
     for stmt in db.MIGRATIONS[1]:
         if stmt.startswith("CREATE TABLE IF NOT EXISTS "):
             name = stmt.split()[5]
-            if name in db.V3_TABLES:
+            if name in db.V3_TABLES + db.V4_TABLES:
                 continue
             stmt = V1_RELAY_DDL.get(name, stmt)
         c.execute(stmt)
@@ -3479,7 +3498,7 @@ def make_v2_store(path):
                                   "impressions": 90, "ctr": 4 / 90, "position": 8.5})
     c.commit()
     have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert not have & set(db.V3_TABLES) and c.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert not have & set(db.V3_TABLES + db.V4_TABLES) and c.execute("PRAGMA user_version").fetchone()[0] == 2
     c.close()
 
 
@@ -3838,6 +3857,358 @@ class TestRelayChannel(TmpDir):
             self.assertNotIn("redpill", text.lower())
 
 
+# --- homepage download intent (EXP-01) ---------------------------------------------------
+
+def event(day, name, target="", who="a" * 16, path="/", medium="", os_="mac", viewport=None,
+          sampled=1):
+    """One stored site row, as the Worker writes it: its own rows have no viewport."""
+    if viewport is None:
+        viewport = "unknown" if name in ("download", "install_sh", "install_ps1") else "desktop"
+    blobs = (name, path, target, "", "", medium, "", "US", os_, "dark", viewport, who)
+    return (day + " 12:00:00", *blobs, 1, 0, sampled)
+
+
+def sqlite_wae(events):
+    """A fake WAE that runs the site SQL as written over raw rows, in SQLite."""
+    mem = sqlite3.connect(":memory:")
+    mem.row_factory = sqlite3.Row
+    mem.create_function("toDateTime", 1, lambda s: s)
+    mem.execute("CREATE TABLE pill_site_analytics (timestamp, " + ", ".join(
+        f"blob{i}" for i in range(1, 13)) + ", double1, double2, _sample_interval)")
+    mem.executemany(f"INSERT INTO pill_site_analytics VALUES ({', '.join('?' * 16)})", events)
+
+    def answer(sql):
+        if "FROM pill_site_analytics" not in sql:
+            return []
+        return [{k: None if r[k] is None else str(r[k]) for k in r.keys()}
+                for r in mem.execute(re.sub(r"\bif\(", "iif(", sql))]
+    return answer
+
+
+class TestHomeIntent(TmpDir):
+    D1, D2, D3 = "2026-12-06", "2026-12-07", "2026-12-08"       # NOW is 2026-12-09, 12:00
+
+    def sync(self, events, days=4, now=NOW, c=None):
+        c = c or self.conn()
+        ctx = make_ctx(wae_http(sqlite_wae(events)), env=WAE_ENV, now=now)
+        self.status = wae.sync_rollups(c, wae.from_env(ctx), now.date(), days=days)
+        c.commit()
+        return c
+
+    def stored(self, c, day, segment="all"):
+        r = c.execute("SELECT view_sessions, intent_sessions, either_sessions, complete FROM "
+                      "wae_home_intent_daily WHERE day = ? AND segment = ?",
+                      (day, segment)).fetchone()
+        return None if r is None else tuple(r)
+
+    def rates(self, c, start, end):
+        return {s["segment"]: (s["visitor_days"], s["intent_visitor_days"], s["rate"])
+                for s in report.home_intent(c, start, end)["segments"]}
+
+    def put(self, c, start, days, p, i, u, segment="all", complete=1):
+        """`days` stored days from `start`, each with the same three counts."""
+        first = dt.date.fromisoformat(start)
+        for n in range(days):
+            db.upsert(c, "wae_home_intent_daily", {
+                "day": (first + dt.timedelta(days=n)).isoformat(), "segment": segment,
+                "view_sessions": p, "intent_sessions": i, "either_sessions": u,
+                "complete": complete})
+        c.commit()
+
+    # What is counted ----------------------------------------------------------------------
+
+    def test_the_three_counts_differ_in_one_clause(self):
+        for split in wae.INTENT_SPLITS:
+            sqls = [wae.home_intent_sql(self.D1, split, k) for k in wae.INTENT_SETS]
+            stem = sqls[0].split(wae.INTENT_SETS["view_sessions"])[0]
+            self.assertTrue(all(s.startswith(stem) for s in sqls))
+            self.assertIn("COUNT(DISTINCT blob12) AS sessions", stem)
+            self.assertIn("WHERE blob2 = '/' AND blob12 NOT IN ('', 'none') AND timestamp >= "
+                          "toDateTime('2026-12-06 00:00:00') AND timestamp < "
+                          "toDateTime('2026-12-07 00:00:00') AND ", stem)
+        for bad in (("country", "view_sessions"), ("all", "clicks"), ("all' --", "view_sessions")):
+            with self.assertRaises(net.GrowthError):
+                wae.home_intent_sql(self.D1, *bad)
+        with self.assertRaises(net.GrowthError):
+            wae.home_intent_sql("2026-12-06' OR 1=1 --", "all", "view_sessions")
+
+    def test_several_intents_of_one_visitor_are_one(self):
+        d, a, b, x = self.D1, "a" * 16, "b" * 16, "c" * 16
+        c = self.sync([
+            event(d, "pageview", who=a), event(d, "pageview", who=a), event(d, "pageview", who=b),
+            event(d, "pageview", who=x),
+            # Everything at once: two files, a repeat and both commands.
+            event(d, "download", "mac", a), event(d, "download", "mac", a),
+            event(d, "download", "linux-arm64-deb", a), event(d, "copy", "hero:brew", a),
+            event(d, "copy", "download:install_sh", a), event(d, "copy", "hero:install_sh", b)])
+        self.assertEqual(self.stored(c, d), (3, 2, 3, 1))
+        self.assertEqual(self.rates(c, d, d)["all"], (3, 2, 0.6667))
+        self.assertEqual(self.status["home_intent"], {"days": 1, "truncated_days": [],
+                                                      "status": "ok"})
+
+    def test_an_intent_without_its_pageview_is_left_out(self):
+        d = self.D1
+        c = self.sync([event(d, "pageview", who="a" * 16), event(d, "download", "mac", "a" * 16),
+                       event(d, "download", "mac", "b" * 16),            # its beacon was blocked
+                       event(d, "pageview", who="c" * 16, path="/support/"),
+                       event(d, "copy", "hero:brew", "c" * 16)])         # viewed another page
+        self.assertEqual(self.stored(c, d), (1, 3, 3, 1))
+        self.assertEqual(self.rates(c, d, d)["all"], (1, 1, 1.0))
+
+    def test_unsalted_rows_are_nobody(self):
+        d = self.D1
+        c = self.sync([event(d, n, t, who) for who in ("none", "")
+                       for n, t in (("pageview", ""), ("download", "mac"))]
+                      + [event(d, "pageview", who="a" * 16)])
+        self.assertEqual(self.stored(c, d), (1, 0, 1, 1))
+        self.assertEqual(self.rates(c, d, d)["all"], (1, 0, 0.0))
+
+    def test_every_file_and_named_command_counts_and_nothing_else(self):
+        d, day = self.D1, []
+        counted = [("download", t) for t in ("mac", *(f"linux-{a}-{f}" for a in ("x64", "arm64")
+                                                      for f in ("deb", "rpm", "appimage")))]
+        counted += [("copy", f"{s}:{k}") for s in ("hero", "download")
+                    for k in ("brew", "install_sh")]
+        self.assertEqual(len(counted), 11)
+        left_out = [
+            ("download", "linux"), ("outbound", "linux"), ("download", "releases"),
+            ("outbound", "github"), ("outbound", "github.com/pill-tech/pill"),   # mirrors
+            ("copy", "install_sh"), ("copy", "brew"), ("copy", "text"),          # by hand
+            ("copy", "hero:download_link"), ("copy", "download:download_link"),
+            ("copy", "hero:install_ps1"), ("click", "hero-mac:mac"),
+            ("click", "dl:linux-x64-deb"), ("click", "hero:brew"),
+            ("click", "cta:header-download"), ("click", "cta:hero-linux-options"),  # jumps
+            ("handoff", "hero:shared"), ("handoff", "hero:copy-error"), ("email_link", "hero"),
+            ("install_sh", "curl"), ("install_ps1", "powershell")]               # script fetches
+        for i, (name, target) in enumerate(counted + left_out):
+            who = f"{i:016x}"
+            day += [event(d, "pageview", who=who), event(d, name, target, who)]
+        # The right action on another page, or with no page named, is not the homepage's.
+        day += [event(d, "download", "mac", "f" * 16, path=p) for p in ("/dl/mac", "/support/")]
+        c = self.sync(day)
+        self.assertEqual(self.stored(c, d), (32, 11, 32, 1))
+
+    def test_a_visit_across_midnight_is_two_visitors(self):
+        # The session hash is new each UTC day: the download is on a day with no pageview.
+        c = self.sync([event(self.D1, "pageview", who="a" * 16),
+                       event(self.D2, "download", "mac", "b" * 16),
+                       event(self.D2, "pageview", who="c" * 16)])
+        self.assertEqual((self.stored(c, self.D1), self.stored(c, self.D2)),
+                         ((1, 0, 1, 1), (1, 1, 2, 1)))
+        self.assertEqual(self.rates(c, self.D1, self.D2)["all"], (2, 0, 0.0))
+
+    def test_segments_are_counted_afresh_and_never_add_up(self):
+        d, a, b, m, p = self.D1, "a" * 16, "b" * 16, "c" * 16, "d" * 16
+        c = self.sync([
+            # One visitor, two tabs: an ad and a plain visit. In both channels, once in all.
+            event(d, "pageview", who=a, medium="cpc"), event(d, "pageview", who=a),
+            event(d, "download", "mac", a, medium="cpc"),
+            event(d, "pageview", who=b, medium="paid_social", os_="linux"),
+            event(d, "download", "linux-x64-deb", b, medium="paid_social", os_="linux"),
+            event(d, "pageview", who=m, medium="social", os_="ios", viewport="phone"),
+            event(d, "copy", "hero:brew", m, medium="social", os_="ios", viewport="phone"),
+            # A phone's download has no viewport: its OS says what it was.
+            event(d, "pageview", who=p, medium="campaign", os_="android", viewport="phone"),
+            event(d, "download", "mac", p, medium="campaign", os_="android")])
+        self.assertEqual(self.rates(c, d, d), {
+            "all": (4, 4, 1.0), "channel:organic": (3, 2, 0.6667), "channel:paid": (2, 2, 1.0),
+            "device:desktop": (2, 2, 1.0), "device:mobile": (2, 2, 1.0),
+            "os:linux": (1, 1, 1.0), "os:mac": (1, 1, 1.0), "os:other": (2, 2, 1.0)})
+
+    # Which days are counted ---------------------------------------------------------------
+
+    def test_today_and_days_not_read_are_left_out_not_zero(self):
+        today = NOW.date().isoformat()
+        rows = [event(d, n, t) for d in (self.D1, self.D3, today)
+                for n, t in (("pageview", ""), ("download", "mac"))]
+        c = self.sync(rows)
+        self.assertEqual(self.stored(c, today), (1, 1, 1, 0))
+        self.assertIsNone(self.stored(c, self.D2))              # nothing stored at all that day
+        hi = report.home_intent(c, self.D1, today)
+        self.assertEqual((hi["days"], hi["missing_days"], hi["partial_days"]),
+                         (2, [self.D2], [today]))
+        self.assertEqual(self.rates(c, self.D1, today)["all"], (2, 2, 1.0))
+        # Read again once it is over, with a visitor who came later: now it counts.
+        self.sync(rows + [event(today, "pageview", who="e" * 16)], c=c,
+                  now=NOW + dt.timedelta(days=1))
+        self.assertEqual(self.stored(c, today), (2, 1, 2, 1))
+        self.assertEqual(self.rates(c, self.D1, today)["all"], (4, 3, 0.75))
+
+    def test_a_day_with_visits_elsewhere_only_is_a_known_zero(self):
+        c = self.sync([event(self.D1, "pageview", path="/support/")])
+        self.assertEqual(self.stored(c, self.D1), (0, 0, 0, 1))
+        hi = report.home_intent(c, self.D1, self.D1)
+        self.assertEqual((hi["days"], hi["segments"][0]["rate"]), (1, None))
+
+    def test_counts_that_contradict_each_other_are_left_out(self):
+        c = self.conn()
+        self.put(c, "2026-12-01", 1, 10, 4, 12)
+        self.put(c, "2026-12-02", 1, 10, 4, 9)          # fewer than saw the page
+        self.put(c, "2026-12-03", 1, 10, 4, 15)         # more than both together
+        hi = report.home_intent(c, "2026-12-01", "2026-12-03")["segments"][0]
+        self.assertEqual((hi["visitor_days"], hi["intent_visitor_days"], hi["inconsistent_days"]),
+                         (10, 2, ["2026-12-02", "2026-12-03"]))
+
+    def test_a_failing_count_leaves_the_site_rollup_alone(self):
+        ok = sqlite_wae([event(self.D1, "pageview")])
+
+        def broken(sql):
+            return (400, b"cannot parse") if " AS segment, " in sql else ok(sql)
+        c = self.conn()
+        ctx = make_ctx(wae_http(broken), env=WAE_ENV)
+        with self.assertRaises(net.PartialFailure) as e:
+            wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=4)
+        self.assertEqual((e.exception.summary["site"]["status"],
+                          e.exception.summary["home_intent"]["status"]), ("ok", "error"))
+        self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 1)
+        self.assertIsNone(self.stored(c, self.D1))
+
+    # The store ----------------------------------------------------------------------------
+
+    def test_only_counts_are_stored_and_a_v3_store_and_its_bundles_still_load(self):
+        self.assertEqual(db.TABLES["wae_home_intent_daily"][0],
+                         ("day", "segment", "view_sessions", "intent_sessions",
+                          "either_sessions", "complete"))
+        with mock.patch.object(db, "SCHEMA_VERSION", 3):
+            make_v2_store(self.dbpath)
+            old = db.open_db(self.dbpath)
+            old.execute("DROP TABLE IF EXISTS wae_home_intent_daily")
+            old.commit()
+            rows = table_rows(old, skip=db.V4_TABLES)
+            old.close()
+        c = self.sync([event(self.D1, "pageview"), event(self.D1, "download", "mac")])
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 4)
+        for t in ("gh_repo_daily", "search_daily", "relay_active_days"):
+            self.assertEqual(table_rows(c)[t], rows[t])
+        bundle = json.loads(json.dumps(db.export_bundle(c, self.D1, self.D1)))
+        self.assertNotIn("a" * 16, json.dumps(bundle["tables"]["wae_home_intent_daily"]))
+        c2 = db.open_db(os.path.join(self.tmp.name, "two.sqlite3"))
+        self.addCleanup(c2.close)
+        self.put(c2, self.D1, 1, 9, 9, 9, segment="channel:paid")      # gone in the newer count
+        db.apply_bundle(c2, bundle)
+        self.assertEqual(table_rows(c2)["wae_home_intent_daily"],
+                         table_rows(c)["wae_home_intent_daily"])
+        del bundle["tables"]["wae_home_intent_daily"]                  # a v3 bundle has none
+        db.apply_bundle(c2, bundle)
+        self.assertEqual(self.stored(c2, self.D1), (1, 1, 1, 1))
+
+    def test_the_legacy_counts_do_not_move(self):
+        d = self.D1
+        c = self.sync([event(d, "pageview"), event(d, "copy", "install_sh"),
+                       event(d, "copy", "hero:brew"), event(d, "download", "linux"),
+                       event(d, "download", "linux-x64-rpm"), event(d, "install_sh", "curl"),
+                       event(d, "install_ps1", "powershell", path="/install.ps1"),
+                       event(d, "install_ps1", "powershell", path="/install.ps1")])
+        m = report.build(c, dt.date.fromisoformat(d), 1)
+        w, dl = m["website"], m["downloads"]
+        self.assertEqual((w["install_command_copies"], w["download_clicks"]), (2, 2))
+        self.assertEqual((w["install_sh_fetches"], w["install_ps1_fetches"]), (1, 2))
+        self.assertEqual((dl["install_script_fetches"], dl["install_scripts"]),
+                         (3, {"install_sh": 1, "install_ps1": 2, "releases": 0}))
+        self.assertIn("Install scripts: install.sh 1, install.ps1 2, releases.pill.dev 0",
+                      report.render_md(m))
+        # The dashboard and the investor report read metrics(): theirs is as it was.
+        self.assertNotIn("home_intent", report.metrics(c, d, d)["website"])
+
+    # One window against another -----------------------------------------------------------
+
+    A, B = ("2026-12-01", "2026-12-07"), ("2026-12-09", "2026-12-15")
+
+    def lift(self, c):
+        m = report.intent_lift(c, self.A, self.B)
+        return m, m["segments"][0]
+
+    def windows(self, a, b, days=7):
+        """A store with p homepage visitors a day, i of them with intent, in each window."""
+        c = self.conn()
+        for (start, _end), (p, i) in ((self.A, a), (self.B, b)):
+            self.put(c, start, days, p, i, p)
+        return c
+
+    def test_lift_is_the_ratio_of_the_window_rates(self):
+        m, s = self.lift(self.windows((1000, 200), (1000, 260)))
+        self.assertEqual((s["baseline"]["rate"], s["test"]["rate"], s["lift"]), (0.2, 0.26, 0.3))
+        # exp(ln 1.3 ± 1.96 * sqrt(1/1400 - 1/7000 + 1/1820 - 1/7000)) - 1
+        self.assertEqual(s["ci95"], [0.2227, 0.3822])
+        self.assertEqual((m["verdict"], m["reasons"]), ("target_met", []))
+        # Days weigh by their visitors: the window's rate is no average of daily rates.
+        c = self.conn()
+        self.put(c, "2026-12-01", 1, 100, 100, 100)
+        self.assertEqual(self.lift(c)[1]["baseline"]["rate"], round(1300 / 6100, 4))
+
+    def test_verdicts(self):
+        for b, want in ((225, "below_target"), (150, "worse")):
+            with self.subTest(want=want):
+                self.assertEqual(self.lift(self.windows((1000, 200), (1000, b)))[0]["verdict"],
+                                 want)
+
+    def test_an_interval_that_crosses_no_change_decides_nothing(self):
+        # +25%, well over the target, on too few visitors to tell.
+        m, s = self.lift(self.windows((70, 8), (70, 10)))
+        self.assertEqual(s["lift"], 0.25)
+        self.assertLess(s["ci95"][0], 0)
+        self.assertGreater(s["ci95"][1], 0)
+        self.assertEqual((m["verdict"], m["reasons"]),
+                         ("inconclusive", ["the 95% interval includes no change"]))
+        self.assertIn("Verdict: **inconclusive**", report.intent_lift_md(m))
+
+    def test_a_zero_baseline_has_no_lift(self):
+        for a, b in (((100, 0), (100, 30)), ((0, 0), (100, 30)), ((100, 30), (0, 0))):
+            with self.subTest(a=a, b=b):
+                m, s = self.lift(self.windows(a, b))
+                self.assertIsNone(s["lift"])
+                self.assertIsNone(s["ci95"])
+                self.assertEqual(m["verdict"], "inconclusive")
+        m, s = self.lift(self.windows((100, 30), (100, 0)))
+        self.assertEqual((s["lift"], s["ci95"], m["verdict"]), (-1.0, None, "inconclusive"))
+        self.assertIn("-100.0% | n/a |", report.intent_lift_md(m))
+
+    def test_missing_unfinished_or_contradicting_days_decide_nothing(self):
+        def reasons(change):
+            c = self.windows((1000, 200), (1000, 260))
+            change(c)
+            c.commit()
+            m = self.lift(c)[0]
+            self.assertEqual(m["verdict"], "inconclusive")
+            return " / ".join(m["reasons"])
+        table = "wae_home_intent_daily"
+        self.assertEqual(
+            reasons(lambda c: c.execute(f"DELETE FROM {table} WHERE day = '2026-12-03'")),
+            "baseline: not counted: 2026-12-03 / baseline: 6 full days, fewer than 7 / "
+            "windows differ: 6 and 7 full days")
+        self.assertIn("test: counted before the day was over: 2026-12-15", reasons(
+            lambda c: c.execute(f"UPDATE {table} SET complete = 0 WHERE day = '2026-12-15'")))
+        self.assertEqual(reasons(lambda c: c.execute(
+            f"UPDATE {table} SET either_sessions = 5 WHERE day = '2026-12-10'")),
+            "test: counts that contradict each other: 2026-12-10")
+
+    def test_windows_in_the_wrong_order_are_refused(self):
+        c = self.conn()
+        for a, b in ((self.B, self.A), (self.A, self.A), (self.A, ("2026-12-07", "2026-12-13"))):
+            with self.assertRaises(net.GrowthError):
+                report.intent_lift(c, a, b)
+
+    def test_intent_report_command(self):
+        c = self.windows((1000, 200), (1000, 260))
+        self.put(c, "2026-12-09", 7, 40, 20, 40, segment="channel:paid")
+        c.close()
+
+        def run(*argv):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = cli.main(["intent-report", "--db", self.dbpath, *argv], make_ctx())
+            return code, out.getvalue()
+        code, md = run("--baseline", "2026-12-01", "--test", "2026-12-09")
+        self.assertEqual(code, 0)
+        self.assertIn("Verdict: **target met** (target +15.0%)", md)
+        self.assertIn("| all | 7,000 | 1,400 | 20.0% | 7,000 | 1,820 | 26.0% | +30.0% | "
+                      "+22.3% to +38.2% |", md)
+        self.assertIn("| channel:paid | 0 | 0 | n/a | 280 | 140 | 50.0% | n/a | n/a |", md)
+        code, js = run("--baseline", "2026-12-01", "--test", "2026-12-09", "--format", "json")
+        self.assertEqual((code, json.loads(js)["verdict"]), (0, "target_met"))
+        self.assertEqual(run("--baseline", "2026-12-05", "--test", "2026-12-09")[0], 1)
+
+
 class TestPackaging(unittest.TestCase):
     def test_importable_as_package_and_runnable_as_script(self):
         ops = os.path.dirname(HERE)
@@ -3851,7 +4222,7 @@ class TestPackaging(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "growth.py"), "--help"],
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for cmd in ("snapshot", "report", "aeo-report", "investor-report", "check-config", "sync-to-r2",
+        for cmd in ("snapshot", "report", "aeo-report", "intent-report", "investor-report", "check-config", "sync-to-r2",
                     "sync-from-r2", "rebuild-from-r2"):
             self.assertIn(cmd, r.stdout)
 

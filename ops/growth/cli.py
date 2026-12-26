@@ -224,6 +224,17 @@ def cmd_aeo_report(ctx, a):
     return 0
 
 
+# --- homepage download intent (EXP-01) -----------------------------------------------------
+
+def cmd_intent_report(ctx, a):
+    conn = db.open_memory_copy(_path(ctx, a))
+    length = _dt.timedelta(days=a.days - 1)
+    m = report.intent_lift(conn, *((first, first + length) for first in (
+        parse_day(a.baseline, "--baseline"), parse_day(a.test, "--test"))))
+    print(report.render_json(m) if a.format == "json" else report.intent_lift_md(m), end="")
+    return 0
+
+
 # --- investor report ---------------------------------------------------------------------
 
 def cmd_investor(ctx, a):
@@ -468,6 +479,17 @@ def parser():
                    help="an experiment's pages: compare them before and after --since instead")
     e.add_argument("--since", metavar="YYYY-MM-DD", help="the day that experiment shipped (UTC)")
     e.set_defaults(fn=cmd_aeo_report)
+
+    h = sub.add_parser("intent-report", parents=[common],
+                       help="homepage download intent: one window against an earlier one")
+    h.add_argument("--baseline", required=True, metavar="YYYY-MM-DD",
+                   help="first full UTC day of the baseline window")
+    h.add_argument("--test", required=True, metavar="YYYY-MM-DD",
+                   help="first full UTC day of the test window (leave deploy days out of both)")
+    h.add_argument("--days", type=_days, default=report.INTENT_MIN_DAYS,
+                   help=f"days in each window (default {report.INTENT_MIN_DAYS})")
+    h.add_argument("--format", choices=("md", "json"), default="md")
+    h.set_defaults(fn=cmd_intent_report)
 
     i = sub.add_parser("investor-report", parents=[common], help="shareable investor report")
     i.add_argument("--from", dest="from_", required=True, metavar="YYYY-MM-DD")
