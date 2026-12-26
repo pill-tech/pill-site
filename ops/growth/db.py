@@ -28,13 +28,14 @@ import urllib.parse
 
 from .net import GrowthError, days_between
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
 # The relay's release channel (pill_relay_analytics blob5): '' from hubs that predate the
 # field, else the hub's update channel. A hub reporting several on one day is stored once,
 # under the most telling one (pick_channel). Never-counted channels are dropped on write.
 RELAY_IGNORED_CHANNELS = ("internal", "dev")
 RELAY_CHANNEL_RANK = {"redpill": 3, "stable": 2}
+EVERY_CHANNEL = "*"         # wae_downloads_daily: every release channel together
 
 # table -> (columns, primary key, which column dates the row for bundles, or None)
 TABLES = {
@@ -102,6 +103,14 @@ TABLES = {
         ("period_kind", "period_key", "channel", "unique_hubs", "period_start", "period_end",
          "updated_at"),
         ("period_kind", "period_key", "channel"), ("period_start", "period_end")),
+    # Unique downloads (v5, wae.downloads_sql): how many people fetched a new download that day,
+    # each once however many files, clients or tries it took, by release channel (and on
+    # EVERY_CHANNEL, so nobody who used two is counted twice) and by segment, what they fetched
+    # (wae.download_segments). Counts only, never a hash. A day has an `all` row on
+    # EVERY_CHANNEL or was not counted; a segment without a row had no one.
+    "wae_downloads_daily": (
+        ("day", "channel", "segment", "unique_downloads"),
+        ("day", "channel", "segment"), "day"),
     "wae_relay_daily": (
         ("day", "event", "intensity_bucket", "country", "channel", "events_count", "unique_hubs",
          "avg_active_clients", "avg_duration_ms"),
@@ -139,8 +148,8 @@ _TYPES = {
     "events_count": "REAL", "unique_sessions": "INTEGER", "engaged_ms_sum": "REAL",
     "depth": "INTEGER", "unique_day_hashes": "INTEGER", "bytes_sum": "REAL",
     "view_sessions": "INTEGER", "intent_sessions": "INTEGER", "either_sessions": "INTEGER",
-    "complete": "INTEGER", "unique_hubs": "INTEGER", "avg_active_clients": "REAL",
-    "avg_duration_ms": "REAL",
+    "complete": "INTEGER", "unique_downloads": "INTEGER", "unique_hubs": "INTEGER",
+    "avg_active_clients": "REAL", "avg_duration_ms": "REAL",
 }
 
 
@@ -185,6 +194,8 @@ def _v2_relay_channel(conn):
 V3_TABLES = ("search_scope_daily", "search_page_daily")
 # v4: homepage download intent (a new table only).
 V4_TABLES = ("wae_home_intent_daily",)
+# v5: unique downloads (a new table only).
+V5_TABLES = ("wae_downloads_daily",)
 
 MIGRATIONS = {
     1: [
@@ -200,6 +211,7 @@ MIGRATIONS = {
     2: [_v2_relay_channel],
     3: [_create(t) for t in V3_TABLES],
     4: [_create(t) for t in V4_TABLES],
+    5: [_create(t) for t in V5_TABLES],
 }
 
 

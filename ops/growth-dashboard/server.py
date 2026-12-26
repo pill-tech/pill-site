@@ -443,23 +443,19 @@ def overview_kpis(cur, full, prev, stars):
         k.update(current=extra.get("current", fn(cur)), compared=compared)
         return k
 
-    w, dl, r = cur["website"], cur["downloads"], cur["relay"]
+    w, r = cur["website"], cur["relay"]
     return [
         kpi("visitor_days", "Visitor-days", lambda m: m["website"]["visitor_days"]),
         kpi("pageviews", "Pageviews", lambda m: m["website"]["pageviews"]),
-        # Website intent (clicks on pill.dev) vs confirmed downloads (served artifacts):
-        # never the same number, never added together.
+        # Website intent (clicks on pill.dev) vs unique downloads (who releases.pill.dev served
+        # a file to): never the same number, never added together.
         kpi("intent", "Download intent (website)",
             lambda m: m["website"]["install_command_copies"] + m["website"]["download_clicks"],
             install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
             download_conversion=w["download_conversion"],
             email_links_sent=w.get("email_links_sent", 0)),
-        kpi("downloads", "Confirmed downloads", lambda m: m["downloads"]["total_downloads"],
-            releases_new=dl["releases_new_downloads"], unique_max=dl["releases_unique_max"],
-            github=dl["github_release_downloads"],      # beside the figure, never in it
-            homebrew=dl["downloads_by_source"]["homebrew_cask"],
-            hub_updates=dl["releases_hub_updates"],
-            install_script_fetches=dl["install_script_fetches"]),
+        kpi("downloads", "Unique downloads", lambda m: m["downloads"]["unique_downloads"],
+            homebrew=cur["downloads"]["homebrew_downloads"]),      # inside the figure
         fleet_kpi(cur, full, prev),
         # As last synced in every window, today included (report.github_live). Stars given
         # after the window's end are named apart (`gained_live`, from `live_from`).
@@ -476,15 +472,15 @@ def overview_kpis(cur, full, prev, stars):
 
 def overview_funnel(m):
     """The acquisition-to-remote funnel, composed exactly as investor.build composes it."""
-    w, dl = m["website"], m["downloads"]
+    w = m["website"]
     return [
         {"stage": "Discovery", "detail": "Search clicks · GitHub views",
          "value": investor._search_clicks(m) + investor._gh_views(m)},
         {"stage": "Website", "detail": "Visitor-days", "value": w["visitor_days"]},
         {"stage": "Intent", "detail": "Install copies · /dl clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
-        {"stage": "Downloads", "detail": "releases.pill.dev",
-         "value": dl["total_downloads"]},
+        {"stage": "Downloads", "detail": "Unique downloads",
+         "value": m["downloads"]["unique_downloads"]},
         {"stage": "Active fleet", "detail": "Monthly active installs",
          "value": m["fleet"]["mau_total"]},
         {"stage": "Remote", "detail": "Monthly active pill.link hubs",

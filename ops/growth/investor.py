@@ -34,9 +34,11 @@ METHODOLOGY = (
     "public or owner APIs. Edge counts are weighted for sampling and distinct counts are "
     "estimates. Website session hashes rotate daily, so over a multi-day period the "
     "visitor figure is a sum of daily unique visitors (visitor-days), not distinct people. "
-    "Downloads are files served by releases.pill.dev to browsers, curl and Homebrew; a "
-    "retried or resumed download can count more than once, and hubs updating themselves are "
-    "left out. GitHub counts every fetch of a release file, mirrors and scrapers included: "
+    "Unique downloads are summed over days the same way: on each day, everyone (a salted hash "
+    "of their network address) who fetched a file from releases.pill.dev with a browser, curl "
+    "or Homebrew counts once, however many files or retries it took; someone who fetched files "
+    "for two platforms is in both, and hubs updating themselves are left out. "
+    "GitHub counts every fetch of a release file, mirrors and scrapers included: "
     "those are listed with the repository and never added to downloads. Install copies are "
     "copied install commands and download links. Changes compare "
     "with the period of equal length just before; retention changes are in percentage "
@@ -102,7 +104,8 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         _kpi("search_clicks", "Search clicks", *both(_search_clicks)),
         _kpi("install_copies", "Install copies",
              *both(lambda m: m["website"]["install_command_copies"])),
-        _kpi("downloads", "Downloads", *both(lambda m: m["downloads"]["total_downloads"])),
+        _kpi("downloads", "Unique downloads",
+             *both(lambda m: m["downloads"]["unique_downloads"])),
         _kpi("install_script_fetches", "Install-script fetches",
              *both(lambda m: m["downloads"]["install_script_fetches"])),
         _kpi("active_installs", "Monthly active installs", *both(lambda m: m["fleet"]["mau_total"])),
@@ -120,8 +123,8 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         {"stage": "Website", "detail": "visitor-days", "value": w["visitor_days"]},
         {"stage": "Intent", "detail": "install copies + download clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
-        {"stage": "Downloads", "detail": "new downloads, hub auto-updates left out",
-         "value": dl["total_downloads"]},
+        {"stage": "Downloads", "detail": "unique downloads, hub auto-updates left out",
+         "value": dl["unique_downloads"]},
         {"stage": "Active fleet", "detail": "monthly active installs",
          "value": cur["fleet"]["mau_total"]},
         {"stage": "Remote", "detail": "monthly active pill.link hubs",
@@ -218,7 +221,8 @@ def render_md(data):
     out += [f"{i + 1}. **{f['stage']}**: {_val(f['value'])} ({f['detail']})"
             for i, f in enumerate(data["funnel"])]
     if data["downloads_by_os"]:
-        out += ["", "## Downloads by platform", "", "| OS | Downloads |", "|---|---|"]
+        out += ["", "## Unique downloads by platform", "", "| OS | Unique downloads |",
+                "|---|---|"]
         out += [f"| {x['os']} | {_val(x['downloads'])} |" for x in data["downloads_by_os"]]
     if data["github"]:
         out += ["", "## GitHub", "", "| Repo | Stars | Gained | Views | Clones | Release files |",
@@ -412,9 +416,9 @@ def render_html(data):
 <section class="funnel"><h2>Funnel</h2><ol>{funnel}</ol></section>
 <section><h2>Daily trend</h2><div class="grid2">
 {_spark(data['series']['pageviews'], 'Pageviews')}
-{_spark(data['series']['downloads'], 'Downloads from releases.pill.dev')}
+{_spark(data['series']['downloads'], 'Unique downloads')}
 </div></section>
-<section><h2>Downloads by platform</h2><div class="grid2">
+<section><h2>Unique downloads by platform</h2><div class="grid2">
 <div>{_bars(data['downloads_by_os'], 'os', 'downloads')}</div>
 <div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>
 <section><h2>GitHub</h2>

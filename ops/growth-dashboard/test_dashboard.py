@@ -79,8 +79,10 @@ def seed(path):
             ("2026-12-08", "channel_check", "stable", "0.3.0", "0.3.0", 40),
             ("2026-12-08", "channel_check", "stable", "0.3.0", "hub", 5),
             ("2026-12-08", "channel_check", "redpill", "0.3.1-redpill.2", "0.3.1-redpill.2", 3)):
+        # `n` people in seven requests each: a figure that counts requests shows. No day here
+        # has its unique downloads counted: their sum per file stands in.
         up("wae_releases_daily", dict(rel, day=day, kind=kind, channel=chan, version=ver,
-                                      ua_version=ua, events_count=n, unique_day_hashes=n))
+                                      ua_version=ua, events_count=7 * n, unique_day_hashes=n))
     for day, n in (("2026-12-02", 6), ("2026-11-02", 3)):      # avg daily 0.2 vs 0.1
         up("wae_releases_fleet_periods", {"period_kind": "day", "period_key": day,
                                           "channel": "stable", "unique_hubs": n,
@@ -118,6 +120,15 @@ def seed(path):
     c.close()
 
 
+def count_downloads(c, day, people):
+    """A day's unique downloads as wae._sync_downloads stores them, all on `stable`: `people`
+    is {segment: how many}."""
+    for channel in ("stable", db.EVERY_CHANNEL):
+        for segment, n in people.items():
+            db.upsert(c, "wae_downloads_daily", {"day": day, "channel": channel,
+                                                 "segment": segment, "unique_downloads": n})
+
+
 def star_today(path, total=28, new=3, day="2026-12-09", repo="pill-tech/pill"):
     """What Sync now stores for GitHub: the day's star count and who starred that day."""
     c = db.open_db(path)
@@ -132,7 +143,7 @@ def star_today(path, total=28, new=3, day="2026-12-09", repo="pill-tech/pill"):
 
 def today_so_far(path, day="2026-12-09"):
     """What a sync part way through `day` stores: some of the day's visits, one install
-    copy, two downloads, one active hub and three stars."""
+    copy, two people's downloads, one active hub and three stars."""
     star_today(path, day=day)
     c = db.open_db(path)
     for event, n, sessions in (("pageview", 30, 12), ("*", 33, 14), ("download", 2, 2)):
@@ -147,7 +158,9 @@ def today_so_far(path, day="2026-12-09"):
     db.upsert(c, "wae_releases_daily", {
         "day": day, "kind": "artifact_download", "channel": "stable", "version": "0.3.0",
         "os": "macos", "arch": "arm64", "format": "dmg", "ua_version": "browser",
-        "country": "US", "events_count": 2, "unique_day_hashes": 2, "bytes_sum": 0})
+        "country": "US", "events_count": 11, "unique_day_hashes": 5, "bytes_sum": 0})
+    count_downloads(c, day, dict.fromkeys(("all", "os:macos", "arch:aarch64", "format:dmg",
+                                           "version:0.3.0"), 2))
     db.upsert(c, "wae_releases_fleet_periods", {
         "period_kind": "day", "period_key": day, "channel": "stable", "unique_hubs": 4,
         "period_start": day, "period_end": day, "updated_at": day})
@@ -472,7 +485,7 @@ class TestOverview(Base):
         self.assertIn("k.previous === 0 && k.compared > 0", js)
         self.assertIn("num(live.repos[name]), num(v.stars_gained)", js)
 
-    def test_github_assets_stand_beside_confirmed_downloads(self):
+    def test_github_assets_stand_beside_unique_downloads(self):
         c = db.open_db(self.path)
         for name, n in (("Pill-v1.0.0-linux-x86_64.deb", 4), ("Pill-v1.0.0-macos-universal.dmg", 2),
                         ("SHA256SUMS", 50), ("manifest.json", 30),
@@ -488,37 +501,73 @@ class TestOverview(Base):
         c.close()
         o = server.overview(self.cfg(), "30", "public")
         k = {x["key"]: x for x in o["kpis"]}
-        # Website intent and confirmed downloads are separate, labelled KPIs.
+        # Website intent and unique downloads are separate, labelled KPIs.
         self.assertEqual((k["intent"]["label"], k["downloads"]["label"], k["fleet_mau"]["label"]),
-                         ("Download intent (website)", "Confirmed downloads",
+                         ("Download intent (website)", "Unique downloads",
                           "Monthly active installs"))
         self.assertEqual(k["intent"]["current"], 5 + 12)
         # 30 from releases.pill.dev. The 6 installable GitHub assets (checksums, manifests,
         # VM images and signatures are not even those) are named, never added.
-        self.assertEqual((k["downloads"]["current"], k["downloads"]["releases_new"],
-                          k["downloads"]["unique_max"], k["downloads"]["github"],
-                          k["downloads"]["homebrew"]), (30, 30, 30, 6, 0))
+        self.assertEqual((k["downloads"]["current"], k["downloads"]["homebrew"]), (30, 0))
         dl = o["metrics"]["downloads"]
-        self.assertEqual(dl["downloads_by_source"]["github_releases"], 6)
+        self.assertEqual(dl["github_release_downloads"], 6)
         self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 30})
         self.assertEqual(dl["github_release_by_os"], [{"os": "linux", "downloads": 4},
                                                       {"os": "macos", "downloads": 2}])
         self.assertEqual(sum(v for _d, v in o["metrics"]["series"]["downloads"]), 30)
         funnel = {f["stage"]: (f["value"], f["detail"]) for f in o["funnel"]}
-        self.assertEqual(funnel["Downloads"], (30, "releases.pill.dev"))
+        self.assertEqual(funnel["Downloads"], (30, "Unique downloads"))
         with open(os.path.join(server.STATIC_DIR, "app.js"), encoding="utf-8") as f:
             js = f.read()
-        # The subline: Homebrew inside the figure, GitHub first among what it leaves out.
-        sub = js[js.index('case "downloads":'):js.index('case "fleet_mau":')]
-        self.assertIn('"Up to " + num(k.unique_max) + " unique" +', sub)
-        self.assertIn('" · incl. " + num(k.homebrew) + " Homebrew"', sub)
-        self.assertIn('" · excl. " + [[k.github, " GitHub"], [k.hub_updates, " hub updates"], '
-                      '[k.install_script_fetches, " script fetches"]]', sub)
         self.assertIn('bars("gh-files", dl.github_release_by_os', js)
         with open(os.path.join(server.STATIC_DIR, "index.html"), encoding="utf-8") as f:
             page = f.read()
         self.assertIn('id="gh-files"', page)
         self.assertNotIn("by-source", js + page)
+
+    def test_every_download_figure_is_the_same_unique_downloads(self):
+        today_so_far(self.path)
+        c = db.open_db(self.path)
+        # One day is counted (its files hold 40 more people than it had), the others are not.
+        db.upsert(c, "wae_releases_daily", {
+            "day": "2026-12-03", "kind": "artifact_download", "channel": "stable",
+            "version": "0.3.0", "os": "linux", "arch": "x86_64", "format": "deb",
+            "ua_version": "brew", "country": "DE", "events_count": 999, "unique_day_hashes": 48,
+            "bytes_sum": 0})
+        count_downloads(c, "2026-12-03", {"all": 8, "os:linux": 8, "client:brew": 3})
+        c.commit()
+        self.addCleanup(c.close)
+        requests = {7 * 30, 7 * 20, 7 * 50, 999, 7 * 30 + 999, 11, 7 * 30 + 999 + 11}
+
+        def numbers(v):
+            if isinstance(v, (dict, list, tuple)):
+                return {n for x in (v.values() if isinstance(v, dict) else v) for n in numbers(x)}
+            return {v} if isinstance(v, (int, float)) and not isinstance(v, bool) else set()
+        for days, live, want, brew in (("30", False, 38, 3), ("30", True, 40, 3),
+                                       ("7", False, 8, 3), ("today", True, 2, 0),
+                                       ("all", False, 58, 23)):
+            o = server.overview(self.cfg(), days, "public", live)
+            k = {x["key"]: x for x in o["kpis"]}["downloads"]
+            dl, w = o["metrics"]["downloads"], o["window"]
+            data = investor.build(c, w["start"], w["end"])
+            self.assertEqual({
+                "kpi": k["current"], "card": dl["unique_downloads"],
+                "chart": sum(n for d, n in o["metrics"]["series"]["downloads"] if d >= w["start"]),
+                "funnel": {f["stage"]: f["value"] for f in o["funnel"]}["Downloads"],
+                "investor": {x["key"]: x["current"] for x in data["kpis"]}["downloads"],
+                "investor funnel": {f["stage"]: f["value"] for f in data["funnel"]}["Downloads"],
+                "investor chart": sum(n for _d, n in data["series"]["downloads"]),
+            }, dict.fromkeys(("kpi", "card", "chart", "funnel", "investor", "investor funnel",
+                              "investor chart"), want), (days, live))
+            self.assertEqual((k["homebrew"], dl["homebrew_downloads"]), (brew, brew), days)
+            self.assertEqual({x["key"]: x["label"] for x in data["kpis"]}["downloads"], k["label"])
+            for part in (k, dl, o["metrics"]["fleet"], o["metrics"]["series"], data):
+                self.assertFalse(numbers(part) & requests, (days, live))
+        # The change and yesterday's figure are of unique downloads too.
+        o = {d: {x["key"]: x for x in server.overview(self.cfg(), d, "public")["kpis"]}["downloads"]
+             for d in ("30", "today")}
+        self.assertEqual((o["30"]["previous"], o["30"]["delta_pct"]), (20, 90.0))
+        self.assertEqual((o["today"]["previous"], o["today"]["compared"]), (0, None))
 
     def test_todays_new_install_stays_out_of_full_day_windows(self):
         c = db.open_db(self.path)

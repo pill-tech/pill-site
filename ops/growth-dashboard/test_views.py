@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import runpy
 import sys
 import unittest
@@ -123,6 +124,35 @@ class TestGrowthOverview(Base):
         self.assertFalse(b["archive_status"]["db_exists"])
         self.assertTrue(b["live"]["public"]["today"]["empty"])
         self.assertFalse(os.path.exists(self.path))
+
+
+class TestGrowthView(Base):
+    """view/growth.html, the page Pill keeps as the Growth View, beside the dashboard's own."""
+
+    def setUp(self):
+        super().setUp()
+        self.pages = {}
+        for name in ("view/growth.html", "static/index.html", "static/app.js"):
+            with open(os.path.join(HERE, name), encoding="utf-8") as f:
+                self.pages[name] = f.read()
+
+    def test_unique_downloads_are_the_only_download_figure(self):
+        for name in ("view/growth.html", "static/index.html"):
+            self.assertRegex(self.pages[name], r'data-series="downloads"[^>]*>Unique downloads<')
+            self.assertRegex(self.pages[name], r'<h2 id="(gr-)?dl-h">Unique downloads</h2>')
+        for name, page in self.pages.items():
+            for gone in ("Confirmed", "Fetches", "Unique, up to", "Up to ", "unique_max",
+                         "total_downloads", "downloads_by_source"):
+                self.assertNotIn(gone, page, name)
+
+    def test_the_download_cards_read_only_what_the_dataset_has(self):
+        m = views.growth_overview(self.seeded())["live"]["public"]["today"]["metrics"]
+        for name in ("view/growth.html", "static/app.js"):
+            page = self.pages[name]
+            card = page[page.index("function renderDownloads("):page.index("function renderFleet(")]
+            self.assertIn("dl.unique_downloads", card, name)
+            self.assertLessEqual(set(re.findall(r"\bdl\.(\w+)", card)), set(m["downloads"]), name)
+            self.assertLessEqual(set(re.findall(r"\bf\.(\w+)", card)), set(m["fleet"]), name)
 
 
 class TestSyncs(Base):
