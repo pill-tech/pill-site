@@ -51,6 +51,11 @@ for a file or copied an install command from a named box (I), and those with eit
 P + I - U is how many did both, so nobody is counted twice for two clicks, and a request
 whose pageview never arrived is left out. Only the three counts are stored.
 
+Unique downloads (downloads_sql) are one read a day: which client, by its day hash, fetched
+what, each pair once. They are counted here and not in SQL so that the total and every split
+come from the same rows: somebody who fetched ten files is one person in all of them, and no
+split is ever above the total. Only the counts are stored; the hashes go with the read.
+
 Rollups are read one UTC day at a time, paged with a deterministic ORDER BY and
 LIMIT/OFFSET. A day whose last allowed page is still full is never written: the stored
 day stays as it was and the run reports a PartialFailure.
@@ -64,6 +69,7 @@ import os
 import re
 
 from . import db
+from .ghassets import normalize_arch
 from .net import DAY_RE, GrowthError, NotConfigured, PartialFailure, clean_token
 
 API = "https://api.cloudflare.com/client/v4"
@@ -168,6 +174,8 @@ SITE_DIMS = (("blob1", "event"), ("blob2", "path"), ("blob3", "target"),
 RELEASE_DIMS = (("blob1", "kind"), ("blob2", "channel"), ("blob3", "version"), ("blob4", "os"),
                 ("blob5", "arch"), ("blob6", "format"), ("blob7", "ua_version"),
                 ("blob8", "country"))
+DOWNLOAD_DIMS = (("blob9", "person"), ("blob2", "channel"), ("blob3", "version"), ("blob4", "os"),
+                 ("blob5", "arch"), ("blob6", "format"), ("blob7", "ua_version"))
 RELAY_DIMS = (("blob1", "event"), ("blob3", "intensity_bucket"), ("blob4", "country"),
               ("blob5", "channel"))
 
@@ -259,6 +267,28 @@ def releases_rollup_sql(day, limit=PAGE, offset=0):
             f"COUNT(DISTINCT blob9) AS unique_day_hashes, "
             f"SUM(_sample_interval * double1) AS bytes_sum FROM {dataset(RELEASES)} "
             f"WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+
+
+def downloads_sql(day, limit=PAGE, offset=0):
+    """Who (a day hash) fetched which new downloads on `day`, each pair once. A new download is
+    a file people install, fetched by anything but a hub or the desktop app updating itself."""
+    sel, names = _dims(DOWNLOAD_DIMS)
+    return (f"SELECT {sel} FROM {dataset(RELEASES)} WHERE blob1 = 'artifact_download' AND "
+            f"blob6 != 'json' AND blob7 IN {_in(NON_HUB_UAS)} AND blob9 != '' AND {one_day(day)} "
+            f"GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+
+
+def download_segments(r):
+    """The segments of unique downloads a fetched file is in (`r`: its os, arch, format, version
+    and ua_version): `all`, one per split, `client:brew` for Homebrew's cask and `tarball:<os>`
+    for the CLI. An arm64/amd64 alias folds into the taxonomy's name."""
+    out = ["all", f"os:{r['os']}", f"arch:{normalize_arch(r['arch'])}", f"format:{r['format']}",
+           f"version:{r['version']}"]
+    if r["ua_version"] == "brew":
+        out.append("client:brew")
+    if r["format"] == "tar.gz":
+        out.append(f"tarball:{r['os']}")
+    return out
 
 
 def _fleet_where(col):
@@ -515,6 +545,31 @@ def _sync_releases(conn, client, span, floor, now_iso):
             "fleet_periods": periods}
 
 
+def _sync_downloads(conn, client, span, floor, now_iso):
+    """Count each day's unique downloads, by channel and segment. A day the releases rollup
+    holds nothing for gets no row: not counted, rather than 0."""
+    names = [n for _c, n in DOWNLOAD_DIMS]
+    n, truncated = 0, []
+    for d in span:
+        people = {}
+        if conn.execute("SELECT 1 FROM wae_releases_daily WHERE day = ?", (d,)).fetchone():
+            rows, t = paged(client, lambda lim, off: downloads_sql(d, lim, off))
+            if t:
+                truncated.append(d)
+                continue
+            people[db.EVERY_CHANNEL, "all"] = set()
+            for r in rows:
+                r = dict(zip(names, _key(r, names)))
+                for segment in download_segments(r):
+                    for channel in (r["channel"], db.EVERY_CHANNEL):
+                        people.setdefault((channel, segment), set()).add(r["person"])
+            n += 1
+        db.replace_day(conn, "wae_downloads_daily", d, [
+            {"channel": channel, "segment": segment, "unique_downloads": len(who)}
+            for (channel, segment), who in people.items()])
+    return {"days": n, "truncated_days": truncated}
+
+
 def _sync_relay(conn, client, span, floor, now_iso):
     """Re-roll each day's relay events and replace its active hubs (each hub once, under
     db.pick_channel of the channels it reported that day); then rebuild every hub's
@@ -546,8 +601,9 @@ def _sync_relay(conn, client, span, floor, now_iso):
 
 
 def sync_rollups(conn, client, today, days=3, now_iso=None):
-    """Re-roll up the last `days` UTC days (today included) of all three datasets, and the
-    homepage download intent counted from the site's.
+    """Re-roll up the last `days` UTC days (today included) of all three datasets, with the
+    homepage download intent counted from the site's and the unique downloads from the
+    releases'.
 
     Days are clamped to WAE_SAFE_DAYS, so a day WAE may have partly dropped is never
     rewritten and archived history survives. Each step runs in its own savepoint: a
@@ -562,7 +618,8 @@ def sync_rollups(conn, client, today, days=3, now_iso=None):
     now_iso = now_iso or today.isoformat()
     status, problems = {"since": start.isoformat(), "until": today.isoformat()}, []
     for name, fn in (("site", _sync_site), ("home_intent", _sync_home_intent),
-                     ("releases", _sync_releases), ("relay", _sync_relay)):
+                     ("releases", _sync_releases), ("downloads", _sync_downloads),
+                     ("relay", _sync_relay)):
         sp = f"wae_{name}"
         conn.execute(f"SAVEPOINT {sp}")
         try:

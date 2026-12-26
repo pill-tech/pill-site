@@ -11,7 +11,7 @@
   var MINUS = "−";
   var SERIES = {
     pageviews: "Pageviews", hubs: "Active remote hubs",
-    downloads: "Confirmed downloads", stars: "New GitHub stars"
+    downloads: "Unique downloads", stars: "New GitHub stars"
   };
   var WINDOW_TITLES = { "today": "Today", "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "365": "Last 12 months", "all": "All time" };
 
@@ -231,6 +231,10 @@
     return { text: signed(k.delta_pct, 1, "%"), dir: k.delta_pct > 0 ? "up" : k.delta_pct < 0 ? "down" : "flat" };
   }
 
+  // Homebrew's cask fetches from releases.pill.dev too: part of the figure, never on top of it.
+  // A narrow tile breaks its line before this, never inside.
+  function viaHomebrew(n) { return n > 0 ? num(n) + "\u00a0via\u00a0Homebrew" : ""; }
+
   function kpiSub(k, d) {
     var today = d.days === "today";
     if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
@@ -238,12 +242,8 @@
       case "visitor_days": return "Daily unique sum";
       case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl · " + pct(k.download_conversion) + " conv" +
         (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " emailed" : "");
-      // Files releases.pill.dev served. Homebrew's cask fetches there too: named inside the
-      // figure. GitHub's own count (mirrors and scrapers included) is named as left out.
-      case "downloads": return "Up to " + num(k.unique_max) + " unique" +
-        (isNum(k.homebrew) && k.homebrew > 0 ? " · incl. " + num(k.homebrew) + " Homebrew" : "") +
-        (k.github || k.hub_updates || k.install_script_fetches ? " · excl. " + [[k.github, " GitHub"], [k.hub_updates, " hub updates"], [k.install_script_fetches, " script fetches"]]
-          .filter(function (x) { return x[0]; }).map(function (x) { return num(x[0]) + x[1]; }).join(", ") : "");
+      // Each person once a day, as in visitor-days: a longer period adds its days up.
+      case "downloads": return [today ? "" : "Daily unique sum", viaHomebrew(k.homebrew)].filter(Boolean).join(" · ");
       case "fleet_mau": return (k.mau_period ? monthName(k.mau_period) + " · " : "") + num(k.dau_avg) + (today ? " today" : " avg/d");
       case "stars": return today ? (k.gained > 0 ? "+" : "") + num(k.gained) + " today" : [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
       case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " dev/hub" : null;
@@ -541,11 +541,8 @@
   function renderDownloads(dl, f) {
     var r = f.tarball_macos_linux_ratio;
     fill("tarball", "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : ""));
-    var facts = clear($("dl-facts"));
-    [["Fetches", dl.total_downloads], ["Unique, up to", dl.releases_unique_max],
-      ["Incl. Homebrew", dl.downloads_by_source.homebrew_cask]].forEach(function (f) {
-      facts.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, num(f[1]))));
-    });
+    var brew = viaHomebrew(dl.homebrew_downloads);
+    fill("dl-total", "Total ", el("b", null, num(dl.unique_downloads)), brew ? " · " + brew : null);
     bars("by-os", dl.by_os, "os", "downloads");
     bars("by-arch", dl.by_arch, "arch", "downloads");
     bars("by-format", dl.by_format, "format", "downloads");

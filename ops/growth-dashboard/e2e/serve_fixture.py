@@ -7,9 +7,11 @@ clock (today 2026-12-09), and a stub sync runner, so nothing touches the network
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603
 
-Runs until killed. Never point it at a real store.
+Runs until killed. Never point it at a real store. With `--view-data PATH` it serves nothing:
+it writes what the Growth View reads over the same store, for view_e2e.mjs, and stops.
 """
 import argparse
+import csv
 import datetime as dt
 import importlib.util
 import json
@@ -21,9 +23,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 XSS_REFERRER = '<script>alert("xss")</script>'
 
 
-def load_tests():
-    spec = importlib.util.spec_from_file_location(
-        "growth_dashboard_tests", os.path.join(HERE, "..", "test_dashboard.py"))
+def load(name):
+    spec = importlib.util.spec_from_file_location(f"growth_e2e_{name}",
+                                                  os.path.join(HERE, "..", name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -36,12 +38,26 @@ def stub_sync(*_args):
         "r2_archive": {"status": "ok"}}}), ""
 
 
+def view_data(cfg):
+    """The View's dataset, and what its report action answers for the last 30 full days."""
+    views = load("views")
+    start, end = (cfg.today() - dt.timedelta(days=n) for n in (30, 1))
+
+    def report(fmt):
+        return views.server.investor_report(cfg, views.server.report_params(
+            {"from": start.isoformat(), "to": end.isoformat(), "format": fmt}))
+    return {"overview": views.growth_overview(cfg), "report": {
+        "ok": True, "from": start.isoformat(), "to": end.isoformat(), "md": report("md"),
+        "json_text": report("json"), "csv_rows": list(csv.reader(report("csv").splitlines()))}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=("seeded", "empty", "unsynced"), required=True)
-    ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--view-data", metavar="PATH")
     a = ap.parse_args()
-    t = load_tests()
+    t = load("test_dashboard")
     path = os.path.join(tempfile.mkdtemp(prefix="growth-e2e-"), "growth.sqlite3")
     if a.mode != "empty":
         t.seed(path)
@@ -81,15 +97,21 @@ def main():
                                 "target": "download:download_link"})):
             t.db.upsert(c, "wae_site_daily", dict(site, day="2026-12-03", event=event,
                                                   events_count=n, unique_sessions=u, **kw))
-        # Multi-row bar lists whose values differ in width (30 / 1,234 / 9), so the
-        # layout checks compare rows instead of measuring a single one.
-        for os_, arch, fmt, n in (("linux", "x86_64", "tar.gz", 1234),
-                                  ("windows", "x86_64", "zip", 9)):
+        # Multi-row bar lists whose values differ in width (36 / 1,234 / 9), so the
+        # layout checks compare rows instead of measuring a single one. Three people took two
+        # files: 1,246 on the day, not the rows' 1,249, and never their 4,996 requests.
+        for os_, arch, fmt, ua, n in (("linux", "x86_64", "tar.gz", "curl", 1234),
+                                      ("windows", "x86_64", "zip", "browser", 9),
+                                      ("macos", "universal", "dmg", "brew", 6)):
             t.db.upsert(c, "wae_releases_daily", {
                 "day": "2026-12-03", "kind": "artifact_download", "channel": "stable",
                 "version": "0.3.0", "os": os_, "arch": arch, "format": fmt,
-                "ua_version": "browser", "country": "DE", "events_count": n,
+                "ua_version": ua, "country": "DE", "events_count": 4 * n,
                 "unique_day_hashes": n, "bytes_sum": 0})
+        t.count_downloads(c, "2026-12-03", {
+            "all": 1246, "os:linux": 1234, "os:windows": 9, "os:macos": 6, "arch:x86_64": 1241,
+            "arch:universal": 6, "format:tar.gz": 1234, "format:zip": 9, "format:dmg": 6,
+            "version:0.3.0": 1246, "client:brew": 6, "tarball:linux": 1234})
         # Beside those: GitHub's own counts of a release's files, a manifest that is no
         # download, and a scanner's probe of a short link.
         for name, n in (("Pill-v0.3.0-macos-universal.dmg", 11), ("SHA256SUMS", 14),
@@ -122,6 +144,10 @@ def main():
     day = dt.date(2026, 12, 10 if a.mode == "unsynced" else 9)
     cfg = t.server.Config(db_path=path, env={}, today=day,
                           sync_runner=stub_sync, r2_probe=lambda: True, port=a.port)
+    if a.view_data:
+        with open(a.view_data, "w", encoding="utf-8") as f:
+            json.dump(view_data(cfg), f)
+        return
     srv = t.server.make_server(cfg, "127.0.0.1", a.port)
     print(f"fixture {a.mode} on http://127.0.0.1:{a.port} ({path})", file=sys.stderr, flush=True)
     try:

@@ -34,8 +34,8 @@ import math
 import re
 
 from . import db
-from .ghassets import normalize_arch, parse_gh_asset
-from .wae import EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS, TO_DATE
+from .ghassets import parse_gh_asset
+from .wae import EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS, TO_DATE, download_segments
 from .net import GrowthError, parse_day
 
 SCOPES = ("public", "all")
@@ -118,6 +118,9 @@ _COUNTED = "ua_version NOT IN (" + ", ".join(f"'{u}'" for u in EXCLUDED_UAS) + "
 _FLEET_BUILD = f"(channel = '{INTERNAL_CHANNEL}' OR ua_version NOT LIKE '%-{INTERNAL_CHANNEL}%')"
 # A file people install: the releases worker counts a release's .json manifests too.
 _ARTIFACT = "kind = 'artifact_download' AND format != 'json'"
+# One fetched by a non-hub client (browser, curl, brew...) is a new download. By a hub
+# (pill-hub/<ver>) or the desktop app (`desktop`) it is an auto-update of an existing install.
+_NEW_DOWNLOAD = f"{_ARTIFACT} AND ua_version IN {_NON_HUB}"
 # What public/assets/analytics.js names a copied install command (`install_sh`, `brew`) or
 # download link (`hero:download_link`; `download_link` before the box had a name). Never
 # `text`, `code_snippet` or `pill_cli`: a sentence or a command for a hub already installed.
@@ -397,51 +400,40 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
     }
 
     # 3. Downloads & installs ------------------------------------------------------
-    # A non-hub client (browser, curl, brew...) fetching an artifact is a new download; a
-    # hub (pill-hub/<ver>) or the desktop app (`desktop`) fetching one is an auto-update of
-    # an existing install.
-    # Confirmed downloads are what releases.pill.dev served. GitHub only gives a count per
-    # asset, and mirrors and scrapers fetch every asset of a release alike, so GitHub's
-    # figure is kept apart: never in the total, the breakdowns or the daily series.
-    new_dl = f"{_ARTIFACT} AND ua_version IN {_NON_HUB}"
-    hub_dl = f"{_ARTIFACT} AND ua_version NOT IN {_NON_HUB} AND {_COUNTED}"
+    # Unique downloads are the one download figure: people, not requests, which a retry or a
+    # resumed download multiplies. GitHub only gives a count per asset, and mirrors and
+    # scrapers fetch every asset of a release alike, so GitHub's figure is kept apart: never
+    # in the total, the breakdowns or the daily series.
+    people = unique_downloads(conn, s, e, scope)
 
-    def rel_by(col):
-        got = {}
-        for r in _rows(conn, f"SELECT {col} k, SUM(events_count) n FROM wae_releases_daily "
-                       f"WHERE {new_dl} AND day BETWEEN ? AND ?{chan} GROUP BY {col}", w):
-            k = r["k"] or ""
-            k = normalize_arch(k) if col == "arch" else k   # arm64/amd64 rows fold in
-            got[k] = got.get(k, 0) + (r["n"] or 0)
-        rows = sorted(((k, _n(v)) for k, v in got.items() if v), key=lambda kv: (-kv[1], kv[0]))
-        return [{col: k, "downloads": v} for k, v in rows[:15]]
+    def unique(segment):
+        return _n(sum(people.get(segment, {}).values()))
 
-    # One download can take several requests (a retry, a resumed or ranged fetch). The day
-    # hashes are distinct per file and client only: someone who fetched two files is in
-    # both rows, so their sum is the most people it can have been.
-    new = _rows(conn, f"SELECT SUM(events_count) n, SUM(unique_day_hashes) u FROM "
-                f"wae_releases_daily WHERE {new_dl} AND day BETWEEN ? AND ?{chan}", w)[0]
-    new_downloads, unique_max = _n(new["n"]), _n(new["u"])
+    def split(name):
+        got = [(k.split(":", 1)[1], unique(k)) for k in people if k.startswith(name + ":")]
+        rows = sorted((kv for kv in got if kv[1]), key=lambda kv: (-kv[1], kv[0]))
+        return [{name: k, "downloads": v} for k, v in rows[:15]]
+
     hub_updates = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
-                                f"{hub_dl} AND day BETWEEN ? AND ?{chan}", w))
+                                f"{_ARTIFACT} AND ua_version NOT IN {_NON_HUB} AND {_COUNTED} "
+                                f"AND day BETWEEN ? AND ?{chan}", w))
     scripts = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE kind = "
                             f"'install_script' AND {_COUNTED} AND day BETWEEN ? AND ?{chan}", w))
     gh = gh_release_downloads(conn, s, e, scope)
-    brew_fetches = _n(_one(conn, f"SELECT SUM(events_count) FROM wae_releases_daily WHERE "
-                                 f"{new_dl} AND ua_version = 'brew' AND day BETWEEN ? AND ?{chan}",
-                                 w))
     brew = _rows(conn, "SELECT cask, installs_30d, installs_90d, installs_365d FROM "
                  "homebrew_daily h WHERE day = (SELECT MAX(day) FROM homebrew_daily WHERE "
                  "cask = h.cask AND day BETWEEN ? AND ?) ORDER BY cask", w)
     stores = _rows(conn, "SELECT store, metric, SUM(value) value FROM store_daily WHERE day "
                    "BETWEEN ? AND ? GROUP BY store, metric ORDER BY store, metric", w)
-    gh_total, gh_by_os = _n(gh["total"]), {}
+    gh_by_os = {}
     for r in gh["rows"]:
         gh_by_os[r["os"]] = gh_by_os.get(r["os"], 0) + r["n"]
     downloads = {
-        "releases_new_downloads": new_downloads, "releases_unique_max": unique_max,
+        "unique_downloads": unique("all"),
+        # Homebrew's cask fetches its .dmg from releases.pill.dev: already inside
+        # unique_downloads, shown apart and never added on top.
+        "homebrew_downloads": unique("client:brew"),
         "releases_hub_updates": hub_updates,
-        "releases_artifact_downloads": new_downloads + hub_updates,
         # install.sh and install.ps1 on pill.dev (site worker) and install scripts on
         # releases.pill.dev (releases worker). Not added to downloads: the binary each
         # install fetches is already counted there.
@@ -450,21 +442,13 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                             "releases": scripts},
         # Installable packages only (ghassets): checksums, signatures, manifests,
         # provenance, VM images and the desktop updater payload are not downloads.
-        "github_release_downloads": gh_total,
+        "github_release_downloads": _n(gh["total"]),
         "github_release_by_repo": {k: _n(v) for k, v in sorted(gh["by_repo"].items())},
         "github_release_by_os": [{"os": k, "downloads": _n(v)} for k, v in sorted(
             gh_by_os.items(), key=lambda kv: (-kv[1], kv[0]))],
         "github_release_excluded_downloads": _n(gh["excluded"]),
-        "total_downloads": new_downloads,
-        # `total` is releases.pill.dev's; github_releases stands beside it. Homebrew's cask
-        # fetches its .dmg from releases.pill.dev (ua `brew`): already inside
-        # releases_pill_dev, shown apart and never added on top.
-        "downloads_by_source": {
-            "releases_pill_dev": new_downloads, "github_releases": gh_total,
-            "homebrew_cask": brew_fetches, "homebrew_included_in": "releases_pill_dev",
-            "total": new_downloads},
-        "by_os": rel_by("os"), "by_arch": rel_by("arch"), "by_format": rel_by("format"),
-        "by_version": rel_by("version"),
+        "by_os": split("os"), "by_arch": split("arch"), "by_format": split("format"),
+        "by_version": split("version"),
         "homebrew": [dict(r) for r in brew],
         "stores": [{"store": r["store"], "metric": r["metric"], "value": _n(r["value"])}
                    for r in stores],
@@ -486,10 +470,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                      f"installs FROM wae_releases_daily WHERE kind = 'channel_check' AND day = "
                      f"?{chan}{hub_only} GROUP BY ua_version, channel ORDER BY installs DESC, "
                      f"version LIMIT 15", (last_check,)) if last_check else []
-    tar = {r["os"]: _n(r["n"]) for r in _rows(
-        conn, f"SELECT os, SUM(events_count) n FROM wae_releases_daily WHERE {new_dl} AND "
-        f"format = 'tar.gz' AND day BETWEEN ? AND ?{chan} GROUP BY os",
-        w)}
+    tar_macos, tar_linux = unique("tarball:macos"), unique("tarball:linux")
     dau, wau, mau = period("day"), period("week"), period("month")
     fleet = {
         "dau": dau, "wau": wau, "mau": mau, "dau_avg": dau_avg,
@@ -500,8 +481,8 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "version_adoption_day": last_check,
         "version_adoption": [{"version": r["version"] or "unknown", "channel": r["channel"],
                               "installs": r["installs"]} for r in adoption],
-        "tarball_macos": tar.get("macos", 0), "tarball_linux": tar.get("linux", 0),
-        "tarball_macos_linux_ratio": ratio(tar.get("macos", 0), tar.get("linux", 0), 2),
+        "tarball_macos": tar_macos, "tarball_linux": tar_linux,
+        "tarball_macos_linux_ratio": ratio(tar_macos, tar_linux, 2),
     }
 
     # 5. pill.link remote usage & retention -------------------------------------------
@@ -559,9 +540,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "pageviews": _series(conn, "SELECT day, SUM(events_count) v FROM wae_site_totals_daily "
                              "WHERE event = 'pageview' AND day BETWEEN ? AND ? GROUP BY day", w,
                              start, end),
-        "downloads": _series(
-            conn, f"SELECT day, SUM(events_count) v FROM wae_releases_daily WHERE {new_dl} AND "
-            f"day BETWEEN ? AND ?{chan} GROUP BY day", w, start, end),
+        "downloads": [[d, _n(people.get("all", {}).get(d))] for d in db.day_list(start, end)],
         "hubs": _series(conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
                         f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
         "stars": _series(conn, "SELECT day, COUNT(*) v FROM gh_stargazers WHERE day BETWEEN ? "
@@ -946,6 +925,36 @@ def _series(conn, sql, args, start, end):
     return [[d, got.get(d, 0)] for d in db.day_list(start, end)]
 
 
+def unique_downloads(conn, s, e, scope="all"):
+    """Unique downloads from releases.pill.dev in [s, e]: {segment: {day: people}}, segments as
+    wae.download_segments names them.
+
+    A person (a network address) counts once a day in `all`, whatever they fetched, and once in
+    each segment they fetched something of. So a split can add up to more than `all`, but no
+    segment is ever above it. Days add up: someone back the next day counts again, as in
+    visitor-days.
+
+    A day rolled up before wae_downloads_daily was kept, and never since, has distinct people
+    per file, client and country only (unique_day_hashes). Their sum stands in: the most it can
+    have been.
+    """
+    public = check_scope(scope) == "public"
+    chan = f" AND channel != '{INTERNAL_CHANNEL}'" if public else ""
+    counted = f"channel {'!=' if public else '='} '{db.EVERY_CHANNEL}'{chan}"
+    out = {}
+    for r in _rows(conn, f"SELECT day, segment, SUM(unique_downloads) n FROM wae_downloads_daily "
+                   f"WHERE {counted} AND day BETWEEN ? AND ? GROUP BY day, segment", (s, e)):
+        out.setdefault(r["segment"], {})[r["day"]] = r["n"]
+    for r in _rows(conn, f"SELECT day, os, arch, format, version, ua_version, "
+                   f"SUM(unique_day_hashes) n FROM wae_releases_daily WHERE {_NEW_DOWNLOAD}{chan} "
+                   f"AND day BETWEEN ? AND ? AND day NOT IN (SELECT day FROM wae_downloads_daily) "
+                   f"GROUP BY day, os, arch, format, version, ua_version", (s, e)):
+        for segment in download_segments(r):
+            days = out.setdefault(segment, {})
+            days[r["day"]] = days.get(r["day"], 0) + (r["n"] or 0)
+    return out
+
+
 def gh_release_downloads(conn, s, e, scope="all"):
     """GitHub Release downloads in [s, e]: installable assets only (ghassets), by repo, os,
     arch, format and version. `public` leaves out `-redpill.` prereleases like
@@ -1117,11 +1126,9 @@ def render_md(m):
             [x["target"], fmt(x["events"])] for x in w["top_ctas"]])]
 
     out += ["## 3. Downloads & installs", "",
-            _table(["New downloads (releases.pill.dev)", "Unique, at most",
-                    "Homebrew (in releases.pill.dev)", "Hub auto-updates",
+            _table(["Unique downloads", "Homebrew (in unique downloads)", "Hub auto-updates",
                     "Install-script fetches", "GitHub release files (not added)"], [[
-                fmt(dl["total_downloads"]), fmt(dl["releases_unique_max"]),
-                fmt(dl["downloads_by_source"]["homebrew_cask"]),
+                fmt(dl["unique_downloads"]), fmt(dl["homebrew_downloads"]),
                 fmt(dl["releases_hub_updates"]), fmt(dl["install_script_fetches"]),
                 fmt(dl["github_release_downloads"])]])]
     if dl["install_script_fetches"]:
@@ -1131,7 +1138,7 @@ def render_md(m):
     for key, label in (("by_os", "os"), ("by_arch", "arch"), ("by_format", "format"),
                        ("by_version", "version")):
         if dl[key]:
-            out += [_table([label.capitalize(), "Downloads"],
+            out += [_table([label.capitalize(), "Unique downloads"],
                            [[x[label] or "unknown", fmt(x["downloads"])] for x in dl[key]])]
     if dl["homebrew"]:
         out.append(_table(["Cask", "30d", "90d", "365d"], [

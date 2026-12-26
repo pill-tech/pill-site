@@ -504,8 +504,9 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   check("funnel actions: inside its card", fa.inside, fa);
   await page.select("#fa-campaign", JSON.stringify(["via", "acme"]));
   fa = await actions();
+  const defined = await page.evaluate(() => fetch("/api/overview").then((r) => r.json()).then((o) => o.metrics.website.funnel_actions.actions.length));
   check("funnel actions: one campaign shows every defined action, zeros included",
-    fa.rows.length === 40 && fa.rows.every((r) => r.startsWith("via|acme|")) && fa.rows.includes("via|acme|Film opened|Hero|0") && fa.rows.includes("via|acme|Email submitted|Hero|7"), fa.rows);
+    defined > 40 && fa.rows.length === defined && fa.rows.every((r) => r.startsWith("via|acme|")) && fa.rows.includes("via|acme|Film opened|Hero|0") && fa.rows.includes("via|acme|Email submitted|Hero|7"), fa.rows);
   check("funnel actions: its totals", fa.totals["Short-link visits"] === "42" && fa.totals["Home views"] === "30" && fa.totals["Download requests"] === "3" && fa.totals["Emails accepted"] === "0", fa.totals);
   await page.select("#fa-page", "/support/");
   fa = await actions();
@@ -527,20 +528,31 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   await (await page.$('section[aria-labelledby="actions-h"]')).screenshot({ path: path.join(OUT, "funnel-actions.png") });
   await page.evaluate(() => { document.querySelector(".bar").style.position = ""; });
 
-  // Counts that once read wrong: what is a download, GitHub beside it, tunnels per pair.
+  // Counts that once read wrong: a download is a person, GitHub beside it, tunnels per pair.
   const counts = () => page.evaluate(() => {
     const facts = (id) => Object.fromEntries([...document.querySelectorAll(`#${id} > div`)].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent]));
     const list = (id) => [...document.querySelectorAll(`#${id} li`)].map((li) => li.querySelector(".lbl").textContent + " " + li.querySelector(".val").textContent);
-    const kpi = [...document.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label").textContent === "Confirmed downloads");
+    const text = (n) => n.textContent.replaceAll("\u00a0", " ");
+    const kpi = [...document.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label").textContent === "Unique downloads");
+    const step = [...document.querySelectorAll("#funnel li")].find((li) => li.querySelector("b").textContent === "Downloads");
     return {
-      kpi: [kpi.querySelector(".kpi-value").textContent, kpi.querySelector(".kpi-sub").textContent],
-      dl: facts("dl-facts"), relay: facts("relay-facts"), os: list("by-os"), gh: list("gh-files"),
+      kpi: [kpi.querySelector(".kpi-value").textContent, text(kpi.querySelector(".kpi-sub"))],
+      tab: document.querySelector('#trend-b [data-series="downloads"]').textContent, chart: document.querySelector("#trend-b [data-total]").textContent,
+      chartName: document.querySelector("#trend-b .chart svg").getAttribute("aria-label"),
+      funnel: [step.querySelector(".stage span").textContent, step.querySelector(".n").textContent],
+      card: [document.getElementById("dl-h").textContent, text(document.getElementById("dl-total"))],
+      tarball: document.getElementById("tarball").textContent, format: list("by-format"),
+      relay: facts("relay-facts"), os: list("by-os"), gh: list("gh-files"), page: document.getElementById("main").innerText,
       ghHead: document.getElementById("gh-files-h").textContent, links: document.getElementById("inbound-campaigns").innerText + document.getElementById("fa-campaign").innerText,
     };
   });
   const c1 = await counts();
-  check("downloads: releases.pill.dev only, GitHub and manifests left out", c1.kpi[0] === "1,273" && c1.kpi[1] === "Up to 1,273 unique · excl. 17 GitHub", c1.kpi);
-  check("downloads: the card repeats the headline and splits it by system", c1.dl.Fetches === "1,273" && c1.dl["Unique, up to"] === "1,273" && c1.os.join("|") === "linux 1,234|macos 30|windows 9", c1);
+  check("downloads: people, not requests; GitHub and manifests left out", c1.kpi.join("|") === "1,276|Daily unique sum · 6 via Homebrew", c1.kpi);
+  check("downloads: chart, funnel and card give the headline's figure", c1.tab === "Unique downloads" && c1.chart === "Total 1,276" && c1.chartName.startsWith("Unique downloads, 9 Nov to 8 Dec, total 1,276,") &&
+    c1.funnel.join("|") === "Unique downloads|1,276" && c1.card.join("|") === "Unique downloads|Total 1,276 · 6 via Homebrew", c1);
+  check("downloads: split by system and format, no bar above the total", c1.os.join("|") === "linux 1,234|macos 36|windows 9" && c1.format.join("|") === "tar.gz 1,234|dmg 36|zip 9" &&
+    c1.tarball === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", c1);
+  check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206/.test(c1.page) && !c1.page.includes("1,279"), c1.page.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
   check("downloads: GitHub's files stand apart with their own sum", c1.ghHead === "GitHub release files · 17 · not in downloads" && c1.gh.join("|") === "macos 11|linux 6", c1);
   check("relay: no tunnels per pair in Public", c1.relay["Tunnels per pair"] === "—" && !("Pair to tunnel" in c1.relay), c1.relay);
   check("inbound: a scanner's probe is no campaign", !c1.links.includes(".env"), c1.links);
@@ -582,6 +594,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   check("drawer: opens with the last 30 full days", d0.open && d0.from === "2026-11-09" && d0.to === "2026-12-08" && d0.max === "2026-12-09", d0);
   check("drawer: preview is one request", htmlReqs() - before === 1, htmlReqs() - before);
   check("drawer: preview has no redpill", !d0.frameText.toLowerCase().includes("redpill"));
+  check("drawer: the report gives the dashboard's unique downloads", /Unique downloads\s+1,276\s/.test(d0.frameText) && !/4,996|5,206|1,279/.test(d0.frameText), d0.frameText.slice(0, 600));
   check("drawer: preview rendered", d0.frameText.includes("pill.dev growth update"));
 
   const h1 = htmlReqs();

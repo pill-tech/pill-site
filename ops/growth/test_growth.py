@@ -94,6 +94,9 @@ class TmpDir(unittest.TestCase):
         return c
 
 
+LATER_TABLES = db.V3_TABLES + db.V4_TABLES + db.V5_TABLES      # not in a v2 store
+
+
 def table_rows(conn, skip=()):
     out = {}
     for t, (cols, _pk, _d) in db.TABLES.items():
@@ -399,10 +402,11 @@ def gh_asset(c, day, name, delta, tag="v1.0.0", repo="pill-tech/pill"):
 
 
 def rel_dl(c, day, n, os_, arch, fmt, version="1.0.0", channel="stable", ua="browser"):
+    """`n` people fetched a file, in three requests each."""
     db.upsert(c, "wae_releases_daily", {
         "day": day, "kind": "artifact_download", "channel": channel, "version": version,
         "os": os_, "arch": arch, "format": fmt, "ua_version": ua, "country": "AE",
-        "events_count": n, "unique_day_hashes": n, "bytes_sum": 0})
+        "events_count": 3 * n, "unique_day_hashes": n, "bytes_sum": 0})
 
 
 class TestGhAssets(TmpDir):
@@ -446,7 +450,7 @@ class TestGhAssets(TmpDir):
                      "Pill-v1.0.0+-macos-universal.dmg", "Pill-v1.0.0--macos-universal.dmg"):
             self.assertIsNone(ghassets.parse_gh_asset(name), name)
 
-    def test_fleet_tarballs_are_confirmed_downloads_only(self):
+    def test_fleet_tarballs_are_unique_downloads_only(self):
         c = self.conn()
         self.seed(c)
         rel_dl(c, "2026-12-08", 5, "linux", "x86_64", "tar.gz", ua="curl")
@@ -455,7 +459,7 @@ class TestGhAssets(TmpDir):
         m = report.metrics(c, "2026-12-08", "2026-12-09", "all")
         f, dl = m["fleet"], m["downloads"]
         # releases.pill.dev: curl's linux tarball (5). Hub and desktop updates are not, nor
-        # are GitHub's two CLI tarballs (2 each), which no confirmed figure takes in.
+        # are GitHub's two CLI tarballs (2 each), which no download figure takes in.
         self.assertEqual((f["tarball_macos"], f["tarball_linux"]), (0, 5))
         self.assertEqual(f["tarball_macos_linux_ratio"], 0.0)
         by_fmt = {x["format"]: x["downloads"] for x in dl["by_format"]}
@@ -478,7 +482,7 @@ class TestGhAssets(TmpDir):
         rel_dl(c, "2026-12-09", 6, "macos", "universal", "tar.gz", ua="1.0.0")
         c.commit()
 
-    def test_github_downloads_stand_apart_from_confirmed_ones(self):
+    def test_github_downloads_stand_apart_from_unique_ones(self):
         c = self.conn()
         self.seed(c)
         m = report.metrics(c, "2026-12-08", "2026-12-09", "all")
@@ -488,16 +492,13 @@ class TestGhAssets(TmpDir):
         self.assertEqual(dl["github_release_by_repo"], {"pill-tech/pill": gh})
         self.assertEqual(dl["github_release_excluded_downloads"],
                          5 * len([n for n in GH_NOISE if n]) + 40)
-        self.assertEqual(dl["releases_new_downloads"], 14)          # browser + brew, no hub
-        self.assertEqual(dl["total_downloads"], 14)                 # GitHub never added in
-        src = dl["downloads_by_source"]
-        # Homebrew is shown apart but is part of releases.pill.dev: never added on top.
-        self.assertEqual((src["releases_pill_dev"], src["github_releases"], src["homebrew_cask"],
-                          src["total"]), (14, gh, 4, 14))
-        # Every breakdown and the daily series add up to the same total.
+        # Browser and brew, no hub, and GitHub never added in. Homebrew is shown apart but is
+        # part of the figure: never added on top.
+        self.assertEqual((dl["unique_downloads"], dl["homebrew_downloads"]), (14, 4))
+        # One file each, so every breakdown and the daily series add up to the same total.
         for key in ("by_os", "by_arch", "by_format", "by_version"):
-            self.assertEqual(sum(x["downloads"] for x in dl[key]), dl["total_downloads"], key)
-        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), dl["total_downloads"])
+            self.assertEqual(sum(x["downloads"] for x in dl[key]), 14, key)
+        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 14)
         self.assertEqual(m["series"]["downloads"],
                          [["2026-12-08", 10], ["2026-12-09", 4]])
         self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 14})
@@ -509,9 +510,10 @@ class TestGhAssets(TmpDir):
             {"os": "windows", "downloads": 2}])
         self.assertEqual(sum(x["downloads"] for x in dl["github_release_by_os"]), gh)
         md = report.render_md(report.build(c, dt.date(2026, 12, 9), 2, "all"))
-        self.assertIn("Homebrew (in releases.pill.dev)", md)
+        self.assertIn("| Unique downloads | Homebrew (in unique downloads) | Hub auto-updates |", md)
         self.assertIn("GitHub release files (not added)", md)
-        self.assertIn(f"| 14 | 14 | 4 | 6 | 0 | {gh} |", md)
+        self.assertIn(f"| 14 | 4 | 18 | 0 | {gh} |", md)            # hub updates are requests
+        self.assertIn("| Os | Unique downloads |", md)
         # A releases.pill.dev row under an alias folds into the same arch row.
         rel_dl(c, "2026-12-09", 5, "macos", "arm64", "dmg", version="1.0.1")
         c.commit()
@@ -531,8 +533,7 @@ class TestGhAssets(TmpDir):
         m = report.metrics(c, "2026-12-08", "2026-12-09", "public")
         dl = m["downloads"]
         gh = 2 * len(GH_INSTALLS) + 3
-        self.assertEqual((dl["github_release_downloads"], dl["releases_new_downloads"],
-                          dl["total_downloads"]), (gh, 14, 14))
+        self.assertEqual((dl["github_release_downloads"], dl["unique_downloads"]), (gh, 14))
         self.assertNotIn("redpill", json.dumps(dl))
         self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 14)
 
@@ -543,32 +544,158 @@ class TestGhAssets(TmpDir):
         self.assertEqual(m["downloads"]["github_release_downloads"], 3 + 7)
         self.assertEqual(m["series"]["downloads"], [["2026-12-09", 4]])
         empty = report.metrics(c, "2026-12-01", "2026-12-02", "all")["downloads"]
-        self.assertEqual((empty["github_release_downloads"], empty["total_downloads"],
+        self.assertEqual((empty["github_release_downloads"], empty["unique_downloads"],
                           empty["by_os"], empty["github_release_by_repo"]), (0, 0, [], {}))
 
 
-class TestConfirmedDownloads(TmpDir):
-    def test_manifests_are_not_downloads_and_uniques_stand_beside_fetches(self):
-        c = self.conn()
-        def fetch(fmt, ua, n, unique, channel="stable"):  # noqa: E306
-            db.upsert(c, "wae_releases_daily", {
-                "day": "2026-12-25", "kind": "artifact_download", "channel": channel,
-                "version": "1.0.0", "os": "macos", "arch": "universal", "format": fmt,
-                "ua_version": ua, "country": "US", "events_count": n,
-                "unique_day_hashes": unique, "bytes_sum": 0})
-        fetch("dmg", "browser", 33, 11)         # retries and ranged fetches
-        fetch("dmg", "brew", 2, 1)
-        fetch("json", "curl", 5, 5)             # node-manifest.json: no install
-        fetch("json", "1.0.0", 4, 4)            # nor is a hub reading one an update
-        fetch("tar.gz", "1.0.0", 3, 3)
+def fetch(day, who, os_="macos", arch="universal", fmt="dmg", ua="browser", channel="stable",
+          version="1.0.0", kind="artifact_download", times=1):
+    """`times` requests for one file, as the releases worker writes them."""
+    return [(day + " 12:00:00", kind, channel, version, os_, arch, fmt, ua, "US", who, "", "",
+             f"Pill.{fmt}", 1000, 200, 1)] * times
+
+
+ANN, BEN, CAT, DAN, EVE = (c * 16 for c in "abcde")
+
+
+class TestUniqueDownloads(TmpDir):
+    """The one download figure: people, each once a day."""
+    D0, D1, D2 = "2026-12-01", "2026-12-07", "2026-12-08"       # NOW is 2026-12-09
+
+    def day_one(self):
+        """Four people: one took every Linux package, one tried again and again, one used Homebrew,
+        one is on both release channels. The rest are no new downloads, or by nobody known."""
+        d = self.D1
+        return (fetch(d, ANN, "linux", "x86_64", "deb", times=3)
+                + fetch(d, ANN, "linux", "x86_64", "rpm", times=2)
+                + fetch(d, ANN, "linux", "x86_64", "appimage")
+                + fetch(d, ANN, "linux", "x86_64", "tar.gz", "curl")
+                + fetch(d, BEN, ua="brew", times=2)
+                + fetch(d, CAT, times=9) + fetch(d, CAT, "macos", "aarch64", "tar.gz", "curl")
+                + fetch(d, DAN) + fetch(d, DAN, channel="redpill", version="1.0.1-redpill.6")
+                + fetch(d, EVE, fmt="tar.gz", ua="1.0.0", times=5)              # a hub's update
+                + fetch(d, EVE, fmt="tar.gz", ua="desktop") + fetch(d, EVE, ua="internal")
+                + fetch(d, EVE, "unknown", "unknown", "json", "curl")           # a manifest,
+                + fetch(d, EVE, "unknown", "unknown", "json", "1.0.0")          # and a hub's read
+                + fetch(d, EVE, "unknown", "unknown", "sh", "curl", kind="install_script")
+                + fetch(d, ""))
+
+    def sync(self, fetches, c=None, days=3, answer=None):
+        c = c or self.conn()
+        ctx = make_ctx(wae_http(answer or sqlite_wae(fetches=fetches)), env=WAE_ENV)
+        try:
+            self.status = wae.sync_rollups(c, wae.from_env(ctx), NOW.date(), days=days)
+        except net.PartialFailure as e:
+            self.status = e.summary
         c.commit()
-        m = report.metrics(c, "2026-12-25", "2026-12-25", "public")
+        return c
+
+    def downloads(self, c, start, end, scope="public"):
+        """The window's figures, checked against each other."""
+        m = report.metrics(c, start, end, scope)
         dl = m["downloads"]
-        self.assertEqual((dl["total_downloads"], dl["releases_new_downloads"],
-                          dl["releases_unique_max"]), (35, 35, 12))
-        self.assertEqual((dl["releases_hub_updates"], dl["releases_artifact_downloads"]), (3, 38))
-        self.assertEqual({x["format"] for x in dl["by_format"]}, {"dmg"})
-        self.assertEqual(m["series"]["downloads"], [["2026-12-25", 35]])
+        self.assertEqual(sum(n for _d, n in m["series"]["downloads"]), dl["unique_downloads"])
+        for key in ("by_os", "by_arch", "by_format", "by_version"):
+            for x in dl[key]:
+                self.assertLessEqual(x["downloads"], dl["unique_downloads"], (key, x))
+        self.assertLessEqual(dl["homebrew_downloads"], dl["unique_downloads"])
+        return dl
+
+    def split(self, dl, name):
+        return {x[name]: x["downloads"] for x in dl[f"by_{name}"]}
+
+    def test_a_person_counts_once_whatever_they_fetched(self):
+        c = self.sync(self.day_one())
+        self.assertEqual(self.status["downloads"], {"days": 1, "truncated_days": [],
+                                                    "status": "ok"})
+        dl = self.downloads(c, self.D1, self.D1)
+        self.assertEqual((dl["unique_downloads"], dl["homebrew_downloads"]), (4, 1))
+        self.assertEqual(dl["releases_hub_updates"], 5 + 1)      # the hub's and the desktop app's
+        self.assertEqual(self.split(dl, "os"), {"macos": 3, "linux": 1})
+        self.assertEqual(self.split(dl, "arch"), {"universal": 3, "x86_64": 1, "aarch64": 1})
+        self.assertEqual(self.split(dl, "format"),
+                         {"dmg": 3, "tar.gz": 2, "appimage": 1, "deb": 1, "rpm": 1})
+        self.assertEqual(self.split(dl, "version"), {"1.0.0": 4})
+        f = report.metrics(c, self.D1, self.D1, "public")["fleet"]
+        self.assertEqual((f["tarball_macos"], f["tarball_linux"]), (1, 1))
+        # On both channels, still one person: the channels' own counts add up to five.
+        every = self.downloads(c, self.D1, self.D1, "all")
+        self.assertEqual(every["unique_downloads"], 4)
+        self.assertEqual(self.split(every, "version"), {"1.0.0": 4, "1.0.1-redpill.6": 1})
+        self.assertEqual([tuple(r) for r in c.execute(
+            "SELECT channel, unique_downloads FROM wae_downloads_daily WHERE segment = 'all' "
+            "ORDER BY channel")], [("*", 4), ("redpill", 1), ("stable", 4)])
+
+    def test_only_counts_are_stored(self):
+        c = self.sync(self.day_one())
+        bundle = db.export_bundle(c, self.D1, self.D1)
+        self.assertGreater(len(bundle["tables"]["wae_downloads_daily"]["rows"]), 0)
+        for who in (ANN, BEN, CAT, DAN):
+            self.assertNotIn(who, json.dumps(bundle))
+
+    def test_a_day_never_counted_falls_back_to_its_people_per_file(self):
+        c = self.sync(self.day_one())
+        counted = self.downloads(c, self.D1, self.D1)
+        rel_dl(c, self.D0, 6, "macos", "universal", "dmg")       # stored before v5
+        rel_dl(c, self.D0, 2, "macos", "arm64", "tar.gz", ua="brew")
+        dl = self.downloads(c, self.D0, self.D1)
+        self.assertEqual((dl["unique_downloads"], dl["homebrew_downloads"]), (8 + 4, 2 + 1))
+        self.assertEqual(self.split(dl, "arch"), {"universal": 6 + 3, "aarch64": 2 + 1,
+                                                  "x86_64": 1})
+        # The same day without its count: people once per file and client, and whoever has no
+        # hash as one more. The most it can have been.
+        with c:
+            c.execute("DELETE FROM wae_downloads_daily")
+        old = self.downloads(c, self.D1, self.D1)
+        self.assertEqual((old["unique_downloads"], self.split(old, "os")),
+                         (9, {"macos": 5, "linux": 4}))
+        self.sync(self.day_one(), c)                             # re-rolled, it is counted
+        self.assertEqual(self.downloads(c, self.D1, self.D1), counted)
+
+    def test_days_add_up_and_a_day_without_downloads_is_a_known_zero(self):
+        check = fetch(self.D2, EVE, "unknown", "unknown", "json", "1.0.0", kind="channel_check")
+        c = self.sync(self.day_one() + check)
+        rel_dl(c, self.D2, 9, "macos", "universal", "dmg")       # no longer what Cloudflare holds
+        self.assertEqual(self.downloads(c, self.D1, self.D2)["unique_downloads"], 4)
+        self.assertEqual([tuple(r) for r in c.execute(
+            "SELECT day, unique_downloads FROM wae_downloads_daily WHERE channel = '*' AND "
+            "segment = 'all' ORDER BY day")], [(self.D1, 4), (self.D2, 0)])  # not 2026-12-09
+        c = self.sync(self.day_one() + check + fetch(self.D2, "f" * 16, times=4), c)
+        self.assertEqual(self.downloads(c, self.D1, self.D2)["unique_downloads"], 5)
+
+    def test_a_count_that_fails_or_is_cut_short_leaves_the_rest_alone(self):
+        whole = sqlite_wae(fetches=self.day_one())
+
+        def broken(sql):
+            return (400, b"cannot parse") if " AS person" in sql else whole(sql)
+        c = self.sync(None, answer=broken)
+        self.assertEqual((self.status["releases"]["status"], self.status["downloads"]["status"]),
+                         ("ok", "error"))
+        self.assertEqual(self.downloads(c, self.D1, self.D1)["unique_downloads"], 9)
+        # More people than the pages allowed can hold: the stored day stays as it was.
+        self.sync(self.day_one(), c)
+        crowd = [r for i in range(5) for r in fetch(self.D1, f"{i:016x}")]
+        with mock.patch.object(wae, "PAGE", 2), mock.patch.object(wae, "MAX_PAGES", 2):
+            self.sync(crowd, c)
+        self.assertEqual(self.status["downloads"]["truncated_days"], [self.D1])
+        self.assertEqual(self.downloads(c, self.D1, self.D1)["unique_downloads"], 4)
+
+    def test_no_report_shows_a_count_of_requests(self):
+        c = self.conn()
+        rel_dl(c, "2026-12-08", 407, "macos", "universal", "dmg")
+        rel_dl(c, "2026-12-08", 93, "macos", "universal", "dmg", ua="brew")
+        c.commit()
+        m = report.build(c, dt.date(2026, 12, 8), 1, "public")
+        d = investor.build(c, "2026-12-08", "2026-12-08")
+        self.assertEqual({k["label"]: k["current"] for k in d["kpis"]}["Unique downloads"], 500)
+        self.assertEqual({f["stage"]: f["value"] for f in d["funnel"]}["Downloads"], 500)
+        self.assertEqual(d["series"]["downloads"], [["2026-12-08", 500]])
+        self.assertEqual(d["downloads_by_os"], [{"os": "macos", "downloads": 500}])
+        self.assertIn("counts once, however many files or retries it took", d["methodology"])
+        for text in [report.render_md(m), report.render_json(m)] + [
+                investor.render(d, fmt) for fmt in investor.FORMATS]:
+            for requests in (3 * 407, 3 * 93, 3 * 500):
+                self.assertNotRegex(text, rf"\b{requests}\b|\b{requests:,}\b")
 
     def test_investor_report_lists_github_files_with_the_repository(self):
         c = self.conn()
@@ -1035,7 +1162,7 @@ class TestSchemaV3(TmpDir):
         return c
 
     def old_rows(self, c):
-        return table_rows(c, skip=db.V3_TABLES + db.V4_TABLES)
+        return table_rows(c, skip=LATER_TABLES)
 
     def test_v2_store_migrates_keeping_every_row(self):
         make_v2_store(self.dbpath)
@@ -1043,7 +1170,7 @@ class TestSchemaV3(TmpDir):
         before = {t: [tuple(r) for r in raw.execute(
             f"SELECT {', '.join(cols)} FROM {t} ORDER BY {', '.join(cols)}")]
             for t, (cols, _pk, _d) in db.TABLES.items()
-            if t not in db.V3_TABLES + db.V4_TABLES}
+            if t not in LATER_TABLES}
         self.assertEqual(len(before["search_daily"]), 1)
         mem = db.open_memory_copy(self.dbpath)            # the dashboard: the copy only
         self.assertEqual(self.old_rows(mem), before)
@@ -1057,7 +1184,7 @@ class TestSchemaV3(TmpDir):
         self.search(c, "2026-12-01", {"/": 5})
         rows = table_rows(c)
         with c:
-            for stmt in db.MIGRATIONS[3] + db.MIGRATIONS[4]:  # again: changes nothing
+            for stmt in db.MIGRATIONS[3] + db.MIGRATIONS[4] + db.MIGRATIONS[5]:  # again: changes nothing
                 c.execute(stmt)
         db.migrate(c)
         self.assertEqual(table_rows(c), rows)
@@ -1205,6 +1332,12 @@ def _wae_rows(sql):
         if "COUNT(DISTINCT blob12)" in sql:
             return [{"unique_sessions": "55"}]
         return [{"events_count": "214", "engaged_ms_sum": "1800000"}]
+    if "blob9 AS person" in sql:            # the same few people in every row
+        clients = sql.split("blob7 IN (")[1].split(")")[0]
+        return [{"person": f"{i:016x}", "channel": c, "version": v, "os": o, "arch": "universal",
+                 "format": f, "ua_version": ua}
+                for k, c, v, o, f, ua, _n, u in RELEASE_ROWS
+                if k == "artifact_download" and f"'{ua}'" in clients for i in range(u)]
     if "blob7 AS ua_version" in sql:
         return [{"kind": k, "channel": c, "version": v, "os": o, "arch": "universal",
                  "format": f, "ua_version": ua, "country": "US", "events_count": str(n),
@@ -1268,6 +1401,16 @@ class TestWaeSql(unittest.TestCase):
                      "blob8 AS country", "COUNT(DISTINCT blob9)", "_sample_interval * double1",
                      "FROM pill_releases_analytics", "LIMIT 50 OFFSET 100"):
             self.assertIn(frag, rel)
+        got = wae.downloads_sql("2026-12-01", 50, 100)
+        for frag in ("SELECT blob9 AS person, blob2 AS channel, blob3 AS version, blob4 AS os, "
+                     "blob5 AS arch, blob6 AS format, blob7 AS ua_version FROM "
+                     "pill_releases_analytics WHERE blob1 = 'artifact_download' AND "
+                     "blob6 != 'json' AND blob7 IN ('', 'browser', 'curl', 'wget', 'brew', 'other') "
+                     "AND blob9 != '' AND timestamp >= toDateTime('2026-12-01 00:00:00') AND "
+                     "timestamp < toDateTime('2026-12-02 00:00:00') GROUP BY person, channel",
+                     "ORDER BY person, channel, version, os, arch, format, ua_version "
+                     "LIMIT 50 OFFSET 100"):
+            self.assertIn(frag, got)
         hub_only = ("blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other', 'desktop', "
                     "'0.1.0', 'internal')")
         for sql, col in ((wae.fleet_daily_sql("2026-12-01"), "blob9"),
@@ -1380,13 +1523,15 @@ class TestWaeRollups(TmpDir):
 
     def test_pages_until_short_page(self):
         c = self.conn()
-        with mock.patch.object(wae, "PAGE", 2), mock.patch.object(wae, "MAX_PAGES", 5):
+        with mock.patch.object(wae, "PAGE", 2), mock.patch.object(wae, "MAX_PAGES", 20):
             out = self.sync(c)
         self.assertEqual(out["site"]["status"], "ok")
         self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_site_daily").fetchone()[0], 4)
         self.assertEqual(c.execute("SELECT COUNT(*) FROM wae_releases_daily").fetchone()[0], 9)
         self.assertEqual(c.execute("SELECT SUM(unique_sessions) FROM wae_site_daily")
                          .fetchone()[0], 88)
+        self.assertEqual(c.execute("SELECT unique_downloads FROM wae_downloads_daily WHERE "
+                                   "channel = '*' AND segment = 'all'").fetchone()[0], 25)
 
     def test_truncated_day_is_never_written(self):
         c = self.conn()
@@ -1456,7 +1601,7 @@ LAUNCH_CHECKS = (
 
 def launch_answer(sql, checks=LAUNCH_CHECKS):
     """A fake WAE that counts LAUNCH_CHECKS over the SQL's own time range and filters."""
-    if "FROM pill_releases_analytics" not in sql:
+    if "FROM pill_releases_analytics" not in sql or "blob1 = 'artifact_download'" in sql:
         return []
     first, until = re.findall(r"toDateTime\('(\d{4}-\d\d-\d\d) 00:00:00'\)", sql)
     seen = {}
@@ -1673,20 +1818,22 @@ class TestReport(TmpDir):
         self.assertEqual([s["rate"] for s in w["scroll_funnel"]], [0.8, 0.6, 0.4, 0.2])
         self.assertEqual(w["top_referrers"][0]["referrer_host"], "news.ycombinator.com")
         dl = m["downloads"]
-        self.assertEqual((dl["releases_new_downloads"], dl["releases_hub_updates"],
-                          dl["releases_artifact_downloads"]), (60, 7, 67))
+        # 60 requests, by the same 25 people in all three files: hub updates are not theirs.
+        self.assertEqual((dl["unique_downloads"], dl["releases_hub_updates"]), (25, 7))
         self.assertEqual(dl["install_script_fetches"], 8)          # 5 releases + 3 install.sh
         self.assertEqual(dl["install_scripts"], {"install_sh": 3, "install_ps1": 0, "releases": 5})
         self.assertEqual([(s["segment"], s["visitor_days"], s["intent_visitor_days"], s["rate"])
                           for s in w["home_intent"]["segments"]], [("all", 50, 15, 0.3)])
         self.assertIn("| all | 50 | 15 | 30.0% |", report.render_md(m))
-        self.assertEqual(dl["total_downloads"], 60)                # no updates, no scripts
-        self.assertEqual(sum(x["downloads"] for x in dl["by_os"]), 60)
-        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 60)
+        self.assertEqual({x["os"]: x["downloads"] for x in dl["by_os"]}, {"macos": 25, "linux": 9})
+        self.assertEqual({x["format"]: x["downloads"] for x in dl["by_format"]},
+                         {"tar.gz": 25, "dmg": 4})
+        self.assertEqual(sum(v for _d, v in m["series"]["downloads"]), 25)
         f = m["fleet"]
         self.assertEqual(f["dau"]["stable"]["installs"], 40)
         self.assertEqual(f["dau"]["redpill"]["installs"], 3)
-        self.assertEqual(f["tarball_macos_linux_ratio"], 3.0)
+        self.assertEqual((f["tarball_macos"], f["tarball_linux"], f["tarball_macos_linux_ratio"]),
+                         (25, 9, 2.78))
         adoption = {(x["version"], x["channel"]): x["installs"] for x in f["version_adoption"]}
         # The dogfood build that checked `stable` is no stable install, here or in the fleet.
         self.assertEqual(adoption, {("0.3.0", "stable"): 40, ("0.3.1-redpill.2", "redpill"): 3})
@@ -1705,7 +1852,9 @@ class TestReport(TmpDir):
         self.assertEqual(m["discovery"]["github_repos"]["o/r"]["stars_gained"], 15)
 
         pub = report.metrics(c, NOW.date() - dt.timedelta(days=6), NOW.date(), "public")
-        self.assertEqual(pub["downloads"]["releases_new_downloads"], 40)
+        self.assertEqual(pub["downloads"]["unique_downloads"], 25)
+        self.assertEqual({x["format"]: x["downloads"] for x in pub["downloads"]["by_format"]},
+                         {"tar.gz": 25})
         self.assertNotIn("redpill", pub["fleet"]["dau"])
         self.assertEqual([(x["version"], x["channel"]) for x in pub["fleet"]["version_adoption"]],
                          [("0.3.0", "stable")])
@@ -2843,10 +2992,8 @@ class TestLaunchAccuracy(TmpDir):
         after = report.metrics(c, "2026-12-03", "2026-12-09")
         a, b = after["downloads"], before["downloads"]
         self.assertEqual(a["releases_hub_updates"], b["releases_hub_updates"] + 11 + 6)
-        self.assertEqual(a["releases_artifact_downloads"],
-                         b["releases_artifact_downloads"] + 11 + 6)
-        for key in ("releases_new_downloads", "total_downloads", "downloads_by_source", "by_os",
-                    "by_arch", "by_format", "by_version"):
+        for key in ("unique_downloads", "homebrew_downloads", "by_os", "by_arch", "by_format",
+                    "by_version"):
             self.assertEqual(a[key], b[key], key)
         self.assertEqual(after["fleet"], before["fleet"])
         self.assertNotIn("desktop", json.dumps(after["fleet"]))
@@ -2866,7 +3013,7 @@ class TestLaunchAccuracy(TmpDir):
         self.assertEqual(m["website"]["pageviews"], 120)
         self.assertEqual(len(m["series"]["pageviews"]), 2)
         late = report.metrics(c, "2026-12-03", "2026-12-09", since="2026-12-09")
-        self.assertEqual((late["website"]["pageviews"], late["downloads"]["total_downloads"],
+        self.assertEqual((late["website"]["pageviews"], late["downloads"]["unique_downloads"],
                           late["relay"]["hubs_mau"], late["window"]["days"]), (0, 0, 0, 1))
         # cohort_start is raised to the launch day: hubs first seen on 12-08 are no cohort.
         self.assertEqual(report.metrics(c, "2026-12-03", "2026-12-09", cohort_start="2026-12-01",
@@ -3477,7 +3624,7 @@ def make_v1_store(path):
     for stmt in db.MIGRATIONS[1]:
         if stmt.startswith("CREATE TABLE IF NOT EXISTS "):
             name = stmt.split()[5]
-            if name in db.V3_TABLES + db.V4_TABLES:
+            if name in LATER_TABLES:
                 continue
             stmt = V1_RELAY_DDL.get(name, stmt)
         c.execute(stmt)
@@ -3508,7 +3655,7 @@ def make_v2_store(path):
                                   "impressions": 90, "ctr": 4 / 90, "position": 8.5})
     c.commit()
     have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert not have & set(db.V3_TABLES + db.V4_TABLES) and c.execute("PRAGMA user_version").fetchone()[0] == 2
+    assert not have & set(LATER_TABLES) and c.execute("PRAGMA user_version").fetchone()[0] == 2
     c.close()
 
 
@@ -3878,17 +4025,18 @@ def event(day, name, target="", who="a" * 16, path="/", medium="", os_="mac", vi
     return (day + " 12:00:00", *blobs, 1, 0, sampled)
 
 
-def sqlite_wae(events):
-    """A fake WAE that runs the site SQL as written over raw rows, in SQLite."""
+def sqlite_wae(events=(), fetches=()):
+    """A fake WAE that runs the site and releases SQL as written over raw rows, in SQLite."""
     mem = sqlite3.connect(":memory:")
     mem.row_factory = sqlite3.Row
     mem.create_function("toDateTime", 1, lambda s: s)
-    mem.execute("CREATE TABLE pill_site_analytics (timestamp, " + ", ".join(
-        f"blob{i}" for i in range(1, 13)) + ", double1, double2, _sample_interval)")
-    mem.executemany(f"INSERT INTO pill_site_analytics VALUES ({', '.join('?' * 16)})", events)
+    for table, rows in (("pill_site_analytics", events), ("pill_releases_analytics", fetches)):
+        mem.execute(f"CREATE TABLE {table} (timestamp, " + ", ".join(
+            f"blob{i}" for i in range(1, 13)) + ", double1, double2, _sample_interval)")
+        mem.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * 16)})", rows)
 
     def answer(sql):
-        if "FROM pill_site_analytics" not in sql:
+        if "FROM pill_relay_analytics" in sql:
             return []
         return [{k: None if r[k] is None else str(r[k]) for k in r.keys()}
                 for r in mem.execute(re.sub(r"\bif\(", "iif(", sql))]
@@ -4082,12 +4230,13 @@ class TestHomeIntent(TmpDir):
         with mock.patch.object(db, "SCHEMA_VERSION", 3):
             make_v2_store(self.dbpath)
             old = db.open_db(self.dbpath)
-            old.execute("DROP TABLE IF EXISTS wae_home_intent_daily")
+            for t in db.V4_TABLES + db.V5_TABLES:
+                old.execute(f"DROP TABLE IF EXISTS {t}")
             old.commit()
-            rows = table_rows(old, skip=db.V4_TABLES)
+            rows = table_rows(old, skip=db.V4_TABLES + db.V5_TABLES)
             old.close()
         c = self.sync([event(self.D1, "pageview"), event(self.D1, "download", "mac")])
-        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 4)
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], db.SCHEMA_VERSION)
         for t in ("gh_repo_daily", "search_daily", "relay_active_days"):
             self.assertEqual(table_rows(c)[t], rows[t])
         bundle = json.loads(json.dumps(db.export_bundle(c, self.D1, self.D1)))
