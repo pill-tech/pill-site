@@ -1,0 +1,2212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Growth</title>
+  <style>
+    .u-seg {
+      scrollbar-width: none;
+    }
+
+    .gr-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .u-seg > button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    /* Top bar: what is shown and the two actions on one line, the filters on the next */
+    .gr-head {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gr-head-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px 16px;
+    }
+
+    .gr-actions {
+      display: flex;
+      flex: none;
+      gap: 8px;
+    }
+
+    .gr-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @container u-page (max-width: 620px) {
+      .gr-head-top {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .gr-actions > .u-btn {
+        flex: 1 1 0;
+      }
+    }
+
+    /* Once the filters need a second line, each line fills the width. */
+    @container u-page (max-width: 660px) {
+      .gr-filters > .u-seg,
+      .gr-filters > .u-seg > button {
+        flex-grow: 1;
+      }
+    }
+
+    .gr-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .gr-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gr-title {
+      font-family: var(--u-sans);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--u-text);
+      margin: 0;
+    }
+
+    .gr-meta {
+      font-family: var(--u-sans);
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--u-text-2);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .gr-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Status / notice banner */
+    .gr-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: var(--u-r);
+      background: var(--u-panel);
+      font-size: 12px;
+      color: var(--u-text);
+    }
+
+    .gr-banner[data-kind="fault"] {
+      color: var(--u-fault);
+    }
+
+    /* Headline KPI ledger: single flat surface divided by hairlines */
+    .gr-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--u-panel);
+      border-radius: var(--u-r);
+      overflow: hidden;
+    }
+
+    @container u-page (max-width: 760px) {
+      .gr-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .gr-kpi {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 14px 16px;
+      min-width: 0;
+      border-right: 1px solid var(--u-rule);
+      border-bottom: 1px solid var(--u-rule);
+    }
+
+    .gr-kpi:nth-child(4n) {
+      border-right: 0;
+    }
+
+    .gr-kpi:nth-last-child(-n+4) {
+      border-bottom: 0;
+    }
+
+    @container u-page (max-width: 760px) {
+      .gr-kpi:nth-child(4n) {
+        border-right: 1px solid var(--u-rule);
+      }
+      .gr-kpi:nth-child(2n) {
+        border-right: 0;
+      }
+      .gr-kpi:nth-last-child(-n+4) {
+        border-bottom: 1px solid var(--u-rule);
+      }
+      .gr-kpi:nth-last-child(-n+2) {
+        border-bottom: 0;
+      }
+    }
+
+    @container u-page (max-width: 420px) {
+      .gr-kpi {
+        padding: 12px;
+      }
+    }
+
+    .gr-kpi-lbl {
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--u-text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @container u-page (max-width: 340px) {
+      .gr-kpi-lbl {
+        font-size: 11px;
+      }
+    }
+
+    .gr-kpi-val {
+      font-family: var(--u-mono);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--u-text);
+    }
+
+    .gr-kpi-val[data-empty="true"] {
+      color: var(--u-text-2);
+      font-weight: 400;
+    }
+
+    .gr-kpi-delta {
+      font-family: var(--u-mono);
+      font-size: 11px;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--u-text-2);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* A change is said by its sign, never by a colour. */
+    .gr-kpi-delta > b {
+      color: var(--u-text);
+      font-weight: 600;
+    }
+
+    .gr-kpi-delta[data-dir="flat"] > b {
+      color: var(--u-text-2);
+      font-weight: 500;
+    }
+
+    .gr-kpi-sub {
+      font-size: 11px;
+      line-height: 15px;
+      color: var(--u-text-2);
+      overflow-wrap: break-word;
+    }
+
+    /* Section cards: the kit's .u-panel gives the tone, the corners and the switches' track */
+    .gr-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .gr-card-h {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-height: 28px;
+    }
+
+    .gr-card-h h2 {
+      font-family: var(--u-sans);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--u-text);
+      margin: 0;
+    }
+
+    .gr-card-stat {
+      font-family: var(--u-mono);
+      font-size: 12px;
+      color: var(--u-text-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .gr-card-stat b {
+      color: var(--u-text);
+      font-weight: 600;
+    }
+
+    .gr-subh {
+      font-family: var(--u-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--u-text-2);
+      margin: 4px 0 0;
+    }
+
+    /* Two-column responsive grids */
+    .gr-grid2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      min-width: 0;
+    }
+
+    @container u-page (max-width: 760px) {
+      .gr-grid2 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .gr-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 32px;
+      min-width: 0;
+    }
+
+    @container u-page (max-width: 620px) {
+      .gr-split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .gr-split > div > .gr-bars {
+      margin-top: 8px;
+    }
+
+    /* Chart host inside panel */
+    .gr-chart-host {
+      min-height: 196px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    /* Nothing to draw: as tall as the card beside it, or as its words. */
+    .gr-chart-host:has(> .u-empty) {
+      min-height: 0;
+    }
+
+    /* Section focus bar */
+    .gr-nav-row {
+      display: flex;
+    }
+
+    /* Horizontal bar ladders (funnel, scroll depth, OS/arch/format, intensity). One grid per
+       list: its rows share the columns, so every track starts and ends on the same lines. */
+    .gr-bars {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: minmax(90px, 148px) minmax(60px, 1fr) auto;
+      gap: 8px 10px;
+    }
+
+    /* Half a card wide: a shorter name column, so the figures end on the card's edge. */
+    .gr-split .gr-bars {
+      grid-template-columns: minmax(64px, 88px) minmax(40px, 1fr) auto;
+    }
+
+    @container u-page (max-width: 620px) {
+      .gr-split .gr-bars {
+        grid-template-columns: minmax(90px, 148px) minmax(60px, 1fr) auto;
+      }
+    }
+
+    .gr-bars.gr-funnel {
+      grid-template-columns: minmax(110px, 200px) minmax(60px, 1fr) minmax(56px, auto) minmax(48px, auto);
+      row-gap: 12px;
+    }
+
+    .gr-bars > li {
+      grid-column: 1 / -1;
+    }
+
+    .gr-bar-row {
+      display: grid;
+      grid-template-columns: subgrid;
+      align-items: center;
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    @container u-page (max-width: 560px) {
+      .gr-bars.gr-funnel {
+        grid-template-columns: minmax(90px, 132px) minmax(40px, 1fr) minmax(40px, auto) minmax(46px, auto);
+        column-gap: 8px;
+      }
+    }
+
+    .gr-bar-lbl {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .gr-bar-lbl > b {
+      font-weight: 500;
+      color: var(--u-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gr-bar-lbl > span {
+      font-size: 11px;
+      line-height: 14px;
+      color: var(--u-text-2);
+      overflow-wrap: anywhere;
+    }
+
+    .gr-track {
+      height: 8px;
+      width: 100%;
+      border-radius: var(--u-r-pill);
+      background: var(--u-step);
+      overflow: hidden;
+    }
+
+    .gr-fill {
+      height: 100%;
+      border-radius: var(--u-r-pill);
+      background: var(--u-text);
+    }
+
+    .gr-bar-val {
+      font-family: var(--u-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--u-text);
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    .gr-bar-val small {
+      display: inline-block;
+      min-width: 5ch;
+      color: var(--u-text-2);
+      margin-left: 6px;
+      font-size: 11px;
+    }
+
+    .gr-bar-conv {
+      font-family: var(--u-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--u-text-2);
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    /* Compact data tables inside cards */
+    .gr-tbl-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .gr-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gr-tbl th,
+    .gr-tbl td {
+      padding: 7px 10px 7px 0;
+      border-bottom: 1px solid var(--u-rule);
+      text-align: start;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .gr-tbl th {
+      color: var(--u-text-2);
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    .gr-tbl td.u-num,
+    .gr-tbl th.u-num {
+      text-align: end;
+      padding-right: 8px;
+    }
+
+    .gr-tbl th.u-num {
+      font-family: var(--u-sans);
+    }
+
+    .gr-tbl td.u-num:last-child,
+    .gr-tbl th.u-num:last-child {
+      padding-right: 0;
+    }
+
+    .gr-tbl tbody tr:last-child td,
+    .gr-tbl tbody tr:last-child th {
+      border-bottom: 0;
+    }
+
+    .gr-tbl tbody tr.gr-total-row td {
+      font-weight: 600;
+      border-top: 1px solid var(--u-rule);
+    }
+
+    .gr-tbl .gr-mono-cell {
+      font-family: var(--u-mono);
+      font-size: 12px;
+    }
+
+    .gr-tbl .gr-empty-cell {
+      color: var(--u-text-2);
+      padding: 12px 0;
+    }
+
+    @container u-page (max-width: 480px) {
+      .gr-tbl [data-prio="3"],
+      .gr-heat [data-void] {
+        display: none;
+      }
+      .gr-tbl th,
+      .gr-tbl td,
+      .gr-tbl td.u-num,
+      .gr-tbl th.u-num {
+        padding-right: 6px;
+      }
+      .gr-tbl .gr-mono-cell {
+        font-size: 11px;
+      }
+      .gr-heat th,
+      .gr-heat td {
+        padding-inline: 5px;
+      }
+    }
+
+    /* Structured key-value facts grid (pill.link remote) */
+    .gr-facts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0;
+    }
+
+    @container u-page (max-width: 640px) {
+      .gr-facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .gr-facts.gr-facts-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .gr-fact {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: var(--u-r);
+      background: var(--u-ground);
+      min-width: 0;
+    }
+
+    .gr-fact dt {
+      font-size: 11px;
+      color: var(--u-text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @container u-page (max-width: 360px) {
+      .gr-facts-3 dt {
+        white-space: normal;
+      }
+    }
+
+    .gr-fact dd {
+      margin: 0;
+      font-family: var(--u-mono);
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--u-text);
+    }
+
+    /* Retention cohort heatmap */
+    .gr-heat {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--u-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gr-heat th,
+    .gr-heat td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--u-rule);
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    .gr-heat th:first-child,
+    .gr-heat td:first-child {
+      text-align: start;
+      padding-left: 0;
+      font-family: var(--u-sans);
+    }
+
+    .gr-heat th {
+      color: var(--u-text-2);
+      font-family: var(--u-sans);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .gr-heat tr.gr-all-row th,
+    .gr-heat tr.gr-all-row td {
+      font-weight: 600;
+      border-top: 1px solid var(--u-text-2);
+    }
+
+    .gr-heat td.gr-na {
+      color: var(--u-text-2);
+    }
+
+    .gr-heat td[data-tier="1"] {
+      background: color-mix(in srgb, var(--u-text) 6%, transparent);
+    }
+
+    .gr-heat td[data-tier="2"] {
+      background: color-mix(in srgb, var(--u-text) 12%, transparent);
+    }
+
+    .gr-heat td[data-tier="3"] {
+      background: color-mix(in srgb, var(--u-text) 18%, transparent);
+    }
+
+    .gr-heat td[data-tier="4"] {
+      background: color-mix(in srgb, var(--u-text) 25%, transparent);
+    }
+
+    /* Inline Investor Report panel */
+    .gr-report-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @container u-page (max-width: 760px) {
+      .gr-report-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .gr-report-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .gr-presets {
+      display: flex;
+    }
+
+    .gr-presets > button {
+      flex: 1 1 auto;
+    }
+
+    @container u-page (max-width: 360px) {
+      .gr-presets > button {
+        padding-inline: 8px;
+      }
+    }
+
+    .gr-date-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .gr-report-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gr-report-preview {
+      background: var(--u-ground);
+      border-radius: var(--u-r);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .gr-md-pre {
+      margin: 0;
+      font-family: var(--u-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--u-text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .gr-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--u-rule);
+      font-size: 12px;
+      color: var(--u-text-2);
+    }
+
+    .gr-foot-group {
+      display: flex;
+      align-items: center;
+      gap: 4px 12px;
+      flex-wrap: wrap;
+    }
+
+    /* A quiet button's word ends at the text edge, not its tone. */
+    .gr-foot-group > .u-btn.quiet {
+      margin-inline: -8px -15px;
+    }
+
+    @container u-page (max-width: 620px) {
+      .gr-foot {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .gr-foot-group > .u-btn.quiet {
+        margin-inline-start: -15px;
+      }
+    }
+
+    .gr-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="u-page" data-layout="wide">
+    <div class="gr-shell">
+      <header class="gr-head">
+        <div class="gr-head-top">
+          <div class="gr-title-wrap">
+            <div class="gr-title-line">
+              <h2 class="gr-title" id="gr-title">Last 30 days</h2>
+              <span class="u-chip" id="gr-live-state" data-tone="outline" hidden></span>
+              <span class="u-chip" id="gr-freshness" data-tone="quiet">Loading</span>
+            </div>
+            <div class="gr-meta" id="gr-window-meta"></div>
+          </div>
+          <div class="gr-actions">
+            <button type="button" class="u-btn" id="gr-sync">
+              <pill-icon name="activity"></pill-icon>
+              <span id="gr-sync-label">Sync now</span>
+            </button>
+            <button type="button" class="u-btn pri" id="gr-toggle-report" aria-expanded="false">
+              <pill-icon name="file-text"></pill-icon>
+              <span>Investor report</span>
+            </button>
+          </div>
+        </div>
+        <div class="gr-filters">
+          <div class="u-seg" role="group" aria-label="Period" id="gr-period">
+            <button type="button" data-days="today" aria-pressed="false">Today</button>
+            <button type="button" data-days="7" aria-pressed="false">7d</button>
+            <button type="button" data-days="30" aria-pressed="true">30d</button>
+            <button type="button" data-days="90" aria-pressed="false">90d</button>
+            <button type="button" data-days="365" aria-pressed="false">12m</button>
+            <button type="button" data-days="all" aria-pressed="false">All</button>
+          </div>
+          <div class="u-seg" role="group" aria-label="Days counted" id="gr-mode">
+            <button type="button" data-live="0" aria-pressed="true" title="Full UTC days only">Complete</button>
+            <button type="button" data-live="1" aria-pressed="false" title="Through today, as last synced">Live</button>
+          </div>
+          <div class="u-seg" role="group" aria-label="Scope" id="gr-scope">
+            <button type="button" data-scope="public" aria-pressed="true">Public</button>
+            <button type="button" data-scope="all" aria-pressed="false">All incl. Redpill</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="gr-banner" id="gr-banner" role="status" hidden>
+        <span id="gr-banner-text"></span>
+        <button type="button" class="u-btn quiet" id="gr-banner-close">Dismiss</button>
+      </div>
+
+      <section class="gr-card u-panel" id="gr-report-panel" aria-labelledby="gr-report-h" hidden>
+        <header class="gr-card-h">
+          <h2 id="gr-report-h">Investor report</h2>
+          <div class="gr-controls">
+            <span class="u-chip" data-tone="outline">Public only · Scrubbed</span>
+            <button type="button" class="u-btn quiet" id="gr-report-close">Close</button>
+          </div>
+        </header>
+        <div class="gr-report-grid">
+          <form class="gr-report-form" id="gr-report-form" novalidate>
+            <div class="u-seg gr-presets" id="gr-presets" role="group" aria-label="Quick date ranges">
+              <button type="button" data-preset="30" title="Last 30 days" aria-pressed="false">30d</button>
+              <button type="button" data-preset="90" title="Last 90 days" aria-pressed="false">90d</button>
+              <button type="button" data-preset="quarter" aria-pressed="false">Prev quarter</button>
+              <button type="button" data-preset="mtd" title="Month to date" aria-pressed="false">MTD</button>
+            </div>
+            <div class="gr-date-pair">
+              <div class="u-field">
+                <label for="gr-r-from">From</label>
+                <input class="u-input" type="date" id="gr-r-from" required data-pill-transient />
+              </div>
+              <div class="u-field">
+                <label for="gr-r-to">To</label>
+                <input class="u-input" type="date" id="gr-r-to" required data-pill-transient />
+              </div>
+            </div>
+            <div class="u-field">
+              <label for="gr-r-title">Title</label>
+              <input class="u-input" type="text" id="gr-r-title" maxlength="120" value="pill.dev growth update" data-pill-transient />
+            </div>
+            <div class="u-field">
+              <label for="gr-r-note">Founder note</label>
+              <textarea class="u-input" id="gr-r-note" rows="3" maxlength="2000" placeholder="Optional context for this period" data-pill-transient></textarea>
+            </div>
+            <div class="gr-report-actions">
+              <button type="submit" class="u-btn pri" id="gr-r-build">Generate</button>
+              <button type="button" class="u-btn" id="gr-r-copy-md" disabled>Copy Markdown</button>
+              <button type="button" class="u-btn" id="gr-r-csv" disabled>Export CSV</button>
+              <button type="button" class="u-btn quiet" id="gr-r-copy-json" disabled>Copy JSON</button>
+            </div>
+            <div class="u-note" id="gr-r-status" role="status" aria-live="polite"></div>
+          </form>
+          <div class="gr-report-preview" id="gr-report-preview">
+            <div class="u-note" id="gr-r-empty">No report yet</div>
+            <pre class="gr-md-pre" id="gr-r-md" hidden></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="u-empty" id="gr-empty" hidden>
+        <h2 class="u-h2">No growth data yet</h2>
+        <p class="u-note">Sync sources: Cloudflare · GitHub · Homebrew · Search</p>
+      </section>
+
+      <section aria-label="Headline KPIs">
+        <div class="gr-kpis" id="gr-kpis"></div>
+      </section>
+
+      <section class="gr-grid2" aria-label="Daily trends">
+        <article class="gr-card u-panel" id="gr-trend-a">
+          <header class="gr-card-h">
+            <div class="u-seg" role="group" aria-label="Primary trend metric" id="gr-seg-a">
+              <button type="button" data-series="pageviews" aria-pressed="true">Pageviews</button>
+              <button type="button" data-series="hubs" aria-pressed="false">Remote hubs</button>
+            </div>
+            <span class="gr-card-stat" id="gr-total-a"></span>
+          </header>
+          <div class="gr-chart-host" id="gr-chart-a"></div>
+        </article>
+        <article class="gr-card u-panel" id="gr-trend-b">
+          <header class="gr-card-h">
+            <div class="u-seg" role="group" aria-label="Secondary trend metric" id="gr-seg-b">
+              <button type="button" data-series="downloads" aria-pressed="true">Confirmed downloads</button>
+              <button type="button" data-series="stars" aria-pressed="false">New stars</button>
+            </div>
+            <span class="gr-card-stat" id="gr-total-b"></span>
+          </header>
+          <div class="gr-chart-host" id="gr-chart-b"></div>
+        </article>
+      </section>
+
+      <nav class="gr-nav-row" aria-label="Section filter" id="gr-nav">
+        <div class="u-seg" role="group" aria-label="Sections" id="gr-section-seg">
+          <button type="button" data-sec="all" aria-pressed="true">All sections</button>
+          <button type="button" data-sec="acquisition" aria-pressed="false">Acquisition</button>
+          <button type="button" data-sec="product" aria-pressed="false">Downloads &amp; Fleet</button>
+          <button type="button" data-sec="retention" aria-pressed="false">Remote &amp; Retention</button>
+          <button type="button" data-sec="discovery" aria-pressed="false">GitHub &amp; Search</button>
+        </div>
+      </nav>
+
+      <section class="gr-card u-panel" data-group="acquisition" aria-labelledby="gr-funnel-h">
+        <header class="gr-card-h">
+          <h2 id="gr-funnel-h">Funnel</h2>
+          <span class="gr-card-stat">vs step before</span>
+        </header>
+        <ol class="gr-bars gr-funnel" id="gr-funnel"></ol>
+      </section>
+
+      <section class="gr-card u-panel" data-group="acquisition" aria-labelledby="gr-site-h">
+        <header class="gr-card-h">
+          <h2 id="gr-site-h">Website &amp; inbound attribution</h2>
+          <span class="gr-card-stat" id="gr-engaged"></span>
+        </header>
+        <h3 class="gr-subh">Scroll depth</h3>
+        <ol class="gr-bars" id="gr-scroll"></ol>
+        <div class="gr-split">
+          <div>
+            <h3 class="gr-subh">Top referrers</h3>
+            <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-referrers"></table></div>
+          </div>
+          <div>
+            <h3 class="gr-subh">Top CTAs</h3>
+            <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-ctas"></table></div>
+          </div>
+        </div>
+        <div class="gr-split">
+          <div>
+            <h3 class="gr-subh">UTM sources</h3>
+            <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-utm"></table></div>
+          </div>
+          <div>
+            <h3 class="gr-subh">Inbound links</h3>
+            <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-inbound"></table></div>
+          </div>
+        </div>
+        <h3 class="gr-subh">Inbound campaigns</h3>
+        <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-inbound-campaigns"></table></div>
+      </section>
+
+      <section class="gr-grid2" data-group="product">
+        <article class="gr-card u-panel" aria-labelledby="gr-dl-h">
+          <header class="gr-card-h">
+            <h2 id="gr-dl-h">Confirmed downloads</h2>
+          </header>
+          <dl class="gr-facts gr-facts-3" id="gr-dl-facts"></dl>
+          <div class="gr-split">
+            <div>
+              <h3 class="gr-subh">OS</h3>
+              <ol class="gr-bars" id="gr-by-os"></ol>
+            </div>
+            <div>
+              <h3 class="gr-subh">Architecture</h3>
+              <ol class="gr-bars" id="gr-by-arch"></ol>
+            </div>
+          </div>
+          <h3 class="gr-subh">Format</h3>
+          <ol class="gr-bars" id="gr-by-format"></ol>
+          <div class="u-note" id="gr-tarball"></div>
+          <h3 class="gr-subh" id="gr-gh-files-h">GitHub release files</h3>
+          <ol class="gr-bars" id="gr-gh-files"></ol>
+          <div id="gr-brew-wrap" hidden>
+            <h3 class="gr-subh">Homebrew</h3>
+            <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-brew"></table></div>
+          </div>
+          <div id="gr-stores-wrap" hidden>
+            <h3 class="gr-subh">Stores</h3>
+            <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-stores"></table></div>
+          </div>
+        </article>
+
+        <article class="gr-card u-panel" aria-labelledby="gr-fleet-h">
+          <header class="gr-card-h">
+            <h2 id="gr-fleet-h">Active installs</h2>
+            <span class="gr-card-stat" id="gr-adoption-date"></span>
+          </header>
+          <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-fleet"></table></div>
+          <h3 class="gr-subh" id="gr-adoption-h">Version adoption</h3>
+          <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-adoption"></table></div>
+        </article>
+      </section>
+
+      <section class="gr-card u-panel" data-group="retention" aria-labelledby="gr-relay-h">
+        <header class="gr-card-h">
+          <h2 id="gr-relay-h">pill.link remote</h2>
+          <span class="u-chip" id="gr-relay-note" data-tone="outline" hidden>Excl. tagged dev/Redpill · Tunnels per pair in All</span>
+        </header>
+        <dl class="gr-facts" id="gr-relay-facts"></dl>
+        <h3 class="gr-subh">Heartbeat intensity</h3>
+        <ol class="gr-bars" id="gr-intensity"></ol>
+      </section>
+
+      <section class="gr-card u-panel" data-group="retention" aria-labelledby="gr-ret-h">
+        <header class="gr-card-h">
+          <h2 id="gr-ret-h">Hub retention</h2>
+          <div class="u-seg" role="group" aria-label="Retention rule" id="gr-ret-mode">
+            <button type="button" data-mode="rate" aria-pressed="true">Exact day N</button>
+            <button type="button" data-mode="rate_on_or_after" aria-pressed="false">On or after day N</button>
+          </div>
+        </header>
+        <div class="gr-tbl-wrap"><table class="gr-heat" id="gr-retention"></table></div>
+        <div class="u-note" id="gr-ret-caption"></div>
+      </section>
+
+      <section class="gr-grid2" data-group="discovery">
+        <article class="gr-card u-panel" aria-labelledby="gr-gh-h">
+          <header class="gr-card-h">
+            <h2 id="gr-gh-h">GitHub</h2>
+            <span class="gr-card-stat" id="gr-star-rate"></span>
+          </header>
+          <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-repos"></table></div>
+          <h3 class="gr-subh">Referrers · 14d</h3>
+          <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-gh-refs"></table></div>
+        </article>
+
+        <article class="gr-card u-panel" aria-labelledby="gr-search-h">
+          <header class="gr-card-h">
+            <h2 id="gr-search-h">Search</h2>
+            <span class="gr-card-stat" id="gr-search-through"></span>
+          </header>
+          <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-engines"></table></div>
+          <h3 class="gr-subh">Top queries</h3>
+          <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-queries"></table></div>
+        </article>
+      </section>
+
+      <footer class="gr-foot">
+        <div class="gr-foot-group" id="gr-foot-run"></div>
+        <div class="gr-foot-group">
+          <span id="gr-foot-store"></span>
+          <span id="gr-foot-made"></span>
+          <button type="button" class="u-btn quiet" id="gr-refresh">Reload</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const ACTION_OVERVIEW = "growth_overview";
+      const ACTION_SYNC = "growth_sync";
+      const ACTION_REPORT = "growth_investor_report";
+      const PREF_KEY = "growth_view_prefs_v1";
+
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const DASH = "—";
+      const MINUS = "−";
+      const WINDOW_TITLES = {
+        "today": "Today",
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "365": "Last 12 months",
+        "all": "All time"
+      };
+      const SERIES_LABELS = {
+        pageviews: "Pageviews",
+        hubs: "Active remote hubs",
+        downloads: "Confirmed downloads",
+        stars: "New GitHub stars"
+      };
+
+      const state = {
+        days: "30",
+        live: false,
+        scope: "public",
+        section: "all",
+        retMode: "rate",
+        seriesA: "pageviews",
+        seriesB: "downloads",
+        envelope: null,
+        bundle: null,
+        syncing: false,
+        reportOpen: false,
+        reportData: null,
+        charts: { a: null, b: null }
+      };
+
+      function $(id) { return document.getElementById(id); }
+
+      function el(tag, attrs) {
+        const node = document.createElement(tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) {
+            const v = attrs[k];
+            if (v === null || v === undefined || v === false) return;
+            if (k === "class") node.className = v;
+            else node.setAttribute(k, String(v));
+          });
+        }
+        for (let i = 2; i < arguments.length; i++) {
+          append(node, arguments[i]);
+        }
+        return node;
+      }
+
+      function append(node, kid) {
+        if (kid === null || kid === undefined || kid === false) return;
+        if (Array.isArray(kid)) {
+          kid.forEach(function (item) { append(node, item); });
+          return;
+        }
+        node.appendChild(typeof kid === "object" ? kid : document.createTextNode(String(kid)));
+      }
+
+      function clear(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+        return node;
+      }
+
+      function isNum(v) { return typeof v === "number" && Number.isFinite(v); }
+
+      const NF = new Intl.NumberFormat("en-US");
+      const NF1 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+      function num(v) {
+        if (!isNum(v)) return DASH;
+        if (window.pill && window.pill.ui && typeof window.pill.ui.num === "function" && Number.isInteger(v)) {
+          return window.pill.ui.num(v);
+        }
+        return Number.isInteger(v) ? NF.format(v) : NF1.format(v);
+      }
+
+      function pct(r) { return isNum(r) ? NF1.format(r * 100) + "%" : DASH; }
+      function times(r) { return isNum(r) ? NF1.format(r) + "×" : DASH; }
+      function secs(ms) { return isNum(ms) ? NF1.format(ms / 1000) + " s" : DASH; }
+
+      function parseDay(s) {
+        const p = String(s || "").split("-");
+        return Date.UTC(+p[0], +p[1] - 1, +p[2]);
+      }
+
+      function dayStr(t) { return new Date(t).toISOString().slice(0, 10); }
+      function addDays(s, n) { return dayStr(parseDay(s) + n * 86400000); }
+
+      function shortDay(s) {
+        const d = new Date(parseDay(s));
+        if (Number.isNaN(d.getTime())) return String(s || "");
+        return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+      }
+
+      function longDay(s) {
+        const d = new Date(parseDay(s));
+        if (Number.isNaN(d.getTime())) return String(s || "");
+        return shortDay(s) + " " + d.getUTCFullYear();
+      }
+
+      // "27 Oct–24 Nov", each end with its year when they differ.
+      function dayRange(a, b) {
+        const same = String(a).slice(0, 4) === String(b).slice(0, 4);
+        return (same ? shortDay(a) : longDay(a)) + "–" + (same ? shortDay(b) : longDay(b));
+      }
+
+      function monthName(s) {
+        const p = String(s || "").split("-");
+        return MONTHS[+p[1] - 1] ? MONTHS[+p[1] - 1] + " " + p[0] : String(s || "");
+      }
+
+      const UAE_OFFSET_MS = 4 * 60 * 60 * 1000;
+
+      function stamp(iso) {
+        if (!iso) return DASH;
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return DASH;
+        const u = new Date(d.getTime() + UAE_OFFSET_MS);
+        const hh = String(u.getUTCHours()).padStart(2, "0");
+        const mm = String(u.getUTCMinutes()).padStart(2, "0");
+        return u.getUTCDate() + " " + MONTHS[u.getUTCMonth()] + " " + hh + ":" + mm + " UAE";
+      }
+
+      function signed(v, digits, suffix) {
+        if (v === 0) return NF1.format(0) + suffix;
+        return (v > 0 ? "+" : MINUS) + Math.abs(v).toFixed(digits) + suffix;
+      }
+
+      function toast(msg) {
+        if (window.pill && typeof window.pill.toast === "function") {
+          window.pill.toast(msg);
+        }
+      }
+
+      function setBanner(text, kind) {
+        const b = $("gr-banner");
+        if (!text) {
+          b.hidden = true;
+          $("gr-banner-text").textContent = "";
+          b.removeAttribute("data-kind");
+          return;
+        }
+        $("gr-banner-text").textContent = text;
+        if (kind) b.setAttribute("data-kind", kind);
+        else b.removeAttribute("data-kind");
+        b.hidden = false;
+      }
+
+      function loadPrefs() {
+        try {
+          const raw = window.localStorage.getItem(PREF_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          if (p.days && WINDOW_TITLES[p.days]) state.days = p.days;
+          state.live = p.live === true;
+          if (p.scope === "public" || p.scope === "all") state.scope = p.scope;
+          if (["all", "acquisition", "product", "retention", "discovery"].includes(p.section)) state.section = p.section;
+          if (p.retMode === "rate" || p.retMode === "rate_on_or_after") state.retMode = p.retMode;
+          if (p.seriesA === "pageviews" || p.seriesA === "hubs") state.seriesA = p.seriesA;
+          if (p.seriesB === "downloads" || p.seriesB === "stars") state.seriesB = p.seriesB;
+        } catch (err) {
+          /* Ignore malformed prefs */
+        }
+      }
+
+      function savePrefs() {
+        try {
+          window.localStorage.setItem(PREF_KEY, JSON.stringify({
+            days: state.days,
+            live: state.live,
+            scope: state.scope,
+            section: state.section,
+            retMode: state.retMode,
+            seriesA: state.seriesA,
+            seriesB: state.seriesB
+          }));
+        } catch (err) {
+          /* Ignore storage errors */
+        }
+      }
+
+      function updateSeg(container, attr, value) {
+        container.querySelectorAll("button[" + attr + "]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.getAttribute(attr) === value ? "true" : "false");
+        });
+      }
+
+      function currentOverview() {
+        if (!state.bundle || !state.bundle.scopes) return null;
+        const set = isLive() && state.bundle.live ? state.bundle.live : state.bundle.scopes;
+        const sc = set[state.scope] || set.public;
+        if (!sc) return null;
+        return sc[state.days] || sc["30"] || sc.all || null;
+      }
+
+      // Today is always live; the other periods end on the last full day unless asked.
+      function isLive() { return state.live || state.days === "today"; }
+
+      function renderMode() {
+        updateSeg($("gr-mode"), "data-live", isLive() ? "1" : "0");
+        $("gr-mode").querySelector('[data-live="0"]').disabled = state.days === "today";
+      }
+
+      // The dataset holds each scope's days once: a window's own are cut from it here.
+      function seriesOf(d) {
+        const all = state.bundle.series && state.bundle.series[d.scope];
+        if (d.metrics.series || !all) return d.metrics.series || {};
+        const days = [];
+        for (let t = d.trend_window.start; t <= d.trend_window.end; t = addDays(t, 1)) days.push(t);
+        const out = {};
+        Object.keys(all).forEach(function (key) {
+          const by = new Map(all[key]);
+          out[key] = days.map(function (day) { return [day, by.has(day) ? by.get(day) : 0]; });
+        });
+        return out;
+      }
+
+      function applySectionVisibility() {
+        // Today before its first sync: nothing below the charts is known yet.
+        const d = currentOverview();
+        const unsynced = !!d && d.days === "today" && !d.synced_today;
+        $("gr-nav").hidden = unsynced;
+        document.querySelectorAll("[data-group]").forEach(function (sec) {
+          sec.hidden = unsynced || state.section !== "all" && sec.getAttribute("data-group") !== state.section;
+        });
+      }
+
+      // The dataset's own state, said only when it is not simply fresh.
+      function renderFreshness() {
+        const chip = $("gr-freshness");
+        const env = state.envelope;
+        const st = env ? (env.state || env.freshness || "") : "";
+        const gen = (state.bundle && state.bundle.generated_at) || (env && env.data && env.data.generated_at);
+        const last = gen ? " · " + stamp(gen) : "";
+        chip.textContent = !env || st === "never-ran" ? "Not synced"
+          : st === "refreshing" ? "Refreshing"
+          : st === "waiting" ? env.waiting || "Machine away"
+          : st === "stale" ? "Stale" + last
+          : st === "failed" ? (gen ? "Last good" + last : "Refresh failed") : "";
+        chip.hidden = !chip.textContent;
+      }
+
+      // Which days are counted, and how fresh they are.
+      function renderLiveState(d, pulled) {
+        const chip = $("gr-live-state");
+        chip.hidden = false;
+        chip.textContent = !d.live ? "Complete" + (pulled ? " · synced " + stamp(pulled) : "")
+          : d.synced_today ? "Live · synced " + stamp(pulled)
+          : "Not synced today" + (pulled ? " · last " + stamp(pulled) : "");
+        if (d.live && d.synced_today) chip.removeAttribute("data-tone");
+        else chip.setAttribute("data-tone", "outline");
+      }
+
+      // Stars synced after the window's last full day: "today", or the day they count from
+      // while the store's last full day is older than yesterday.
+      function liveStars(n, from) {
+        if (!(n > 0) || !from) return "";
+        return "+" + num(n) + (from === (currentOverview() || {}).today ? " today" : " since " + shortDay(from));
+      }
+
+      function deltaOf(k) {
+        if (k.key === "fleet_mau") {
+          if (k.dau_avg_previous === 0 && isNum(k.dau_avg) && k.dau_avg > 0) {
+            return { text: "+" + num(k.dau_avg) + " new", dir: "up", what: "avg/d" };
+          }
+          if (!isNum(k.dau_avg_delta_pct)) return null;
+          return {
+            text: signed(k.dau_avg_delta_pct, 1, "%"),
+            dir: k.dau_avg_delta_pct > 0 ? "up" : k.dau_avg_delta_pct < 0 ? "down" : "flat",
+            what: "avg/d"
+          };
+        }
+        if (k.kind === "pct") {
+          if (!isNum(k.delta_pp)) return null;
+          return {
+            text: signed(k.delta_pp, 1, " pp"),
+            dir: k.delta_pp > 0 ? "up" : k.delta_pp < 0 ? "down" : "flat"
+          };
+        }
+        // What the change compares: full days only, never the part of today a headline holds.
+        const cur = isNum(k.compared) ? k.compared : k.current;
+        if (k.previous === 0 && isNum(cur) && cur > 0) {
+          return { text: "+" + num(cur) + " new", dir: "up" };
+        }
+        if (!isNum(k.delta_pct)) return null;
+        return {
+          text: signed(k.delta_pct, 1, "%"),
+          dir: k.delta_pct > 0 ? "up" : k.delta_pct < 0 ? "down" : "flat"
+        };
+      }
+
+      function kpiSub(k, d) {
+        const today = d.days === "today";
+        if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
+        switch (k.key) {
+          case "visitor_days": return "Daily unique sum";
+          case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl · " + pct(k.download_conversion) + " conv" +
+            (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " emailed" : "");
+          // Files releases.pill.dev served. Homebrew's cask fetches there too: named inside the
+          // figure. GitHub's own count (mirrors and scrapers included) is named as left out.
+          case "downloads": return "Up to " + num(k.unique_max) + " unique" +
+            (isNum(k.homebrew) && k.homebrew > 0 ? " · incl. " + num(k.homebrew) + " Homebrew" : "") +
+            (k.github || k.hub_updates || k.install_script_fetches ? " · excl. " + [[k.github, " GitHub"], [k.hub_updates, " hub updates"], [k.install_script_fetches, " script fetches"]]
+              .filter(function (x) { return x[0]; }).map(function (x) { return num(x[0]) + x[1]; }).join(", ") : "");
+          case "fleet_mau": return (k.mau_period ? monthName(k.mau_period) + " · " : "") + num(k.dau_avg) + (today ? " today" : " avg/d");
+          case "stars": return today ? (k.gained > 0 ? "+" : "") + num(k.gained) + " today" : [(k.gained > 0 ? "+" : "") + num(k.gained) + " in window", liveStars(k.gained_live, k.live_from)].filter(Boolean).join(" · ");
+          case "remote_mau": return isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " dev/hub" : null;
+          case "hub_d30": return num(k.eligible) + " eligible";
+          default: return null;
+        }
+      }
+
+      function renderKpis(d) {
+        const host = clear($("gr-kpis"));
+        const winSpan = "vs prior " + num(d.previous_window ? d.previous_window.days : d.window.days) + "d";
+        (d.kpis || []).forEach(function (k) {
+          const delta = deltaOf(k);
+          const value = k.kind === "pct" ? pct(k.current) : num(k.current);
+          const isEmpty = value === DASH;
+          const sub = kpiSub(k, d);
+          let deltaNode = null;
+          if (d.days === "today") {
+            // Part of a day has no fair change: yesterday, for reference.
+            const y = k.key === "fleet_mau" ? k.dau_avg_previous : k.previous;
+            deltaNode = el("div", { class: "gr-kpi-delta" },
+              el("span", null, "Yesterday " + (k.kind === "pct" ? pct(y) : num(y)) + (k.key === "fleet_mau" ? " daily" : "")));
+          } else if (d.days !== "all") {
+            if (delta) {
+              deltaNode = el("div", { class: "gr-kpi-delta", "data-dir": delta.dir },
+                el("b", null, delta.text),
+                el("span", null, (delta.what ? delta.what + " " : "") + winSpan));
+            } else {
+              deltaNode = el("div", { class: "gr-kpi-delta" },
+                el("span", null, DASH + " " + (d.previous_window && d.previous_window.comparable === false ? "not comparable" : winSpan)));
+            }
+          }
+          host.appendChild(el("div", { class: "gr-kpi" },
+            el("span", { class: "gr-kpi-lbl" }, k.label),
+            el("span", { class: "gr-kpi-val", "data-empty": isEmpty ? "true" : null }, value),
+            deltaNode,
+            sub ? el("span", { class: "gr-kpi-sub" }, sub) : null));
+        });
+      }
+
+      // The chart joins the dashed stretch to the last full day, so there the kit's readout would give that day's
+      // figure under both names. One day, one figure: the full days' name, or the partial day's.
+      function settleReadout(host, name) {
+        const out = host.querySelector(".u-chart-readout");
+        if (!out) return;
+        const fix = function () {
+          const items = out.querySelectorAll("span");
+          if (items.length < 2) return;
+          const value = function (x) { return x.textContent.slice(x.textContent.lastIndexOf(" ") + 1); };
+          const full = value(items[0]) !== "–";
+          const part = value(items[1]) !== "–";
+          items[0].hidden = !full;
+          items[1].hidden = full;
+          if (full) items[0].textContent = name + " " + value(items[0]);
+          else items[1].textContent = part ? name + " " + value(items[1]) + " so far" : "Not synced";
+        };
+        new MutationObserver(fix).observe(out, { childList: true });
+        fix();
+      }
+
+      function renderTrend(slot, hostId, totalId, d, key) {
+        const host = $(hostId);
+        const totalEl = clear($(totalId));
+        const pts = seriesOf(d)[key] || [];
+        // Today's chart leads up to it with the days before: the total is the window's alone.
+        const total = pts.reduce(function (acc, p) { return acc + (isNum(p[1]) && p[0] >= d.window.start ? p[1] : 0); }, 0);
+        append(totalEl, [d.days === "today" ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, d.days === "today" && !(pts.length && isNum(pts[pts.length - 1][1])) ? DASH : num(total))]);
+
+        if (state.charts[slot] && typeof state.charts[slot].destroy === "function") {
+          try { state.charts[slot].destroy(); } catch (e) {}
+          state.charts[slot] = null;
+        }
+        clear(host);
+
+        // A line along 0 draws an axis of made-up fractions: the count says it better.
+        if (!pts.some(function (p) { return p[1] > 0; })) {
+          host.appendChild(el("div", { class: "u-empty" }, "None in this window"));
+          return;
+        }
+
+        const labels = pts.map(function (p) { return shortDay(p[0]); });
+        const values = pts.map(function (p) { return isNum(p[1]) ? p[1] : null; });
+        // The days after a live window's last full one are still being counted: their stretch is
+        // a dashed line of its own. A day not synced yet has no point.
+        const whole = d.live ? pts.filter(function (p) { return p[0] <= d.through_day; }).length : pts.length;
+        const known = values.filter(isNum).length;
+        const series = [{ name: SERIES_LABELS[key] || key, values: values, emphasis: "primary" }];
+        if (whole > 0 && known > whole) {
+          series[0].name = "Full days";
+          series[0].values = values.map(function (v, i) { return i < whole ? v : null; });
+          series.push({ name: pts[known - 1][0] === d.today ? "Today" : "So far", values: values.map(function (v, i) { return i >= whole - 1 ? v : null; }), emphasis: "muted" });
+        }
+        const spec = {
+          type: "line",
+          labels: labels,
+          series: series,
+          renderer: pts.length > 120 ? "canvas" : "svg",
+          height: 176,
+          decimals: 0,
+          label: SERIES_LABELS[key] || key
+        };
+
+        if (window.pill && window.pill.charts && typeof window.pill.charts.line === "function") {
+          state.charts[slot] = window.pill.charts.line(host, spec);
+          settleReadout(host, SERIES_LABELS[key] || key);
+        } else {
+          // Offline preview fallback (only outside Pill host)
+          const peak = Math.max.apply(null, values.concat([0]));
+          host.appendChild(el("div", { class: "u-note" },
+            (SERIES_LABELS[key] || key) + " · " + labels[0] + "–" + labels[labels.length - 1] +
+            " · total " + num(total) + " · peak " + num(peak)));
+        }
+      }
+
+      function renderFunnel(steps) {
+        const list = clear($("gr-funnel"));
+        const max = Math.max.apply(null, (steps || []).map(function (s) { return s.value || 0; }).concat([1]));
+        (steps || []).forEach(function (s, i) {
+          const prev = i ? steps[i - 1].value : null;
+          const ratio = i && prev && isNum(s.value) ? s.value / prev : null;
+          const conv = i === 0 ? "" : !isNum(ratio) ? DASH : ratio > 1 ? NF1.format(ratio) + "×" : pct(ratio);
+          const pctW = Math.max(0, Math.min(100, ((s.value || 0) / max) * 100));
+          const fill = el("div", { class: "gr-fill" });
+          fill.style.width = (s.value > 0 ? Math.max(2, pctW) : 0).toFixed(1) + "%";
+          list.appendChild(el("li", { class: "gr-bar-row gr-funnel-row" },
+            el("span", { class: "gr-bar-lbl" }, el("b", null, s.stage), el("span", null, s.detail)),
+            el("span", { class: "gr-track", "aria-hidden": "true" }, fill),
+            el("span", { class: "gr-bar-val" }, num(s.value)),
+            el("span", { class: "gr-bar-conv" }, conv)));
+        });
+      }
+
+      function renderBars(id, items, labelKey, valueKey, opts) {
+        opts = opts || {};
+        const list = clear($(id));
+        const rows = (items || []).filter(function (x) { return isNum(x[valueKey]); });
+        if (!rows.length) {
+          list.appendChild(el("li", { class: "u-note" }, "None in this window"));
+          return;
+        }
+        const max = opts.max || Math.max.apply(null, rows.map(function (x) { return x[valueKey]; })) || 1;
+        rows.forEach(function (x) {
+          const rawLbl = x[labelKey];
+          const lbl = rawLbl === null || rawLbl === undefined || rawLbl === "" ? "unknown" : String(rawLbl);
+          const ratio = opts.ratioKey ? (isNum(x[opts.ratioKey]) ? x[opts.ratioKey] : 0) : x[valueKey] / max;
+          const pctW = Math.max(0, Math.min(100, ratio * 100));
+          const fill = el("div", { class: "gr-fill" });
+          fill.style.width = (pctW > 0 ? Math.max(2, pctW) : 0).toFixed(1) + "%";
+          list.appendChild(el("li", { class: "gr-bar-row" },
+            el("span", { class: "gr-bar-lbl" }, el("b", { title: lbl }, lbl)),
+            el("span", { class: "gr-track", "aria-hidden": "true" }, fill),
+            el("span", { class: "gr-bar-val" },
+              opts.ratioKey ? pct(x[opts.ratioKey]) : num(x[valueKey]),
+              opts.ratioKey ? el("small", null, num(x[valueKey])) : null)));
+        });
+      }
+
+      function renderTable(id, cols, rows, emptyText) {
+        const t = clear($(id));
+        const thead = el("thead", null, el("tr", null, cols.map(function (c) {
+          return el("th", { scope: "col", class: c.num ? "u-num" : null, "data-prio": c.prio }, c.label);
+        })));
+        const tbody = el("tbody");
+        if (!rows.length) {
+          tbody.appendChild(el("tr", null, el("td", { class: "gr-empty-cell", colspan: cols.length }, emptyText || "None in this window")));
+        } else {
+          rows.forEach(function (r) {
+            const isTotal = r && r.__total === true;
+            const cells = isTotal ? r.cells : r;
+            tbody.appendChild(el("tr", { class: isTotal ? "gr-total-row" : null }, cells.map(function (val, idx) {
+              const col = cols[idx] || {};
+              const cls = col.num ? "u-num" : col.mono ? "gr-mono-cell" : null;
+              return el("td", { class: cls, "data-prio": col.prio }, val);
+            })));
+          });
+        }
+        t.appendChild(thead);
+        t.appendChild(tbody);
+      }
+
+      function renderWebsite(w) {
+        const eng = clear($("gr-engaged"));
+        append(eng, ["Avg engaged ", el("b", null, secs(w.engaged_avg_ms))]);
+
+        renderBars("gr-scroll", (w.scroll_funnel || []).map(function (s) {
+          return { depth: s.depth + "%", sessions: s.sessions, rate: s.rate };
+        }), "depth", "sessions", { ratioKey: "rate" });
+
+        renderTable("gr-referrers",
+          [{ label: "Host" }, { label: "Pageviews", num: true }],
+          (w.top_referrers || []).map(function (x) { return [x.referrer_host, num(x.events)]; }));
+
+        renderTable("gr-ctas",
+          [{ label: "Target", mono: true }, { label: "Clicks", num: true }],
+          (w.top_ctas || []).map(function (x) { return [x.target, num(x.events)]; }));
+
+        renderTable("gr-utm",
+          [{ label: "Source", mono: true }, { label: "Views", num: true }, { label: "Visitors", num: true }],
+          (w.top_utm_sources || []).map(function (x) { return [x.utm_source, num(x.events), num(x.sessions)]; }));
+
+        renderTable("gr-inbound",
+          [{ label: "Link", mono: true }, { label: "Clicks", num: true }, { label: "Views", num: true }, { label: "DL", num: true }, { label: "Emails", num: true }],
+          (w.inbound_links || []).map(function (x) {
+            return ["/" + x.slug, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
+          }));
+
+        renderTable("gr-inbound-campaigns",
+          [{ label: "Link", mono: true }, { label: "Channel", prio: 3 }, { label: "Clicks", num: true }, { label: "Views", num: true }, { label: "Downloads", num: true }, { label: "Emails", num: true }],
+          (w.inbound_campaigns || []).map(function (x) {
+            return [x.path, el("span", { class: "u-chip" }, x.channel), num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
+          }));
+      }
+
+      function renderDownloads(dl, f) {
+        const r = f.tarball_macos_linux_ratio;
+        $("gr-tarball").textContent = "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : "");
+        const facts = clear($("gr-dl-facts"));
+        [["Fetches", dl.total_downloads], ["Unique, up to", dl.releases_unique_max],
+          ["Incl. Homebrew", (dl.downloads_by_source || {}).homebrew_cask]].forEach(function (x) {
+          facts.appendChild(el("div", { class: "gr-fact" }, el("dt", null, x[0]), el("dd", null, num(x[1]))));
+        });
+        renderBars("gr-by-os", dl.by_os, "os", "downloads");
+        renderBars("gr-by-arch", dl.by_arch, "arch", "downloads");
+        renderBars("gr-by-format", dl.by_format, "format", "downloads");
+        // A count per release asset, whoever fetched it: beside the downloads, never in them.
+        $("gr-gh-files-h").textContent = "GitHub release files · " + num(dl.github_release_downloads) + " · not in downloads";
+        renderBars("gr-gh-files", dl.github_release_by_os, "os", "downloads");
+        const brewList = dl.homebrew || [];
+        $("gr-brew-wrap").hidden = !brewList.length;
+        renderTable("gr-brew",
+          [{ label: "Cask", mono: true }, { label: "30d", num: true }, { label: "90d", num: true }, { label: "365d", num: true }],
+          brewList.map(function (b) { return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)]; }));
+        const storeList = dl.stores || [];
+        $("gr-stores-wrap").hidden = !storeList.length;
+        renderTable("gr-stores",
+          [{ label: "Store" }, { label: "Metric" }, { label: "Value", num: true }],
+          storeList.map(function (x) { return [x.store, x.metric, num(x.value)]; }));
+      }
+
+      function renderFleet(f) {
+        const chans = {};
+        ["dau", "wau", "mau"].forEach(function (k) { Object.keys(f[k] || {}).forEach(function (c) { chans[c] = 1; }); });
+        Object.keys(f.dau_avg || {}).forEach(function (c) { chans[c] = 1; });
+        const names = Object.keys(chans).sort();
+        const rows = names.map(function (c) {
+          function g(k) { return f[k] && f[k][c] ? num(f[k][c].installs) : DASH; }
+          return [c, g("dau"), g("wau"), g("mau"), num(f.dau_avg && f.dau_avg[c])];
+        });
+        if (names.length > 1) {
+          rows.push({ __total: true, cells: ["Total", num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)] });
+        }
+        renderTable("gr-fleet",
+          [{ label: "Channel" }, { label: "Daily", num: true }, { label: "Weekly", num: true }, { label: "Monthly", num: true }, { label: "Avg/d", num: true }],
+          rows, "None in this window");
+
+        $("gr-adoption-date").textContent = f.version_adoption_day
+          ? longDay(f.version_adoption_day) + (f.version_adoption_day === (currentOverview() || {}).today ? " · so far" : "") : "";
+        renderTable("gr-adoption",
+          [{ label: "Version", mono: true }, { label: "Channel" }, { label: "Installs", num: true }],
+          (f.version_adoption || []).map(function (v) { return [v.version, v.channel, num(v.installs)]; }),
+          "None in this window");
+      }
+
+      function renderRelay(r, live) {
+        const facts = [
+          [live ? "Today" : "Last full day", num(r.hubs_dau)],
+          ["Weekly", num(r.hubs_wau)],
+          ["Monthly", num(r.hubs_mau)],
+          ["Avg daily", num(r.hubs_dau_avg)],
+          ["New hubs", num(r.new_hubs)],
+          ["Tunnels", num(r.tunnels_opened)],
+          ["Tunnels / pair", times(r.pair_to_tunnel)],
+          ["Dev / hub", num(r.devices_per_hub)]
+        ];
+        const dl = clear($("gr-relay-facts"));
+        facts.forEach(function (f) {
+          dl.appendChild(el("div", { class: "gr-fact" }, el("dt", null, f[0]), el("dd", null, f[1])));
+        });
+        const total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
+        renderBars("gr-intensity", (r.intensity || []).map(function (x) {
+          return { bucket: x.bucket, windows: x.windows, share: total ? x.windows / total : 0 };
+        }), "bucket", "windows", { ratioKey: "share" });
+      }
+
+      function retentionTier(rate) {
+        if (!isNum(rate) || rate <= 0) return "0";
+        if (rate < 0.2) return "1";
+        if (rate < 0.45) return "2";
+        if (rate < 0.7) return "3";
+        return "4";
+      }
+
+      function renderRetention(ret) {
+        const mode = state.retMode;
+        const offs = (ret && ret.offsets) || [];
+        const t = clear($("gr-retention"));
+        const rows = ret && ret.all && ret.all.size ? (ret.cohorts || []).concat([ret.all]) : [];
+        const isVoid = function (n) { return rows.length && !rows.some(function (c) { return (c["d" + n] || {}).eligible; }) ? "" : null; };
+        t.appendChild(el("thead", null, el("tr", null, [
+          el("th", { scope: "col" }, "First seen"),
+          el("th", { scope: "col" }, "Hubs")
+        ].concat(offs.map(function (n) { return el("th", { scope: "col", "data-void": isVoid(n) }, "D" + n); })))));
+
+        const tb = el("tbody");
+        if (!rows.length) {
+          tb.appendChild(el("tr", null, el("td", { class: "gr-empty-cell", colspan: offs.length + 2 }, "No cohort yet")));
+        } else {
+          rows.forEach(function (c) {
+            const isAll = c.cohort === "all";
+            const tr = el("tr", { class: isAll ? "gr-all-row" : null },
+              el("th", { scope: "row" }, isAll ? "All" : monthName(c.cohort)),
+              el("td", null, num(c.size)));
+            offs.forEach(function (n) {
+              const cell = c["d" + n] || {};
+              if (!cell.eligible) {
+                tr.appendChild(el("td", { class: "gr-na", "data-void": isVoid(n), title: "0 eligible for D" + n }, DASH));
+                return;
+              }
+              const rate = cell[mode];
+              const kept = mode === "rate" ? cell.retained : cell.retained_on_or_after;
+              tr.appendChild(el("td", {
+                "data-tier": retentionTier(rate),
+                title: num(kept) + " / " + num(cell.eligible) + " hubs"
+              }, pct(rate)));
+            });
+            tb.appendChild(tr);
+          });
+        }
+        t.appendChild(tb);
+        const capParts = [];
+        if (ret && ret.excluded_initial_day) capParts.push("Excl. first relay day " + longDay(ret.excluded_initial_day));
+        // A live window's rates stop at the last full day: a day N still under way is no miss.
+        if (ret && isLive()) capParts.push("Rates through " + longDay(ret.as_of));
+        $("gr-ret-caption").textContent = capParts.join(" · ");
+        $("gr-ret-caption").hidden = !capParts.length;
+      }
+
+      function renderDiscovery(disc, live, through) {
+        const spd = disc.stars_per_day;
+        const sr = clear($("gr-star-rate"));
+        // Today alone has no daily average: its own count.
+        if ((currentOverview() || {}).days === "today") append(sr, [el("b", null, (disc.new_stars > 0 ? "+" : "") + num(disc.new_stars)), " today"]);
+        else append(sr, [el("b", null, isNum(spd) && spd > 0 && spd < 1 ? spd.toFixed(2) : num(spd)), " stars/d",
+          live && live.new_stars > 0 ? " · " + liveStars(live.new_stars, live.from_day) : null]);
+
+        // Stars as last synced, today included; the other columns are the window's. A dataset
+        // from before github_live falls back to the window's own figures.
+        const windowRepos = disc.github_repos || {};
+        const repos = Object.keys(live ? live.repos : windowRepos).sort();
+        renderTable("gr-repos",
+          [{ label: "Repo", mono: true }, { label: "Stars", num: true }, { label: "Gained", num: true }, { label: "Views", num: true }, { label: "Clones", num: true }, { label: "Uniques", num: true }],
+          repos.map(function (name) {
+            const v = windowRepos[name] || {};
+            const tr = (disc.github_traffic || {})[name] || {};
+            const views = tr.views || {};
+            const clones = tr.clones || {};
+            return [name, num(live ? live.repos[name] : v.stars), num(v.stars_gained), num(views.count), num(clones.count), num(clones.daily_uniques)];
+          }), "None tracked yet");
+
+        renderTable("gr-gh-refs",
+          [{ label: "Referrer" }, { label: "Views", num: true }, { label: "Uniques", num: true }],
+          (disc.github_top_referrers || []).map(function (x) { return [x.referrer, num(x.count), num(x.uniques)]; }));
+
+        const s = disc.search || {};
+        const engines = [["gsc", "Google"], ["bing", "Bing"]].filter(function (e) { return !!s[e[0]]; });
+        // Search engines report days late: how far each one's figures reach.
+        clear($("gr-search-through")).textContent = through ? engines.map(function (e) {
+          return e[1] + (through[e[0]] ? " to " + shortDay(through[e[0]]) : " no data");
+        }).join(" · ") : "";
+        renderTable("gr-engines",
+          [{ label: "Engine" }, { label: "Clicks", num: true }, { label: "Impr.", num: true }, { label: "CTR", num: true }, { label: "Brand", num: true }],
+          engines.map(function (e) {
+            // An engine with nothing reported for these days yet: unknown, not 0.
+            const start = ((currentOverview() || {}).window || {}).start;
+            const v = through && !(through[e[0]] >= start) ? {} : s[e[0]];
+            return [e[1], num(v.clicks), num(v.impressions), pct(v.ctr), num(v.brand_clicks)];
+          }));
+
+        const q = [];
+        engines.forEach(function (e) {
+          (s[e[0]].top_queries || []).forEach(function (x) { q.push([x.query, e[1], x.clicks, x.impressions]); });
+        });
+        q.sort(function (a, b) { return (b[2] - a[2]) || (b[3] - a[3]); });
+        renderTable("gr-queries",
+          [{ label: "Query" }, { label: "Engine" }, { label: "Clicks", num: true }, { label: "Impr.", num: true }],
+          q.slice(0, 10).map(function (r) { return [r[0], r[1], num(r[2]), num(r[3])]; }));
+      }
+
+      function sourceNames(list, status) {
+        return (list || []).filter(function (x) { return x.status === status; }).map(function (x) { return x.name; });
+      }
+
+      function renderFooter(d, a) {
+        const r = a.last_run;
+        const parts = [r ? "Snapshot " + stamp(r.finished_at || r.started_at) : "No snapshot yet"];
+        if (r) {
+          // Where each source stands, not what the last run (often of a few sources) took in.
+          const skipped = sourceNames(a.sources, "skipped");
+          const failed = sourceNames(a.sources, "error");
+          parts.push(num(sourceNames(a.sources, "ok").length) + " ok");
+          if (skipped.length) parts.push("skipped: " + skipped.join(", "));
+          if (failed.length) parts.push("failed: " + failed.join(", "));
+        }
+        $("gr-foot-run").textContent = parts.join(" · ");
+
+        const store = [];
+        if (a.earliest_day) store.push("Store " + dayRange(a.earliest_day, a.latest_day) + " · " + num(a.db_days) + "d");
+        if (a.r2_last_sync) store.push("R2 " + num(a.r2_archived_days) + "d");
+        $("gr-foot-store").textContent = store.join(" · ") || "No store";
+        $("gr-foot-store").title = a.r2_last_sync ? "Last R2 archive " + stamp(a.r2_last_sync) : "";
+        $("gr-foot-made").textContent = "Read " + stamp(state.bundle.generated_at || d.generated_at);
+      }
+
+      function renderAll() {
+        updateSeg($("gr-period"), "data-days", state.days);
+        renderMode();
+        updateSeg($("gr-scope"), "data-scope", state.scope);
+        updateSeg($("gr-section-seg"), "data-sec", state.section);
+        updateSeg($("gr-ret-mode"), "data-mode", state.retMode);
+        updateSeg($("gr-seg-a"), "data-series", state.seriesA);
+        updateSeg($("gr-seg-b"), "data-series", state.seriesB);
+        applySectionVisibility();
+        renderFreshness();
+
+        const d = currentOverview();
+        if (!d) {
+          $("gr-title").textContent = WINDOW_TITLES[state.days] || "Growth";
+          $("gr-window-meta").textContent = "";
+          $("gr-empty").hidden = false;
+          return;
+        }
+
+        const m = d.metrics;
+        const a = state.bundle.archive_status || d.archive_status || {};
+
+        $("gr-title").textContent = WINDOW_TITLES[d.days] || "Growth";
+        const metaParts = [
+          (d.days === "all" ? longDay(d.window.start) + "–" : d.days === "today" ? "" : "Through ") + longDay(d.window.end) + " UTC"
+        ];
+        if (d.days !== "all" && d.days !== "today" && d.previous_window) {
+          const since = d.counting_from || d.since;
+          metaParts.push(d.previous_window.comparable === false ? (since ? "counting since " + longDay(since) : "not comparable")
+            : num(d.previous_window.days) + " full days vs " + dayRange(d.previous_window.start, d.previous_window.end));
+        }
+        $("gr-window-meta").textContent = metaParts.join(" · ");
+        renderLiveState(d, ((a.synced || {}).wae || {}).at);
+
+        $("gr-empty").hidden = !d.empty;
+        $("gr-relay-note").hidden = d.scope !== "public";
+
+        renderKpis(d);
+        renderTrend("a", "gr-chart-a", "gr-total-a", d, state.seriesA);
+        renderTrend("b", "gr-chart-b", "gr-total-b", d, state.seriesB);
+        renderFunnel(d.funnel);
+        renderWebsite(m.website);
+        renderDownloads(m.downloads, m.fleet);
+        renderFleet(m.fleet);
+        renderRelay(m.relay, d.live);
+        renderRetention(m.relay.retention);
+        renderDiscovery(m.discovery, d.github_live, d.search_through);
+        renderFooter(d, a);
+      }
+
+      // --- Clipboard helper (sync gesture safe on Safari / iPadOS) ---
+      function copyTextSync(text) {
+        if (!text) return false;
+        const prev = document.activeElement;
+        let ta = null;
+        try {
+          ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "readonly");
+          ta.style.position = "absolute";
+          ta.style.left = "-9999px";
+          ta.style.top = "0";
+          ta.style.fontSize = "16px";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus({ preventScroll: true });
+          ta.select();
+          if (typeof ta.setSelectionRange === "function") ta.setSelectionRange(0, text.length);
+          return document.execCommand("copy");
+        } catch (err) {
+          return false;
+        } finally {
+          if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+          if (prev && typeof prev.focus === "function") {
+            try { prev.focus({ preventScroll: true }); } catch (e) {}
+          }
+        }
+      }
+
+      async function copyText(text) {
+        if (!text) return false;
+        try {
+          if (window.pill && window.pill.clipboard && typeof window.pill.clipboard.write === "function") {
+            const ok = await window.pill.clipboard.write(text);
+            if (ok) return true;
+          }
+        } catch (err) {}
+        return copyTextSync(text);
+      }
+
+      // --- Actions ---
+      async function refreshCached() {
+        if (!window.pill || !window.pill.actions || typeof window.pill.actions.run !== "function") return;
+        const btn = $("gr-refresh");
+        btn.disabled = true;
+        btn.textContent = "Reloading…";
+        try {
+          const res = await window.pill.actions.run(ACTION_OVERVIEW, {});
+          if (res && res.data && res.data.scopes) {
+            state.envelope = res;
+            state.bundle = res.data;
+            renderAll();
+            toast("Reloaded");
+          } else {
+            const cached = await window.pill.actions.cached(ACTION_OVERVIEW);
+            if (cached) {
+              state.envelope = cached;
+              if (cached.data && cached.data.scopes) state.bundle = cached.data;
+              renderAll();
+            }
+          }
+        } catch (err) {
+          setBanner("Reload failed · " + (err && err.message ? err.message : "check machine status"), "fault");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Reload";
+        }
+      }
+
+      async function runSyncNow() {
+        if (state.syncing || !window.pill || !window.pill.actions) return;
+        state.syncing = true;
+        const btn = $("gr-sync");
+        const lbl = $("gr-sync-label");
+        btn.disabled = true;
+        lbl.textContent = "Syncing…";
+        setBanner("");
+        try {
+          const res = await window.pill.actions.run(ACTION_SYNC, {});
+          const payload = res && res.data ? res.data : res;
+          if (!payload || typeof payload !== "object") {
+            setBanner("Sync failed · no response", "fault");
+            return;
+          }
+          if (payload.bundle && payload.bundle.scopes) {
+            state.bundle = payload.bundle;
+            state.envelope = { state: "fresh", data: payload.bundle };
+            renderAll();
+          }
+          const syncRes = payload.sync || {};
+          if (payload.status === 409) {
+            setBanner("Sync already running");
+          } else if (payload.status && payload.status >= 400) {
+            setBanner("Sync failed · " + (syncRes.error || "unknown error"), "fault");
+          } else {
+            const skipped = sourceNames(syncRes.sources, "skipped");
+            const failed = sourceNames(syncRes.sources, "error");
+            const parts = [num(syncRes.sources_ok || 0) + " ok"];
+            if (skipped.length) parts.push("skipped: " + skipped.join(", "));
+            if (failed.length) parts.push("failed: " + failed.join(", "));
+            setBanner("Synced · " + parts.join(" · "), failed.length ? "fault" : "ok");
+            toast(failed.length ? "Synced with errors" : "Growth store synced");
+          }
+          // Warm the scheduled dataset in the background so other devices get the new snapshot
+          window.pill.actions.run(ACTION_OVERVIEW, {}).catch(function () {});
+        } catch (err) {
+          setBanner("Sync failed · " + (err && err.message ? err.message : "machine unavailable"), "fault");
+        } finally {
+          state.syncing = false;
+          btn.disabled = false;
+          lbl.textContent = "Sync now";
+        }
+      }
+
+      // --- Investor Report ---
+      function todayDay() {
+        const d = currentOverview();
+        return (d && d.today) || dayStr(Date.now());
+      }
+
+      function lastFullDay() {
+        const d = currentOverview();
+        return (d && d.through_day) || addDays(todayDay(), -1);
+      }
+
+      function presetRange(kind) {
+        const t = lastFullDay();
+        const c = todayDay();
+        const y = +c.slice(0, 4);
+        const mo = +c.slice(5, 7) - 1;
+        if (kind === "30") return [addDays(t, -29), t];
+        if (kind === "90") return [addDays(t, -89), t];
+        // taste-skill-ignore: numbering (ISO date day 01 for month-to-date)
+        if (kind === "mtd") return [t.slice(0, 8) + "01", t];
+        const q = Math.floor(mo / 3);
+        const start = q === 0 ? Date.UTC(y - 1, 9, 1) : Date.UTC(y, (q - 1) * 3, 1);
+        const end = Date.UTC(y, q * 3, 1) - 86400000;
+        return [dayStr(start), dayStr(end)];
+      }
+
+      // The preset whose days are in From and To, the one last pressed first: two can name the same days.
+      function syncPreset() {
+        const kinds = ["30", "90", "quarter", "mtd"];
+        if (state.reportPreset) kinds.unshift(state.reportPreset);
+        const on = kinds.find(function (kind) {
+          const r = presetRange(kind);
+          return r[0] === $("gr-r-from").value && r[1] === $("gr-r-to").value;
+        });
+        updateSeg($("gr-presets"), "data-preset", on || "");
+      }
+
+      function setReportExportButtons(enabled) {
+        $("gr-r-copy-md").disabled = !enabled;
+        $("gr-r-csv").disabled = !enabled;
+        $("gr-r-copy-json").disabled = !enabled;
+      }
+
+      function toggleReportPanel(open) {
+        state.reportOpen = open;
+        const panel = $("gr-report-panel");
+        panel.hidden = !open;
+        $("gr-toggle-report").setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          if (!$("gr-r-from").value || !$("gr-r-to").value) {
+            const r = presetRange("30");
+            $("gr-r-from").value = r[0];
+            $("gr-r-to").value = r[1];
+          }
+          $("gr-r-from").max = todayDay();
+          $("gr-r-to").max = todayDay();
+          syncPreset();
+          if (!state.reportData) generateReport();
+        }
+      }
+
+      async function generateReport() {
+        const fromVal = $("gr-r-from").value;
+        const toVal = $("gr-r-to").value;
+        const titleVal = $("gr-r-title").value.trim();
+        const noteVal = $("gr-r-note").value.trim();
+
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fromVal) || !/^\d{4}-\d{2}-\d{2}$/.test(toVal)) {
+          $("gr-r-status").textContent = "From and To needed";
+          setReportExportButtons(false);
+          return;
+        }
+        if (fromVal > toVal) {
+          $("gr-r-status").textContent = "To is before From";
+          setReportExportButtons(false);
+          return;
+        }
+        const span = (parseDay(toVal) - parseDay(fromVal)) / 86400000 + 1;
+        if (span > 366) {
+          $("gr-r-status").textContent = "366 days at most";
+          setReportExportButtons(false);
+          return;
+        }
+
+        if (!window.pill || !window.pill.actions) return;
+        const btn = $("gr-r-build");
+        btn.disabled = true;
+        btn.textContent = "Building…";
+        $("gr-r-status").textContent = "Building…";
+        setReportExportButtons(false);
+
+        try {
+          const args = { from: fromVal, to: toVal };
+          if (titleVal) args.title = titleVal;
+          if (noteVal) args.note = noteVal;
+          const res = await window.pill.actions.run(ACTION_REPORT, args);
+          const payload = res && res.data ? res.data : res;
+          if (!payload || !payload.ok) {
+            state.reportData = null;
+            $("gr-r-status").textContent = (payload && payload.error) || "Report failed";
+            $("gr-r-md").hidden = true;
+            $("gr-r-empty").hidden = false;
+            return;
+          }
+          state.reportData = payload;
+          $("gr-r-empty").hidden = true;
+          $("gr-r-md").textContent = payload.md || "";
+          $("gr-r-md").hidden = false;
+          $("gr-r-status").textContent = "Ready · " + dayRange(fromVal, toVal);
+          setReportExportButtons(true);
+        } catch (err) {
+          state.reportData = null;
+          $("gr-r-status").textContent = "Report failed · " + (err && err.message ? err.message : "machine unavailable");
+          setReportExportButtons(false);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Generate";
+        }
+      }
+
+      // --- Wiring ---
+      function wireEvents() {
+        $("gr-period").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-days]");
+          if (!btn) return;
+          const next = btn.getAttribute("data-days");
+          if (next === state.days) return;
+          state.days = next;
+          savePrefs();
+          renderAll();
+        });
+
+        $("gr-mode").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-live]");
+          if (!btn || btn.disabled) return;
+          const next = btn.getAttribute("data-live") === "1";
+          if (next === isLive()) return;
+          state.live = next;
+          savePrefs();
+          renderAll();
+        });
+
+        $("gr-scope").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-scope]");
+          if (!btn) return;
+          const next = btn.getAttribute("data-scope");
+          if (next === state.scope) return;
+          state.scope = next;
+          savePrefs();
+          renderAll();
+        });
+
+        $("gr-section-seg").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-sec]");
+          if (!btn) return;
+          const next = btn.getAttribute("data-sec");
+          if (next === state.section) return;
+          state.section = next;
+          savePrefs();
+          updateSeg($("gr-section-seg"), "data-sec", state.section);
+          applySectionVisibility();
+        });
+
+        $("gr-ret-mode").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-mode]");
+          if (!btn) return;
+          const next = btn.getAttribute("data-mode");
+          if (next === state.retMode) return;
+          state.retMode = next;
+          savePrefs();
+          updateSeg($("gr-ret-mode"), "data-mode", state.retMode);
+          const d = currentOverview();
+          if (d) renderRetention(d.metrics.relay.retention);
+        });
+
+        $("gr-seg-a").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-series]");
+          if (!btn) return;
+          const next = btn.getAttribute("data-series");
+          if (next === state.seriesA) return;
+          state.seriesA = next;
+          savePrefs();
+          updateSeg($("gr-seg-a"), "data-series", state.seriesA);
+          const d = currentOverview();
+          if (d) renderTrend("a", "gr-chart-a", "gr-total-a", d, state.seriesA);
+        });
+
+        $("gr-seg-b").addEventListener("click", function (ev) {
+          const btn = ev.target.closest("button[data-series]");
+          if (!btn) return;
+          const next = btn.getAttribute("data-series");
+          if (next === state.seriesB) return;
+          state.seriesB = next;
+          savePrefs();
+          updateSeg($("gr-seg-b"), "data-series", state.seriesB);
+          const d = currentOverview();
+          if (d) renderTrend("b", "gr-chart-b", "gr-total-b", d, state.seriesB);
+        });
+
+        $("gr-sync").addEventListener("click", runSyncNow);
+        $("gr-refresh").addEventListener("click", refreshCached);
+        $("gr-banner-close").addEventListener("click", function () { setBanner(""); });
+        $("gr-toggle-report").addEventListener("click", function () { toggleReportPanel(!state.reportOpen); });
+        $("gr-report-close").addEventListener("click", function () { toggleReportPanel(false); });
+
+        $("gr-report-form").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          generateReport();
+        });
+
+        document.querySelectorAll("[data-preset]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.reportPreset = btn.getAttribute("data-preset");
+            const r = presetRange(state.reportPreset);
+            $("gr-r-from").value = r[0];
+            $("gr-r-to").value = r[1];
+            syncPreset();
+            generateReport();
+          });
+        });
+
+        ["gr-r-from", "gr-r-to"].forEach(function (id) {
+          $(id).addEventListener("input", syncPreset);
+        });
+
+        $("gr-r-copy-md").addEventListener("click", async function () {
+          if (!state.reportData || !state.reportData.md) return;
+          const ok = await copyText(state.reportData.md);
+          $("gr-r-status").textContent = ok ? "Markdown copied" : "Copy failed";
+          if (ok) toast("Investor report Markdown copied");
+        });
+
+        $("gr-r-copy-json").addEventListener("click", async function () {
+          if (!state.reportData || !state.reportData.json_text) return;
+          const ok = await copyText(state.reportData.json_text);
+          $("gr-r-status").textContent = ok ? "JSON copied" : "Copy failed";
+          if (ok) toast("Investor report JSON copied");
+        });
+
+        $("gr-r-csv").addEventListener("click", function () {
+          if (!state.reportData || !Array.isArray(state.reportData.csv_rows)) return;
+          const fname = "pill-growth-" + state.reportData.from + "-to-" + state.reportData.to;
+          if (window.pill && window.pill.export && typeof window.pill.export.csv === "function") {
+            window.pill.export.csv({ filename: fname, rows: state.reportData.csv_rows });
+            toast("Exported " + fname + ".csv");
+          }
+        });
+      }
+
+      async function boot() {
+        loadPrefs();
+        wireEvents();
+
+        if (window.pill && window.pill.actions) {
+          try {
+            const cached = await window.pill.actions.cached(ACTION_OVERVIEW);
+            if (cached) {
+              state.envelope = cached;
+              if (cached.data && cached.data.scopes) {
+                state.bundle = cached.data;
+              }
+            }
+          } catch (err) {
+            /* No cached dataset yet */
+          }
+
+          if (typeof window.pill.actions.subscribe === "function") {
+            window.pill.actions.subscribe(ACTION_OVERVIEW, function (env) {
+              state.envelope = env;
+              if (env && env.data && env.data.scopes) {
+                state.bundle = env.data;
+              }
+              renderAll();
+            });
+          }
+        }
+
+        renderAll();
+        if (window.pill && typeof window.pill.ready === "function") {
+          window.pill.ready();
+        }
+
+        // No dataset yet, or one from before Live: fill it now.
+        if (!(state.bundle && state.bundle.live) && window.pill && window.pill.actions && typeof window.pill.actions.run === "function") {
+          refreshCached();
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
