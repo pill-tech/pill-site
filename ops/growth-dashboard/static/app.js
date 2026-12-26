@@ -81,7 +81,7 @@
   }
   function signed(v, digits, suffix) {
     if (v === 0) return NF1.format(0) + suffix;
-    return (v > 0 ? "+" : MINUS) + Math.abs(v).toFixed(digits) + suffix;
+    return (v > 0 ? "+" : MINUS) + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + suffix;
   }
 
   // --- API -----------------------------------------------------------------------------
@@ -218,7 +218,7 @@
   // words when that is the evening before, `eve`.
   function xChange(n, from, eve, words) {
     if (!isNum(n)) return "";
-    return (n > 0 ? "+" : n < 0 ? MINUS : "") + num(Math.abs(n)) + " " + (from === eve ? words : "since " + shortDay(from));
+    return signed(n, 0, "") + " " + (from === eve ? words : "since " + shortDay(from));
   }
   function xFollowersSub(k, d) {
     var today = d.days === "today";
@@ -439,12 +439,14 @@
   function renderTrend(cardId, series, key) {
     var card = $(cardId), data = (series && series[key]) || [], d = state.data;
     // Today's chart leads up to it with the days before: the total is the window's alone.
-    var own = data.filter(function (p) { return isNum(p[1]) && p[0] >= d.window.start; }), last = own[own.length - 1];
-    // Followers are a count as of a day, not one day's own: the last day read, never a sum.
+    var own = data.filter(function (p) { return isNum(p[1]) && p[0] >= d.window.start; });
+    // Followers are a count as of a day, not one day's own: their net change, never a sum.
     var level = key === "x_followers";
-    var total = !last ? null : level ? last[1] : own.reduce(function (s, p) { return s + p[1]; }, 0);
+    var net = level ? d.kpis.filter(function (k) { return k.key === key; })[0].gained : null;
+    var total = own.length ? own.reduce(function (s, p) { return s + p[1]; }, 0) : null;
     var t = clear(card.querySelector("[data-total]"));
-    append(t, [d.days === "today" ? "Today " : level ? (last ? shortDay(last[0]) + " " : "") : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(total))]);
+    append(t, [d.days === "today" ? "Today " : level ? "Net " : key === "hubs" ? "Hub-days " : "Total ",
+      el("b", null, isNum(net) ? signed(net, 0, "") : level ? DASH : num(total))]);
     lineChart(card.querySelector("[data-chart]"), data, SERIES[key], d.live && !level ? d.through_day : null, level);
   }
 
@@ -671,13 +673,14 @@
     ].forEach(function (f) {
       box.appendChild(el("div", null, el("dt", null, f[0]), el("dd", null, num(f[1])), el("dd", { class: "sub" }, f[2])));
     });
+    // X counts more than these four in its total: each bar is its share of that.
     fill("x-engagements", "Total ", el("b", null, num(x.engagements)));
     bars("x-kinds", [["Likes", x.likes], ["Replies", x.replies], ["Reposts", x.reposts], ["Bookmarks", x.bookmarks]].map(function (r) {
       return { kind: r[0], count: r[1] };
-    }), "kind", "count", { empty: "No snapshot in this window" });
+    }), "kind", "count", { max: x.engagements, empty: "No snapshot in this window" });
     // What X counts as promoted: beside the Content panel's impressions, never in them.
     $("x-promoted-wrap").hidden = !(x.promoted_impressions > 0);
-    fill("x-promoted", num(x.promoted_impressions) + " · not in impressions");
+    fill("x-promoted", num(x.promoted_impressions) + " · not in Content");
   }
 
   function renderDiscovery(d, live, through) {

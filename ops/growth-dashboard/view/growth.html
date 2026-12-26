@@ -125,8 +125,10 @@
     }
 
     /* Headline KPI ledger: single flat surface divided by hairlines. Nine tiles, three by
-       three; two by two the last one takes a whole row. The outer hairlines are cut off. */
+       three; two by two the last one takes a whole row, its change where the second column's
+       text starts. The outer hairlines are cut off. */
     .gr-kpis {
+      --gr-kpi-x: 16px;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       background: var(--u-panel);
@@ -138,7 +140,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      padding: 14px 16px;
+      padding: 14px var(--gr-kpi-x);
       min-width: 0;
       margin: 0 -1px -1px 0;
       border-right: 1px solid var(--u-rule);
@@ -151,12 +153,26 @@
       }
       .gr-kpi:last-child:nth-child(odd) {
         grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 0;
+      }
+      .gr-kpi:last-child:nth-child(odd) > .gr-kpi-delta,
+      .gr-kpi:last-child:nth-child(odd) > .gr-kpi-sub {
+        grid-area: 1 / 2;
+        margin-inline-start: var(--gr-kpi-x);
+      }
+      .gr-kpi:last-child:nth-child(odd) > .gr-kpi-sub {
+        grid-row: 2;
       }
     }
 
     @container u-page (max-width: 420px) {
+      .gr-kpis {
+        --gr-kpi-x: 12px;
+      }
       .gr-kpi {
-        padding: 12px;
+        padding-block: 12px;
       }
     }
 
@@ -169,14 +185,18 @@
       text-overflow: ellipsis;
     }
 
-    /* The longest label still whole: "(website)" is what tells intent from downloads. */
+    /* The longest label still whole: "(website)" is what tells intent from downloads. And a
+       change on one line with what it is against. */
     @container u-page (max-width: 340px) {
-      .gr-kpi {
-        padding-inline: 10px;
+      .gr-kpis {
+        --gr-kpi-x: 10px;
       }
       .gr-kpi-lbl {
         font-size: 11px;
         letter-spacing: -0.02em;
+      }
+      .gr-kpi-delta {
+        letter-spacing: -0.03em;
       }
     }
 
@@ -203,7 +223,7 @@
       color: var(--u-text-2);
       display: flex;
       align-items: baseline;
-      gap: 4px;
+      gap: 0 4px;
       flex-wrap: wrap;
     }
 
@@ -307,6 +327,18 @@
       .gr-grid2 {
         grid-template-columns: minmax(0, 1fr);
       }
+    }
+
+    /* The two charts share their rows, so they stay level when one header takes a second line. */
+    .gr-trends > .gr-card {
+      display: grid;
+      grid-row: span 2;
+      grid-template: subgrid / minmax(0, 1fr);
+      row-gap: 14px;
+    }
+
+    .gr-trends > .gr-card > .gr-card-h {
+      align-self: start;
     }
 
     .gr-split {
@@ -898,7 +930,7 @@
         <div class="gr-kpis" id="gr-kpis"></div>
       </section>
 
-      <section class="gr-grid2" aria-label="Daily trends">
+      <section class="gr-grid2 gr-trends" aria-label="Daily trends">
         <article class="gr-card u-panel" id="gr-trend-a">
           <header class="gr-card-h">
             <div class="u-seg" role="group" aria-label="Primary trend metric" id="gr-seg-a">
@@ -1238,7 +1270,7 @@
 
       function signed(v, digits, suffix) {
         if (v === 0) return NF1.format(0) + suffix;
-        return (v > 0 ? "+" : MINUS) + Math.abs(v).toFixed(digits) + suffix;
+        return (v > 0 ? "+" : MINUS) + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }) + suffix;
       }
 
       function toast(msg) {
@@ -1384,7 +1416,7 @@
       // words when that is the evening before, `eve`.
       function xChange(n, from, eve, words) {
         if (!isNum(n)) return "";
-        return (n > 0 ? "+" : n < 0 ? MINUS : "") + num(Math.abs(n)) + " " + (from === eve ? words : "since " + shortDay(from));
+        return signed(n, 0, "") + " " + (from === eve ? words : "since " + shortDay(from));
       }
 
       function xFollowersSub(k, d) {
@@ -1509,13 +1541,14 @@
         const host = $(hostId);
         const totalEl = clear($(totalId));
         const pts = seriesOf(d)[key] || [];
-        // Followers are a count as of a day, not one day's own: the last day read, never a sum.
+        // Followers are a count as of a day, not one day's own: their net change, never a sum.
         const level = key === "x_followers";
+        const net = level ? ((d.kpis || []).find(function (k) { return k.key === key; }) || {}).gained : null;
         // Today's chart leads up to it with the days before: the total is the window's alone.
         const own = pts.filter(function (p) { return isNum(p[1]) && p[0] >= d.window.start; });
-        const last = own[own.length - 1];
-        const total = !last ? null : level ? last[1] : own.reduce(function (acc, p) { return acc + p[1]; }, 0);
-        append(totalEl, [d.days === "today" ? "Today " : level ? (last ? shortDay(last[0]) + " " : "") : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(total))]);
+        const total = own.length ? own.reduce(function (acc, p) { return acc + p[1]; }, 0) : null;
+        append(totalEl, [d.days === "today" ? "Today " : level ? "Net " : key === "hubs" ? "Hub-days " : "Total ",
+          el("b", null, isNum(net) ? signed(net, 0, "") : level ? DASH : num(total))]);
 
         if (state.charts[slot] && typeof state.charts[slot].destroy === "function") {
           try { state.charts[slot].destroy(); } catch (e) {}
@@ -1802,13 +1835,14 @@
           host.appendChild(el("div", { class: "gr-fact" }, el("dt", null, f[0]), el("dd", null, num(f[1])),
             el("dd", { class: "gr-fact-sub" }, f[2] ? parts(f[2]) : null)));
         });
+        // X counts more than these four in its total: each bar is its share of that.
         append(clear($("gr-x-engagements")), ["Total ", el("b", null, num(x.engagements))]);
         renderBars("gr-x-kinds", [["Likes", x.likes], ["Replies", x.replies], ["Reposts", x.reposts], ["Bookmarks", x.bookmarks]].map(function (r) {
           return { kind: r[0], count: r[1] };
-        }), "kind", "count", { empty: "No snapshot in this window" });
+        }), "kind", "count", { max: x.engagements, empty: "No snapshot in this window" });
         // What X counts as promoted: beside the Content panel's impressions, never in them.
         $("gr-x-promoted-wrap").hidden = !(x.promoted_impressions > 0);
-        $("gr-x-promoted").textContent = num(x.promoted_impressions) + " · not in impressions";
+        $("gr-x-promoted").textContent = num(x.promoted_impressions) + " · not in Content";
       }
 
       function renderDiscovery(disc, live, through) {
@@ -1878,9 +1912,10 @@
           if (skipped.length) parts.push("skipped: " + skipped.join(", "));
           if (failed.length) parts.push("failed: " + failed.join(", "));
         }
+        // X on its own: after the dot of "failed: gsc" it would read as another that failed.
         const x = (d.x_live || {}).captured_at;
-        parts.push("X (@pilldotdev) " + (x ? stamp(x) : "not synced yet"));
-        $("gr-foot-run").textContent = parts.join(" · ");
+        append(clear($("gr-foot-run")), [el("span", null, parts.join(" · ")),
+          el("span", null, "X (@pilldotdev) " + (x ? stamp(x) : "not synced yet"))]);
 
         const store = [];
         if (a.earliest_day) store.push("Store " + dayRange(a.earliest_day, a.latest_day) + " · " + num(a.db_days) + "d");

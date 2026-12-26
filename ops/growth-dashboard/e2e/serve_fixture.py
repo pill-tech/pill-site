@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """A throwaway dashboard for browser tests: a seeded (or empty) temp store, a fixed
 clock (today 2026-12-09), and a stub sync runner, so nothing touches the network.
-`unsynced` is the seeded store the morning after, before that day's first sync.
+`unsynced` is the seeded store the morning after, before that day's first sync. `launch` counts
+from two days ago, and the X account was read for the first time this morning.
 
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602
@@ -53,7 +54,7 @@ def view_data(cfg):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=("seeded", "empty", "unsynced"), required=True)
+    ap.add_argument("--mode", choices=("seeded", "empty", "unsynced", "launch"), required=True)
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--view-data", metavar="PATH")
     a = ap.parse_args()
@@ -141,9 +142,13 @@ def main():
         c.commit()
         c.close()
         t.today_so_far(path)    # a sync part way through today, after the last full day
-        t.x_snapshots(path)     # and the X account, read this morning
+        if a.mode == "launch":
+            t.x_first_read(path)
+        else:
+            t.x_snapshots(path)     # and the X account, read this morning
     day = dt.date(2026, 12, 10 if a.mode == "unsynced" else 9)
-    cfg = t.server.Config(db_path=path, env={}, today=day,
+    env = {"PILL_GROWTH_SINCE": "2026-12-07"} if a.mode == "launch" else {}
+    cfg = t.server.Config(db_path=path, env=env, today=day,
                           sync_runner=stub_sync, r2_probe=lambda: True, port=a.port)
     if a.view_data:
         with open(a.view_data, "w", encoding="utf-8") as f:

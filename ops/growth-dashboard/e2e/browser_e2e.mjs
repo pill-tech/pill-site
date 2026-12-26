@@ -385,6 +385,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
     return { kpi: ["value", "delta", "sub"].map((c) => k.querySelector(".kpi-" + c).textContent).join("|"), synced: text("x-synced"),
       facts: [...document.querySelectorAll("#x-facts > div")].map((d) => [...d.children].map((n) => n.textContent).join("|")),
       kinds: [...document.querySelectorAll("#x-kinds li")].map((li) => li.querySelector(".lbl").textContent + " " + (li.querySelector(".val") || { textContent: "" }).textContent).join("|"),
+      share: [...document.querySelectorAll("#x-kinds .track")].map((t) => Math.round(100 * t.querySelector(".fg").getBoundingClientRect().width / t.getBoundingClientRect().width)),
       engagements: text("x-engagements"), promoted: document.getElementById("x-promoted-wrap").hidden ? "" : text("x-promoted"), foot: text("foot"),
       a: document.querySelector("#trend-a [data-total]").textContent, b: document.querySelector("#trend-b [data-total]").textContent,
       name: document.querySelector("#trend-b .chart svg").getAttribute("aria-label"), lines: ["a", "b"].map((t) => document.querySelectorAll(`#trend-${t} .line:not(.part)`).length), part: ["a", "b"].map((t) => document.querySelectorAll(`#trend-${t} .part`).length) };
@@ -394,8 +395,8 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   const x1 = await xs();
   check("x: headline as last read, change on full days", x1.kpi === "1,264|+20.0% vs prior 30d|+210 in window · +5 today" && x1.synced === "Last synced 9 Dec 06:05 UTC", x1);
   check("x: the card gives the window's figures and the days read", x1.facts.join(" / ") === "Followers|1,264|+210 in window · +5 today / Posts|79|+30 in window / Impressions|12,360|Content · 29 of 30 days / Profile visits|174|203 new follows", x1.facts);
-  check("x: engagements by kind, promoted impressions apart", x1.engagements === "Total 580" && x1.kinds === "Likes 232|Replies 87|Reposts 58|Bookmarks 116" && x1.promoted === "33,000 · not in impressions", x1);
-  check("x: charts sum impressions, not followers, and break at the day nobody read", x1.a === "Total 12,360" && x1.b === "8 Dec 1,259" && x1.name.includes(", last 1,259, peak 1,259") && x1.lines.join() === "2,2" && x1.part.join() === "0,0", x1);
+  check("x: engagements by kind, promoted impressions apart", x1.engagements === "Total 580" && x1.kinds === "Likes 232|Replies 87|Reposts 58|Bookmarks 116" && x1.promoted === "33,000 · not in Content" && x1.share.join() === "40,15,10,20", x1);
+  check("x: charts sum impressions, give followers' net change, and break at the day nobody read", x1.a === "Total 12,360" && x1.b === "Net +210" && x1.name.includes(", last 1,259, peak 1,259") && x1.lines.join() === "2,2" && x1.part.join() === "0,0", x1);
   check("x: the footer says when it was read, and no sync is blamed", x1.foot.includes("X (@pilldotdev) 9 Dec 06:05 UTC") && !/skipped:[^·]*\bx\b/.test(x1.foot), x1.foot);
   await (await page.$('section[aria-labelledby="x-h"]')).screenshot({ path: path.join(OUT, "x-card.png") });
   await (await page.$("#trend-b")).screenshot({ path: path.join(OUT, "x-followers-chart.png") });
@@ -435,7 +436,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   await chart("x_impressions", "x_followers");
   const x2 = await xs();
   await chart("pageviews", "downloads");
-  check("live: X counts today, its impressions so far dashed, its followers whole", x2.kpi === "1,264|+19.2% vs prior 29d|+208 in window" && x2.a === "Total 12,124" && x2.b === "9 Dec 1,264" && x2.part.join() === "2,0", x2);
+  check("live: X counts today, its impressions so far dashed, its followers whole", x2.kpi === "1,264|+19.2% vs prior 29d|+208 in window" && x2.a === "Total 12,124" && x2.b === "Net +208" && x2.part.join() === "2,0", x2);
   check("live: sections name what they hold", live.hubs === "Today" && live.ret.includes("Rates through 8 Dec 2026") && live.search === "Google to 2 Dec · Bing no data", live);
   await page.screenshot({ path: path.join(OUT, "live-30-light-1440.png"), fullPage: true });
   check("search: an engine with no data is unknown, not 0", live.engines[0].startsWith("Google|12|") && live.engines[1] === "Bing|—|—|—|—", live.engines);

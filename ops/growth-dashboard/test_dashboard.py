@@ -150,6 +150,20 @@ def x_snapshots(path, first="2026-11-01", last="2026-12-08", today="2026-12-09")
     c.close()
 
 
+def x_first_read(path, days=("2026-12-07", "2026-12-08"), today="2026-12-09"):
+    """The X account's first read, on `today`: what its Content panel has for the days before, and
+    the account's counts, which X gives only as they are now."""
+    c = db.open_db(path)
+    for i, day in enumerate(days):
+        put_x(c, {"day": day, "impressions": 90 + 40 * i, "profile_visits": 4 + i, "engagements": 12 + i,
+                  "likes": 5, "replies": 2 + i, "reposts": 1, "bookmarks": 1, "new_follows": 3,
+                  "promoted_impressions": 0}, f"{today}T06:05:00Z")
+    put_x(c, {"day": today, "followers": 31, "following": 0, "posts_total": 9},
+          f"{today}T06:05:00Z")
+    c.commit()
+    c.close()
+
+
 def put_x(c, row, at):
     server.cli.sources.store_x(c, server.cli.sources.parse_x(json.dumps(
         {"captured_at": at, "source_panel": "Content", "rows": [row]}),

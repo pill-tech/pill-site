@@ -125,12 +125,13 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 
 /* KPI strip: one container split by hairlines ---------------------------------------------- */
 .kpis {
+  --kpi-x: 20px;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); /* nine tiles, three by three */
   background: var(--surface); border-radius: 12px; overflow: hidden;
   gap: 1px; border: 1px solid var(--surface); /* taste-skill-ignore: one KPI container split by hairlines (app-screen default) */
 }
 .kpi {
-  background: var(--bg); padding: 18px 20px; min-width: 0;
+  background: var(--bg); padding: 18px var(--kpi-x); min-width: 0;
   /* Each KPI spans shared rows (label, value, change, detail), so when one label
      wraps every value in that row still starts on the same line. */
   display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 4px;
@@ -312,7 +313,10 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 }
 @media (max-width: 760px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; } /* an odd one out fills its row */
+  /* An odd one out fills its row: its change where the second column's text starts. */
+  .kpis .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; grid-row: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0; }
+  .kpis .kpi:last-child:nth-child(odd) > :is(.kpi-delta, .kpi-sub) { grid-area: 1 / 2; margin-inline-start: var(--kpi-x); }
+  .kpis .kpi:last-child:nth-child(odd) > .kpi-sub { grid-row: 2; }
   .kpi-value { font-size: 22px; }
 }
 @media (max-width: 600px) {
@@ -324,7 +328,8 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
   .archive { white-space: normal; }
   .tools { width: 100%; }
   .tools > *, .tools .seg button { flex-grow: 1; }
-  .kpi { padding: 14px 16px; }
+  .kpis { --kpi-x: 16px; }
+  .kpi { padding-block: 14px; }
   .tools .seg { max-width: 100%; overflow-x: auto; }
   .split { grid-template-columns: 1fr; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }

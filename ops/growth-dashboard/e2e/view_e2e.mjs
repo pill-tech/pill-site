@@ -5,6 +5,7 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --view-data /tmp/view.json
 //   npm i --no-save puppeteer@26.0.0 esbuild@0.25.0
 //   PILL=../pill DATA=/tmp/view.json node ops/growth-dashboard/e2e/view_e2e.mjs
+// And once more on `--mode launch`: days with no history, the X account read once.
 // DATA is {overview, report?}: what `views.py growth_overview` prints, and a report action's answer. Env:
 // HTML (the page to draw, view/growth.html by default), OUT (<os tmpdir>/pill-growth-view) for pictures.
 import fs from "node:fs";
@@ -117,9 +118,14 @@ const lookX = (frame) => frame.evaluate(() => {
     kpi: kpi && ["val", "delta", "sub"].map((c) => text(kpi.querySelector(".gr-kpi-" + c)) || ""),
     facts: [...document.querySelectorAll("#gr-x-facts > div")].map((d) => [...d.children].map(text).join("|")), synced: text($("gr-x-synced")),
     engagements: text($("gr-x-engagements")), kinds: [...document.querySelectorAll("#gr-x-kinds > li")].map((li) => (li.querySelector("b") ? text(li.querySelector("b")) + " " + text(li.querySelector(".gr-bar-val")) : text(li))).join("|"),
-    promoted: $("gr-x-promoted-wrap").hidden ? "" : text($("gr-x-promoted")), foot: text($("gr-foot-run")), a: text($("gr-total-a")), b: text($("gr-total-b")),
+    share: [...document.querySelectorAll("#gr-x-kinds .gr-fill")].map((f) => Math.round(100 * box(f).width / box(f.parentNode).width)),
+    promoted: $("gr-x-promoted-wrap").hidden ? "" : text($("gr-x-promoted")), foot: text($("gr-foot-run").lastElementChild), a: text($("gr-total-a")), b: text($("gr-total-b")),
     drawn: ["a", "b"].map((s) => document.querySelectorAll(`#gr-chart-${s} svg path`).length), said: text($("gr-chart-b")),
     rows: Object.values(rows).map((r) => r.n), short: Object.values(rows).map((r) => Math.round(box($("gr-kpis")).right - r.right)),
+    // Where the last tile's change starts, beside the second tile's text: alone in its row, it keeps the columns.
+    column: (() => { const k = document.querySelectorAll(".gr-kpi"); return Math.round(box(k[8].querySelector(".gr-kpi-delta")).left - box(k[1].querySelector(".gr-kpi-lbl")).left); })(),
+    // One chart's top beside the other's, where they are side by side.
+    charts: (() => { const [a, b] = ["a", "b"].map((s) => box($("gr-chart-" + s))); return a.left === b.left ? 0 : Math.round(a.top - b.top); })(),
     // Each fact's top beside its figure's: tiles of one row have their figures on one line.
     level: [...document.querySelectorAll(".gr-fact")].filter((f) => f.offsetParent).map((f) => Math.round(box(f.querySelector("dd")).top - box(f).top)),
     cut: [...card.querySelectorAll("*")].filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === "hidden" && text(n)).map((n) => n.className + ": " + text(n)),
@@ -141,7 +147,8 @@ function told(o) {
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const known = (n) => (n === null ? "—" : num(n)), day = (d) => `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1]}`, eve = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 const uae = (iso) => { const u = new Date(Date.parse(iso) + 4 * 36e5).toISOString(); return `${day(u.slice(0, 10))} ${u.slice(11, 16)} UAE`; };
-const moved = (n, from, start, words) => (n === null ? "" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n))} ${from === eve(start) ? words : "since " + day(from)}`);
+const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + num(Math.abs(n));
+const moved = (n, from, start, words) => (n === null ? "" : `${sign(n)} ${from === eve(start) ? words : "since " + day(from)}`);
 function toldX(o) {
   const x = o.metrics.discovery.x, k = o.kpis.find((i) => i.key === "x_followers"), words = o.days === "today" ? "today" : "in window";
   const sub = !k.day ? "" : o.days === "today" && k.day !== o.today ? "Not synced today" : [moved(k.gained, k.gained_from, o.window.start, words), k.gained_live ? moved(k.gained_live, k.live_from, o.today, "today") : ""].filter(Boolean).join(" · ") || "Counting since " + day(k.day);
@@ -150,9 +157,11 @@ function toldX(o) {
   return { value: known(k.current), sub, synced: at ? "Last synced " + at : "Not synced yet", foot: "X (@pilldotdev) " + (at || "not synced yet"),
     facts: [`Followers|${known(k.current)}|${sub}`, `Posts|${known(o.x_live.posts_total)}|${moved(x.posts_total_gained, x.posts_total_from, o.window.start, words)}`,
       `Impressions|${known(x.impressions)}|Content${x.content_days < o.window.days ? ` · ${x.content_days} of ${o.window.days} days` : ""}`, `Profile visits|${known(x.profile_visits)}|${x.new_follows === null ? "" : num(x.new_follows) + " new follows"}`],
-    engagements: "Total " + known(x.engagements), kinds: kinds.map((r) => `${r[0]} ${num(r[1])}`).join("|") || "No snapshot in this window", promoted: x.promoted_impressions > 0 ? num(x.promoted_impressions) + " · not in impressions" : "" };
+    engagements: "Total " + known(x.engagements), kinds: kinds.map((r) => `${r[0]} ${num(r[1])}`).join("|") || "No snapshot in this window", promoted: x.promoted_impressions > 0 ? num(x.promoted_impressions) + " · not in Content" : "",
+    share: kinds.map((r) => (r[1] ? Math.max(2, (100 * r[1]) / (x.engagements || Math.max(...kinds.map((i) => i[1])))) : 0)),
+    net: (o.days === "today" ? "Today " : "Net ") + (k.gained === null ? "—" : sign(k.gained)) };
 }
-const sameX = (v, t) => v.kpi[0] === t.value && v.kpi[2] === t.sub && v.synced === t.synced && v.facts.join() === t.facts.join() && v.engagements === t.engagements && v.kinds === t.kinds && v.promoted === t.promoted && v.foot.endsWith(t.foot);
+const sameX = (v, t) => v.kpi[0] === t.value && v.kpi[2] === t.sub && v.synced === t.synced && v.facts.join() === t.facts.join() && v.engagements === t.engagements && v.kinds === t.kinds && v.promoted === t.promoted && v.share.length === t.share.length && v.share.every((s, i) => Math.abs(s - t.share[i]) <= 1) && v.foot === t.foot;
 const REQUESTS = /\bFetches\b|Confirmed|Up to |, up to/;             // how a count of requests was once named
 const month = told(DATA.overview.scopes.public["30"]), now = DATA.overview.live.public.today, today = told(now);
 for (const mode of ["dark", "light"]) {
@@ -165,7 +174,7 @@ for (const mode of ["dark", "light"]) {
     }
     const v = await look(frame);
     check(`${name}: the headline is unique downloads`, v.kpi && v.kpi[0] === month.total && v.kpi[2] === month.sub, v.kpi);
-    check(`${name}: chart, funnel and card give the same figure`, v.tab === "Unique downloads" && v.chart === `Total ${month.total}` && /Unique downloads/.test(v.readout) &&
+    check(`${name}: chart, funnel and card give the same figure`, v.tab === "Unique downloads" && v.chart === `Total ${month.total}` && (v.readout === null ? month.total === "0" : /Unique downloads/.test(v.readout)) &&
       v.funnel.join("|") === `Unique downloads|${month.total}` && v.card.join("|") === `Unique downloads|${month.card}`, v);
     check(`${name}: the splits are the dataset's`, v.os === month.os && v.arch === month.arch && v.format === month.format && v.tarball.startsWith(month.tarball), v);
     check(`${name}: GitHub's files stay apart, a tone back`, v.github.join("|") === month.github && (!v.ink[0] || !v.ink[1] || v.ink[0] !== v.ink[1]), [v.github, v.ink]);
@@ -175,14 +184,14 @@ for (const mode of ["dark", "light"]) {
     const x = await lookX(frame), mx = DATA.overview.scopes.public["30"], tx = toldX(mx);
     check(`${name}: X is the dataset's in the headline, the card and the footer`, sameX(x, tx) && x.cut.length === 0, [x, tx]);
     check(`${name}: figures in a row of facts are level`, x.level.length === 12 && new Set(x.level).size === 1, x.level);
-    check(`${name}: KPI tiles fill every row`, x.rows.join() === (width > 600 ? "3,3,3" : "2,2,2,2,1") && x.short.every((d) => Math.abs(d) <= 1), [x.rows, x.short]);
+    check(`${name}: KPI tiles fill every row`, x.rows.join() === (width > 600 ? "3,3,3" : "2,2,2,2,1") && x.short.every((d) => Math.abs(d) <= 1) && (width > 600 || Math.abs(x.column) <= 1), [x.rows, x.short, x.column]);
     await shoot(page, frame, `view-${mode}-${width}`, "section[aria-labelledby=gr-x-h]");
 
     await press(frame, '#gr-seg-a [data-series="x_impressions"]');
     await press(frame, '#gr-seg-b [data-series="x_followers"]');
     const c = await lookX(frame), read = DATA.overview.series.public.x_followers.filter((p) => p[0] >= mx.window.start && p[0] <= mx.window.end).pop();
-    check(`${name}: X charts sum impressions and give the last count of followers`, c.a === "Total " + known(mx.metrics.discovery.x.impressions) && c.b === (read ? `${day(read[0])} ${num(read[1])}` : "—") &&
-      (read ? c.drawn[1] > 0 : c.said === "No snapshot in this window"), [c, read]);
+    check(`${name}: X charts sum impressions and give followers' net change`, c.a === "Total " + known(mx.metrics.discovery.x.impressions) && c.b === tx.net &&
+      c.charts === 0 && (read ? c.drawn[1] > 0 : c.said === "No snapshot in this window"), [c, read]);
     await shoot(page, frame, `view-x-${mode}-${width}`);
     await press(frame, '#gr-seg-a [data-series="pageviews"]');
     await press(frame, '#gr-seg-b [data-series="downloads"]');
@@ -220,6 +229,15 @@ for (const [what, change] of [["unique downloads", (o) => { delete o.metrics.dow
   await page.close();
 }
 
+// Between the widths above, one chart's header takes a second line before the other's.
+for (const width of [920, 900, 880, 800]) {
+  const { page, frame } = await open(width, "dark");
+  const heads = await frame.evaluate(() => ["a", "b"].map((s) => document.getElementById("gr-total-" + s).getBoundingClientRect().top - document.getElementById("gr-seg-" + s).getBoundingClientRect().bottom > 0));
+  check(`${width}: the charts are level`, (await lookX(frame)).charts === 0, heads);
+  if (width === 900) await shoot(page, frame, "view-dark-900");
+  await page.close();
+}
+
 // Nobody has read the X account yet: dashes, and every row still full.
 {
   const none = each(structuredClone(DATA.overview), (o) => {
@@ -232,7 +250,7 @@ for (const [what, change] of [["unique downloads", (o) => { delete o.metrics.dow
     check(`no X snapshot, ${width}: dashes, never 0`, sameX(v, toldX(none.scopes.public["30"])) && v.kpi[0] === "—" && v.facts.every((f) => f.includes("|—|")) && v.engagements === "Total —" && !v.promoted && new Set(v.level).size === 1, v);
     await press(frame, '#gr-seg-b [data-series="x_followers"]');
     const c = await lookX(frame);
-    check(`no X snapshot, ${width}: the chart says so`, c.b === "—" && c.said === "No snapshot in this window", c);
+    check(`no X snapshot, ${width}: the chart says so`, c.b === "Net —" && c.said === "No snapshot in this window", c);
     if (width === 960 || width === 340) await shoot(page, frame, `view-x-none-${width}`, "section[aria-labelledby=gr-x-h]");
     await page.close();
   }
