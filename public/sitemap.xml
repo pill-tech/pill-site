@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://pill.dev/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/privacy/</loc>
@@ -82,23 +82,31 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/amplitude/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/attio/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/buffer/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/close-crm/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/front/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/google-analytics/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/google-search-console/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/growthbook/</loc>
@@ -142,7 +150,7 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/posthog/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/pylon/</loc>
@@ -178,7 +186,7 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/zoho-desk/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/amazon-sp/</loc>
@@ -210,7 +218,11 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/ashby/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/bamboohr/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/deel/</loc>
@@ -226,23 +238,23 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/hibob/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/personio/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/remote-com/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/rippling/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/workable/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/alibaba-cloud/</loc>
@@ -318,31 +330,27 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/bruno/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/datadog/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/grafana/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/honeycomb/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/incident-io/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/launchdarkly/</loc>
-    <lastmod>2026-12-25</lastmod>
-  </url>
-  <url>
-    <loc>https://pill.dev/integrations/microsoft-sentinel/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/new-relic/</loc>
@@ -366,7 +374,7 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/sentry/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/splunk/</loc>
@@ -586,7 +594,7 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/imagemagick/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/mediainfo/</loc>
@@ -622,39 +630,47 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/blender/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/cadquery/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/canva/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/excalidraw/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/figma/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/figma-code-connect/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/freecad/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/gltf-tools/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/kicad/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/miro/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/openscad/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/browser-use-cloud/</loc>
@@ -682,35 +698,43 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/apple-calendar/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/cal-com/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/calendly/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/emails/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/fastmail/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/google-workspace/</loc>
     <lastmod>2026-12-26</lastmod>
   </url>
   <url>
+    <loc>https://pill.dev/integrations/microsoft-365/</loc>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
     <loc>https://pill.dev/integrations/zoho-mail/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/imessage/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/nextcloud-talk/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/slack/</loc>
@@ -718,15 +742,19 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/telegram/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/wacli/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/zoho-cliq/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/zoom/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/flighty/</loc>
@@ -754,11 +782,15 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/apple-notes/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/box/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/confluence/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/dropbox/</loc>
@@ -786,19 +818,19 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/notion/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/readwise/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/adeu/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/zoho-workdrive/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/pandoc/</loc>
@@ -902,31 +934,35 @@
   </url>
   <url>
     <loc>https://pill.dev/integrations/airtable/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/apple-reminders/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/asana/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/canny/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/clickup/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/dovetail/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/integrations/jira/</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/linear/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-26</lastmod>
   </url>
   <url>
     <loc>https://pill.dev/integrations/monday-com/</loc>

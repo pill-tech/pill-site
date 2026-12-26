@@ -2,7 +2,7 @@
   "$schema_version": 1,
   "baseline": {
     "pill_repo": "pill-tech/pill",
-    "integration_count": 242,
+    "integration_count": 248,
     "quickbooks_preserved_verbatim": true,
     "spec_wiki_slug": "marketing/pill.dev-site/seo-integration-pages-spec"
   },
@@ -511,6 +511,7 @@
       "australia-legislation": "Public legislative data is sourced from the Australian Government Federal Register of Legislation. Pill is made by Pill Technologies OÜ, which is not affiliated with the Australian Government.",
       "aws": "Amazon Web Services and AWS are trademarks of Amazon.com, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Amazon.",
       "azure": "Microsoft and Azure are trademarks of Microsoft Corporation. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Microsoft.",
+      "bamboohr": "BambooHR is a registered trademark of Bamboo HR LLC. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by BambooHR.",
       "canada-laws": "Public statutory texts are sourced from the Government of Canada Justice Laws Website. Pill is made by Pill Technologies OÜ, which is not affiliated with the Government of Canada.",
       "confluence": "Atlassian and Confluence are trademarks of Atlassian Pty Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Atlassian.",
       "courtlistener": "CourtListener is operated by the Free Law Project. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by the Free Law Project.",
@@ -533,6 +534,7 @@
       "jira": "Atlassian and Jira are trademarks of Atlassian Pty Ltd. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Atlassian.",
       "korea-law": "Public Korean statutory texts are sourced from the Ministry of Government Legislation National Law Information Center. Pill is made by Pill Technologies OÜ, which is not affiliated with the Government of South Korea.",
       "linode": "Linode and Akamai are trademarks of Akamai Technologies, Inc. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Akamai.",
+      "microsoft-365": "Microsoft, Microsoft 365, Outlook, OneDrive, Excel, SharePoint and Teams are trademarks of Microsoft Corporation. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Microsoft.",
       "microsoft-sentinel": "Microsoft and Microsoft Sentinel are trademarks of Microsoft Corporation. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by Microsoft.",
       "ncbi-datasets": "Public genomic data is sourced from the National Center for Biotechnology Information (NCBI). Pill is made by Pill Technologies OÜ, which is not affiliated with NCBI or NIH.",
       "openalex": "Scholarly metadata is sourced from OpenAlex, operated by OurResearch. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by OurResearch.",
@@ -755,6 +757,15 @@
         "Choose Connect, and enter the code Pill shows on Microsoft’s device sign-in page."
       ]
     },
+    "bamboohr": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Ask a BambooHR admin to turn on AI Connectors, under Settings, Apps, and to pick who may connect.",
+        "Choose Connect. In BambooHR’s Developer Portal, create an app with the redirect address Pill shows, and allow the mcp scope plus the data agents should reach.",
+        "Enter your company subdomain and the app’s Client ID and Client secret, then sign in to BambooHR. If the page you land on shows an error, paste its address into Pill."
+      ],
+      "access": "You sign in on BambooHR’s own page, through an app you create there. Pill never sees your password, and agents see only what your own BambooHR account may see."
+    },
     "better-stack": {
       "steps": [
         "Choose Connect, sign in with your Better Stack account and approve access."
@@ -824,10 +835,23 @@
         "Choose Connect, sign in to Cal.com, and approve what it says it will share."
       ]
     },
+    "calendly": {
+      "steps": [
+        "Choose Connect, sign in to Calendly and approve the access it shows. If the page you land on does not load, paste its address into Pill."
+      ],
+      "access": "You sign in on Calendly’s own page, and Pill never sees your password. Calendly grants reading and changing together; at Read-only, agents get only the tools Calendly marks read-only."
+    },
     "canny": {
       "steps": [
         "Choose Connect, sign in with Canny, and authorize Pill for your workspace."
       ]
+    },
+    "canva": {
+      "steps": [
+        "Choose Connect, sign in to Canva and approve the access it shows.",
+        "If the page you land on does not load, paste its address into Pill. Brand kits, brand templates and resizing need Canva Pro or above."
+      ],
+      "access": "You sign in on Canva’s own page, and Pill never sees your password. That page can list more than Read-only uses; at that level, agents get only the tools Canva marks read-only."
     },
     "circleci": {
       "fact": "Personal API token",
@@ -860,11 +884,12 @@
       ]
     },
     "confluence": {
-      "fact": "API token",
       "steps": [
-        "In your Atlassian account, create an API token.",
-        "Choose Connect, and enter your Atlassian site, the email you sign in with and the token."
-      ]
+        "Check that your site is on Confluence Cloud. Confluence Data Center does not work with this integration.",
+        "Choose Connect, sign in with your Atlassian account, pick the sites to share and approve.",
+        "If Atlassian blocks the sign-in, ask an organization admin to add your Hub’s https:// address in Atlassian Administration, under Connectors, Atlassian MCP server, Add domain."
+      ],
+      "access": "You sign in on Atlassian’s own page and pick the sites Pill may reach. It never sees your password. Sites in another organization need a sign-in of their own."
     },
     "contabo": {
       "fact": "Client ID, API user and API password",
@@ -1094,11 +1119,13 @@
       "access": "You approve a one-time code in your browser, or give Pill a personal access token. A token’s scopes are the most Pill can do with it."
     },
     "google-analytics": {
-      "fact": "Service account key",
+      "fact": "OAuth 2.0, with your own app",
       "steps": [
-        "In Google Cloud, create a service account key. Add the account’s email as a Viewer on each Analytics property agents may read.",
-        "Choose Connect and give Pill the key file."
-      ]
+        "Choose Connect. Pill links to the pages you need in Google Cloud: turn on the Google Analytics Data API and Admin API, then create a Desktop OAuth client in the same project.",
+        "On a personal account, make the client in Google’s Personal Mode. On a Google Workspace work account, choose Audience Internal.",
+        "Paste its client ID and client secret, then sign in with Google. If the page you land on does not load, paste its address into Pill."
+      ],
+      "access": "You sign in on Google’s own page, through an app you create there. Pill asks for read-only Analytics access alone, and never sees your password."
     },
     "google-places": {
       "fact": "API key",
@@ -1108,11 +1135,13 @@
       ]
     },
     "google-search-console": {
-      "fact": "Service account key",
+      "fact": "OAuth 2.0, with your own app",
       "steps": [
-        "In Google Cloud, create a service account key. Add the account’s email as a user on each Search Console property agents may read.",
-        "Choose Connect and give Pill the key file."
-      ]
+        "Choose Connect. Pill links to the pages you need in Google Cloud: turn on the Google Search Console API, then create a Desktop OAuth client in the same project.",
+        "On a personal account, make the client in Google’s Personal Mode. On a Google Workspace work account, choose Audience Internal.",
+        "Paste its client ID and client secret, then sign in with Google. If the page you land on does not load, paste its address into Pill."
+      ],
+      "access": "You sign in on Google’s own page, through an app you create there. Pill asks for read-only Search Console access alone, and never sees your password."
     },
     "google-workspace": {
       "fact": "OAuth 2.0, with your own app",
@@ -1251,11 +1280,12 @@
       ]
     },
     "jira": {
-      "fact": "API token",
       "steps": [
-        "In your Atlassian account, create an API token.",
-        "Choose Connect, and enter your Atlassian site, the email you sign in with and the token. A default project and board are optional."
-      ]
+        "Check that your site is on Jira Cloud. Jira Data Center does not work with this integration.",
+        "Choose Connect, sign in with your Atlassian account, pick the sites to share and approve.",
+        "If Atlassian blocks the sign-in, ask an organization admin to add your Hub’s https:// address in Atlassian Administration, under Connectors, Atlassian MCP server, Add domain."
+      ],
+      "access": "You sign in on Atlassian’s own page and pick the sites Pill may reach. It never sees your password. Sites in another organization need a sign-in of their own."
     },
     "klaviyo": {
       "steps": [
@@ -1282,7 +1312,7 @@
     },
     "linear": {
       "steps": [
-        "Choose Connect, sign in with Linear, and approve Pill for your workspace."
+        "Choose Connect, sign in with Linear, then pick the workspace and the teams Pill may reach."
       ]
     },
     "linode": {
@@ -1303,6 +1333,13 @@
         "Choose Connect, sign in to Mercury, pick the account to share and approve access."
       ]
     },
+    "microsoft-365": {
+      "steps": [
+        "Choose Connect and pick your account type: Personal, or Work or school.",
+        "Enter the code Pill shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, or the client ID of your own Entra app."
+      ],
+      "access": "You approve a one-time code on Microsoft’s own page, and Pill never sees your password. Microsoft asks for what Standard needs at either level; at Read-only, Pill keeps agents to reading."
+    },
     "microsoft-sentinel": {
       "fact": "Your own Entra app, with a client secret",
       "steps": [
@@ -1310,6 +1347,13 @@
         "Choose Connect, and enter your tenant ID, the app’s client ID, your subscription ID and a client secret."
       ],
       "access": "You register your own app in Microsoft Entra ID and give Pill its client secret. The access you give that app is the most Pill can have."
+    },
+    "miro": {
+      "steps": [
+        "On a Miro Enterprise plan, ask an admin to turn MCP on for your team, under Admin settings, Apps and integrations, MCP.",
+        "Choose Connect, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, paste its address into Pill."
+      ],
+      "access": "You sign in on Miro’s own page and pick one team. Pill never sees your password. Miro grants reading and changing together; at Read-only, agents get only the tools Miro marks read-only."
     },
     "mixpanel": {
       "steps": [
@@ -1462,7 +1506,8 @@
     "posthog": {
       "steps": [
         "Choose Connect, sign in with your PostHog account and approve access. US and EU accounts both work."
-      ]
+      ],
+      "access": "You sign in on PostHog’s own page, and Pill never sees your password. PostHog asks for the same broad access at either level; at Read-only, agents get only its reading tool."
     },
     "productboard": {
       "steps": [
@@ -1583,7 +1628,7 @@
     },
     "sentry": {
       "steps": [
-        "Choose Connect, sign in with Sentry, and choose what Pill may do on its consent page."
+        "Choose Connect, sign in with Sentry, and choose what Pill may do on its consent page. For Read-only, leave only Inspect Issues & Events ticked."
       ]
     },
     "shiphero": {
@@ -1835,6 +1880,15 @@
         "Sign in with your Zoho account and approve the access Zoho asks for."
       ]
     },
+    "zoom": {
+      "fact": "OAuth 2.0, with your own app",
+      "steps": [
+        "Choose Connect and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App and turn on Use Public Client OAuth.",
+        "Add the redirect address Pill shows, to the app’s OAuth allow list too, then only the scopes Pill lists for the level you picked.",
+        "Paste the app’s Public client ID, then sign in with Zoom. If the page you land on does not load, paste its address into Pill."
+      ],
+      "access": "You sign in on Zoom’s own page, through an app you create there. Pill never sees your password, and refuses a Read-only sign-in from an app that can also make changes."
+    },
     "zotero": {
       "fact": "Read-only private key",
       "steps": [
@@ -1844,6 +1898,8 @@
     }
   },
   "hosts": {
+    "confluence": "Atlassian’s servers",
+    "jira": "Atlassian’s servers",
     "splunk": "your own Splunk"
   },
   "factsFor": {
@@ -1857,6 +1913,9 @@
     "bigcapital": {
       "Shared with": "Your own server, and your AI provider"
     },
+    "confluence": {
+      "Shared with": "Atlassian, and your AI provider"
+    },
     "defectdojo": {
       "Shared with": "Your own server, and your AI provider"
     },
@@ -1868,6 +1927,9 @@
     },
     "forgejo": {
       "Shared with": "Your own server, and your AI provider"
+    },
+    "jira": {
+      "Shared with": "Atlassian, and your AI provider"
     },
     "nextcloud-files": {
       "Shared with": "Your own server, and your AI provider"
@@ -2001,6 +2063,14 @@
       "AKS",
       "Entra ID"
     ],
+    "bamboohr": [
+      "Bamboo HR",
+      "HRIS",
+      "HR system",
+      "people directory",
+      "time off",
+      "PTO"
+    ],
     "beancount": [
       "bean-query",
       "Plain-text accounting",
@@ -2066,6 +2136,12 @@
       "booking page",
       "meeting scheduler"
     ],
+    "calendly": [
+      "scheduling links",
+      "appointment booking",
+      "booking page",
+      "meeting scheduler"
+    ],
     "canada-laws": [
       "Justice Laws",
       "lois du Canada",
@@ -2075,6 +2151,12 @@
     "canny": [
       "feature requests",
       "customer feedback"
+    ],
+    "canva": [
+      "graphic design",
+      "social media graphics",
+      "presentations",
+      "Canva Pro"
     ],
     "circleci": [
       "Circle CI"
@@ -2111,6 +2193,11 @@
       "Stable Diffusion",
       "Image Generation",
       "Video Generation"
+    ],
+    "confluence": [
+      "Atlassian",
+      "team wiki",
+      "knowledge base"
     ],
     "conftest": [
       "OPA policy tests",
@@ -2364,8 +2451,21 @@
       "Draco",
       "KTX2"
     ],
+    "google-analytics": [
+      "GA4",
+      "Google Analytics 4",
+      "web analytics",
+      "website traffic"
+    ],
     "google-places": [
       "Google Maps"
+    ],
+    "google-search-console": [
+      "GSC",
+      "Webmaster Tools",
+      "SEO",
+      "search rankings",
+      "sitemaps"
     ],
     "google-workspace": [
       "Gmail",
@@ -2486,6 +2586,11 @@
       "Japanese statutes",
       "Constitution of Japan"
     ],
+    "jira": [
+      "Atlassian",
+      "issue tracker",
+      "scrum board"
+    ],
     "jupyter": [
       "nbconvert",
       "ipynb",
@@ -2549,12 +2654,30 @@
       "bank account",
       "treasury"
     ],
+    "microsoft-365": [
+      "Office 365",
+      "M365",
+      "Outlook",
+      "OneDrive",
+      "SharePoint",
+      "Microsoft Teams",
+      "Excel",
+      "OneNote",
+      "Microsoft To Do",
+      "Microsoft Planner"
+    ],
     "microsoft-sentinel": [
       "Azure Sentinel",
       "SIEM",
       "KQL",
       "Log Analytics",
       "Azure Monitor"
+    ],
+    "miro": [
+      "whiteboard",
+      "sticky notes",
+      "brainstorming",
+      "mind maps"
     ],
     "mixpanel": [
       "product analytics"
@@ -2973,6 +3096,12 @@
       "WorkDrive",
       "team drive"
     ],
+    "zoom": [
+      "Zoom Meetings",
+      "Zoom Workplace",
+      "video calls",
+      "cloud recordings"
+    ],
     "zotero": [
       "reference manager",
       "bibliography",
@@ -3080,6 +3209,11 @@
       "Monitor production Key Vault certificates and secrets weekly, flag anything expiring within 45 days alongside dependent services, and prepare a rotation checklist.",
       "Cross-reference AKS cluster health, pod restarts, and storage account diagnostics after each deploy, and assemble a root-cause brief whenever latency degrades."
     ],
+    "bamboohr": [
+      "Check who is out in BambooHR over the next six weeks, holidays included, find the teams left short, and draft a cover plan for each manager to confirm.",
+      "Review every open role in BambooHR each Friday, list applicants waiting over a week by hiring manager, and draft the comments to post once I approve.",
+      "Audit BambooHR before review season: find people with no manager or no current goals, group them by department, and prepare the fixes for my approval."
+    ],
     "beancount": [
       "Run full Beancount balance assertions across ledger.beancount after every import, isolate broken postings or currency mismatches, and compile a reconciliation sheet.",
       "Reconcile March bank CSV statements against our Beancount journal line by line, flag unmatched or duplicate entries, and prepare categorized postings to review.",
@@ -3160,6 +3294,11 @@
       "Balance my Customer Discovery availability across next Tuesday and Wednesday, spot back-to-back fatigue, and stage adding 15-minute buffers to Intro Call for approval.",
       "Analyze monthly Cal.com booking volume, no-show rates, and cancellation patterns by event type to recommend smarter scheduling windows."
     ],
+    "calendly": [
+      "Read this week’s Calendly bookings every Monday, look each guest up in our CRM and my past notes, and write a one-page brief for every call.",
+      "Find everyone who cancelled in Calendly this quarter and never rebooked, then draft each a short note with a one-time booking link for my approval.",
+      "Before my leave in March, list the Calendly meetings it clashes with, draft a note to each guest, and close those days to bookings once I approve."
+    ],
     "canada-laws": [
       "Audit our Canadian customer onboarding flow against section 5 of PIPEDA pinned to its exact revision date, flagging any missing consent disclosures.",
       "Compare the official English and French texts of section 91 of the Constitution Act, 1867 side by side and highlight nuance differences for our legal memo.",
@@ -3169,6 +3308,11 @@
       "Cluster duplicate customer feature requests across our Canny board every week, rank themes by requesting account value, and queue merge proposals for approval.",
       "Cross-reference our top 20 upvoted Canny posts against shipped commits and open milestones so we know which customers to notify after every release.",
       "Draft grounded status updates on Canny posts shipped in version 1.0, linking real changelog details and holding every public post for my approval."
+    ],
+    "canva": [
+      "Fill our Canva event template once for each city on the tour sheet, keep the copies in one folder, and export the print PDFs once I approve.",
+      "Read every open comment on our Canva launch deck, make the edits people agreed on as a draft, and show me what changed before saving it.",
+      "Check our Canva folder of shop posters against this month’s price list, find any with an old price or date, and prepare corrected copies for my review."
     ],
     "circleci": [
       "Track flaky tests across the last 100 CircleCI runs, isolate the root race conditions in code, and open targeted stabilization PRs for the top offenders.",
@@ -3448,7 +3592,7 @@
     "google-search-console": [
       "Diagnose Google Search Console every Monday for pages losing organic clicks over the last 28 days, correlate drops with query shifts, and list recovery fixes.",
       "Find high-impression queries ranking positions 6 to 15 with weak CTR in Search Console, then draft sharper titles and meta descriptions for each page.",
-      "Sweep our site's indexing, coverage, and canonical warnings in Google Search Console weekly and produce a prioritized technical SEO fix list."
+      "Inspect our ten most clicked pages in Search Console each week for indexing and canonical problems, check our sitemaps for errors, and rank the fixes."
     ],
     "google-workspace": [
       "Sweep Gmail and Google Drive before month-end close to gather every Q1 supplier invoice, flag unpaid balances, and organize PDFs into our close folder.",
@@ -3645,10 +3789,20 @@
       "Reconcile March Mercury transactions against emailed vendor invoices and accounting records to catch duplicate bills or missing tax receipts early.",
       "Verify the invoice amount, IBAN, and contract trail for our Estonian accounting firm, then draft the €1,450 transfer to wait for my approval in Mercury."
     ],
+    "microsoft-365": [
+      "Go through my Outlook inbox each morning, match supplier emails to the orders workbook in OneDrive, and save reply drafts for anything late or short.",
+      "Before Monday’s board call, pull the figures from our Excel workbook in OneDrive, note what moved since last week, and draft the update for my approval.",
+      "Collect every decision and promise from this week’s Teams project chats, add mine to To Do with due dates, and draft the recap email for my approval."
+    ],
     "microsoft-sentinel": [
       "Hunt across Microsoft Sentinel SigninLogs every morning for impossible-travel logins, MFA fatigue bursts, or anomalous token use, and file a prioritized brief.",
       "Correlate all High-severity Sentinel incidents from the last 48 hours across affected hosts, identities, and alert timelines into an executive containment plan.",
       "Analyze recurring Sentinel alerts over the last 30 days to separate true threat patterns from false positives and compile rule-tuning recommendations."
+    ],
+    "miro": [
+      "Group the sticky notes on our Miro retro board into themes, work out an owner and date for each action, and add them as a table once I approve.",
+      "Turn our refund policy into a Miro flow diagram with every decision and dead end, then list the questions the policy leaves open.",
+      "Compare the roadmap on our Miro planning board with what shipped this month, and draft a comment for my approval on every item that slipped."
     ],
     "mixpanel": [
       "Compare 7-day and 30-day retention between Mac and Linux installers in Mixpanel every week and pinpoint which first-session actions predict long-term retention.",
@@ -4184,6 +4338,11 @@
       "Catalog our Shared Legal team folder in Zoho WorkDrive quarterly to collect signed partner agreements and log renewal dates into our ops tracker.",
       "Summarize every asset updated in our Brand Assets WorkDrive folder over the last seven days so marketing knows which finals are approved to ship.",
       "Package our finalized launch press kit, upload it cleanly into Marketing / Releases on Zoho WorkDrive, and wait for my sign-off before sharing externally."
+    ],
+    "zoom": [
+      "Read the transcripts of this month’s Zoom customer calls, group the requests and objections by theme, and quote who said what in one brief.",
+      "After each Zoom project call, turn its summary into decisions and tasks with owners, then flag what last week’s call promised and nobody has done.",
+      "Find the Zoom meetings that clash with our new release dates, propose a better time for each, and move them once I approve."
     ],
     "zotero": [
       "Synthesize methodology, trade-offs, and key findings across all saved CRDT and local-first papers in my Zotero library into a cited literature brief.",

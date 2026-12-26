@@ -2,7 +2,7 @@
 //   act    the directory's search, categories and marks, with and without script, by keyboard and on a phone; one integration's page
 //   bar    the shared bar at the widths where its links and its buttons come closest: a tap on each lands on it
 //   sweep  every page at six widths: its title on two lines (three on a phone), nothing wider than the window, no error
-//   look   ten pages, light and dark, at three widths: axe-core, and a picture of each in OUT
+//   look   sixteen pages, light and dark, at three widths: axe-core, and a picture of each in OUT
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/integrations node ops/tests/e2e/integrations.mjs [act] [bar] [sweep] [look]
@@ -92,7 +92,7 @@ async function act() {
     }),
     check('a name comes first, by either of its names', {}, async p => {
       await p.goto(HUB);
-      for (const [q, want] of [['outlook', /^Email$/], ['gmail', /^(?:Email|Google Workspace)$/], ['kubectl', /^Kubernetes$/], ['terraform', /^OpenTofu$/], ['whatsapp', /^WhatsApp$/], ['obsidian', /^Local Notes$/], ['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/]]) {
+      for (const [q, want] of [['outlook', /^(?:Email|Microsoft 365)$/], ['gmail', /^(?:Email|Google Workspace)$/], ['kubectl', /^Kubernetes$/], ['terraform', /^OpenTofu$/], ['whatsapp', /^WhatsApp$/], ['obsidian', /^Local Notes$/], ['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/], ['ga4', /^Google Analytics$/], ['webmaster tools', /^Google Search Console$/], ['hris', /^BambooHR$/], ['jira', /^Jira$/], ['confluence', /^Confluence$/], ['atlassian', /^(?:Confluence|Jira|Trello)$/], ['office 365', /^Microsoft 365$/], ['sharepoint', /^Microsoft 365$/], ['whiteboard', /^Miro$/], ['video calls', /^Zoom$/], ['appointment booking', /^Calendly$/], ['graphic design', /^Canva$/]]) {
         await search(p, q);
         const names = await found(p);
         assert.match(names[0] || '', want, `${q}: ${names.slice(0, 4)}`);
@@ -118,8 +118,10 @@ async function act() {
       await shot(p, 'nothing');
       await p.click('.ig-none .ig-clear');
       assert.equal(await groups(p), 8);
-      await search(p, 'jira');
-      assert.ok(!(await found(p)).includes('Jira'));
+      for (const [q, held] of [['netlify', 'Netlify'], ['microsoft sentinel', 'Microsoft Sentinel']]) {
+        await search(p, q);
+        assert.ok(!(await found(p)).includes(held), held);
+      }
     }),
     check('a category shows itself alone, narrows a search, and is in the address', {}, async p => {
       await p.goto(HUB);
@@ -170,8 +172,9 @@ async function act() {
       await p.goto(HUB);
       await search(p, 'slack');
       assert.equal((await found(p))[0], 'Slack');
-      await search(p, 'outlook');
-      assert.match(await p.textContent('#ig-n'), /No name or summary has “outlook”/);
+      // A word only Email's other names have, which come with the prompts.
+      await search(p, 'hotmail');
+      assert.match(await p.textContent('#ig-n'), /No name or summary has “hotmail”/);
       assert.ok(await p.locator('.ig-part').isVisible());
       assert.equal(await p.locator('.ig-none p').isVisible(), false);
       await shot(p, 'part');
@@ -450,7 +453,7 @@ async function sweep() {
 async function look() {
   const queue = [];
   // One of each way to run and sign in, the directory, and the page they are all shaped after.
-  for (const s of ['', 'quickbooks/', 'github/', 'stripe/', 'apple-notes/', 'coingecko/', 'agent-browser/', 'shopify/', 'slack/', 'browser-use-cloud/'])
+  for (const s of ['', 'quickbooks/', 'github/', 'stripe/', 'apple-notes/', 'coingecko/', 'agent-browser/', 'shopify/', 'slack/', 'browser-use-cloud/', 'bamboohr/', 'google-search-console/', 'jira/', 'microsoft-365/', 'miro/', 'zoom/'])
     for (const [w, width, height] of [['desktop', 1440, 900], ['tablet', 834, 1194], ['phone', 390, 844]])
       for (const colorScheme of ['light', 'dark']) queue.push({s, w, width, height, colorScheme});
   await Promise.all(Array.from({length: 6}, async () => {
@@ -459,7 +462,7 @@ async function look() {
       const context = await browser.newContext({viewport: {width: j.width, height: j.height}, colorScheme: j.colorScheme, reducedMotion: 'reduce', bypassCSP: true}), page = await context.newPage();
       await page.goto(HUB + j.s, {waitUntil: 'networkidle'});
       await shot(page, name);
-      if (['', 'github/', 'agent-browser/'].includes(j.s)) await page.screenshot({path: join(OUT, name + '-full.jpg'), fullPage: true, type: 'jpeg', quality: 60});
+      if (['', 'github/', 'agent-browser/', 'bamboohr/', 'google-search-console/'].includes(j.s)) await page.screenshot({path: join(OUT, name + '-full.jpg'), fullPage: true, type: 'jpeg', quality: 60});
       await page.evaluate(AXE);
       const {violations} = await page.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
       for (const v of violations) fail(`${name}: axe ${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`);

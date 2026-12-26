@@ -23,7 +23,8 @@
 .ig-top .button{display:inline-flex;align-items:center;margin-top:clamp(22px,2vw,30px)}
 /* Its rows stand close, so the search and the first of the categories are on the first screen of a laptop. */
 .ig-top .facts{row-gap:8px;margin-top:clamp(22px,1.95vw,32px)}
-.ig-wall{display:grid;grid-template-columns:repeat(21,minmax(0,1fr))}
+/* As many to a row as leaves no gap in the last one: 240 marks are 12 rows of 20. */
+.ig-wall{display:grid;grid-template-columns:repeat(20,minmax(0,1fr))}
 .ig-wall a{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--fg);transition:opacity .28s,transform .28s var(--out),background-color .18s}
 .ig-wall svg{width:64%;height:64%}
 .ig-wall .off{opacity:.13}

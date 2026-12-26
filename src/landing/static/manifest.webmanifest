@@ -1,7 +1,7 @@
 {
   "name": "Pill",
   "short_name": "Pill",
-  "description": "Free, open-source AI workspace for macOS and Linux. Every project is its own hive mind with shared memory, parallel threads, and 231 built-in integrations.",
+  "description": "Free, open-source AI workspace for macOS and Linux. Every project is its own hive mind with shared memory, parallel threads, and {{count}} built-in integrations.",
   "start_url": "/",
   "theme_color": "#0d0e0e",
   "background_color": "#0d0e0e",

@@ -64,12 +64,22 @@ describe('what is published', {concurrency: true}, () => {
     const steps = s => (read(`public/integrations/${s}/index.html`).match(/<ol class="doc-steps">[\s\S]*?<\/ol>/) || [''])[0].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
     for (const [s, ...want] of [
       ['wp-cli', 'application password', 'over SSH'], ['inbody', 'country code', 'phone number', 'password'], ['nextcloud-files', 'app password', 'username'], ['nextcloud-talk', 'app password', 'username'],
-      ['contabo', 'Client ID', 'API user', 'API password'], ['microsoft-sentinel', 'Entra ID', 'subscription ID', 'client secret'], ['splunk', 'Install the Splunk MCP Server app', 'MCP server URL'],
+      ['contabo', 'Client ID', 'API user', 'API password'], ['splunk', 'Install the Splunk MCP Server app', 'MCP server URL'],
       ['flighty', 'Mac with Flighty signed in', 'iPhone'], ['telegram', 'QR code', 'phone number', 'session string', 'API ID', 'API hash'],
       ['emails', 'For Google, enter your address and the client ID and client secret', 'For Microsoft, enter your address and your own app’s client ID', 'client secret only if', 'Gmail, Outlook, iCloud or Fastmail with an app password', 'For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password'],
       ['gcp', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['firebase', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['stripe-link', 'payments, insights or both', 'phrase'],
       ['shopify', 'Linux machine', 'myshopify.com', 'Approve read access'], ['aws', 'IAM Identity Center', 'access key'], ['cloudflare', 'Cloudflare account', 'API token'], ['gitlab', 'through your browser', 'personal access token'],
       ['slack', 'your own private app', 'Client ID'], ['google-workspace', 'your own OAuth client'],
+      ['bamboohr', 'BambooHR admin to turn on AI Connectors', 'redirect address', 'mcp scope', 'company subdomain', 'Client ID and Client secret', 'paste its address into Pill'],
+      ['google-analytics', 'Google Analytics Data API and Admin API', 'Desktop OAuth client', 'Personal Mode', 'Audience Internal', 'client ID and client secret', 'paste its address into Pill'],
+      ['jira', 'Jira Cloud', 'Jira Data Center does not work', 'sign in with your Atlassian account', 'your Hub’s https:// address', 'Add domain'],
+      ['confluence', 'Confluence Cloud', 'Confluence Data Center does not work', 'sign in with your Atlassian account', 'your Hub’s https:// address', 'Add domain'],
+      ['microsoft-365', 'Personal, or Work or school', 'the code Pill shows', 'an admin’s approval', 'your own Entra app'],
+      ['calendly', 'sign in to Calendly', 'paste its address into Pill'], ['canva', 'sign in to Canva', 'paste its address into Pill', 'Canva Pro'],
+      ['miro', 'Enterprise plan', 'turn MCP on', 'pick the team', 'paste its address into Pill'],
+      ['zoom', 'User-managed General App', 'Use Public Client OAuth', 'redirect address Pill shows', 'allow list', 'scopes Pill lists', 'Public client ID', 'paste its address into Pill'],
+      ['linear', 'the teams Pill may reach'], ['sentry', 'For Read-only, leave only Inspect Issues'],
+      ['google-search-console', 'Google Search Console API', 'Desktop OAuth client', 'Personal Mode', 'Audience Internal', 'client ID and client secret', 'paste its address into Pill'],
     ]) for (const w of want) assert.ok(steps(s).includes(w), `${s}: no "${w}" in ${steps(s)}`);
     for (const e of manifest.integrations) {
       const signsIn = e.sign_in[0] !== 'none', name = e.name.replaceAll('&', '&amp;');
@@ -117,6 +127,43 @@ describe('what is published', {concurrency: true}, () => {
     // No other page has a lead, or the anchor only a lead links to.
     assert.deepEqual(manifest.integrations.map(e => e.slug).filter(s => setup[s]?.lead).sort(), ['google-workspace', 'slack']);
     for (const {slug: s} of manifest.integrations) if (!setup[s]?.lead) assert.ok(!html(s).includes(' id="setup"') && html(s).includes('<div class="ig-box">') && html(s).split('class="ig-pill"').length === 2, s);
+  });
+  test('Google Analytics and Search Console sign in with the reader’s own Google client, never a key file, and only read', () => {
+    for (const s of ['google-analytics', 'google-search-console']) {
+      const page = read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      assert.ok(!/service account|key file/i.test(page), s);
+      assert.match(page, /Sign-in OAuth 2\.0, with your own app/, s);
+      assert.match(page, /Access levels Read-only Accounts/, s);
+    }
+  });
+  test('Jira and Confluence sign in with Atlassian in the browser, never with a token, and name whose servers they reach', () => {
+    for (const s of ['jira', 'confluence']) {
+      const page = read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+      assert.ok(!/API token/i.test(page), s);
+      assert.match(page, /Sign-in OAuth 2\.0 Runs on Atlassian’s servers Access levels Read-only, Standard /, s);
+      assert.match(page, /Shared with Atlassian, and your AI provider/, s);
+    }
+  });
+  test('where a service grants more than Read-only uses, the page says who holds the level', () => {
+    const page = s => read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const s of ['posthog', 'calendly', 'canva', 'miro', 'microsoft-365', 'zoom']) {
+      assert.match(page(s), /Access levels Read-only, Standard /, s);
+      assert.match(page(s), /Signing in You [^.]+\..*(?:at Read-only, |at that level, |refuses a Read-only sign-in).* Access Read-only or Standard, set for each project/, s);
+    }
+  });
+  test('the wall of marks leaves as few gaps in its last row as any width near it would', () => {
+    const cols = +read('src/landing/css/integrations.css').match(/\.ig-wall\{[^}]*repeat\((\d+),/)[1], gaps = n => (n - manifest.count % n) % n;
+    const near = Array.from({length: 9}, (_, i) => 18 + i), least = Math.min(...near.map(gaps));
+    assert.ok(near.includes(cols) && gaps(cols) === least, `${manifest.count} marks, ${cols} to a row, leave ${gaps(cols)} gaps; ${near.filter(n => gaps(n) === least).join(' or ')} to a row leave ${least}`);
+  });
+  test('the app manifest gives the same count as the pages', () => {
+    assert.match(JSON.parse(read('public/manifest.webmanifest')).description, new RegExp(`\\b${manifest.count} built-in integrations`));
+  });
+  test('a page taken down while the hub holds its integration back sends its readers to the directory, for now', () => {
+    const rules = read('public/_redirects').split('\n').filter(l => l.startsWith('/integrations/')).map(l => l.split(' '));
+    // Both forms of the address, and never a 301: a browser keeps one, and would pass over the page once it is back.
+    assert.deepEqual(rules, ['/integrations/microsoft-sentinel', '/integrations/microsoft-sentinel/'].map(from => [from, '/integrations/', '302']));
+    for (const [from] of rules) assert.ok(manifest.held.includes(from.split('/')[2]), `${from} is offered again: take its redirect out`);
   });
   test('one the hub holds back has its steps ready, so it can be published the day it is offered', () => {
     const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json'));

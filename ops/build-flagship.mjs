@@ -224,10 +224,11 @@ function page(pg) {
   return `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body class="p-${pg.key.replaceAll('/', '-')}">\n${nav}\n${body}\n${foot}\n</body>\n</html>\n`;
 }
 
-// Everything in src/landing/static/ is copied as it is: favicons, icons, manifest, fonts, og.png.
+// Everything in src/landing/static/ is copied as it is: favicons, icons, fonts, og.png. The manifest alone has a count to fill in.
 const walk = d => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]);
 const OUT = {};
 for (const f of walk(join(src, 'static'))) OUT[relative(join(src, 'static'), f)] = rd(f);
+OUT['manifest.webmanifest'] = Buffer.from(counted(OUT['manifest.webmanifest'].toString()));
 for (const [f, s] of Object.entries(BUNDLES)) OUT[f] = Buffer.from(s);
 for (const pg of PAGES) OUT[pg.file] = Buffer.from(page(pg));
 

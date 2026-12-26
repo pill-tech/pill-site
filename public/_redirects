@@ -8,3 +8,7 @@
 # Press kit v1.0, with or without the slash the other pages end in.
 /press-kit /assets/pill-press-kit-v1.0.zip 302
 /press-kit/ /assets/pill-press-kit-v1.0.zip 302
+# Microsoft Sentinel, which the hub holds back for now (HIDDEN_BUILT_IN_INTEGRATIONS): its page's address goes to the directory. A 302,
+# so no browser remembers it once the page is back; these two lines go the day the build makes that page again.
+/integrations/microsoft-sentinel /integrations/ 302
+/integrations/microsoft-sentinel/ /integrations/ 302

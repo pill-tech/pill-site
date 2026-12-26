@@ -1,6 +1,6 @@
 # Pill
 
-> What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for macOS and Linux. In each project, your agents share one memory and work in parallel: what one learns, the others can use, and only what needs your yes comes back to you. It comes with 231 built-in integrations, from Google Workspace to GitHub. Free and open source under the MIT License.
+> What if all your agents operated as a singular hive mind? Pill is a free, open-source AI workspace for macOS and Linux. In each project, your agents share one memory and work in parallel: what one learns, the others can use, and only what needs your yes comes back to you. It comes with 240 built-in integrations, from Google Workspace to GitHub. Free and open source under the MIT License.
 
 Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev. Every statement below is taken from the pages it links to.
 
@@ -24,7 +24,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - Just text it: alongside your projects, a personal assistant lives in iMessage, WhatsApp or Telegram. It handles your own life in a space of its own, and texts you when something in a project is urgent; the rest waits in your Inbox.
 - Bring the AI you already pay for: sign in with a Claude, ChatGPT or Gemini subscription, or add an API key. It also works with Muse, OpenCode and Pi. One is enough to start. With more, each job goes to the AI that is best at it, and a different one checks the work.
 - Add machines and sandboxes: each computer or cloud sandbox you connect runs more threads at once, each in its own project’s mind.
-- Use our built-in tools, or build your own: 231 integrations are built in. 80 of them need no sign-in; the rest connect with a sign-in or a key. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Notion, PDFs, Shopify, Xero, HubSpot, Zoho CRM, Bookkeeping, GitHub, GitLab, Figma, Cloudflare, AWS, Google Cloud, Vercel and Docker.
+- Use our built-in tools, or build your own: 240 integrations are built in. 80 of them need no sign-in; the rest connect with a sign-in or a key. They include Email, Calendar, Slack, WhatsApp, iMessage, Flighty, Web Browser, Uber, WHOOP, Google Workspace, Notion, PDFs, Shopify, Xero, HubSpot, Zoho CRM, Bookkeeping, GitHub, GitLab, Figma, Cloudflare, AWS, Google Cloud, Vercel and Docker.
 - You can add several accounts for one tool, such as work and personal, and choose which project may use which.
 - If a tool is missing, ask in one message, and Pill builds the plugin.
 - Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
@@ -55,7 +55,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
 - [Support](https://pill.dev/support/): email, GitHub issues, docs, and pairing the mobile app with your Hub
-- [Integrations](https://pill.dev/integrations/): all 231 built-in integrations, each with its setup, what Pill can reach and where the data goes
+- [Integrations](https://pill.dev/integrations/): all 240 built-in integrations, each with its setup, what Pill can reach and where the data goes
 - [QuickBooks Online](https://pill.dev/integrations/quickbooks/): how sign-in works, what Pill can reach, and where the data goes
 - [Disconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/disconnect/): from Pill or from QuickBooks
 - [Connect or reconnect QuickBooks Online](https://pill.dev/integrations/quickbooks/reconnect/): the first sign-in, and signing in again
@@ -70,7 +70,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ## Integrations
 
-The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 local Model Context Protocol (MCP) servers and 93 hosted MCP integrations. CLI tools and local MCP servers run on your own machines; hosted MCP integrations connect straight from your Hub to each service’s MCP server. Each page says how to connect it, what to ask with it, what Pill can reach and where the data goes.
+The 240 built-in integrations, by category: 115 command-line (CLI) tools, 25 local Model Context Protocol (MCP) servers and 100 hosted MCP integrations. CLI tools and local MCP servers run on your own machines; hosted MCP integrations connect straight from your Hub to each service’s MCP server. Each page says how to connect it, what to ask with it, what Pill can reach and where the data goes.
 
 ### Business & finance
 
@@ -93,6 +93,8 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 - [Buffer](https://pill.dev/integrations/buffer/): Social post queue, scheduling and analytics
 - [Close CRM](https://pill.dev/integrations/close-crm/): Leads, opportunities, calls and emails in your CRM
 - [Front](https://pill.dev/integrations/front/): Shared inbox conversations, drafts and contacts
+- [Google Analytics](https://pill.dev/integrations/google-analytics/): Website and app traffic, conversions and audiences
+- [Google Search Console](https://pill.dev/integrations/google-search-console/): Search clicks, rankings and indexing for your sites
 - [GrowthBook](https://pill.dev/integrations/growthbook/): Feature flags, experiments and results
 - [Help Scout](https://pill.dev/integrations/help-scout/): Support conversations, customers and reports
 - [Hospitable](https://pill.dev/integrations/hospitable/): Short-term rental bookings, calendars and guest inbox
@@ -121,6 +123,7 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 - [Stripe](https://pill.dev/integrations/stripe/): Payments, customers and invoices
 - [Stripe Link](https://pill.dev/integrations/stripe-link/): Pay with your Link wallet, one approved card at a time
 - [Ashby](https://pill.dev/integrations/ashby/): Candidates, interviews and hiring pipelines
+- [BambooHR](https://pill.dev/integrations/bamboohr/): Employees, time off, goals and applicants
 - [Deel](https://pill.dev/integrations/deel/): Contracts, people, time off and employment costs
 - [Greenhouse](https://pill.dev/integrations/greenhouse/): Candidates, applications, jobs and scorecards
 - [Gusto](https://pill.dev/integrations/gusto/): Payroll, employees, contractors, pay and time off
@@ -156,7 +159,6 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 - [Honeycomb](https://pill.dev/integrations/honeycomb/): Traces, events, SLOs and the queries behind them
 - [incident.io](https://pill.dev/integrations/incident-io/): Incidents, alerts and on-call in incident.io
 - [LaunchDarkly](https://pill.dev/integrations/launchdarkly/): Feature flags, rollouts and experiments
-- [Microsoft Sentinel](https://pill.dev/integrations/microsoft-sentinel/): Hunt through security incidents, alerts and logs
 - [New Relic](https://pill.dev/integrations/new-relic/): Apps, alerts, logs and the queries behind them
 - [PagerDuty](https://pill.dev/integrations/pagerduty/): Who is on call, and the incidents paging them
 - [Playwright](https://pill.dev/integrations/playwright/): Tests a website in a real browser
@@ -234,12 +236,14 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 - [Transistor](https://pill.dev/integrations/transistor/): Podcast episodes, transcripts and download stats
 - [Blender](https://pill.dev/integrations/blender/): Builds and renders 3D scenes without opening the app
 - [CadQuery](https://pill.dev/integrations/cadquery/): Python-scripted CAD parts exported as exact STEP solids
+- [Canva](https://pill.dev/integrations/canva/): Designs, brand templates, comments and exports
 - [Excalidraw](https://pill.dev/integrations/excalidraw/): Hand-drawn style diagrams, saved as images
 - [Figma](https://pill.dev/integrations/figma/): Reads Figma frames: layout, styles, text and components
 - [Figma Code Connect](https://pill.dev/integrations/figma-code-connect/): Links Figma components to their code
 - [FreeCAD](https://pill.dev/integrations/freecad/): Parametric 3D parts, STEP and STL export, FEM checks
 - [glTF Checker](https://pill.dev/integrations/gltf-tools/): Checks and slims glTF and GLB 3D files for web and AR
 - [KiCad](https://pill.dev/integrations/kicad/): Checks circuit boards and exports fab files from KiCad
+- [Miro](https://pill.dev/integrations/miro/): Whiteboards, sticky notes, diagrams and comments
 - [OpenSCAD](https://pill.dev/integrations/openscad/): Code-built 3D parts, fit checks and print-ready exports
 - [Browser Use Cloud](https://pill.dev/integrations/browser-use-cloud/): Hosted browser agents that run web tasks for you
 - [Dia Browser](https://pill.dev/integrations/dia/): Lets agents use your Dia profiles, signed in as you
@@ -252,9 +256,11 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 
 - [Apple Calendar](https://pill.dev/integrations/apple-calendar/): Events in Calendar on a Mac: read, add and change
 - [Cal.com](https://pill.dev/integrations/cal-com/): Bookings, event types and availability
+- [Calendly](https://pill.dev/integrations/calendly/): Meetings, event types, invitees and booking links
 - [Email](https://pill.dev/integrations/emails/): Read, search and send mail from your own inbox
 - [Fastmail](https://pill.dev/integrations/fastmail/): Mail, contacts and calendars in your Fastmail account
 - [Google Workspace](https://pill.dev/integrations/google-workspace/): Gmail, Drive, Docs, Calendar, Chat, Tasks and contacts
+- [Microsoft 365](https://pill.dev/integrations/microsoft-365/): Outlook mail and calendar, OneDrive, Excel and Teams
 - [Zoho Mail](https://pill.dev/integrations/zoho-mail/): Read, search and send email
 - [iMessage](https://pill.dev/integrations/imessage/): Read and send iMessage and SMS from your Mac
 - [Nextcloud Talk](https://pill.dev/integrations/nextcloud-talk/): Chats and group conversations on your own Nextcloud
@@ -262,6 +268,7 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 - [Telegram](https://pill.dev/integrations/telegram/): Chats, groups and channels, read and answered as you
 - [WhatsApp](https://pill.dev/integrations/wacli/): Your chats, read and answered at a person’s pace
 - [Zoho Cliq](https://pill.dev/integrations/zoho-cliq/): Team chats, channels and messages
+- [Zoom](https://pill.dev/integrations/zoom/): Meetings, cloud recordings, transcripts and summaries
 - [Flighty](https://pill.dev/integrations/flighty/): Flight status, gates, delays and friend flights
 - [Google Places](https://pill.dev/integrations/google-places/): Places, opening hours, reviews and directions
 - [InBody](https://pill.dev/integrations/inbody/): Body composition scans, muscle, body fat and impedance
@@ -273,6 +280,7 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 
 - [Apple Notes](https://pill.dev/integrations/apple-notes/): Notes on a Mac: list folders and read notes
 - [Box](https://pill.dev/integrations/box/): Company files, folders and comments
+- [Confluence](https://pill.dev/integrations/confluence/): Team pages, spaces and comments
 - [Dropbox](https://pill.dev/integrations/dropbox/): Files, folders, shared links and file requests
 - [Fathom](https://pill.dev/integrations/fathom/): Call recordings, transcripts and summaries
 - [Fireflies](https://pill.dev/integrations/fireflies/): Meeting transcripts, summaries and action items
@@ -320,6 +328,7 @@ The 231 built-in integrations, by category: 115 command-line (CLI) tools, 23 loc
 - [Canny](https://pill.dev/integrations/canny/): Customer feedback, feature requests and roadmap
 - [ClickUp](https://pill.dev/integrations/clickup/): Tasks, docs, chat and time tracking
 - [Dovetail](https://pill.dev/integrations/dovetail/): Customer research, interviews, highlights and docs
+- [Jira](https://pill.dev/integrations/jira/): Issues, boards and sprints
 - [Linear](https://pill.dev/integrations/linear/): Issues, projects and cycles
 - [monday.com](https://pill.dev/integrations/monday-com/): Boards, items, docs and dashboards
 - [Productboard](https://pill.dev/integrations/productboard/): Product roadmap, features and customer insights
@@ -347,7 +356,7 @@ No. You ask in plain words and approve results. If you do code, you can go as de
 
 ### What can I ask it to do?
 
-Release software, run a launch, close the month’s books or plan a wedding. Each project has its own mind. Your personal assistant handles the everyday by text, like booking dinner. It comes with 231 integrations for the tools you already use, and you can ask Pill to build a missing connection.
+Release software, run a launch, close the month’s books or plan a wedding. Each project has its own mind. Your personal assistant handles the everyday by text, like booking dinner. It comes with 240 integrations for the tools you already use, and you can ask Pill to build a missing connection.
 
 ### What do I get back?
 
@@ -355,7 +364,7 @@ Deliverables are real files. They can be spreadsheets, documents, slides, PDFs, 
 
 ### How does it reach my files and accounts?
 
-It runs on your computer, so it works with the files and folders there. For everything else, 231 integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Shopify. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
+It runs on your computer, so it works with the files and folders there. For everything else, 240 integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Shopify. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to.
 
 ### Can it use apps that have no integration?
 

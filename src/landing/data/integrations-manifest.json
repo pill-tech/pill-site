@@ -1,14 +1,11 @@
 {
  "repo": "pill-tech/pill",
- "commit": "259a669da3e9a035ee5cb68fb7eea10ad08089e8",
- "count": 231,
+ "commit": "6d906fe99fc4865bc4a92eadec05107cb7033d7e",
+ "count": 240,
  "held": [
-  "confluence",
   "flyctl",
-  "google-analytics",
-  "google-search-console",
   "heroku",
-  "jira",
+  "microsoft-sentinel",
   "netlify",
   "planetscale",
   "quickbooks",
@@ -500,6 +497,30 @@
    "leaves": "disconnect"
   },
   {
+   "slug": "bamboohr",
+   "name": "BambooHR",
+   "category": "business_finance",
+   "subcategory": "people_hiring",
+   "summary": "Employees, time off, goals and applicants",
+   "about": "Looks up people, time off, goals, reports and applicants in BambooHR, within your own BambooHR permissions.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
    "slug": "beancount",
    "name": "Beancount",
    "category": "business_finance",
@@ -875,6 +896,30 @@
    "leaves": "disconnect"
   },
   {
+   "slug": "calendly",
+   "name": "Calendly",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Meetings, event types, invitees and booking links",
+   "about": "Finds open times, books and cancels meetings, edits event types, and reads contacts and meeting recaps in your Calendly.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
    "slug": "canada-laws",
    "name": "Canada Federal Laws",
    "category": "research_data",
@@ -902,6 +947,30 @@
    "category": "projects_tasks",
    "summary": "Customer feedback, feature requests and roadmap",
    "about": "Finds what customers ask for and what it is worth, then sorts, merges and answers feedback posts.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
+   "slug": "canva",
+   "name": "Canva",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Designs, brand templates, comments and exports",
+   "about": "Finds, makes and edits designs, fills in brand templates, and exports to PDF, PNG, PowerPoint or video.",
    "mode": "remote_mcp",
    "runs_on": "hub",
    "platforms": [
@@ -1082,6 +1151,30 @@
    ],
    "sign_in": [
     "none"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
+   "slug": "confluence",
+   "name": "Confluence",
+   "category": "files_documents",
+   "subcategory": "docs_knowledge",
+   "summary": "Team pages, spaces and comments",
+   "about": "Searches your spaces, writes and updates pages, comments on them and sets who can see them.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
    ],
    "online": "yes",
    "accounts": true,
@@ -2131,6 +2224,29 @@
    "leaves": "remove"
   },
   {
+   "slug": "google-analytics",
+   "name": "Google Analytics",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Website and app traffic, conversions and audiences",
+   "about": "Runs GA4 reports, realtime views and funnels on the properties your Google account can open.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "oauth_pkce"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
    "slug": "google-places",
    "name": "Google Places",
    "category": "everyday_personal",
@@ -2148,6 +2264,29 @@
    ],
    "sign_in": [
     "api_key_guided"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
+   "slug": "google-search-console",
+   "name": "Google Search Console",
+   "category": "business_finance",
+   "subcategory": "marketing_web_customers",
+   "summary": "Search clicks, rankings and indexing for your sites",
+   "about": "Finds quick wins, traffic drops and indexing problems in the queries and pages Google reports.",
+   "mode": "stdio_mcp",
+   "runs_on": "any_machine",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only"
+   ],
+   "sign_in": [
+    "oauth_pkce"
    ],
    "online": "yes",
    "accounts": true,
@@ -2565,7 +2704,7 @@
    "category": "web_media_design",
    "subcategory": "video_audio_images",
    "summary": "Resizes, converts and edits images in bulk",
-   "about": "Works on whole folders at once: crop, compress, add text or borders, and convert between PNG, JPEG, WebP and HEIC.",
+   "about": "Works on whole folders at once: crop, compress, add text or borders, convert PNG, JPEG and WebP, and open HEIC.",
    "mode": "cli",
    "runs_on": "any_machine",
    "platforms": [
@@ -2700,6 +2839,29 @@
    ],
    "online": "yes",
    "leaves": "remove"
+  },
+  {
+   "slug": "jira",
+   "name": "Jira",
+   "category": "projects_tasks",
+   "summary": "Issues, boards and sprints",
+   "about": "Finds, creates and moves issues, comments on them, and plans sprints and releases on your boards.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
   },
   {
    "slug": "jupyter",
@@ -3026,12 +3188,12 @@
    "leaves": "disconnect"
   },
   {
-   "slug": "microsoft-sentinel",
-   "name": "Microsoft Sentinel",
-   "category": "software_cloud",
-   "subcategory": "monitoring_testing",
-   "summary": "Hunt through security incidents, alerts and logs",
-   "about": "Queries Sentinel incidents, alerts and security logs, read-only, through an app in your own tenant.",
+   "slug": "microsoft-365",
+   "name": "Microsoft 365",
+   "category": "everyday_personal",
+   "subcategory": "mail_calendar",
+   "summary": "Outlook mail and calendar, OneDrive, Excel and Teams",
+   "about": "Also covers contacts, To Do and OneNote; Teams and SharePoint need a work or school account.",
    "mode": "stdio_mcp",
    "runs_on": "any_machine",
    "platforms": [
@@ -3039,10 +3201,35 @@
     "linux"
    ],
    "levels": [
-    "read_only"
+    "read_only",
+    "standard"
    ],
    "sign_in": [
-    "api_key_guided"
+    "device_code"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
+   "slug": "miro",
+   "name": "Miro",
+   "category": "web_media_design",
+   "subcategory": "design_3d",
+   "summary": "Whiteboards, sticky notes, diagrams and comments",
+   "about": "Reads and edits boards and answers comments. Miro allows one AI connection per person: connecting Pill ends any other.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
    ],
    "online": "yes",
    "accounts": true,
@@ -3814,6 +4001,7 @@
     "linux"
    ],
    "levels": [
+    "read_only",
     "standard"
    ],
    "sign_in": [
@@ -5436,6 +5624,30 @@
     "linux"
    ],
    "levels": [
+    "standard"
+   ],
+   "sign_in": [
+    "remote_mcp_oauth"
+   ],
+   "online": "yes",
+   "accounts": true,
+   "leaves": "disconnect"
+  },
+  {
+   "slug": "zoom",
+   "name": "Zoom",
+   "category": "everyday_personal",
+   "subcategory": "messaging",
+   "summary": "Meetings, cloud recordings, transcripts and summaries",
+   "about": "Finds past and upcoming meetings, reads their transcripts and summaries, and schedules, changes or cancels them.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
+   "platforms": [
+    "macos",
+    "linux"
+   ],
+   "levels": [
+    "read_only",
     "standard"
    ],
    "sign_in": [

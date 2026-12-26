@@ -8,7 +8,7 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   home-page section per file in `pages/home/`, plus `pages/privacy.html`, `pages/support.html`, `pages/terms.html`,
   `pages/404.html`, the QuickBooks pages in `pages/integrations/quickbooks/` (a page inside a folder is that folder's
   `index.html`), the header and footer in `partials/`, `css/`, `js/`, `brand/` (inlined SVGs) and
-  `static/` (favicons, icons, manifest, font, `og.png`, copied as they are).
+  `static/` (favicons, icons, manifest, font, `og.png`, copied as they are; the manifest's `{{count}}` is filled in).
   `node ops/build-flagship.mjs` builds all of it into `public/`: every page, `public/assets/site.css`,
   `public/assets/site.js` and the static files (Node 18+, no dependencies); commit the output with the
   source. Every local address is root-relative (`/assets/...`), so `404.html` works on any path.
