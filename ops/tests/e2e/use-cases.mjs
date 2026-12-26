@@ -1,0 +1,144 @@
+// Browser test of the pages under /use-cases/ and of /support/, which links to them, read from public/ as if at https://pill.dev, with the
+// policy of its _headers. No request leaves the machine.
+//   look   each page at six sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
+//          window, and what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck; a picture of each in OUT
+//   act    each install button lands on the download and counts once, by its own name; on a phone it lands on the box that sends the
+//          link to a computer; Support leads to the page
+// Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
+//   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
+//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/use-cases node ops/tests/e2e/use-cases.mjs [look] [act]
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, extname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), pub = join(root, 'public');
+const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root, 'node_modules')), 'x.js'));
+const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-use-cases'));
+mkdirSync(OUT, {recursive: true});
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'act'];
+const PAGE = '/use-cases/local-first-ai-workspace/', SUPPORT = '/support/';
+
+const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
+const CSP = /^\s*Content-Security-Policy:\s*(.*)$/m.exec(readFileSync(join(pub, '_headers'), 'utf8'))[1];
+const SITE = 'https://pill.dev';
+const browser = await chromium.launch();
+const failures = [], measured = [];
+let passed = 0;
+const check = async (name, options, run) => {
+  const context = await browser.newContext({reducedMotion: 'reduce', ...options}), page = await context.newPage(), events = [], errors = [];
+  await context.route('**/*', r => {
+    const url = new URL(r.request().url());
+    if (url.origin !== SITE) { errors.push(`asks for ${url.href}`); return r.abort(); }
+    if (url.pathname === '/a/e') { events.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({status: 204}); }
+    let file = join(pub, decodeURIComponent(url.pathname));
+    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (!existsSync(file)) return r.fulfill({status: 404, body: 'not found'});
+    return r.fulfill({status: 200, headers: {'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-security-policy': CSP}, body: readFileSync(file)});
+  });
+  // analytics.js counts nothing for a browser that says it is automated. Without a beacon it falls back to fetch, whose body can be read here.
+  await context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false}); Navigator.prototype.sendBeacon = () => false; });
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(String(e)));
+  try { await run(page, events); assert.deepEqual(errors, []); passed++; } catch (e) { failures.push(name); console.log(`FAIL ${name}: ${String(e.message).split('\n').slice(0, 6).join(' / ')}`); }
+  await context.close();
+};
+
+const SIZES = [['desktop', 1440, 900], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
+async function look() {
+  for (const [path, page] of [[PAGE, 'local-first'], [SUPPORT, 'support']]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
+    const name = `${page}-${size}-${colorScheme}`;
+    await check(name, {viewport: {width, height}, colorScheme}, async p => {
+      const answer = await p.goto(SITE + path, {waitUntil: 'networkidle'});
+      assert.equal(answer.status(), 200);
+      await p.evaluate(() => document.fonts.ready);
+      const got = await p.evaluate(() => {
+        const D = document.documentElement, box = q => document.querySelector(q)?.getBoundingClientRect(), h = document.querySelector('h1'), words = document.createRange(), a = box('.doc-h .button');
+        words.selectNodeContents(h);
+        return {
+          over: D.scrollWidth - D.clientWidth, title: Math.round(box('h1').height / parseFloat(getComputedStyle(h).lineHeight)), spill: Math.round(words.getBoundingClientRect().right - box('h1').right),
+          button: a && {top: Math.round(a.top), bottom: Math.round(a.bottom), left: Math.round(a.left), width: Math.round(a.width), height: Math.round(a.height), line: getComputedStyle(document.querySelector('.doc-h .button')).textDecorationLine},
+          beside: getComputedStyle(document.querySelector('.doc-h')).position === 'sticky', bottom: Math.round(box('.doc-h').bottom), line: Math.ceil(parseFloat(getComputedStyle(document.querySelector('.facts')).lineHeight)), answer: Math.round(box('.doc-b').top),
+          styled: [...document.styleSheets].every(s => s.cssRules.length), background: getComputedStyle(document.body).backgroundColor,
+        };
+      });
+      await p.screenshot({path: join(OUT, name + '.png')});
+      await p.screenshot({path: join(OUT, name + '-full.png'), fullPage: true});
+      // Down the page the column has stopped under the bar.
+      if (got.beside) {
+        await p.evaluate(() => scrollTo(0, 900));
+        got.stuck = await p.evaluate(() => Math.round(document.querySelector('.doc-h').getBoundingClientRect().bottom));
+        await p.screenshot({path: join(OUT, name + '-stuck.png')});
+      }
+      measured.push({name, ...got});
+      assert.ok(got.styled, 'a stylesheet is missing');
+      assert.ok(got.over <= 0, `${got.over}px wider than the window`);
+      assert.ok(got.spill <= 2, `the title leaves its column by ${got.spill}px`);
+      if (path === PAGE) {
+        assert.ok(got.button.top > 0 && got.button.bottom <= height, `the install is at ${got.button.top} to ${got.button.bottom}, in a window of ${height}`);
+        assert.ok(got.button.height >= 48 && got.button.width < width - 40, `the install is ${got.button.width} by ${got.button.height}`);
+        assert.equal(got.button.line, 'none');
+        if (got.beside) for (const [when, end] of [['on arrival', got.bottom], ['once stuck', got.stuck]]) assert.ok(end + got.line <= height, `what stays beside the text ends at ${end} ${when}, in a window of ${height}`);
+      }
+    });
+    // axe-core is a script of its own, which the page's policy would refuse.
+    await check(`${name}: axe`, {viewport: {width, height}, colorScheme, bypassCSP: true}, async p => {
+      await p.goto(SITE + path, {waitUntil: 'networkidle'});
+      await p.evaluate(AXE);
+      const {violations} = await p.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
+      assert.deepEqual(violations.map(v => `${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`), []);
+    });
+  }
+}
+
+const BUTTONS = [['cta:usecase-install', '.doc-h .button'], ['cta:usecase-install-end', '.doc-b a[data-track]']];
+const PHONES = {
+  iphone: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1'},
+  android: {viewport: {width: 412, height: 915}, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'},
+};
+async function act() {
+  for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'phone'].includes(size))) for (const [target, q] of BUTTONS)
+    await check(`${target} on a ${size}`, {viewport: {width, height}}, async (p, events) => {
+      await p.goto(SITE + PAGE, {waitUntil: 'networkidle'});
+      assert.deepEqual(events.filter(e => e.event === 'pageview').map(e => e.path), [PAGE]);
+      // Held on the page first, so the count is read before the page is left.
+      await p.evaluate(() => document.addEventListener('click', e => e.preventDefault(), {once: true}));
+      await p.click(q);
+      await p.waitForTimeout(300);
+      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, PAGE]]);
+      await p.click(q);
+      await p.waitForURL(SITE + '/#download');
+      await p.waitForFunction(() => { const r = document.querySelector('#download').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+    });
+  // A phone cannot run Pill, so the download it lands on is the box that sends the link to a computer (src/landing/js/dl.js).
+  for (const [device, set] of Object.entries(PHONES)) for (const [target, q] of BUTTONS)
+    await check(`${target} on ${device}`, set, async (p, events) => {
+      await p.goto(SITE + PAGE, {waitUntil: 'networkidle'});
+      await p.tap(q);
+      await p.waitForURL(SITE + '/#download');
+      await p.waitForFunction(() => document.documentElement.classList.contains('is-phone'));
+      const box = p.locator('#download .ml-box');
+      await box.locator('.ml-in').waitFor({state: 'visible'});
+      await p.waitForFunction(() => { const r = document.querySelector('#download .ml-in').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+      assert.ok(await box.locator('.ml-go').isVisible() && await p.locator('#download .dl-files').isVisible());
+      assert.equal(await p.locator('#download .os.dose').count(), 0, 'a download is filled in on a phone');
+      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, PAGE]]);
+      await p.screenshot({path: join(OUT, `${target.replace(':', '-')}-${device}.png`)});
+    });
+  await check('Support leads to the page', {viewport: {width: 1440, height: 900}}, async p => {
+    await p.goto(SITE + SUPPORT, {waitUntil: 'networkidle'});
+    await p.click(`.doc-b a[href="${PAGE}"]`);
+    await p.waitForURL('**' + PAGE);
+    assert.equal(await p.textContent('h1'), 'Local-first AI workspace');
+  });
+}
+
+const PARTS = {look, act};
+for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, act`); process.exit(2); } await PARTS[p](); }
+await browser.close();
+writeFileSync(join(OUT, 'measured.json'), JSON.stringify(measured, null, 1) + '\n');
+console.log(`use-cases (${parts.join(', ')}): ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);
+process.exit(failures.length ? 1 : 0);

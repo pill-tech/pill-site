@@ -8,12 +8,16 @@
     "date": "2026-12-25"
   },
   "support": {
-    "sha": "69a9b06a",
-    "date": "2026-12-25"
+    "sha": "b642909c",
+    "date": "2026-12-26"
   },
   "terms": {
     "sha": "fd767b9f",
     "date": "2026-12-25"
+  },
+  "use-cases/local-first-ai-workspace": {
+    "sha": "282cefe4",
+    "date": "2026-12-26"
   },
   "integrations": {
     "sha": "c1296d1a",

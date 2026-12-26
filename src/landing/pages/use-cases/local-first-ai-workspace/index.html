@@ -1,0 +1,69 @@
+<main id="main" class="doc">
+  <header class="doc-h">
+    <h1>Local-first AI workspace</h1>
+    <p class="lede">Run AI agents on your Mac or Linux computer. Pill stores project memory there. Your chosen AI provider receives prompts and context.</p>
+    <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="{{p}}#download" data-track="cta:usecase-install">Install Pill</a></p>
+    <dl class="facts">
+      <dt>License</dt><dd>MIT, free and open source</dd>
+      <dt>Platforms</dt><dd>macOS and Linux</dd>
+      <dt>App telemetry</dt><dd>Zero</dd>
+      <dt>Integrations</dt><dd><a href="{{p}}integrations/">{{count}} built in</a></dd>
+    </dl>
+  </header>
+  <article class="doc-b">
+    <section class="doc-note" aria-labelledby="direct-answer">
+      <h2 id="direct-answer">If I self-host Pill, what stays on my machine and what reaches an AI provider?</h2>
+      <p>Pill stores files, conversations and shared project memory on your Hub and connected machines. When an agent uses an AI model, your chosen provider receives the prompt and context, which can include file contents and tool results. Connected apps and cloud Sandboxes receive data for the tasks you run through them.</p>
+    </section>
+
+    <h2>How shared project memory works across parallel threads</h2>
+    <p>Threads in a project share Recall (searchable past conversations), a project wiki, an agent board and the project’s files. Here is one change moving through a <b>Product launch</b> project:</p>
+    <ol class="doc-steps" style="text-wrap:pretty">
+      <li><span><b>You move the launch from 14 April to 21 April.</b> You tell the release agent in the Product launch project.</span></li>
+      <li><span><b>The release agent shares the change.</b> It updates the launch brief in the project wiki and posts the new date on the board. With Memory on, you can also find the conversation in Recall.</span></li>
+      <li><span><b>A second agent picks up the new date.</b> In another thread, it reads the brief and changes the customer email and release deck to 21 April.</span></li>
+      <li><span><b>You decide what needs approval.</b> The project’s autonomy dial sets what can run on its own. If you require approval before sending the announcement, an Ask waits in Inbox for your decision.</span></li>
+    </ol>
+
+    <h2>How projects stay separate on one Hub</h2>
+    <p><b>Product launch</b> and <b>Client audit</b> each have their own Recall, wiki, board and integration grants. Moving the launch to 21 April in Product launch doesn’t edit the Client audit brief.</p>
+    <p>Agents in open projects can ask each other for updates or handoffs. For stricter separation, a sealed compartment walls its projects off from every project outside it, in both directions.</p>
+
+    <h2>Where your data stays and where it goes</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Files and memory</dt><dd>Files, conversations, imported agent sessions, Recall, the project wiki and the board are stored on your Hub and connected machines.</dd>
+      <dt>Credentials</dt><dd>Your Hub keeps credentials in an encrypted key store. Its master key comes from the macOS Keychain, the Linux Secret Service, a key file or the environment. When an agent needs a secret, it asks through a sealed form in Inbox. Secrets entered through that form stay out of chat and transcripts.</dd>
+      <dt>AI requests</dt><dd>Your agents send requests to the provider you configure, directly or through a gateway you choose. Sign in with a supported account, such as Claude, ChatGPT or Gemini, or add an API key. Pill Technologies OÜ does not receive or train on those requests. Your provider handles them under your plan and settings.</dd>
+      <dt>Integrations</dt><dd>Pill ships <a href="{{p}}integrations/">{{count}} built-in, opt-in integrations</a>: {{cli}} open-source CLI tools, {{localMcp}} local Model Context Protocol (MCP) servers and {{hostedMcp}} hosted MCP integrations. Across the catalog, {{open}} need no sign-in.</dd>
+      <dt>Integration access</dt><dd>You grant access per project and by tier, such as Read-only or Standard. CLI tools and local MCP servers run on your own machines. Your Hub connects directly to each hosted MCP server. Connections are outbound, with no inbound webhooks.</dd>
+      <dt>Isolated VM</dt><dd>In an Isolated VM, the agent runs without holding your model credentials. The host adds them to outgoing model requests.</dd>
+      <dt>Cloud Sandboxes</dt><dd>Off until you add a provider. A cloud Sandbox can receive project files, instructions and tool results. Pill keeps repository access keys and integration credentials out of the Sandbox when it brokers those connections.</dd>
+    </dl>
+
+    <h2>What reaches Pill</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>App telemetry</dt><dd>None. The Pill apps, Hub and CLI have no telemetry or crash reporting. This website counts visits in aggregate, without cookies.</dd>
+      <dt>Hub updates</dt><dd>By default, the Hub checks releases.pill.dev at startup and about every six hours on the stable track. The request names its version and track, with no account or device ID. You can turn off automatic Hub checks. If the release server is unavailable, the stable Hub can fetch the manifest from GitHub.</dd>
+      <dt>Desktop updates</dt><dd>The desktop app checks at launch, at most once a day.</dd>
+      <dt>Runtime downloads</dt><dd>Signed runtime files come from releases.pill.dev when needed. Pill counts downloads of the cloud Sandbox runtime, but not of the Isolated VM image.</dd>
+      <dt>Agent CLIs</dt><dd>Agent CLIs such as Claude Code and Codex download and check for updates from their publishers or package registries, not from Pill.</dd>
+      <dt>pill.link relay</dt><dd>Optional, and off by default. It connects your phone or browser to your Hub when you’re away. That traffic is end-to-end encrypted, and so are optional push notifications and secret forms. Pill counts update requests, downloads and relay activity as described in the <a href="{{p}}privacy/">privacy policy</a>.</dd>
+      <dt>QuickBooks Online</dt><dd>For existing QuickBooks Online connections, the stateless oauth.pill.dev broker passes sign-in codes or tokens to Intuit. Your books go directly between your connected machine and Intuit.</dd>
+    </dl>
+
+    <h2>Where Pill runs</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Computers</dt><dd>Pill runs on macOS and Linux. Windows isn’t supported yet.</dd>
+      <dt>Overnight work</dt><dd>Keep your Hub and the machine running the agent online, for example on a Mac mini or a Linux server.</dd>
+      <dt>Android</dt><dd>Get the companion app from <a href="https://fdroid.pill.dev/">Pill’s F-Droid repository</a>, then <a href="{{p}}support/">pair your phone</a>. This build has no push notifications.</dd>
+    </dl>
+
+    <h2>Run Pill on your own computer</h2>
+    <p class="actions" style="margin-top:20px"><a class="button" style="text-decoration:none" href="{{p}}#download" data-track="cta:usecase-install-end">Install Pill</a></p>
+    <dl class="doc-qa" style="margin-top:28px;text-wrap:pretty">
+      <dt><a href="{{p}}privacy/">Privacy policy</a></dt><dd>What Pill counts and how long it keeps it</dd>
+      <dt><a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md">Security policy</a></dt><dd>Every outbound connection, listed on GitHub</dd>
+      <dt><a href="{{p}}support/">Support</a></dt><dd>Pairing and setup help</dd>
+    </dl>
+  </article>
+</main>

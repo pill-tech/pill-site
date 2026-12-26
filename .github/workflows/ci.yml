@@ -53,6 +53,8 @@ jobs:
         run: node ops/sync-integrations.mjs --check
       - name: Integration page tests
         run: node --test ops/tests/integrations.test.mjs
+      - name: Use case page tests
+        run: node --test ops/tests/use-cases.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests

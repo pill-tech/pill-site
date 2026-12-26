@@ -51,6 +51,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 - [Home](https://pill.dev/): what Pill is, how it works, and the download
 - [Download](https://pill.dev/#download): Pill 1.0 for macOS and Linux
+- [Local-first AI workspace](https://pill.dev/use-cases/local-first-ai-workspace/): what your Hub stores, what AI providers receive, how agents share project memory, and how projects stay separate and when they can share work
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
 - [Support](https://pill.dev/support/): email, GitHub issues, docs, and pairing the mobile app with your Hub
