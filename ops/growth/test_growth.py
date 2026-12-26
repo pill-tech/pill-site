@@ -2011,6 +2011,12 @@ class TestReport(TmpDir):
             with self.subTest(target=target):
                 if target.endswith("-email-submit"):
                     self.assertIn("cta:(hero|download)-email-submit", client)
+                elif event == "click" and re.match(r"(hero-[\w-]+|dl):linux-", target):
+                    # analytics.js names it from the link: its id (the hero's alone), then its /dl/ file.
+                    name, key = target.split(":")
+                    link = (f'id="{name}" href="/dl/{key}"' if name != "dl"
+                            else f'<a class="pkg-file" href="/dl/{key}"')
+                    self.assertEqual(pages.count(link), 1)
                 elif event in ("click", "outbound") and not re.match(r"(hero-\w+|dl):", target):
                     attr = "data-track" if event == "click" else "data-outbound"
                     self.assertIn(f'{attr}="{target}"', pages)
@@ -2032,6 +2038,10 @@ class TestReport(TmpDir):
         self.assertEqual(set(re.findall(r'data-outbound="([^"]+)"', pages)), defined)
         clicks = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "click"}
         self.assertEqual(set(re.findall(r'data-track="(cta:[^"]+)"', pages)) - clicks, set())
+        # Each of the six files has its button's line in both places, and none of those is intent.
+        linux = files - {"mac"}
+        self.assertEqual({t for t in clicks if ":linux-" in t},
+                         {f"hero-{k}:{k}" for k in linux} | {f"dl:{k}" for k in linux})
 
     def test_wae_site_rollup_keeps_every_event(self):
         # The site rollup is event-agnostic: inbound and email_link rows flow through it.

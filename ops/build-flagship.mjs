@@ -2,7 +2,7 @@
 // Builds the pill.dev site from src/landing/ into public/.
 //   node ops/build-flagship.mjs           write every generated file in public/ (see OUT below)
 //   node ops/build-flagship.mjs --check   exit 0 iff public/ already matches src/landing/, byte for byte
-// src/landing/ is the site source with /dl/mac and /dl/linux, the analytics hooks
+// src/landing/ is the site source with /dl/mac and the six /dl/linux-<cpu>-<format> links, the analytics hooks
 // (data-track, data-demo-track, data-demo-change) and the update-check wording.
 // Every local address starts at "/", so 404.html works on any unknown path.
 // Each page also loads the site's cookieless analytics (public/assets/analytics.js, hand-written,
@@ -309,10 +309,18 @@ for (const pg of PAGES) {
   }
 }
 const home = OUT['index.html'].toString();
-for (const os of ['mac', 'linux']) if (!home.includes(`href="/dl/${os}" data-os="${os}"`)) problems.push(`index.html: the ${os} download is not /dl/${os}`);
+// Every /dl/ link on the page is a file: macOS once in the hero and once in the download field, and each Linux package the same. The bare
+// /dl/linux names no file (it is an old address, kept by the Worker), so no page of the site sends anyone there.
+const LINUX_CPU = [['x64', 'Intel / AMD 64-bit'], ['arm64', 'ARM64']], LINUX_FILE = [['deb', 'Ubuntu / Debian (.deb)'], ['rpm', 'Fedora / RHEL (.rpm)'], ['appimage', 'AppImage']];
+{
+  const want = ['mac', ...LINUX_CPU.flatMap(([cpu]) => LINUX_FILE.map(([kind]) => `linux-${cpu}-${kind}`))];
+  const got = [...home.matchAll(/href="\/dl\/([^"]*)"/g)].map(m => m[1]);
+  if (got.join() !== [...want, ...want].join()) problems.push(`index.html: its /dl/ links are not macOS and the six Linux packages, in the hero and again in the download field (${got.join(', ')})`);
+  for (const pg of PAGES) if (/href="\/dl\/linux["?#]/.test(OUT[pg.file].toString())) problems.push(`${pg.file}: links the bare /dl/linux, which names no file`);
+}
 if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
-// The download is one row of four, the same in the hero and in the download field: macOS and Linux (/dl/*, workers/site-analytics),
-// then the App Store and Google Play, coming soon. For a device Pill does not run on, both also carry the way to a computer it does: the
+// The download is one row of four, the same in the hero and in the download field: macOS (/dl/mac, workers/site-analytics), Linux (a <details>
+// with its six packages), then the App Store and Google Play, coming soon. For a device Pill does not run on, both also carry the way to a computer it does: the
 // box that emails, copies or shares the link (POST /a/send-link, send-link.js). It is the same box twice, word for word, but for the slot
 // in its names; in the hero it stands between the row and the film, in the download field before the row. The film never carries it.
 // Names are matched as class names, attribute names and whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips a check.
@@ -370,7 +378,7 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   if (/\.for-(?:phone|desk)(?![\w-])/.test(css)) problems.push('assets/site.css: a .for-phone/.for-desk rule is left');
   // Who sees the box is five switches on <html> (site.css): shut by default, so a Mac or a Linux computer never meets it.
   const has = (re, what) => { if (!re.test(css)) problems.push(`assets/site.css: ${what}`); };
-  has(/(?:^|[}\n])html\{--ml-box:none;--ml-open:none;--ml-panel:block;[^}]*--hero-row:flex;/, 'the link box must be hidden unless a device asks for it');
+  has(/(?:^|[}\n])html\{--ml-box:none;--ml-open:none;--ml-panel:block;[^}]*--hero-row:grid;/, 'the link box must be hidden unless a device asks for it');
   has(/(?:^|[}\n])\.ml-box\{display:var\(--ml-box\)/, '.ml-box must follow --ml-box');
   has(/(?:^|[}\n])\.hero \.dl-row\{display:var\(--hero-row\)\}/, 'the hero .dl-row must follow --hero-row');
   // On a phone the box takes the hero row's place (the row stays in the download field); by width alone, the same under 600px. Only once
@@ -388,11 +396,8 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   has(/:is\(\.ml-in,\.ml-url\):focus-visible\{outline:2px solid var\(--fg\);outline-offset:-2px\}/, 'a field of the link box must grow its one line in focus, not add a ring');
   // Without script the address is there at every width: nothing may hide it.
   if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
-  // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay on every row down to a phone's;
-  // only a row under 310px (a 320px-class phone) lets them go.
-  const tier = (w) => (css.match(new RegExp(`@container \\(max-width:${w}px\\)\\{([\\s\\S]*?)\\n\\}`)) || [])[1] || '';
-  for (const w of [499, 399, 314]) if (!tier(w) || /display:none/.test(tier(w))) problems.push(`assets/site.css: the ${w}px row tier is missing or hides something (the marks must stay)`);
-  if (!/@container \(max-width:309px\)\{\.dl-row \.os \.os-ico,\.dl-ico\{display:none\}\}/.test(css)) problems.push('assets/site.css: the platform marks may only step aside under a 310px row');
+  // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay at every width.
+  for (const m of css.matchAll(/([^{}]*)\{[^{}]*display:none/g)) if (/\.(?:os-ico|dl-ico|pkg-chev)(?![\w-])/.test(m[1])) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} hides a mark of the row`);
   if (!/\.dl-row \.os \.os-ico,\.dl-ico\{[^}]*fill:currentColor;stroke:none/.test(css)) problems.push('assets/site.css: the platform marks must be solid (fill:currentColor; stroke:none)');
   if (!/\.ml-in(?:,\.[a-z-]+)*\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
 }
@@ -404,7 +409,7 @@ if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\.ml-copy/.test(BUNDL
 }
 // The ways to other people: Discord by its own address (a redirect, so the invite behind it can change), in the download field, the footer
 // and on the support page. Every link that leaves for GitHub, X or Discord from those parts is counted by a fixed name.
-for (const [file, slots] of [['index.html', ['header:github', 'download:discord', 'footer:github', 'footer:discord', 'footer:x']], ['support/index.html', ['support:discord', 'support:issues', 'support:docs', 'footer:discord']]]) {
+for (const [file, slots] of [['index.html', ['header:github', 'hero:github-releases', 'download:github-releases', 'download:discord', 'footer:github', 'footer:discord', 'footer:x']], ['support/index.html', ['support:discord', 'support:issues', 'support:docs', 'footer:discord']]]) {
   const html = OUT[file].toString();
   for (const n of slots) if (!html.includes(`data-outbound="${n}"`)) problems.push(`${file}: no link is counted as ${n}`);
   for (const m of html.matchAll(/<a\b[^>]*data-outbound="[a-z]+:discord"[^>]*>/g)) if (!m[0].includes('href="https://pill.dev/discord"')) problems.push(`${file}: a Discord link does not go through https://pill.dev/discord`);
@@ -413,27 +418,57 @@ for (const [file, slots] of [['index.html', ['header:github', 'download:discord'
 {
   const section = (re) => (home.match(re) || [])[1] || '';
   const parts = { hero: section(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/), download: section(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) };
+  // What stands between a <div> and its own end, however many are inside it.
+  const inside = (html, open) => {
+    const i = html.indexOf(open);
+    let deep = 0;
+    if (i >= 0) for (const m of html.slice(i).matchAll(/<(\/?)div\b[^>]*>/g)) if (!(deep += m[1] ? -1 : 1)) return html.slice(i + open.length, i + m.index);
+    return '';
+  };
+  const pickers = {};
   for (const [where, html] of Object.entries(parts)) {
-    const row = (html.match(/<div class="dl-row">([\s\S]*?)<\/div>/) || [])[1];
+    const row = inside(html, '<div class="dl-row">');
     if (!row) { problems.push(`index.html: no .dl-row in the ${where}`); continue; }
-    const kids = [...row.matchAll(/<(?:a|span) class="(btn os(?: dose)?|dl-store)"/g)].map(k => k[1]);
-    if (kids.join('|') !== 'btn os|btn os|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play, with neither download filled before dl.js knows the machine (${kids.join(', ')})`);
-    if (!/data-os="mac"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download has no Apple mark`);
-    if (!/data-os="linux"[^>]*><svg class="os-ico" aria-hidden="true"><use href="#linux"\/><\/svg>Linux<\/a>/.test(row)) problems.push(`index.html: the ${where} Linux download has no Tux mark`);
+    const kids = [...row.matchAll(/<(?:a class="(btn os(?: dose)?)"|details class="(pkg)"|span class="(dl-store)")/g)].map(k => k[1] || k[2] || k[3]);
+    if (kids.join('|') !== 'btn os|pkg|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play, with neither download filled before dl.js knows the machine (${kids.join(', ')})`);
+    if (!/href="\/dl\/mac" data-os="mac" aria-label="Download Pill for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download is not /dl/mac, with its Apple mark and a name that gives no version`);
     if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>Coming soon<\/small><b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);
-    for (const want of ['href="/dl/mac" data-os="mac"', 'href="/dl/linux" data-os="linux"', '<small>Coming soon</small><b>App Store</b>', '<small>Coming soon</small><b>Google Play</b>'])
+    for (const want of ['<small>Coming soon</small><b>App Store</b>', '<small>Coming soon</small><b>Google Play</b>'])
       if (!row.includes(want)) problems.push(`index.html: the ${where} .dl-row has no ${want}`);
+    // The Linux packages: a native <details>, shut as written, whose <summary> is the row's second button. It says its own name and state, so it
+    // carries no ARIA. Opening it is counted by name (analytics.js counts a <summary> when it opens); each file under it is a plain link that
+    // works without script. A file reads the same in both columns, so its full name adds the processor after the words that show.
+    const slot = where === 'hero' ? 'hero' : 'dl', bad = what => problems.push(`index.html: the ${where} Linux packages ${what}`);
+    const picker = (row.match(/<details class="pkg"[^>]*>[\s\S]*?<\/details>/) || [''])[0].replaceAll(' translate="no"', '');
+    if (!picker.startsWith(where === 'hero' ? '<details class="pkg">' : '<details class="pkg" id="linux-packages">')) bad(where === 'hero' ? 'are not a shut <details> without an id' : 'are not a shut <details id="linux-packages">');
+    if (!picker.includes(`<summary class="btn os" data-os="linux" data-track="cta:${where}-linux-options"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Choose Linux package<svg class="pkg-chev" aria-hidden="true"><use href="#chev"/></svg></summary>`)) bad('do not open from "Choose Linux package", with its Tux mark, counted by its own name');
+    for (const [cpu, name] of LINUX_CPU) {
+      if (!picker.includes(`<div class="pkg-arch" role="group" aria-labelledby="${slot}-linux-${cpu}-h">`) || !picker.includes(`<p class="pkg-h" id="${slot}-linux-${cpu}-h">${name}</p>`)) bad(`have no group named ${name}`);
+      for (const [kind, label] of LINUX_FILE)
+        if (!picker.includes(`<a class="pkg-file"${where === 'hero' ? ` id="hero-linux-${cpu}-${kind}"` : ''} href="/dl/linux-${cpu}-${kind}" aria-label="${label}, ${name}">${label}<svg aria-hidden="true">`)) bad(`lack ${label} for ${name}, named in the hero alone`);
+    }
+    if (!picker.includes('Run <code>uname -m</code>: <code>x86_64</code> is Intel / AMD 64-bit; <code>aarch64</code> or <code>arm64</code> is ARM64.')) bad('do not say how to tell the processor');
+    if (!picker.includes(`<a class="pkg-out" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="${where}:github-releases">GitHub Releases mirror<svg aria-hidden="true">`)) bad('have no GitHub Releases mirror, counted as a way out');
+    pickers[where] = picker.replace(/ id="(?:linux-packages|hero-linux-[a-z0-9]+-(?:deb|rpm|appimage))"/g, '').replace(/"(?:hero|dl)-linux-/g, '"SLOT-linux-').replace(/"(cta:)?(?:hero|download)([-:])/g, '"$1SLOT$2').replace(/>\s+</g, '><');
     // A plain <span> has no role, so an aria-label on it is not announced (ARIA 1.2 forbids naming generic); the words say it.
     if (/<span class="dl-store"[^>]*\saria-label=/.test(row)) problems.push(`index.html: the ${where} .dl-store carries an aria-label on a roleless span`);
   }
+  if (pickers.hero !== pickers.download) problems.push('index.html: the Linux packages differ between the hero and the download field');
 }
-if (!/\.dl-row\{[^}]*flex-wrap:nowrap/.test(BUNDLES['assets/site.css'])) problems.push('assets/site.css: .dl-row must stay on one line (flex-wrap:nowrap)');
-// Under 600px the row stands two by two (macOS and Linux over the stores), every pill the same width and at least 48px tall.
+// The row stands two by two, macOS and Linux over the two stores; under 600px macOS and Linux take a line each. What opens under Linux spans
+// the row at every width, and everything in it that is pressed is at least 48px tall.
 {
-  const phone = (BUNDLES['assets/site.css'].match(/@media\(max-width:599px\)\{\n([\s\S]*?)\n\}/) || [])[1] || '';
-  if (!/(?:^|\n)\s*\.dl-row\{[^}]*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(phone)) problems.push('assets/site.css: under 600px the .dl-row must stand two by two (grid-template-columns:repeat(2,minmax(0,1fr)))');
-  if (!/(?:^|\n)\s*\.dl-row>\*\{[^}]*min-height:48px/.test(phone)) problems.push('assets/site.css: under 600px every .dl-row pill must be at least 48px tall');
+  const css = BUNDLES['assets/site.css'], phone = (css.match(/@media\(max-width:599px\)\{\n([\s\S]*?)\n\}/) || [])[1] || '';
+  const has = (re, what, s = css) => { if (!re.test(s)) problems.push(`assets/site.css: ${what}`); };
+  has(/\.dl-row\{[^}]*display:grid;grid-template-columns:var\(--dl-cols\)/, '.dl-row must stand in the columns of --dl-cols');
+  has(/html\{--row-w:564px;--dl-cols:repeat\(2,minmax\(0,1fr\)\);--lx-w:calc\(50% - 5px\);--lx-x:calc\(50% \+ 5px\);/, 'the row must stand two by two');
+  has(/\.dl-row>\.pkg\{grid-area:var\(--lx-at\)\/1\/auto\/-1\}/, 'the Linux packages must span the row');
+  has(/html\{[^}]*--lx-w:100%;--lx-x:0px;--mac-end:-1;--lx-at:2;--shop-at:3\}/, 'under 600px macOS and Linux must take a line each, over the two stores', phone);
+  for (const m of css.matchAll(/([^{}]*)\{[^{}]*min-height:([\d.]+)px/g)) if (/\.os(?![\w-])/.test(m[1]) && !(m[2] >= 48)) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} makes a download under 48px tall`);
+  has(/\.dl-row :is\(\.os,\.dl-store\)\{[^}]*min-height:/, 'the pills of the row must have a height');
+  for (const c of ['pkg-file', 'pkg-out']) has(new RegExp(`\\.${c}\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
 }
+if (!/location\.hash==='#linux-packages'/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: dl.js must open the Linux packages for a visit to #linux-packages');
 if (!/\$\$\('\.os\[data-os\]'\)/.test(BUNDLES['assets/site.js'])) problems.push("assets/site.js: dl.js must set the filled download in both rows ($$('.os[data-os]'))");
 // The site-wide policy: exactly one Content-Security-Policy line in _headers, under `/*`, never detached
 // (`! Content-Security-Policy`) for any path, checked directive by directive: no plugins, no <base> to

@@ -143,7 +143,9 @@ describe('what is published', {concurrency: true}, () => {
   });
   test('the name of a download button gives no version, which a patch release would leave behind', () => {
     const names = [...read('public/index.html').matchAll(/<a [^>]*href="\/dl\/[^>]*aria-label="([^"]*)"/g)].map(m => m[1]);
-    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', 'Download Pill for Linux']);
+    const packages = ['Intel / AMD 64-bit', 'ARM64'].flatMap(cpu => ['Ubuntu / Debian (.deb)', 'Fedora / RHEL (.rpm)', 'AppImage'].map(file => `${file}, ${cpu}`));
+    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages]);
+    for (const n of names) assert.doesNotMatch(n, /\d+\.\d/);
   });
   test('Slack and Google Workspace say what a sign-in alone does not do before the install, then what is allowed and where it goes', () => {
     const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json')), html = s => read(`public/integrations/${s}/index.html`);

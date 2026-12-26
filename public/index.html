@@ -24,9 +24,9 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
+<link rel="stylesheet" href="/assets/site.css?v=b3ab3562">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=fd258b4a"></script>
+<script defer src="/assets/site.js?v=75eabb73"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -277,7 +277,27 @@
       <p><span class="nm" translate="no">Pill</span> is a free, open-source AI workspace you run on Mac or Linux. Each project has its own memory. Your agents share it as they work in parallel.</p>
       <div class="dl-row">
         <a class="btn os" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
-        <a class="btn os" id="hero-linux" href="/dl/linux" data-os="linux" aria-label="Download Pill for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
+        <details class="pkg">
+          <summary class="btn os" data-os="linux" data-track="cta:hero-linux-options"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Choose Linux package<svg class="pkg-chev" aria-hidden="true"><use href="#chev"/></svg></summary>
+          <div class="pkg-panel">
+            <div class="pkg-cols">
+              <div class="pkg-arch" role="group" aria-labelledby="hero-linux-x64-h">
+                <p class="pkg-h" id="hero-linux-x64-h">Intel / AMD 64-bit</p>
+                <a class="pkg-file" id="hero-linux-x64-deb" href="/dl/linux-x64-deb" aria-label="Ubuntu / Debian (.deb), Intel / AMD 64-bit">Ubuntu / Debian (.deb)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-x64-rpm" href="/dl/linux-x64-rpm" aria-label="Fedora / RHEL (.rpm), Intel / AMD 64-bit">Fedora / RHEL (.rpm)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-x64-appimage" href="/dl/linux-x64-appimage" aria-label="AppImage, Intel / AMD 64-bit">AppImage<svg aria-hidden="true"><use href="#down"/></svg></a>
+              </div>
+              <div class="pkg-arch" role="group" aria-labelledby="hero-linux-arm64-h">
+                <p class="pkg-h" id="hero-linux-arm64-h">ARM64</p>
+                <a class="pkg-file" id="hero-linux-arm64-deb" href="/dl/linux-arm64-deb" aria-label="Ubuntu / Debian (.deb), ARM64">Ubuntu / Debian (.deb)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-arm64-rpm" href="/dl/linux-arm64-rpm" aria-label="Fedora / RHEL (.rpm), ARM64">Fedora / RHEL (.rpm)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-arm64-appimage" href="/dl/linux-arm64-appimage" aria-label="AppImage, ARM64">AppImage<svg aria-hidden="true"><use href="#down"/></svg></a>
+              </div>
+            </div>
+            <p class="pkg-cpu">Run <code translate="no">uname -m</code>: <code translate="no">x86_64</code> is Intel / AMD 64-bit; <code translate="no">aarch64</code> or <code translate="no">arm64</code> is ARM64.</p>
+            <a class="pkg-out" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="hero:github-releases">GitHub Releases mirror<svg aria-hidden="true"><use href="#out"/></svg></a>
+          </div>
+        </details>
         <span class="dl-store">
           <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
           <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>
@@ -834,7 +854,27 @@
         <div class="dl-row">
           <h3 class="dl-files">Desktop downloads</h3>
           <a class="btn os" href="/dl/mac" data-os="mac" aria-label="Download Pill for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
-          <a class="btn os" href="/dl/linux" data-os="linux" aria-label="Download Pill for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
+          <details class="pkg" id="linux-packages">
+            <summary class="btn os" data-os="linux" data-track="cta:download-linux-options"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Choose Linux package<svg class="pkg-chev" aria-hidden="true"><use href="#chev"/></svg></summary>
+            <div class="pkg-panel">
+              <div class="pkg-cols">
+                <div class="pkg-arch" role="group" aria-labelledby="dl-linux-x64-h">
+                  <p class="pkg-h" id="dl-linux-x64-h">Intel / AMD 64-bit</p>
+                  <a class="pkg-file" href="/dl/linux-x64-deb" aria-label="Ubuntu / Debian (.deb), Intel / AMD 64-bit">Ubuntu / Debian (.deb)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                  <a class="pkg-file" href="/dl/linux-x64-rpm" aria-label="Fedora / RHEL (.rpm), Intel / AMD 64-bit">Fedora / RHEL (.rpm)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                  <a class="pkg-file" href="/dl/linux-x64-appimage" aria-label="AppImage, Intel / AMD 64-bit">AppImage<svg aria-hidden="true"><use href="#down"/></svg></a>
+                </div>
+                <div class="pkg-arch" role="group" aria-labelledby="dl-linux-arm64-h">
+                  <p class="pkg-h" id="dl-linux-arm64-h">ARM64</p>
+                  <a class="pkg-file" href="/dl/linux-arm64-deb" aria-label="Ubuntu / Debian (.deb), ARM64">Ubuntu / Debian (.deb)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                  <a class="pkg-file" href="/dl/linux-arm64-rpm" aria-label="Fedora / RHEL (.rpm), ARM64">Fedora / RHEL (.rpm)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                  <a class="pkg-file" href="/dl/linux-arm64-appimage" aria-label="AppImage, ARM64">AppImage<svg aria-hidden="true"><use href="#down"/></svg></a>
+                </div>
+              </div>
+              <p class="pkg-cpu">Run <code translate="no">uname -m</code>: <code translate="no">x86_64</code> is Intel / AMD 64-bit; <code translate="no">aarch64</code> or <code translate="no">arm64</code> is ARM64.</p>
+              <a class="pkg-out" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="download:github-releases">GitHub Releases mirror<svg aria-hidden="true"><use href="#out"/></svg></a>
+            </div>
+          </details>
           <span class="dl-store">
             <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
             <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>

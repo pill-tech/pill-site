@@ -579,6 +579,42 @@ test("Round 5: download capsules are /dl/mac and /dl/linux, counted as dl:<os> w
   assert.equal(resolveTarget("linux", {})?.event, "download");
 });
 
+test("Linux packages: opening them counts by name, once and never on closing; each file counts as itself with attribution carried", () => {
+  const b = boot({ search: "?utm_source=hn&utm_campaign=launch", referrer: "https://news.ycombinator.com/" });
+  const n0 = b.sent.length;
+  for (const [slot, id] of [["hero", true], ["download", false]] as const) {
+    const details = new El("details", { class: "pkg" });
+    const summary = new El("summary", { class: "btn os", "data-os": "linux", "data-track": `cta:${slot}-linux-options` }, "Choose Linux package", details);
+    // The browser opens a <details> after the click has been heard, so a press on a shut one is the opening.
+    let n = b.sent.length;
+    b.click(new El("svg", {}, "", summary));
+    assert.equal(b.sent.length, n + 1);
+    assert.deepEqual([b.last()?.event, b.last()?.target], ["click", `cta:${slot}-linux-options`]);
+    details.open = true;
+    n = b.sent.length;
+    b.click(summary);
+    b.auxclick(summary, 1);
+    b.contextmenu(summary);
+    assert.equal(b.sent.length, n);
+    for (const cpu of ["x64", "arm64"]) for (const kind of ["deb", "rpm", "appimage"]) {
+      const key = `linux-${cpu}-${kind}`, name = `${id ? `hero-${key}` : "dl"}:${key}`;
+      const link = () => new El("a", { class: "pkg-file", href: `/dl/${key}`, ...(id && { id: `hero-${key}` }) }, "AppImage", details);
+      const a = link(), m = link(), c = link();
+      const want = `/dl/${key}?ref=news.ycombinator.com&utm_source=hn&utm_campaign=launch`;
+      n = b.sent.length;
+      b.contextmenu(c);
+      assert.equal(b.sent.length, n, name);
+      b.click(new El("svg", {}, "", a));
+      b.auxclick(m, 1);
+      assert.equal(b.sent.length, n + 2, name);
+      assert.deepEqual(b.sent.slice(n).map((s) => [s.event, s.target]), [["click", name], ["click", name]]);
+      assert.deepEqual([a, m, c].map((x) => x.attrs.href), [want, want, want]);
+      assert.equal(cleanTarget(name), name);
+    }
+  }
+  assert.ok(!b.sent.slice(n0).some((s) => s.event === "download"));
+});
+
 test("Round 5: named CTAs, share links, example switcher and FAQ opens", () => {
   const b = boot();
   const cases: [El, string, string][] = [
@@ -709,8 +745,8 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const track = names("data-track");
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
-    "cta:download-share-link", "cta:download-support", "cta:film-bar-download", "cta:film-direct", "cta:film-end-download", "cta:film-open",
-    "cta:footer-download", "cta:footer-press-kit", "cta:footer-support", "cta:header-download", "cta:hero-share-link", "cta:nav-demo",
+    "cta:download-linux-options", "cta:download-share-link", "cta:download-support", "cta:film-bar-download", "cta:film-direct", "cta:film-end-download", "cta:film-open",
+    "cta:footer-download", "cta:footer-press-kit", "cta:footer-support", "cta:header-download", "cta:hero-linux-options", "cta:hero-share-link", "cta:nav-demo",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
@@ -726,7 +762,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   ]);
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // The download is the same row in the hero and in the download field. Its clicks are named by analytics.js dlName(),
-  // from the link's id and its /dl/ path: hero-mac:mac and hero-linux:linux in the hero, dl:mac and dl:linux below.
+  // from the link's id and its /dl/ path: hero-mac:mac and hero-linux-x64-deb:linux-x64-deb in the hero, dl:mac and dl:linux-x64-deb below.
   // Both also carry the box that sends the link to a computer, under the slot's own names: nothing in it counts a copy on the press.
   const slots = ["hero", "download"];
   assert.deepEqual(names("data-share-link"), slots);
@@ -734,19 +770,28 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   assert.deepEqual(names("data-send-link"), slots);
   assert.deepEqual(names("data-track-copy"), []);
   const outbound = names("data-outbound");
-  assert.deepEqual(outbound, ["header:github", "download:discord", "footer:github", "footer:discord", "footer:x"]);
+  assert.deepEqual(outbound, ["header:github", "hero:github-releases", "download:github-releases", "download:discord", "footer:github", "footer:discord", "footer:x"]);
   assert.equal((home.match(/href="https:\/\/pill\.dev\/discord"/g) ?? []).length, 2);
   const support = [...PUBLIC("support/index.html").matchAll(/data-outbound="([^"]*)"/g)].map((m) => m[1]);
   assert.deepEqual(support, ["header:github", "support:issues", "support:docs", "support:discord", "support:issues", "footer:github", "footer:discord", "footer:x"]);
-  const dl = ["hero-mac:mac", "hero-linux:linux", "dl:mac", "dl:linux"];
+  const packages = ["x64", "arm64"].flatMap((cpu) => ["deb", "rpm", "appimage"].map((kind) => `linux-${cpu}-${kind}`));
+  const dl = ["hero-mac:mac", "dl:mac", ...packages.flatMap((p) => [`hero-${p}:${p}`, `dl:${p}`])];
   for (const n of [...track, ...demo, ...outbound, ...[0, 1, 2, 3, 4, 5].map((v) => `dial:${v}`), ...dl]) assert.equal(cleanTarget(n), n, n);
   // Neither download is filled as written: dl.js fills this machine's once it knows it.
   assert.doesNotMatch(home, /class="[^"]*\bdose\b/);
   assert.match(home, /<a class="btn os" id="hero-mac" href="\/dl\/mac" data-os="mac"/);
-  assert.match(home, /<a class="btn os" id="hero-linux" href="\/dl\/linux" data-os="linux"/);
   assert.match(home, /<a class="btn os" href="\/dl\/mac" data-os="mac"/);
-  assert.match(home, /<a class="btn os" href="\/dl\/linux" data-os="linux"/);
-  assert.equal((home.match(/href="\/dl\/(?:mac|linux)"/g) ?? []).length, 4);
+  assert.equal((home.match(/<summary class="btn os" data-os="linux"/g) ?? []).length, 2);
+  // Each Linux package twice, by its own name, and every one of them a file the Worker sends and counts as a download. The bare /dl/linux is not linked.
+  for (const p of packages) {
+    assert.equal((home.match(new RegExp(`id="hero-${p}" href="/dl/${p}"`, "g")) ?? []).length, 1, p);
+    assert.equal((home.match(new RegExp(`<a class="pkg-file" href="/dl/${p}"`, "g")) ?? []).length, 1, p);
+    assert.equal(resolveTarget(p, {})?.event, "download", p);
+  }
+  assert.deepEqual(
+    [...home.matchAll(/href="\/dl\/([^"]*)"/g)].map((m) => m[1]).sort(),
+    ["mac", ...packages, "mac", ...packages].sort(),
+  );
   assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);
   const tag = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
   for (const [p, n] of [["index.html", 1], ["privacy/index.html", 1], ["terms/index.html", 1], ["404.html", 0]] as const) {

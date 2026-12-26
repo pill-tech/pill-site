@@ -17,10 +17,33 @@
     <div class="intro">
       <h1 id="title"><span>What if all your</span> <span>agents operated as</span> <span>a singular <em>hive mind?</em></span></h1>
       <p>Pill is a free, open-source AI workspace you run on Mac or Linux. Each project has its own memory. Your agents share it as they work in parallel.</p>
-      <!-- The download, as in the download field (#download): the button for this machine is filled (dl.js); neither is until it knows. The ids name the hero's clicks (analytics.js: hero-mac:mac, hero-linux:linux; the download field's are dl:mac, dl:linux). -->
+      <!-- The download, as in the download field (#download): the button for this machine is filled (dl.js); neither is until it knows.
+           macOS is one file, so its button is the download. Linux is six, so its button opens them: a native <details>, which works without script.
+           The ids name the hero's clicks (analytics.js: hero-mac:mac, hero-linux-x64-deb:linux-x64-deb); the same links in the download field carry
+           none (dl:mac, dl:linux-x64-deb). Opening the packages counts as cta:hero-linux-options, a look and never a download. -->
       <div class="dl-row">
         <a class="btn os" id="hero-mac" href="/dl/mac" data-os="mac" aria-label="Download Pill for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"/></svg>macOS</a>
-        <a class="btn os" id="hero-linux" href="/dl/linux" data-os="linux" aria-label="Download Pill for Linux"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Linux</a>
+        <details class="pkg">
+          <summary class="btn os" data-os="linux" data-track="cta:hero-linux-options"><svg class="os-ico" aria-hidden="true"><use href="#linux"/></svg>Choose Linux package<svg class="pkg-chev" aria-hidden="true"><use href="#chev"/></svg></summary>
+          <div class="pkg-panel">
+            <div class="pkg-cols">
+              <div class="pkg-arch" role="group" aria-labelledby="hero-linux-x64-h">
+                <p class="pkg-h" id="hero-linux-x64-h">Intel / AMD 64-bit</p>
+                <a class="pkg-file" id="hero-linux-x64-deb" href="/dl/linux-x64-deb" aria-label="Ubuntu / Debian (.deb), Intel / AMD 64-bit">Ubuntu / Debian (.deb)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-x64-rpm" href="/dl/linux-x64-rpm" aria-label="Fedora / RHEL (.rpm), Intel / AMD 64-bit">Fedora / RHEL (.rpm)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-x64-appimage" href="/dl/linux-x64-appimage" aria-label="AppImage, Intel / AMD 64-bit">AppImage<svg aria-hidden="true"><use href="#down"/></svg></a>
+              </div>
+              <div class="pkg-arch" role="group" aria-labelledby="hero-linux-arm64-h">
+                <p class="pkg-h" id="hero-linux-arm64-h">ARM64</p>
+                <a class="pkg-file" id="hero-linux-arm64-deb" href="/dl/linux-arm64-deb" aria-label="Ubuntu / Debian (.deb), ARM64">Ubuntu / Debian (.deb)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-arm64-rpm" href="/dl/linux-arm64-rpm" aria-label="Fedora / RHEL (.rpm), ARM64">Fedora / RHEL (.rpm)<svg aria-hidden="true"><use href="#down"/></svg></a>
+                <a class="pkg-file" id="hero-linux-arm64-appimage" href="/dl/linux-arm64-appimage" aria-label="AppImage, ARM64">AppImage<svg aria-hidden="true"><use href="#down"/></svg></a>
+              </div>
+            </div>
+            <p class="pkg-cpu">Run <code>uname -m</code>: <code>x86_64</code> is Intel / AMD 64-bit; <code>aarch64</code> or <code>arm64</code> is ARM64.</p>
+            <a class="pkg-out" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="hero:github-releases">GitHub Releases mirror<svg aria-hidden="true"><use href="#out"/></svg></a>
+          </div>
+        </details>
         <span class="dl-store">
           <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
           <span class="dl-store-t"><small>Coming soon</small><b>App Store</b></span>

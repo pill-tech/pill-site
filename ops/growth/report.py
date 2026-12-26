@@ -64,8 +64,9 @@ FUNNEL_ACTIONS = (
     ("click", "cta:film-end-download", "Jump to download", "Film end"),
     ("click", "cta:footer-download", "Jump to download", "Footer"),
     ("click", "hero-mac:mac", "macOS button", "Hero"),
-    ("click", "hero-linux:linux", "Linux button", "Hero"),
     ("click", "dl:mac", "macOS button", "Download"),
+    # The single Linux button until EXP-01: kept for the days that have it.
+    ("click", "hero-linux:linux", "Linux button", "Hero"),
     ("click", "dl:linux", "Linux button", "Download"),
     ("download", "mac", "Download request, macOS", "Server"),
     ("download", "linux", "Download request, Linux", "Server"),
@@ -76,7 +77,15 @@ FUNNEL_ACTIONS = (
     ("download", "linux-arm64-deb", "Download request, Linux ARM64 .deb", "Server"),
     ("download", "linux-arm64-rpm", "Download request, Linux ARM64 .rpm", "Server"),
     ("download", "linux-arm64-appimage", "Download request, Linux ARM64 AppImage", "Server"),
-) + tuple((event, target.format(slot), action, slot.capitalize())
+) + tuple(row for slot, prefix in (("Hero", "hero-{}"), ("Download", "dl")) for row in (
+    # The Linux packages: opening them is a look at the six files, a press on one asks for it. Neither
+    # is homepage download intent (wae.py): only the Worker's own `download` rows above are.
+    ("click", f"cta:{slot.lower()}-linux-options", "Linux packages opened", slot),
+    *(("click", f"{prefix.format(key)}:{key}", f"Linux {name} button", slot) for key, name in (
+        ("linux-x64-deb", "x64 .deb"), ("linux-x64-rpm", "x64 .rpm"),
+        ("linux-x64-appimage", "x64 AppImage"), ("linux-arm64-deb", "ARM64 .deb"),
+        ("linux-arm64-rpm", "ARM64 .rpm"), ("linux-arm64-appimage", "ARM64 AppImage"))),
+)) + tuple((event, target.format(slot), action, slot.capitalize())
           for slot in ("hero", "download") for event, target, action in (
               ("click", "cta:{}-email-submit", "Email submitted"),
               ("email_link", "{}", "Email accepted"),
@@ -88,6 +97,8 @@ FUNNEL_ACTIONS = (
     ("click", "cta:download-support", "Setup help", "Download"),
     ("click", "cta:footer-support", "Support", "Footer"),
     ("click", "cta:footer-press-kit", "Press kit", "Footer"),
+    ("outbound", "hero:github-releases", "GitHub Releases mirror", "Hero"),
+    ("outbound", "download:github-releases", "GitHub Releases mirror", "Download"),
     ("outbound", "download:discord", "Discord", "Download"),
     ("outbound", "footer:discord", "Discord", "Footer"),
     ("outbound", "support:discord", "Discord", "Support"),

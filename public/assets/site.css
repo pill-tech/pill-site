@@ -535,54 +535,62 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 /* The update check, in the ledger's last line. */
 .ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
 .ledger .checks b{font-weight:inherit}
-/* The download: one row of four, the same in the hero and in the download field, on one line at every width: macOS and Linux
-   (the one for this machine filled, dl.js; the other drawn in outline), then the two stores, coming soon. The row is its own
-   container, so the four are measured against it (cqi): full beside the field and in the download field, compact on a phone. */
-/* --row-w: the measure of the row. The four fill it, and what opens under them (.ml-panel) is as wide, so both end on the same edge. */
-html{--row-w:564px}
-.dl-row{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:stretch;gap:clamp(6px,1.7%,12px);max-width:var(--row-w)}
-.dl-row>*{display:inline-flex;align-items:center;justify-content:center;flex:1 0 auto;font-size:clamp(14px,3.15cqi,18px);font-weight:600;min-height:max(48px,3.1em);border-radius:50px;white-space:nowrap;line-height:1.15}
-.dl-row .os{gap:.5em;padding:0 1.05em;border:1.5px solid var(--fg);color:var(--fg)}
+/* The download: four pills, the same in the hero and in the download field, two by two: macOS and Linux (the one for this machine filled, dl.js; the
+   other drawn in outline) over the two stores, coming soon. macOS is one file. Linux is six, so its button is the <summary> of a <details> (.pkg) that
+   opens them right under it, as wide as the row, and what stands below makes room.
+   So .pkg spans the row, its button standing in the second place by the row's own measures (--lx-x, --lx-w), and macOS stands over it in the first. It is
+   plain grid, so it opens the same in every browser, with or without script. In a phone's window macOS and Linux take a line each. */
+/* --row-w: the measure of the row. The pills fill it, and what opens under them (.pkg-panel, .ml-panel) is as wide, so all end on the same two edges. */
+html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx-x:calc(50% + 5px);--mac-end:2;--mac-at:1;--lx-at:1;--shop-at:2}
+.dl-row{container-type:inline-size;display:grid;grid-template-columns:var(--dl-cols);gap:10px;align-items:start;max-width:var(--row-w)}
+.dl-row>.os{grid-area:var(--mac-at)/1/auto/var(--mac-end);position:relative;z-index:1}
+.dl-row>.pkg{grid-area:var(--lx-at)/1/auto/-1}
+.dl-row>.dl-store{grid-row:var(--shop-at)}
+.pkg>.os{width:var(--lx-w);margin-left:var(--lx-x)}
+.dl-row :is(.os,.dl-store){display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;min-height:50px;border-radius:50px;white-space:nowrap;line-height:1.15}
+.dl-row .os{gap:.5em;padding:0 .5em;border:1.5px solid var(--fg);color:var(--fg);-webkit-tap-highlight-color:transparent}
+.dl-row .os:after{content:none}
 /* The platform marks (Apple, Tux, Apple, Play) are solid shapes in the text colour, one size in all four pills. */
 .dl-row .os .os-ico,.dl-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
 .dl-row .os.dose{background:var(--fg);color:var(--bg)}
 .hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
-.dl-store{gap:.5em;padding:0 .98em 0 .8em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
+/* The stores are not pressed, so they stand lower and quieter than the two that are. */
+.dl-row .dl-store{gap:.5em;min-height:42px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
 .dl-ico{color:var(--fg);opacity:.82}
 .dl-store-t{display:grid;gap:1px;text-align:left}
-/* The two lines of a store keep at least 10px and 11.5px (9.5px and 11.5px on a phone's row): the row draws closer around them instead. */
-.dl-store-t small{font-size:max(10px,.62em);font-weight:500;color:var(--dim);letter-spacing:.01em}
-.dl-store-t b{font-size:max(11.5px,.78em);font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
-/* A row under 500px (the hero beside the field from about 1146px down, the stacked hero and download field from about 562px down, phones):
-   the four draw closer, their marks staying. */
-@container (max-width:499px){
-  .dl-row>*{font-size:clamp(13px,3.4cqi,16px);min-height:48px}
-  .dl-row .os{gap:.36em;padding:0 .5em}
-  .dl-store{gap:.36em;padding:0 .5em 0 .42em}
-  .dl-store-t small{font-size:max(10px,.7em);letter-spacing:0}
-  .dl-store-t b{font-size:max(11.5px,.86em)}
+.dl-store-t small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.01em}
+.dl-store-t b{font-size:13.5px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
+/* The packages: one card, a step of tone off the page, on the row's two edges, as the card that sends the link is. A column for each kind of processor,
+   three files in each, then how to tell which one it is. The filled button over them is the one dose, so the files are quiet capsules. */
+.pkg-chev{width:1em;height:1em;stroke-width:2.4;transition:transform .28s var(--out)}
+.pkg[open] .pkg-chev{transform:rotate(180deg)}
+.pkg{scroll-margin-bottom:24px}
+.pkg-panel{margin-top:10px;padding:16px 14px 4px;border-radius:38px;background:var(--surface);font-size:15px;line-height:1.4;text-align:left}
+.pkg-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}
+.pkg-arch{display:grid;gap:8px}
+.pkg-arch .pkg-h{padding:0 18px 2px;font-size:14px;font-weight:600;color:var(--fg)}
+.pkg-file{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 16px 0 18px;border-radius:999px;background:light-dark(#fff,#0d0e0e);font-weight:600;transition:background-color .2s}
+.pkg-file svg{width:17px;height:17px;stroke-width:2}
+.pkg-panel .pkg-cpu{margin-top:12px;padding:0 18px;font-size:14px;color:var(--dim);text-wrap:pretty}
+.pkg-cpu code{font:.93em/1 "JetBrains Mono",monospace;letter-spacing:0;color:var(--fg);white-space:nowrap}
+.pkg-out{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 18px;font-size:14px;font-weight:550;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 42%,transparent);text-underline-offset:.24em;transition:text-decoration-color .2s}
+.pkg-out svg{width:11px;height:11px;stroke-width:2.4}
+@media(hover:hover){.pkg-file:hover{background:light-dark(#e1e0db,#393a36)}.pkg-out:hover{text-decoration-color:var(--accent)}}
+.pkg-panel a:focus-visible{outline:2px solid var(--fg);outline-offset:-2px;border-radius:999px}
+@media(prefers-reduced-motion:no-preference){.pkg[open] .pkg-panel{animation:enter .36s var(--out) both}}
+/* A row under 510px draws closer, and its card keeps the two columns; under 440px the arrows step aside, so every name stays on one line. */
+@container (max-width:509px){
+  .dl-row :is(.os,.dl-store){font-size:14.5px}
+  .pkg-panel{padding-inline:12px}
+  .pkg-cols{column-gap:8px}
+  .pkg-file{gap:8px;padding:0 13px 0 14px;font-size:14px}
+  .pkg-file svg{width:15px;height:15px}
+  .pkg-arch .pkg-h,.pkg-panel .pkg-cpu,.pkg-out{padding-inline:14px}
 }
-/* A row under 400px (the download field on a phone, up to a window about 450px wide): closer still, every mark at 11px, the store words at
-   least 9.5px and 11.5px, all four on one line. */
-@container (max-width:399px){
-  .dl-row>*{font-size:clamp(11px,3.45cqi,13px)}
-  .dl-row .os{gap:3px;padding:0 .36em}
-  .dl-store{gap:3px;padding:0 .34em 0 .32em}
-  .dl-row .os .os-ico,.dl-ico{width:11px;height:11px}
-  .dl-store-t small{font-size:max(9.5px,.7em)}
-}
-/* A row under 315px (a window up to about 344px wide): everything a step smaller, still on one line. */
-@container (max-width:314px){
-  .dl-row>*{font-size:clamp(10.5px,3.6cqi,11.5px)}
-  .dl-row .os .os-ico,.dl-ico{width:10px;height:10px}
-  .dl-store-t small{font-size:.78em}
-  .dl-store-t b{font-size:.9em}
-}
-/* A row under 310px (a window up to about 339px wide): only here do the marks step aside; the words carry them. */
-@container (max-width:309px){.dl-row .os .os-ico,.dl-ico{display:none}}
-/* A phone's window: the pills stand 4px apart, so the marks keep their room. */
-@media(max-width:404px){.dl-row{gap:4px}}
+@container (max-width:439px){.pkg-file svg{display:none}}
+/* On the narrowest phones "64-bit" would break at its hyphen: there the line breaks before it. */
+@media(max-width:374px){.pkg-panel .pkg-cpu{text-wrap:balance}}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
 .hero .dl-row{margin-top:clamp(26px,2.6vw,38px);max-width:min(94%,var(--row-w))}
 .intro .actions{margin:clamp(8px,.8vw,12px) 0 clamp(26px,2.5vw,38px)}
@@ -590,26 +598,19 @@ html{--row-w:564px}
   .hero .dl-row{max-width:var(--row-w);margin-inline:auto}
 }
 @media(max-width:600px){.hero .dl-row{margin-top:24px}.intro .actions{margin:8px 0 22px}}
-/* A phone's window (under 600px): the four stand two by two, macOS and Linux over the two stores, each pill half the row and the
-   same width, so the words and marks have room inside the rounded ends. Placed after the row tiers above, so it wins over them here;
-   a desk and a tablet keep the one line of four. */
-@media(max-width:599px){
-  html{--row-w:420px}
-  .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
-  .dl-row>*{width:100%;font-size:clamp(14px,3.9cqi,16px);min-height:48px}
-  .dl-row .os{gap:.48em;padding:0 16px}
-  .dl-store{gap:.48em;padding:0 14px}
-  .dl-row .os .os-ico,.dl-ico{display:block;width:1em;height:1em}
-  .dl-store-t small{font-size:10.5px;letter-spacing:.01em}
-  .dl-store-t b{font-size:13px;letter-spacing:-.015em}
+/* Beside the picture, in a window up to 1060px wide, half the row is too little for Linux: there the halves are two parts and three. */
+@media(min-width:900.02px) and (max-width:1060px){
+  .hero .dl-row{--dl-cols:calc(40% - 5px) minmax(0,1fr);--lx-w:calc(60% - 5px);--lx-x:calc(40% + 5px)}
 }
-/* A 320px-class phone: the same two by two, a step tighter, every mark kept. */
-@media(max-width:359px){
-  .dl-row{gap:8px}
-  .dl-row>*{font-size:13.5px}
-  .dl-row .os,.dl-store{gap:6px;padding:0 10px}
-  .dl-store-t small{font-size:10px}
-  .dl-store-t b{font-size:12px}
+/* A phone's window (under 600px): macOS and Linux on a line each, the full width of the row, over the two stores, half of it each. */
+@media(max-width:599px){
+  html{--row-w:420px;--lx-w:100%;--lx-x:0px;--mac-end:-1;--lx-at:2;--shop-at:3}
+  .dl-row :is(.os,.dl-store){font-size:16px}
+  .pkg-panel{padding-inline:14px}
+  .pkg-cols{grid-template-columns:minmax(0,1fr)}
+  .pkg-file{padding:0 16px 0 18px;font-size:16px}
+  .pkg-file svg{display:block;width:18px;height:18px}
+  .pkg-arch .pkg-h,.pkg-panel .pkg-cpu,.pkg-out{padding-inline:18px}
 }
 /* The way to a computer Pill runs on (send-link.js), in the hero and in the download field. These switches say what a device sees of it:
    the box itself, the button that opens it, what is inside, the hero's download row, which it replaces on a phone, and the name over the files.
@@ -617,12 +618,12 @@ html{--row-w:564px}
    arrive, there is no box and both files stand in both places. A Mac or a Linux computer sees none of it, and it takes no room there.
    A phone (dl.js .is-phone, or by width alone where the device is not known) has the box open in the row's place. A tablet, a Windows PC and a
    Chromebook (.is-away) keep the row and open the box themselves. */
-html{--ml-box:none;--ml-open:none;--ml-panel:block;--ml-say:left;--hero-row:flex;--files:none;--files-at:0}
-html.is-phone{--row-w:420px}
-html.is-phone.can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
+html{--ml-box:none;--ml-open:none;--ml-panel:block;--ml-say:left;--hero-row:grid;--files:none}
+html.is-phone{--row-w:420px;--lx-w:100%;--lx-x:0px;--mac-end:-1;--lx-at:2;--shop-at:3}
+html.is-phone.can-send{--ml-box:block;--hero-row:none;--files:block;--shop-at:1;--files-at:2;--mac-at:3;--lx-at:4}
 @media(max-width:599px){
-  html{--hero-row:grid;--ml-say:center}
-  html:not(.is-desk).can-send{--ml-box:block;--hero-row:none;--files:block;--files-at:1}
+  html{--ml-say:center}
+  html:not(.is-desk).can-send{--ml-box:block;--hero-row:none;--files:block;--shop-at:1;--files-at:2;--mac-at:3;--lx-at:4}
 }
 html.is-away.can-send{--ml-box:block;--ml-open:flex;--ml-panel:none}
 html.is-away.can-send .ml-box.open{--ml-panel:block}
@@ -747,9 +748,7 @@ html.is-away.can-send .ml-box.open{--ml-panel:block}
 /* In the download field a phone reads: the box, the stores its own app will come from, then the files for a computer under their name. */
 #download .ml-box{margin-bottom:32px}
 .is-away #download .ml-box{margin:10px 0 0}
-#download .dl-row :is(.dl-files,.os){order:var(--files-at)}
-.dl-row .dl-files{display:var(--files);grid-column:1/-1;min-height:0;margin:22px 0 4px;border-radius:0;font-size:17px;line-height:1.35;letter-spacing:-.018em}
-html.is-phone.can-send #download .dl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dl-row .dl-files{display:var(--files);grid-area:var(--files-at)/1/auto/-1;margin:22px 0 4px;font-size:17px;line-height:1.35;letter-spacing:-.018em}
 /* What to do next, on the page a download leaves behind: always there, never a step. On a phone each starts where a column of the pills does. */
 .dl-help{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:14px;font-size:var(--small)}
 .dl-help a{padding-block:12px;font-weight:550;text-underline-offset:.24em}
@@ -762,7 +761,7 @@ html.is-phone.can-send #download .dl-row{display:grid;grid-template-columns:repe
 /* Both start at the same height, so the heading holds still while the box opens. */
 #download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
 /* On this field's own ground the stores and the open box keep the step in tone they have on the page, in both themes. */
-#download .dl-store,.is-away #download .ml-panel{background:light-dark(#eeede8,#252626)}
+#download :is(.dl-store,.pkg-panel),.is-away #download .ml-panel{background:light-dark(#eeede8,#252626)}
 /* Beside the heading, the row stands level with its letters. */
 @media(min-width:1180.02px){#download .install{padding-top:calc(min(2.93vw,46px) - 27.5px)}}
 @media(max-width:1180px){#download .split{grid-template-columns:1fr;gap:clamp(24px,3vw,36px)}}

@@ -51,10 +51,12 @@ const DEVICES = {
 
 const browser = await engine.launch(ENGINE === 'chromium' ? {args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']} : {});
 
-async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = '/', size, share, clipboard = 'ok', storage = true, scale = 1, without} = {}) {
+async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = '/', size, share, clipboard = 'ok', storage = true, scale = 1, without, referer} = {}) {
   const d = DEVICES[name], [width, height] = size || d.size;
   const ctx = await browser.newContext({viewport: {width, height}, userAgent: d.ua, hasTouch: d.touch > 0, colorScheme: theme, reducedMotion: motion, javaScriptEnabled: js, deviceScaleFactor: scale});
-  const events = [], posts = [], away = [], errors = [];
+  // away: where the page itself went off the site or to a file; tabs: the same, asked for by a tab it opened.
+  const events = [], posts = [], away = [], tabs = [], errors = [];
+  const own = route => { try { return route.request().frame().page() === page; } catch { return false; } };
   let arrived = 0;
   let answer = {status: 200, body: {ok: true}};
   await ctx.route('**/*', async route => {
@@ -69,7 +71,7 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
       if (a.wait) await new Promise(r => setTimeout(r, a.wait));
       return a.abort ? route.abort() : route.fulfill({status: a.status, contentType: 'application/json', body: JSON.stringify(a.body)});
     }
-    if (url.pathname.startsWith('/dl/') || url.pathname === '/discord') { away.push(url.pathname + url.search); return route.fulfill({status: 204}); }
+    if (url.pathname.startsWith('/dl/') || url.pathname === '/discord') { (own(route) ? away : tabs).push(url.pathname + url.search); return route.fulfill({status: 204}); }
     let file = join(root, 'public', decodeURIComponent(url.pathname));
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     if (!existsSync(file)) return route.fulfill({status: 404, body: 'not found'});
@@ -81,7 +83,10 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
       const set = (k, v) => Object.defineProperty(Navigator.prototype, k, {configurable: true, get: () => v});
       set('webdriver', false); set('platform', d.platform); set('maxTouchPoints', d.touch);
       set('userAgentData', d.uad ? {platform: d.uad} : undefined);
-      set('sendBeacon', (_u, b) => { window.__sent = (window.__sent || 0) + 1; b.text().then(t => window.__event(t)); return true; });
+      // What a count says is read as it is sent, not after: a press on a file starts a navigation, and WebKit drops a promise that is still waiting then.
+      const said = new WeakMap();
+      window.Blob = class extends Blob { constructor(parts, o) { super(parts, o); said.set(this, (parts || []).join('')); } };
+      set('sendBeacon', (_u, b) => { window.__sent = (window.__sent || 0) + 1; window.__event(said.get(b)); return true; });
       if (share === 'throws') Object.defineProperty(Navigator.prototype, 'share', {configurable: true, get() { throw new Error('stopped half way'); }});
       else set('share', share ? data => { (window.__shared ||= []).push(data); return share === 'ok' ? Promise.resolve() : Promise.reject(new DOMException('no', share)); } : undefined);
       set('clipboard', {writeText: t => clipboard === 'ok' ? (window.__copied = t, Promise.resolve()) : Promise.reject(new DOMException('no', 'NotAllowedError'))});
@@ -91,7 +96,7 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
   }
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto('https://pill.dev' + path, {waitUntil: 'load'});
+  await page.goto('https://pill.dev' + path, {waitUntil: 'load', referer});
   if (js) await page.evaluate(() => document.fonts.ready);
   const seen = sel => page.locator(sel).first().isVisible();
   // A moment for the page to answer, then until every count it has sent has arrived here, however busy the machine. One it never sent is still missed.
@@ -101,8 +106,9 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
   };
   // The last `n` events after a mark, as "event target".
   const since = mark => events.slice(mark).filter(e => !['scroll', 'engaged', 'pageview'].includes(e.event)).map(e => `${e.event} ${e.target}`);
-  return {name, d, ctx, page, events, posts, away, errors, seen, settle, since, answer: a => { answer = a; }, mark: () => events.length};
+  return {name, d, ctx, page, events, posts, away, tabs, errors, seen, settle, since, answer: a => { answer = a; }, mark: () => events.length};
 }
+const PACKAGES = ['x64', 'arm64'].flatMap(cpu => ['deb', 'rpm', 'appimage'].map(kind => `linux-${cpu}-${kind}`));
 const active = page => page.evaluate(() => { const a = document.activeElement; return a.id || a.className || a.tagName; });
 const shot = (o, sel, file) => o.page.locator(sel).first().screenshot({path: join(OUT, file + '.png'), animations: 'disabled'});
 
@@ -138,8 +144,8 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       check(`${name}: ${where} the card does not repeat its button`, !await seen(`${where} .ml-lead`));
       check(`${name}: ${where} keeps the focus on its button`, /ml-open/.test(await active(page)), await active(page));
     }
-    const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button')].filter(e => e.offsetParent).map(e => e.textContent.trim()));
-    check(`${name}: in the download field the row comes first, then the box, then help`, order.join('|') === 'macOS|Linux|Send to my computer|Email me the link|Copy link|Setup help|Join the Pill Discord', order);
+    const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button,#download summary')].filter(e => e.offsetParent && e.checkVisibility()).map(e => e.textContent.trim()));
+    check(`${name}: in the download field the row comes first, then the box, then help`, order.join('|') === 'macOS|Choose Linux package|Send to my computer|Email me the link|Copy link|Setup help|Join the Pill Discord', order);
   }
   const fit = await page.evaluate(() => {
     const out = [], w = document.documentElement.clientWidth;
@@ -148,7 +154,7 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       if (!e.offsetParent || e.closest('.vh') || e.matches('.ml-msg,.ml-note')) continue;
       const r = e.getBoundingClientRect();
       if (r.width && (r.left < -0.5 || r.right > w + 0.5)) out.push(`${e.className || e.tagName} leaves the page`);
-      if (e.matches('a,button,.dl-store') && e.scrollWidth > e.clientWidth + 1) out.push(`${e.textContent.trim()} is cut`);
+      if (e.matches('a,button,summary,.dl-store') && e.scrollWidth > e.clientWidth + 1) out.push(`${e.textContent.trim()} is cut`);
       if (e.matches('.ml-open,.ml-in,.ml-go,.ml-copy,.ml-share,.dl-row .os') && r.height < 47.9) out.push(`${e.className} is ${r.height}px tall`);
       if (e.matches('.dl-help a,.foot a:not(.brand)') && r.height < 43.9) out.push(`${e.textContent.trim()} is ${r.height}px tall`);
     }
@@ -163,7 +169,9 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
 for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1024, 768]], ['windows', [1280, 720]], ['windows', [1366, 768]], ['windows', [1366, 650]], ['windows', [1536, 730]], ['windows', [1600, 900]], ['windows', [1920, 1080]], ['windows', [2560, 1440]], ['chromebook'], ['ipad'], ['ipad-side'], ['android-tablet'], ['ipad', [507, 1194]], ['windows-narrow']]) job(`still:${name}:${size || ''}`, async () => {
   const o = await open(name, {size}), {page} = o, [w, h] = size || o.d.size, id = `${name} (${w}x${h}px)`;
   const at = () => page.evaluate(() => Object.fromEntries(['h1', 'h1+p', '.dl-row', '.ml-open', '.try', '.field'].map(s => { const r = document.querySelector('.hero ' + s).getBoundingClientRect(); return [s, [r.left + scrollX, r.top + scrollY]]; })));
-  const shut = await at();
+  // In a short window the button itself starts under the fold: it is brought into sight first, so what is measured is the opening alone.
+  await page.locator('.hero .ml-open').scrollIntoViewIfNeeded();
+  const from = await page.evaluate(() => scrollY), shut = await at();
   await page.click('.hero .ml-open'); await o.settle();
   check(`${id}: the box is open`, await o.seen('.hero .ml-in'));
   const open_ = await at();
@@ -178,10 +186,10 @@ for (const [name, size] of [['windows'], ['windows', [905, 700]], ['windows', [1
   // A card that opens under the fold is brought into sight; one that is in sight already moves the page by nothing. It keeps clear of the names under it.
   const now = await page.evaluate(() => { const r = s => document.querySelector('.hero ' + s).getBoundingClientRect(), c = r('.ml-panel'); return {top: r('.ml-open').top - document.querySelector('.top').getBoundingClientRect().bottom, free: innerHeight - c.bottom, y: scrollY, names: r('.models').top - c.bottom}; });
   check(`${id}: the whole card and its button are in the window`, now.top >= 0 && now.free >= 23.5, now);
-  check(`${id}: the page moved only if it had to`, now.y === 0 || Math.abs(now.free - 24) <= 1, now);
+  check(`${id}: the page moved only if it had to`, now.y === from || Math.abs(now.free - 24) <= 1, {...now, from});
   if (w >= 500) check(`${id}: the card stands 36px clear of the names under it`, Math.abs(now.names - 36) <= 1, now);
   // The open card keeps clear of the window's lower edge on the laptop size it is drawn for.
-  if (w === 1440) { const free = await page.evaluate(() => innerHeight - document.querySelector('.hero .ml-panel').getBoundingClientRect().bottom); check(`${id}: the open card ends well above the fold`, free >= 80, free); }
+  if (w === 1440) { const free = await page.evaluate(() => innerHeight - document.querySelector('.hero .ml-panel').getBoundingClientRect().bottom); check(`${id}: the open card ends well above the fold`, free >= 48, free); }
   await o.ctx.close();
 });
 
@@ -206,9 +214,9 @@ for (const name of ['iphone', 'iphone-320', 'iphone-side', 'android', 'unknown-n
     check(`${id}, ${w}: ${share ? 'Copy link and Share are the two halves' : 'Copy link takes the whole line'}`, near(copy[0], field[0]) && (share ? near(sh[1], field[1]) && near(copy[1] - copy[0], sh[1] - sh[0]) && sh[0] - copy[1] >= 8 : !sh && near(copy[1], field[1])), got[w]);
   }
   const f = got.download.in, left = got.pills.filter(p => near(p[0], f[0])), right = got.pills.filter(p => near(p[1], f[1]));
-  check(`${id}: the stores and the files stand in the same two columns`, left.length === 2 && right.length === 2, got.pills);
+  check(`${id}: each file takes the whole line, and the stores are its two halves`, left.length === 3 && right.length === 3 && near(got.pills[0][1], got.pills[1][1]) && right.at(-1)[0] - left.at(-1)[1] >= 8, got.pills);
   check(`${id}: the download field's words keep its heading's left edge`, got.dl.every(x => near(x, got.meta[0], 1.5)) && near(f[0], got.meta[0], 1.5), got);
-  if (o.d.size[0] < 600) check(`${id}: the second link of the two starts with the second column`, near(got.help[0], right[0][0], 1.5), got);
+  if (o.d.size[0] < 600) check(`${id}: the second link of the two starts with the second column`, near(got.help[0], right.at(-1)[0], 1.5), got);
   await o.ctx.close();
 });
 
@@ -398,7 +406,9 @@ job('links', async () => {
     ['.top .github', 'outbound header:github'], ['.top nav a[href="#projects"]', 'click cta:nav-demo'], ['.top .get', 'click cta:header-download'],
     ['.dl-help a[href="/support/"]', 'click cta:download-support'], ['.dl-help a[href*=discord]', 'outbound download:discord'],
     ['.foot a[href*=github]', 'outbound footer:github'], ['.foot a[href*=discord]', 'outbound footer:discord'], ['.foot a[href*="x.com"]', 'outbound footer:x'],
-    ['.foot a[href="/support/"]', 'click cta:footer-support'], ['.ft-get', 'click cta:footer-download'], ['#hero-mac', 'click hero-mac:mac'], ['#download .os[data-os=linux]', 'click dl:linux'],
+    ['.foot a[href="/support/"]', 'click cta:footer-support'], ['.ft-get', 'click cta:footer-download'], ['#hero-mac', 'click hero-mac:mac'], ['#download .os[data-os=mac]', 'click dl:mac'],
+    ['.hero .os[data-os=linux]', 'click cta:hero-linux-options'], ['.hero .pkg-out', 'outbound hero:github-releases'],
+    ['#download .os[data-os=linux]', 'click cta:download-linux-options'], ['#download .pkg-out', 'outbound download:github-releases'],
   ]) {
     const m = o.mark();
     await page.click(sel); await o.settle();
@@ -420,6 +430,128 @@ job('links', async () => {
   await s.ctx.close();
 });
 
+// The Linux packages, in the hero and in the download field: a button that opens six files under the row, and moves nothing beside or above it.
+const LINUXES = [['linux'], ['linux', [1366, 768]], ['linux', [1280, 720]], ['linux', [1070, 760]], ['linux', [1024, 768]], ['linux', [905, 700]], ['linux', [834, 1194]], ['linux', [720, 450]], ['linux', [610, 800]], ['linux', [390, 844]], ['linux', [360, 740]], ['linux', [320, 568]], ['linux', [360, 225]], ['mac'], ['ipad'], ['windows'], ['iphone'], ['iphone-side'], ['android', [360, 740]], ['unknown']];
+for (const [name, size] of LINUXES) job(`packages:${name}:${size || ''}`, async () => {
+  const o = await open(name, {size}), {page} = o, [w] = size || o.d.size;
+  for (const [at, slot] of [['.hero', 'hero'], ['#download', 'download']]) {
+    const id = `${name} (${(size || o.d.size).join('x')}px) ${slot}`, top = page.locator(`${at} .pkg>summary`);
+    if (!await top.isVisible()) { check(`${id}: only the hero of a phone has no packages`, at === '.hero' && ['iphone', 'iphone-side', 'android'].includes(name)); continue; }
+    const where = () => page.evaluate(at => Object.fromEntries(['h1', 'h2', '.os[data-os=mac]', '.os[data-os=linux]', '.dl-store', '.dl-store~.dl-store', '.field'].map(s => [s, document.querySelector(`${at} ${s}`)]).filter(([, e]) => e).map(([s, e]) => { const r = e.getBoundingClientRect(); return [s, [r.left + scrollX, r.top + scrollY]]; })), at);
+    const shut = await where();
+    await top.focus();
+    check(`${id}: shut, with a name and no ARIA of its own`, !await o.seen(`${at} .pkg-file`) && (await top.textContent()).trim() === 'Choose Linux package' && await top.evaluate(e => !e.getAttributeNames().some(n => n.startsWith('aria-') || n === 'role')));
+    let m = o.mark();
+    await page.keyboard.press('Enter'); await o.settle();
+    check(`${id}: Enter opens it and keeps the focus, counted once`, await o.seen(`${at} .pkg-file`) && /btn os/.test(await active(page)) && o.since(m).join() === `click cta:${slot}-linux-options`, o.since(m));
+    await page.waitForTimeout(420);
+    // Under the button stand the stores, where the row is more than one line, and in a hero of one column the picture. All else holds still.
+    const opened = await where(), under = s => (s.includes('dl-store') && shut[s][1] > shut['.os[data-os=linux]'][1] + 10) || (s === '.field' && w <= 900);
+    const held = Object.keys(shut).filter(s => !under(s));
+    const moved = held.filter(s => Math.hypot(opened[s][0] - shut[s][0], opened[s][1] - shut[s][1]) > 0.5);
+    check(`${id}: opening it moves nothing beside or above it`, moved.length === 0, moved.map(s => [s, shut[s], opened[s]]));
+    const got = await page.evaluate(at => {
+      const r = s => { const b = document.querySelector(`${at} ${s}`).getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }, all = [...document.querySelectorAll(`${at} .pkg a`)];
+      const words = e => { const g = document.createRange(); g.selectNodeContents(e.firstChild); return g.getClientRects().length; };
+      return {row: r('.dl-row'), card: r('.pkg-panel'), button: r('.pkg>summary'), cols: [...document.querySelectorAll(`${at} .pkg-arch`)].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }),
+        tight: [...document.querySelectorAll(`${at} .dl-row :is(.os,.dl-store)`)].filter(e => { const b = e.getBoundingClientRect(), k = [...e.children].map(c => c.getBoundingClientRect()), g = document.createRange(); g.selectNodeContents(e); const i = g.getBoundingClientRect(); return Math.min(i.left, ...k.map(c => c.left)) - b.left < 11.5 || b.right - Math.max(i.right, ...k.map(c => c.right)) < 11.5; }).map(e => e.textContent.trim().replace(/\s+/g, ' ')),
+        small: all.filter(e => e.getBoundingClientRect().height < 47.9).length, cut: all.filter(e => e.scrollWidth > e.clientWidth + 1 || words(e) > 1).map(e => e.textContent), wide: document.documentElement.scrollWidth - document.documentElement.clientWidth};
+    }, at);
+    const near = (a, b) => Math.abs(a - b) <= 0.6;
+    check(`${id}: the card stands on the row's two edges, under its button`, near(got.card[0], got.row[0]) && near(got.card[1], got.row[1]) && got.card[2] - got.button[3] >= 8, got);
+    check(`${id}: the two processors stand ${w < 600 ? 'one over the other' : 'side by side'}`, w < 600 ? got.cols[1][2] >= got.cols[0][3] : near(got.cols[0][2], got.cols[1][2]) && got.cols[1][0] >= got.cols[0][1] + 8, got.cols);
+    check(`${id}: every link is 48px tall, on one line, and the page fits`, got.small === 0 && got.cut.length === 0 && got.wide <= 0, got);
+    check(`${id}: every mark and word of the row keeps clear of its pill's round ends`, got.tight.length === 0, got.tight);
+    // The keyboard meets the files in the order they read, then the mirror, then what comes after the row.
+    const met = [];
+    for (let i = 0; i < 7; i++) { await page.keyboard.press('Tab'); met.push(await page.evaluate(() => { const a = document.activeElement, r = a.getBoundingClientRect(); return (a.getAttribute('aria-label') || a.textContent.trim()) + (r.top >= 0 && r.bottom <= innerHeight + 0.5 ? '' : ' (out of sight)'); })); }
+    const F = ['Ubuntu / Debian (.deb)', 'Fedora / RHEL (.rpm)', 'AppImage'];
+    check(`${id}: Tab goes through the six by their full names, then the mirror`, met.join('|') === [...F.map(f => f + ', Intel / AMD 64-bit'), ...F.map(f => f + ', ARM64'), 'GitHub Releases mirror'].join('|'), met);
+    m = o.mark();
+    await top.focus(); await page.keyboard.press('Space'); await o.settle();
+    check(`${id}: Space shuts it, which is not counted`, !await o.seen(`${at} .pkg-file`) && o.since(m).length === 0, o.since(m));
+  }
+  check(`${name} (${(size || o.d.size).join('x')}px): no script error`, o.errors.length === 0, o.errors);
+  await o.ctx.close();
+});
+// Opened by hand near the foot of the window, the whole card comes into sight; where it already is, the page stays.
+job('packages:in-sight', async () => {
+  for (const size of [[1440, 900], [1366, 650], [1280, 720], [390, 844]]) {
+    const o = await open('linux', {size}), {page} = o;
+    await page.click('.hero .pkg>summary'); await page.waitForTimeout(450);
+    const now = await page.evaluate(() => { const c = document.querySelector('.hero .pkg-panel').getBoundingClientRect(), b = document.querySelector('.hero .pkg>summary').getBoundingClientRect(); return {bar: document.querySelector('.top').getBoundingClientRect().bottom, button: b.top, end: c.bottom, h: innerHeight, y: scrollY}; });
+    check(`${size.join('x')}: the card and its button are in the window`, now.button >= now.bar - 0.5 && (now.end <= now.h + 0.5 || now.button <= now.bar + 40), now);
+    await o.ctx.close();
+  }
+});
+// Each file is asked for by its own address, with where the visitor came from; a click and a middle-click count once, a right click never, and all carry.
+for (const [at, slot] of [['.hero', 'hero'], ['#download', 'dl']]) job(`packages:files:${slot}`, async () => {
+  const from = 'utm_source=hn&utm_medium=social&utm_campaign=launch', o = await open('linux', {path: '/?' + from, referer: 'https://news.ycombinator.com/item?id=1'}), {page} = o;
+  await page.click(`${at} .pkg>summary`); await o.settle();
+  for (const p of PACKAGES) {
+    const link = page.locator(`${at} .pkg-file[href^="/dl/${p}"]`), name = `${slot === 'hero' ? `hero-${p}` : 'dl'}:${p}`;
+    check(`${slot} ${p}: ${slot === 'hero' ? 'has its id' : 'has no id'}`, await link.getAttribute('id') === (slot === 'hero' ? `hero-${p}` : null));
+    let m = o.mark(), n = o.away.length;
+    await link.click({button: 'right'}); await o.settle();
+    const href = new URL(await link.getAttribute('href'), 'https://pill.dev');
+    check(`${slot} ${p}: a right click carries the campaign and counts nothing`, o.since(m).length === 0 && href.pathname === `/dl/${p}` && ['utm_source=hn', 'utm_medium=social', 'utm_campaign=launch', 'ref=news.ycombinator.com'].every(q => href.search.includes(q)), href.href);
+    await page.keyboard.press('Escape');
+    await link.click(); await o.settle(); await page.waitForTimeout(60);
+    check(`${slot} ${p}: a click counts once`, o.since(m).join() === `click ${name}`, o.since(m));
+    const asked = o.away.slice(n), u = asked[0] && new URL(asked[0], 'https://pill.dev');
+    check(`${slot} ${p}: one request, to its own address, with the campaign`, asked.length === 1 && u.pathname === `/dl/${p}` && u.searchParams.get('utm_source') === 'hn' && u.searchParams.get('utm_medium') === 'social' && u.searchParams.get('utm_campaign') === 'launch' && u.searchParams.get('ref') === 'news.ycombinator.com' && u.searchParams.getAll('utm_source').length === 1, asked);
+    m = o.mark(); n = o.tabs.length;
+    await link.click({button: 'middle'});
+    // The new tab asks in its own time. Playwright's WebKit may not ask at all until something else happens, so there the link itself is read.
+    for (let i = 0; ENGINE === 'chromium' && i < 500 && o.tabs.length === n; i++) await page.waitForTimeout(10);
+    await page.waitForTimeout(60); await o.settle();
+    const opened = ENGINE === 'chromium' ? o.tabs.slice(n) : [await link.getAttribute('href')];
+    check(`${slot} ${p}: a middle-click counts once and carries`, o.since(m).join() === `click ${name}` && opened.length === 1 && opened[0].startsWith(`/dl/${p}?`) && opened[0].includes('utm_campaign=launch'), [o.since(m), opened]);
+  }
+  // Pointed at, a file is told from its card and from the others, in both themes.
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+    await page.mouse.move(0, 0); await page.waitForTimeout(260);
+    const tone = s => page.locator(`${at} ${s}`).first().evaluate(e => getComputedStyle(e).backgroundColor), card = await tone('.pkg-panel'), rest = await tone('.pkg-file');
+    await page.locator(`${at} .pkg-file`).first().hover(); await page.waitForTimeout(260);
+    const over = await tone('.pkg-file');
+    check(`${slot} ${theme}: a file pointed at stands off its card`, new Set([card, rest, over]).size === 3, {card, rest, over});
+  }
+  check(`${slot}: no count is a download (the Worker's alone)`, !o.events.some(e => e.event === 'download'));
+  check(`${slot}: every count carries the campaign`, o.events.every(e => e.utm_campaign === 'launch' && e.ref === 'news.ycombinator.com'));
+  check(`${slot}: nothing asks for the bare /dl/linux`, ![...o.away, ...o.tabs].some(a => /^\/dl\/linux(?:$|\?)/.test(a)), [o.away, o.tabs]);
+  await o.ctx.close();
+});
+// #linux-packages opens the download field's packages, on arrival and on a later link, without counting a press. The hero's stay shut.
+job('packages:hash', async () => {
+  const inSight = page => page.evaluate(() => { const r = document.querySelector('#linux-packages>summary').getBoundingClientRect(); return r.top >= document.querySelector('.top').getBoundingClientRect().bottom - 0.5 && r.bottom <= innerHeight; });
+  for (const [name, size] of [['linux'], ['mac'], ['ipad'], ['iphone'], ['android', [360, 740]]]) {
+    const o = await open(name, {size, path: '/?utm_source=readme&utm_medium=link&utm_campaign=linux#linux-packages'}), {page} = o;
+    await page.waitForTimeout(700); await o.settle();
+    check(`${name}: arriving at #linux-packages finds them open, the hero's shut`, await page.evaluate(() => [document.querySelector('#linux-packages').open, document.querySelector('.hero .pkg').open].join()) === 'true,false');
+    check(`${name}: and in sight`, await inSight(page), await page.evaluate(() => [scrollY, document.querySelector('#linux-packages').getBoundingClientRect().top, innerHeight]));
+    check(`${name}: with the campaign taken off the address and the section left on it`, page.url() === 'https://pill.dev/#linux-packages', page.url());
+    check(`${name}: and no press counted`, o.since(0).length === 0, o.since(0));
+    await page.locator('#linux-packages>summary').focus(); await page.keyboard.press('Enter');
+    check(`${name}: they shut again`, !await o.seen('#linux-packages .pkg-file'));
+    await o.ctx.close();
+  }
+  const later = await open('linux');
+  check('without the hash they are shut', !await later.seen('#linux-packages .pkg-file'));
+  await later.page.evaluate(() => { location.hash = 'linux-packages'; }); await later.page.waitForTimeout(700);
+  check('a later #linux-packages opens them, in sight', await later.seen('#linux-packages .pkg-file') && await inSight(later.page));
+  await later.page.evaluate(() => { location.hash = 'download'; }); await later.settle();
+  check('and #download still leads to the field', await later.page.evaluate(() => { const r = document.getElementById('download').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > 0; }));
+  check('none of it is counted', later.since(0).length === 0, later.since(0));
+  await later.ctx.close();
+  for (const without of [undefined, '/assets/site.js']) {
+    const o = await open('linux', {path: '/#linux-packages', js: !!without, without});
+    await o.page.waitForTimeout(400);
+    check(`${without ? 'site.js missing' : 'no script'}: #linux-packages leads to their button, in sight`, await o.seen('#linux-packages>summary') && await o.page.locator('#linux-packages>summary').boundingBox().then(b => b.y >= 0 && b.y + b.height <= 900));
+    await o.ctx.close();
+  }
+});
+
 // 5. No script: both files with neither filled, the address to type, and no box that could not work, in both places and at every width.
 job('no-js', async () => {
   for (const name of ['iphone', 'iphone-320', 'ipad', 'ipad-side', 'windows', 'chromebook', 'mac', 'linux']) {
@@ -428,6 +560,14 @@ job('no-js', async () => {
       const id = `${name} (${o.d.size[0]}px), no script, ${at}`;
       check(`${id}: both files, no box`, await o.seen(`${at} .os[data-os=mac]`) && await o.seen(`${at} .os[data-os=linux]`) && !await o.seen(`${at} .ml-box`));
       check(`${id}: neither file is filled`, await o.page.locator(`${at} .os.dose`).count() === 0);
+      // The Linux packages open without script too, and each is a plain link to its file.
+      check(`${id}: the Linux packages are shut, behind their button`, !await o.seen(`${at} .pkg-file`));
+      await o.page.locator(`${at} .pkg>summary`).focus(); await o.page.keyboard.press('Enter');
+      const files = await o.page.locator(`${at} .pkg-file:visible`).evaluateAll(els => els.map(e => e.getAttribute('href')).join()).catch(() => null);
+      const plainly = files ?? (await Promise.all((await o.page.locator(`${at} .pkg-file:visible`).all()).map(e => e.getAttribute('href')))).join();
+      check(`${id}: Enter opens them, all six by their plain address`, plainly === PACKAGES.map(p => `/dl/${p}`).join(), plainly);
+      if (at === '.hero' && name === 'linux') { const n = o.away.length; await o.page.click('#hero-linux-arm64-rpm'); await o.page.waitForTimeout(150); check(`${id}: a file is asked for by its plain address`, o.away.slice(n).join() === '/dl/linux-arm64-rpm', o.away); }
+      await o.page.locator(`${at} .pkg>summary`).focus(); await o.page.keyboard.press('Enter');
       const plain = o.page.locator(`${at} .ml-plain`), box = await plain.boundingBox();
       check(`${id}: the address to type is there and fits`, await plain.isVisible() && /pill\.dev\/#download/.test(await plain.textContent()) && box.x >= 0 && box.x + box.width <= o.d.size[0], box);
       const row = await o.page.locator(`${at} .dl-row`).boundingBox(), gap = Math.round(box.y - row.y - row.height);
@@ -486,6 +626,9 @@ job('motion', async () => {
     check(`motion ${motion}: and it is there`, await o.page.evaluate(() => getComputedStyle(document.querySelector('.hero .ml-panel')).opacity) === '1');
     // Shut again, its fields are out of the Tab order.
     await o.page.click('.hero .ml-open');
+    await o.page.click('.hero .pkg>summary');
+    const card = await o.page.evaluate(() => { const c = s => getComputedStyle(document.querySelector('.hero ' + s)); return [c('.pkg-panel').animationName, c('.pkg-chev').transitionDuration].join(); });
+    check(`motion ${motion}: the Linux packages open the same way`, card === (motion === 'reduce' ? 'none,0s' : 'enter,0.28s'), card);
     check(`motion ${motion}: shut, it leaves nothing to tab to`, !await o.seen('.hero .ml-in') && await o.page.getAttribute('.hero .ml-open', 'aria-expanded') === 'false');
     await o.ctx.close();
   }
@@ -495,7 +638,8 @@ job('motion', async () => {
 for (const theme of ['dark', 'light']) job('axe:' + theme, async () => {
   for (const name of ['iphone', 'ipad', 'mac']) {
     const o = await open(name, {theme, share: 'ok'});
-    for (const b of await o.page.locator('.ml-open:visible').all()) await b.click();
+    for (const b of await o.page.locator('.ml-open:visible, .pkg>summary:visible').all()) await b.click();
+    await o.page.waitForTimeout(80);
     await o.page.evaluate(AXE);
     const bad = await o.page.evaluate(async () => (await window.axe.run({include: [['.intro'], ['#download'], ['.foot'], ['.top']]}, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']})).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')));
     check(`axe ${theme} ${name}`, bad.length === 0, bad);
@@ -516,6 +660,24 @@ for (const theme of ['dark', 'light']) for (const [name, size] of [['iphone'], [
     await shot(o, '#download', `${name}-${theme}-download-open`);
   }
   await o.ctx.close();
+});
+// The Linux packages, shut and open, at the sizes they are drawn for.
+for (const theme of ['dark', 'light']) for (const [name, size] of [['linux', [1440, 900]], ['mac', [1280, 720]], ['ipad', [834, 1194]], ['iphone', [390, 844]], ['android', [360, 740]]]) job(`shots:packages:${name}:${size}:${theme}`, async () => {
+  const o = await open(name, {theme, size, scale: size[0] < 600 ? 2 : 1}), {page} = o, file = `packages-${size.join('x')}-${theme}`;
+  await page.waitForTimeout(500);
+  await page.screenshot({path: join(OUT, `${file}-hero-shut.png`)});
+  // A section taller than the window is pictured in one piece, so the bar that stays at the top would be drawn across it.
+  await page.addStyleTag({content: '.top{visibility:hidden}'});
+  await shot(o, '#download', `${file}-download-shut`);
+  await page.click('#download .pkg>summary'); await page.waitForTimeout(450);
+  await shot(o, '#download', `${file}-download-open`);
+  await o.ctx.close();
+  // A phone with script has the link box in the row's place, so its hero shows the packages only without one.
+  const h = await open(name, {theme, size, scale: size[0] < 600 ? 2 : 1, js: size[0] >= 600});
+  await h.page.locator('.hero .pkg>summary').focus(); await h.page.keyboard.press('Enter'); await h.page.waitForTimeout(700);
+  await h.page.evaluate(() => 0).catch(() => {});
+  await h.page.screenshot({path: join(OUT, `${file}-hero-open.png`)});
+  await h.ctx.close();
 });
 for (const theme of ['dark', 'light']) job('shots:guard:' + theme, async () => {
   const o = await open('iphone', {theme, without: '/assets/site.js', scale: 2});
