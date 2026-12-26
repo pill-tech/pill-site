@@ -1,0 +1,82 @@
+<main id="main" class="doc">
+  <header class="doc-h">
+    <!-- "Compare self-hosted" is 9.17em wide: at this size it fits one line, so the title takes two, and the column beside the text fits a laptop's window. -->
+    <h1 style="font-size:clamp(34px,3.6vw,56px)">Compare self-hosted AI workspaces</h1>
+    <p class="lede">See how Pill and others share memory, isolate projects and handle telemetry.</p>
+    <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-workspaces-install">Install Pill</a></p>
+    <dl class="facts">
+      <dt>License</dt><dd>MIT, free and open source</dd>
+      <dt>Platforms</dt><dd>macOS and Linux</dd>
+      <dt>App telemetry</dt><dd>Zero</dd>
+      <dt>Integrations</dt><dd><a href="{{p}}integrations/">{{count}} built in</a></dd>
+    </dl>
+  </header>
+  <article class="doc-b">
+    <section class="doc-note" aria-labelledby="direct-answer">
+      <h2 id="direct-answer">How does Pill compare to OpenClaw, AnythingLLM and LibreChat as a self-hosted AI workspace?</h2>
+      <p>In Pill, parallel AI threads share a project’s memory, wiki and board across providers. OpenClaw connects a personal assistant to your messaging apps through a self-hosted gateway. AnythingLLM lets you ask local models about your documents. LibreChat gives teams a self-hosted web chat with agents and shared projects.</p>
+    </section>
+    <p style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 24px;max-width:none;margin-top:11px"><a style="padding-block:9px" href="#best-fit">See when each tool fits best</a><span style="font-size:var(--small);color:var(--dim)">Checked 26 December 2026</span></p>
+
+    <h2>Architecture and shared memory</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Your self-hosted Hub keeps a wiki and board for each project. Threads share live files on connected machines. With Memory on, threads can search past conversations in Recall. You can edit Office documents together and review PDFs, media and code. Work can also run in optional cloud Sandboxes.</dd>
+      <dt>OpenClaw</dt><dd>One WebSocket Gateway connects chat apps (WhatsApp, Telegram, Discord, Slack, iMessage, Signal, Matrix), a Control UI and paired devices. <a href="https://docs.openclaw.ai/concepts/multi-agent">Multi-agent routing</a> gives each agent its own workspace, auth profiles and SQLite sessions by default. If an agent’s OAuth credentials are missing or fail, it can fall back to a shared account for that profile. Memory is Markdown files (<code>MEMORY.md</code>, <code>USER.md</code>, daily logs) with SQLite search and an optional <code style="white-space:nowrap">memory-wiki</code> plugin (shared vault by default).</dd>
+      <dt>AnythingLLM</dt><dd>Document workspaces each have a RAG vector namespace, system prompt and threads in a single-user desktop app or multi-user Docker web app. Includes <code>@agent</code> tool calling, no-code Agent Flows and scheduled jobs. <a href="https://docs.anythingllm.com/features/memories">Memories</a> are per-user notes (up to 20 per workspace, 5 global), manual by default with auto-extraction off.</dd>
+      <dt>LibreChat</dt><dd>Multi-user web app with a no-code Agent Builder, Marketplace, Skills (<code>SKILL.md</code>), subagents, Artifacts and Code Interpreter. <a href="https://www.librechat.ai/docs/features/projects">Chat Projects</a> share instructions and files while member chats stay private unless shared. Admins enable <a href="https://www.librechat.ai/docs/features/memory">Memory</a> in <code>librechat.yaml</code>. LibreChat stores each user’s saved facts as key/value pairs in MongoDB. Agents can use that user’s shared memory or keep their own entries.</dd>
+    </dl>
+
+    <h2>AI models and subscriptions</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Bring supported AI accounts (such as Claude, ChatGPT or Gemini), add API keys or route through a gateway you choose. Different roles in one project can run different providers side by side. Pill is free. You pay your providers for any paid services you use.</dd>
+      <dt>OpenClaw</dt><dd><a href="https://docs.openclaw.ai/concepts/model-providers">Provider plugins</a> connect to Anthropic, OpenAI, Gemini and OpenRouter with API keys, to Bedrock and Vertex AI with cloud credentials, and to local servers including Ollama, <code>llama.cpp</code>, LM Studio and vLLM. Agents can use different models. OpenClaw supports ChatGPT/Codex OAuth and an existing Claude CLI login. New Gemini CLI OAuth sign-ins are unavailable.</dd>
+      <dt>AnythingLLM</dt><dd>Includes a built-in local model engine (CPU, CUDA, Vulkan via Lemonade and <code>llama.cpp</code>) and ONNX embedder, connects to Ollama, LM Studio, LocalAI and cloud APIs (OpenAI, Anthropic, Gemini, Azure, Bedrock, Vertex AI, OpenRouter), and adds a Dynamic Model Router. Cloud providers use API keys, not consumer chat logins.</dd>
+      <dt>LibreChat</dt><dd>LibreChat connects to OpenAI, Anthropic, Google, Azure OpenAI, Bedrock and Vertex AI using API keys or cloud credentials. Some providers let users supply their own keys. Configure OpenAI-compatible endpoints such as Ollama, Apple MLX, OpenRouter, Mistral, Groq and DeepSeek in <code>librechat.yaml</code>. The model runs outside LibreChat.</dd>
+    </dl>
+
+    <h2>Built-in integrations and MCP</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Ships <a href="{{p}}integrations/">{{count}} built-in, opt-in integrations</a>: {{cli}} open-source CLI tools, {{localMcp}} local Model Context Protocol (MCP) servers and {{hostedMcp}} hosted MCP integrations. Across the catalog, {{open}} need no sign-in. CLI tools and local MCP servers run on your own machines; your Hub connects directly to hosted MCP servers using outbound connections with no inbound webhooks. Custom plugins use the same schema.</dd>
+      <dt>OpenClaw</dt><dd>OpenClaw includes channel plugins and bundled skills (<code>SKILL.md</code>). You can install more skills and plugins from ClawHub. Its <a href="https://docs.openclaw.ai/tools/mcp">MCP client</a> supports local <code>stdio</code> and remote SSE or Streamable HTTP servers with OAuth and an opt-in MCP Apps host. Run <code style="white-space:nowrap">openclaw mcp serve</code> to expose OpenClaw as an MCP server.</dd>
+      <dt>AnythingLLM</dt><dd>Built-in skills cover RAG, web search, SQL, File System Agent, Gmail, Google Calendar, Outlook and charts, plus custom JS skills, Agent Flows and opt-in Community Hub bundles. <a href="https://docs.anythingllm.com/mcp-compatibility/overview">MCP support</a> connects local <code>stdio</code> and remote SSE or Streamable HTTP servers via <code>anythingllm_mcp_servers.json</code> with optional identity forwarding.</dd>
+      <dt>LibreChat</dt><dd>Configure <a href="https://www.librechat.ai/docs/features/mcp">MCP servers</a> in <code>librechat.yaml</code> for local <code>stdio</code> or remote SSE, WebSocket and Streamable HTTP. The UI can also add remote servers. LibreChat supports per-user OAuth 2.0, MCP Apps, Tool Search, programmatic calls from Code Interpreter, OpenAPI Actions, Agent Channels (Slack beta), Automations and <code>@librechat/code</code>.</dd>
+    </dl>
+
+    <h2>Approvals, autonomy and project isolation</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Each project’s autonomy dial sets what runs on its own and what waits as an Ask in Inbox, paired with per-project integration grants by tier (such as Read-only or Standard). Separate projects keep separate Recall, wiki, board and grants. Open projects’ Hives can ask each other for updates or handoffs. A sealed compartment separates its projects from every project outside it in both directions. Local commands can run in an Isolated VM that holds no model credentials, and secrets pasted in sealed Inbox forms stay out of chat and transcripts.</dd>
+      <dt>OpenClaw</dt><dd>Host commands support <code>deny</code>, <code>allowlist</code>, <code>ask</code>, model review (<code>auto</code>) and <code>full</code> modes. OpenClaw stores approval policies in SQLite by default and can forward prompts to clients or chat channels. You can set MCP tool approvals per server. Sandboxing (Docker, Podman, SSH, OpenShell, Crabbox) is off by default, so host tools run directly. Its <a href="https://docs.openclaw.ai/gateway/security">security model</a> is one trust boundary per Gateway; untrusted users need separate Gateways.</dd>
+      <dt>AnythingLLM</dt><dd>Desktop is single-user. In Docker multi-user mode, each user has <a href="https://docs.anythingllm.com/features/custom-roles">one built-in or custom role</a>. Workspace membership limits access unless the role grants access to all workspaces. The <a href="https://docs.anythingllm.com/agent/usage/file-system-agent">File System Agent</a> starts disabled. On Desktop, you grant it folders. In Docker, you mount them under <code style="white-space:nowrap">anythingllm-fs</code>. Some skills ask for approval. <code>AGENT_AUTO_APPROVED_SKILLS</code> can approve selected skills automatically. In scheduled runs, <a href="https://docs.anythingllm.com/agent/custom/handler-js">skill approval requests</a> pass automatically.</dd>
+      <dt>LibreChat</dt><dd>Built for teams with <a href="https://www.librechat.ai/docs/features/access_control">role-based access control</a>, custom roles, synced groups and per-resource sharing for agents, prompts, MCP servers, skills and projects. Admins can require <a href="https://www.librechat.ai/docs/features/agents">tool approvals</a> (Approve, Reject, Edit or Respond, per-agent modes and fail-closed hooks). The optional <a href="https://www.librechat.ai/docs/features/code_interpreter">Code Interpreter</a> runs code in a separate sandbox service (Apache-2.0). Agents can also run commands in a sandbox on a <a href="https://www.librechat.ai/docs/features/connect_your_computer">connected computer</a>.</dd>
+    </dl>
+
+    <h2>License, platforms, storage and telemetry</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>MIT License. Runs on macOS and Linux (Windows isn’t supported yet), with a companion Android app from <a href="https://fdroid.pill.dev/">Pill’s F-Droid repository</a> (this build has no push notifications). Your Hub stores conversations, shared memory and encrypted credentials. Files can live on your Hub or connected machines. Your AI provider receives prompts and context, which can include files and tool results. Connected apps and cloud Sandboxes receive data for tasks you run through them.
+        <p>Pill apps have no telemetry or crash reporting. You can turn off automatic Hub update checks. The desktop app checks at launch at most once a day. The optional pill.link relay is off by default. Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit. Pill counts downloads, update checks and relay activity as described in the <a href="{{p}}privacy/">privacy policy</a>.</p></dd>
+      <dt>OpenClaw</dt><dd>MIT License. Runs on macOS, Linux and Windows (PowerShell or WSL2) via Node.js (Bun opt-in), Docker or Podman, with companion apps for macOS, Linux, Windows, iOS and Android. Stores config, SQLite sessions and Markdown locally (optional PostgreSQL).
+        <p>OpenClaw sends daily update checks, installation counts and update outcomes to <code>telemetry.openclaw.ai</code> <a href="https://docs.openclaw.ai/gateway/telemetry">by default</a>. Cloudflare adds approximate location to update checks. Those records are kept for three months. Feature statistics and OpenTelemetry are opt-in. <code style="white-space:nowrap">openclaw telemetry off</code> or <code>DO_NOT_TRACK=1</code> stops counts and feature statistics. Update checks, location and update outcomes continue. To stop Gateway reporting and automatic updates, set <code>update.checkOnStart</code> to <code>false</code> or use <code>OPENCLAW_NO_AUTO_UPDATE=1</code>. ClawHub reporting has a separate switch.</p></dd>
+      <dt>AnythingLLM</dt><dd>The self-hosted Docker project uses the MIT License. Desktop for macOS, Windows and Linux has <a href="https://docs.anythingllm.com/installation-desktop/terms">separate terms</a>. The Android app uses GPLv3 or later. Paid Desktop Pro removes daily limits on Magic features on macOS and Windows. Managed hosting is available. Desktop stores chats in SQLite (<code>anythingllm.db</code>), vectors in LanceDB by default, and documents and downloaded models locally. You can connect an external vector database.
+        <p>AnythingLLM sends <a href="https://docs.anythingllm.com/features/privacy-and-data-handling">usage events</a> to PostHog by default. A random, persistent ID links events such as chats sent and documents added. Turn telemetry off in Privacy settings or set <code>DISABLE_TELEMETRY="true"</code> on the server. Desktop can run offline with local models. When online, model downloads, context window data from GitHub and external providers can still generate requests.</p></dd>
+      <dt>LibreChat</dt><dd>MIT License. Run the web app with Docker Compose, Helm or Node.js and open it in a browser. LibreChat requires MongoDB. The default Compose setup adds Meilisearch and PostgreSQL with <code>pgvector</code> for RAG. Files are stored locally by default. Other options include S3 with optional CloudFront delivery, Azure Blob and Firebase.
+        <p>Admins can enable OpenTelemetry, browser monitoring, Prometheus scraping and Langfuse tracing. Langfuse exports full content by default when enabled. Set <code>langfuse.privacy.mode</code> to <code>metricsOnly</code> to redact it. Product event tracking requires a destination supplied by the host. Docker Compose sets <code>MEILI_NO_ANALYTICS=true</code>. For Artifacts, <a href="https://www.librechat.ai/docs/configuration/artifacts">self-host both Sandpack bundlers</a> to avoid usage telemetry from the default CodeSandbox CDN.</p></dd>
+    </dl>
+
+    <h2 id="best-fit">When each tool fits best</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Choose Pill</dt><dd>When you want an MIT-licensed, self-hosted workspace on macOS or Linux where parallel threads share one project’s memory, wiki and board across multiple AI providers, with a per-project autonomy dial, {{count}} opt-in integrations and zero app telemetry.</dd>
+      <dt>Choose OpenClaw</dt><dd>When you want a self-hosted personal assistant gateway wired into WhatsApp, Telegram, Discord, Slack or iMessage, with Markdown memory and apps across macOS, Linux, Windows, iOS and Android.</dd>
+      <dt>Choose AnythingLLM</dt><dd>When you want a desktop or Docker workspace centered on document RAG, built-in local model execution, no-code Agent Flows and an optional Android app.</dd>
+      <dt>Choose LibreChat</dt><dd>When you want a multi-user self-hosted web chat platform on Docker or Kubernetes with RBAC, per-user MCP OAuth, Chat Projects and a sandboxed Code Interpreter.</dd>
+    </dl>
+
+    <h2>Run Pill on your own computer</h2>
+    <p class="actions" style="margin-top:20px"><a class="button" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-workspaces-install-end">Install Pill</a></p>
+    <dl class="doc-qa" style="margin-top:28px;text-wrap:pretty">
+      <dt><a href="{{p}}compare/desktop-agents/">Compare desktop AI agents</a></dt><dd>Pill alongside Claude Desktop, Claude Code, Cursor (Grok Build) and Goose</dd>
+      <dt><a href="{{p}}use-cases/local-first-ai-workspace/">Local-first AI workspace</a></dt><dd>What your Hub stores, what AI providers receive and how projects stay separate</dd>
+      <dt><a href="{{p}}integrations/">Integrations</a></dt><dd>All {{count}} built-in CLI and MCP connections, with setup and access tiers</dd>
+      <dt><a href="{{p}}privacy/">Privacy policy</a></dt><dd>What Pill counts, update checks and the optional pill.link relay</dd>
+    </dl>
+  </article>
+</main>

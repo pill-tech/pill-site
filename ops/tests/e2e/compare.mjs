@@ -2,9 +2,9 @@
 // policy of its _headers. No request leaves the machine.
 //   look   each page at nine sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
 //          window, what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck, and every name in
-//          code inside its column; a picture of each in OUT
+//          code inside its column, the longest among them, and every command on one line; a picture of each in OUT
 //   act    each install button lands on the download and counts once, by its own name; on a phone it lands on the box that sends the
-//          link to a computer; the link under the answer lands on the choice, clear of the bar; Support leads to the page
+//          link to a computer; the link under the answer lands on the choice, clear of the bar; Support leads to each page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/compare node ops/tests/e2e/compare.mjs [look] [act]
@@ -21,7 +21,13 @@ const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('ax
 const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-compare'));
 mkdirSync(OUT, {recursive: true});
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'act'];
-const PAGE = '/compare/desktop-agents/', SUPPORT = '/support/';
+const SUPPORT = '/support/';
+// Each comparison: the name its pictures take, its title, its install buttons (beside the text, then at its end), the longest names in code it gives,
+// and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks.
+const COMPARED = [
+  {path: '/compare/desktop-agents/', name: 'compare', h1: 'Compare desktop AI agents', buttons: ['cta:compare-install', 'cta:compare-install-end'], longest: ['DISABLE_ERROR_REPORTING=1', 'GOOSE_TELEMETRY_ENABLED=false']},
+  {path: '/compare/self-hosted-ai-workspaces/', name: 'compare-workspaces', h1: 'Compare self-hosted AI workspaces', buttons: ['cta:compare-workspaces-install', 'cta:compare-workspaces-install-end'], longest: ['anythingllm_mcp_servers.json', 'OPENCLAW_NO_AUTO_UPDATE=1', 'AGENT_AUTO_APPROVED_SKILLS', 'update.checkOnStart', 'langfuse.privacy.mode'], pairs: [['update.checkOnStart', 'false'], ['langfuse.privacy.mode', 'metricsOnly']]},
+];
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
 const CSP = /^\s*Content-Security-Policy:\s*(.*)$/m.exec(readFileSync(join(pub, '_headers'), 'utf8'))[1];
@@ -50,7 +56,7 @@ const check = async (name, options, run) => {
 
 const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['mid-laptop', 1366, 768], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
 async function look() {
-  for (const [path, page] of [[PAGE, 'compare'], [SUPPORT, 'support']]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
+  for (const {path, name: page, longest, pairs = []} of [...COMPARED, {path: SUPPORT, name: 'support'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
     const name = `${page}-${size}-${colorScheme}`;
     await check(name, {viewport: {width, height}, colorScheme}, async p => {
       const answer = await p.goto(SITE + path, {waitUntil: 'networkidle'});
@@ -67,7 +73,7 @@ async function look() {
           // The date beside it ends where the answer's card does, unless it has gone to a line of its own.
           date: (d => d && {beside: d.top < box('.doc-b a[href="#best-fit"]').bottom - 9, short: Math.round(box('.doc-note').right - d.right)})(box('.doc-b a[href="#best-fit"] + span')),
           // A long name in code breaks inside its column: no line of it, its padding included, passes the column's edge.
-          code: [...document.querySelectorAll('.doc-qa code')].map(c => ({text: c.textContent, past: Math.round(Math.max(...[...c.getClientRects()].map(l => l.right)) - c.closest('dd').getBoundingClientRect().right)})),
+          code: [...document.querySelectorAll('.doc-qa code')].map(c => ({text: c.textContent, lines: new Set([...c.getClientRects()].map(l => Math.round(l.top))).size, past: Math.round(Math.max(...[...c.getClientRects()].map(l => l.right)) - c.closest('dd').getBoundingClientRect().right)})),
           styled: [...document.styleSheets].every(s => s.cssRules.length), background: getComputedStyle(document.body).backgroundColor,
         };
       });
@@ -83,13 +89,20 @@ async function look() {
       assert.ok(got.styled, 'a stylesheet is missing');
       assert.ok(got.over <= 0, `${got.over}px wider than the window`);
       assert.ok(got.spill <= 2, `the title leaves its column by ${got.spill}px`);
-      if (path === PAGE) {
+      if (longest) {
         assert.ok(got.button.top > 0 && got.button.bottom <= height, `the install is at ${got.button.top} to ${got.button.bottom}, in a window of ${height}`);
         assert.ok(got.button.height >= 48 && got.button.width < width - 40, `the install is ${got.button.width} by ${got.button.height}`);
         assert.equal(got.button.line, 'none');
         assert.ok(got.jump.height >= 40, `the link to the choice is ${got.jump.height}px high`);
         assert.ok(!got.date.beside || Math.abs(got.date.short) <= 1, `the date ends ${got.date.short}px short of the card`);
         assert.ok(got.code.length > 20);
+        assert.deepEqual(longest.filter(l => !got.code.some(c => c.text === l)), [], 'a long name in code is not on the page');
+        for (const [key, value] of pairs) {
+          const at = got.code.findIndex(c => c.text === key);
+          assert.equal(got.code[at + 1]?.text, value, `${key} is not followed by ${value}`);
+          if (width >= 390) assert.deepEqual([got.code[at].lines, got.code[at + 1].lines], [1, 1], `${key} or ${value} breaks across lines`);
+        }
+        assert.deepEqual(got.code.filter(c => / /.test(c.text) && c.lines > 1), [], 'a command breaks across lines');
         assert.deepEqual(got.code.filter(c => c.past > 0), [], 'a name in code leaves its column');
         if (got.beside) assert.ok(got.title <= 2, `the title takes ${got.title} lines`);
         if (got.beside) for (const [when, end] of [['on arrival', got.bottom], ['once stuck', got.stuck]]) assert.ok(end + got.line <= height, `what stays beside the text ends at ${end} ${when}, in a window of ${height}`);
@@ -105,29 +118,34 @@ async function look() {
   }
 }
 
-const BUTTONS = [['cta:compare-install', '.doc-h .button'], ['cta:compare-install-end', '.doc-b a[data-track]']];
+const PLACES = ['.doc-h .button', '.doc-b a[data-track]'];
+const BUTTONS = COMPARED.flatMap(({path, buttons}) => buttons.map((target, i) => [path, target, PLACES[i]]));
 const PHONES = {
   iphone: {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1'},
   android: {viewport: {width: 412, height: 915}, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'},
 };
 async function act() {
-  for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'phone'].includes(size))) for (const [target, q] of BUTTONS)
+  for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'phone'].includes(size))) for (const [path, target, q] of BUTTONS)
     await check(`${target} on a ${size}`, {viewport: {width, height}}, async (p, events) => {
-      await p.goto(SITE + PAGE, {waitUntil: 'networkidle'});
-      assert.deepEqual(events.filter(e => e.event === 'pageview').map(e => e.path), [PAGE]);
+      await p.goto(SITE + path, {waitUntil: 'networkidle'});
+      assert.deepEqual(events.filter(e => e.event === 'pageview').map(e => e.path), [path]);
       // Held on the page first, so the count is read before the page is left.
       await p.evaluate(() => document.addEventListener('click', e => e.preventDefault(), {once: true}));
       await p.click(q);
       await p.waitForTimeout(300);
-      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, PAGE]]);
+      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, path]]);
       await p.click(q);
       await p.waitForURL(SITE + '/#download');
       await p.waitForFunction(() => { const r = document.querySelector('#download').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+      // What it offers there is what the page says it runs on: macOS, and Linux with its six packages.
+      assert.ok(await p.locator('#download .os[data-os=mac]').isVisible());
+      await p.click('#linux-packages > summary');
+      assert.equal(await p.locator('#linux-packages .pkg-file:visible').count(), 6);
     });
   // A phone cannot run Pill, so the download it lands on is the box that sends the link to a computer (src/landing/js/dl.js).
-  for (const [device, set] of Object.entries(PHONES)) for (const [target, q] of BUTTONS)
+  for (const [device, set] of Object.entries(PHONES)) for (const [path, target, q] of BUTTONS)
     await check(`${target} on ${device}`, set, async (p, events) => {
-      await p.goto(SITE + PAGE, {waitUntil: 'networkidle'});
+      await p.goto(SITE + path, {waitUntil: 'networkidle'});
       await p.tap(q);
       await p.waitForURL(SITE + '/#download');
       await p.waitForFunction(() => document.documentElement.classList.contains('is-phone'));
@@ -135,26 +153,27 @@ async function act() {
       await box.locator('.ml-in').waitFor({state: 'visible'});
       await p.waitForFunction(() => { const r = document.querySelector('#download .ml-in').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
       assert.ok(await box.locator('.ml-go').isVisible() && await p.locator('#download .dl-files').isVisible());
+      for (const q of ['.os[data-os=mac]', '#linux-packages > summary']) assert.ok(await p.locator(`#download ${q}`).isVisible(), q);
       assert.equal(await p.locator('#download .os.dose').count(), 0, 'a download is filled in on a phone');
-      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, PAGE]]);
+      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, path]]);
       await p.screenshot({path: join(OUT, `${target.replace(':', '-')}-${device}.png`)});
     });
-  for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'laptop', 'tablet', 'phone'].includes(size)))
-    await check(`the link under the answer on a ${size}`, {viewport: {width, height}}, async (p, events) => {
-      await p.goto(SITE + PAGE, {waitUntil: 'networkidle'});
+  for (const {path, name} of COMPARED) for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'laptop', 'tablet', 'phone'].includes(size)))
+    await check(`${name}: the link under the answer on a ${size}`, {viewport: {width, height}}, async (p, events) => {
+      await p.goto(SITE + path, {waitUntil: 'networkidle'});
       await p.focus('.doc-b a[href="#best-fit"]');
       await p.keyboard.press('Enter');
-      await p.waitForURL(SITE + PAGE + '#best-fit');
+      await p.waitForURL(SITE + path + '#best-fit');
       await p.waitForFunction(() => { const r = document.querySelector('#best-fit').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; });
       const [bar, top] = await p.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('#best-fit').getBoundingClientRect().top]);
       assert.ok(top >= bar, `the heading is at ${top}, under a bar that ends at ${bar}`);
-      await p.screenshot({path: join(OUT, `compare-${size}-best-fit.png`)});
+      await p.screenshot({path: join(OUT, `${name}-${size}-best-fit.png`)});
     });
-  await check('Support leads to the page', {viewport: {width: 1440, height: 900}}, async p => {
+  for (const {path, h1} of COMPARED) await check(`Support leads to ${path}`, {viewport: {width: 1440, height: 900}}, async p => {
     await p.goto(SITE + SUPPORT, {waitUntil: 'networkidle'});
-    await p.click(`.doc-b a[href="${PAGE}"]`);
-    await p.waitForURL('**' + PAGE);
-    assert.equal(await p.textContent('h1'), 'Compare desktop AI agents');
+    await p.click(`.doc-b a[href="${path}"]`);
+    await p.waitForURL('**' + path);
+    assert.equal(await p.textContent('h1'), h1);
   });
 }
 
