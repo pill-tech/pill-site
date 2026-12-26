@@ -2008,9 +2008,11 @@ class TestReport(TmpDir):
                     self.assertIn("(hero|download):download_link", client)
                 elif event == "demo":
                     self.assertIn("film:(playing|ended)", client)
-        # And every named way out on those pages is a defined action.
+        # And every named way out and every named button on those pages is a defined action.
         defined = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "outbound"}
         self.assertEqual(set(re.findall(r'data-outbound="([^"]+)"', pages)), defined)
+        clicks = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "click"}
+        self.assertEqual(set(re.findall(r'data-track="(cta:[^"]+)"', pages)) - clicks, set())
 
     def test_wae_site_rollup_keeps_every_event(self):
         # The site rollup is event-agnostic: inbound and email_link rows flow through it.

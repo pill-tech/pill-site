@@ -80,6 +80,7 @@ FUNNEL_ACTIONS = (
               ("handoff", "{}:shared", "Link shared"))) + (
     ("click", "cta:download-support", "Setup help", "Download"),
     ("click", "cta:footer-support", "Support", "Footer"),
+    ("click", "cta:footer-press-kit", "Press kit", "Footer"),
     ("outbound", "download:discord", "Discord", "Download"),
     ("outbound", "footer:discord", "Discord", "Footer"),
     ("outbound", "support:discord", "Discord", "Support"),
