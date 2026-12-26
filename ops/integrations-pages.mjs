@@ -73,7 +73,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
       ['Sign-in', esc(copy.setup[e.slug]?.fact ?? [...new Set(e.sign_in.map(f => label.authFlow[f]))].join(', '))],
       ['Runs on', esc(put(label.runtimeMode[e.mode === 'remote_mcp' ? 'remote_mcp' : `${e.mode}_${RUNS[e.runs_on]}`], v))],
       ['Access levels', e.levels.map(l => label.capabilityTier[l]).join(', ')],
-      accounts(e) && ['Accounts', 'Multiple accounts'],
+      accounts(e) && ['Accounts', copy.setup[e.slug]?.accounts?.fact ?? 'Multiple accounts'],
       ['Platforms', label.platforms[platform(e) ?? 'macos_linux']],
       ['Kept on', own['Kept on'] ?? label.keptOn[k] ?? label.keptOn.hub],
       ['Shared with', esc(own['Shared with'] ?? put(label.sharedWith[k], v))],
@@ -88,8 +88,10 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   };
   // Several accounts are said of what has accounts: Docker and Tailscale keep a profile for each machine, a browser is paired.
   const accounts = e => e.accounts && !['none', 'extension_pair'].includes(e.sign_in[0]);
-  // A step as the page shows it: the way to Pill is a link, and the place in Settings is what to look for.
-  const step = s => `<li><span>${esc(s).replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>').replace(/\b[Cc]hoose (Connect\b|Add .+?(?=\.|, and enter| and enter))/, m => m.replace(/(?<=hoose ).+/, '<b>$&</b>'))}</span></li>`;
+  // A step as the page shows it: the way to Pill is a link, the place in Settings is what to look for, and so is a name the reader has to
+  // find on the service's own page, written **so** in the copy. The HowTo has the same words without the marks.
+  const plain = s => s.replaceAll('**', '');
+  const step = s => `<li><span>${esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>').replace(/\b[Cc]hoose (Connect\b|Add .+?(?=\.|, and enter| and enter))/, m => m.replace(/(?<=hoose ).+/, '<b>$&</b>'))}</span></li>`;
   // What a sign-in alone does not do, for the few that have a lead: what it needs is said before the install, as large as the line on
   // Pill above it, and what it may do and where that goes right after. A link in it, [words](#id), goes to a place on the same page,
   // and a word with a hyphen is never broken at it. The button has the same room over and under it, little enough that all of it is
@@ -97,13 +99,15 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   // address every page under /integrations/ asks for it by.
   const lead = e => copy.setup[e.slug]?.lead, ROOM = 'clamp(16px,1.6vw,24px)';
   const says = (s, style = '') => `<p class="ig-pill"${style}>${esc(s).replace(/\w+-\w+/g, '<span style="white-space:nowrap">$&</span>').replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>').replaceAll('\u00a0', '&nbsp;')}</p>`;
+  // What the reader has to have before a sign-in can work, ahead of the install: on a phone the steps that ask for it are a screen or two down.
+  const needs = e => copy.setup[e.slug]?.needs;
   const reach = e => {
     const v = words(e), r = copy.reach;
     return [
       [r.does, e.about ?? copy.aboutFallbacks[e.slug]],
       ['Signing in', put(copy.setup[e.slug]?.access ?? r.signIn[e.sign_in[0] === 'none' && kind(e) !== 'offline' ? 'none_open' : e.sign_in[0]], v)],
       ['Access', put(r.levels[e.levels.length > 1 ? 'many' : e.levels[0] === 'read_only' ? 'read_only' : 'one'], v)],
-      accounts(e) && ['Accounts', r.accounts],
+      accounts(e) && ['Accounts', copy.setup[e.slug]?.accounts?.says ?? r.accounts],
       e.mac_permissions && ['macOS permissions', put(r.macPermissions, {permissions: said(e.mac_permissions.map(p => label.osPermissions[p].replace(/ access in .*| in .*/, '')), 'and')})],
     ].filter(Boolean);
   };
@@ -152,7 +156,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
     return fill(detail, {
       icon: svg(e.slug), name: esc(e.name), size: size(e), cat: esc(c.label), anchor: c.anchor,
       lede: esc(e.summary + '.'), intro: esc(copy.intro),
-      needs: lead(e) ? `\n    ${says(lead(e).beforeInstall)}` : '', setupId: lead(e) ? ' id="setup"' : '',
+      needs: lead(e) ? `\n    ${says(lead(e).beforeInstall)}` : needs(e) ? `\n    <dl class="ig-needs"><dt>You’ll need</dt>${needs(e).map(n => `<dd>${esc(n)}</dd>`).join('')}</dl>` : '', setupId: lead(e) ? ' id="setup"' : '',
       room: lead(e) ? ` style="padding-top:${ROOM}"` : '',
       then: lead(e) ? `\n      ${says(lead(e).afterInstall, ` style="margin-top:${ROOM}"`)}` : '',
       only: only ? `\n      <p class="ig-only">${copy.platformNote[only]}</p>` : '',
@@ -173,7 +177,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
 
   // The directory. Its picture is one mark for each integration, in the order the list below has them.
   const SHOWN = 'github', first = manifest.integrations.find(e => e.slug === SHOWN) ?? list[0];
-  const index = list.map(e => ({s: e.slug, a: [copy.toolAliases[e.slug], ...(copy.searchTerms[e.slug] ?? [])].filter(Boolean).join(', '), k: [catOf[e.category].label, copy.setup[e.slug]?.fact ?? label.authFlow[e.sign_in[0]]].join(' '), p: copy.prompts[e.slug]}));
+  const index = list.map(e => ({s: e.slug, ...(copy.searchFirst[e.slug] ? {f: copy.searchFirst[e.slug]} : {}), a: [copy.toolAliases[e.slug], ...(copy.searchTerms[e.slug] ?? [])].filter(Boolean).join(', '), k: [catOf[e.category].label, copy.setup[e.slug]?.fact ?? label.authFlow[e.sign_in[0]]].join(' '), p: copy.prompts[e.slug]}));
   const hubBody = fill(hub, {
     h1: copy.hub.h1, lede: esc(put(copy.hub.lede, {count})), count: String(count),
     cli: String(cli), localMcp: String(localMcp), hostedMcp: String(hostedMcp), mcp: String(mcp),
@@ -192,7 +196,7 @@ ${c.subs.map(s => `${s.label ? `        <h3>${esc(s.label)}</h3>\n` : ''}       
     {key: 'integrations', file: 'integrations/index.html', title: put(copy.hub.title, {count}), crumb: CRUMB, desc: put(copy.hub.description, {count}), analytics: true, ig: 'hub', body: hubBody, items: list.map(e => ({name: e.name, slug: e.slug}))},
     ...list.map(e => ({
       key: `integrations/${e.slug}`, file: `integrations/${e.slug}/index.html`, title: title(e), crumb: e.name,
-      desc: about(e), analytics: true, ig: 'detail', body: page(e), steps: steps(e), setup: `${e.sign_in[0] === 'none' ? 'Use' : 'Open'} ${e.name} in Pill`,
+      desc: about(e), analytics: true, ig: 'detail', body: page(e), steps: steps(e).map(plain), setup: `${e.sign_in[0] === 'none' ? 'Use' : 'Open'} ${e.name} in Pill`,
     })),
   ];
   return {

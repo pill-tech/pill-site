@@ -1,6 +1,6 @@
 {
   "home": {
-    "sha": "ed91db23",
+    "sha": "2864a2fa",
     "date": "2026-12-26"
   },
   "privacy": {
@@ -16,7 +16,7 @@
     "date": "2026-12-25"
   },
   "use-cases/local-first-ai-workspace": {
-    "sha": "282cefe4",
+    "sha": "3843deba",
     "date": "2026-12-26"
   },
   "integrations": {
@@ -100,11 +100,11 @@
     "date": "2026-12-26"
   },
   "integrations/google-analytics": {
-    "sha": "39859566",
+    "sha": "52042748",
     "date": "2026-12-26"
   },
   "integrations/google-search-console": {
-    "sha": "4976f3c3",
+    "sha": "c6553b7b",
     "date": "2026-12-26"
   },
   "integrations/growthbook": {
@@ -208,8 +208,8 @@
     "date": "2026-12-25"
   },
   "integrations/stripe": {
-    "sha": "e71ca95e",
-    "date": "2026-12-25"
+    "sha": "e4630dd9",
+    "date": "2026-12-26"
   },
   "integrations/stripe-link": {
     "sha": "b773084b",
@@ -220,7 +220,7 @@
     "date": "2026-12-26"
   },
   "integrations/bamboohr": {
-    "sha": "25ddfa1d",
+    "sha": "8233a07d",
     "date": "2026-12-26"
   },
   "integrations/deel": {
@@ -332,7 +332,7 @@
     "date": "2026-12-26"
   },
   "integrations/datadog": {
-    "sha": "3a2c7441",
+    "sha": "9564bb64",
     "date": "2026-12-26"
   },
   "integrations/grafana": {
@@ -416,16 +416,16 @@
     "date": "2026-12-25"
   },
   "integrations/neon": {
-    "sha": "b6a15a55",
-    "date": "2026-12-25"
+    "sha": "68e86e3c",
+    "date": "2026-12-26"
   },
   "integrations/squawk": {
     "sha": "e5db75ee",
     "date": "2026-12-25"
   },
   "integrations/supabase": {
-    "sha": "6d707741",
-    "date": "2026-12-25"
+    "sha": "934db479",
+    "date": "2026-12-26"
   },
   "integrations/australia-legislation": {
     "sha": "ef8b8ea2",
@@ -636,7 +636,7 @@
     "date": "2026-12-26"
   },
   "integrations/canva": {
-    "sha": "6eef5c6a",
+    "sha": "5bef8272",
     "date": "2026-12-26"
   },
   "integrations/excalidraw": {
@@ -664,7 +664,7 @@
     "date": "2026-12-26"
   },
   "integrations/miro": {
-    "sha": "c4d086a3",
+    "sha": "93ee5183",
     "date": "2026-12-26"
   },
   "integrations/openscad": {
@@ -704,7 +704,7 @@
     "date": "2026-12-26"
   },
   "integrations/calendly": {
-    "sha": "ae9dc35a",
+    "sha": "52ff7b0c",
     "date": "2026-12-26"
   },
   "integrations/emails": {
@@ -720,7 +720,7 @@
     "date": "2026-12-26"
   },
   "integrations/microsoft-365": {
-    "sha": "02a7211e",
+    "sha": "e1256689",
     "date": "2026-12-26"
   },
   "integrations/zoho-mail": {
@@ -752,7 +752,7 @@
     "date": "2026-12-26"
   },
   "integrations/zoom": {
-    "sha": "557c29ef",
+    "sha": "16ed1fc0",
     "date": "2026-12-26"
   },
   "integrations/flighty": {
@@ -788,7 +788,7 @@
     "date": "2026-12-26"
   },
   "integrations/confluence": {
-    "sha": "a5b4db05",
+    "sha": "49363e5a",
     "date": "2026-12-26"
   },
   "integrations/dropbox": {
@@ -956,7 +956,7 @@
     "date": "2026-12-26"
   },
   "integrations/jira": {
-    "sha": "f2c8c461",
+    "sha": "9a9e0c69",
     "date": "2026-12-26"
   },
   "integrations/linear": {
@@ -972,8 +972,8 @@
     "date": "2026-12-25"
   },
   "integrations/todoist": {
-    "sha": "e2aba079",
-    "date": "2026-12-25"
+    "sha": "1274429f",
+    "date": "2026-12-26"
   },
   "integrations/trello": {
     "sha": "6a03b278",

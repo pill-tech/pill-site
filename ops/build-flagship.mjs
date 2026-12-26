@@ -128,7 +128,7 @@ const ENT_LEFT = /&(?:#\d+|#x[0-9a-f]+|\w+);/i;
 const FAQ = [...counted(read('pages/home/10-faq.html')).matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map(m => ({q: text(m[1]), a: text(m[2])}));
 
-// The version the home page offers ("Download Pill 1.0 for"); --check holds the page to it.
+// The version the home page offers ("Pill 1.0"), for the structured data.
 const VERSION = '1.0';
 const ORG_ID = SITE + '/#organization', SITE_ID = SITE + '/#website';
 const org = {
@@ -564,7 +564,8 @@ for (const pg of PAGES) {
     });
     const app = by('SoftwareApplication');
     if (app?.offers?.price !== '0' || app?.operatingSystem !== 'macOS, Linux') problems.push('index.html: SoftwareApplication offer or operating system');
-    if (!home.includes(`Pill ${app?.softwareVersion}`)) problems.push(`index.html: SoftwareApplication says version ${app?.softwareVersion}, the page does not offer "Pill ${app?.softwareVersion}"`);
+    // Read in the words the page shows: the names of its buttons give no version, so a patch release leaves nothing in them to go stale.
+    if (!text(home).includes(`Pill ${app?.softwareVersion}`)) problems.push(`index.html: SoftwareApplication says version ${app?.softwareVersion}, the page does not offer "Pill ${app?.softwareVersion}"`);
   } else {
     const items = by('BreadcrumbList')?.itemListElement || [];
     const trail = [...above(pg), pg];

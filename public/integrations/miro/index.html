@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=6812b178">
+<link rel="stylesheet" href="/assets/integrations.css?v=7515e873">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -112,12 +112,17 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Go to Settings › Integrations › Miro."
+          "text": "Check what else uses your Miro account. Miro keeps one AI connection per person: connecting Pill ends any other, and connecting another team or app later ends Pill’s."
         },
         {
           "@type": "HowToStep",
           "position": 4,
-          "text": "Choose Connect, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, paste its address into Pill."
+          "text": "Go to Settings › Integrations › Miro."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "text": "Choose Connect, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, copy its full address and paste it into Pill’s sign-in sheet."
         }
       ]
     }
@@ -164,7 +169,7 @@
         <dt>Sign-in</dt><dd>OAuth 2.0</dd>
         <dt>Runs on</dt><dd>Miro’s servers</dd>
         <dt>Access levels</dt><dd>Read-only, Standard</dd>
-        <dt>Accounts</dt><dd>Multiple accounts</dd>
+        <dt>Accounts</dt><dd>One team per Miro account</dd>
         <dt>Platforms</dt><dd>macOS, Linux</dd>
         <dt>Kept on</dt><dd>Your Hub and connected machines</dd>
         <dt>Shared with</dt><dd>Miro, and your AI provider</dd>
@@ -178,8 +183,9 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>On a Miro Enterprise plan, ask an admin to turn MCP on for your team, under Admin settings, Apps and integrations, MCP.</span></li>
+      <li><span>Check what else uses your Miro account. Miro keeps one AI connection per person: connecting <span class="nm" translate="no">Pill</span> ends any other, and connecting another team or app later ends <span class="nm" translate="no">Pill</span>’s.</span></li>
       <li><span>Go to <b>Settings › Integrations › Miro</b>.</span></li>
-      <li><span>Choose <b>Connect</b>, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, paste its address into <span class="nm" translate="no">Pill</span>.</span></li>
+      <li><span>Choose <b>Connect</b>, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, copy its full address and paste it into <span class="nm" translate="no">Pill</span>’s sign-in sheet.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -194,7 +200,7 @@
       <dt>What it does</dt><dd>Reads and edits boards and answers comments. Miro allows one AI connection per person: connecting <span class="nm" translate="no">Pill</span> ends any other.</dd>
       <dt>Signing in</dt><dd>You sign in on Miro’s own page and pick one team. <span class="nm" translate="no">Pill</span> never sees your password. Miro grants reading and changing together; at Read-only, agents get only the tools Miro marks read-only.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
-      <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
+      <dt>Accounts</dt><dd>Each Miro account has one connection, to one team. To switch teams, sign in again and pick the other: that ends the connection before it.</dd>
     </dl>
 
     <h2>Where your data goes</h2>

@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=6812b178">
+<link rel="stylesheet" href="/assets/integrations.css?v=7515e873">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -112,17 +112,17 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App and turn on Use Public Client OAuth."
+          "text": "Choose Connect and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App. Under App Credentials, turn on Use Public Client OAuth."
         },
         {
           "@type": "HowToStep",
           "position": 4,
-          "text": "Add the redirect address Pill shows, to the app’s OAuth allow list too, then only the scopes Pill lists for the level you picked."
+          "text": "Put the address Pill shows in two places: PKCE OAuth Redirect URL and OAuth allow list. Under Scopes, add only the ones Pill lists for the level you picked."
         },
         {
           "@type": "HowToStep",
           "position": 5,
-          "text": "Paste the app’s Public client ID, then sign in with Zoom. If the page you land on does not load, paste its address into Pill."
+          "text": "Paste the app’s Public client ID into Pill, then sign in with Zoom. The page you land on can look broken: that is expected. Copy its full address and paste it into Pill’s sign-in sheet."
         }
       ]
     }
@@ -162,6 +162,7 @@
     <h1 class="ig-h1">Zoom in <span class="nm" translate="no">Pill</span></h1>
     <p class="lede">Meetings, cloud recordings, transcripts and summaries.</p>
     <p class="ig-pill"><span class="nm" translate="no">Pill</span> is an AI workspace you run on your computer. Agents in the same project share what they learn.</p>
+    <dl class="ig-needs"><dt>You’ll need</dt><dd>Your own Zoom Marketplace app</dd></dl>
     <div class="ig-box">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
@@ -183,9 +184,9 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Zoom</b>.</span></li>
-      <li><span>Choose <b>Connect</b> and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App and turn on Use Public Client OAuth.</span></li>
-      <li><span>Add the redirect address <span class="nm" translate="no">Pill</span> shows, to the app’s OAuth allow list too, then only the scopes <span class="nm" translate="no">Pill</span> lists for the level you picked.</span></li>
-      <li><span>Paste the app’s Public client ID, then sign in with Zoom. If the page you land on does not load, paste its address into <span class="nm" translate="no">Pill</span>.</span></li>
+      <li><span>Choose <b>Connect</b> and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App. Under App Credentials, turn on <b>Use Public Client OAuth</b>.</span></li>
+      <li><span>Put the address <span class="nm" translate="no">Pill</span> shows in two places: <b>PKCE OAuth Redirect URL</b> and <b>OAuth allow list</b>. Under <b>Scopes</b>, add only the ones <span class="nm" translate="no">Pill</span> lists for the level you picked.</span></li>
+      <li><span>Paste the app’s <b>Public client ID</b> into <span class="nm" translate="no">Pill</span>, then sign in with Zoom. The page you land on can look broken: that is expected. Copy its full address and paste it into <span class="nm" translate="no">Pill</span>’s sign-in sheet.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>

@@ -103,6 +103,10 @@
 .ig-doc .lede{max-width:30ch;text-wrap:pretty;color:var(--fg)}
 /* What Pill is, for whoever came straight here from a search. */
 .ig-pill{max-width:42ch;margin-top:12px;color:var(--reading);text-wrap:pretty}
+/* What to have at hand before a sign-in can work: said ahead of the install, in the shape of a fact and larger than one. */
+.ig-needs{max-width:42ch;margin:18px 0 0}
+.ig-needs dt{font-size:var(--small);color:var(--dim)}
+.ig-needs dd{margin:4px 0 0;font-weight:560;line-height:1.4;color:var(--fg);text-wrap:balance}
 /* A tool for one platform says so before the way to a download that has two. */
 .ig-only{margin-bottom:14px;font-weight:600}
 .ig-box{position:sticky;top:calc(var(--top-h) + 32px);padding-top:clamp(24px,2.4vw,36px)}
@@ -170,4 +174,25 @@
   .ig-list{grid-template-columns:minmax(0,1fr)}
   .ig-ic.big{width:60px;height:60px}
   .ig-ic.big svg{width:30px;height:30px}
+}
+/* A window too low for all of the directory's top, as on most small laptops. Everything stands closer and the marks take the height
+   that is left, still 20 to a row, so the search is on the first screen here too, and "All" with it on all but the lowest. 334px is
+   what stands over and under the marks besides the bar: the room, the panel, the search, "All" and a little under it. The panel's
+   words are sized by its width, 30 of their own size to a line, at which none of the prompts takes more than its three lines. */
+@media (min-width:1101px) and (max-height:880px),(min-width:1700px) and (max-height:959px){
+  .ig-top{grid-template-columns:minmax(0,1fr) min((100% - var(--gap))*7/12,max(522px,(100svh - var(--top-h) - 334px)*5/3));padding-block:clamp(16px,2.9svh,26px)}
+  .ig-top h1{font-size:clamp(44px,min(5.2vw,8.6svh),84px)}
+  .ig-top .lede{max-width:46ch;margin-top:clamp(10px,1.9svh,20px)}
+  .ig-top .button{margin-top:clamp(14px,2.5svh,24px)}
+  .ig-top .facts{row-gap:clamp(3px,.75svh,8px);margin-top:clamp(16px,2.6svh,26px);padding-top:clamp(13px,2.2svh,20px)}
+  .ig-map{container-type:inline-size}
+  .ig-say{--say:clamp(14.5px,(100cqi - 86px)/30,17px);--say-lines:3;gap:14px;min-height:calc(30px + 1.3*(var(--small) + var(--say-lines)*var(--say)));margin-top:14px;padding:14px 18px}
+  .ig-say .ig-ic{width:36px;height:36px}
+  .ig-all{padding-top:clamp(16px,2.9svh,26px)}
+}
+/* What a tool needs takes a line or two over the button, which stays whole on the same low windows. */
+@media (min-width:900px) and (max-height:800px){
+  .ig-doc:has(.ig-needs){padding-top:clamp(32px,6svh,56px)}
+  .ig-needs{margin-top:14px}
+  .ig-needs+.ig-box{padding-top:20px}
 }

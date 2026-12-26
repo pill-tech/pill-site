@@ -759,10 +759,14 @@
     },
     "bamboohr": {
       "fact": "OAuth 2.0, with your own app",
+      "needs": [
+        "An admin to turn on AI Connectors",
+        "Your own BambooHR developer app"
+      ],
       "steps": [
-        "Ask a BambooHR admin to turn on AI Connectors, under Settings, Apps, and to pick who may connect.",
-        "Choose Connect. In BambooHR’s Developer Portal, create an app with the redirect address Pill shows, and allow the mcp scope plus the data agents should reach.",
-        "Enter your company subdomain and the app’s Client ID and Client secret, then sign in to BambooHR. If the page you land on shows an error, paste its address into Pill."
+        "Ask a BambooHR admin to turn on **AI Connectors**, under Settings, Apps, and to pick who may connect.",
+        "Choose Connect. In BambooHR’s Developer Portal, create an app with the redirect address Pill shows, and allow the **mcp** scope plus the data agents should reach.",
+        "Enter your company subdomain and the app’s **Client ID** and **Client secret**, then sign in to BambooHR. The page you land on can look broken: that is expected. Copy its full address and paste it into Pill’s sign-in sheet."
       ],
       "access": "You sign in on BambooHR’s own page, through an app you create there. Pill never sees your password, and agents see only what your own BambooHR account may see."
     },
@@ -837,7 +841,7 @@
     },
     "calendly": {
       "steps": [
-        "Choose Connect, sign in to Calendly and approve the access it shows. If the page you land on does not load, paste its address into Pill."
+        "Choose Connect, sign in to Calendly and approve the access it shows. If the page you land on does not load, copy its full address and paste it into Pill’s sign-in sheet."
       ],
       "access": "You sign in on Calendly’s own page, and Pill never sees your password. Calendly grants reading and changing together; at Read-only, agents get only the tools Calendly marks read-only."
     },
@@ -848,8 +852,8 @@
     },
     "canva": {
       "steps": [
-        "Choose Connect, sign in to Canva and approve the access it shows.",
-        "If the page you land on does not load, paste its address into Pill. Brand kits, brand templates and resizing need Canva Pro or above."
+        "Choose Connect, sign in to Canva and approve the access it shows. Brand kits, brand templates and resizing need Canva Pro or above.",
+        "The page you land on can look broken: that is expected. Copy its full address and paste it into Pill’s sign-in sheet."
       ],
       "access": "You sign in on Canva’s own page, and Pill never sees your password. That page can list more than Read-only uses; at that level, agents get only the tools Canva marks read-only."
     },
@@ -884,6 +888,9 @@
       ]
     },
     "confluence": {
+      "needs": [
+        "A Confluence Cloud site, not Data Center"
+      ],
       "steps": [
         "Check that your site is on Confluence Cloud. Confluence Data Center does not work with this integration.",
         "Choose Connect, sign in with your Atlassian account, pick the sites to share and approve.",
@@ -908,7 +915,8 @@
       "steps": [
         "Choose Connect and pick your Datadog site.",
         "Sign in with Datadog and approve access."
-      ]
+      ],
+      "access": "You sign in on Datadog’s own page, and Pill never sees your password. Datadog grants reading and changing together. At Read-only, agents get only the tools Datadog marks read-only."
     },
     "deel": {
       "steps": [
@@ -1120,10 +1128,13 @@
     },
     "google-analytics": {
       "fact": "OAuth 2.0, with your own app",
+      "needs": [
+        "Your own Google Cloud OAuth client"
+      ],
       "steps": [
-        "Choose Connect. Pill links to the pages you need in Google Cloud: turn on the Google Analytics Data API and Admin API, then create a Desktop OAuth client in the same project.",
-        "On a personal account, make the client in Google’s Personal Mode. On a Google Workspace work account, choose Audience Internal.",
-        "Paste its client ID and client secret, then sign in with Google. If the page you land on does not load, paste its address into Pill."
+        "Choose Connect. Pill links to each Google Cloud page you need. In one project, turn on the Google Analytics Data API and Admin API.",
+        "Set who the app is for before you make its client. On a personal account, use Google’s **Personal Mode**. On a Google Workspace work account, open **Audience** and choose **Internal**. Then create a **Desktop** OAuth client in that project.",
+        "Paste its client ID and client secret into Pill, then sign in with Google. The page you land on can look broken: that is expected. Copy its full address and paste it into Pill’s sign-in sheet."
       ],
       "access": "You sign in on Google’s own page, through an app you create there. Pill asks for read-only Analytics access alone, and never sees your password."
     },
@@ -1136,10 +1147,13 @@
     },
     "google-search-console": {
       "fact": "OAuth 2.0, with your own app",
+      "needs": [
+        "Your own Google Cloud OAuth client"
+      ],
       "steps": [
-        "Choose Connect. Pill links to the pages you need in Google Cloud: turn on the Google Search Console API, then create a Desktop OAuth client in the same project.",
-        "On a personal account, make the client in Google’s Personal Mode. On a Google Workspace work account, choose Audience Internal.",
-        "Paste its client ID and client secret, then sign in with Google. If the page you land on does not load, paste its address into Pill."
+        "Choose Connect. Pill links to each Google Cloud page you need. In one project, turn on the Google Search Console API.",
+        "Set who the app is for before you make its client. On a personal account, use Google’s **Personal Mode**. On a Google Workspace work account, open **Audience** and choose **Internal**. Then create a **Desktop** OAuth client in that project.",
+        "Paste its client ID and client secret into Pill, then sign in with Google. The page you land on can look broken: that is expected. Copy its full address and paste it into Pill’s sign-in sheet."
       ],
       "access": "You sign in on Google’s own page, through an app you create there. Pill asks for read-only Search Console access alone, and never sees your password."
     },
@@ -1280,6 +1294,9 @@
       ]
     },
     "jira": {
+      "needs": [
+        "A Jira Cloud site, not Data Center"
+      ],
       "steps": [
         "Check that your site is on Jira Cloud. Jira Data Center does not work with this integration.",
         "Choose Connect, sign in with your Atlassian account, pick the sites to share and approve.",
@@ -1336,9 +1353,10 @@
     "microsoft-365": {
       "steps": [
         "Choose Connect and pick your account type: Personal, or Work or school.",
-        "Enter the code Pill shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, or the client ID of your own Entra app."
+        "Check which app you will approve. By default it is the Entra app registered by Softeria, who make the open-source server Pill runs. For work or school you can enter your own app’s **client ID** instead. That app must allow public client flows, and a single-tenant one also needs its **tenant ID or domain**.",
+        "Enter the code Pill shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, whichever app you use."
       ],
-      "access": "You approve a one-time code on Microsoft’s own page, and Pill never sees your password. Microsoft asks for what Standard needs at either level; at Read-only, Pill keeps agents to reading."
+      "access": "You approve a one-time code on Microsoft’s own page, and Pill never sees your password. The app you approve is Softeria’s, or your own for work or school. Microsoft asks for what Standard needs at either level; at Read-only, Pill keeps agents to reading."
     },
     "microsoft-sentinel": {
       "fact": "Your own Entra app, with a client secret",
@@ -1351,8 +1369,13 @@
     "miro": {
       "steps": [
         "On a Miro Enterprise plan, ask an admin to turn MCP on for your team, under Admin settings, Apps and integrations, MCP.",
-        "Choose Connect, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, paste its address into Pill."
+        "Check what else uses your Miro account. Miro keeps one AI connection per person: connecting Pill ends any other, and connecting another team or app later ends Pill’s.",
+        "Choose Connect, sign in to Miro and pick the team whose boards agents may reach. If the page you land on does not load, copy its full address and paste it into Pill’s sign-in sheet."
       ],
+      "accounts": {
+        "fact": "One team per Miro account",
+        "says": "Each Miro account has one connection, to one team. To switch teams, sign in again and pick the other: that ends the connection before it."
+      },
       "access": "You sign in on Miro’s own page and pick one team. Pill never sees your password. Miro grants reading and changing together; at Read-only, agents get only the tools Miro marks read-only."
     },
     "mixpanel": {
@@ -1676,8 +1699,11 @@
     },
     "stripe": {
       "steps": [
-        "Choose Connect, sign in with your Stripe account, and pick the live account or sandbox agents may use."
-      ]
+        "Choose Connect and sign in with your Stripe account.",
+        "Pick each live account or sandbox to share, set what agents may do in it, then approve.",
+        "Sign in again every 14 days. Stripe ends each sign-in 14 days after you approve it, used or not."
+      ],
+      "access": "You sign in on Stripe’s own page, and Pill never sees your password. You set permissions there for each live account or sandbox, and they can be broader than Read-only. At Read-only, agents get only the tools Stripe marks read-only."
     },
     "stripe-link": {
       "fact": "Phrase you confirm in Link",
@@ -1690,7 +1716,8 @@
     "supabase": {
       "steps": [
         "Choose Connect, sign in with Supabase, and choose the organization Pill may reach."
-      ]
+      ],
+      "access": "You sign in on Supabase’s own page and pick one organization. Pill never sees your password. The access you approve can cover changes too. At Read-only, agents get only the tools Supabase marks read-only."
     },
     "tailscale": {
       "steps": [
@@ -1715,7 +1742,7 @@
     },
     "todoist": {
       "steps": [
-        "Choose Connect, sign in with your Todoist account and approve access."
+        "Choose Connect, sign in with your Todoist account and approve access. For Standard, pick **Full access** if Todoist offers it, or agents cannot change tasks."
       ]
     },
     "transistor": {
@@ -1882,10 +1909,13 @@
     },
     "zoom": {
       "fact": "OAuth 2.0, with your own app",
+      "needs": [
+        "Your own Zoom Marketplace app"
+      ],
       "steps": [
-        "Choose Connect and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App and turn on Use Public Client OAuth.",
-        "Add the redirect address Pill shows, to the app’s OAuth allow list too, then only the scopes Pill lists for the level you picked.",
-        "Paste the app’s Public client ID, then sign in with Zoom. If the page you land on does not load, paste its address into Pill."
+        "Choose Connect and pick Read-only or Standard. In the Zoom App Marketplace, create a User-managed General App. Under App Credentials, turn on **Use Public Client OAuth**.",
+        "Put the address Pill shows in two places: **PKCE OAuth Redirect URL** and **OAuth allow list**. Under **Scopes**, add only the ones Pill lists for the level you picked.",
+        "Paste the app’s **Public client ID** into Pill, then sign in with Zoom. The page you land on can look broken: that is expected. Copy its full address and paste it into Pill’s sign-in sheet."
       ],
       "access": "You sign in on Zoom’s own page, through an app you create there. Pill never sees your password, and refuses a Read-only sign-in from an app that can also make changes."
     },
@@ -3108,6 +3138,9 @@
       "citations library"
     ]
   },
+  "searchFirst": {
+    "microsoft-365": "Outlook"
+  },
   "prompts": {
     "actionlint": [
       "Lint every file in .github/workflows on each pull request for injection risks or broken expressions, patch unsafe steps on a branch, and re-verify until clean.",
@@ -3837,7 +3870,7 @@
     "neon": [
       "Create a disposable Neon branch from main for every schema migration PR, run the migration and query benchmarks against it, and report locks or regressions.",
       "Prune every Neon project, stale preview branch, and compute autoscaling tier weekly to cut idle database spend and queue old branches for cleanup.",
-      "Monitor our fastest-growing Postgres tables on production, analyze index bloat and query patterns on a branch, and draft an optimization migration."
+      "Check table growth, index bloat and slow queries on our Neon development branch, compare them with last week, and draft an optimization migration to test there."
     ],
     "netlify": [
       "Watch Netlify preview and production deploys for build failures, trace broken routes or bundler errors from deploy logs, and push a fix branch.",

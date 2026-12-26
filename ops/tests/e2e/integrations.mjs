@@ -92,11 +92,25 @@ async function act() {
     }),
     check('a name comes first, by either of its names', {}, async p => {
       await p.goto(HUB);
-      for (const [q, want] of [['outlook', /^(?:Email|Microsoft 365)$/], ['gmail', /^(?:Email|Google Workspace)$/], ['kubectl', /^Kubernetes$/], ['terraform', /^OpenTofu$/], ['whatsapp', /^WhatsApp$/], ['obsidian', /^Local Notes$/], ['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/], ['ga4', /^Google Analytics$/], ['webmaster tools', /^Google Search Console$/], ['hris', /^BambooHR$/], ['jira', /^Jira$/], ['confluence', /^Confluence$/], ['atlassian', /^(?:Confluence|Jira|Trello)$/], ['office 365', /^Microsoft 365$/], ['sharepoint', /^Microsoft 365$/], ['whiteboard', /^Miro$/], ['video calls', /^Zoom$/], ['appointment booking', /^Calendly$/], ['graphic design', /^Canva$/]]) {
+      for (const [q, want] of [['outlook', /^Microsoft 365$/], ['gmail', /^(?:Email|Google Workspace)$/], ['kubectl', /^Kubernetes$/], ['terraform', /^OpenTofu$/], ['whatsapp', /^WhatsApp$/], ['obsidian', /^Local Notes$/], ['git', /^Git/], ['github', /^GitHub$/], ['ffmpeg', /^Audio & Video Converter$/], ['notion', /^Notion$/], ['aws', /^AWS$/], ['stripe', /^Stripe$/], ['ga4', /^Google Analytics$/], ['webmaster tools', /^Google Search Console$/], ['hris', /^BambooHR$/], ['jira', /^Jira$/], ['confluence', /^Confluence$/], ['atlassian', /^(?:Confluence|Jira|Trello)$/], ['office 365', /^Microsoft 365$/], ['sharepoint', /^Microsoft 365$/], ['whiteboard', /^Miro$/], ['video calls', /^Zoom$/], ['appointment booking', /^Calendly$/], ['graphic design', /^Canva$/]]) {
         await search(p, q);
         const names = await found(p);
         assert.match(names[0] || '', want, `${q}: ${names.slice(0, 4)}`);
       }
+    }),
+    check('Outlook is Microsoft 365 first, then the mailbox alone; without the prompts, Microsoft 365', {}, async p => {
+      let up = true;
+      await p.route('**/integrations.json*', r => up ? r.continue() : r.abort());
+      await p.goto(HUB);
+      for (const q of ['outlook', 'Outlook', 'outl']) { await search(p, q); assert.deepEqual((await found(p)).slice(0, 2), ['Microsoft 365', 'Email'], q); }
+      await search(p, 'gmail');
+      assert.equal((await found(p))[0], 'Email');
+      up = false;
+      asked.delete(p);
+      await p.goto(HUB);
+      await search(p, 'outlook');
+      await p.waitForSelector('.ig-part:not([hidden])');
+      assert.deepEqual(await found(p), ['Microsoft 365']);
     }),
     check('a job finds the tools for it, in view, each with the prompt that answers it', {}, async p => {
       await p.goto(HUB);
@@ -158,13 +172,15 @@ async function act() {
       assert.equal(await p.textContent('.ig-say b'), 'Stripe');
       assert.equal(await p.textContent('.ig-say p'), PROMPTS.stripe[0]);
     }),
-    ...[1101, 1280, 1301, 1440, 1920].map(width => check(`at ${width} going from mark to mark moves nothing`, {viewport: {width, height: 900}}, async p => {
+    ...[[1101, 900], [1280, 900], [1301, 900], [1440, 900], [1920, 1080], [1101, 700], [1280, 633], [1280, 720], [1366, 650], [1366, 768], [1440, 789], [1536, 730], [1600, 860], [1920, 945]].map(([width, height]) => check(`at ${width}x${height} going from mark to mark moves nothing, and the marks are 20 by 12`, {viewport: {width, height}}, async p => {
       await p.goto(HUB);
       const came = settled(p);
       await p.hover('.ig-wall a[data-s="figma"]');
       await came;
       const heights = await p.$$eval('.ig-wall a', all => [...new Set(all.map(a => { a.dispatchEvent(new PointerEvent('pointerover', {bubbles: true, pointerType: 'mouse'})); return document.querySelector('.ig-say').offsetHeight; }))]);
       assert.equal(heights.length, 1, `the panel is ${heights} tall`);
+      const [cols, rows] = await p.$$eval('.ig-wall a', all => ['x', 'y'].map(k => new Set(all.map(a => Math.round(a.offsetParent ? (k === 'x' ? a.offsetLeft : a.offsetTop) : -1))).size));
+      assert.deepEqual([cols, rows, cols * rows], [20, Math.ceil(COUNT / 20), COUNT]);
     })),
     check('without the prompts, names still answer, nothing is said to be missing, and a second try finds it', {}, async p => {
       let up = false;
@@ -265,7 +281,7 @@ async function act() {
       assert.equal(await groups(p), 1);
     })),
     // As it loads, with nothing scrolled: the way to Pill, the search and the first of the categories are all in the window.
-    ...[[1440, 900], [834, 1194], [390, 844]].map(([width, height]) => check(`at ${width}x${height} the search and "All" are on the first screen, and the answer comes after them`, {viewport: {width, height}}, async p => {
+    ...[[1440, 900], [1440, 789], [1366, 768], [1280, 720], [1101, 720], [1536, 864], [1600, 860], [1920, 945], [834, 1194], [820, 1180], [390, 844]].map(([width, height]) => check(`at ${width}x${height} the search and "All" are on the first screen, and the answer comes after them`, {viewport: {width, height}}, async p => {
       await p.goto(HUB);
       await p.evaluate(() => document.fonts.ready);
       assert.equal(await p.evaluate(() => scrollY), 0);
@@ -275,6 +291,13 @@ async function act() {
       // Beside the rail on a wide screen, under it on the others; over the list on all.
       assert.ok(width > 1100 ? answer.x > rail.x + rail.width : answer.y >= rail.end, `the answer is at ${answer.x}, ${answer.y}`);
       assert.ok(answer.end < list.y, `the list starts at ${list.y}, the answer ends at ${answer.end}`);
+    })),
+    // What a browser's own bars leave of the smallest laptops: the whole search is there still.
+    ...[[1280, 633], [1366, 650], [1440, 700], [1536, 730], [1101, 700]].map(([width, height]) => check(`at ${width}x${height} the whole search is on the first screen`, {viewport: {width, height}}, async p => {
+      await p.goto(HUB);
+      await p.evaluate(() => document.fonts.ready);
+      const b = await p.locator('#ig-q').boundingBox();
+      assert.ok(b.height >= 54 && b.y + b.height <= height, `it ends at ${b.y + b.height}`);
     })),
     check('the answer about them all stands while the whole list does, and makes way for a search or a category', {}, async p => {
       const shown = () => p.locator('#mcp').isVisible();
@@ -348,6 +371,15 @@ async function act() {
       const off = await p.$$eval('.ig-cat .ig-list', all => all.flatMap(l => { const tops = [...l.querySelectorAll('.ig')].map(a => [Math.round(a.getBoundingClientRect().top), Math.round(a.querySelector('b').getBoundingClientRect().top)]); return tops.filter(([row, name]) => tops.some(([r, n]) => r === row && n !== name)); }));
       assert.equal(off.length, 0);
     }),
+    ...[[1440, 900], [1366, 768], [1280, 720], [390, 844]].map(([width, height]) => check(`at ${width}x${height} what a tool needs is read before the install, and both are on the first screen`, {viewport: {width, height}}, async p => {
+      for (const s of ['bamboohr', 'confluence', 'google-analytics', 'google-search-console', 'jira', 'zoom']) {
+        await p.goto(`${HUB}${s}/`);
+        await p.evaluate(() => document.fonts.ready);
+        const [needs, install] = await Promise.all(['.ig-needs', '.ig-box .button'].map(async q => { const b = await p.locator(q).boundingBox(); return [b.y, b.y + b.height]; }));
+        assert.ok(needs[1] < install[0] && install[1] <= height, `${s}: ${needs} then ${install}`);
+        assert.ok(await p.$$eval('.ig-needs dd', all => all.every(e => e.offsetHeight < 34)), `${s}: a need takes two lines`);
+      }
+    })),
     check('one platform is said ahead of the install, and Pill before both', {viewport: {width: 390, height: 844}}, async p => {
       for (const [s, says] of [['shopify', 'Works on Linux only'], ['apple-notes', 'Works on macOS only'], ['uber', 'Works on macOS only'], ['github', null]]) {
         await p.goto(`${HUB}${s}/`);

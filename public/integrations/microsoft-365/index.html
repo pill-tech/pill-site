@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=6812b178">
+<link rel="stylesheet" href="/assets/integrations.css?v=7515e873">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -117,7 +117,12 @@
         {
           "@type": "HowToStep",
           "position": 4,
-          "text": "Enter the code Pill shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, or the client ID of your own Entra app."
+          "text": "Check which app you will approve. By default it is the Entra app registered by Softeria, who make the open-source server Pill runs. For work or school you can enter your own app’s client ID instead. That app must allow public client flows, and a single-tenant one also needs its tenant ID or domain."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "text": "Enter the code Pill shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, whichever app you use."
         }
       ]
     }
@@ -179,7 +184,8 @@
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Microsoft 365</b>.</span></li>
       <li><span>Choose <b>Connect</b> and pick your account type: Personal, or Work or school.</span></li>
-      <li><span>Enter the code <span class="nm" translate="no">Pill</span> shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, or the client ID of your own Entra app.</span></li>
+      <li><span>Check which app you will approve. By default it is the Entra app registered by Softeria, who make the open-source server <span class="nm" translate="no">Pill</span> runs. For work or school you can enter your own app’s <b>client ID</b> instead. That app must allow public client flows, and a single-tenant one also needs its <b>tenant ID or domain</b>.</span></li>
+      <li><span>Enter the code <span class="nm" translate="no">Pill</span> shows on Microsoft’s device sign-in page and approve. A work or school account may need an admin’s approval first, whichever app you use.</span></li>
     </ol>
 
     <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
@@ -192,7 +198,7 @@
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
       <dt>What it does</dt><dd>Also covers contacts, To Do and OneNote; Teams and SharePoint need a work or school account.</dd>
-      <dt>Signing in</dt><dd>You approve a one-time code on Microsoft’s own page, and <span class="nm" translate="no">Pill</span> never sees your password. Microsoft asks for what Standard needs at either level; at Read-only, <span class="nm" translate="no">Pill</span> keeps agents to reading.</dd>
+      <dt>Signing in</dt><dd>You approve a one-time code on Microsoft’s own page, and <span class="nm" translate="no">Pill</span> never sees your password. The app you approve is Softeria’s, or your own for work or school. Microsoft asks for what Standard needs at either level; at Read-only, <span class="nm" translate="no">Pill</span> keeps agents to reading.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>
     </dl>

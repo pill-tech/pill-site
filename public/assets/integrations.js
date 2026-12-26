@@ -18,7 +18,7 @@ try{
     const marks=new Map($$('a',wall).map(a=>[a.dataset.s,a]));
     const items=groups.flatMap(g=>$$('.ig',g).map(a=>{
       const name=$('b',a).textContent,sum=$('.ig-t span',a).textContent;
-      return{slug:a.pathname.split('/')[2],row:a.parentNode,cat:g.id,name,sum,low:words(name).join(' '),n:bag(name),d:bag(sum),a:[],k:[],p:[]};
+      return{slug:a.pathname.split('/')[2],row:a.parentNode,cat:g.id,name,sum,low:words(name).join(' '),n:bag(name),d:bag(sum),f:[],a:[],k:[],p:[]};
     }));
     const by=new Map(items.map(x=>[x.slug,x]));
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -29,20 +29,20 @@ try{
       if(asked)return;
       state='wait';
       asked=fetch(form.dataset.index).then(r=>r.ok?r.json():Promise.reject(new Error(`index ${r.status}`))).then(rows=>{
-        for(const {s,a,k,p} of rows){const x=by.get(s);if(x){x.a=bag(a);x.k=bag(k);x.p=p.map(t=>({t,w:bag(t)}))}}
+        for(const {s,f='',a,k,p} of rows){const x=by.get(s);if(x){x.f=bag(f);x.a=bag(a);x.k=bag(k);x.p=p.map(t=>({t,w:bag(t)}))}}
         state='whole';
       }).catch(()=>{asked=undefined;state='part'}).then(()=>{if(input.value)draw()});
     };
 
     // Every word asked for must be somewhere. A name counts most, then another name people know it by, then what it does, then what
-    // you could ask with it.
+    // you could ask with it. Where two go by one name, as Email and Microsoft 365 do by Outlook, f says which it means first.
     const has=(bag,w)=>bag.some(x=>x===w)?1:bag.some(x=>x.startsWith(w))?.8:0;
     const score=(x,ask,q)=>{
       let sum=0;
       for(const w of ask){
         const p=x.p.reduce((m,p)=>Math.max(m,has(p.w,w)),0),best=Math.max(60*has(x.n,w),44*has(x.a,w),24*has(x.d,w),18*has(x.k,w),10*p);
         if(!best)return 0;
-        sum+=best;
+        sum+=best+has(x.f,w);
       }
       return sum+(x.low===q?200:x.low.startsWith(q)?80:0);
     };

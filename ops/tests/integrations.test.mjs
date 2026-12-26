@@ -62,6 +62,8 @@ describe('what is published', {concurrency: true}, () => {
   });
   test('a page says what its own setup asks for, before a reader goes looking for a key', () => {
     const steps = s => (read(`public/integrations/${s}/index.html`).match(/<ol class="doc-steps">[\s\S]*?<\/ol>/) || [''])[0].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    // Where the browser always ends on an address of this machine, which nothing answers.
+    const BROKEN = ['can look broken: that is expected', 'Copy its full address and paste it into Pill’s sign-in sheet'];
     for (const [s, ...want] of [
       ['wp-cli', 'application password', 'over SSH'], ['inbody', 'country code', 'phone number', 'password'], ['nextcloud-files', 'app password', 'username'], ['nextcloud-talk', 'app password', 'username'],
       ['contabo', 'Client ID', 'API user', 'API password'], ['splunk', 'Install the Splunk MCP Server app', 'MCP server URL'],
@@ -70,21 +72,78 @@ describe('what is published', {concurrency: true}, () => {
       ['gcp', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['firebase', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['stripe-link', 'payments, insights or both', 'phrase'],
       ['shopify', 'Linux machine', 'myshopify.com', 'Approve read access'], ['aws', 'IAM Identity Center', 'access key'], ['cloudflare', 'Cloudflare account', 'API token'], ['gitlab', 'through your browser', 'personal access token'],
       ['slack', 'your own private app', 'Client ID'], ['google-workspace', 'your own OAuth client'],
-      ['bamboohr', 'BambooHR admin to turn on AI Connectors', 'redirect address', 'mcp scope', 'company subdomain', 'Client ID and Client secret', 'paste its address into Pill'],
-      ['google-analytics', 'Google Analytics Data API and Admin API', 'Desktop OAuth client', 'Personal Mode', 'Audience Internal', 'client ID and client secret', 'paste its address into Pill'],
+      ['bamboohr', 'BambooHR admin to turn on AI Connectors', 'redirect address', 'mcp scope', 'company subdomain', 'Client ID and Client secret', ...BROKEN],
+      ['google-analytics', 'Google Analytics Data API and Admin API', 'Personal Mode', 'open Audience and choose Internal. Then create a Desktop OAuth client', 'client ID and client secret', ...BROKEN],
       ['jira', 'Jira Cloud', 'Jira Data Center does not work', 'sign in with your Atlassian account', 'your Hub’s https:// address', 'Add domain'],
       ['confluence', 'Confluence Cloud', 'Confluence Data Center does not work', 'sign in with your Atlassian account', 'your Hub’s https:// address', 'Add domain'],
-      ['microsoft-365', 'Personal, or Work or school', 'the code Pill shows', 'an admin’s approval', 'your own Entra app'],
-      ['calendly', 'sign in to Calendly', 'paste its address into Pill'], ['canva', 'sign in to Canva', 'paste its address into Pill', 'Canva Pro'],
-      ['miro', 'Enterprise plan', 'turn MCP on', 'pick the team', 'paste its address into Pill'],
-      ['zoom', 'User-managed General App', 'Use Public Client OAuth', 'redirect address Pill shows', 'allow list', 'scopes Pill lists', 'Public client ID', 'paste its address into Pill'],
+      ['microsoft-365', 'Personal, or Work or school', 'the Entra app registered by Softeria', 'your own app’s client ID', 'public client flows', 'tenant ID or domain', 'the code Pill shows', 'an admin’s approval'],
+      ['calendly', 'sign in to Calendly', 'does not load, copy its full address'], ['canva', 'sign in to Canva', ...BROKEN, 'Canva Pro'],
+      ['miro', 'Enterprise plan', 'turn MCP on', 'one AI connection per person', 'pick the team', 'does not load, copy its full address'],
+      ['zoom', 'User-managed General App', 'Use Public Client OAuth', 'the address Pill shows in two places: PKCE OAuth Redirect URL and OAuth allow list', 'only the ones Pill lists for the level', 'Public client ID', ...BROKEN],
+      ['todoist', 'For Standard, pick Full access'], ['stripe', 'each live account or sandbox', 'set what agents may do', 'every 14 days'],
       ['linear', 'the teams Pill may reach'], ['sentry', 'For Read-only, leave only Inspect Issues'],
-      ['google-search-console', 'Google Search Console API', 'Desktop OAuth client', 'Personal Mode', 'Audience Internal', 'client ID and client secret', 'paste its address into Pill'],
+      ['google-search-console', 'Google Search Console API', 'Personal Mode', 'open Audience and choose Internal. Then create a Desktop OAuth client', 'client ID and client secret', ...BROKEN],
     ]) for (const w of want) assert.ok(steps(s).includes(w), `${s}: no "${w}" in ${steps(s)}`);
     for (const e of manifest.integrations) {
       const signsIn = e.sign_in[0] !== 'none', name = e.name.replaceAll('&', '&amp;');
       assert.ok(steps(e.slug).toLowerCase().includes(signsIn ? 'choose connect' : `choose add ${name.toLowerCase()}`), `${e.slug} does not name the button: ${steps(e.slug)}`);
     }
+  });
+  test('what has to be known before a choice comes before it', () => {
+    const steps = s => read(`public/integrations/${s}/index.html`).match(/<ol class="doc-steps">[\s\S]*?<\/ol>/)[0].replace(/<[^>]+>/g, '');
+    for (const [s, ...order] of [
+      ['google-analytics', 'Personal Mode', 'choose Internal', 'create a Desktop OAuth client', 'client secret into Pill'],
+      ['google-search-console', 'Personal Mode', 'choose Internal', 'create a Desktop OAuth client', 'client secret into Pill'],
+      ['miro', 'connecting Pill ends any other', 'Choose Connect'],
+      ['microsoft-365', 'registered by Softeria', 'Enter the code'],
+      ['jira', 'Jira Cloud', 'Choose Connect'], ['confluence', 'Confluence Cloud', 'Choose Connect'],
+    ]) {
+      const at = order.map(w => steps(s).indexOf(w));
+      assert.ok(at.every((n, i) => n > (at[i - 1] ?? -1)), `${s}: ${order.join(' > ')} at ${at}`);
+    }
+  });
+  test('what a tool needs of the reader is said before the install, on the pages that ask for it alone', () => {
+    const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json')), wants = manifest.integrations.map(e => e.slug).filter(s => setup[s]?.needs);
+    assert.deepEqual(wants.sort(), ['bamboohr', 'confluence', 'google-analytics', 'google-search-console', 'jira', 'zoom']);
+    for (const {slug: s} of manifest.integrations) {
+      const head = read(`public/integrations/${s}/index.html`).match(/<header class="doc-h">[\s\S]*?<\/header>/)[0], at = head.indexOf('<dl class="ig-needs">');
+      if (!wants.includes(s)) { assert.equal(at, -1, s); continue; }
+      assert.ok(at > head.indexOf('class="ig-pill"') && at < head.indexOf('class="button signal"'), s);
+      assert.deepEqual([...head.matchAll(/<dd>([^<]+)<\/dd>/g)].slice(0, setup[s].needs.length).map(m => m[1]), setup[s].needs, s);
+      // One line each on a phone.
+      for (const n of setup[s].needs) assert.ok(n.length <= 42, `${s}: ${n}`);
+    }
+  });
+  test('Miro is not said to hold several teams at once', () => {
+    const page = read('public/integrations/miro/index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(page, /Accounts One team per Miro account/);
+    assert.ok(!/Multiple accounts|Add more than one/.test(page));
+  });
+  test('the marks around a name in a step are for the build, and never reach a page', () => {
+    for (const {slug: s} of manifest.integrations) assert.ok(!read(`public/integrations/${s}/index.html`).includes('**'), s);
+    assert.ok(read('public/integrations/zoom/index.html').includes('<b>PKCE OAuth Redirect URL</b> and <b>OAuth allow list</b>'));
+  });
+  test('a word that two tools go by says which it means first, in the index the search reads', () => {
+    const {searchFirst, searchTerms} = JSON.parse(read('src/landing/data/integrations-copy.json')), rows = JSON.parse(read('public/assets/integrations.json'));
+    assert.deepEqual(rows.filter(r => r.f).map(r => [r.s, r.f]), Object.entries(searchFirst));
+    for (const [s, w] of Object.entries(searchFirst)) {
+      assert.ok(searchTerms[s].includes(w), `${s} is not found by ${w}`);
+      assert.ok(Object.entries(searchTerms).some(([other, t]) => other !== s && t.includes(w)), `nothing else is found by ${w}`);
+    }
+  });
+  test('Android is out on F-Droid, the two stores are in review, and the phone app needs a computer', () => {
+    const home = read('public/index.html'), llms = read('public/llms.txt'), faq = home.match(/data-track="faq:phones"[\s\S]*?<\/details>/)[0], plain = t => t.replace(/<[^>]+>/g, '');
+    assert.ok(faq.includes('href="https://fdroid.pill.dev/"') && faq.includes('href="#download"'));
+    const told = JSON.parse(home.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'].find(n => n['@type'] === 'FAQPage').mainEntity.find(q => q.name === 'Is there a phone app?').acceptedAnswer.text;
+    for (const says of [plain(faq), told, llms.match(/^- The Android app .*$/m)[0]]) {
+      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /App Store and Google Play apps are in review/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
+      assert.ok(!/coming soon|on their way|\b1\.0/i.test(says), says);
+    }
+    assert.ok(llms.includes('- [Android app](https://fdroid.pill.dev/)'));
+  });
+  test('the name of a download button gives no version, which a patch release would leave behind', () => {
+    const names = [...read('public/index.html').matchAll(/<a [^>]*href="\/dl\/[^>]*aria-label="([^"]*)"/g)].map(m => m[1]);
+    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', 'Download Pill for Linux']);
   });
   test('Slack and Google Workspace say what a sign-in alone does not do before the install, then what is allowed and where it goes', () => {
     const {setup} = JSON.parse(read('src/landing/data/integrations-copy.json')), html = s => read(`public/integrations/${s}/index.html`);
@@ -146,9 +205,9 @@ describe('what is published', {concurrency: true}, () => {
   });
   test('where a service grants more than Read-only uses, the page says who holds the level', () => {
     const page = s => read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    for (const s of ['posthog', 'calendly', 'canva', 'miro', 'microsoft-365', 'zoom']) {
+    for (const s of ['posthog', 'calendly', 'canva', 'miro', 'microsoft-365', 'zoom', 'stripe', 'datadog', 'supabase']) {
       assert.match(page(s), /Access levels Read-only, Standard /, s);
-      assert.match(page(s), /Signing in You [^.]+\..*(?:at Read-only, |at that level, |refuses a Read-only sign-in).* Access Read-only or Standard, set for each project/, s);
+      assert.match(page(s), /Signing in You [^.]+\..*(?:[aA]t Read-only, |at that level, |refuses a Read-only sign-in).* Access Read-only or Standard, set for each project/, s);
     }
   });
   test('the wall of marks leaves as few gaps in its last row as any width near it would', () => {

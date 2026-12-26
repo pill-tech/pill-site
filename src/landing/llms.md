@@ -43,7 +43,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 ## Platforms, price and license
 
 - Version 1.0 runs on macOS and Linux. Windows is not supported yet.
-- The iPhone and Android apps are coming soon to the App Store and Google Play. Until then, text it from iMessage, WhatsApp or Telegram.
+- The Android app is available from [fdroid.pill.dev](https://fdroid.pill.dev/), through F-Droid or as an APK. The App Store and Google Play apps are in review. The phone app is a companion: it pairs with the Hub on your Mac or Linux computer, where the work runs, so install Pill there first. You can also text Pill from iMessage, WhatsApp or Telegram.
 - Pill is free and open source under the MIT License. You pay only for the AI you run it on.
 - What you need: a Mac or Linux computer and one supported AI account or API key. For example, you can sign in with Claude, ChatGPT or Gemini.
 
@@ -51,6 +51,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 - [Home](https://pill.dev/): what Pill is, how it works, and the download
 - [Download](https://pill.dev/#download): Pill 1.0 for macOS and Linux
+- [Android app](https://fdroid.pill.dev/): the F-Droid repository and the APK
 - [Local-first AI workspace](https://pill.dev/use-cases/local-first-ai-workspace/): what your Hub stores, what AI providers receive, how agents share project memory, and how projects stay separate and when they can share work
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
