@@ -65,8 +65,14 @@ const BUNDLES = {
   'assets/integrations.svg': INT.sprite,
   'assets/integrations.json': INT.index,
 };
-// How many integrations are built in, and how many ask for no sign-in, wherever a page says it.
-const counted = s => s.replaceAll('{{count}}', INT.count).replaceAll('{{open}}', INT.open);
+// How many integrations are built in, how many ask for no sign-in and how many connect each way, wherever a page says it.
+const counted = s => s
+  .replaceAll('{{count}}', INT.count)
+  .replaceAll('{{open}}', INT.open)
+  .replaceAll('{{cli}}', INT.cli)
+  .replaceAll('{{localMcp}}', INT.localMcp)
+  .replaceAll('{{hostedMcp}}', INT.hostedMcp)
+  .replaceAll('{{mcp}}', INT.mcp);
 const versioned = f => `/${f}?v=${sha(BUNDLES[f])}`;
 // The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
 const ANALYTICS = `<script defer src="/assets/analytics.js?v=${sha(rd(join(pub, 'assets/analytics.js'), 'utf8'))}"></script>`;

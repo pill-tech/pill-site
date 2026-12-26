@@ -17,6 +17,10 @@
         "value": "{count} integrations"
       },
       {
+        "label": "Connections",
+        "value": "{cli}\u00a0CLI, {localMcp}\u00a0local\u00a0MCP, {hostedMcp}\u00a0hosted\u00a0MCP"
+      },
+      {
         "label": "No sign-in",
         "value": "{open} of them"
       },

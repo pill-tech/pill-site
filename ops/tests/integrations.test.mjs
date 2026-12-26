@@ -42,6 +42,16 @@ describe('what is published', {concurrency: true}, () => {
     for (const e of manifest.integrations) assert.equal(maps.split(`https://pill.dev/integrations/${e.slug}/`).length, 3, e.slug);
     for (const s of manifest.held.filter(s => s !== 'quickbooks')) assert.ok(!maps.includes(`/integrations/${s}/`), s);
   });
+  test('the directory and llms.txt say how many connect each way, and link to one of each that does', () => {
+    const of = mode => manifest.integrations.filter(e => e.mode === mode), [cli, local, hosted] = ['cli', 'stdio_mcp', 'remote_mcp'].map(m => of(m).length);
+    const hub = read('public/integrations/index.html'), answer = hub.match(/<section class="wrap ig-mcp"[\s\S]*?<\/section>/)[0], says = answer.replace(/<[^>]+>/g, '');
+    // A number stays on the line of what it counts.
+    assert.ok(hub.includes(`<dt>Connections</dt><dd>${cli}\u00a0CLI, ${local}\u00a0local\u00a0MCP, ${hosted}\u00a0hosted\u00a0MCP</dd>`));
+    for (const w of [`${manifest.integrations.length} built-in integrations, ${local + hosted} use the Model Context Protocol (MCP) and ${cli} are command-line (CLI) tools`, `${local} local MCP servers`, `The ${hosted} hosted MCP integrations`]) assert.ok(says.includes(w), w);
+    assert.ok(read('public/llms.txt').includes(`${cli} command-line (CLI) tools, ${local} local Model Context Protocol (MCP) servers and ${hosted} hosted MCP integrations`));
+    const linked = [...answer.matchAll(/href="\/integrations\/([^"]+)\/"/g)].map(m => m[1]);
+    assert.deepEqual(linked.map(s => manifest.integrations.find(e => e.slug === s)?.mode), ['cli', 'stdio_mcp', 'remote_mcp', 'remote_mcp', 'remote_mcp'], linked.join());
+  });
   test('analytics on the integration pages, never on the three QuickBooks ones', () => {
     for (const p of ['', 'github/', 'xero/']) assert.ok(read(`public/integrations/${p}index.html`).includes('/assets/analytics.js'), p);
     for (const p of ['', 'reconnect/', 'disconnect/']) assert.ok(!read(`public/integrations/quickbooks/${p}index.html`).includes('analytics.js'), p);
@@ -110,6 +120,7 @@ describe('what the build refuses', {concurrency: 4}, () => {
   refuses('a plugin id in the words', /dev\.pill\./, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].about = 'See dev.pill.github.'; }));
   refuses('a field of the plugin manifest', /blocked_subcommands/, s => s.json(DATA + 'copy.json', o => { o.prompts.github[0] = 'List blocked_subcommands'; }));
   refuses('the name a program has inside Pill', /"Baku", which is internal/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'blender').about = 'Runs through Baku.'; }));
+  refuses('a way to connect that the counts leave out', /mode counts \(\d+ \+ \d+ \+ \d+\) do not sum to \d+/, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].mode = 'other'; }));
   refuses('a word changed on a QuickBooks page', /integrations\/quickbooks: not as Intuit reviewed it/, s => s.edit('src/landing/pages/integrations/quickbooks/index.html', t => t.replace('Which invoices are overdue?', 'Which invoices are late?')));
   refuses('a word changed in its part of the privacy policy', /privacy\/#quickbooks: not as Intuit reviewed it/, s => s.edit('src/landing/pages/privacy.html', t => t.replace('sign-in broker</h2>', 'broker</h2>')));
   refuses('two pages with one title', /the same title as/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'gitlab').name = 'GitHub'; }));

@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=43a4c51a">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/integrations.css?v=2a3ef14c">
+<link rel="stylesheet" href="/assets/integrations.css?v=156b4aaa">
 <script defer src="/assets/integrations.js?v=b82a2e0e"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -1504,6 +1504,7 @@
       <a class="button signal" href="/#download" data-track="cta:integrations-install">Install <span class="nm" translate="no">Pill</span></a>
       <dl class="facts">
       <dt>Built-in</dt><dd>231 integrations</dd>
+      <dt>Connections</dt><dd>115 CLI, 23 local MCP, 93 hosted MCP</dd>
       <dt>No sign-in</dt><dd>80 of them</dd>
       <dt>Access</dt><dd>Set for each project</dd>
       <dt>Sign-ins</dt><dd>Kept on your own machines</dd>
@@ -1525,6 +1526,11 @@
       <div class="ig-say"><span class="ig-ic"><svg aria-hidden="true"><use href="/assets/integrations.svg?v=50f498c8#github"/></svg></span><div><b>GitHub</b><p>Watch our open PRs every morning: reproduce any failing CI run in a sandbox, push a fix to a review branch, and queue anything blocked for my Inbox.</p></div></div>
     </div>
   </header>
+
+  <section class="wrap ig-mcp" id="mcp" aria-labelledby="mcp-title">
+    <h2 id="mcp-title">Which integrations use MCP, and where do they run?</h2>
+    <p>Of <span class="nm" translate="no">Pill</span>’s 231 built-in integrations, 116 use the Model Context Protocol (MCP) and 115 are command-line (CLI) tools. CLI tools such as <a href="/integrations/github/">GitHub</a> and 23 local MCP servers such as <a href="/integrations/freecad/">FreeCAD</a> run on your own machines. The 93 hosted MCP integrations, including <a href="/integrations/slack/">Slack</a>, <a href="/integrations/linear/">Linear</a> and <a href="/integrations/notion/">Notion</a>, connect straight from your Hub to each service’s MCP server.</p>
+  </section>
 
   <div class="wrap ig-all" id="all">
     <div class="ig-rail">

@@ -39,6 +39,12 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const list = cats.flatMap(c => c.of), count = list.length;
   // How many ask for no sign-in and no key at all.
   const open = list.filter(e => e.sign_in.every(f => f === 'none')).length;
+  // How each is connected: a command-line tool, or an MCP server on your own machine or at the service.
+  const cli = list.filter(e => e.mode === 'cli').length;
+  const localMcp = list.filter(e => e.mode === 'stdio_mcp').length;
+  const hostedMcp = list.filter(e => e.mode === 'remote_mcp').length;
+  const mcp = localMcp + hostedMcp;
+  if (cli + mcp !== count) throw new Error(`integrations: mode counts (${cli} + ${localMcp} + ${hostedMcp}) do not sum to ${count}`);
 
   const svg = slug => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[slug]}</svg>`;
   const use = slug => `<svg aria-hidden="true"><use href="{{sprite}}#${slug}"/></svg>`;
@@ -160,7 +166,8 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const index = list.map(e => ({s: e.slug, a: [copy.toolAliases[e.slug], ...(copy.searchTerms[e.slug] ?? [])].filter(Boolean).join(', '), k: [catOf[e.category].label, copy.setup[e.slug]?.fact ?? label.authFlow[e.sign_in[0]]].join(' '), p: copy.prompts[e.slug]}));
   const hubBody = fill(hub, {
     h1: copy.hub.h1, lede: esc(put(copy.hub.lede, {count})), count: String(count),
-    facts: copy.hub.facts.map(f => `      <dt>${f.label}</dt><dd>${put(f.value, {count, open})}</dd>`).join('\n'),
+    cli: String(cli), localMcp: String(localMcp), hostedMcp: String(hostedMcp), mcp: String(mcp),
+    facts: copy.hub.facts.map(f => `      <dt>${f.label}</dt><dd>${put(f.value, {count, open, cli, localMcp, hostedMcp, mcp})}</dd>`).join('\n'),
     wall: cats.map(c => c.of.map(e => `<a href="${at(e.slug)}" tabindex="-1" data-s="${e.slug}"${e === first ? ' class="lit"' : ''}>${use(e.slug)}</a>`).join('')).join('\n      '),
     shownIcon: use(first.slug), shownName: esc(first.name), shownAsk: esc(copy.prompts[first.slug][0]),
     cats: cats.map(c => `        <li><a href="#${c.anchor}" data-c="${c.anchor}">${esc(c.label)}<span>${c.of.length}</span></a></li>`).join('\n'),
@@ -179,7 +186,7 @@ ${c.subs.map(s => `${s.label ? `        <h3>${esc(s.label)}</h3>\n` : ''}       
     })),
   ];
   return {
-    pages, count, open, held: manifest.held,
+    pages, count, open, cli, localMcp, hostedMcp, mcp, held: manifest.held,
     // One drawing of every mark, for the page that shows them all. The pages of one integration carry their own few.
     sprite: `<svg xmlns="http://www.w3.org/2000/svg">\n${list.map(e => `<symbol id="${e.slug}" viewBox="0 0 24 24">${icons[e.slug]}</symbol>`).join('\n')}\n</svg>\n`,
     index: JSON.stringify(index) + '\n',

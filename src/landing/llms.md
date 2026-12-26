@@ -69,7 +69,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 
 ## Integrations
 
-The {{count}} built-in integrations, by category. Each page says how to connect it, what to ask with it, what Pill can reach and where the data goes.
+The {{count}} built-in integrations, by category: {{cli}} command-line (CLI) tools, {{localMcp}} local Model Context Protocol (MCP) servers and {{hostedMcp}} hosted MCP integrations. CLI tools and local MCP servers run on your own machines; hosted MCP integrations connect straight from your Hub to each service’s MCP server. Each page says how to connect it, what to ask with it, what Pill can reach and where the data goes.
 
 <!--INTEGRATIONS-->
 

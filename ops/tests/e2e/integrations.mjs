@@ -248,6 +248,8 @@ async function act() {
     }),
     ...[[390, 'software-cloud'], [834, 'web-media-design']].map(([width, c]) => check(`at ${width} one press chooses a category that is half out of sight`, {viewport: {width, height: 844}}, async p => {
       await p.goto(HUB);
+      // On a phone the row is under the first screen.
+      await p.$eval('.ig-rail', e => e.scrollIntoView({block: 'center'}));
       const b = await p.locator(`.ig-cats a[data-c="${c}"]`).boundingBox();
       assert.ok(b.x < width && b.x + b.width > width, `${c} is at ${b.x} to ${b.x + b.width}`);
       await p.mouse.move(b.x + 24, b.y + b.height / 2);
