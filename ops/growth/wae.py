@@ -21,9 +21,10 @@ WAE samples rows: every count is weighted by SUM(_sample_interval). Distinct cou
 out unsalted rows (session_hash '' or 'none').
 
 `ua_version` (blob7) follows the releases worker's taxonomy: a hub's semver (`pill-hub/<ver>`), `hub`
-(a hub with no valid version), `desktop` (the desktop app), or a non-hub client: browser,
-curl, wget, brew, other (or ''). Only hubs count toward the active fleet; non-hub artifact
-fetches are new downloads, hub and desktop fetches are auto-updates. `0.1.0` (a `cargo build` dev hub) and `internal`
+(a hub with no valid version), `desktop` (the desktop app), `mobile` (the mobile app), or a
+non-hub client: browser, curl, wget, brew, other (or ''). Only hubs count toward the active
+fleet; non-hub artifact fetches are new downloads, hub, desktop and mobile fetches are
+auto-updates. `0.1.0` (a dev build of the hub or an app) and `internal`
 (Pill's own CI, sandbox, test and bench clients) are never counted anywhere
 (EXCLUDED_UAS): the releases worker stops writing them, and these filters drop the rows
 it wrote before, so a re-roll cleans stored days too.
@@ -91,7 +92,10 @@ NON_HUB_UAS = ("", "browser", "curl", "wget", "brew", "other")
 # shell): its update fetches are auto-updates of an install, never new downloads, and
 # its channel checks are not hubs, so never in the active fleet.
 DESKTOP_UAS = ("desktop",)
-NON_FLEET_UAS = NON_HUB_UAS + DESKTOP_UAS
+# The mobile app (`pill-mobile/<ver>`, and its UI bundles `pill-web-ui-v<ver>.zip` fetched by
+# any plain client): the same. An app store installed it; what it fetches here updates it.
+MOBILE_UAS = ("mobile",)
+NON_FLEET_UAS = NON_HUB_UAS + DESKTOP_UAS + MOBILE_UAS
 EXCLUDED_UAS = ("0.1.0", "internal")  # dev builds and Pill's own CI: never counted
 PERIOD_HASH = {"day": "blob9", "week": "blob10", "month": "blob11"}
 # The same count from the period's start through one day (period_key is that day).
@@ -271,7 +275,8 @@ def releases_rollup_sql(day, limit=PAGE, offset=0):
 
 def downloads_sql(day, limit=PAGE, offset=0):
     """Who (a day hash) fetched which new downloads on `day`, each pair once. A new download is
-    a file people install, fetched by anything but a hub or the desktop app updating itself."""
+    a file people install, fetched by anything but a hub, the desktop app or the mobile app updating
+    itself."""
     sel, names = _dims(DOWNLOAD_DIMS)
     return (f"SELECT {sel} FROM {dataset(RELEASES)} WHERE blob1 = 'artifact_download' AND "
             f"blob6 != 'json' AND blob7 IN {_in(NON_HUB_UAS)} AND blob9 != '' AND {one_day(day)} "

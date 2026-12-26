@@ -387,6 +387,7 @@ GH_NOISE = (
     "pill-vm-image-v1.0.0-linux-aarch64.tar.gz", "pill-vm-image-v1.0.0-linux-x86_64.tar.gz",
     "pill-vm-source-v1.0.0-linux-aarch64.json", "pill-vm-gpl-sources-v1.0.0-linux-aarch64.tar",
     "pill-desktop-v1.0.0-macos-universal.tar.gz", "pill-desktop-v1.0.0-linux-x86_64.tar.gz",
+    "pill-web-ui-v1.0.0.zip", "pill-web-ui-v1.0.0.zip.sig", "pill-web-ui-v1.0.0-redpill.1.zip",
     "pill-1.0.0.tar.gz", "Source code (zip)", "pill-v1.0.0-src.tar.gz",
     "pill-v1.0.0-linux-x86_64.deb",          # a desktop package under the CLI's stem
     "Pill-v1.0.0-linux-x86_64.tar.gz",       # a tarball under the desktop's stem
@@ -575,6 +576,7 @@ class TestUniqueDownloads(TmpDir):
                 + fetch(d, DAN) + fetch(d, DAN, channel="redpill", version="1.0.1-redpill.6")
                 + fetch(d, EVE, fmt="tar.gz", ua="1.0.0", times=5)              # a hub's update
                 + fetch(d, EVE, fmt="tar.gz", ua="desktop") + fetch(d, EVE, ua="internal")
+                + fetch(d, EVE, "unknown", "unknown", "zip", "mobile", times=2)  # a UI bundle
                 + fetch(d, EVE, "unknown", "unknown", "json", "curl")           # a manifest,
                 + fetch(d, EVE, "unknown", "unknown", "json", "1.0.0")          # and a hub's read
                 + fetch(d, EVE, "unknown", "unknown", "sh", "curl", kind="install_script")
@@ -610,7 +612,8 @@ class TestUniqueDownloads(TmpDir):
                                                     "status": "ok"})
         dl = self.downloads(c, self.D1, self.D1)
         self.assertEqual((dl["unique_downloads"], dl["homebrew_downloads"]), (4, 1))
-        self.assertEqual(dl["releases_hub_updates"], 5 + 1)      # the hub's and the desktop app's
+        # The hub's, the desktop app's and the mobile app's.
+        self.assertEqual(dl["releases_hub_updates"], 5 + 1 + 2)
         self.assertEqual(self.split(dl, "os"), {"macos": 3, "linux": 1})
         self.assertEqual(self.split(dl, "arch"), {"universal": 3, "x86_64": 1, "aarch64": 1})
         self.assertEqual(self.split(dl, "format"),
@@ -1412,7 +1415,7 @@ class TestWaeSql(unittest.TestCase):
                      "LIMIT 50 OFFSET 100"):
             self.assertIn(frag, got)
         hub_only = ("blob7 NOT IN ('', 'browser', 'curl', 'wget', 'brew', 'other', 'desktop', "
-                    "'0.1.0', 'internal')")
+                    "'mobile', '0.1.0', 'internal')")
         for sql, col in ((wae.fleet_daily_sql("2026-12-01"), "blob9"),
                          (wae.fleet_period_sql("week", "2026-12-07", "2026-12-14"), "blob10"),
                          (wae.fleet_period_sql("month", "2026-12-01", "2027-01-01"), "blob11")):
@@ -3002,8 +3005,38 @@ class TestLaunchAccuracy(TmpDir):
         for sql in (wae.fleet_daily_sql("2026-12-09"),
                     wae.fleet_period_sql("month", "2026-12-01", "2027-01-01")):
             self.assertIn("'desktop'", sql.split("blob7 NOT IN")[1].split(")")[0])
-        self.assertEqual(wae.NON_FLEET_UAS, wae.NON_HUB_UAS + ("desktop",))
+        self.assertEqual(wae.NON_FLEET_UAS, wae.NON_HUB_UAS + ("desktop", "mobile"))
         self.assertNotIn("desktop", wae.NON_HUB_UAS)
+
+    def test_mobile_app_is_an_auto_update_never_a_download_or_a_hub(self):
+        c = self.conn()
+        seeded(c)
+        before = {s: report.metrics(c, "2026-12-03", "2026-12-09", s) for s in report.SCOPES}
+        rel = {"os": "unknown", "arch": "unknown", "country": "FR", "bytes_sum": 0,
+               "ua_version": "mobile"}
+        for day, kind, channel, version, fmt, n in (
+                ("2026-12-08", "artifact_download", "stable", "1.0.1", "zip", 11),
+                ("2026-12-08", "artifact_download", "redpill", "1.0.1-redpill.1", "zip", 6),
+                # A later day than any hub check: must not move version adoption's day.
+                ("2026-12-09", "channel_check", "stable", "", "json", 500),
+                ("2026-12-09", "channel_check", "redpill", "", "json", 40),
+                ("2026-12-09", "whats_new_check", "stable", "", "json", 80)):
+            db.upsert(c, "wae_releases_daily", dict(
+                rel, day=day, kind=kind, channel=channel, version=version, format=fmt,
+                events_count=n, unique_day_hashes=n))
+        c.commit()
+        for scope, updates in (("public", 11), ("all", 11 + 6)):
+            after = report.metrics(c, "2026-12-03", "2026-12-09", scope)
+            a, b = after["downloads"], before[scope]["downloads"]
+            self.assertEqual(a, dict(b, releases_hub_updates=b["releases_hub_updates"] + updates))
+            self.assertEqual(after["fleet"], before[scope]["fleet"])
+            self.assertEqual(after["series"], before[scope]["series"])
+        # The SQL that reads WAE leaves it out of the fleet and of new downloads.
+        for sql in (wae.fleet_daily_sql("2026-12-09"),
+                    wae.fleet_period_sql("month", "2026-12-01", "2027-01-01")):
+            self.assertIn("'mobile'", sql.split("blob7 NOT IN")[1].split(")")[0])
+        self.assertNotIn("mobile", wae.downloads_sql("2026-12-09"))
+        self.assertNotIn("mobile", wae.NON_HUB_UAS)
 
     def test_since_clamps_windows_and_cohorts(self):
         c = self.conn()

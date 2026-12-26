@@ -2,7 +2,7 @@
 
 pill-tech/pill's release workflow (.github/workflows/release.yml) attaches far more to a
 release than the packages people install: SHA256SUMS, signatures, manifests, SLSA
-provenance, the Isolated VM's guest images and the desktop self-update payload. GitHub
+provenance, the Isolated VM's guest images and the apps' self-update payloads. GitHub
 counts a download of every one of them, so summing gh_release_assets_daily whole counts
 one install several times over. Only these are installs:
 
@@ -12,8 +12,9 @@ one install several times over. Only these are installs:
 
 Everything else is left out: `.sig`, `.sha256`, `SHA256SUMS`, `*.json` (manifest.json,
 node-manifest.json...), `*.intoto.jsonl`, `*.txt`, `pill-vm-*` guest images, source
-archives and `pill-desktop-v*` (the desktop updater's payload: an existing install
-updating itself, not a new download).
+archives, `pill-desktop-v*` (the desktop updater's payload) and `pill-web-ui-v*` (the mobile
+app's UI bundle, fetched here when releases.pill.dev cannot be reached): an existing install
+updating itself, not a new download.
 
 os, arch and format follow the releases worker's taxonomy
 (workers/releases-analytics/src/classify.ts) so GitHub and releases.pill.dev rows read
@@ -46,8 +47,8 @@ def normalize_arch(arch):
 
 def parse_gh_asset(name):
     """{os, arch, format, version, channel} for an installable release asset; None for
-    anything else (checksums, signatures, manifests, provenance, VM images, the desktop
-    updater payload, source archives, unknown names)."""
+    anything else (checksums, signatures, manifests, provenance, VM images, the desktop and
+    mobile update payloads, source archives, unknown names)."""
     m = _ASSET_RE.match(name or "")
     if not m:
         return None

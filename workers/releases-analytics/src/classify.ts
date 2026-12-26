@@ -183,7 +183,7 @@ export function parseArtifact(name: string): { os: Os; arch: Arch; format: Forma
 // a hub's machines and are not installs.
 const INTERNAL = /^pill-(?:ci|sandbox|test|bench|node)(?:$|[\s/])/i;
 
-/** The version a `cargo build` of the hub reports: a dev build, never a release. */
+/** The version a dev build reports (a `cargo build` of the hub, an unreleased app): never a release. */
 export const DEV_HUB_VERSION = "0.1.0";
 
 /**
@@ -194,8 +194,10 @@ export const DEV_HUB_VERSION = "0.1.0";
  * version (plain `pill-hub`, `pill-hub/`, or junk after the slash);
  * `desktop` for the desktop app's own fetches (`pill-desktop/<ver>`), save a
  * `cargo build` dev shell (`pill-desktop/0.1.0`), which reports `0.1.0` like a
- * dev hub so `countable()` drops it; else `curl`, `wget`, `brew`, `browser` or
- * `other`.
+ * dev hub so `countable()` drops it; `mobile` for the mobile app's own fetches
+ * (`pill-mobile/<ver>`, its version never kept), save a dev build
+ * (`pill-mobile/0.1.0`), dropped the same way; else `curl`, `wget`, `brew`,
+ * `browser` or `other`.
  */
 export function parseUserAgent(userAgent: string | null): string {
   const ua = (userAgent ?? "").trim();
@@ -208,6 +210,10 @@ export function parseUserAgent(userAgent: string | null): string {
   if (/^pill-desktop(?:$|[\s/])/.test(ua)) {
     const version = (/^pill-desktop\/(\S+)/.exec(ua)?.[1] ?? "").split("+")[0] ?? "";
     return version === DEV_HUB_VERSION ? DEV_HUB_VERSION : "desktop";
+  }
+  if (/^pill-mobile(?:$|[\s/])/.test(ua)) {
+    const version = (/^pill-mobile\/(\S+)/.exec(ua)?.[1] ?? "").split("+")[0] ?? "";
+    return version === DEV_HUB_VERSION ? DEV_HUB_VERSION : "mobile";
   }
   if (/^Homebrew\//i.test(ua)) return "brew";
   if (/^curl\//i.test(ua)) return "curl";
@@ -222,19 +228,26 @@ export function isDesktopUpdateArtifact(name: string): boolean {
   return /^pill-desktop-v/i.test(name);
 }
 
+/** The mobile app's over-the-air UI bundles (`pill-web-ui-v<ver>.zip`). */
+export function isMobileUiUpdateArtifact(name: string): boolean {
+  return /^pill-web-ui-v/i.test(name);
+}
+
 // What a plain download client reports in `parseUserAgent`, as opposed to a hub.
 const DOWNLOAD_CLIENTS = new Set(["", "browser", "curl", "wget", "brew", "other"]);
 
 /**
  * The `ua_version` a counted request is written with: `parseUserAgent`, except
  * that a desktop update archive fetched by a plain HTTP client (`ureq/2.x` from a
- * desktop shell older than its `pill-desktop/<ver>` User-Agent) is `desktop`, so
- * desktop auto-updates are never confirmed downloads.
+ * desktop shell older than its `pill-desktop/<ver>` User-Agent) is `desktop`, and
+ * a mobile UI bundle fetched by one is `mobile`, so neither app's auto-updates are
+ * ever confirmed downloads.
  */
 export function recordUserAgent(info: Classified, userAgent: string | null): string {
   const who = parseUserAgent(userAgent);
-  if (info.kind === "artifact_download" && isDesktopUpdateArtifact(info.artifactName) && DOWNLOAD_CLIENTS.has(who)) {
-    return "desktop";
+  if (info.kind === "artifact_download" && DOWNLOAD_CLIENTS.has(who)) {
+    if (isDesktopUpdateArtifact(info.artifactName)) return "desktop";
+    if (isMobileUiUpdateArtifact(info.artifactName)) return "mobile";
   }
   return who;
 }
@@ -256,8 +269,8 @@ export function isCrawler(userAgent: string | null): boolean {
  * is answered the same; these are only never counted: verified bots,
  * crawlers, link previewers, scanners and monitors, link prefetches and
  * prerenders, Pill's own CI/sandbox/test/bench clients and pill-node VM
- * image and channel fetches (`internal`) and `cargo build` dev hubs
- * (`pill-hub/0.1.0`).
+ * image and channel fetches (`internal`) and dev builds (`pill-hub/0.1.0`,
+ * `pill-desktop/0.1.0`, `pill-mobile/0.1.0`).
  */
 export function countable(headers: Headers, cf: { botManagement?: { verifiedBot?: unknown } } | undefined): boolean {
   const userAgent = headers.get("user-agent");

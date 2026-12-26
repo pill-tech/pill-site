@@ -625,6 +625,46 @@ test("desktop auto-updates: written as desktop, edge-cached like any binary; a d
   ]);
 });
 
+test("mobile UI bundles: written as mobile with no app version, edge-cached and immutable; a dev build is never counted", async () => {
+  const h = harness();
+  const BUNDLE = "v1.0.2/pill-web-ui-v1.0.2.zip";
+  const BUNDLE_BYTES = randomBytes(130_000, 14);
+  const SIG_BYTES = randomBytes(64, 15);
+  // Stored without a Cache-Control, so the Worker's own default is what is checked.
+  h.objects[BUNDLE] = { bytes: BUNDLE_BYTES, contentType: "application/zip" };
+  h.objects[`${BUNDLE}.sig`] = { bytes: SIG_BYTES };
+  h.objects["channels/stable.json.sig"] = { bytes: SIG_BYTES };
+  // The app, then two plain clients: one R2 read, then the edge cache.
+  for (const ua of ["pill-mobile/1.0.1", "curl/8.7.1", "okhttp/4.12.0"]) {
+    const { response, body } = await h.fetch(`/${BUNDLE}`, { headers: { "user-agent": ua } });
+    assert.equal(response.status, 200, ua);
+    assert.deepEqual(body, BUNDLE_BYTES, ua);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable", ua);
+    assert.equal(response.headers.get("set-cookie"), null, ua);
+  }
+  assert.deepEqual(h.calls, [`get ${BUNDLE}`], "one R2 read, the rest from the edge cache");
+  assert.ok(h.store.has(`https://releases.pill.dev/${BUNDLE}`));
+  // A dev build is served the same but never counted.
+  const dev = await h.fetch(`/${BUNDLE}`, { headers: { "user-agent": "pill-mobile/0.1.0" } });
+  assert.deepEqual([dev.response.status, dev.body], [200, BUNDLE_BYTES]);
+  // The signatures are read fresh and never counted; the channel check is, as mobile.
+  const app = { headers: { "user-agent": "pill-mobile/1.0.1" } };
+  for (const path of [`/${BUNDLE}.sig`, "/channels/stable.json.sig", "/channels/stable.json"]) {
+    const { response } = await h.fetch(path, app);
+    assert.equal(response.status, 200, path);
+    assert.notEqual(response.headers.get("cache-control"), "public, max-age=31536000, immutable", path);
+  }
+  assert.deepEqual([...h.store.keys()], [`https://releases.pill.dev/${BUNDLE}`], "only the bundle is edge-cached");
+  assert.deepEqual(h.points.map((p) => [p.blobs[0], p.blobs[1], p.blobs[2], p.blobs[6], p.blobs[11]]), [
+    ["artifact_download", "stable", "1.0.2", "mobile", "pill-web-ui-v1.0.2.zip"],
+    ["artifact_download", "stable", "1.0.2", "mobile", "pill-web-ui-v1.0.2.zip"],
+    ["artifact_download", "stable", "1.0.2", "mobile", "pill-web-ui-v1.0.2.zip"],
+    ["channel_check", "stable", "", "mobile", "stable.json"],
+  ]);
+  // Neither the User-Agent nor the app's own version (1.0.1) is in anything written.
+  assert.doesNotMatch(JSON.stringify(h.points), /pill-mobile|1\.0\.1|okhttp|curl/);
+});
+
 test("without a usable salt or an address, hashes are empty; without the dataset, nothing breaks", async () => {
   for (const salt of [undefined, "", "   ", "short-salt", "x".repeat(31), `  ${"x".repeat(31)}\n`]) {
     const unsalted = harness({ salt });

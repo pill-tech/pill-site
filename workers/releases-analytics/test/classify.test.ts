@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classify, countable, countryOf, isCrawler, isDesktopUpdateArtifact, objectKey, parseArtifact, parseUserAgent, recordUserAgent } from "../src/classify.ts";
+import { classify, countable, countryOf, isCrawler, isDesktopUpdateArtifact, isMobileUiUpdateArtifact, objectKey, parseArtifact, parseUserAgent, recordUserAgent } from "../src/classify.ts";
+import { fallbackCacheControl } from "../src/http.ts";
 
 test("bucket keys: decoded, and nothing outside a plain key", () => {
   assert.equal(objectKey("/channels/stable.json"), "channels/stable.json");
@@ -101,6 +102,7 @@ test("artifact names: every naming the release tooling uses", () => {
     ["pill-v0.1.1-redpill.2-macos-aarch64.tar.gz", "macos", "aarch64", "tar.gz"],
     ["pill-desktop-v0.2.0-macos-universal.tar.gz", "macos", "universal", "tar.gz"],
     ["pill-desktop-v0.2.0-linux-x86_64.tar.gz", "linux", "x86_64", "tar.gz"],
+    ["pill-web-ui-v1.0.1.zip", "unknown", "unknown", "zip"],
     ["pill-vm-image-v0.2.0-linux-aarch64.tar.gz", "linux", "aarch64", "tar.gz"],
     ["pill-vm-source-v0.2.0-linux-x86_64.json", "linux", "x86_64", "json"],
     ["pill-v0.2.0-windows-x86_64.zip", "windows", "x86_64", "zip"],
@@ -154,12 +156,44 @@ test("User-Agent: the desktop app is desktop, its cargo-build dev shell 0.1.0", 
   for (const ua of ["pill-desktops/1.0.0", "pill-desktop-helper/1.0.0", "Pill-Desktop/1.0.0", "xpill-desktop/1.0.0"]) assert.equal(parseUserAgent(ua), "other", ua);
 });
 
+test("User-Agent: the mobile app is mobile whatever its version, its dev build 0.1.0", () => {
+  for (const ua of ["pill-mobile/1.0.1", "pill-mobile/1.0.1+42", "pill-mobile/1.0.1-redpill.1", "pill-mobile/1.0.1 (ios)", "pill-mobile/0.1.1", "pill-mobile/0.1.0-redpill.1", "pill-mobile", "pill-mobile/", "pill-mobile/junk"]) {
+    assert.equal(parseUserAgent(ua), "mobile", ua);
+  }
+  assert.equal(parseUserAgent("pill-mobile/0.1.0"), "0.1.0");
+  assert.equal(parseUserAgent("pill-mobile/0.1.0+dirty"), "0.1.0");
+  assert.equal(parseUserAgent("pill-mobile/0.1.0 (android)"), "0.1.0");
+  for (const ua of ["pill-mobiles/1.0.1", "pill-mobile-helper/1.0.1", "Pill-Mobile/1.0.1", "xpill-mobile/1.0.1"]) assert.equal(parseUserAgent(ua), "other", ua);
+});
+
 test("desktop update archives by name", () => {
   for (const name of ["pill-desktop-v1.0.1-macos-universal.tar.gz", "Pill-Desktop-v1.1.0-redpill.2-linux-x86_64.tar.gz", "pill-desktop-v1.0.1-macos-universal.tar.gz.sig"]) {
     assert.ok(isDesktopUpdateArtifact(name), name);
   }
   for (const name of ["pill-v1.0.1-linux-x86_64.tar.gz", "Pill-v1.0.1-macos-universal.dmg", "pill-desktop.tar.gz", "xpill-desktop-v1.0.1.tar.gz", "manifest.json"]) {
     assert.ok(!isDesktopUpdateArtifact(name), name);
+  }
+});
+
+test("mobile UI bundles by name", () => {
+  for (const name of ["pill-web-ui-v1.0.1.zip", "Pill-Web-UI-v1.0.1-redpill.1.zip", "pill-web-ui-v1.0.1.zip.sig"]) {
+    assert.ok(isMobileUiUpdateArtifact(name), name);
+    assert.ok(!isDesktopUpdateArtifact(name), name);
+  }
+  for (const name of ["pill-v1.0.1-linux-x86_64.tar.gz", "pill-desktop-v1.0.1-macos-universal.tar.gz", "Pill-v1.0.1-macos-universal.dmg", "pill-web-ui.zip", "xpill-web-ui-v1.0.1.zip", "manifest.json"]) {
+    assert.ok(!isMobileUiUpdateArtifact(name), name);
+  }
+});
+
+test("a mobile UI bundle is an immutable release download; its signature is neither counted nor immutable", () => {
+  for (const [version, channel] of [["1.0.1", "stable"], ["1.0.1-redpill.1", "redpill"]] as const) {
+    const name = `pill-web-ui-v${version}.zip`;
+    const bundle = classify(`v${version}/${name}`);
+    assert.deepEqual(bundle, { kind: "artifact_download", channel, version, os: "unknown", arch: "unknown", format: "zip", artifactName: name });
+    assert.equal(fallbackCacheControl(bundle.kind), "public, max-age=31536000, immutable");
+    const sig = classify(`v${version}/${name}.sig`);
+    assert.equal(sig.kind, null);
+    assert.equal(fallbackCacheControl(sig.kind), "public, max-age=60");
   }
 });
 
@@ -184,6 +218,30 @@ test("recorded User-Agent: a desktop update fetched by a plain client is desktop
   const sig = classify("v1.0.1/pill-desktop-v1.0.1-macos-universal.tar.gz.sig");
   assert.equal(sig.kind, null);
   assert.equal(recordUserAgent(sig, "ureq/2.12.1"), "other");
+});
+
+test("recorded User-Agent: a mobile UI bundle fetched by a plain client is mobile", () => {
+  for (const version of ["1.0.1", "1.0.1-redpill.1"]) {
+    const bundle = classify(`v${version}/pill-web-ui-v${version}.zip`);
+    for (const ua of ["pill-mobile/1.0.1", "pill-mobile/1.0.1-redpill.1", "pill-mobile", "curl/8.7.1", "Wget/1.21.4", "Homebrew/4.4.0 curl/8.7.1", "Mozilla/5.0 (iPhone)", "okhttp/4.12.0", "Pill/42 CFNetwork/1568.100.1 Darwin/24.0.0", "", null]) {
+      assert.equal(recordUserAgent(bundle, ua), "mobile", `${version} ${ua}`);
+    }
+    // A hub, the desktop app or a dev build keeps what it is.
+    assert.equal(recordUserAgent(bundle, "pill-hub/1.0.1"), "1.0.1");
+    assert.equal(recordUserAgent(bundle, "pill-hub"), "hub");
+    assert.equal(recordUserAgent(bundle, "pill-desktop/1.0.1"), "desktop");
+    assert.equal(recordUserAgent(bundle, "pill-mobile/0.1.0"), "0.1.0");
+    assert.equal(recordUserAgent(bundle, "pill-ci/1"), "internal");
+  }
+  // The app's channel check is mobile by its User-Agent alone: a plain client's is not.
+  for (const channel of ["stable", "redpill"]) {
+    const check = classify(`channels/${channel}.json`);
+    assert.equal(recordUserAgent(check, "pill-mobile/1.0.1"), "mobile");
+    assert.equal(recordUserAgent(check, "okhttp/4.12.0"), "other");
+  }
+  // Not a download: never relabelled.
+  const sig = classify("v1.0.1/pill-web-ui-v1.0.1.zip.sig");
+  assert.equal(recordUserAgent(sig, "okhttp/4.12.0"), "other");
 });
 
 test("country: two letters from Cloudflare, else XX", () => {
@@ -214,6 +272,10 @@ test("countable: crawlers, scanners, verified bots, prefetches, internal and dev
   assert.ok(countable(h("pill-desktop/1.0.1+abc"), undefined));
   assert.ok(!countable(h("pill-desktop/0.1.0"), undefined), "a cargo-build desktop dev shell");
   assert.ok(!countable(h("pill-desktop/0.1.0+dirty"), undefined));
+  for (const ua of ["pill-mobile/1.0.1", "pill-mobile/1.0.1-redpill.1", "pill-mobile"]) {
+    assert.ok(countable(h(ua), undefined), ua);
+  }
+  for (const ua of ["pill-mobile/0.1.0", "pill-mobile/0.1.0+dirty"]) assert.ok(!countable(h(ua), undefined), ua);
   assert.ok(countable(h("pill-nodes/1.0"), undefined), "pill-nodes is not pill-node");
   const prefetches: Record<string, string>[] = [{ "sec-purpose": "prefetch" }, { "sec-purpose": "prefetch;prerender" }, { purpose: "prefetch" }, { "x-moz": "prefetch" }];
   for (const extra of prefetches) {

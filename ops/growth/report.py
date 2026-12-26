@@ -119,7 +119,8 @@ _FLEET_BUILD = f"(channel = '{INTERNAL_CHANNEL}' OR ua_version NOT LIKE '%-{INTE
 # A file people install: the releases worker counts a release's .json manifests too.
 _ARTIFACT = "kind = 'artifact_download' AND format != 'json'"
 # One fetched by a non-hub client (browser, curl, brew...) is a new download. By a hub
-# (pill-hub/<ver>) or the desktop app (`desktop`) it is an auto-update of an existing install.
+# (pill-hub/<ver>), the desktop app (`desktop`) or the mobile app (`mobile`) it is an auto-update
+# of an existing install.
 _NEW_DOWNLOAD = f"{_ARTIFACT} AND ua_version IN {_NON_HUB}"
 # What public/assets/analytics.js names a copied install command (`install_sh`, `brew`) or
 # download link (`hero:download_link`; `download_link` before the box had a name). Never
@@ -441,7 +442,7 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "install_scripts": {"install_sh": evn("install_sh"), "install_ps1": evn("install_ps1"),
                             "releases": scripts},
         # Installable packages only (ghassets): checksums, signatures, manifests,
-        # provenance, VM images and the desktop updater payload are not downloads.
+        # provenance, VM images and the desktop and mobile update payloads are not downloads.
         "github_release_downloads": _n(gh["total"]),
         "github_release_by_repo": {k: _n(v) for k, v in sorted(gh["by_repo"].items())},
         "github_release_by_os": [{"os": k, "downloads": _n(v)} for k, v in sorted(
