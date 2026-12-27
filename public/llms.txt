@@ -55,7 +55,7 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [Local-first AI workspace](https://pill.dev/use-cases/local-first-ai-workspace/): what your Hub stores, what AI providers receive, how agents share project memory, and how projects stay separate and when they can share work
 - [Compare desktop AI agents](https://pill.dev/compare/desktop-agents/): how Pill compares with Claude Desktop, Claude Code, Cursor (now Grok Build) and Goose across shared memory, AI models, MCP integrations, approvals, licensing and telemetry
 - [Compare self-hosted AI workspaces](https://pill.dev/compare/self-hosted-ai-workspaces/): how Pill compares with OpenClaw, AnythingLLM and LibreChat across shared memory, AI models, MCP integrations, approvals, storage and telemetry
-- [Architecture](https://pill.dev/architecture/): how the hub, nodes, gateway and sync split state from execution, how libkrun Isolated VMs keep credentials out, how releases are signed on hardware YubiKeys, with measurements and limits
+- [Architecture](https://pill.dev/architecture/): how the hub, nodes, gateway and sync split state from execution, how libkrun Isolated VMs keep credentials out, how releases are signed on hardware YubiKeys, and the measurements behind the design
 - [Privacy policy](https://pill.dev/privacy/): what Pill Technologies OÜ collects, why, and your rights
 - [Terms of use and EULA](https://pill.dev/terms/): the terms for using Pill and pill.dev, and the End-User License Agreement
 - [Support](https://pill.dev/support/): Discord, email, GitHub issues, docs, and pairing the mobile app with your Hub

@@ -2,7 +2,7 @@
      beside it, built by diagrams/src/build.mjs and never edited by hand.
      Checked on 27 December 2026 against the signed v1.0.2 (pill-tech/pill at cb9478290e28, manifest_seq 3) and the live channels/stable.json.
      The setup TUI and the installer's chooser are not in v1.0.2, so the page says nothing of them.
-     A note that starts [CHECK ON DEPLOY DAY] marks what can change before this page goes live. The build leaves every note out of what ships. -->
+     The build leaves every note, this one too, out of what ships. -->
 <main id="main" class="doc arch">
   <header class="arch-top">
     <h1><span>Architecture</span></h1>
@@ -10,7 +10,7 @@
     <div class="arch-lead">
       <p>In one test we killed the hub in the middle of a 300-line answer. It was back in <b>31 ms</b>, and the answer arrived whole and in order. <a href="#gateway">See what kept it going</a>.</p>
       <p>Pill is an MIT-licensed, self-hosted workspace for macOS and Linux where every project runs as its own shared hive mind. One single-writer Rust hub (<code>pill-hub</code>) owns project state, primary-source full-text memory, Outcomes and approvals in SQLite. Rust nodes (<code>pill-node</code>) run seven official agent harnesses. On your machines they dial out to the hub and work in local folders or zero-credential <code>libkrun</code> microVMs. In a cloud Sandbox, the hub dials the node at a private URL from the provider. There is zero telemetry, there are zero inbound webhooks, and every release is signed on a hardware YubiKey.</p>
-      <p>This write-up documents the architecture we shipped in <a href="https://github.com/pill-tech/pill" data-outbound="architecture:source">pill-tech/pill</a>, the measurements behind our design choices, and the limits we have not solved yet.</p>
+      <p>This write-up documents the architecture we shipped in <a href="https://github.com/pill-tech/pill" data-outbound="architecture:source">pill-tech/pill</a> and the measurements behind our design choices.</p>
     </div>
     <dl class="arch-facts">
       <div><dt>License</dt><dd>MIT</dd></div>
@@ -29,7 +29,6 @@
         <li><a href="#isolation">Zero-credential microVMs</a></li>
         <li><a href="#harnesses">Official harnesses, audited integrations</a></li>
         <li><a href="#releases">Signed releases, zero telemetry</a></li>
-        <li><a href="#limits">Limits, and what is not built yet</a></li>
         <li><a href="#run-it">Run it locally</a></li>
       </ol>
     </nav>
@@ -215,20 +214,6 @@
           <div><dt>This website</dt><dd>Zero cookies, and zero third-party analytics or ad scripts. Visits are counted in aggregate by our own Worker, with hashes whose salt changes every day.</dd></div>
         </dl>
         <p class="arch-hop"><a href="#arch-toc-t">Contents</a></p>
-      </section>
-
-      <section id="limits">
-        <h2>Limits, and what is not built yet</h2>
-        <p>Architecture essays that omit failure modes are marketing copy in disguise. Here is where Pill has real boundaries today.</p>
-        <dl class="arch-qa">
-          <div><dt>Windows is CLI only</dt><dd>Desktop installers ship for macOS (universal <code>.dmg</code>, or Homebrew cask <code>pill-tech/tap/pill</code>) and Linux (<code>.deb</code>, <code>.rpm</code> and <code>.AppImage</code>, for x86_64 and ARM64). On Windows, <code>install.ps1</code> installs CLI binaries only. There is no Windows desktop app yet, and plugins there run in a Job object without OS-level confinement.</dd></div>
-          <!-- [CHECK ON DEPLOY DAY] stores: on 27 December 2026 F-Droid and Xiaomi GetApps have the app, and the App Store and Google Play do not. -->
-          <div><dt>Mobile is a companion</dt><dd>Android is live on <a href="https://fdroid.pill.dev/" data-outbound="architecture:fdroid">Pill’s F-Droid repository</a>, in a build without push notifications, and on Xiaomi GetApps. Check the <a href="https://github.com/pill-tech/pill/releases" data-outbound="architecture:releases">release page</a> for the App Store and Google Play before you count on either.</dd></div>
-          <div><dt>Host threads run as you</dt><dd>On your workstation, outside an Isolated VM or cloud Sandbox, the approval floor constrains Pill’s own tools, not a shell running as your OS user. Put untrusted code in an Isolated VM or a cloud Sandbox.</dd></div>
-          <div><dt>SQLite scales up, not out</dt><dd><code>pill-record</code> is sized for one person or a small team: about 300 concurrent threads across 20 or more machines, 2,000 events a second sustained, and 10,000 or more stored threads. That keeps deployment to one binary and zero external databases. A multi-tenant hosted service would need a server database behind <code>RecordStore</code>, which is not built.</dd></div>
-          <div><dt>Isolated VMs wake cold</dt><dd><code>libkrun</code> has no memory snapshots, so an idle VM stops cleanly and its next turn boots cold against an overlay formatted ahead of time.</dd></div>
-          <div><dt>Linux without user namespaces</dt><dd>On distributions such as Ubuntu 24.04 and later, where AppArmor restricts them by default, CLI sandboxing falls back to Landlock’s TCP rules (Linux 6.7 and later), which filter by port number rather than destination IP.</dd></div>
-        </dl>
       </section>
 
       <section id="run-it" class="arch-end">

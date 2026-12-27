@@ -141,7 +141,7 @@
   .arch-top>*,.arch-b section>*,.arch-fig figcaption{grid-column:1!important}
   .arch-facts{grid-row:auto;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:18px 24px}
   .arch-toc{grid-area:auto;position:static}
-  .arch-toc ol{grid-template:repeat(4,auto)/1fr 1fr;grid-auto-flow:column;column-gap:36px}
+  .arch-toc ol{grid-template:repeat(3,auto)/1fr 1fr;grid-auto-flow:column;column-gap:36px}
   .arch-toc a{padding-block:11px;color:var(--fg);font-size:clamp(17px,1.25vw,20px);translate:none!important}
   .arch-toc a::before{display:none}
   .arch-toc [aria-current]{font-weight:500}

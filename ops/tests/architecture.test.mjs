@@ -41,8 +41,8 @@ test('JSON-LD is a TechArticle under the title the page shows, and the way to it
   assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'Home', 'https://pill.dev/'], [2, 'Architecture', URL_]]);
 });
 
-test('only the app stores are left to check on the day, and no note ships', () => {
-  assert.deepEqual([...source.matchAll(/<!-- \[([A-Z][^\]]+)\] ([a-z0-9 ]+):/g)].map(m => m.slice(1)), [['CHECK ON DEPLOY DAY', 'stores']]);
+test('no check is left open, and no note ships', () => {
+  assert.deepEqual([...source.matchAll(/<!-- \[([A-Z][^\]]+)\]/g)].map(m => m[1]), []);
   for (const f of [page, read('public/assets/architecture.css'), read('public/assets/architecture.js'), read('public/llms.txt')]) assert.ok(!/VERIFY|RELEASE COMMIT|DEPLOY DAY/.test(f));
   assert.ok(!page.includes('{{') && !/<!--/.test(main));
 });
