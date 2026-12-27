@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 
 import type { ReleasesBucket } from "../src/releases.ts";
+import { hash, webauthnSig } from "./signing.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url));
 /** The installers this repository ships as the fallback: real ones, so the checks are held to real scripts. */
@@ -24,11 +25,17 @@ export interface Manifest {
   source: string;
   channel: string;
   version: string;
+  manifest_seq: number;
   commit: string;
   installers: Installer[];
 }
 /** The installers of the stable manifest the fallback addresses were taken from, as it listed them. */
 export const STABLE = JSON.parse(read("stable-installers.json").toString("utf8")) as Manifest;
+
+export const STABLE_JSON = "channels/stable.json";
+export const STABLE_SIG = "channels/stable.json.sig";
+/** When the manifests below expire, in Unix seconds. */
+export const EXPIRES = Date.parse("2027-02-10T00:00:00Z") / 1000;
 
 /** channels/stable.json as `pill-release` writes it, for `version`; `patch` changes the document, `artifact` each artifact. */
 export function manifest(version: string, patch: Record<string, unknown> = {}, artifact: (a: Installer) => unknown = (a) => a): string {
@@ -38,7 +45,17 @@ export function manifest(version: string, patch: Record<string, unknown> = {}, a
     { name: `pill-desktop-v${version}-macos-universal.tar.gz`, os: "macos", arch: "universal", kind: "desktop", url: `https://releases.pill.dev/v${version}/pill-desktop-v${version}-macos-universal.tar.gz` },
     { name: `pill-v${version}-linux-x86_64.tar.gz`, os: "linux", arch: "x86_64", kind: "cli", url: `https://releases.pill.dev/v${version}/pill-v${version}-linux-x86_64.tar.gz` },
   ];
-  return JSON.stringify({ schema: 1, channel: "stable", version, manifest_seq: 3, expires_at: 1, artifacts: [...others, ...moved.map(artifact)], ...patch });
+  return JSON.stringify({ schema: 1, channel: "stable", version, manifest_seq: 3, expires_at: EXPIRES, root_version: 1, artifacts: [...others, ...moved.map(artifact)], ...patch });
+}
+
+/** A manifest and its signature, as the bucket holds them. */
+export const signed = (stable: string | Uint8Array): Record<string, string | Uint8Array> => ({ [STABLE_JSON]: stable, [STABLE_SIG]: webauthnSig(stable) });
+
+/** What `pill-release publish` puts in the bucket for a release with its `scripts`. */
+export function published(version: string, scripts: Record<string, string | Uint8Array> = { "install.sh": INSTALL_SH, "install.ps1": INSTALL_PS1 }, patch: Record<string, unknown> = {}): Record<string, string | Uint8Array> {
+  const each = Object.entries(scripts);
+  const installers = Object.fromEntries(each.map(([name, script]) => [name, hash(script).toString("hex")]));
+  return { ...signed(manifest(version, { installers, ...patch })), ...Object.fromEntries(each.map(([name, script]) => [`v${version}/${name}`, script])) };
 }
 
 export function fakeBucket(files: Record<string, string | Uint8Array> = {}) {

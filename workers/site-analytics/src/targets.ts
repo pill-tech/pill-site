@@ -2,7 +2,7 @@
 // is the one in the stable release now (src/releases.ts). Failing that, and for every other
 // target, it is an optional env override (a wrangler var) or the default below.
 
-import { type InstallerFile, installerUrl, type StableRelease } from "./releases.ts";
+import { type InstallerFile, installerUrl, type ReleaseFiles } from "./releases.ts";
 
 export interface TargetEnv {
   DL_MAC_URL?: string;
@@ -38,7 +38,8 @@ export const TARGETS: Readonly<Record<string, Target>> = {
   mac: { url: RELEASES, override: "DL_MAC_URL", kind: "download", file: { os: "macos", arch: "universal", ending: ".dmg" } },
   linux: LINUX_PICKER,
   // The other six installers. These addresses, and DL_MAC_URL in wrangler.toml, are only the
-  // fallback for when the stable manifest cannot be read, so a release does not move them.
+  // fallback for when no signed, unexpired stable manifest can be read, so a release does not
+  // move them. If you do, move MIN_VERSION and MIN_MANIFEST_SEQ (src/releases.ts) with them.
   // Written out in full: nothing in a request picks or builds an address.
   "linux-x64-deb": { url: "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-x86_64.deb", kind: "download", file: { os: "linux", arch: "x86_64", ending: ".deb" } },
   "linux-x64-rpm": { url: "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-linux-x86_64.rpm", kind: "download", file: { os: "linux", arch: "x86_64", ending: ".rpm" } },
@@ -82,7 +83,7 @@ export const isRelease = (target: string): boolean => known(target)?.file !== un
  * installer that `stable` lists goes there, whatever its override says: an old DL_MAC_URL
  * never holds /dl/mac back. A malformed override is ignored.
  */
-export function resolveTarget(target: string, env: TargetEnv, stable?: StableRelease): Resolved | undefined {
+export function resolveTarget(target: string, env: TargetEnv, stable?: ReleaseFiles): Resolved | undefined {
   const t = known(target);
   if (!t) return undefined;
   const live = t.file && stable ? installerUrl(stable, t.file) : undefined;

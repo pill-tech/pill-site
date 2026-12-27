@@ -4,8 +4,8 @@
 //   POST /a/e             one event from /assets/analytics.js → 204
 //   POST /a/send-link     email the download link via Resend (src/email.ts) → 200 JSON
 //   GET  /dl/<target>     count a download (or outbound), 302 to it (src/targets.ts)
-//   GET  /install.sh, /install.ps1   the stable release's script (src/releases.ts), else the
-//                         Pages file, byte for byte; a 200 GET is counted
+//   GET  /install.sh, /install.ps1   the stable release's script, by its signed SHA-256
+//                         (src/releases.ts), else the Pages file, byte for byte; a 200 GET is counted
 //   GET  /<slug>[/<c>]    an inbound short link (/x, /github, /via, /go): counted, 302 with utm_*;
 //                         a link-preview fetcher gets the landing page HTML instead (src/inbound.ts)
 //   anything else         passed through to Cloudflare Pages untouched (the /x* and
@@ -33,6 +33,7 @@ import {
   type Row,
   toDataPoint,
 } from "./schema.ts";
+import { PINNED_ROOT, type Root } from "./signature.ts";
 import { httpsUrl, isRelease, resolveTarget, type TargetEnv, withUtm } from "./targets.ts";
 
 /** Cloudflare's rate limiting binding, as far as this Worker uses it. */
@@ -288,10 +289,10 @@ async function event(request: Request, env: Env, ctx: Ctx, now: Date): Promise<R
   return noContent();
 }
 
-async function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string): Promise<Response> {
+async function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: string, root: Root): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
   const target = rest.replace(/\/$/, "").toLowerCase();
-  const stable = isRelease(target) ? await stableRelease(env.RELEASES_BUCKET, now) : undefined;
+  const stable = isRelease(target) ? await stableRelease(env.RELEASES_BUCKET, now, root) : undefined;
   const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env, stable) : undefined;
   if (!resolved) return text("not found", 404);
   const url = new URL(request.url);
@@ -551,16 +552,16 @@ export function installUpstream(request: Request, env: Env): Request {
   return new Request(new URL(url.pathname + url.search, new URL(origin).origin), request);
 }
 
-/** The stable release's installer, or undefined: not published there yet, unreadable or not whole. */
-async function released(request: Request, env: Env, now: Date, name: InstallerName): Promise<Response | undefined> {
+/** The stable release's installer, or undefined: not named by a signed manifest, or not there as it names it. */
+async function released(request: Request, env: Env, now: Date, name: InstallerName, root: Root): Promise<Response | undefined> {
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
-  const bytes = await stableInstaller(env.RELEASES_BUCKET, name, now);
+  const bytes = await stableInstaller(env.RELEASES_BUCKET, name, now, root);
   if (!bytes) return undefined;
   return new Response(request.method === "HEAD" ? null : bytes, { headers: { ...INSTALL_HEADERS, "Content-Length": String(bytes.byteLength) } });
 }
 
-async function install(request: Request, env: Env, ctx: Ctx, now: Date, [name, event]: readonly [InstallerName, Event]): Promise<Response> {
-  let upstream = await released(request, env, now, name);
+async function install(request: Request, env: Env, ctx: Ctx, now: Date, [name, event]: readonly [InstallerName, Event], root: Root): Promise<Response> {
+  let upstream = await released(request, env, now, name, root);
   try {
     upstream ??= await fetch(installUpstream(request, env));
   } catch {
@@ -602,9 +603,10 @@ async function install(request: Request, env: Env, ctx: Ctx, now: Date, [name, e
 export type PassThrough = (request: Request) => Promise<Response>;
 
 /**
- * `fetchImpl` and `pages` are for tests: what /a/send-link calls Resend with, and what
+ * `fetchImpl`, `pages` and `root` are for tests: what /a/send-link calls Resend with, what
  * a path the Worker does not own is passed to (default: the global fetch, which from a
- * route goes on to the zone's origin, Pages, without running this Worker again).
+ * route goes on to the zone's origin, Pages, without running this Worker again), and the
+ * keys a release is signed with. src/index.ts passes none of them.
  */
 export async function handle(
   request: Request,
@@ -613,14 +615,15 @@ export async function handle(
   now: Date = new Date(),
   fetchImpl?: Fetch,
   pages: PassThrough = (r) => fetch(r),
+  root: Root = PINNED_ROOT,
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === "/a/e") return event(request, env, ctx, now);
   if (pathname === "/a/send-link") return sendLink(request, env, ctx, now, fetchImpl);
   if (pathname.startsWith("/a/")) return text("not found", 404);
-  if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4));
+  if (pathname.startsWith("/dl/")) return download(request, env, ctx, now, pathname.slice(4), root);
   const installer = INSTALLERS.get(pathname);
-  if (installer) return install(request, env, ctx, now, installer);
+  if (installer) return install(request, env, ctx, now, installer, root);
   // pill.dev/x* also matches /xml and /x/a/b: those get Pages' own answer (or its 404).
   return (await inbound(request, env, ctx, now, pages)) ?? pages(request);
 }
