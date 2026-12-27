@@ -38,6 +38,27 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   The three QuickBooks pages and the QuickBooks part of `privacy.html` are written by hand and reviewed by Intuit: the build pins their words
   (`REVIEWED` in `ops/build-flagship.mjs`) and fails on any change. It also fails if anything it writes names a plugin id, a manifest
   field or a path on a machine, if two pages share a title or a description, or if a page is left that nothing makes.
+- `/zh/` (Simplified Chinese) and `/zh-tw/` (Traditional) are one template, `src/landing/pages/zh/`, filled by `ops/locale-pages.mjs` from
+  `src/landing/locales/zh-cn.json` and `zh-tw.json`, which hold every word. They load `css/zh.css` and `js/zh.js` alone, so a change to them never
+  touches the English home page or its assets, and a change to that page's CSS never touches them. The first button is the device's own; the
+  English email form is not on them. Short links land there through `LOCALIZED_LINKS` in `workers/site-analytics/src/inbound.ts`: deploy
+  Pages first, then the Worker.
+
+  **They are staged** (`STAGED` in `ops/locale-pages.mjs`): built, but left out of `sitemap.xml`, `llms.txt` and `ops/lastmod.json`, with an empty
+  frame for each screen that is not captured yet. Do not merge them to `main` before the captures are in, since a deploy would serve the
+  frames. To finish them, export the real captures to these files, at exactly these sizes, and build:
+
+  | File in `src/landing/static/assets/` | Pixels |
+  | --- | --- |
+  | `zh/s01-desktop-dark.webp`, `zh/s01-desktop-light.webp` | 2880 by 1800 |
+  | `zh/s04-mobile-dark.webp`, `zh/s04-mobile-light.webp` | 780 by 1688 |
+  | `zh-tw/s02-desktop-dark.webp`, `zh-tw/s02-desktop-light.webp` | 2880 by 1800 |
+  | `zh-tw/s04-mobile-dark.webp`, `zh-tw/s04-mobile-light.webp` | 780 by 1688 |
+  | `zh/og.png`, `zh-tw/og.png` (the share card) | 1200 by 630 |
+
+  `cwebp -q 88 capture.png -o s01-desktop-dark.webp` makes one. A half-size copy named `s01-desktop-dark-1x.webp` (1440 by 900; 390 by 844 for the
+  phone) is optional and is offered to small screens. Then add both addresses to `src/landing/llms.md` and set `STAGED` to `false`: the build stops
+  if a picture is missing or the wrong size.
 - `ops/og/card.html` is the source of the share card (`src/landing/static/assets/og.png`, 1200 by 630).
   It is drawn once in a browser: serve the repository root, open `/ops/og/card.html` in a window
   1200 by 630 at a pixel ratio of 1, capture it as a PNG over `og.png` and rebuild. Redraw it when the

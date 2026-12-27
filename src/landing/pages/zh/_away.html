@@ -1,0 +1,11 @@
+<!-- For a device Pill does not run on: the address of this page's own download, copied or shared, to open on a computer. There is no email here:
+     that form writes in English. The address is in words where the clipboard says no, and where there is no script. -->
+<div class="away" data-slot="{{slot}}" data-url="{{url}}" data-ok="{{awayOk}}" data-denied="{{awayDenied}}" data-title="{{shareTitle}}" data-text="{{shareText}}">
+  <p class="ask">{{away}}</p>
+  <div class="away-row">
+    <button class="btn away-copy" type="button" data-done="{{awayCopied}}"><svg aria-hidden="true"><use href="#link"/></svg><span>{{awayCopy}}</span></button>
+    <button class="btn away-share" type="button" data-track="cta:{{slot}}-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>{{awayShare}}</span></button>
+  </div>
+  <p class="say" role="status" aria-live="polite"></p>
+  <input class="away-url" type="text" value="{{url}}" aria-label="{{awayUrl}}" readonly hidden>{{more}}
+</div>

@@ -1,0 +1,297 @@
+/* /zh/ and /zh-tw/ alone (ops/locale-pages.mjs). The brand's own colours: Ink and Paper, each with two steps of tone, and Signal once in a view.
+   Written for the browsers these pages meet: no light-dark(), color-mix(), :has() or container query, which the older Chromium in many of them lacks. */
+
+/* The Latin face's own space is narrow beside a Chinese character, so word-spacing (body) opens it a little. It leaves out what Chinese sets for itself: “ ” ‘ ’ … — and · come from the Chinese face, a full character wide. */
+@font-face{font-family:"Instrument Sans";src:url(/fonts/InstrumentSans-latin.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap;unicode-range:U+0020-007E,U+00A0-00B6,U+00B8-00FF,U+0131,U+0152-0153,U+2013,U+20AC,U+2122,U+2192}
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/JetBrainsMono-latin.woff2) format("woff2");font-weight:400 700;font-display:swap} /* taste-skill-ignore: commands and paths alone */
+
+:root{
+  color-scheme:light;
+  --bg:#f4f4f1;--field:#e7e7e2;--step:#d3d3cc;--fg:#121311;--read:#373833;--dim:#5a5c54;--accent:#c42b08;--over:#fff;
+  --signal:#ff4019;--ink:#121311;
+  --gutter:clamp(20px,6.25vw,120px);--w:1376px;--block:clamp(76px,10.4vw,160px);
+  --body:clamp(16px,1.25vw,18px);--small:15px;--top-h:clamp(68px,6vw,88px);
+  --out:cubic-bezier(.16,1,.3,1);
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121311;--field:#1d1e1b;--step:#363732;--fg:#f4f4f1;--read:#d3d4cd;--dim:#9fa197;--accent:#ff6746;--over:#2a2b27}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121311;--field:#1d1e1b;--step:#363732;--fg:#f4f4f1;--read:#d3d4cd;--dim:#9fa197;--accent:#ff6746;--over:#2a2b27}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--top-h) + 8px);-webkit-text-size-adjust:100%;scrollbar-color:var(--step) var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 var(--body)/1.75 "Instrument Sans","PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;line-break:strict;overflow-wrap:break-word;word-spacing:.08em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+:lang(zh-TW) body,[lang=zh-Hant]{font-family:"Instrument Sans","PingFang TC","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC","Source Han Sans TC",sans-serif}
+[lang=zh-Hans]{font-family:"Instrument Sans","PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif}
+h1,h2,h3,p,ol,dl,dd,figure{margin:0;padding:0}
+ol{list-style:none}
+h1,h2,h3,b,dt{font-weight:600}
+h1,h2{line-height:1.16;letter-spacing:-.01em}
+h2{font-size:clamp(35px,4.7vw,66px)}
+h3{font-size:clamp(21px,1.75vw,25px);line-height:1.4}
+/* Where a heading may break: between its phrases (locale-pages.mjs phrased()), so no word of it is cut. */
+.ph{display:inline-block}
+p{text-wrap:pretty}
+code{font:.9em/1.5 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;word-spacing:0}
+a,button,input{color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{background:none;border:0;padding:0;cursor:pointer}
+a{text-decoration:none}
+img,svg{display:block;max-width:100%}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:1.15em;height:1.15em}
+::selection{background:var(--signal);color:var(--ink)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+[hidden],html:not(.ready) .js,.on-dark{display:none!important}
+.on-light{display:block}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .on-dark{display:block!important}:root:not([data-theme=light]) .on-light{display:none!important}}
+:root[data-theme=dark] .on-dark{display:block!important}
+:root[data-theme=dark] .on-light{display:none!important}
+.nm{display:contents}
+.icons,.vh,.skip:not(:focus-visible){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip:focus-visible{position:absolute;left:20px;top:16px;z-index:30;padding:10px 18px;border-radius:99px;background:var(--fg);color:var(--bg)}
+.wrap{width:min(100% - 2*var(--gutter),var(--w));margin-inline:auto}
+.block{padding-block:var(--block)}
+.field{background:var(--field)}
+.facts{display:flex;flex-wrap:wrap;gap:0 10px;font-size:var(--small);color:var(--dim)}
+.sep{opacity:.55}
+.note{font-size:var(--small);line-height:1.7;color:var(--dim)}
+.note code{color:var(--fg)}
+.link{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:var(--small);font-weight:500;text-decoration:underline;text-decoration-color:var(--dim);text-decoration-thickness:1px;text-underline-offset:.36em;transition:text-decoration-color .2s}
+.link svg:not(.chev){width:11px;height:11px;stroke-width:2.6}
+dd a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+
+/* The bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:clamp(20px,2.6vw,40px);height:var(--top-h);padding-inline:max(var(--gutter),calc((100% - var(--w))/2));background:var(--bg);font-size:16px;font-weight:500}
+.brand{flex:none;display:flex;align-items:center;min-height:44px;width:clamp(108px,9.6vw,140px)}
+.brand img{width:100%;height:auto}
+.sheet{flex:1;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.sheet nav{display:flex;gap:clamp(18px,2.2vw,34px)}
+.sheet a,.foot nav a{display:flex;align-items:center;min-height:44px;white-space:nowrap}
+.langs a{color:var(--dim)}
+.sheet .langs{gap:18px;font-size:var(--small)}
+.langs [aria-current]{color:var(--fg);font-weight:600}
+/* The last icon stands on the margin by its drawing, not by the round it is pressed in. */
+.tools{display:flex;align-items:center;gap:10px;margin-right:-11px}
+.get{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:var(--fg);color:var(--bg);font-weight:600;white-space:nowrap}
+.icon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;transition:background-color .2s}
+.icon svg{width:21px;height:21px}
+#menu{display:none}
+
+/* Buttons. One is filled: the one for this device, in Signal in the hero and in the text's colour below it. */
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 20px;border:1.5px solid var(--fg);border-radius:99px;font-size:16px;font-weight:600;line-height:1.2;white-space:nowrap;cursor:pointer;transition:transform .2s var(--out),background-color .2s}
+.btn .os{width:1.08em;height:1.08em;fill:currentColor;stroke:none}
+.chev{width:1em;height:1em;stroke-width:2.4;transition:transform .3s var(--out)}
+.os-mac [data-os=mac],.os-linux [data-os=linux],.os-away .away-copy,.os-android .pair>.btn,.os-android .away-copy{background:var(--fg);color:var(--bg)}
+.os-mac .hero [data-os=mac],.os-linux .hero [data-os=linux],.os-away .hero .away-copy,.os-android .hero .pair>.btn{border-color:var(--signal);background:var(--signal);color:var(--ink)}
+.btn:active,.get:active{transform:scale(.975)}
+
+/* The hero: one line across the page, what it means and what to do under it, then the two screens. */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(41%,540px));column-gap:clamp(32px,6vw,96px);grid-template-areas:"h h" "lead act" "facts act" "shots shots";grid-template-rows:auto auto 1fr auto;padding-block:clamp(26px,3.4vw,56px) 0}
+h1{grid-area:h;font-size:min(calc((100vw - 2*var(--gutter))/13.02),105px);line-height:1.12;letter-spacing:0;white-space:nowrap}
+.lead{grid-area:lead;margin-top:clamp(18px,2.2vw,34px);max-width:33em;font-size:clamp(17px,1.4vw,20px);line-height:1.75;color:var(--read)}
+.hero>.facts{grid-area:facts;margin-top:14px;align-self:start}
+.act{grid-area:act;margin-top:clamp(22px,2.6vw,40px)}
+.act .note{margin-top:14px}
+.account{margin-top:14px;font-size:var(--small);line-height:1.7;color:var(--dim);text-wrap:balance}
+.mac-only,.away,.pair{display:none}
+.os-mac .mac-only{display:block}
+.mac-only+.account{margin-top:2px}
+
+/* The files. Linux is six, so its button is the <summary> that opens them right under the row, across the whole of it. */
+.files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.files>.btn{grid-area:1/1;position:relative;z-index:1}
+.pkg{grid-area:1/1/auto/-1}
+.pkg>summary{width:calc(50% - 5px);margin-left:auto;list-style:none}
+.pkg>summary::-webkit-details-marker{display:none}
+.pkg[open] .chev,.more[aria-expanded=true] .chev{transform:rotate(180deg)}
+.pkg-panel{margin-top:10px;padding:20px 16px 8px;border-radius:28px;background:var(--field)}
+.dl .pkg-panel{background:var(--bg)}
+.pkg-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 10px;margin-bottom:14px}
+.pkg-arch{display:grid;gap:8px;align-content:start}
+.pkg-h{padding-inline:14px;font-size:var(--small);font-weight:600;line-height:1.5}
+.pkg-file{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 14px;border-radius:99px;background:var(--over);font-size:var(--small);font-weight:500;line-height:1.2;white-space:nowrap;transition:background-color .2s,transform .2s var(--out)}
+.pkg-file span span{color:var(--dim)}
+.pkg-file svg{width:16px;height:16px;color:var(--dim);transition:color .2s,transform .3s var(--out)}
+.pkg-file:active{transform:scale(.985)}
+.pkg-panel .note{margin-top:4px;padding-inline:14px}
+.pkg-panel .link{margin-left:14px}
+@media(min-width:360px){.pkg-panel code{white-space:nowrap}}
+
+/* A device Pill does not run on. In the hero the files wait behind their own button; in the download section they stand under the link. */
+.os-away .away,.os-android #download .away,.os-android .hero .pair,.dl .pair{display:block}
+.os-away #files-hero:not(.open),.os-android #files-hero{display:none}
+.ask{font-size:17px;font-weight:600;line-height:1.55}
+.ask+*{margin-top:12px}
+.away-row{display:flex;gap:10px}
+.away-copy{flex:1}
+.say{font-size:var(--small);line-height:1.6;color:var(--fg)}
+.away .say:not(:empty){margin-top:10px}
+.away-url{width:100%;min-height:48px;margin-top:10px;padding:0 18px;border:1.5px solid var(--dim);border-radius:99px;background:var(--bg);font-size:16px}
+.more{margin-top:4px}
+#files-hero.open{margin-top:10px}
+.pair .btn{width:100%}
+.pair .btn svg{width:13px;height:13px;stroke-width:2.6}
+.pair .note{margin-top:12px}
+.os-mac .pair-new,.os-linux .pair-new{display:none}
+
+/* The two screens stand on one line: their columns are in the ratio of the two pictures, so both are the same height at any width. */
+.shots{grid-area:shots;display:grid;grid-template-columns:minmax(0,3.46253fr) minmax(0,1fr);gap:0 clamp(14px,2.2vw,32px);margin-top:clamp(36px,4vw,60px)}
+.shot{width:100%;height:auto;border-radius:clamp(8px,1vw,14px);background:var(--field)}
+.shot-d .shot{aspect-ratio:1440/900}
+.shot-m .shot{aspect-ratio:390/844;border-radius:clamp(14px,2vw,30px)}
+figcaption{margin-top:14px;max-width:40em;font-size:var(--small);line-height:1.65;color:var(--dim);text-wrap:balance}
+.empty{display:grid;place-items:center;text-align:center;overflow:hidden}
+.empty p{display:grid;gap:2px;padding:10px;font-size:13px;line-height:1.6;color:var(--dim)}
+.empty b{font-size:20px;color:var(--fg)}
+.empty code{font-size:12px}
+
+/* One project, two threads and one change. The capsule is the project. */
+.beats{counter-reset:beat;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lane{width:100%;height:auto;border-radius:999px;background:var(--field);stroke-width:14}
+.across{margin-top:clamp(36px,4.6vw,68px)}
+.beat .lane{display:none}
+.lane .q{stroke:var(--step)}
+.lane .i{stroke:var(--fg)}
+.lane .dock{fill:var(--bg);stroke:none}
+.lane .dose{stroke:var(--signal);stroke-width:34}
+.run{stroke-dasharray:1 1.2}
+.say-it{padding:clamp(20px,2.2vw,30px) clamp(20px,3vw,44px) 0 0}
+.say-it p,.reply p{margin-top:10px;color:var(--read)}
+.beat h3{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55em;align-items:baseline}
+/* The list's own numbers, 01 to 03: the order is the story. */
+.beat h3::before{counter-increment:beat;content:counter(beat,decimal-leading-zero);font:500 .8em/1 "JetBrains Mono",monospace;color:var(--dim)} /* taste-skill-ignore: the approved copy sets these in the code face */
+.reply{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);margin-top:clamp(56px,6.6vw,96px)}
+.reply h3{padding-right:20px}
+.reply p{margin:0;max-width:38em}
+@media(prefers-reduced-motion:no-preference){
+  h1 .ph{animation:rise .8s var(--out) both}
+  h1 .ph+.ph{animation-delay:.09s}
+  @keyframes rise{from{opacity:0;transform:translateY(.28em)}}
+  .run{transition:stroke-dashoffset .7s cubic-bezier(.5,0,.3,1) .5s}
+  .d4{transition:opacity .2s}
+  .d4:nth-of-type(3){transition-delay:.12s}.d4:nth-of-type(4){transition-delay:.24s}.d4:nth-of-type(5){transition-delay:.36s}
+  .dose{transition:transform .7s var(--out) .9s,opacity .2s .9s}
+  .across .run{transition-duration:1.5s}
+  .across .dose{transition-delay:1.75s}
+  .wait .run{stroke-dashoffset:1.1;transition:none}
+  .wait .d4{opacity:0;transition:none}
+  .wait .dose{opacity:0;transform:translateX(-46px);transition:none}
+  .pkg[open] .pkg-panel,.open .files{animation:rise .4s var(--out) both}
+}
+
+/* The download */
+.dl-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 32px}
+.dl-head h2{font-size:clamp(44px,6.4vw,92px);outline-offset:8px}
+/* The app beside the command line, and the phone's part across under both. For a Linux computer the six packages are open, so the app's column is
+   the tall one, and the other two stand beside it. */
+.dl{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto 1fr;grid-template-areas:"app cli" "pair pair";gap:clamp(48px,5vw,76px) clamp(48px,6vw,96px);align-items:start;margin-top:clamp(32px,4vw,60px)}
+.os-linux .dl{grid-template-areas:"app cli" "app pair"}
+.dl-app{grid-area:app}
+.dl-cli{grid-area:cli}
+.dl-pair{grid-area:pair}
+.dl-app>.note{margin-top:16px}
+.dl-app .away{margin-bottom:36px}
+.cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;margin-top:20px;padding:8px 8px 8px 22px;border-radius:28px;background:var(--bg)}
+.cmd code{padding-block:9px;font-size:14px;line-height:1.7;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all;outline:none}
+.cmd-copy{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--over);font-size:var(--small);font-weight:600;white-space:nowrap;transition:background-color .2s,transform .2s var(--out)}
+.cmd-copy svg{width:15px;height:15px}
+.cmd-copy:active{transform:scale(.975)}
+.cmd .say{grid-column:1/-1;padding-right:14px}
+.cmd .say[data-state=no]{padding-block:4px 8px}
+/* The button says it is copied; this says it to a screen reader. */
+.cmd .say[data-state=ok]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dl-app>.link{margin-top:10px}
+/* The open packages end in the same link. */
+.os-linux .dl-app>.link{display:none}
+.dl-cli .cmd{grid-template-columns:minmax(0,1fr);margin-top:16px;padding:14px 14px 14px 22px}
+.dl-cli .cmd-copy{justify-self:end}
+.dl-cli>.note{margin-top:12px}
+.dl .pair{margin-top:6px}
+.dl .pair .ask{font-size:inherit;font-weight:400;color:var(--read)}
+.dl .pair .btn{width:fit-content}
+@media(min-width:1000px){
+  html:not(.os-linux) .dl-pair{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:clamp(48px,6vw,96px)}
+  html:not(.os-linux) .dl-pair>*{grid-column:1}
+  html:not(.os-linux) .dl-pair .pair{display:contents}
+  html:not(.os-linux) .dl-pair .pair .note{grid-area:1/2/span 4;margin-top:4px}
+  html:not(.os-linux) .dl-pair .pair .btn{margin-top:14px}
+}
+
+/* Where things go */
+.privacy{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,6vw,96px);align-items:start}
+.privacy h2{position:sticky;top:calc(var(--top-h) + 24px)}
+.privacy dl{display:grid;gap:clamp(28px,2.8vw,40px);padding-top:clamp(0px,.6vw,10px)}
+.privacy dt{font-size:clamp(18px,1.45vw,20px);line-height:1.5}
+.privacy dd{margin-top:6px;color:var(--read)}
+
+.foot{padding-block:clamp(44px,4.6vw,64px) 32px;background:var(--field);font-size:var(--small)}
+.foot .wrap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:32px clamp(40px,6vw,96px);align-items:start}
+.foot .brand{padding-top:4px}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px clamp(36px,5vw,80px)}
+.foot nav a{min-height:36px}
+.foot small{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 22px;font-size:13px;color:var(--dim)}
+
+@media(hover:hover){
+  .btn:hover,.get:hover{transform:translateY(-1px)}
+  .icon:hover{background:var(--field)}
+  .link:hover{text-decoration-color:var(--fg)}
+  .sheet a:hover,.foot nav a:hover{color:var(--fg);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.36em}
+  .pkg-file:hover,.cmd-copy:hover{background:var(--step)}
+  .pkg-file:hover svg{color:var(--fg);transform:translateY(2px)}
+}
+
+/* The bar's lists become a sheet where they no longer fit beside it. */
+@media(max-width:999px){
+  .top{justify-content:space-between}
+  .ready #menu{display:grid}
+  .ready .sheet{display:none}
+  .ready .top.open .sheet{position:absolute;inset:100% 0 auto;display:grid;gap:8px;padding:8px var(--gutter) 28px;background:var(--bg)}
+  .ready .sheet nav:first-child{display:grid;gap:0;font-size:20px}
+  .ready .sheet nav:first-child a{min-height:52px}
+  html:not(.ready) .top{height:auto;min-height:var(--top-h);flex-wrap:wrap;position:static;padding-block:12px}
+  html:not(.ready) .sheet{order:3;flex-basis:100%;flex-wrap:wrap;gap:0 24px}
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,46%);column-gap:32px}
+  .files{grid-template-columns:minmax(0,1fr)}
+  .files>.btn,.pkg{grid-area:auto}
+  .pkg>summary{width:100%}
+  .dl .files{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dl .files>.btn{grid-area:1/1}
+  .dl .pkg{grid-area:1/1/auto/-1}
+  .dl .pkg>summary{width:calc(50% - 5px)}
+  .hero .pkg-cols{grid-template-columns:minmax(0,1fr)}
+  .dl,.os-linux .dl{grid-template-columns:minmax(0,1fr);grid-template-areas:"app" "cli" "pair";grid-template-rows:none}
+  .foot .wrap{grid-template-columns:minmax(0,1fr) auto}
+  .foot nav{grid-row:2;grid-column:1/-1}
+}
+@media(max-width:760px){
+  .hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"h" "lead" "act" "facts" "shots";grid-template-rows:none}
+  h1{font-size:min(calc((100vw - 2*var(--gutter))/8.02),72px);line-height:1.18;white-space:normal}
+  h1 .ph{display:block;white-space:nowrap}
+  .lead{line-height:1.7}
+  .hero>.facts{margin-top:10px}
+  /* The desktop's picture across the page, then the phone's at a phone's own shape, its words beside its foot. */
+  .shots{grid-template-columns:minmax(0,1fr);row-gap:36px}
+  .shot-m{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:18px;align-items:end}
+  .beats{grid-template-columns:minmax(0,1fr);row-gap:52px;margin-top:34px}
+  .across{display:none}
+  .beat .lane{display:block}
+  .say-it{padding-right:0}
+  .reply{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:64px}
+  .privacy{grid-template-columns:minmax(0,1fr)}
+  .privacy h2{position:static}
+}
+@media(max-width:389px){
+  .top{gap:8px}
+  .tools{gap:2px}
+  .get{padding-inline:16px}
+}
+@media(max-width:560px){
+  .dl .files{grid-template-columns:minmax(0,1fr)}
+  .dl .files>.btn,.dl .pkg{grid-area:auto}
+  .dl .pkg>summary{width:100%}
+  .pkg-cols{grid-template-columns:minmax(0,1fr)}
+  .pkg-panel{padding-inline:14px}
+  .cmd{grid-template-columns:minmax(0,1fr);padding:14px 14px 14px 20px;border-radius:24px}
+  .cmd-copy{justify-self:end}
+  .dl .pair .btn{width:100%}
+  .foot nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}
+  .foot nav a{white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

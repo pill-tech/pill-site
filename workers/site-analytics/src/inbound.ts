@@ -18,6 +18,10 @@
 // that starts with the slug (/hnews, /hn/a/b). Those pass through to Pages untouched,
 // yet still run the Worker first: never pick a slug that a real page's path starts with.
 // Routes match the path case-sensitively, so slugs are lowercase and /X never arrives.
+//
+// A campaign written for readers of Chinese lands on their page instead of the home page:
+// LOCALIZED_LINKS names each one, by its exact channel and campaign. Everything else about
+// the link (its row, its utm_*, its 302, its preview) is the channel's own.
 
 import { cleanUtm } from "./schema.ts";
 
@@ -44,7 +48,35 @@ export const INBOUND_LINKS: Readonly<Record<string, InboundLink>> = Object.freez
   go: Object.freeze({ slug: "go", label: "Campaign", utmSource: "go", utmMedium: "campaign", destination: SITE }),
 });
 
+/** Simplified Chinese (zh-CN) and Traditional Chinese (zh-TW): src/landing/locales/ in this repository. */
+const ZH_CN = "https://pill.dev/zh/";
+const ZH_TW = "https://pill.dev/zh-tw/";
+
+/**
+ * "<slug>/<campaign>" to the page it lands on, both exact and lowercase. A closed list: a
+ * campaign that only looks like one of these (zh-cn-anything), or one given as
+ * ?utm_campaign=, keeps its channel's destination, and nothing in a request can name an
+ * address. A handoff goes to the download, since it is opened on the computer Pill will run on.
+ */
+export const LOCALIZED_LINKS: Readonly<Record<string, string>> = Object.freeze({
+  "x/zh-cn-launch": ZH_CN,
+  "x/zh-cn-demo": ZH_CN,
+  "x/zh-cn-breakdown": ZH_CN,
+  "x/zh-cn-contrast": ZH_CN,
+  "x/zh-cn-workflow": ZH_CN,
+  "github/zh-readme": ZH_CN,
+  "go/zh-cn-handoff": `${ZH_CN}#download`,
+  "x/zh-tw-launch": ZH_TW,
+  "x/zh-tw-demo": ZH_TW,
+  "x/zh-tw-breakdown": ZH_TW,
+  "x/zh-tw-contrast": ZH_TW,
+  "x/zh-tw-workflow": ZH_TW,
+  "github/zh-tw-readme": ZH_TW,
+  "go/zh-tw-handoff": `${ZH_TW}#download`,
+});
+
 export interface ResolvedInbound {
+  /** The channel's entry, or for a localized link a copy of it with that page as its `destination`. */
   link: InboundLink;
   /** Lowercase utm_campaign, or "" when there is none. */
   campaign: string;
@@ -79,13 +111,19 @@ export function resolveInbound(pathname: string, searchParams: URLSearchParams):
   if (parts.length < 2 || parts.length > 3) return undefined;
   const slug = parts[1] ?? "";
   if (!Object.hasOwn(INBOUND_LINKS, slug)) return undefined;
-  const link = INBOUND_LINKS[slug];
-  if (!link) return undefined;
+  const channel = INBOUND_LINKS[slug];
+  if (!channel) return undefined;
+  let link = channel;
   let campaign = "";
   if (parts.length === 3) {
     const segment = parts[2] ?? "";
     if (!validCampaign(segment)) return undefined;
     campaign = cleanUtm(segment);
+    // The entry is frozen and shared by every request, so the page goes on a copy. Both the
+    // redirect (below) and a preview (src/worker.ts landingPage) read it from there.
+    const key = `${channel.slug}/${campaign}`;
+    const localized = Object.hasOwn(LOCALIZED_LINKS, key) ? LOCALIZED_LINKS[key] : undefined;
+    if (localized) link = { ...channel, destination: localized };
   } else {
     campaign = cleanUtm(searchParams.get("utm_campaign"));
   }

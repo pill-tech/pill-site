@@ -57,6 +57,8 @@ jobs:
         run: node --test ops/tests/use-cases.test.mjs
       - name: Comparison page tests
         run: node --test ops/tests/compare.test.mjs
+      - name: Chinese page tests
+        run: node --test ops/tests/zh.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests
