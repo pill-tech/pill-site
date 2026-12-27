@@ -26,6 +26,7 @@ node ops/sync-integrations.mjs --check
 node --test ops/tests/integrations.test.mjs
 node --test ops/tests/use-cases.test.mjs
 node --test ops/tests/compare.test.mjs
+node --test ops/tests/architecture.test.mjs
 
 # Workers (each folder on its own)
 cd workers/site-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
@@ -42,13 +43,14 @@ scripts/test-verify-oss-hygiene.sh
 scripts/verify-oss-hygiene.sh
 ```
 
-Six browser suites are run by hand in a disposable sandbox or CI VM, because they download a
+Seven browser suites are run by hand in a disposable sandbox or CI VM, because they download a
 browser: `ops/tests/e2e/onboarding.mjs` (the hero, the link to a computer, the download field,
 the film's way out and the footer, per device) after a change to any of those,
 `ops/tests/e2e/integrations.mjs` (the directory's search and every integration's page) after a
 change to those, `ops/tests/e2e/use-cases.mjs` (the `/use-cases/` pages and `/support/` links)
 and `ops/tests/e2e/compare.mjs` (the `/compare/` pages and `/support/` links) after a change to
-those, `ops/growth-dashboard/e2e/browser_e2e.mjs` after a change to the dashboard, and
+those, `ops/tests/e2e/architecture.mjs` (the `/architecture/` essay) after a change to that page,
+`ops/growth-dashboard/e2e/browser_e2e.mjs` after a change to the dashboard, and
 `ops/growth-dashboard/e2e/view_e2e.mjs` after a change to the Growth View (it needs a checkout
 of `pill-tech/pill`). Each file's first lines say how. None reaches the live site or sends an
 email.

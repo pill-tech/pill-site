@@ -62,6 +62,9 @@ const BUNDLES = {
   'assets/top.js': iife('js', TOP),
   'assets/integrations.css': read('css/integrations.css'),
   'assets/integrations.js': guarded('js', ['integrations.js']),
+  // The engineering essay's own stylesheet and script, which no other page loads: a change to them moves no other page.
+  'assets/architecture.css': read('css/architecture.css'),
+  'assets/architecture.js': guarded('js', ['architecture.js']),
   'assets/integrations.svg': INT.sprite,
   'assets/integrations.json': INT.index,
 };
@@ -107,6 +110,8 @@ const PAGES = [
   // article: what its JSON-LD says beside the page's own words. Its date is the day the page says it was checked.
   {key: 'compare/agent-workflows', file: 'compare/agent-workflows/index.html', title: 'Pill vs. CrewAI and Devin: AI agent workflows', crumb: 'Compare AI agent workflows', desc: 'Compare Pill, CrewAI and Devin on one bug, from report to release: where you report it, who runs the handoffs, how failed tests loop back and who signs off.', analytics: true, deferLlms: true,
     article: {headline: 'Compare AI agent workflows: Pill vs. CrewAI and Devin', date: '2026-12-28', about: [{name: 'CrewAI', url: 'https://docs.crewai.com/'}, {name: 'Devin', url: 'https://docs.devin.ai/'}]}},
+  // `published` is the day it goes live (YYYY-MM-DD), for the article's structured data. It is set with the release that takes it live.
+  {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: null},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
@@ -158,6 +163,9 @@ function graph(pg, url) {
   const list = {'@type': 'ItemList', '@id': url + '#list', numberOfItems: INT.count, itemListElement: (pg.items || []).map((e, i) => ({'@type': 'ListItem', position: i + 1, name: e.name, url: `${url}${e.slug}/`}))};
   const extra = pg.ig === 'hub' ? {'@type': 'CollectionPage', mainEntity: list}
     : pg.ig ? {about: [{'@id': SITE + '/#software'}, {'@type': 'Thing', name: pg.crumb}], mainEntity: {'@id': url + '#setup'}} : {};
+  // The essay is an article under its full title, which the page shows whole beneath its name.
+  if (pg.essay) Object.assign(extra, {'@type': 'TechArticle', headline: text(source(pg.key).match(/<p class="arch-say">([\s\S]*?)<\/p>/)[1]), mainEntityOfPage: url, about: {'@id': SITE + '/#software'},
+    author: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE}, image: OG.image, isAccessibleForFree: true, ...(pg.published && {datePublished: pg.published})});
   const howTo = {'@type': 'HowTo', '@id': url + '#setup', name: pg.setup, inLanguage: 'en', step: (pg.steps || []).map((t, i) => ({'@type': 'HowToStep', position: i + 1, text: t}))};
   const trail = {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
     {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
@@ -179,6 +187,10 @@ function graph(pg, url) {
 // JSON in a <script> element: "<" is written as \u003c, so no string in it can close the element.
 const ld = (pg, url) => `<script type="application/ld+json">\n${JSON.stringify({'@context': 'https://schema.org', '@graph': graph(pg, url)}, null, 2).replaceAll('<', '\\u003c')}\n</script>`;
 
+// A drawing's words for a screen reader are its own <desc>, so the page and the drawing never tell two stories.
+const DRAWN = {d1: 'exp03-d1-state-vs-execution', d2: 'exp03-d2-libkrun-egress', d3: 'exp03-d3-yubikey-supply-chain'};
+const drawn = Object.entries(DRAWN).map(([k, f]) => [`{{${k}}}`, esc(text(read(`static/assets/architecture/${f}-dark.svg`).match(/<desc[^>]*>([\s\S]*?)<\/desc>/)[1]))]);
+
 const pageUrl = pg => SITE + '/' + pg.file.replace(/index\.html$/, '');
 function page(pg) {
   const ogTitle = pg.key === 'home' ? 'Pill' : pg.title;
@@ -186,6 +198,7 @@ function page(pg) {
   const fill = s => {
     let t = counted(s).replaceAll('{{p}}', '/').replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
     for (const [k, v] of Object.entries(SVG)) t = t.replaceAll(`<!--${k}-->`, v);
+    for (const [k, v] of drawn) t = t.replaceAll(k, () => v);
     return t;
   };
   // A section link is a plain anchor on the home page and a link back to it from anywhere else.
@@ -202,7 +215,7 @@ function page(pg) {
     `<title>${esc(pg.title)}</title>`,
     `<meta name="description" content="${esc(pg.desc)}">`,
     pg.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
-    '<meta property="og:type" content="website">',
+    `<meta property="og:type" content="${pg.essay ? 'article' : 'website'}">`,
     `<meta property="og:url" content="${url}">`,
     '<meta property="og:site_name" content="Pill">',
     '<meta property="og:locale" content="en_US">',
@@ -223,6 +236,8 @@ function page(pg) {
     `<script defer src="/assets/top.js?v=${sha(BUNDLES['assets/top.js'])}"></script>`,
     pg.ig ? `<link rel="stylesheet" href="${versioned('assets/integrations.css')}">` : '',
     pg.ig === 'hub' ? `<script defer src="${versioned('assets/integrations.js')}"></script>` : '',
+    pg.essay ? `<link rel="stylesheet" href="${versioned('assets/architecture.css')}">` : '',
+    pg.essay ? `<script defer src="${versioned('assets/architecture.js')}"></script>` : '',
     pg.js ? `<script defer src="/assets/site.js?v=${sha(BUNDLES['assets/site.js'])}"></script>` : '',
     pg.analytics ? ANALYTICS : '',
     '<link rel="icon" href="/favicon.ico" sizes="48x48">',
@@ -606,7 +621,7 @@ for (const pg of PAGES) {
   let data;
   try { data = JSON.parse(blocks[0][1]); } catch (e) { problems.push(`${pg.file}: JSON-LD does not parse: ${e.message}`); continue; }
   const types = (data['@graph'] || []).map(n => n['@type']);
-  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : pg.article ? ['TechArticle', 'BreadcrumbList', 'FAQPage']
+  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : pg.article ? ['TechArticle', 'BreadcrumbList', 'FAQPage'] : pg.essay ? ['TechArticle', 'BreadcrumbList']
     : pg.ig === 'hub' ? ['CollectionPage', 'BreadcrumbList'] : pg.ig ? ['WebPage', 'BreadcrumbList', 'HowTo'] : ['WebPage', 'BreadcrumbList'];
   if (data['@context'] !== 'https://schema.org' || types.join() !== want.join()) problems.push(`${pg.file}: JSON-LD @graph is ${types.join(', ')}, wants ${want.join(', ')}`);
   const by = t => data['@graph'].find(n => n['@type'] === t);
@@ -664,8 +679,10 @@ for (const pg of PAGES) {
   ].join('|'), 'i');
   // The names some of these programs go by inside Pill, which nobody looks for and the app does not show.
   const WRAPPER = /\b(?:Baku|BrowserSkill|Comfy CLI|Nextcloud MCP Server|Himalaya)\b/;
+  // The engineering essay is about the public source, so it and its drawings may name these three, and nothing else of the list.
+  const SOURCE = /~\/\.ssh\b|\bpill-plugin\.json\b|\bHKDF-SHA256\b/g;
   for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|xml|json|css|js|svg)$/.test(f)) {
-    const t = b.toString(), m = INSIDE.exec(t) || (/integrations|llms/.test(f) && (WRAPPER.exec(t) || /\b[0-9a-f]{40,64}\b/.exec(t)));
+    const t = /^(?:assets\/)?architecture\//.test(f) ? b.toString().replace(SOURCE, '') : b.toString(), m = INSIDE.exec(t) || (/integrations|llms/.test(f) && (WRAPPER.exec(t) || /\b[0-9a-f]{40,64}\b/.exec(t)));
     if (m) problems.push(`${f}: says "${m[0]}", which is internal to Pill`);
   }
   for (const pg of made) {

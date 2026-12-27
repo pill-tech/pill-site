@@ -8,7 +8,7 @@
     "date": "2026-12-26"
   },
   "support": {
-    "sha": "e5bd0e56",
+    "sha": "52cd3a56",
     "date": "2026-12-28"
   },
   "terms": {
@@ -29,6 +29,10 @@
   },
   "compare/agent-workflows": {
     "sha": "633a576f",
+    "date": "2026-12-28"
+  },
+  "architecture": {
+    "sha": "b12eca5b",
     "date": "2026-12-28"
   },
   "integrations": {

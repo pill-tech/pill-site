@@ -1,0 +1,158 @@
+/* The engineering essay at /architecture/. A file of its own that no other page loads: site.css is named by its hash in every page, so a rule there would
+   change them all. It stands on .doc (pages.css) for the page's width, its links and its code face, and on the shared tokens for both themes.
+   Two columns run the length of the page: the contents, and the text. Words keep to a reading measure, lists and tables take the whole
+   text column, and the three drawings take the whole page. */
+.arch{--read:34.5em;--cols:minmax(0,3fr) minmax(0,9fr);--lane:clamp(32px,4.6vw,76px);--ground:light-dark(#f4f4f1,#121311);--mono:"JetBrains Mono",monospace;display:block;padding-block:clamp(40px,4.6vw,76px) var(--pad);font-size:clamp(17px,1.25vw,20px);line-height:1.56}
+.arch-top,.arch-in,.arch-b,.arch-b section,.arch-fig{display:grid;grid-template-columns:var(--cols);column-gap:var(--lane)}
+
+/* The first screen is words alone. */
+.arch h1{grid-column:1/-1;font-size:clamp(52px,9.4vw,144px);line-height:.94;letter-spacing:-.058em}
+.arch h1 span{display:inline-block}
+.arch-say{max-width:27em;font-size:clamp(24px,2.3vw,36px);font-weight:600;line-height:1.2;letter-spacing:-.032em;color:var(--fg);text-wrap:pretty}
+.arch-top .arch-say,.arch-lead{grid-column:2}
+.arch-top .arch-say{margin-top:clamp(28px,3.6vw,56px)}
+.arch-lead{margin-top:clamp(20px,2vw,32px)}
+.arch-facts{grid-column:1;grid-row:2/span 2;display:grid;align-content:start;gap:18px;margin:clamp(34px,4vw,64px) 0 0;font-size:var(--small);line-height:1.4}
+.arch-facts dt{color:var(--dim)}
+.arch-facts dd{margin:2px 0 0;font-weight:560;overflow-wrap:anywhere}
+
+/* The contents stay beside the text. A drawing takes the whole width, so it passes over them, and they step aside while it does (architecture.js). */
+.arch-in{margin-top:clamp(72px,7.6vw,128px)}
+.arch-toc{display:block;grid-area:1/1;position:sticky;top:calc(var(--top-h) + 28px);z-index:1;align-self:start;font-size:var(--small);line-height:1.3;transition:opacity .2s}
+.arch-toc p{color:var(--dim)}
+.arch-toc ol{display:grid;margin:8px 0 0;padding:0;list-style:none}
+.arch-toc a{position:relative;display:block;padding:7px 0;color:var(--dim);font-weight:500;text-decoration:none;text-wrap:balance;transition:color .18s,translate .3s var(--out)}
+.arch-toc a::before{content:"";position:absolute;left:-16px;top:.72em;width:6px;height:calc(100% - 1.18em);min-height:16px;border-radius:9px;background:var(--fg);opacity:0;scale:1 .3;transition:opacity .18s,scale .3s var(--out)}
+.arch-toc [aria-current]{color:var(--fg);font-weight:600;translate:16px}
+.arch-toc [aria-current]::before{opacity:1;scale:1}
+@media(hover:hover){.arch-toc a:hover{color:var(--fg)}}
+.arch-toc.under:not(:focus-within){opacity:0;pointer-events:none}
+
+.arch-b{grid-area:1/1/2/-1}
+.arch-b section{grid-column:1/-1}
+.arch-b section>*{grid-column:2;min-width:0}
+.arch-b section+section{margin-top:clamp(92px,9.4vw,156px)}
+.arch h2{max-width:15em;font-size:clamp(32px,3.7vw,58px);line-height:1.04;text-wrap:balance}
+.arch h3{max-width:30em;font-size:clamp(21px,1.75vw,28px);line-height:1.22;text-wrap:balance}
+.arch-b section>h3{margin-top:clamp(48px,4.8vw,78px)}
+.arch p{color:var(--reading)}
+.arch p.arch-say{color:var(--fg)}
+.arch-b section>p{max-width:var(--read);margin-top:1.05em}
+.arch h2+p{margin-top:clamp(22px,2.1vw,34px)}
+.arch h3+p{margin-top:.7em}
+.arch-b section>.arch-say{max-width:25em;margin-block:clamp(26px,2.7vw,44px) clamp(12px,1vw,18px)}
+.arch-lead p+p{margin-top:1.05em}
+.arch-lead p{max-width:var(--read)}
+.arch b{font-weight:600;color:var(--fg)}
+.arch em{font-style:normal;font-weight:600;color:var(--fg)}
+/* The essay names code in most of its sentences. A tile behind each one would speckle the page, so here the face alone says it. A name is never
+   broken at its hyphen; the few longer than a phone is wide (.w) may break anywhere. */
+.arch :not(pre)>code{padding:0;border-radius:0;background:none;font:500 max(13px,.885em)/1 var(--mono);letter-spacing:-.02em;color:var(--fg);white-space:nowrap}
+.arch :not(pre)>code.w{white-space:normal;overflow-wrap:anywhere}
+.arch h3>code{font-weight:600;letter-spacing:-.05em}
+
+/* A list read down its names. */
+.arch-qa{display:grid;gap:clamp(20px,1.8vw,28px);margin:clamp(26px,2.4vw,38px) 0 clamp(12px,1vw,16px)}
+.arch-qa>div{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr);gap:4px clamp(20px,2.2vw,36px)}
+.arch-qa dt{font-weight:600;line-height:1.36;text-wrap:balance}
+.arch-qa dd{margin:0;color:var(--reading);max-width:var(--read)}
+.arch-pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,3.6vw,60px);margin-block:clamp(22px,2.2vw,34px) clamp(14px,1.4vw,22px)}
+.arch-pair p{margin-top:.6em}
+.arch .doc-steps{gap:16px;max-width:var(--read);margin-top:clamp(22px,2vw,32px);color:var(--reading)}
+
+/* A drawing, on its own ground. Below 1000px it is the tall one, centred on that ground at the size it was drawn for. */
+.arch-b section>.arch-fig{grid-column:1/-1;position:relative;z-index:2;margin:clamp(34px,3.6vw,60px) 0 clamp(20px,2vw,32px);padding-block:14px;background:var(--bg)}
+.arch-fig picture{grid-column:1/-1;overflow:hidden;border-radius:20px;background:var(--ground)}
+.arch-fig img{width:100%;height:auto}
+.arch-fig figcaption{grid-column:2;max-width:62ch;margin-top:16px;font-size:var(--small);line-height:1.45;color:var(--dim)}
+
+/* Two measurements, large. */
+.arch-nums{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,3.6vw,60px);margin:clamp(30px,3vw,48px) 0 clamp(14px,1.2vw,20px)}
+.arch-nums dt{font-size:clamp(38px,4.3vw,68px);font-weight:600;line-height:1;letter-spacing:-.05em;white-space:nowrap}
+.arch-nums dd{margin:14px 0 0;color:var(--reading)}
+
+/* The site's own table rules (site.css) are the workbook's: its cell borders, fills and size are put back to plain. */
+.arch-tab{width:100%;margin-top:clamp(28px,2.8vw,44px);font-size:inherit}
+.arch-tab caption{caption-side:bottom;padding-top:16px;text-align:left;font-size:var(--small);color:var(--dim)}
+.arch-tab th{font-weight:450;text-align:left}
+.arch-tab th,.arch-tab td{padding:14px 0;border:0;background:none;white-space:normal;vertical-align:baseline;color:var(--reading)}
+.arch-tab th[scope=row]{padding-right:28px}
+.arch-tab td{width:43%}
+.arch-tab [scope=rowgroup]{padding-bottom:10px;font-weight:600;color:var(--fg)}
+.arch-tab tbody+tbody [scope=rowgroup]{padding-top:34px}
+.arch-tab tr+tr>*{border-top:var(--edge)}
+
+/* The integrations by how they connect, one pill cut to scale. */
+.arch-split{display:flex;gap:4px;height:clamp(44px,4.2vw,64px);margin-top:clamp(24px,2.2vw,34px);overflow:hidden;border-radius:999px}
+.arch-split i{flex:0 1 0}
+.arch-split i,.arch-key dt::before{background:var(--tone)}
+.arch-split i:nth-child(1),.arch-key div:nth-child(1){--tone:var(--fg)}
+.arch-split i:nth-child(2),.arch-key div:nth-child(2){--tone:light-dark(#8a8c84,#8b8d85)}
+.arch-split i:nth-child(3),.arch-key div:nth-child(3){--tone:light-dark(#cbccc5,#41423e)}
+.arch-key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px 28px;margin:18px 0 clamp(14px,1.4vw,22px)}
+.arch-key div{display:flex;align-items:baseline;gap:.5em}
+.arch-key dt{display:flex;align-items:baseline;gap:.6em;font-weight:600}
+.arch-key dt::before{content:"";width:20px;height:10px;border-radius:9px}
+.arch-key dd{margin:0;color:var(--reading)}
+
+.arch-cmd{position:relative;display:flex;align-items:center;gap:20px;margin-top:clamp(26px,2.4vw,38px);padding:12px 12px 12px clamp(20px,1.9vw,28px);border-radius:20px;background:var(--surface)}
+.arch-cmd pre{flex:1;min-width:0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.arch-cmd code{font:500 clamp(14px,1.08vw,17px)/1.6 var(--mono);letter-spacing:-.02em}
+.arch-cmd button{flex:none;min-width:6.4em;min-height:44px;padding:0 20px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:var(--small);font-weight:600;transition:transform .18s,opacity .18s}
+@media(hover:hover){.arch-cmd button:hover{opacity:.86}}
+
+/* The close, on a tone of its own and the width of the page. */
+.arch-b .arch-end{position:relative;z-index:2;display:block;padding:clamp(32px,5.2vw,84px);border-radius:clamp(24px,2.6vw,40px);background:var(--surface)}
+.arch-end h2{max-width:18em}
+.arch-end .arch-cmd{background:var(--bg)}
+.arch-end .actions{flex-wrap:wrap;gap:12px;max-width:none;margin-top:clamp(20px,1.8vw,28px)}
+.arch-end .button{text-decoration:none}
+.arch-next{display:grid;grid-template-columns:repeat(4,1fr);gap:24px clamp(20px,2.4vw,40px);margin:clamp(40px,4.6vw,72px) 0 0;font-size:var(--small);line-height:1.45}
+.arch-next dt{font-size:clamp(17px,1.25vw,20px);font-weight:600}
+.arch-next dd{margin:4px 0 0;color:var(--reading)}
+
+/* The wide drawings keep their smallest words readable: on a small laptop they reach past the text to the edge of the window. */
+@media(min-width:1000px) and (max-width:1239px){.arch-b section>.arch-fig{margin-inline:calc(20px - var(--gutter))}.arch-fig figcaption{grid-column:1/-1;margin-inline:calc(var(--gutter) - 20px)}}
+@media(max-width:999px){
+  .arch{--cols:minmax(0,1fr)}
+  .arch h1{font-size:clamp(46px,16.2vw,116px)}
+  .arch-top>*,.arch-b section>*,.arch-fig figcaption{grid-column:1!important}
+  .arch-facts{grid-row:auto;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:18px 24px}
+  .arch-toc{grid-area:auto;position:static}
+  .arch-toc ol{grid-template:repeat(4,auto)/1fr 1fr;grid-auto-flow:column;column-gap:36px}
+  .arch-toc a{padding:11px 0;color:var(--fg);font-size:clamp(17px,1.25vw,20px);translate:none!important}
+  .arch-toc a::before{display:none}
+  .arch-toc [aria-current]{font-weight:500}
+  .arch-b{grid-area:auto;margin-top:clamp(72px,9vw,96px)}
+  .arch-fig img{max-width:480px;margin-inline:auto}
+  .arch-next{grid-template-columns:1fr 1fr}
+}
+@media(max-width:699px){
+  .arch-facts{grid-template-columns:1fr 1fr}
+  .arch-toc ol{display:block}
+  .arch-pair,.arch-nums,.arch-next{grid-template-columns:minmax(0,1fr)}
+  .arch-qa>div{grid-template-columns:minmax(0,1fr)}
+  .arch-key{grid-template-columns:auto;justify-content:start}
+  .arch-tab,.arch-tab :is(tbody,tr,th,td,caption){display:block;width:auto}
+  .arch-tab th[scope=row]{padding:14px 0 0}
+  .arch-tab td{padding:2px 0 14px;border:0!important}
+  .arch-cmd{flex-direction:column;align-items:stretch;gap:14px;padding:18px 16px 16px}
+  .arch-end .button{flex:1 1 100%}
+}
+
+/* What moves: the title comes up once, a drawing settles as it is met, and the pill of integrations fills. Each is whole without it. */
+@media(prefers-reduced-motion:no-preference){
+  .arch h1{clip-path:inset(-.1em -.2em -.14em)}
+  .arch h1 span{animation:arch-up .9s var(--out) both}
+  .arch-top>:not(h1){animation:arch-in .7s var(--out) .12s both}
+  @supports (animation-timeline:view()){
+    .arch-fig picture{animation:arch-settle linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+    .arch-split i{transform-origin:0 50%;animation:arch-fill var(--out) both;animation-timeline:view();animation-range:entry 20% cover 38%}
+    .arch-nums dt{animation:arch-in var(--out) both;animation-timeline:view();animation-range:entry 0% entry 90%}
+  }
+}
+@keyframes arch-up{from{transform:translateY(104%)}}
+@keyframes arch-in{from{opacity:0;transform:translateY(18px)}}
+@keyframes arch-settle{from{transform:scale(.975)}}
+@keyframes arch-fill{from{transform:scaleX(0)}}
+@media print{.arch-toc,.arch-cmd button{display:none}}
