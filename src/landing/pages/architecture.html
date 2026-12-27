@@ -1,11 +1,11 @@
 <!-- The engineering essay (EXP-03). Its words: pill-tech/marketing, campaigns/exp-03-architecture-essay/architecture-essay.md. Its drawings: diagrams/
      beside it, built by diagrams/src/build.mjs and never edited by hand.
-     A note that starts [VERIFY ON v1.0.2 RELEASE COMMIT] marks what the signed v1.0.2 must be checked against before this page goes live.
-     The build leaves every note out of what ships, and ops/tests/architecture.test.mjs counts them. -->
+     Checked on 27 December 2026 against the signed v1.0.2 (pill-tech/pill at cb9478290e28, manifest_seq 3) and the live channels/stable.json.
+     The setup TUI and the installer's chooser are not in v1.0.2, so the page says nothing of them.
+     A note that starts [CHECK ON DEPLOY DAY] marks what can change before this page goes live. The build leaves every note out of what ships. -->
 <main id="main" class="doc arch">
   <header class="arch-top">
     <h1><span>Architecture</span></h1>
-    <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] title: this line, the page's title and its description name nothing the signed v1.0.2 lacks. None of them names the setup TUI. -->
     <p class="arch-say">How Pill coordinates parallel agents through one SQLite writer and keeps an answer whole when the hub is killed</p>
     <div class="arch-lead">
       <p>In one test we killed the hub in the middle of a 300-line answer. It was back in <b>31 ms</b>, and the answer arrived whole and in order. <a href="#gateway">See what kept it going</a>.</p>
@@ -29,7 +29,6 @@
         <li><a href="#isolation">Zero-credential microVMs</a></li>
         <li><a href="#harnesses">Official harnesses, audited integrations</a></li>
         <li><a href="#releases">Signed releases, zero telemetry</a></li>
-        <li><a href="#setup">One installer, one setup TUI</a></li>
         <li><a href="#limits">Limits, and what is not built yet</a></li>
         <li><a href="#run-it">Run it locally</a></li>
       </ol>
@@ -167,14 +166,13 @@
         <p>Every role runs on one account or one API provider per harness: your own subscription sign-in or API key. Credentials are held in <code>keys.db</code>, sealed with XChaCha20-Poly1305 under a 32-byte master key that comes from <code>PILL_MASTER_KEY_HEX</code>, a key file or your OS key store. OAuth refresh tokens stay on the hub, and nodes receive short-lived access tokens or keys the hub mints. The exception is Antigravity, whose client renews its token mid-turn, so its node may also hold the refresh token. The README sets out exactly when.</p>
 
         <h3>{{count}} opt-in integrations, zero inbound webhooks</h3>
-        <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] counts: these come from integrations-manifest.json. Run ops/sync-integrations.mjs against the release commit first. -->
         <div class="arch-split" aria-hidden="true"><i style="flex-grow:{{cli}}"></i><i style="flex-grow:{{localMcp}}"></i><i style="flex-grow:{{hostedMcp}}"></i></div>
         <dl class="arch-key">
           <div><dt>{{cli}}</dt><dd>open-source CLIs</dd></div>
           <div><dt>{{localMcp}}</dt><dd>open-source local MCP servers</dd></div>
           <div><dt>{{hostedMcp}}</dt><dd>official hosted MCP servers</dd></div>
         </dl>
-        <p>Pill ships <a href="{{p}}integrations/">{{count}} built-in integrations</a>, and {{open}} of them need no sign-in. Nothing installs, runs or connects until you turn it on and grant a named profile to a specific project at a capability tier: <code>read_only</code>, <code>standard</code> or <code>admin</code>. Every built-in carries an <code>AUDIT.md</code> beside its <code>pill-plugin.json</code>, pins exact upstream versions with SHA-256 archive checks, sets upstream telemetry opt-outs and blocks self-update flags.</p>
+        <p>Pill v1.0.2 ships {{count}} built-in integrations, and {{open}} of them need no sign-in. Our <a href="{{p}}integrations/">directory</a> describes {{listed}} of them so far. Nothing installs, runs or connects until you turn it on and grant a named profile to a specific project at a capability tier: <code>read_only</code>, <code>standard</code> or <code>admin</code>. Every built-in carries an <code>AUDIT.md</code> beside its <code>pill-plugin.json</code>, pins exact upstream versions with SHA-256 archive checks, sets upstream telemetry opt-outs and blocks self-update flags.</p>
         <p>There are zero inbound webhooks anywhere in Pill. Channels and integration triggers connect outward over SSE, WebSocket or long-poll, and backfill deterministically through <code>pill-trigger-engine</code>, so the hub never needs a public port.</p>
         <p>When a thread on another machine or in a cloud Sandbox calls a CLI whose credentials live on your workstation, the hub checks the project’s grant and routes the call back to the machine that holds them. That node runs the CLI in an empty folder made for the call, confined by its operating system.</p>
         <dl class="arch-qa">
@@ -193,7 +191,6 @@
       <section id="releases">
         <h2>Signed releases, zero telemetry</h2>
         <p>If a workspace holds your projects, local credentials and agent execution, “trust our CDN” is not an acceptable install story.</p>
-        <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] diagram 3: the `installers` field and the edge check it draws. -->
         <figure class="arch-fig">
           <picture class="on-dark"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d3-yubikey-supply-chain-mobile-dark.svg" width="360" height="1336"><img src="/assets/architecture/exp03-d3-yubikey-supply-chain-dark.svg" width="1600" height="900" alt="{{d3}}" loading="lazy" decoding="async"></picture>
           <picture class="on-light"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d3-yubikey-supply-chain-mobile-light.svg" width="360" height="1336"><img src="/assets/architecture/exp03-d3-yubikey-supply-chain-light.svg" width="1600" height="900" alt="{{d3}}" loading="lazy" decoding="async"></picture>
@@ -204,7 +201,6 @@
         <p>Every Pill release publishes a <code>release-manifest.json</code> signed by hardware YubiKeys pinned in <code>root.json</code> (<code>sk-ssh-ed25519@openssh.com</code>, and <code>webauthn-es256</code> on <code>release-sign.pill.dev</code>). Every root key requires a physical touch (<code>0x01</code>) and a PIN (<code>require_uv</code>, <code>0x04</code>), under the namespace <code>pill-release</code>. The manifest carries a <code>manifest_seq</code> that only goes up, against replays, and an <code>expires_at</code> time. Two choices make this verifiable without heavy dependencies.</p>
         <dl class="arch-qa">
           <div><dt>A manifest <code>sed</code> can read</dt><dd>The signature covers the manifest’s exact raw bytes, written with one top-level field and one artifact per line (<code>Manifest::render</code>). So <code>install.sh</code> can run <code>ssh-keygen -Y verify</code>, or <code>openssl</code> for WebAuthn, on the raw bytes <em>before</em> parsing them with plain <code>sed</code> and <code>grep</code>, without <code>jq</code>. It then checks archive size, SHA-256, tarball paths and symlinks, and each binary’s <code>--version</code>, and swaps binaries atomically. <code>pill-watchdog</code> rolls the hub back if a new build fails to come up.</dd></div>
-          <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] installers: releases.pill.dev/channels/stable.json names v1.0.2 with an `installers` map, and workers/site-analytics/src/releases.ts serves from it. -->
           <div><dt>WebCrypto at the edge</dt><dd>Starting with v1.0.2, the manifest’s <code>installers</code> map signs the exact SHA-256 of <code>install.sh</code> and <code>install.ps1</code>. When you ask pill.dev for either script, the Cloudflare Worker in front of it (<code>signature.ts</code>, pure WebCrypto, zero third-party packages) checks the manifest’s YubiKey signature, sequence and expiry, then the script’s own hash. Only a release script that passes is served. If none does, you get the copy deployed with this site, never the altered one.</dd></div>
         </dl>
         <p>The edge check covers those two scripts and nothing else. A <code>/dl/*</code> link is a redirect: the Worker takes the file’s address from the same signed manifest, or a pinned default, and does not hash the file itself. Archives and apps are checked where they land, by <code>install.sh</code>, <code>install.ps1</code> and Pill’s own updaters. A file you download yourself, you can <a href="https://github.com/pill-tech/pill/blob/main/pill/docs/reproducible-builds.md" data-outbound="architecture:builds">check by hand</a> against the signed manifest, <code>SHA256SUMS</code> and its SLSA provenance.</p>
@@ -212,7 +208,6 @@
         <h3>Zero telemetry, and what does reach us</h3>
         <p>No Pill app contains analytics SDKs, crash reporting or installation identifiers: not <code>pill-hub</code>, <code>pill-node</code>, <code>pill-gateway</code>, the <code>pill</code> CLI, the desktop shell or the mobile app. Every outbound call Pill can make is listed in <a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md" data-outbound="architecture:security">SECURITY.md</a>. A call missing from that list is a bug.</p>
         <p>These are the parts of our infrastructure most installs touch. The <a href="{{p}}privacy/">privacy policy</a> has the full list, including mobile interface updates, push notifications and the QuickBooks Online sign-in broker.</p>
-        <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] update checks: SECURITY.md on main has the desktop app checking about every hour as pill-desktop/<version>, where /privacy/ says once a day as ureq. The words below hold for both. /privacy/ and llms.txt must match v1.0.2 before this page links to them. -->
         <dl class="arch-qa">
           <div><dt>Update and runtime checks</dt><dd><code>pill-hub</code> asks <code>releases.pill.dev</code> at start and about every six hours on the stable track, naming only its release version (<code>pill-hub/&lt;version&gt;</code>). Turn that off with <code>PILL_HUB_RELEASE_CHECK_MS=0</code>, or point it at a mirror with <code>PILL_RELEASE_URL</code>. If our server is unreachable, stable hubs fall back to GitHub. The desktop app makes its own checks. No request carries an account, device or installation identifier. The server counts requests with keyed hashes of your IP address that rotate daily, weekly and monthly, and never stores the address. Isolated VM images are served without being counted.</dd></div>
           <div><dt>The <code>pill.link</code> relay</dt><dd>Optional, off by default, open source and self-hostable. It lets your phone or a remote browser reach your hub without opening a port. Client and hub run a forward-secret handshake: ephemeral X25519, an Ed25519 hub key pinned from your pairing link, HKDF-SHA256, then ChaCha20-Poly1305 (<code>PLK1</code>) or AES-256-GCM (<code>PLK2</code>) with strict 64-bit counters as nonces. The same protocol encrypts direct LAN connections. The relay carries ciphertext. It records connection events with a coarse traffic size under a one-way scrambled identifier, and never stores Hub IDs, IP addresses, keys or readable content.</dd></div>
@@ -222,44 +217,12 @@
         <p class="arch-hop"><a href="#arch-toc-t">Contents</a></p>
       </section>
 
-      <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] setup: this whole section. On main today install.sh has no chooser and the CLI has no `setup` or `pair`. If v1.0.2 ships
-           without them, take out the section and its line in the contents. Check every flag against the released script. -->
-      <section id="setup">
-        <h2>One installer, one setup TUI</h2>
-        <p>Setup had one avoidable friction point. Choosing between the desktop app, a CLI-only install, a hub service or joining a second Linux box meant reading four sections of the README and pasting <code>pill-hub cmd device.pair_link</code> by hand. In v1.0.2 one script covers all four, with a pure-Rust TUI compiled into the <code>pill</code> binary, static musl on Linux and universal on macOS.</p>
-        <div class="arch-cmd">
-          <pre><code>curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code></pre>
-          <button class="js" type="button" data-copy="curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash" aria-label="Copy the install command"><span>Copy</span></button>
-          <span class="live" role="status"></span>
-        </div>
-        <p>The supply-chain gate comes first. The script wraps everything in a <code>main "$@"</code> on its last line, so a truncated <code>curl | bash</code> runs nothing. It verifies the signed manifest, checks <code>manifest_seq</code> against rollback and the archive’s SHA-256 and paths, then reads <code>/dev/tty</code> for a chooser that knows your OS and whether it has a screen.</p>
-        <dl class="arch-qa">
-          <div><dt>Install the desktop app</dt><dd>Downloads and verifies the signed <code>.dmg</code> on macOS, or the <code>.deb</code>, <code>.rpm</code> or <code>.AppImage</code> on Linux, from that same manifest.</dd></div>
-          <div><dt>Run headless</dt><dd>Installs the signed binaries as hub and node, or hub only, and opens the setup TUI.</dd></div>
-          <div><dt>Join an existing hub</dt><dd>Installs the signed binaries and enrolls the machine as a persistent <code>systemd</code> or <code>launchd</code> service.</dd></div>
-        </dl>
-        <p>Every non-interactive flag stays for cloud-init and CI: <code>--hub</code>, <code>--hub-only</code>, <code>--desktop</code>, <code>--node</code>, <code>--cli-only</code>, <code>--service-user</code>, <code>--data</code>, <code>--clients</code>, <code>--uninstall-hub</code> and <code>--uninstall-node</code>.</p>
-
-        <h3>Setup and pairing, in the terminal</h3>
-        <p>Run <code>pill</code>, <code>pill setup</code> or <code>pill pair</code> at any time to come back to it.</p>
-        <dl class="arch-qa">
-          <div><dt>Hub and node, or hub only</dt><dd>One box runs both by default. Hub only (<code>PILL_HUB_LOCAL_NODE=off</code>) suits a small server that coordinates remote machines and cloud Sandboxes.</dd></div>
-          <div><dt>Persistent services</dt><dd>It configures and checks <code>systemd</code> units on Linux, with <code>loginctl enable-linger</code> guidance, <code>launchd</code> on macOS, or foreground mode in a container.</dd></div>
-          <div><dt>Remote access, live</dt><dd>It wires up Tailscale (one keypress for <code>tailscale serve --bg</code>), the <code>pill.link</code> relay, custom HTTPS or localhost only, without restarting the hub.</dd></div>
-          <div><dt>Pairing by QR code</dt><dd>It draws a scannable QR code from Unicode half-blocks beside a one-time link, watches for the request, and lets you approve or deny the phone or browser with one keypress.</dd></div>
-        </dl>
-
-        <h3>The trade-off: trusting the local socket</h3>
-        <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] socket: hub/src/socket.rs lets the local key alone run these four, and SECURITY.md says so. On main today SECURITY.md says three of them need a signed-in device. -->
-        <p>To pair from the terminal without inventing a second PIN prompt, the hub accepts <code>device.pair_link</code>, <code>device.approve_pairing</code>, <code>device.deny_pairing</code> and <code>workspace.set_connection</code> from the local TUI, over a Unix socket only your OS user can open. Answering an Ask, standing approvals, remote commands and speaking as you on a channel still need a signed-in device. <code>SECURITY.md</code> documents that trade-off.</p>
-      </section>
-
       <section id="limits">
         <h2>Limits, and what is not built yet</h2>
         <p>Architecture essays that omit failure modes are marketing copy in disguise. Here is where Pill has real boundaries today.</p>
         <dl class="arch-qa">
           <div><dt>Windows is CLI only</dt><dd>Desktop installers ship for macOS (universal <code>.dmg</code>, or Homebrew cask <code>pill-tech/tap/pill</code>) and Linux (<code>.deb</code>, <code>.rpm</code> and <code>.AppImage</code>, for x86_64 and ARM64). On Windows, <code>install.ps1</code> installs CLI binaries only. There is no Windows desktop app yet, and plugins there run in a Job object without OS-level confinement.</dd></div>
-          <!-- [VERIFY ON v1.0.2 RELEASE COMMIT] stores: F-Droid, Xiaomi GetApps, App Store and Google Play, each as it stands on the day this goes live. -->
+          <!-- [CHECK ON DEPLOY DAY] stores: on 27 December 2026 F-Droid and Xiaomi GetApps have the app, and the App Store and Google Play do not. -->
           <div><dt>Mobile is a companion</dt><dd>Android is live on <a href="https://fdroid.pill.dev/" data-outbound="architecture:fdroid">Pill’s F-Droid repository</a>, in a build without push notifications, and on Xiaomi GetApps. Check the <a href="https://github.com/pill-tech/pill/releases" data-outbound="architecture:releases">release page</a> for the App Store and Google Play before you count on either.</dd></div>
           <div><dt>Host threads run as you</dt><dd>On your workstation, outside an Isolated VM or cloud Sandbox, the approval floor constrains Pill’s own tools, not a shell running as your OS user. Put untrusted code in an Isolated VM or a cloud Sandbox.</dd></div>
           <div><dt>SQLite scales up, not out</dt><dd><code>pill-record</code> is sized for one person or a small team: about 300 concurrent threads across 20 or more machines, 2,000 events a second sustained, and 10,000 or more stored threads. That keeps deployment to one binary and zero external databases. A multi-tenant hosted service would need a server database behind <code>RecordStore</code>, which is not built.</dd></div>

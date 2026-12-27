@@ -1,5 +1,5 @@
 // The engineering essay at /architecture/ as it ships: found by crawlers, linked from Support, in step with its drawings and with the integrations,
-// held apart from every other page, and with what v1.0.2 must still confirm marked in its source and nowhere else.
+// held apart from every other page, and saying nothing the signed v1.0.2 does not have.
 // Standard library only. Run: node --test ops/tests/architecture.test.mjs
 
 import assert from 'node:assert/strict';
@@ -37,15 +37,13 @@ test('JSON-LD is a TechArticle under the title the page shows, and the way to it
   assert.equal(article.headline, plain(main.match(/<p class="arch-say">([\s\S]*?)<\/p>/)[1]));
   assert.deepEqual([article.author['@id'], article.publisher['@id'], article.isPartOf['@id'], article.about['@id']], ['organization', 'organization', 'website', 'software'].map(i => `https://pill.dev/#${i}`));
   assert.equal(article.author.name, 'Pill Technologies OÜ');
-  // The day it goes live is set with the release that takes it live. Until then it claims none.
-  if ('datePublished' in article) assert.match(article.datePublished, /^20\d\d-[01]\d-[0-3]\d$/);
+  assert.match(article.datePublished, /^20\d\d-[01]\d-[0-3]\d$/);
   assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'Home', 'https://pill.dev/'], [2, 'Architecture', URL_]]);
 });
 
-test('what v1.0.2 must confirm is marked in the source, once each, and never ships', () => {
-  const marks = [...source.matchAll(/<!-- \[VERIFY ON v1\.0\.2 RELEASE COMMIT\] ([a-z0-9 ]+):/g)].map(m => m[1]);
-  assert.deepEqual(marks, ['title', 'counts', 'diagram 3', 'installers', 'update checks', 'setup', 'socket', 'stores']);
-  for (const f of [page, read('public/assets/architecture.css'), read('public/assets/architecture.js'), read('public/llms.txt')]) assert.ok(!/VERIFY|RELEASE COMMIT/.test(f));
+test('only the app stores are left to check on the day, and no note ships', () => {
+  assert.deepEqual([...source.matchAll(/<!-- \[([A-Z][^\]]+)\] ([a-z0-9 ]+):/g)].map(m => m.slice(1)), [['CHECK ON DEPLOY DAY', 'stores']]);
+  for (const f of [page, read('public/assets/architecture.css'), read('public/assets/architecture.js'), read('public/llms.txt')]) assert.ok(!/VERIFY|RELEASE COMMIT|DEPLOY DAY/.test(f));
   assert.ok(!page.includes('{{') && !/<!--/.test(main));
 });
 
@@ -86,17 +84,23 @@ test('each drawing comes in both themes and both layouts, says what it draws, an
   assert.equal(readdirSync(join(root, 'public/assets/architecture')).length, 12);
 });
 
-test('its counts are the integrations’ own, so a sync moves them', () => {
-  const list = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations, of = m => list.filter(e => e.mode === m).length;
-  const n = {count: list.length, cli: of('cli'), localMcp: of('stdio_mcp'), hostedMcp: of('remote_mcp'), open: list.filter(e => e.sign_in.every(s => s === 'none')).length};
-  for (const w of [`${n.count} opt-in integrations`, `${n.cli}open-source CLIs`, `${n.localMcp}open-source local MCP servers`, `${n.hostedMcp}official hosted MCP servers`, `${n.count} built-in integrations, and ${n.open} of them need no sign-in`]) assert.ok(words.includes(w), w);
+test('it counts what v1.0.2 offers, and says how many of those the directory describes', () => {
+  const n = {count: 246, cli: 120, localMcp: 25, hostedMcp: 101, open: 80}, listed = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
+  assert.equal(n.cli + n.localMcp + n.hostedMcp, n.count);
+  assert.ok(listed < n.count, 'the directory has caught up: take SHIPPED out of ops/build-flagship.mjs, and the line on the directory out of the essay');
+  for (const w of [`${n.count} opt-in integrations`, `${n.cli}open-source CLIs`, `${n.localMcp}open-source local MCP servers`, `${n.hostedMcp}official hosted MCP servers`, `ships ${n.count} built-in integrations, and ${n.open} of them need no sign-in`, `Our directory describes ${listed} of them so far`]) assert.ok(words.includes(w), w);
   assert.deepEqual([...main.matchAll(/<i style="flex-grow:(\d+)">/g)].map(m => +m[1]), [n.cli, n.localMcp, n.hostedMcp]);
   assert.ok(!/\b\d+ (?:built-in|opt-in|open-source|official hosted)/.test(source), 'a count is typed in by hand');
 });
 
+test('it says nothing of a setup screen, a chooser or a pairing command, which v1.0.2 does not have', () => {
+  assert.ok(!/\bTUI\b|chooser|pill (?:setup|pair)\b|--(?:hub-only|desktop|node|cli-only|uninstall-node)\b|device\.pair_link/.test(words));
+  assert.ok(!main.includes('#setup') && !main.includes('id="setup"'));
+});
+
 test('the command copied is the command shown, and the one install button is counted by its name', () => {
   const boxes = [...main.matchAll(/<div class="arch-cmd">\s*<pre[^>]*><code[^>]*>([^<]+)<\/code><\/pre>\s*<button [^>]*data-copy="([^"]+)"/g)];
-  assert.equal(boxes.length, 2);
+  assert.equal(boxes.length, 1);
   for (const [, shown, copied] of boxes) { assert.equal(copied, shown); assert.match(copied, /^curl .*https:\/\/pill\.dev\/install\.sh \| bash$/); }
   assert.deepEqual([...main.matchAll(/<a\b[^>]*\bhref="\/#download"[^>]*>/g)].map(m => m[0].match(/data-track="([^"]+)"/)?.[1]), ['cta:architecture-install']);
   assert.equal(main.split('class="button signal"').length, 2);

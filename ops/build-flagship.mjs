@@ -69,13 +69,18 @@ const BUNDLES = {
   'assets/integrations.json': INT.index,
 };
 // How many integrations are built in, how many ask for no sign-in and how many connect each way, wherever a page says it.
-const counted = s => s
-  .replaceAll('{{count}}', INT.count)
-  .replaceAll('{{open}}', INT.open)
-  .replaceAll('{{cli}}', INT.cli)
-  .replaceAll('{{localMcp}}', INT.localMcp)
-  .replaceAll('{{hostedMcp}}', INT.hostedMcp)
-  .replaceAll('{{mcp}}', INT.mcp);
+const counted = (s, n = INT) => s
+  .replaceAll('{{count}}', n.count)
+  .replaceAll('{{open}}', n.open)
+  .replaceAll('{{cli}}', n.cli)
+  .replaceAll('{{localMcp}}', n.localMcp)
+  .replaceAll('{{hostedMcp}}', n.hostedMcp)
+  .replaceAll('{{mcp}}', n.mcp)
+  .replaceAll('{{listed}}', INT.count);
+// The essay counts what the stable v1.0.2 offers (pill-tech/pill at cb9478290e28, without what is staged for Redpill alone). The site's own data is
+// still v1.0.1's: a sync would change the home page, the directory and the comparisons, which are held as they are until 9 January 2027 to be
+// measured. That sync takes this out, and the essay's line on what the directory describes.
+const SHIPPED = {count: 246, open: 80, cli: 120, localMcp: 25, hostedMcp: 101, mcp: 126};
 const versioned = f => `/${f}?v=${sha(BUNDLES[f])}`;
 // The site's own cookieless analytics (workers/site-analytics), hand-written in public/assets/.
 const ANALYTICS = `<script defer src="/assets/analytics.js?v=${sha(rd(join(pub, 'assets/analytics.js'), 'utf8'))}"></script>`;
@@ -111,7 +116,7 @@ const PAGES = [
   {key: 'compare/agent-workflows', file: 'compare/agent-workflows/index.html', title: 'Pill vs. CrewAI and Devin: AI agent workflows', crumb: 'Compare AI agent workflows', desc: 'Compare Pill, CrewAI and Devin on one bug, from report to release: where you report it, who runs the handoffs, how failed tests loop back and who signs off.', analytics: true, deferLlms: true,
     article: {headline: 'Compare AI agent workflows: Pill vs. CrewAI and Devin', date: '2026-12-28', about: [{name: 'CrewAI', url: 'https://docs.crewai.com/'}, {name: 'Devin', url: 'https://docs.devin.ai/'}]}},
   // `published` is the day it goes live (YYYY-MM-DD), for the article's structured data. It is set with the release that takes it live.
-  {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: null},
+  {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: '2026-12-27'},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
@@ -196,7 +201,7 @@ function page(pg) {
   const ogTitle = pg.key === 'home' ? 'Pill' : pg.title;
   const url = pageUrl(pg);
   const fill = s => {
-    let t = counted(s).replaceAll('{{p}}', '/').replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
+    let t = counted(s, pg.essay ? SHIPPED : INT).replaceAll('{{p}}', '/').replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
     for (const [k, v] of Object.entries(SVG)) t = t.replaceAll(`<!--${k}-->`, v);
     for (const [k, v] of drawn) t = t.replaceAll(k, () => v);
     return t;

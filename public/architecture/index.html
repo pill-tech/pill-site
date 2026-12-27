@@ -69,7 +69,8 @@
         "url": "https://pill.dev"
       },
       "image": "https://pill.dev/assets/og.png",
-      "isAccessibleForFree": true
+      "isAccessibleForFree": true,
+      "datePublished": "2026-12-27"
     },
     {
       "@type": "BreadcrumbList",
@@ -142,7 +143,6 @@
         <li><a href="#isolation">Zero-credential microVMs</a></li>
         <li><a href="#harnesses">Official harnesses, audited integrations</a></li>
         <li><a href="#releases">Signed releases, zero telemetry</a></li>
-        <li><a href="#setup">One installer, one setup TUI</a></li>
         <li><a href="#limits">Limits, and what is not built yet</a></li>
         <li><a href="#run-it">Run it locally</a></li>
       </ol>
@@ -279,14 +279,14 @@
         <p>Roles in <span class="nm" translate="no">Pill</span> follow model strengths rather than fake job titles. Each role binds a model, a harness and an effort level: one model family for implementation, say, another for independent adversarial review, another for copy or browser tasks.</p>
         <p>Every role runs on one account or one API provider per harness: your own subscription sign-in or API key. Credentials are held in <code translate="no">keys.db</code>, sealed with XChaCha20-Poly1305 under a 32-byte master key that comes from <code translate="no">PILL_MASTER_KEY_HEX</code>, a key file or your OS key store. OAuth refresh tokens stay on the hub, and nodes receive short-lived access tokens or keys the hub mints. The exception is Antigravity, whose client renews its token mid-turn, so its node may also hold the refresh token. The README sets out exactly when.</p>
 
-        <h3>240 opt-in integrations, zero inbound webhooks</h3>
-        <div class="arch-split" aria-hidden="true"><i style="flex-grow:114"></i><i style="flex-grow:25"></i><i style="flex-grow:101"></i></div>
+        <h3>246 opt-in integrations, zero inbound webhooks</h3>
+        <div class="arch-split" aria-hidden="true"><i style="flex-grow:120"></i><i style="flex-grow:25"></i><i style="flex-grow:101"></i></div>
         <dl class="arch-key">
-          <div><dt>114</dt><dd>open-source CLIs</dd></div>
+          <div><dt>120</dt><dd>open-source CLIs</dd></div>
           <div><dt>25</dt><dd>open-source local MCP servers</dd></div>
           <div><dt>101</dt><dd>official hosted MCP servers</dd></div>
         </dl>
-        <p><span class="nm" translate="no">Pill</span> ships <a href="/integrations/">240 built-in integrations</a>, and 80 of them need no sign-in. Nothing installs, runs or connects until you turn it on and grant a named profile to a specific project at a capability tier: <code translate="no">read_only</code>, <code translate="no">standard</code> or <code translate="no">admin</code>. Every built-in carries an <code translate="no">AUDIT.md</code> beside its <code translate="no">pill-plugin.json</code>, pins exact upstream versions with SHA-256 archive checks, sets upstream telemetry opt-outs and blocks self-update flags.</p>
+        <p><span class="nm" translate="no">Pill</span> v1.0.2 ships 246 built-in integrations, and 80 of them need no sign-in. Our <a href="/integrations/">directory</a> describes 240 of them so far. Nothing installs, runs or connects until you turn it on and grant a named profile to a specific project at a capability tier: <code translate="no">read_only</code>, <code translate="no">standard</code> or <code translate="no">admin</code>. Every built-in carries an <code translate="no">AUDIT.md</code> beside its <code translate="no">pill-plugin.json</code>, pins exact upstream versions with SHA-256 archive checks, sets upstream telemetry opt-outs and blocks self-update flags.</p>
         <p>There are zero inbound webhooks anywhere in <span class="nm" translate="no">Pill</span>. Channels and integration triggers connect outward over SSE, WebSocket or long-poll, and backfill deterministically through <code translate="no">pill-trigger-engine</code>, so the hub never needs a public port.</p>
         <p>When a thread on another machine or in a cloud Sandbox calls a CLI whose credentials live on your workstation, the hub checks the project’s grant and routes the call back to the machine that holds them. That node runs the CLI in an empty folder made for the call, confined by its operating system.</p>
         <dl class="arch-qa">
@@ -329,35 +329,6 @@
           <div><dt>This website</dt><dd>Zero cookies, and zero third-party analytics or ad scripts. Visits are counted in aggregate by our own Worker, with hashes whose salt changes every day.</dd></div>
         </dl>
         <p class="arch-hop"><a href="#arch-toc-t">Contents</a></p>
-      </section>
-
-      <section id="setup">
-        <h2>One installer, one setup TUI</h2>
-        <p>Setup had one avoidable friction point. Choosing between the desktop app, a CLI-only install, a hub service or joining a second Linux box meant reading four sections of the README and pasting <code translate="no">pill-hub cmd device.pair_link</code> by hand. In v1.0.2 one script covers all four, with a pure-Rust TUI compiled into the <code translate="no">pill</code> binary, static musl on Linux and universal on macOS.</p>
-        <div class="arch-cmd">
-          <pre translate="no"><code translate="no">curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code></pre>
-          <button class="js" type="button" data-copy="curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash" aria-label="Copy the install command"><span>Copy</span></button>
-          <span class="live" role="status"></span>
-        </div>
-        <p>The supply-chain gate comes first. The script wraps everything in a <code translate="no">main "$@"</code> on its last line, so a truncated <code translate="no">curl | bash</code> runs nothing. It verifies the signed manifest, checks <code translate="no">manifest_seq</code> against rollback and the archive’s SHA-256 and paths, then reads <code translate="no">/dev/tty</code> for a chooser that knows your OS and whether it has a screen.</p>
-        <dl class="arch-qa">
-          <div><dt>Install the desktop app</dt><dd>Downloads and verifies the signed <code translate="no">.dmg</code> on macOS, or the <code translate="no">.deb</code>, <code translate="no">.rpm</code> or <code translate="no">.AppImage</code> on Linux, from that same manifest.</dd></div>
-          <div><dt>Run headless</dt><dd>Installs the signed binaries as hub and node, or hub only, and opens the setup TUI.</dd></div>
-          <div><dt>Join an existing hub</dt><dd>Installs the signed binaries and enrolls the machine as a persistent <code translate="no">systemd</code> or <code translate="no">launchd</code> service.</dd></div>
-        </dl>
-        <p>Every non-interactive flag stays for cloud-init and CI: <code translate="no">--hub</code>, <code translate="no">--hub-only</code>, <code translate="no">--desktop</code>, <code translate="no">--node</code>, <code translate="no">--cli-only</code>, <code translate="no">--service-user</code>, <code translate="no">--data</code>, <code translate="no">--clients</code>, <code translate="no">--uninstall-hub</code> and <code translate="no">--uninstall-node</code>.</p>
-
-        <h3>Setup and pairing, in the terminal</h3>
-        <p>Run <code translate="no">pill</code>, <code translate="no">pill setup</code> or <code translate="no">pill pair</code> at any time to come back to it.</p>
-        <dl class="arch-qa">
-          <div><dt>Hub and node, or hub only</dt><dd>One box runs both by default. Hub only (<code translate="no">PILL_HUB_LOCAL_NODE=off</code>) suits a small server that coordinates remote machines and cloud Sandboxes.</dd></div>
-          <div><dt>Persistent services</dt><dd>It configures and checks <code translate="no">systemd</code> units on Linux, with <code translate="no">loginctl enable-linger</code> guidance, <code translate="no">launchd</code> on macOS, or foreground mode in a container.</dd></div>
-          <div><dt>Remote access, live</dt><dd>It wires up Tailscale (one keypress for <code translate="no">tailscale serve --bg</code>), the <code translate="no">pill.link</code> relay, custom HTTPS or localhost only, without restarting the hub.</dd></div>
-          <div><dt>Pairing by QR code</dt><dd>It draws a scannable QR code from Unicode half-blocks beside a one-time link, watches for the request, and lets you approve or deny the phone or browser with one keypress.</dd></div>
-        </dl>
-
-        <h3>The trade-off: trusting the local socket</h3>
-        <p>To pair from the terminal without inventing a second PIN prompt, the hub accepts <code translate="no">device.pair_link</code>, <code translate="no">device.approve_pairing</code>, <code translate="no">device.deny_pairing</code> and <code translate="no">workspace.set_connection</code> from the local TUI, over a Unix socket only your OS user can open. Answering an Ask, standing approvals, remote commands and speaking as you on a channel still need a signed-in device. <code translate="no">SECURITY.md</code> documents that trade-off.</p>
       </section>
 
       <section id="limits">

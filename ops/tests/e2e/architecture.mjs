@@ -162,15 +162,13 @@ const act = () => all([
   ...[['desktop', DESKTOP], ['phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}]].flatMap(([size, options]) => [
     [`the command is copied, on a ${size}`, {...options, permissions: ['clipboard-read', 'clipboard-write']}, async (p, events) => {
       await p.goto(SITE + PATH, {waitUntil: 'load'});
-      for (const n of [0, 1]) {
-        const button = p.locator('.arch-cmd button').nth(n);
-        assert.ok((await button.boundingBox()).height >= 44);
-        await button.click();
-        await p.waitForFunction(n => document.querySelectorAll('.arch-cmd button')[n].textContent === 'Copied', n);
-        assert.equal(await p.evaluate(() => navigator.clipboard.readText()), COMMAND);
-        await p.waitForFunction(n => document.querySelectorAll('.arch-cmd button')[n].textContent === 'Copy', n);
-      }
-      assert.deepEqual(events.filter(e => e.event === 'copy').map(e => [e.target, e.path]), [['install_sh', PATH], ['install_sh', PATH]]);
+      const button = p.locator('.arch-cmd button');
+      assert.ok((await button.boundingBox()).height >= 44);
+      await button.click();
+      await p.waitForFunction(() => document.querySelector('.arch-cmd button').textContent === 'Copied');
+      assert.equal(await p.evaluate(() => navigator.clipboard.readText()), COMMAND);
+      await p.waitForFunction(() => document.querySelector('.arch-cmd button').textContent === 'Copy');
+      assert.deepEqual(events.filter(e => e.event === 'copy').map(e => [e.target, e.path]), [['install_sh', PATH]]);
     }],
     [`the install is counted and lands on the download, on a ${size}`, options, async (p, events) => {
       await p.goto(SITE + PATH, {waitUntil: 'load'});

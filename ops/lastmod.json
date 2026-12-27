@@ -4,8 +4,8 @@
     "date": "2026-12-28"
   },
   "privacy": {
-    "sha": "ec7d8751",
-    "date": "2026-12-26"
+    "sha": "d2b9feaf",
+    "date": "2026-12-28"
   },
   "support": {
     "sha": "52cd3a56",
@@ -32,7 +32,7 @@
     "date": "2026-12-28"
   },
   "architecture": {
-    "sha": "d9ad88f2",
+    "sha": "81c386a2",
     "date": "2026-12-28"
   },
   "integrations": {
