@@ -1,18 +1,19 @@
 /* The engineering essay at /architecture/. A file of its own that no other page loads: site.css is named by its hash in every page, so a rule there would
    change them all. It stands on .doc (pages.css) for the page's width, its links and its code face, and on the shared tokens for both themes.
    Two columns run the length of the page: the contents, and the text. Words keep to a reading measure, lists and tables take the whole
-   text column, and the three drawings take the whole page. */
+   text column, and the three drawings take the whole window. */
 .arch{--read:34.5em;--cols:minmax(0,3fr) minmax(0,9fr);--lane:clamp(32px,4.6vw,76px);--ground:light-dark(#f4f4f1,#121311);--mono:"JetBrains Mono",monospace;display:block;padding-block:clamp(40px,4.6vw,76px) var(--pad);font-size:clamp(17px,1.25vw,20px);line-height:1.56}
 .arch-top,.arch-in,.arch-b,.arch-b section,.arch-fig{display:grid;grid-template-columns:var(--cols);column-gap:var(--lane)}
 
 /* The first screen is words alone. */
-.arch h1{grid-column:1/-1;font-size:clamp(52px,9.4vw,144px);line-height:.94;letter-spacing:-.058em}
+/* The title is set to the width of the page at every size, as it is on a phone. */
+.arch h1{grid-column:1/-1;margin-left:-.028em;font-size:min(15.75vw,248px);line-height:.94;letter-spacing:-.036em}
 .arch h1 span{display:inline-block}
 .arch-say{max-width:27em;font-size:clamp(24px,2.3vw,36px);font-weight:600;line-height:1.2;letter-spacing:-.032em;color:var(--fg);text-wrap:pretty}
 .arch-top .arch-say,.arch-lead{grid-column:2}
-.arch-top .arch-say{margin-top:clamp(28px,3.6vw,56px)}
+.arch-top .arch-say{margin-top:clamp(24px,3vw,48px)}
 .arch-lead{margin-top:clamp(20px,2vw,32px)}
-.arch-facts{grid-column:1;grid-row:2/span 2;display:grid;align-content:start;gap:18px;margin:clamp(34px,4vw,64px) 0 0;font-size:var(--small);line-height:1.4}
+.arch-facts{grid-column:1;grid-row:2/span 2;display:grid;align-content:start;gap:18px;margin:clamp(30px,3.4vw,56px) 0 0;font-size:var(--small);line-height:1.4}
 .arch-facts dt{color:var(--dim)}
 .arch-facts dd{margin:2px 0 0;font-weight:560;overflow-wrap:anywhere}
 
@@ -21,12 +22,16 @@
 .arch-toc{display:block;grid-area:1/1;position:sticky;top:calc(var(--top-h) + 28px);z-index:1;align-self:start;font-size:var(--small);line-height:1.3;transition:opacity .2s}
 .arch-toc p{color:var(--dim)}
 .arch-toc ol{display:grid;margin:8px 0 0;padding:0;list-style:none}
-.arch-toc a{position:relative;display:block;padding:7px 0;color:var(--dim);font-weight:500;text-decoration:none;text-wrap:balance;transition:color .18s,translate .3s var(--out)}
-.arch-toc a::before{content:"";position:absolute;left:-16px;top:.72em;width:6px;height:calc(100% - 1.18em);min-height:16px;border-radius:9px;background:var(--fg);opacity:0;scale:1 .3;transition:opacity .18s,scale .3s var(--out)}
+.arch-toc a{position:relative;display:block;width:fit-content;margin-inline:-8px;padding:7px 8px;border-radius:10px;color:var(--dim);font-weight:500;text-decoration:none;text-wrap:balance;transition:color .18s,translate .3s var(--out)}
+.arch-toc a:focus-visible{outline-offset:-2px}
+.arch-toc a::before{content:"";position:absolute;left:-8px;top:.72em;width:6px;height:calc(100% - 1.18em);min-height:16px;border-radius:9px;background:var(--fg);opacity:0;scale:1 .3;transition:opacity .18s,scale .3s var(--out)}
 .arch-toc [aria-current]{color:var(--fg);font-weight:600;translate:16px}
 .arch-toc [aria-current]::before{opacity:1;scale:1}
 @media(hover:hover){.arch-toc a:hover{color:var(--fg)}}
-.arch-toc.under:not(:focus-within){opacity:0;pointer-events:none}
+.arch-toc.under:not(:has(:focus-visible)){opacity:0;pointer-events:none}
+/* A key pressed into the contents while a drawing is over them brings them up in front, on a ground of their own, until focus leaves. */
+.arch-toc.under:has(:focus-visible){z-index:3}
+.arch-toc.under:has(:focus-visible)::before{content:"";position:absolute;inset:-20px -20px -16px -28px;z-index:-1;border-radius:24px;background:var(--bg);box-shadow:0 20px 48px -16px rgb(0 0 0/.3)} /* taste-skill-ignore: it floats over the drawing */
 
 .arch-b{grid-area:1/1/2/-1}
 .arch-b section{grid-column:1/-1}
@@ -53,18 +58,34 @@
 
 /* A list read down its names. */
 .arch-qa{display:grid;gap:clamp(20px,1.8vw,28px);margin:clamp(26px,2.4vw,38px) 0 clamp(12px,1vw,16px)}
-.arch-qa>div{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr);gap:4px clamp(20px,2.2vw,36px)}
+.arch-qa>div{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr);gap:4px clamp(20px,2.2vw,36px);align-items:baseline}
 .arch-qa dt{font-weight:600;line-height:1.36;text-wrap:balance}
-.arch-qa dd{margin:0;color:var(--reading);max-width:var(--read)}
+.arch-qa dd{margin:0;color:var(--reading);max-width:var(--read);text-wrap:pretty}
 .arch-pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,3.6vw,60px);margin-block:clamp(22px,2.2vw,34px) clamp(14px,1.4vw,22px)}
 .arch-pair p{margin-top:.6em}
 .arch .doc-steps{gap:16px;max-width:var(--read);margin-top:clamp(22px,2vw,32px);color:var(--reading)}
 
-/* A drawing, on its own ground. Below 1000px it is the tall one, centred on that ground at the size it was drawn for. */
-.arch-b section>.arch-fig{grid-column:1/-1;position:relative;z-index:2;margin:clamp(34px,3.6vw,60px) 0 clamp(20px,2vw,32px);padding-block:14px;background:var(--bg)}
-.arch-fig picture{grid-column:1/-1;overflow:hidden;border-radius:20px;background:var(--ground)}
+/* A drawing, on a ground that runs from one edge of the window to the other. Its panels start 48 of its 1600 (14 of 360 where it is the tall one)
+   in from its side, so it is set wider by that much, and they stand on the page's own columns. */
+.arch-b section>.arch-fig{grid-column:1/-1;position:relative;z-index:2;margin:clamp(44px,4.8vw,80px) 0 clamp(28px,3vw,48px);padding-block:clamp(4px,.8vw,14px) clamp(28px,3vw,48px);border-image:conic-gradient(var(--ground) 0 0) fill 0//0 100vw} /* taste-skill-ignore: one flat colour */
+.arch-fig picture{grid-column:1/-1;margin-inline:calc(-100%*48/1504)}
 .arch-fig img{width:100%;height:auto}
-.arch-fig figcaption{grid-column:2;max-width:62ch;margin-top:16px;font-size:var(--small);line-height:1.45;color:var(--dim)}
+.arch-fig figcaption{grid-column:2;display:flex;align-items:baseline;justify-content:space-between;gap:12px 32px;margin-top:4px;font-size:var(--small);line-height:1.45;color:var(--dim)}
+.arch-fig figcaption span{max-width:46em;text-wrap:balance}
+.arch-fig button{flex:none;min-height:44px;color:var(--fg);font-weight:600;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
+/* The same drawing as large as it was drawn, or as the window, to be moved about in. */
+.arch-zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--ground);color:var(--fg)}
+.arch-zoom[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.arch-zoom>:first-child{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:14px var(--gutter);font-size:var(--small);line-height:1.45}
+.arch-zoom button{flex:none;min-height:44px;padding:0 22px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600}
+.arch-zoom>:last-child{overflow:auto;overscroll-behavior:contain}
+.arch-zoom>:last-child:focus-visible{outline-offset:-3px}
+.arch-zoom img{width:max(100%,1600px);max-width:none;height:auto}
+:root:has(.arch-zoom[open]){overflow:hidden}
+@media(hover:hover) and (min-width:1000px){:root.ready .arch-fig img{cursor:zoom-in}}
+
+/* On a phone the contents are left behind. At the end of a long part this leads back to them, and on to the install. */
+.arch-hop{display:none}
 
 /* Two measurements, large. */
 .arch-nums{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,3.6vw,60px);margin:clamp(30px,3vw,48px) 0 clamp(14px,1.2vw,20px)}
@@ -89,8 +110,8 @@
 .arch-split i:nth-child(1),.arch-key div:nth-child(1){--tone:var(--fg)}
 .arch-split i:nth-child(2),.arch-key div:nth-child(2){--tone:light-dark(#8a8c84,#8b8d85)}
 .arch-split i:nth-child(3),.arch-key div:nth-child(3){--tone:light-dark(#cbccc5,#41423e)}
-.arch-key{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px 28px;margin:18px 0 clamp(14px,1.4vw,22px)}
-.arch-key div{display:flex;align-items:baseline;gap:.5em}
+.arch-key{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 clamp(14px,1.4vw,22px)}
+.arch-key div{display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
 .arch-key dt{display:flex;align-items:baseline;gap:.6em;font-weight:600}
 .arch-key dt::before{content:"";width:20px;height:10px;border-radius:9px}
 .arch-key dd{margin:0;color:var(--reading)}
@@ -107,24 +128,29 @@
 .arch-end .arch-cmd{background:var(--bg)}
 .arch-end .actions{flex-wrap:wrap;gap:12px;max-width:none;margin-top:clamp(20px,1.8vw,28px)}
 .arch-end .button{text-decoration:none}
+/* One loud button. The other is as quiet as the ground allows. */
+.arch-end .button:not(.signal){background:var(--control);color:var(--fg)}
 .arch-next{display:grid;grid-template-columns:repeat(4,1fr);gap:24px clamp(20px,2.4vw,40px);margin:clamp(40px,4.6vw,72px) 0 0;font-size:var(--small);line-height:1.45}
 .arch-next dt{font-size:clamp(17px,1.25vw,20px);font-weight:600}
-.arch-next dd{margin:4px 0 0;color:var(--reading)}
+.arch-next dd{margin:4px 0 0;color:var(--reading);text-wrap:balance}
 
-/* The wide drawings keep their smallest words readable: on a small laptop they reach past the text to the edge of the window. */
-@media(min-width:1000px) and (max-width:1239px){.arch-b section>.arch-fig{margin-inline:calc(20px - var(--gutter))}.arch-fig figcaption{grid-column:1/-1;margin-inline:calc(var(--gutter) - 20px)}}
+/* On a small laptop a drawing takes the whole window, so its smallest words stay readable. */
+@media(min-width:1000px) and (max-width:1239px){.arch-fig picture{margin-inline:calc(-1*var(--gutter))}}
 @media(max-width:999px){
   .arch{--cols:minmax(0,1fr)}
-  .arch h1{font-size:clamp(46px,16.2vw,116px)}
   .arch-top>*,.arch-b section>*,.arch-fig figcaption{grid-column:1!important}
   .arch-facts{grid-row:auto;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:18px 24px}
   .arch-toc{grid-area:auto;position:static}
   .arch-toc ol{grid-template:repeat(4,auto)/1fr 1fr;grid-auto-flow:column;column-gap:36px}
-  .arch-toc a{padding:11px 0;color:var(--fg);font-size:clamp(17px,1.25vw,20px);translate:none!important}
+  .arch-toc a{padding-block:11px;color:var(--fg);font-size:clamp(17px,1.25vw,20px);translate:none!important}
   .arch-toc a::before{display:none}
   .arch-toc [aria-current]{font-weight:500}
   .arch-b{grid-area:auto;margin-top:clamp(72px,9vw,96px)}
+  .arch-fig picture{margin-inline:calc(-100%*14/332)}
   .arch-fig img{max-width:480px;margin-inline:auto}
+  .arch-fig button{display:none}
+  .arch-b section>.arch-hop{display:flex;gap:10px;margin-top:clamp(36px,5vw,48px)}
+  .arch .arch-hop a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--surface);color:var(--fg);font-size:var(--small);font-weight:560;text-decoration:none}
   .arch-next{grid-template-columns:1fr 1fr}
 }
 @media(max-width:699px){
@@ -132,11 +158,16 @@
   .arch-toc ol{display:block}
   .arch-pair,.arch-nums,.arch-next{grid-template-columns:minmax(0,1fr)}
   .arch-qa>div{grid-template-columns:minmax(0,1fr)}
-  .arch-key{grid-template-columns:auto;justify-content:start}
   .arch-tab,.arch-tab :is(tbody,tr,th,td,caption){display:block;width:auto}
+  .arch-tab{display:flex;flex-direction:column}
+  .arch-tab caption{order:1}
+  .arch-say{font-size:min(6.85vw,24px);line-height:1.3}
   .arch-tab th[scope=row]{padding:14px 0 0}
   .arch-tab td{padding:2px 0 14px;border:0!important}
   .arch-cmd{flex-direction:column;align-items:stretch;gap:14px;padding:18px 16px 16px}
+  /* The close is the width of the window here, and runs on into the footer, which is the same tone. */
+  .arch{padding-bottom:0}
+  .arch-b .arch-end{margin-inline:calc(-1*var(--gutter));padding:40px var(--gutter) 12px;border-radius:0}
   .arch-end .button{flex:1 1 100%}
 }
 
@@ -146,7 +177,7 @@
   .arch h1 span{animation:arch-up .9s var(--out) both}
   .arch-top>:not(h1){animation:arch-in .7s var(--out) .12s both}
   @supports (animation-timeline:view()){
-    .arch-fig picture{animation:arch-settle linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+    .arch-fig img{animation:arch-settle linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
     .arch-split i{transform-origin:0 50%;animation:arch-fill var(--out) both;animation-timeline:view();animation-range:entry 20% cover 38%}
     .arch-nums dt{animation:arch-in var(--out) both;animation-timeline:view();animation-range:entry 0% entry 90%}
   }
@@ -155,4 +186,4 @@
 @keyframes arch-in{from{opacity:0;transform:translateY(18px)}}
 @keyframes arch-settle{from{transform:scale(.975)}}
 @keyframes arch-fill{from{transform:scaleX(0)}}
-@media print{.arch-toc,.arch-cmd button{display:none}}
+@media print{.arch-toc,.arch-hop,.arch button{display:none}}

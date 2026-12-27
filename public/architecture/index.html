@@ -26,8 +26,8 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=9773b43f">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/architecture.css?v=a6fef95e">
-<script defer src="/assets/architecture.js?v=d3a75f27"></script>
+<link rel="stylesheet" href="/assets/architecture.css?v=c319c018">
+<script defer src="/assets/architecture.js?v=1feec54e"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -57,7 +57,7 @@
       "breadcrumb": {
         "@id": "https://pill.dev/architecture/#breadcrumb"
       },
-      "headline": "How we built a local-first, zero-telemetry hive-mind workspace with libkrun microVMs, multi-model ACP roles, and a Rust setup TUI",
+      "headline": "How Pill coordinates parallel agents through one SQLite writer and keeps an answer whole when the hub is killed",
       "mainEntityOfPage": "https://pill.dev/architecture/",
       "about": {
         "@id": "https://pill.dev/#software"
@@ -119,8 +119,9 @@
 <main id="main" class="doc arch">
   <header class="arch-top">
     <h1><span>Architecture</span></h1>
-    <p class="arch-say">How we built a local-first, zero-telemetry hive-mind workspace with libkrun microVMs, multi-model ACP roles, and a Rust setup TUI</p>
+    <p class="arch-say">How <span class="nm" translate="no">Pill</span> coordinates parallel agents through one SQLite writer and keeps an answer whole when the hub is killed</p>
     <div class="arch-lead">
+      <p>In one test we killed the hub in the middle of a 300-line answer. It was back in <b>31 ms</b>, and the answer arrived whole and in order. <a href="#gateway">See what kept it going</a>.</p>
       <p><span class="nm" translate="no">Pill</span> is an MIT-licensed, self-hosted workspace for macOS and Linux where every project runs as its own shared hive mind. One single-writer Rust hub (<code translate="no">pill-hub</code>) owns project state, primary-source full-text memory, Outcomes and approvals in SQLite. Rust nodes (<code translate="no">pill-node</code>) run seven official agent harnesses. On your machines they dial out to the hub and work in local folders or zero-credential <code translate="no">libkrun</code> microVMs. In a cloud Sandbox, the hub dials the node at a private URL from the provider. There is zero telemetry, there are zero inbound webhooks, and every release is signed on a hardware YubiKey.</p>
       <p>This write-up documents the architecture we shipped in <a href="https://github.com/pill-tech/pill" data-outbound="architecture:source">pill-tech/pill</a>, the measurements behind our design choices, and the limits we have not solved yet.</p>
     </div>
@@ -136,7 +137,7 @@
     <nav class="arch-toc" aria-labelledby="arch-toc-t">
       <p id="arch-toc-t">On this page</p>
       <ol>
-        <li><a href="#problem">Fifty threads, zero shared state</a></li>
+        <li><a href="#problem">Separate sessions share nothing</a></li>
         <li><a href="#state">Splitting state from execution</a></li>
         <li><a href="#isolation">Zero-credential microVMs</a></li>
         <li><a href="#harnesses">Official harnesses, audited integrations</a></li>
@@ -149,7 +150,7 @@
 
     <article class="arch-b">
       <section id="problem">
-        <h2>Fifty parallel threads, zero shared state</h2>
+        <h2>Separate sessions share nothing</h2>
         <p>Getting one coding agent to finish one well-scoped task is largely solved. The failure mode shows up when you run a real project: a feature branch, a regression fix, a security audit, a release cut, and the docs for all four moving at the same time.</p>
         <p>Most teams hit one of two walls.</p>
         <div class="arch-pair">
@@ -180,7 +181,7 @@
         <figure class="arch-fig">
           <picture class="on-dark"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d1-state-vs-execution-mobile-dark.svg" width="360" height="1448"><img src="/assets/architecture/exp03-d1-state-vs-execution-dark.svg" width="1600" height="900" alt="One self-hosted hub holds the state. Clients keep a local copy and sync over one binary WebSocket (pill-sync), on the LAN or over pill.link, end-to-end encrypted. Inside the hub, pill-hub is the single writer of a SQLite record; pill-gateway is a separate process that swaps turn tokens for provider keys and keeps model streams open while the hub restarts. Work runs on your machines, where pill-node dials out to the hub and takes no inbound connection, in a libkrun Isolated VM on such a machine, or in a cloud Sandbox, which the hub dials at a private URL." loading="lazy" decoding="async"></picture>
           <picture class="on-light"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d1-state-vs-execution-mobile-light.svg" width="360" height="1448"><img src="/assets/architecture/exp03-d1-state-vs-execution-light.svg" width="1600" height="900" alt="One self-hosted hub holds the state. Clients keep a local copy and sync over one binary WebSocket (pill-sync), on the LAN or over pill.link, end-to-end encrypted. Inside the hub, pill-hub is the single writer of a SQLite record; pill-gateway is a separate process that swaps turn tokens for provider keys and keeps model streams open while the hub restarts. Work runs on your machines, where pill-node dials out to the hub and takes no inbound connection, in a libkrun Isolated VM on such a machine, or in a cloud Sandbox, which the hub dials at a private URL." loading="lazy" decoding="async"></picture>
-          <figcaption>State lives in one self-hosted hub. Your machines dial out to it, and nothing dials in to them.</figcaption>
+          <figcaption><span>State lives in one self-hosted hub. Your machines dial out to it, and nothing dials in to them.</span><button class="js" type="button" aria-haspopup="dialog">Open full size</button></figcaption>
         </figure>
 
         <h3><code translate="no">pill-record</code> and <code translate="no">pill-hub</code>: one SQLite writer</h3>
@@ -192,7 +193,7 @@
           <div><dt>Separate transcript store</dt><dd>Live transcript chunks are stored beside the record and group-committed (50 ms by default). Live text streams straight to the screens viewing that thread ahead of the disk commit, because the node keeps unacknowledged chunks until the hub confirms them on disk.</dd></div>
         </dl>
 
-        <h3><code translate="no">pill-gateway</code>: model traffic in its own process</h3>
+        <h3 id="gateway"><code translate="no">pill-gateway</code>: model traffic in its own process</h3>
         <p><code translate="no">pill-gateway</code> is a separate Rust binary that proxies API-provider model requests, swaps short-lived per-thread turn tokens for sealed provider keys, and records token usage. Keeping it out of the hub’s process solves two operational problems at once: restarts, and memory and latency under fan-out.</p>
         <dl class="arch-nums">
           <div><dt>31 ms</dt><dd>for <code translate="no">pill-hub</code> to come back after we killed it mid-response. The gateway kept the upstream stream open, the hub took it up again, and the 300-line answer arrived intact and in order.</dd></div>
@@ -214,7 +215,7 @@
         <p>Every client keeps a normalized local copy in a Web Worker, backed by browser storage (<code translate="no">pill/client/sync</code>) and fed over one typed binary WebSocket: a two-byte frame header, then deflate at 512 bytes and up. The hub keeps the hot rows in memory and reads <code translate="no">pill-record</code> once per batch across all connected screens, so 50 connected clients take about 1.4% of one processor where a single client takes 0.6%.</p>
         <p>Always on the device: every project, Outcome, open Task, Ask, rule and Place, the full thread index, and the last screenful of up to 64 warm threads.</p>
         <table class="arch-tab">
-          <caption>Measured on server hardware, November 2026. Full tables are in <a href="https://github.com/pill-tech/pill/blob/main/pill/docs/architecture.md" data-outbound="architecture:spec">architecture.md</a>.</caption>
+          <caption>Measured on server hardware, November 2026. Full tables: <a href="https://github.com/pill-tech/pill/blob/main/pill/docs/architecture.md#measured-the-feed-to-clients-18-nov-2026-on-a-server-box-record-and-pieces-in-memory" data-outbound="architecture:spec">client and feed</a>, <a href="https://github.com/pill-tech/pill/blob/main/pill/docs/architecture.md#measured-the-hub-18-nov-2026-on-a-32-processor-server-box-over-loopback" data-outbound="architecture:spec">hub</a>.</caption>
           <tbody>
             <tr><th scope="rowgroup" colspan="2">Client, in headless Chrome with 10,000 threads and 5,000 open items</th></tr>
             <tr><th scope="row">Read a thread or project switch from the local copy</th><td><b>1.4 ms</b> median, 4.6 ms p99</td></tr>
@@ -227,6 +228,7 @@
             <tr><th scope="row">Durable commands, each forced to disk</th><td><b>2,584 a second</b>, 4,637 without the fsync</td></tr>
           </tbody>
         </table>
+        <p class="arch-hop"><a href="#arch-toc-t">Contents</a><a href="#run-it">Run it locally</a></p>
       </section>
 
       <section id="isolation">
@@ -242,7 +244,7 @@
         <figure class="arch-fig">
           <picture class="on-dark"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d2-libkrun-egress-mobile-dark.svg" width="360" height="1184"><img src="/assets/architecture/exp03-d2-libkrun-egress-dark.svg" width="1600" height="900" alt="An agent harness runs inside a libkrun Isolated VM that holds no API key and no OAuth token, only a placeholder made for that run and the address http://192.168.127.1:7422. Two lines cross the zero-credential boundary: vsock, without TSI, carries only the exec port to pill-node vm-exec; virtio-net goes over a datagram socketpair to pill-vm-net and on, over a Unix socket, to the host egress proxy. The proxy allows inference paths only, verifies the placeholder and strips the guest's credential headers, adds the real key or access token on the host, and dials only public HTTPS addresses to reach the model provider API." loading="lazy" decoding="async"></picture>
           <picture class="on-light"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d2-libkrun-egress-mobile-light.svg" width="360" height="1184"><img src="/assets/architecture/exp03-d2-libkrun-egress-light.svg" width="1600" height="900" alt="An agent harness runs inside a libkrun Isolated VM that holds no API key and no OAuth token, only a placeholder made for that run and the address http://192.168.127.1:7422. Two lines cross the zero-credential boundary: vsock, without TSI, carries only the exec port to pill-node vm-exec; virtio-net goes over a datagram socketpair to pill-vm-net and on, over a Unix socket, to the host egress proxy. The proxy allows inference paths only, verifies the placeholder and strips the guest's credential headers, adds the real key or access token on the host, and dials only public HTTPS addresses to reach the model provider API." loading="lazy" decoding="async"></picture>
-          <figcaption>Real keys stay on the host. The VM holds a placeholder made for one run. On Intel Macs the VM runs on <code translate="no">pill-vm-darwin</code> instead.</figcaption>
+          <figcaption><span>Real keys stay on the host. The VM holds a placeholder made for one run. On Intel Macs the VM runs on <code translate="no">pill-vm-darwin</code> instead.</span><button class="js" type="button" aria-haspopup="dialog">Open full size</button></figcaption>
         </figure>
 
         <h3>How <code translate="no">pill-vm-krun</code> locks the guest down</h3>
@@ -266,6 +268,7 @@
         <h3>The trade-off: cold wakes</h3>
         <p><code translate="no">libkrun</code> cannot snapshot and restore guest memory (<code translate="no">can_save() == false</code>). When an Isolated VM reaches its idle timeout, <code translate="no">pill-node</code> asks the guest to flush its disks and shuts the VM down cleanly, to zero CPU and zero RAM. The next command boots cold against overlays formatted ahead of time (<code translate="no">vm/pool.rs</code>). Host CPU and memory caps bound how many run, so idle VMs are put to sleep before new ones wake.</p>
         <p>For work that needs more compute than a laptop, or a clean Apple Silicon macOS runner, the hub ships nine built-in cloud Sandbox providers: boat.dev, instabox.sh, daytona.io, e2b.dev, boxd.sh, sprites.dev, modal.com, blaxel.ai and morph.so. They sit on the open <span class="nm" translate="no">Pill</span> Sandbox Plugin API, now at v1.4: v1.2 added sizes and GPUs, v1.3 Apple Silicon macOS Sandboxes, and v1.4 preview revocation and lifetime.</p>
+        <p class="arch-hop"><a href="#arch-toc-t">Contents</a><a href="#run-it">Run it locally</a></p>
       </section>
 
       <section id="harnesses">
@@ -296,23 +299,25 @@
         <h3>Pure-Rust Deliverables without Docker</h3>
         <p>Real project outputs are spreadsheets, docs, slide decks and PDFs, not chat transcripts. Instead of shipping a LibreOffice or Collabora container, we built <code translate="no">pill-office</code> in pure Rust and compiled it to single-threaded WebAssembly, alongside <a href="https://github.com/anomalyco/darkline" data-outbound="architecture:darkline">Darkline</a>’s pure-Rust PDF engine, IronCalc and F-Office.</p>
         <p>Every <code translate="no">.xlsx</code>, <code translate="no">.docx</code> and <code translate="no">.pptx</code> is checked for zip bombs, path traversal and XXE before it opens. Edits are typed XML patches addressed by stable IDs, and untouched parts (charts, macros, masters, media) are copied byte for byte. Revisions are compared semantically, with human and agent margin notes anchored in the browser.</p>
+        <p class="arch-hop"><a href="#arch-toc-t">Contents</a></p>
       </section>
 
       <section id="releases">
         <h2>Signed releases, zero telemetry</h2>
         <p>If a workspace holds your projects, local credentials and agent execution, “trust our CDN” is not an acceptable install story.</p>
         <figure class="arch-fig">
-          <picture class="on-dark"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d3-yubikey-supply-chain-mobile-dark.svg" width="360" height="1336"><img src="/assets/architecture/exp03-d3-yubikey-supply-chain-dark.svg" width="1600" height="900" alt="A release manifest is signed on a hardware YubiKey that asks for a touch and a PIN. The signed manifest and the files sit in an R2 bucket that is treated as untrusted storage. The pill.dev Cloudflare Worker verifies the signature and the installer's SHA-256 with WebCrypto before it serves install.sh. On your machine install.sh verifies the signature again, then the sequence, expiry, size and SHA-256, before any release binary runs. Bytes altered in the bucket are not served by the Worker and not installed by the script." loading="lazy" decoding="async"></picture>
-          <picture class="on-light"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d3-yubikey-supply-chain-mobile-light.svg" width="360" height="1336"><img src="/assets/architecture/exp03-d3-yubikey-supply-chain-light.svg" width="1600" height="900" alt="A release manifest is signed on a hardware YubiKey that asks for a touch and a PIN. The signed manifest and the files sit in an R2 bucket that is treated as untrusted storage. The pill.dev Cloudflare Worker verifies the signature and the installer's SHA-256 with WebCrypto before it serves install.sh. On your machine install.sh verifies the signature again, then the sequence, expiry, size and SHA-256, before any release binary runs. Bytes altered in the bucket are not served by the Worker and not installed by the script." loading="lazy" decoding="async"></picture>
-          <figcaption>Write access to the release bucket is not enough: the signature is checked at the edge, then again before any binary runs.</figcaption>
+          <picture class="on-dark"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d3-yubikey-supply-chain-mobile-dark.svg" width="360" height="1336"><img src="/assets/architecture/exp03-d3-yubikey-supply-chain-dark.svg" width="1600" height="900" alt="A release manifest is signed on a hardware YubiKey that asks for a touch and a PIN. The signed manifest and the files sit in an R2 bucket that is treated as untrusted storage. For /install.sh, the pill.dev Cloudflare Worker verifies the manifest's signature and the release script's SHA-256 with WebCrypto, and only then serves that script. A release script altered in the bucket is never served: pill.dev serves the copy deployed with the site instead. On your machine install.sh verifies the signature again, then the sequence, expiry, size and SHA-256, before any release binary runs. An altered manifest or archive is not installed." loading="lazy" decoding="async"></picture>
+          <picture class="on-light"><source media="(max-width:999px)" srcset="/assets/architecture/exp03-d3-yubikey-supply-chain-mobile-light.svg" width="360" height="1336"><img src="/assets/architecture/exp03-d3-yubikey-supply-chain-light.svg" width="1600" height="900" alt="A release manifest is signed on a hardware YubiKey that asks for a touch and a PIN. The signed manifest and the files sit in an R2 bucket that is treated as untrusted storage. For /install.sh, the pill.dev Cloudflare Worker verifies the manifest's signature and the release script's SHA-256 with WebCrypto, and only then serves that script. A release script altered in the bucket is never served: pill.dev serves the copy deployed with the site instead. On your machine install.sh verifies the signature again, then the sequence, expiry, size and SHA-256, before any release binary runs. An altered manifest or archive is not installed." loading="lazy" decoding="async"></picture>
+          <figcaption><span>Write access to the release bucket is not enough to change what <code translate="no">install.sh</code> installs: the signature is checked at the edge, then again before any binary runs.</span><button class="js" type="button" aria-haspopup="dialog">Open full size</button></figcaption>
         </figure>
 
-        <h3>Signed on a YubiKey, verified at the edge</h3>
-        <p>Every <span class="nm" translate="no">Pill</span> release publishes a <code translate="no">release-manifest.json</code> signed by hardware YubiKeys pinned in <code translate="no">root.json</code> (<code translate="no">sk-ssh-ed25519@openssh.com</code>, and <code translate="no">webauthn-es256</code> on <code translate="no">release-sign.pill.dev</code>). Every root key requires a physical touch (<code translate="no">0x01</code>) and a PIN (<code translate="no">require_uv</code>, <code translate="no">0x04</code>), under the namespace <code translate="no">pill-release</code>. The manifest carries a <code translate="no">manifest_seq</code> that only goes up, against replays, and an <code translate="no">expires_at</code> time. Two choices make this verifiable end to end without heavy dependencies.</p>
+        <h3>Signed on a hardware YubiKey</h3>
+        <p>Every <span class="nm" translate="no">Pill</span> release publishes a <code translate="no">release-manifest.json</code> signed by hardware YubiKeys pinned in <code translate="no">root.json</code> (<code translate="no">sk-ssh-ed25519@openssh.com</code>, and <code translate="no">webauthn-es256</code> on <code translate="no">release-sign.pill.dev</code>). Every root key requires a physical touch (<code translate="no">0x01</code>) and a PIN (<code translate="no">require_uv</code>, <code translate="no">0x04</code>), under the namespace <code translate="no">pill-release</code>. The manifest carries a <code translate="no">manifest_seq</code> that only goes up, against replays, and an <code translate="no">expires_at</code> time. Two choices make this verifiable without heavy dependencies.</p>
         <dl class="arch-qa">
           <div><dt>A manifest <code translate="no">sed</code> can read</dt><dd>The signature covers the manifest’s exact raw bytes, written with one top-level field and one artifact per line (<code translate="no">Manifest::render</code>). So <code translate="no">install.sh</code> can run <code translate="no">ssh-keygen -Y verify</code>, or <code translate="no">openssl</code> for WebAuthn, on the raw bytes <em>before</em> parsing them with plain <code translate="no">sed</code> and <code translate="no">grep</code>, without <code translate="no">jq</code>. It then checks archive size, SHA-256, tarball paths and symlinks, and each binary’s <code translate="no">--version</code>, and swaps binaries atomically. <code translate="no">pill-watchdog</code> rolls the hub back if a new build fails to come up.</dd></div>
-          <div><dt>WebCrypto at the edge</dt><dd>Starting with v1.0.2, the manifest’s <code translate="no">installers</code> map signs the exact SHA-256 of <code translate="no">install.sh</code> and <code translate="no">install.ps1</code>. The Cloudflare Worker in front of <span class="nm" translate="no">pill.dev</span> (<code translate="no">signature.ts</code>, pure WebCrypto, zero third-party packages) verifies the YubiKey signature and the installer’s hash before it serves <code translate="no">/install.sh</code>, <code translate="no">/install.ps1</code> or <code translate="no">/dl/*</code>. Someone with write access to the release bucket still cannot swap a download without touching a release YubiKey and entering its PIN.</dd></div>
+          <div><dt>WebCrypto at the edge</dt><dd>Starting with v1.0.2, the manifest’s <code translate="no">installers</code> map signs the exact SHA-256 of <code translate="no">install.sh</code> and <code translate="no">install.ps1</code>. When you ask <span class="nm" translate="no">pill.dev</span> for either script, the Cloudflare Worker in front of it (<code translate="no">signature.ts</code>, pure WebCrypto, zero third-party packages) checks the manifest’s YubiKey signature, sequence and expiry, then the script’s own hash. Only a release script that passes is served. If none does, you get the copy deployed with this site, never the altered one.</dd></div>
         </dl>
+        <p>The edge check covers those two scripts and nothing else. A <code translate="no">/dl/*</code> link is a redirect: the Worker takes the file’s address from the same signed manifest, or a pinned default, and does not hash the file itself. Archives and apps are checked where they land, by <code translate="no">install.sh</code>, <code translate="no">install.ps1</code> and <span class="nm" translate="no">Pill</span>’s own updaters. A file you download yourself, you can <a href="https://github.com/pill-tech/pill/blob/main/pill/docs/reproducible-builds.md" data-outbound="architecture:builds">check by hand</a> against the signed manifest, <code translate="no">SHA256SUMS</code> and its SLSA provenance.</p>
 
         <h3>Zero telemetry, and what does reach us</h3>
         <p>No <span class="nm" translate="no">Pill</span> app contains analytics SDKs, crash reporting or installation identifiers: not <code translate="no">pill-hub</code>, <code translate="no">pill-node</code>, <code translate="no">pill-gateway</code>, the <code translate="no">pill</code> CLI, the desktop shell or the mobile app. Every outbound call <span class="nm" translate="no">Pill</span> can make is listed in <a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md" data-outbound="architecture:security">SECURITY.md</a>. A call missing from that list is a bug.</p>
@@ -323,11 +328,12 @@
           <div><dt>Temporary file links</dt><dd>This is the exception to end-to-end encryption. When you or an agent creates a temporary download link for an external tool, such as <code translate="no">curl</code> or a build runner, the file streams over HTTPS through <code translate="no">dl.pillusercontent.com</code>. The relay does not store or log it, but could read it in transit.</dd></div>
           <div><dt>This website</dt><dd>Zero cookies, and zero third-party analytics or ad scripts. Visits are counted in aggregate by our own Worker, with hashes whose salt changes every day.</dd></div>
         </dl>
+        <p class="arch-hop"><a href="#arch-toc-t">Contents</a></p>
       </section>
 
       <section id="setup">
         <h2>One installer, one setup TUI</h2>
-        <p>Setup had one avoidable friction point. Choosing between the desktop app, a CLI-only install, a hub service or joining a second Linux box meant reading four sections of the README and pasting <code translate="no">pill-hub cmd device.pair_link</code> by hand. In v1.0.2 every path starts from one verified script and a pure-Rust TUI compiled into the <code translate="no">pill</code> binary, static musl on Linux and universal on macOS.</p>
+        <p>Setup had one avoidable friction point. Choosing between the desktop app, a CLI-only install, a hub service or joining a second Linux box meant reading four sections of the README and pasting <code translate="no">pill-hub cmd device.pair_link</code> by hand. In v1.0.2 one script covers all four, with a pure-Rust TUI compiled into the <code translate="no">pill</code> binary, static musl on Linux and universal on macOS.</p>
         <div class="arch-cmd">
           <pre translate="no"><code translate="no">curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash</code></pre>
           <button class="js" type="button" data-copy="curl --proto '=https' --tlsv1.2 -fsSL https://pill.dev/install.sh | bash" aria-label="Copy the install command"><span>Copy</span></button>
@@ -384,6 +390,11 @@
       </section>
     </article>
   </div>
+
+  <dialog class="arch-zoom" aria-labelledby="arch-zoom-t">
+    <div><p id="arch-zoom-t"></p><button type="button">Close</button></div>
+    <div tabindex="0" role="region" aria-label="Diagram, full size"></div>
+  </dialog>
 </main>
 
 <footer class="foot">

@@ -1,8 +1,10 @@
 // Browser test of /architecture/, read from public/ as if at https://pill.dev, with the policy of its _headers. No request leaves the machine.
 //   look   the page at seven sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
-//          or fewer, no short name in code broken across lines, one file for each drawing in its theme and layout; a picture of each in OUT
-//   act    the contents mark the part being read and step aside under a drawing; a copied command is the command, counted once; the install lands on
-//          the download and counts once; Support leads here; without script and with reduced motion nothing is missing
+//          or fewer, the line under the title on four or fewer, no short name in code broken across lines, one file for each drawing in its theme
+//          and layout, its panels on the page's columns; a picture of each in OUT
+//   act    the contents mark the part being read, step aside under a drawing and come up over it for the keyboard; a drawing opens at full size and
+//          gives the focus back; on a phone the parts lead back to the contents and on to the install; a copied command is the command, counted
+//          once; the install lands on the download and counts once; Support leads here; without script and with reduced motion nothing is missing
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/architecture node ops/tests/e2e/architecture.mjs [look] [act]
@@ -64,12 +66,22 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         tall: main.filter(e => /^H[123]$/.test(e.tagName) && lines(e) > 2).map(e => e.textContent),
         broken: main.filter(e => e.matches('code:not(.w,pre code)') && new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1).map(e => e.textContent),
         past: main.filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.tagName}.${e.className}`),
+        deck: lines(document.querySelector('.arch-top .arch-say')),
+        // The drawing's outer panels stand 48 of 1600 in from its side, or 14 of 360, on the page's own left and right.
+        panels: innerWidth >= 1240 || innerWidth < 500 ? [...document.querySelectorAll('.arch-fig img')].filter(seen).map(i => { const r = i.getBoundingClientRect(), k = innerWidth < 1000 ? 14 / 360 : 48 / 1600, t = document.querySelector('.arch-in').getBoundingClientRect(); return Math.max(Math.abs(r.left + r.width * k - t.left), Math.abs(r.right - r.width * k - t.right)); }) : [],
+        hops: [...document.querySelectorAll('.arch-hop a')].filter(seen).map(e => e.getBoundingClientRect().height),
+        zooms: [...document.querySelectorAll('.arch-fig button')].filter(seen).length,
         measure: Math.max(...main.filter(e => e.matches('section>p:not(.arch-say,.actions)')).map(e => e.getBoundingClientRect().width / parseFloat(getComputedStyle(e).fontSize))),
       };
     });
     await p.screenshot({path: join(OUT, `${size}-${colorScheme}.png`)});
     assert.ok(got.over <= 0, `${got.over}px wider than the window`);
     for (const k of ['small', 'tall', 'broken', 'past']) assert.deepEqual(got[k], [], k);
+    assert.ok(got.deck <= 4, `the line under the title takes ${got.deck} lines`);
+    assert.ok(got.panels.every(d => d <= 1), `a drawing stands ${got.panels} off the page's columns`);
+    assert.equal(got.hops.length, width < 1000 ? 6 : 0);
+    assert.ok(got.hops.every(h => h >= 44));
+    assert.equal(got.zooms, width < 1000 ? 0 : 3);
     assert.ok(got.measure <= 35, `a line of text is ${got.measure.toFixed(1)}em long`);
     const drawn = [...new Set(asked.filter(u => u.startsWith('/assets/architecture/')))].sort();
     assert.equal(drawn.length, 3);
@@ -99,6 +111,53 @@ const act = () => all([
     const under = y => p.evaluate(async y => { const f = document.querySelector('.arch-fig').getBoundingClientRect(); scrollTo(0, scrollY + f.top + y); await new Promise(d => setTimeout(d, 350)); return getComputedStyle(document.querySelector('.arch-toc')).opacity; }, y);
     assert.equal(await under(-200), '0');
     assert.equal(await under(900), '1');
+  }],
+  // With each drawing, then the close, over the contents: every link Tab and Shift+Tab reach must be the thing seen there.
+  ...[1024, 1440].map(width => [`the keyboard finds the contents over every drawing, at ${width}`, {viewport: {width, height: width === 1024 ? 768 : 900}}, async p => {
+    await p.goto(SITE + PATH, {waitUntil: 'load'});
+    const seen = () => p.evaluate(() => { const a = document.activeElement, r = a.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [a.closest('.arch-toc') ? a.hash : a.tagName, a === at || a.contains(at), getComputedStyle(a.closest('nav') || a).opacity]; });
+    const wide = await p.evaluate(() => document.querySelectorAll('.arch-fig,.arch-end').length);
+    assert.equal(wide, 4);
+    for (let n = 0; n < wide; n++) {
+      const top = () => p.evaluate(n => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, scrollY + document.querySelectorAll('.arch-fig,.arch-end')[n].getBoundingClientRect().top - 85); return new Promise(d => setTimeout(d, 300)); }, n);
+      await top();
+      await p.evaluate(() => document.querySelector('.arch-toc a').focus({preventScroll: true}));
+      const hashes = await p.evaluate(() => [...document.querySelectorAll('.arch-toc a')].map(a => a.hash));
+      for (const h of hashes.slice(1)) { await p.keyboard.press('Tab'); await p.waitForTimeout(260); assert.deepEqual(await seen(), [h, true, '1'], `drawing ${n + 1}, Tab`); }
+      for (const h of hashes.slice(0, -1).reverse()) { await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(40); assert.deepEqual(await seen(), [h, true, '1'], `drawing ${n + 1}, Shift+Tab`); }
+      // Focus gone, the drawing is whole again.
+      await p.evaluate(() => document.activeElement.blur());
+      await top();
+      assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.arch-toc')).opacity), '0');
+    }
+  }]),
+  ['a drawing opens at full size, and the focus comes back', {viewport: {width: 1024, height: 768}, colorScheme: 'dark'}, async p => {
+    await p.goto(SITE + PATH, {waitUntil: 'load'});
+    for (let n = 0; n < 3; n++) {
+      const button = p.locator('.arch-fig button').nth(n);
+      await button.focus();
+      await p.keyboard.press('Enter');
+      await p.waitForFunction(() => { const i = document.querySelector('.arch-zoom[open] img'); return i?.complete && i.naturalWidth; });
+      const got = await p.evaluate(() => { const i = document.querySelector('.arch-zoom img'), b = i.parentElement; return [i.getBoundingClientRect().width, i.src, i.alt.length > 80, b.scrollWidth > b.clientWidth, document.querySelector('#arch-zoom-t').textContent.length > 20]; });
+      assert.equal(got[0], 1600);
+      assert.match(got[1], new RegExp(`exp03-d${n + 1}-.*-dark\\.svg$`));
+      assert.deepEqual(got.slice(2), [true, true, true]);
+      if (n) await p.keyboard.press('Escape'); else await p.locator('.arch-zoom button').click();
+      assert.ok(await button.evaluate(e => e === document.activeElement && !document.querySelector('.arch-zoom').open));
+    }
+    await p.locator('.arch-fig img:visible').first().click();
+    assert.ok(await p.evaluate(() => document.querySelector('.arch-zoom').open));
+  }],
+  ['on a phone, a long part leads back to the contents and on to the install', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}, async (p, events) => {
+    await p.goto(SITE + PATH, {waitUntil: 'load'});
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+    for (const [n, id] of [[0, 'arch-toc-t'], [1, 'run-it'], [2, 'arch-toc-t'], [3, 'run-it'], [4, 'arch-toc-t'], [5, 'arch-toc-t']]) {
+      await p.locator('.arch-hop a').nth(n).tap();
+      await p.waitForTimeout(150);
+      const at = await p.evaluate(i => document.getElementById(i).getBoundingClientRect().top - document.querySelector('.top').getBoundingClientRect().bottom, id);
+      assert.ok(at >= 0 && at < 40, `#${id} lands ${at}px below the bar`);
+    }
+    assert.deepEqual(events.filter(e => ['click', 'outbound', 'copy'].includes(e.event)), []);
   }],
   ...[['desktop', DESKTOP], ['phone', {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true}]].flatMap(([size, options]) => [
     [`the command is copied, on a ${size}`, {...options, permissions: ['clipboard-read', 'clipboard-write']}, async (p, events) => {
@@ -138,13 +197,13 @@ const act = () => all([
   ['without script it is whole', {...DESKTOP, javaScriptEnabled: false}, async p => {
     await p.goto(SITE + PATH, {waitUntil: 'load'});
     assert.ok(await p.locator('.arch-toc a').first().isVisible() && await p.locator('.arch-cmd code').first().isVisible());
-    assert.equal(await p.locator('.arch-cmd button:visible').count(), 0);
+    assert.equal(await p.locator('.arch-cmd button:visible,.arch-fig button:visible').count(), 0);
   }],
   ['with motion, everything comes to rest whole', {...DESKTOP, reducedMotion: 'no-preference'}, async p => {
     await p.goto(SITE + PATH, {waitUntil: 'load'});
     await p.waitForTimeout(1300);
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.arch-top>*,.arch h1 span')].filter(e => getComputedStyle(e).opacity !== '1').length), 0);
-    for (const q of ['.arch-fig picture', '.arch-split i', '.arch-nums dt']) {
+    for (const q of ['.arch-fig img', '.arch-split i', '.arch-nums dt']) {
       const rest = await p.evaluate(async q => { const e = [...document.querySelectorAll(q)].find(e => e.offsetParent); document.documentElement.style.scrollBehavior = 'auto'; e.scrollIntoView({block: 'center'}); await new Promise(d => setTimeout(d, 200)); const s = getComputedStyle(e); return [s.opacity, s.transform]; }, q);
       assert.ok(rest[0] === '1' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(rest[1]), `${q}: ${rest}`);
     }

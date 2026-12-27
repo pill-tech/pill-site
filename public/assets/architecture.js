@@ -2,7 +2,8 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 try{
 // architecture.js
-// The essay's contents and its copied command. Without this script the contents are plain links, and the command is text to select.
+// The essay's contents, its drawings at full size and its copied command. Without this script the contents are plain links, the drawings
+// are as they stand in the text, and the command is text to select.
 {
   // The section being read is marked in the contents: the last one whose heading has passed a third of the window.
   const toc=$('.arch-toc'),links=$$('a',toc),parts=links.map(a=>document.getElementById(a.hash.slice(1)));
@@ -21,6 +22,25 @@ try{
   addEventListener('scroll',soon,{passive:true});
   addEventListener('resize',soon,{passive:true});
   look();
+
+  // A drawing at full size, in a <dialog>: the file alone would open without its typefaces, which the site's policy keeps to its own origin.
+  const zoom=$('.arch-zoom'),room=zoom.lastElementChild,large=new Image();
+  room.append(large);
+  $$('.arch-fig').forEach(f=>{
+    const open=()=>{
+      const shown=$$('img',f).find(i=>i.offsetParent);
+      if(!beside.matches||!shown)return;
+      // Its own src is the wide file, and is there before the drawing has been scrolled to and fetched.
+      large.src=shown.src;
+      large.alt=shown.alt;
+      $('p',zoom).textContent=$('figcaption span',f).textContent;
+      zoom.showModal();
+      room.scrollTo(0,0);
+    };
+    $('button',f).addEventListener('click',open);
+    $$('img',f).forEach(i=>i.addEventListener('click',open));
+  });
+  $('button',zoom).addEventListener('click',()=>zoom.close());
 
   // Copy. Where the clipboard is refused, the command is selected, ready for the keyboard. analytics.js counts the press as install_sh by its data-copy.
   $$('.arch-cmd').forEach(box=>{

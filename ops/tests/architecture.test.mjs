@@ -104,6 +104,21 @@ test('the command copied is the command shown, and the one install button is cou
   for (const [a] of main.matchAll(/<a\b[^>]*\bhref="https:[^>]*>/g)) assert.match(a, /data-outbound="architecture:[a-z]+"/);
 });
 
+test('the edge is said to check the two install scripts, and never a download', () => {
+  const releases = plain(main.match(/<section id="releases">[\s\S]*?<\/section>/)[0]);
+  assert.match(releases, /not enough to change what install\.sh installs/);
+  assert.match(releases, /The edge check covers those two scripts and nothing else\. A \/dl\/\* link is a redirect/);
+  assert.match(releases, /does not hash the file itself/);
+  assert.equal(words.split('/dl/*').length, 2);
+  for (const layout of ['', '-mobile']) for (const theme of ['dark', 'light']) assert.ok(!read(`public/assets/architecture/exp03-d3-yubikey-supply-chain${layout}-${theme}.svg`).includes('/dl/'));
+});
+
+test('on a phone each long part ends with a way back to the contents, and the first two with one to the install', () => {
+  const hops = [...main.matchAll(/<section id="([a-z-]+)"(?:(?!<\/section>)[\s\S])*?<p class="arch-hop">(.*?)<\/p>\s*<\/section>/g)].map(m => [m[1], ...[...m[2].matchAll(/href="([^"]+)"/g)].map(l => l[1])]);
+  assert.deepEqual(hops, [['state', '#arch-toc-t', '#run-it'], ['isolation', '#arch-toc-t', '#run-it'], ['harnesses', '#arch-toc-t'], ['releases', '#arch-toc-t']]);
+  for (const [, id] of main.matchAll(/href="#([^"]+)"/g)) assert.equal(main.split(`id="${id}"`).length, 2, id);
+});
+
 test('it keeps to what the code does and to the house voice', () => {
   assert.ok(words.includes('libkrun 1.19') && !/firecracker/i.test(page));
   assert.ok(!/[—™®!]/.test(words), 'a dash, a mark or an exclamation the site does not use');
