@@ -95,7 +95,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   // Several accounts are said of what has accounts: Docker and Tailscale keep a profile for each machine, a browser is paired.
   const accounts = e => e.accounts && !['none', 'extension_pair'].includes(e.sign_in[0]);
   // A step as the page shows it: the way to Pill is a link, the place in Settings is what to look for, and so is a name the reader has to
-  // find on the service's own page, written **so** in the copy. The HowTo has the same words without the marks.
+  // find on the service's own page or on a button of Pill's, written **so** in the copy. The HowTo has the same words without the marks.
   const plain = s => s.replaceAll('**', '');
   const step = s => `<li><span>${esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace('Install Pill', '<a href="{{p}}#download">Install Pill</a>').replace(/Settings › Integrations › .+(?=\.$)/, '<b>$&</b>').replace(/\b[Cc]hoose (Connect\b|Add .+?(?=\.|, and enter| and enter))/, m => m.replace(/(?<=hoose ).+/, '<b>$&</b>'))}</span></li>`;
   // What a sign-in alone does not do, for the few that have a lead: what it needs is said before the install, as large as the line on
@@ -184,7 +184,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
       instead: e.instead ? `\n    <div class="doc-note"><p>${esc(e.instead.says)} <a href="${at(e.instead.slug)}">${esc(e.instead.name)}</a>.</p></div>` : '',
       data: qa((copy.whereDataGoesFor[e.slug] ?? copy.whereDataGoes[DATA[kind(e)]]).map(r => [r.term, put(r.detail, v)])),
       leaving: e.leaves === 'remove' ? 'Remove it any time' : 'Disconnect any time',
-      disconnect: esc(leave(e)).replace(/Settings › Integrations › .+?(?= and choose|\. The last)/, '<b>$&</b>').replace('System Settings › Privacy &amp; Security', '<b>$&</b>'),
+      disconnect: esc(leave(e)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/Settings › Integrations › .+?(?= and choose|\. The last)/, '<b>$&</b>').replace('System Settings › Privacy &amp; Security', '<b>$&</b>'),
       related: near(e).map(x => '      ' + row(x, svg)).join('\n'),
       fine: note ? `\n    <p class="fine">${esc(note)}</p>` : '',
     });

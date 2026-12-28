@@ -74,8 +74,8 @@ describe('what is published', {concurrency: true}, () => {
       ['slack', 'your own private app', 'For Read-only, use a fresh app or revoke the old one in Slack before switching from Standard', 'Client ID'],
       ['google-workspace', 'your own OAuth client', 'use Google’s agent setup to create a Desktop client', 'an Internal Desktop client marked for an AI-powered agent', 'For Read-only, use a fresh client or remove its previous access first'],
       ['elevenlabs', 'select your region', 'Read-only to inspect your account or Standard to generate audio', 'Each generation and retry uses workspace credits', 'authorize Pill', 'paste its full address back into Pill'],
-      ['dia', 'Dia and Node.js 20.10 or later', 'Settings › Integrations › Your Browser.', 'pick Dia as the browser', 'allow Automation'],
-      ['your-browser', 'choose your browser', 'Pair the extension for a supported Chromium browser', 'choose Dia on Mac and allow local control'],
+      ['dia', 'Dia and Node.js 20.10 or later', 'Settings › Integrations › Your Browser.', 'Choose Connect, or Add browser if you’ve already connected one. Pick Dia as the browser and allow Automation when macOS asks.'],
+      ['your-browser', 'Choose Connect, or Add browser if you’ve already connected one. Choose your browser.', 'Pair the extension for a supported Chromium browser', 'choose Dia on Mac and allow local control'],
       ['bamboohr', 'BambooHR admin to turn on AI Connectors', 'redirect address', 'mcp scope', 'company subdomain', 'Client ID and Client secret', ...BROKEN],
       ['google-analytics', 'Google Analytics Data API and Admin API', 'Personal Mode', 'open Audience and choose Internal. Then create a Desktop OAuth client', 'client ID and client secret', ...BROKEN],
       ['jira', 'Jira Cloud', 'Jira Data Center does not work', 'sign in with your Atlassian account', 'your Hub’s https:// address', 'Add domain'],
@@ -158,7 +158,7 @@ describe('what is published', {concurrency: true}, () => {
       ['slack', 'Slack integration: Pill',
         'Slack in Pill needs a private workspace app from Pill’s manifest, not a normal sign-in (setup&nbsp;steps).',
         `For Read-only, use a fresh private Slack app or revoke the old one first. Choose Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, ${after}`,
-        'Connect Slack to Pill with your own private workspace app from Pill’s manifest. Read-only needs a fresh app; approve each post. Direct to Slack’s MCP server.'],
+        'Use a private Slack app from Pill’s manifest. For Read-only, use a new app or revoke prior access in Slack. Standard requires approval for each post.'],
       ['google-workspace', 'Google Workspace integration: Pill',
         'In Pill, you need a Google Cloud Desktop OAuth client for AI agents, not a normal sign-in (setup&nbsp;steps).',
         `Start Read-only to search Gmail and Drive. With Standard, review outgoing email drafts in Inbox. Your Hub connects straight to Google’s MCP servers, ${after}`,
@@ -345,6 +345,11 @@ describe('what is published', {concurrency: true}, () => {
     assert.match(page, /Settings › Integrations › Your Browser and choose the Dia profile, then disconnect it/);
     for (const w of [/Shared with Sites agents open, and your AI provider/, /your existing signed-in profile/, /Read-only can inspect open pages/, /Standard may restart Dia in debug mode, which can expose signed-in profiles to other programs on this Mac/]) assert.match(page, w);
     assert.ok(!/No account|stay untouched/.test(page));
+    // Your Browser offers both ways in, so what it says of signing in is true of each: on the page, and in the index the search reads.
+    const both = read('public/integrations/your-browser/index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), fact = 'Browser extension or macOS Automation for Dia';
+    assert.ok(both.includes(`Sign-in ${fact} Runs on`));
+    assert.match(both, /Signing in Pair the extension in a supported Chromium browser\. For Dia on a Mac, allow Automation instead\. Standard access may restart Dia in debug mode, which can expose signed-in profiles to other programs on that Mac\./);
+    assert.ok(JSON.parse(read('public/assets/integrations.json')).find(r => r.s === 'your-browser').k.endsWith(fact));
   });
   test('ElevenLabs signs in through the browser to the server it hosts, and offers what that server does', () => {
     const page = read('public/integrations/elevenlabs/index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -388,7 +393,8 @@ describe('what is published', {concurrency: true}, () => {
     for (const s of ['docker', 'coingecko', 'tailscale', 'burp-suite', 'github', 'stripe', 'apple-notes']) assert.match(leaving(s), /choose Disconnect\./, s);
     assert.match(leaving('agent-browser'), /Remove, or Disconnect if it has a profile/);
     assert.match(leaving('wp-cli'), /Disconnect for a site you signed in to, or Remove for a folder/);
-    assert.match(leaving('your-browser'), /revokes the pairing.*extension stays in your browser/);
+    // One browser is left from its own profile. The last button on the page is for all of them, Dia too.
+    assert.match(leaving('your-browser'), /choose the profile you want to remove\. Choose Revoke pairing for an extension or Remove for Dia\. Disconnect Your Browser disconnects every browser listed there and stops active work\. The extension stays installed and Dia’s Automation permission stays on until you remove them separately\.$/);
     for (const e of manifest.integrations) if (e.sign_in[0] !== 'none' && !['local_permission', 'extension_pair'].includes(e.sign_in[0]) && e.slug !== 'wp-cli') assert.match(leaving(e.slug), /offline, or the removal cannot be confirmed, Pill tells you/, e.slug);
   });
   test('a hosted service does its work on its own servers, and what is uploaded or shared is said', () => {

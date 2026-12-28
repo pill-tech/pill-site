@@ -56,7 +56,7 @@
       "offline": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your own machines.",
       "mac": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your Mac, with your permission.",
       "appdrop": "Use {name} in Pill, the AI workspace on your computer. {summary}. Builds go to appdrop.app; anyone with the link can install.",
-      "slack": "Connect Slack to Pill with your own private workspace app from Pill’s manifest. Read-only needs a fresh app; approve each post. Direct to Slack’s MCP server.",
+      "slack": "Use a private Slack app from Pill’s manifest. For Read-only, use a new app or revoke prior access in Slack. Standard requires approval for each post.",
       "google-workspace": "Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers.",
       "github": "Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.",
       "linear": "Match merged GitHub PRs to Linear issues read-only in Pill before changing status, then check Notion and Cloudflare DNS ahead of release.",
@@ -1013,7 +1013,7 @@
       "go": "Go to Settings › Integrations › Your Browser.",
       "steps": [
         "Check that Dia and Node.js 20.10 or later are on this Mac, then open Dia.",
-        "Choose Connect, pick Dia as the browser and allow Automation when macOS asks."
+        "Choose Connect, or **Add browser** if you’ve already connected one. Pick Dia as the browser and allow Automation when macOS asks."
       ],
       "access": "Dia uses your existing signed-in profile. macOS asks before Pill can control it."
     },
@@ -2008,12 +2008,12 @@
       "access": "You sign in on Xero’s own page, through an app you create there. Pill gets what you approve and never sees your password."
     },
     "your-browser": {
-      "fact": "Paired browser extension",
+      "fact": "Browser extension or macOS Automation for Dia",
       "steps": [
-        "Choose Connect, then choose your browser.",
+        "Choose Connect, or **Add browser** if you’ve already connected one. Choose your browser.",
         "Pair the extension for a supported Chromium browser and let the short test run. Or choose Dia on Mac and allow local control."
       ],
-      "access": "You pair your own browser, or several. Agents work in a window of their own that you can watch or close."
+      "access": "Pair the extension in a supported Chromium browser. For Dia on a Mac, allow Automation instead. Standard access may restart Dia in debug mode, which can expose signed-in profiles to other programs on that Mac."
     },
     "zendesk": {
       "fact": "OAuth 2.0, with a client your admin adds",
@@ -2151,7 +2151,7 @@
     "agent-browser": "Open Settings › Integrations › {name}. The last button is Remove, or Disconnect if it has a profile. Agents can no longer use it. Your own browser is not touched.",
     "dia": "Open Settings › Integrations › Your Browser and choose the Dia profile, then disconnect it. The macOS permission stays until you turn it off in System Settings › Privacy & Security.",
     "wp-cli": "Open Settings › Integrations › {name}. The last button is Disconnect for a site you signed in to, or Remove for a folder or SSH host. You can also delete the application password in WordPress.",
-    "your-browser": "Open Settings › Integrations › {name} and choose Disconnect. Pill revokes the pairing, and work agents have open there stops. The extension stays in your browser until you remove it, and you stay signed in to your own sites.",
+    "your-browser": "Open Settings › Integrations › {name} and choose the profile you want to remove. Choose **Revoke pairing** for an extension or **Remove** for Dia. **Disconnect Your Browser** disconnects every browser listed there and stops active work. The extension stays installed and Dia’s Automation permission stays on until you remove them separately.",
     "emails": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, Pill tells you. You can also delete the app password, or remove the app’s access, at your mail provider.",
     "appdrop": "Open Settings › Integrations › {name} and choose Remove. Agents can no longer use it. Builds you already shared stay on appdrop.app.",
     "tailscale": "Open Settings › Integrations › {name} and choose Disconnect. Agents can no longer use it. The machine stays signed in to your tailnet."

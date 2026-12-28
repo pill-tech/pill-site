@@ -688,7 +688,7 @@
     "date": "2026-12-28"
   },
   "integrations/dia": {
-    "sha": "4e5aa2d4",
+    "sha": "77afd3fd",
     "date": "2026-12-28"
   },
   "integrations/lighthouse": {
@@ -704,7 +704,7 @@
     "date": "2026-12-28"
   },
   "integrations/your-browser": {
-    "sha": "c759b1f6",
+    "sha": "80a05ce2",
     "date": "2026-12-28"
   },
   "integrations/apple-calendar": {
@@ -748,7 +748,7 @@
     "date": "2026-12-28"
   },
   "integrations/slack": {
-    "sha": "96a397c9",
+    "sha": "522b7a18",
     "date": "2026-12-28"
   },
   "integrations/telegram": {
