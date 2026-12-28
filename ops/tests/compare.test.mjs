@@ -84,15 +84,15 @@ const WORKFLOWS = {
     // Asked, not promised: what Devin does by itself after a failed check depends on the session and who may reach it.
     [VERIFY, 'Devin', 'If a check fails or a reviewer requests changes, ask Devin to update the branch, rerun the test and post the result on the pull request.'],
     // A person works in Discussions and Inbox. The wiki, the board and the Tasks are the agents' own, and a bug is only ever mentioned.
-    [DEFINES, 'Pill', 'Recall (what was said), a wiki (what was settled), live state (what exists now) and an agent board (who is doing what). Parallel threads keep it current and hand work to each other through it'],
+    [DEFINES, 'Pill', 'Each project on your self-hosted Hub has its own wiki for settled decisions, live state for current work and an agent board for coordination. With Memory on, agents can also search past conversations through Recall.'],
     [DEFINES, 'Pill', 'You work in Discussions and Inbox, and pick a model and harness for each role by what that model does best.'],
     // Rules, approvals and grants are set apart: no one dial authorizes everything.
-    [DEFINES, 'Pill', 'Your project’s rules and approval settings decide what runs on its own and what waits as an Ask in Inbox.'],
-    [REPORT, 'Pill', 'Open a Discussion in the project, mention that orders-export.csv exports 99 rows instead of 100, and leave it there. The project’s Hive files the Task and puts agents on it.'],
+    [DEFINES, 'Pill', 'Set project rules for decisions you want brought to Inbox. You can also set how often each role asks before acting.'],
+    [REPORT, 'Pill', 'Open a Discussion in the project, mention that orders-export.csv exports 99 rows instead of 100, and leave it there. The project’s Hive files a Task. Agents share the bug report and coordinate the fix, so you can leave the handoff to them.'],
     [VERIFY, 'Pill', 'The passing result stays with the Task, the board and the pull request.'],
     [NOTES, 'Pill', 'The release notes are a Deliverable: open them, pin a note to the paragraph you want changed, edit them yourself or compare revisions.'],
-    // Sign-off is a setting of the project, never something Pill does to every release.
-    [SIGN, 'Pill', 'When those call for your sign-off, Pill sends an Ask to Inbox with the release notes and the passing 100-row check, and waits for your approval before shipping.'],
+    // Sign-off is a rule of the project in the example, never something Pill does to every release.
+    [SIGN, 'Pill', 'In this project, releases need your sign-off. Pill sends an Ask to Inbox with the release notes and the passing 100-row check, and waits for your approval before shipping.'],
     ['When each tool fits best', 'Choose Pill', 'step back in at Inbox: Asks for the approvals you require, Notices for finished Deliverables.'],
     [SIGN, 'Devin', 'release consent stays separate from PR approval.'],
   ],
@@ -280,6 +280,8 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     for (const [q, a] of shown) assert.ok(q.endsWith('?') && !/[<>]|&\w+;/.test(q + a), q);
     // What happens after the tests pass is each project's to say, so that answer opens with no blanket yes or no.
     assert.ok(shown[2][1].startsWith('Your project’s release rules determine what happens after tests pass.') && shown[2][1].includes('When release sign-off is required in a project,'));
+    // What an Ask holds is said of the example alone: a project's Ask may carry less.
+    assert.ok(shown[2][1].includes('In the CSV example, the Ask includes the release notes and the passing check.'));
     // Prices move: the one answer that gives any says the day, and links to the maker's own list.
     assert.deepEqual(shown.filter(([, a]) => a.includes('$')).map(([, a]) => a.includes(`As of ${checked}, Devin’s pricing page lists`)), [true]);
   });
@@ -332,6 +334,8 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
       // Roles follow what a model is good at. They are not a team's job titles, nor is Pill that team's tracker.
       assert.doesNotMatch(words, /\b(?:developers?|testers?|writers?|QA)\b|\b(?:writing|developer|project) roles?\b/i);
       assert.doesNotMatch(words, /\bautonomy dial\b|pay only/i);
+      // Recall is searched only where Memory is on.
+      assert.ok(!/\bRecall\b/.test(words) || words.includes('With Memory on, agents can also search past conversations through Recall.'), words);
     }
   });
 
