@@ -66,7 +66,7 @@ const COMPARED = [
 ];
 // One bug followed from the report to the release, not a grid of features: it has parts of its own, a worked example and questions, and says
 // nothing of models, MCP, storage or telemetry, which the other two compare. It is read with them below, and by itself after them.
-const DEFINES = 'Who defines each handoff', REPORT = 'Report the bug (configured example)', VERIFY = 'Verify the fix and loop on failed tests', NOTES = 'Draft release notes from verified behavior', SIGN = 'Separate code review from release sign-off';
+const DEFINES = 'Who defines each handoff', REPORT = 'Report the bug', VERIFY = 'Verify the fix and loop on failed tests', NOTES = 'Draft release notes from verified behavior', SIGN = 'Separate code review from release sign-off';
 const WORKFLOWS = {
   key: 'compare/agent-workflows', crumb: 'Compare AI agent workflows', checked: '28 December 2026', headings: [DEFINES, REPORT, VERIFY, NOTES, SIGN],
   names: ['CrewAI', 'Devin'], rows: ['CrewAI', 'Devin'],
@@ -74,18 +74,22 @@ const WORKFLOWS = {
   buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'],
   leads: ['/#download', '/integrations/', '/privacy/', '/use-cases/local-first-ai-workspace/', '/compare/desktop-agents/', '/compare/self-hosted-ai-workspaces/'],
   said: [
-    // Handoffs are code, but a run needs no cloud, and keeps its state only when told to.
-    [DEFINES, 'CrewAI', 'Workflows run locally through the CrewAI CLI or deploy to cloud or on-premises AMP (CrewAI README). Flow state is optional and survives across runs when persisted with @persist (SQLite by default).'],
+    // Handoffs are code, but a run needs no cloud. Its steps share state as it is; @persist is what outlasts the run.
+    [DEFINES, 'CrewAI', 'Workflows run locally through the CrewAI CLI or deploy to cloud or on-premises AMP (CrewAI README). Steps in a Flow share state during a run. Add @persist to save it for recovery after a restart or reuse in a later run (SQLite by default).'],
+    [VERIFY, 'CrewAI', 'If the row count is wrong, the Flow sends the result back to the fixing Crew. Later steps can read the counts from Flow state.'],
     // Devin is not only a cloud VM, nor only one ticket at a time.
     [DEFINES, 'Devin', 'through Devin CLI on local files, hand context and branches to a cloud VM with CLI handoff'],
     [DEFINES, 'Devin', 'Devin Bots coordinate memory, multi-session outcomes, automations and review queues.'],
     [VERIFY, 'Devin', 'testing runs can also capture recordings.'],
+    // Asked, not promised: what Devin does by itself after a failed check depends on the session and who may reach it.
+    [VERIFY, 'Devin', 'If a check fails or a reviewer requests changes, ask Devin to update the branch, rerun the test and post the result on the pull request.'],
     // Sign-off is a setting of the project, never something Pill does to every release.
     [SIGN, 'Pill', 'When release sign-off is configured as required, Pill sends the verified 100-row test proof and the release-note draft to Inbox as an Ask and waits for your explicit approval before the release proceeds.'],
+    ['When each tool fits best', 'Choose Pill', 'You can require release approval in Inbox.'],
     [SIGN, 'Devin', 'release consent stays separate from PR approval.'],
   ],
 };
-const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
+const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 const mainOf = html => html.match(/<main[\s\S]*<\/main>/)[0];
 
@@ -256,13 +260,18 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'Home', 'https://pill.dev/'], [2, crumb, URL_]]);
   });
 
-  test(`${key}: four questions, one open at a time, and FAQPage gives them word for word`, () => {
-    const shown = [...main.matchAll(/<details class="qa" name="compare-faq">\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map(m => [plain(m[1]), plain(m[2])]);
+  test(`${key}: four questions, one open at a time, each counted by a name of its own, and FAQPage gives them word for word`, () => {
+    const found = [...main.matchAll(/<details class="qa" name="compare-faq"[^>]*>\s*<summary data-track="([^"]+)">([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)], shown = found.map(m => [plain(m[2]), plain(m[3])]);
+    // Interest, not intent: no name here is one the growth report counts as an install, nor one the home page's questions use.
+    assert.deepEqual(found.map(m => m[1]), ['devin', 'crewai', 'approval', 'pricing'].map(n => `faq:workflows-${n}`));
+    assert.ok(!read('public/index.html').includes('faq:workflows-'));
     assert.equal(shown.length, 4);
     assert.equal(main.split('<details').length, 5);
     assert.equal(graph[2].url, URL_);
     assert.deepEqual(graph[2].mainEntity.map(q => [q.name, q.acceptedAnswer.text]), shown);
     for (const [q, a] of shown) assert.ok(q.endsWith('?') && !/[<>]|&\w+;/.test(q + a), q);
+    // What happens after the tests pass is each project's to say, so that answer opens with no blanket yes or no.
+    assert.ok(shown[2][1].startsWith('Your project’s release rules determine what happens after tests pass.') && shown[2][1].includes('When release sign-off is required in a project,'));
     // Prices move: the one answer that gives any says the day, and links to the maker's own list.
     assert.deepEqual(shown.filter(([, a]) => a.includes('$')).map(([, a]) => a.includes(`As of ${checked}, Devin’s pricing page lists`)), [true]);
   });
@@ -280,17 +289,22 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
   });
 
   test(`${key}: one worked example, said to be one, and the same file and row count at every stage`, () => {
-    const [, example] = main.match(/<\/dl>\s*<section class="doc-note" aria-labelledby="configured-example">([\s\S]*?)<\/section>\s*<h2>Report the bug/);
+    const [, example] = main.match(/<\/dl>(?:\s*<!--[^>]*-->)?\s*<section class="doc-note"[^>]* aria-labelledby="configured-example">([\s\S]*?)<\/section>\s*<h2[^>]*>Report the bug</);
     assert.match(example, /<h3 id="configured-example">Configured example: /);
-    assert.ok(plain(example).includes('orders-export.csv exports 99 rows instead of the expected 100. Each tool can be wired differently'));
+    assert.ok(plain(example.match(/<p>([\s\S]*?)<\/p>/)[1]).startsWith('orders-export.csv exports 99 rows instead of the expected 100. Each tool can be wired differently'));
+    assert.equal(text.split(/configured example/i).length, 2);
     for (const [heading, rows] of partsOf(main).filter(([h]) => [REPORT, VERIFY, NOTES].includes(h))) for (const [name, words] of rows) assert.match(words, /\b100\b|orders-export\.csv/, `${heading}: ${name}`);
   });
 
-  test(`${key}: its counts are the integrations’ own, and it promises nothing it cannot keep`, () => {
+  test(`${key}: its count is of the setup guides here, not of what a release ships, and it promises nothing it cannot keep`, () => {
     const count = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
-    for (const w of [`${count} built in`, `${count} built-in, opt-in integrations`, `${count} opt-in integrations and zero app telemetry`, `All ${count} built-in CLI and MCP connections`]) assert.ok(text.includes(w), w);
+    for (const w of [`${count} setup guides`, `Setup and access details for ${count} integrations`]) assert.ok(text.includes(w), w);
+    assert.equal(text.split(String(count)).length, 3);
+    assert.doesNotMatch(text, /\d+ (?:built[- ]in|opt-in)/);
     assert.ok(!page.includes('{{'));
-    assert.ok(!/\b\d+ (?:built[- ]in|opt-in)/.test(source), 'a count is typed in by hand');
+    assert.ok(!/\b\d+ (?:setup guides|integrations|built[- ]in|opt-in)/.test(source), 'a count is typed in by hand');
+    // The house style has no em dash.
+    assert.ok(!text.includes('—'));
     assert.doesNotMatch(text, /\bWindows\b|\$500|cloud-only|ticket-only|App Store|Google Play|coming soon|\bPill v?\d|!|\b(?:best-in-class|seamless|effortless|powerful|revolutionary|game-chang\w+|unlock|supercharge)\b/i);
     // The product is Pill. In lower case it is only ever an address.
     assert.doesNotMatch(text, /\bpill\b(?!\.(?:dev|link))/);

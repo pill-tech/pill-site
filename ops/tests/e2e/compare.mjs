@@ -4,7 +4,8 @@
 //          window, what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck, and every name in
 //          code inside its column, the longest among them, and every command on one line; a picture of each in OUT
 //   act    each install button lands on the download and counts once, by its own name; on a phone it lands on the box that sends the
-//          link to a computer; the link under the answer lands on the choice, clear of the bar; Support leads to each page
+//          link to a computer; the link under the answer lands on the choice, clear of the bar; a question counts as it opens, once and
+//          by its own name, and not as it closes; Support leads to each page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/compare node ops/tests/e2e/compare.mjs [look] [act]
@@ -25,11 +26,11 @@ const SUPPORT = '/support/';
 // Each comparison: the name its pictures take, its title, its install buttons (beside the text, then at its end), the longest names in code it gives,
 // and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks. `whole`: a file name
 // that never breaks at its hyphen; `least`, how many names in code it gives, where that is not over twenty; `unlinked`, that Support does not lead to
-// it yet; `questions`, how many it answers at its end.
+// it yet; `questions`, how many it answers at its end, and `opens`, the name each is counted by.
 const COMPARED = [
   {path: '/compare/desktop-agents/', name: 'compare', h1: 'Compare desktop AI agents', buttons: ['cta:compare-install', 'cta:compare-install-end'], longest: ['DISABLE_ERROR_REPORTING=1', 'GOOSE_TELEMETRY_ENABLED=false']},
   {path: '/compare/self-hosted-ai-workspaces/', name: 'compare-workspaces', h1: 'Compare self-hosted AI workspaces', buttons: ['cta:compare-workspaces-install', 'cta:compare-workspaces-install-end'], longest: ['anythingllm_mcp_servers.json', 'OPENCLAW_NO_AUTO_UPDATE=1', 'AGENT_AUTO_APPROVED_SKILLS', 'update.checkOnStart', 'langfuse.privacy.mode'], pairs: [['update.checkOnStart', 'false'], ['langfuse.privacy.mode', 'metricsOnly']]},
-  {path: '/compare/agent-workflows/', name: 'compare-workflows', h1: 'Compare AI agent workflows', buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'], longest: ['orders-export.csv', '@persist'], whole: ['orders-export.csv'], least: 13, unlinked: true, questions: 4},
+  {path: '/compare/agent-workflows/', name: 'compare-workflows', h1: 'Compare AI agent workflows', buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'], longest: ['orders-export.csv', '@persist'], whole: ['orders-export.csv'], least: 12, unlinked: true, questions: 4, opens: ['faq:workflows-devin', 'faq:workflows-crewai', 'faq:workflows-approval', 'faq:workflows-pricing']},
 ];
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
@@ -193,6 +194,17 @@ async function act() {
       const [bar, top] = await p.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('#best-fit').getBoundingClientRect().top]);
       assert.ok(top >= bar, `the heading is at ${top}, under a bar that ends at ${bar}`);
       await p.screenshot({path: join(OUT, `${name}-${size}-best-fit.png`)});
+    });
+  for (const {path, name, opens} of COMPARED.filter(c => c.opens)) for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'phone'].includes(size)))
+    await check(`${name}: each question counted as it opens on a ${size}`, {viewport: {width, height}}, async (p, events) => {
+      await p.goto(SITE + path, {waitUntil: 'networkidle'});
+      const all = p.locator('.doc-b details.qa > summary');
+      // Down the list, each closing the one before it, then the last closed by hand.
+      for (let i = 0; i < opens.length; i++) await all.nth(i).click();
+      await all.last().click();
+      await p.waitForFunction(() => !document.querySelector('.doc-b details.qa[open]'));
+      await p.waitForTimeout(300);
+      assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), opens.map(o => [o, path]));
     });
   for (const {path, h1} of COMPARED.filter(c => !c.unlinked)) await check(`Support leads to ${path}`, {viewport: {width: 1440, height: 900}}, async p => {
     await p.goto(SITE + SUPPORT, {waitUntil: 'networkidle'});
