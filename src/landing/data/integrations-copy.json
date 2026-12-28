@@ -47,7 +47,7 @@
     "titleWithAlias": "{name} ({alias}) integration: Pill",
     "titleWithAliasShort": "{name} ({alias}): Pill",
     "h1": "{name} in Pill",
-    "askHeading": "Then ask Pill",
+    "askHeading": "Try this in a project Discussion",
     "description": {
       "remote": "Connect {name} to Pill, the AI workspace on your computer. {summary}. Your sign-in stays on your own machines.",
       "signed_in": "Connect {name} to Pill, the AI workspace on your computer. {summary}. Your sign-in stays on your own machines.",
@@ -56,7 +56,7 @@
       "offline": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your own machines.",
       "mac": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your Mac, with your permission.",
       "appdrop": "Use {name} in Pill, the AI workspace on your computer. {summary}. Builds go to appdrop.app; anyone with the link can install.",
-      "slack": "Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.",
+      "slack": "Connect Slack to Pill with your own private workspace app from Pill’s manifest. Read-only needs a fresh app; approve each post. Direct to Slack’s MCP server.",
       "google-workspace": "Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers.",
       "github": "Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.",
       "linear": "Match merged GitHub PRs to Linear issues read-only in Pill before changing status, then check Notion and Cloudflare DNS ahead of release.",
@@ -334,9 +334,10 @@
     "extension_pair": [
       "Open Pill. New here? Install Pill first.",
       "Go to Settings › Integrations › {name}.",
-      "Choose Connect, add the extension to Chrome or Edge and pair it with Pill."
+      "Choose Connect, add the extension to your browser and pair it with Pill."
     ]
   },
+  "grantStep": "For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown.",
   "whereDataGoes": {
     "local_networked": [
       {
@@ -496,6 +497,12 @@
     "contabo": "Creates, restarts, snapshots and cancels Contabo VPS and VDS servers, and manages firewalls, secrets and object storage.",
     "exa": "Runs neural web, code and company searches and fetches clean page text from public URLs, read-only.",
     "forgejo": "Reads and manages repositories, issues, pull requests, releases and Actions runs on Codeberg or any self-hosted Forgejo or Gitea server."
+  },
+  "aboutOverrides": {
+    "dia": "Agents work in a background Dia window of their own for each profile. Read-only can inspect open pages. Standard can also open pages, fill in forms and upload files.",
+    "elevenlabs": "Generate speech and sound effects, dub recordings and transcribe audio.",
+    "google-workspace": "One Google sign-in reaches Google’s own servers. Review outgoing email drafts in Inbox. Google’s own prompts depend on admin policy and saved approvals, which can skip repeat prompts for 90 days. Moving mail to Trash or Spam doesn’t trigger a Google prompt.",
+    "notion": "Search the pages and databases you shared with Pill. With Standard access, agents can also edit shared pages and add comments."
   },
   "attributions": {
     "defaultTemplate": "{name} is a trademark of its respective owner. Pill is made by Pill Technologies OÜ, which is not affiliated with or endorsed by {name}.",
@@ -673,6 +680,32 @@
       {
         "term": "AI training",
         "detail": "We never use your {name} data to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. Your own plan and settings govern how {name} and your AI provider handle what they receive."
+      }
+    ],
+    "dia": [
+      {
+        "term": "When Pill reads it",
+        "detail": "When work you started or set up needs it. Dia uses your existing signed-in profile, and the sites agents visit receive browser requests straight from your Mac, never through Pill’s servers."
+      },
+      {
+        "term": "Where it is kept",
+        "detail": "Your sign-ins stay in Dia. What Pill reads from a page is kept on your Hub and the machines you connect to it. Pill Technologies OÜ never receives or stores either."
+      },
+      {
+        "term": "Where it goes",
+        "detail": "Your AI provider receives the context used for the task. It also goes to any messaging channel, cloud sandbox or integration you connect and ask Pill to use with it. Your own terms with each of them apply."
+      },
+      {
+        "term": "Debug mode",
+        "detail": "Standard may restart Dia in debug mode, which can expose signed-in profiles to other programs on this Mac. Read-only never restarts Dia."
+      },
+      {
+        "term": "AI training",
+        "detail": "We never use what is in Dia to train, fine-tune or improve AI or machine learning models, and we never allow a third party to do so on our behalf. The AI provider you set up may use what it receives as your own plan and settings with that provider allow."
+      },
+      {
+        "term": "Revoking access",
+        "detail": "Turn off the permission at any time in macOS System Settings › Privacy & Security, or disconnect the Dia profile in Pill."
       }
     ]
   },
@@ -890,7 +923,7 @@
         "rows": [
           [
             "Account & auth",
-            "Sign in to Cloudflare with a one-time code, or paste a scoped API token ([setup\u00a0steps](#setup)). A token’s permissions cap what Pill can reach. Start\u00a0at\u00a0Read-only."
+            "Sign in to Cloudflare with a one-time code, or paste a scoped API token ([setup\u00a0steps](#setup)). A token’s permissions cap what Pill can reach. Choose Read-only for this review before you connect. Check the project grant too."
           ],
           [
             "Input",
@@ -898,7 +931,7 @@
           ],
           [
             "Read-only output",
-            "Starts read-only: compares DNS records, TLS settings and Pages custom domains with your checklist. Agents flag differences and missing domains, then suggest fixes without changing live traffic."
+            "With Read-only selected, the agent compares DNS records, TLS settings and Pages custom domains with your checklist. It flags differences and missing domains, then suggests fixes without changing live traffic."
           ],
           [
             "Writes & approval",
@@ -977,9 +1010,12 @@
       ]
     },
     "dia": {
+      "go": "Go to Settings › Integrations › Your Browser.",
       "steps": [
-        "Choose Connect, and allow Pill to control Dia when macOS asks. Dia and Node.js 20.10 or newer must be on this Mac."
-      ]
+        "Check that Dia and Node.js 20.10 or later are on this Mac, then open Dia.",
+        "Choose Connect, pick Dia as the browser and allow Automation when macOS asks."
+      ],
+      "access": "Dia uses your existing signed-in profile. macOS asks before Pill can control it."
     },
     "diff-pdf": {
       "steps": [
@@ -1023,10 +1059,9 @@
       ]
     },
     "elevenlabs": {
-      "fact": "API key",
       "steps": [
-        "In ElevenLabs, create an API key with User read access.",
-        "Choose Connect and paste it. Every generation spends credits on your plan."
+        "Choose Connect and select your region. Choose Read-only to inspect your account or Standard to generate audio. Each generation and retry uses workspace credits.",
+        "Sign in to ElevenLabs, choose the workspace and authorize Pill. If the local page doesn’t load, paste its full address back into Pill."
       ]
     },
     "emails": {
@@ -1158,7 +1193,7 @@
         "rows": [
           [
             "Account & auth",
-            "Sign in to GitHub with a one-time browser code ([setup\u00a0steps](#setup)). Start\u00a0at\u00a0Read-only."
+            "Sign in to GitHub with a one-time browser code ([setup\u00a0steps](#setup)). Choose Read-only for this review before you connect. Check the project grant too."
           ],
           [
             "Input",
@@ -1166,7 +1201,7 @@
           ],
           [
             "Read-only output",
-            "Starts read-only: lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository."
+            "With Read-only selected, the agent lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository."
           ],
           [
             "Writes & approval",
@@ -1225,11 +1260,11 @@
       "fact": "OAuth 2.0, with your own app",
       "lead": {
         "beforeInstall": "In Pill, you need a Google Cloud Desktop OAuth client for AI agents, not a normal sign-in ([setup\u00a0steps](#setup)).",
-        "afterInstall": "Start Read-only to search Gmail and Drive; use Standard to send or share with your confirmation. Your Hub connects straight to Google’s MCP servers, bypassing Pill’s servers; what agents read goes to your AI provider."
+        "afterInstall": "Start Read-only to search Gmail and Drive. With Standard, review outgoing email drafts in Inbox. Your Hub connects straight to Google’s MCP servers, bypassing Pill’s servers; what agents read goes to your AI provider."
       },
       "steps": [
-        "Choose Connect. Google asks for your own OAuth client: make one in Google Cloud as Pill shows.",
-        "Paste its client ID and secret, then sign in with Google."
+        "Choose Connect. Google asks for your own OAuth client. For a personal account, use Google’s agent setup to create a Desktop client. For work, create an Internal Desktop client marked for an AI-powered agent.",
+        "For Read-only, use a fresh client or remove its previous access first. Paste the client ID and secret, then sign in with Google."
       ],
       "access": "You sign in on Google’s own page, through an app you create there. Pill gets what you approve and never sees your password."
     },
@@ -1401,7 +1436,7 @@
         "rows": [
           [
             "Account & auth",
-            "Sign in with Linear via OAuth ([setup\u00a0steps](#setup)) and pick the workspace and teams Pill may reach. Start\u00a0at\u00a0Read-only."
+            "Sign in with Linear via OAuth ([setup\u00a0steps](#setup)) and pick the workspace and teams Pill may reach. Choose Read-only for this review before you connect. Check the project grant too."
           ],
           [
             "Input",
@@ -1409,7 +1444,7 @@
           ],
           [
             "Read-only output",
-            "Starts read-only: searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear."
+            "With Read-only selected, the agent searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear."
           ],
           [
             "Writes & approval",
@@ -1543,7 +1578,7 @@
         "rows": [
           [
             "Account & auth",
-            "Sign in with Notion via OAuth ([setup\u00a0steps](#setup)) and pick the workspace pages and databases Pill may reach. Start\u00a0at\u00a0Read-only."
+            "Sign in with Notion via OAuth ([setup\u00a0steps](#setup)) and pick the workspace pages and databases Pill may reach. Choose Read-only for this review before you connect. Check the project grant too."
           ],
           [
             "Input",
@@ -1551,7 +1586,7 @@
           ],
           [
             "Read-only output",
-            "Starts read-only: searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace."
+            "With Read-only selected, the agent searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace."
           ],
           [
             "Writes & approval",
@@ -1800,10 +1835,10 @@
       "fact": "OAuth 2.0, with your own app",
       "lead": {
         "beforeInstall": "Slack in Pill needs a private workspace app from Pill’s manifest, not a normal sign-in ([setup\u00a0steps](#setup)).",
-        "afterInstall": "Start Read-only to summarize channels; use Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, bypassing Pill’s servers; what agents read goes to your AI provider."
+        "afterInstall": "For Read-only, use a fresh private Slack app or revoke the old one first. Choose Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, bypassing Pill’s servers; what agents read goes to your AI provider."
       },
       "steps": [
-        "Choose Connect. Slack asks for your own private app: create it in your workspace from the manifest Pill fills in.",
+        "Choose Connect and the access level you want. Slack asks for your own private app: create it in your workspace from the manifest Pill fills in. For Read-only, use a fresh app or revoke the old one in Slack before switching from Standard.",
         "Paste its Client ID and Client Secret, then sign in with Slack."
       ],
       "access": "You sign in on Slack’s own page, through an app you create there. Pill gets what you approve and never sees your password."
@@ -1975,7 +2010,8 @@
     "your-browser": {
       "fact": "Paired browser extension",
       "steps": [
-        "Choose Connect, add the extension to Chrome or Edge, pair it and let the short test run."
+        "Choose Connect, then choose your browser.",
+        "Pair the extension for a supported Chromium browser and let the short test run. Or choose Dia on Mac and allow local control."
       ],
       "access": "You pair your own browser, or several. Agents work in a window of their own that you can watch or close."
     },
@@ -2053,6 +2089,7 @@
   },
   "hosts": {
     "confluence": "Atlassian’s servers",
+    "elevenlabs": "ElevenLabs’ hosted MCP server",
     "jira": "Atlassian’s servers",
     "splunk": "your own Splunk"
   },
@@ -2075,6 +2112,9 @@
     },
     "dependency-track": {
       "Shared with": "Your own server, and your AI provider"
+    },
+    "dia": {
+      "Shared with": "Sites agents open, and your AI provider"
     },
     "emails": {
       "Shared with": "Your mail provider, and your AI provider"
@@ -2109,6 +2149,7 @@
   },
   "disconnectFor": {
     "agent-browser": "Open Settings › Integrations › {name}. The last button is Remove, or Disconnect if it has a profile. Agents can no longer use it. Your own browser is not touched.",
+    "dia": "Open Settings › Integrations › Your Browser and choose the Dia profile, then disconnect it. The macOS permission stays until you turn it off in System Settings › Privacy & Security.",
     "wp-cli": "Open Settings › Integrations › {name}. The last button is Disconnect for a site you signed in to, or Remove for a folder or SSH host. You can also delete the application password in WordPress.",
     "your-browser": "Open Settings › Integrations › {name} and choose Disconnect. Pill revokes the pairing, and work agents have open there stops. The extension stays in your browser until you remove it, and you stay signed in to your own sites.",
     "emails": "Open Settings › Integrations › {name} and choose Disconnect. Pill removes the sign-in from the machine that holds it. If that machine is offline, or the removal cannot be confirmed, Pill tells you. You can also delete the app password, or remove the app’s access, at your mail provider.",
@@ -2439,7 +2480,7 @@
       "Text to speech",
       "Voiceover",
       "SFX",
-      "Voice cloning",
+      "Voice design",
       "Dubbing",
       "Scribe",
       "Speech to text",
@@ -3209,7 +3250,8 @@
     "your-browser": [
       "Chrome",
       "Edge",
-      "browser extension"
+      "browser extension",
+      "Dia"
     ],
     "zendesk": [
       "Zendesk Support",
@@ -3377,7 +3419,7 @@
       "Generate a monthly multi-currency operating expense and cash-flow report in EUR and USD from our plain-text books, highlighting top category swings."
     ],
     "better-stack": [
-      "Watch our Better Stack uptime monitors and webhook gateway logs continuously, correlate 502 spikes with recent deploys, and file a root-cause brief in my Inbox.",
+      "Correlate Better Stack spikes with deploys. Deliver a root-cause report and send me a Notice in Inbox.",
       "Analyze every uptime incident and slow-response window from the past 30 days against on-call escalations, then compile a reliability report with top recurring fixes.",
       "Trace tonight's active outage across Better Stack production logs, verify who is on call for the API policy, and draft an incident update for my approval."
     ],
@@ -3399,7 +3441,7 @@
     "bitwarden": [
       "Fetch the approved staging database admin credentials from Bitwarden just in time for our migration run, verify access, and let the vault re-lock automatically.",
       "Verify whether our domain registrar, DNS, and cloud recovery entries exist under the right shared Bitwarden collections before onboarding a new ops lead.",
-      "Retrieve our Cloudflare recovery record from Bitwarden after my approval, verify we still own the account, and log the check, never the secret, in our wiki."
+      "With Standard access, after I approve the Bitwarden unlock, verify account ownership. Report pass or fail on the Task without copying any secret."
     ],
     "blender": [
       "Render a full studio lighting sheet of our matte-white capsule model in Blender across four camera angles, focal lengths, and dark and light floors.",
@@ -3494,7 +3536,7 @@
     "cloudflare": [
       "Check DNS records, SPF, DKIM, DMARC, and TLS settings across all our Cloudflare domains weekly, flagging drift and staging fixes for my approval.",
       "Monitor Workers error rates and cold-start spikes after every deploy, trace 5xx bursts to the breaking release, and prepare a rollback if errors persist.",
-      "Verify the new production asset bundle is live across edge routes, purge stale cache paths selectively, and confirm headers and status codes recover cleanly."
+      "Verify the production bundle, list stale cache paths and ask before purging them. Recheck headers and status codes afterward."
     ],
     "coingecko": [
       "Track 7-day price moves, 24-hour liquidity, and exchange depth across BTC, ETH, and SOL each morning, flagging unusual volume spikes in a concise brief.",
@@ -3559,7 +3601,7 @@
     "dia": [
       "Sweep our vendor billing dashboards in my Finance Dia profile on the first of each month, download every PDF invoice, and file them for accounting.",
       "Track pricing tiers, feature matrices, and changelog updates across three competitor portals in my Research Dia profile and update our competitive wiki.",
-      "Check my Work Dia profile each morning for pending partner-portal notifications, export updated deal reports, and queue action items in my Inbox."
+      "Check my Work Dia profile for partner updates. Track follow-ups as Tasks and ask me in Inbox about decisions only."
     ],
     "diff-pdf": [
       "Compare vendor-msa-v2.pdf against vendor-msa-v3.pdf page by page with diff-pdf, generate a highlighted visual redline copy, and summarize every substantive edit.",
@@ -3667,7 +3709,7 @@
       "Validate updated Cloud Functions and Hosting rules in our staging Firebase project, verify smoke tests pass, and queue the production deploy for my sign-off."
     ],
     "fireflies": [
-      "Synthesize decisions, open technical risks, and assigned next steps from this week's architecture review transcripts in Fireflies into our project wiki.",
+      "Summarize the Fireflies review. Save settled architecture decisions in the wiki and track open risks and follow-ups as Tasks.",
       "Mine every Fireflies call transcript from this quarter where customers asked about self-hosting or pricing and rank the top deal blockers with verbatim quotes.",
       "Pull every verbatim quote from our design critique call about the mobile inbox layout and map each point to concrete UI polish tasks."
     ],
@@ -3714,11 +3756,11 @@
     "gcp": [
       "Trace 5xx error bursts on our Cloud Run API through Cloud Logging and recent revisions, isolate the regression, and stage a traffic rollback if needed.",
       "Check Compute Engine VMs, GKE clusters, and Cloud SQL backups across our production project weekly, flagging idle spend and any missed backup windows.",
-      "Verify our latest Cloud SQL automated snapshot and failover readiness, document gaps against our recovery targets, and update our ops wiki."
+      "Check Cloud SQL recovery readiness. Report gaps, track fixes as Tasks and update the runbook only if the procedure changed."
     ],
     "github": [
-      "Watch our open PRs every morning: reproduce any failing CI run in a sandbox, push a fix to a review branch, and queue anything blocked for my Inbox.",
-      "Audit every PR merged since v1.2.0 against our changelog and open issues, then open a release PR with the notes and a breaking-change checklist.",
+      "Reproduce failing checks in a Sandbox. Prepare a fix and ask me before pushing through Git. Bring only the decisions that need me to Inbox.",
+      "Check merged PRs against the changelog. Draft release notes and a breaking-change checklist, then ask before opening the release PR.",
       "Triage every new bug report as it lands, test whether it reproduces against main, link related PRs, and open a draft fix branch for high-impact bugs."
     ],
     "gitlab": [
@@ -4412,7 +4454,7 @@
       "Draft the version 1.0 changelog CMS item in Webflow from our shipped release notes, verify layout links, and hold publishing until I confirm."
     ],
     "whisper-cpp": [
-      "Batch-transcribe every voice memo and customer interview in recordings/ locally with whisper.cpp, extract decisions and action items, and file them in our wiki.",
+      "Transcribe the interviews locally. Record agreed decisions in the wiki and turn action items into Tasks.",
       "Generate frame-accurate SRT and VTT subtitles for our 2-minute launch film completely offline, checking line lengths and reading speed for captions.",
       "Transcribe customer-interview.m4a word by word on my machine into timestamped Markdown and highlight every product objection or pricing cue."
     ],

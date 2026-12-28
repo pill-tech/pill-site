@@ -113,6 +113,11 @@
           "@type": "HowToStep",
           "position": 3,
           "text": "Choose Connect. Sign in to your Cloudflare account with a one-time code, or paste an API token with only the permissions you want."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown."
         }
       ]
     }
@@ -174,21 +179,22 @@
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Cloudflare</b>.</span></li>
       <li><span>Choose <b>Connect</b>. Sign in to your Cloudflare account with a one-time code, or paste an API token with only the permissions you want.</span></li>
+      <li><span>For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown.</span></li>
     </ol>
 
-    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <h2>Try this in a project Discussion</h2>
     <ul class="doc-asks">
       <li>Check DNS records, SPF, DKIM, DMARC, and TLS settings across all our Cloudflare domains weekly, flagging drift and staging fixes for my approval.</li>
       <li>Monitor Workers error rates and cold-start spikes after every deploy, trace 5xx bursts to the breaking release, and prepare a rollback if errors persist.</li>
-      <li>Verify the new production asset bundle is live across edge routes, purge stale cache paths selectively, and confirm headers and status codes recover cleanly.</li>
+      <li>Verify the production bundle, list stale cache paths and ask before purging them. Recheck headers and status codes afterward.</li>
     </ul>
 
     <h2 id="release-review">Release review: check DNS before release</h2>
     <p>In one <span class="nm" translate="no">Pill</span> project, agents can check Cloudflare DNS and TLS after reviewing merged <a href="/integrations/github/">GitHub</a> PRs, <a href="/integrations/linear/">Linear</a> issues and a <a href="/integrations/notion/">Notion</a> launch checklist, then draft a <a href="/integrations/slack/">Slack</a> release summary. Start with <span style="white-space:nowrap">Read-only</span> access or a <span style="white-space:nowrap">read-only</span> API token so agents flag drift before any live change runs.</p>
     <dl class="doc-qa" style="margin-top:24px">
-      <dt>Account &amp; auth</dt><dd>Sign in to Cloudflare with a one-time code, or paste a scoped API token (<a href="#setup">setup&nbsp;steps</a>). A token’s permissions cap what <span class="nm" translate="no">Pill</span> can reach. Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
+      <dt>Account &amp; auth</dt><dd>Sign in to Cloudflare with a one-time code, or paste a scoped API token (<a href="#setup">setup&nbsp;steps</a>). A token’s permissions cap what <span class="nm" translate="no">Pill</span> can reach. Choose <span style="white-space:nowrap">Read-only</span> for this review before you connect. Check the project grant too.</dd>
       <dt>Input</dt><dd>Your Cloudflare zone and Pages project, the expected DNS records, TLS settings and Pages custom domains, and the release scope from <a href="/integrations/github/#release-review">GitHub</a>, <a href="/integrations/linear/#release-review">Linear</a> and <a href="/integrations/notion/#release-review">Notion</a>.</dd>
-      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: compares DNS records, TLS settings and Pages custom domains with your checklist. Agents flag differences and missing domains, then suggest fixes without changing live traffic.</dd>
+      <dt>Read-only output</dt><dd>With <span style="white-space:nowrap">Read-only</span> selected, the agent compares DNS records, TLS settings and Pages custom domains with your checklist. It flags differences and missing domains, then suggests fixes without changing live traffic.</dd>
       <dt>Writes &amp; approval</dt><dd>DNS edits, cache purges and deployments need Standard access and the right account or token permissions. They can affect live traffic. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
       <dt>Companion tools</dt><dd>None required: Cloudflare covers DNS and TLS checks on its own. Connect <a href="/integrations/github/">GitHub</a>, <a href="/integrations/linear/">Linear</a> and <a href="/integrations/notion/">Notion</a> in the same project to check against the release scope.</dd>
       <dt>Next step</dt><dd>Return to the merged PRs in <a href="/integrations/github/#release-review">GitHub</a> or draft a release summary for <a href="/integrations/slack/">Slack</a>.</dd>

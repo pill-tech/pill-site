@@ -243,6 +243,7 @@ $('#export').onclick=()=>{
 // dial.js
 // The dial. The range input is the control and the pill follows it: drag the seam, or tap a kind of work to flip it.
 // The pill fills with red as kinds of work are let go (--n, dial.css): empty when everything waits, full when everything runs.
+// An example of a project's rules, not a switch that grants anything: paying, above all, stays with the card's own policy at every setting.
 // Each project keeps its own setting, and says what each kind of work is for that project: the same six as in the demo above.
 const scope=$('#scope')
 const dialIn=$('#dial-in')
@@ -255,43 +256,43 @@ const autonomy=[
     ['Annual meeting slides, built from the Q3 letter.','Each slide waits for your review.'],
     ['The Q3 letter posts to the investor portal at nine.','The Q3 letter is ready, and waits for your yes.'],
     ['Every investor question is answered the same day.','Each reply waits as a draft for you to send.'],
-    ['The $4,800 renewal is checked against last year, then paid.','“Pay the $4,800 renewal?” waits for you.']]],
+    ['Check the renewal against last year. Pay only if the card policy allows it.','“Pay the $4,800 renewal?” waits for you.']]],
   [3,[
     ['Crash reports sorted and dependencies updated overnight.','“Update the dependencies?” waits for you.'],
     ['Nine help-center screenshots retaken for release 4.2.','Each screenshot waits for your review.'],
     ['A customer reports a bug at 3 a.m. The fix is live by 3:40.','The fix is ready, and waits for your yes.'],
     ['The launch email reaches 12,400 customers on the hour.','The launch email waits as a draft for you to send.'],
-    ['The hosting bill is checked against last month, then paid.','“Pay the hosting bill?” waits for you.']]],
+    ['Check the hosting bill against last month. Pay only if the card policy allows it.','“Pay the hosting bill?” waits for you.']]],
   [2,[
     ['Call sheets, permits and file names kept in order.','“Send tomorrow’s call sheet?” waits for you.'],
     ['Three routes for the key visual, set in every ad size.','Each route waits for your review.'],
     ['The landing page goes up the hour the film does.','The landing page is ready, and waits for your yes.'],
     ['12 creator briefs go out as each contract is signed.','Each brief waits as a draft for you to send.'],
-    ['The music fee is checked against the budget, then paid.','“Pay the music fee?” waits for you.']]],
+    ['Check the music fee against the budget. Pay only if the card policy allows it.','“Pay the music fee?” waits for you.']]],
   [1,[
     ['412 nights of sleep data cleaned and backed up.','“Clean 412 nights of data?” waits for you.'],
     ['Figure 2 redrawn with the whole range on its axis.','Each figure waits for your review.'],
     ['The code and data are published with the paper.','The package is ready, and waits for your yes.'],
     ['Co-authors get the new draft the day it changes.','Each email waits as a draft for you to send.'],
-    ['140 participants are checked against the list, then paid.','“Pay 140 participants?” waits for you.']]],
+    ['Check 140 participants against the list. Pay only if the card policy allows it.','“Pay 140 participants?” waits for you.']]],
   [3,[
     ['Stock counted and shipping labels printed by nine.','“Print today’s shipping labels?” waits for you.'],
     ['All 18 autumn pieces shot, cropped and sized.','Each product photo waits for your review.'],
     ['The autumn collection goes live as the photos land.','The collection is ready, and waits for your yes.'],
     ['Restock dates go to every customer who asked.','Each reply waits as a draft for you to send.'],
-    ['The $312 clay order is checked against stock, then paid.','“Pay $312 for clay and glaze?” waits for you.']]],
+    ['Check the clay order against stock. Pay only if the card policy allows it.','“Pay $312 for clay and glaze?” waits for you.']]],
   [1,[
     ['Replies tallied and the seating plan kept in step.','“Update the seating plan?” waits for you.'],
     ['Menu cards and place cards set in your colors.','Each card waits for your review.'],
     ['The website shows the new hotel rooms the same day.','The update is ready, and waits for your yes.'],
     ['Every supplier hears the final count of 94.','Each message waits as a draft for you to send.'],
-    ['Three deposits are checked against the budget, then paid.','“Pay the three deposits?” waits for you.']]],
+    ['Check three deposits against the budget. Pay only if the card policy allows it.','“Pay the three deposits?” waits for you.']]],
 ]
-const SAY=['Everything waits for your yes.','Routine tasks run on their own.','Routine tasks and visuals run on their own.','Only messages and money wait for you.','Only money waits for you.','Everything runs on its own.']
+const SAY=['Everything waits for your yes.','Routine tasks run on their own.','Routine tasks and visuals run on their own.','Only messages and money wait for you.','Only money waits for you.','Routine work proceeds within your rules and permissions.']
 const dialSay=$('#dial-say b')
 let dialN=+dialBox.dataset.n||0, dialOf=-1, demo=null, travel=0
 // The picture and the control change together, so what is read out is always what is shown.
-// The sentence over the pill opens with "At this setting," and carries on with the same words the control reads out.
+// The sentence over the pill opens with "Example project rules:" and carries on with the same words the control reads out.
 function showDial(v,quietly){
   const changed=v!==dialN
   // The fill and the handle travel to a new setting (.move, dial.css), and only then: not when the window changes its layout.
@@ -482,7 +483,7 @@ dialIn.addEventListener('focus',()=>{if(demo&&demo.armed){const home=autonomy[di
         more:['Flowers','Honeymoon','Photographer','Budget']},
     ];
     // What each way of working comes to, under the threads.
-    const SAY={mind:w=>'Said once. Known in all '+w.n+' threads, and in no other project.',apart:()=>'You tell each one again.',long:()=>'Every job waits its turn.'};
+    const SAY={mind:w=>'Said once. Shared across all '+w.n+' threads in this project.',apart:()=>'You tell each one again.',long:()=>'Every job waits its turn.'};
     const picks=$$('#projects .choices button'),ways=$$('.pj-ways button',stage),cols=$$('.pj-t',stage);
     const nameEl=$('#pj-name'),threadsEl=$('.pj-threads',stage),oneEl=$('.pj-one',stage),sayEl=$('#pj-say'),moreEl=$('#pj-more'),liveEl=$('#pj-live');
     let world=0,way='mind',seenOnce=null;

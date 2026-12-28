@@ -19,10 +19,10 @@
     <h2>How shared project memory works across parallel threads</h2>
     <p>Threads in a project share Recall (searchable past conversations), a project wiki, an agent board and the project’s files. Here is one change moving through a <b>Product launch</b> project:</p>
     <ol class="doc-steps" style="text-wrap:pretty">
-      <li><span><b>You move the launch from 14 April to 21 April.</b> You tell the release agent in the Product launch project.</span></li>
+      <li><span><b>You change the launch date.</b> In a Product launch Discussion, say “Move the launch from 14 April to 21 April.”</span></li>
       <li><span><b>The release agent shares the change.</b> It updates the launch brief in the project wiki and posts the new date on the board. With Memory on, you can also find the conversation in Recall.</span></li>
       <li><span><b>A second agent picks up the new date.</b> In another thread, it reads the brief and changes the customer email and release deck to 21 April.</span></li>
-      <li><span><b>You decide what needs approval.</b> The project’s autonomy dial sets what can run on its own. If you require approval before sending the announcement, an Ask waits in Inbox for your decision.</span></li>
+      <li><span><b>You decide what needs approval.</b> Project rules and approval settings decide what can run on its own. If you require approval before sending the announcement, an Ask waits in Inbox for your decision.</span></li>
     </ol>
 
     <h2>How projects stay separate on one Hub</h2>
@@ -31,7 +31,7 @@
 
     <h2>Where your data stays and where it goes</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Files and memory</dt><dd>Files, conversations, imported agent sessions, Recall, the project wiki and the board are stored on your Hub and connected machines.</dd>
+      <dt>Files and memory</dt><dd>Your Hub keeps conversations, imported sessions, Recall, the wiki and the board. Files can live on the Hub or connected machines.</dd>
       <dt>Credentials</dt><dd>Your Hub keeps credentials in an encrypted key store. Its master key comes from the macOS Keychain, the Linux Secret Service, a key file or the environment. When an agent needs a secret, it asks through a sealed form in Inbox. Secrets entered through that form stay out of chat and transcripts.</dd>
       <dt>AI requests</dt><dd>Your agents send requests to the provider you configure, directly or through a gateway you choose. Sign in with a supported account, such as Claude, ChatGPT or Gemini, or add an API key. Pill Technologies OÜ does not receive or train on those requests. Your provider handles them under your plan and settings.</dd>
       <dt>Integrations</dt><dd>Pill ships <a href="{{p}}integrations/">{{count}} built-in, opt-in integrations</a>: {{cli}} open-source CLI tools, {{localMcp}} local Model Context Protocol (MCP) servers and {{hostedMcp}} hosted MCP integrations. Across the catalog, {{open}} need no sign-in.</dd>
@@ -44,10 +44,10 @@
     <dl class="doc-qa" style="text-wrap:pretty">
       <dt>App telemetry</dt><dd>None. The Pill apps, Hub and CLI have no telemetry or crash reporting. This website counts visits in aggregate, without cookies.</dd>
       <dt>Hub updates</dt><dd>By default, the Hub checks releases.pill.dev at startup and about every six hours on the stable track. The request names its version and track, with no account or device ID. You can turn off automatic Hub checks. If the release server is unavailable, the stable Hub can fetch the manifest from GitHub.</dd>
-      <dt>Desktop updates</dt><dd>The desktop app checks at launch, at most once a day.</dd>
+      <dt>Desktop updates</dt><dd>The desktop app checks at launch and about hourly, retrying every five minutes after a failed check. Its User-Agent identifies the desktop release (<code>pill-desktop/&lt;version&gt;</code>), without an account or device ID.</dd>
       <dt>Runtime downloads</dt><dd>Signed runtime files come from releases.pill.dev when needed. Pill counts downloads of the cloud Sandbox runtime, but not of the Isolated VM image.</dd>
       <dt>Agent CLIs</dt><dd>Agent CLIs such as Claude Code and Codex download and check for updates from their publishers or package registries, not from Pill.</dd>
-      <dt>pill.link relay</dt><dd>Optional, and off by default. It connects your phone or browser to your Hub when you’re away. That traffic is end-to-end encrypted, and so are optional push notifications and secret forms. Pill counts update requests, downloads and relay activity as described in the <a href="{{p}}privacy/">privacy policy</a>.</dd>
+      <dt>pill.link relay</dt><dd>Optional, and off by default. It connects your phone or browser to your Hub when you’re away. That device traffic is end-to-end encrypted, and so are optional push notifications and secret forms. If you or an agent creates a temporary download link, the relay can read that file in transit over HTTPS. Pill counts update requests, downloads and relay activity as described in the <a href="{{p}}privacy/">privacy policy</a>.</dd>
       <dt>QuickBooks Online</dt><dd>For existing QuickBooks Online connections, the stateless oauth.pill.dev broker passes sign-in codes or tokens to Intuit. Your books go directly between your connected machine and Intuit.</dd>
     </dl>
 

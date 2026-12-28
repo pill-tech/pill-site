@@ -113,6 +113,11 @@
           "@type": "HowToStep",
           "position": 3,
           "text": "Choose Connect, sign in with Notion, and pick the workspace and pages Pill may reach."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown."
         }
       ]
     }
@@ -174,9 +179,10 @@
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Notion</b>.</span></li>
       <li><span>Choose <b>Connect</b>, sign in with Notion, and pick the workspace and pages <span class="nm" translate="no">Pill</span> may reach.</span></li>
+      <li><span>For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown.</span></li>
     </ol>
 
-    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <h2>Try this in a project Discussion</h2>
     <ul class="doc-asks">
       <li>Check our Launch Checklist database in Notion every morning for stalled or unowned tasks, cross-check against merged PRs, and draft a daily status brief.</li>
       <li>Check our Notion Product Wiki and customer refund policy docs for conflicting rules across pages, then propose clean unified edits for my approval.</li>
@@ -186,9 +192,9 @@
     <h2 id="release-review">Release review: update a launch checklist</h2>
     <p>In one <span class="nm" translate="no">Pill</span> project, agents can cross-check a Notion launch checklist against merged <a href="/integrations/github/">GitHub</a> PRs and <a href="/integrations/linear/">Linear</a> issues, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Agents see only the Notion workspace pages and databases you grant during OAuth, and <span style="white-space:nowrap">Read-only</span> inspects them without editing.</p>
     <dl class="doc-qa" style="margin-top:24px">
-      <dt>Account &amp; auth</dt><dd>Sign in with Notion via OAuth (<a href="#setup">setup&nbsp;steps</a>) and pick the workspace pages and databases <span class="nm" translate="no">Pill</span> may reach. Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
+      <dt>Account &amp; auth</dt><dd>Sign in with Notion via OAuth (<a href="#setup">setup&nbsp;steps</a>) and pick the workspace pages and databases <span class="nm" translate="no">Pill</span> may reach. Choose <span style="white-space:nowrap">Read-only</span> for this review before you connect. Check the project grant too.</dd>
       <dt>Input</dt><dd>Your shared Notion launch checklist database or release brief page, paired with merged PRs from <a href="/integrations/github/#release-review">GitHub</a> and matched issues from <a href="/integrations/linear/#release-review">Linear</a>.</dd>
-      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace.</dd>
+      <dt>Read-only output</dt><dd>With <span style="white-space:nowrap">Read-only</span> selected, the agent searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace.</dd>
       <dt>Writes &amp; approval</dt><dd>You need Standard access to check off items, edit shared pages or add comments. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
       <dt>Companion tools</dt><dd>Requires <a href="/integrations/github/">GitHub</a> and <a href="/integrations/linear/">Linear</a> in the same project to check finished work against the list. Cloudflare and Slack are optional.</dd>
       <dt>Next step</dt><dd>Verify production DNS records and TLS settings in <a href="/integrations/cloudflare/#release-review">Cloudflare</a>, or prepare the release summary draft for <a href="/integrations/slack/">Slack</a>.</dd>
@@ -196,7 +202,7 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
-      <dt>What it does</dt><dd>Searches the whole workspace, queries task databases, and creates or edits pages and comments.</dd>
+      <dt>What it does</dt><dd>Search the pages and databases you shared with <span class="nm" translate="no">Pill</span>. With Standard access, agents can also edit shared pages and add comments.</dd>
       <dt>Signing in</dt><dd>You sign in on Notion’s own page and approve what <span class="nm" translate="no">Pill</span> gets. It never sees your password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>

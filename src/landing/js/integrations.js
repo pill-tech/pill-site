@@ -85,7 +85,7 @@
         wide.hidden=!(cat&&(rest||state==='part'));
         const why=$('p',none);
         why.hidden=!rest&&state==='part';
-        why.textContent=rest?`${n(rest)} in other categories.`:'Ask for it in one message, and Pill builds the plugin.';
+        why.textContent=rest?`${n(rest)} in other categories.`:'Ask Pill to build and test the plugin, then approve it on its integration page.';
         on=new Set(hits.map(h=>h[1].slug));
       }else{
         out.replaceChildren();count.textContent='';none.hidden=part.hidden=true;

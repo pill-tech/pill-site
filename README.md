@@ -32,7 +32,9 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
     (`HIDDEN_BUILT_IN_INTEGRATIONS`) is listed under `held` and gets no page. Never edit either file by hand. Re-sync after
     an integration is added, changed, offered or held back there; `--check <pill checkout>` says whether it is time.
   - `integrations-copy.json` is written by hand: labels, steps, where data goes, and three prompts for every integration, the
-    held ones too, so that one the hub starts to offer is published by the next sync and build. `node ops/sync-integrations.mjs --check`
+    held ones too (`grantStep` ends the steps of each one with a sign-in; `aboutOverrides` stands in for a manifest's `about`
+    until upstream agrees; `setup.<slug>.go` names the place in Settings of one the app shows under another, as Dia is), so
+    that one the hub starts to offer is published by the next sync and build. `node ops/sync-integrations.mjs --check`
     (no checkout needed) holds the three files to each other.
 
   The three QuickBooks pages and the QuickBooks part of `privacy.html` are written by hand and reviewed by Intuit: the build pins their words

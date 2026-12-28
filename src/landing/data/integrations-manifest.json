@@ -1616,20 +1616,19 @@
    "category": "web_media_design",
    "subcategory": "video_audio_images",
    "summary": "Expressive voices, sound effects, music and dubbing",
-   "about": "Eleven v4 and v3 voices that act out [whispers] and [laughs], plus cloning, SFX, music, dubbing, Flows and voice agents.",
-   "mode": "cli",
-   "runs_on": "any_machine",
+   "about": "Eleven v4 and v3 voices that act out [whispers] and [laughs], plus SFX, music, dubbing, transcripts, Flows and agents.",
+   "mode": "remote_mcp",
+   "runs_on": "hub",
    "platforms": [
     "macos",
     "linux"
    ],
    "levels": [
     "read_only",
-    "standard",
-    "admin"
+    "standard"
    ],
    "sign_in": [
-    "api_key_guided"
+    "remote_mcp_oauth"
    ],
    "online": "yes",
    "accounts": true,
@@ -5401,7 +5400,7 @@
    "name": "Your Browser",
    "category": "web_media_design",
    "subcategory": "web",
-   "summary": "Lets agents use your Chrome or Edge, signed in as you",
+   "summary": "Lets agents use your signed-in browser",
    "about": "Agents work in a window of their own in your browser: watch it, or close it to stop them.",
    "mode": "cli",
    "runs_on": "one_machine",

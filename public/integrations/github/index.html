@@ -113,6 +113,11 @@
           "@type": "HowToStep",
           "position": 3,
           "text": "Choose Connect, enter the one-time code Pill shows on GitHub’s device page, and approve GitHub CLI."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown."
         }
       ]
     }
@@ -174,21 +179,22 @@
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › GitHub</b>.</span></li>
       <li><span>Choose <b>Connect</b>, enter the one-time code <span class="nm" translate="no">Pill</span> shows on GitHub’s device page, and approve GitHub CLI.</span></li>
+      <li><span>For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown.</span></li>
     </ol>
 
-    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <h2>Try this in a project Discussion</h2>
     <ul class="doc-asks">
-      <li>Watch our open PRs every morning: reproduce any failing CI run in a sandbox, push a fix to a review branch, and queue anything blocked for my Inbox.</li>
-      <li>Audit every PR merged since v1.2.0 against our changelog and open issues, then open a release PR with the notes and a breaking-change checklist.</li>
+      <li>Reproduce failing checks in a Sandbox. Prepare a fix and ask me before pushing through Git. Bring only the decisions that need me to Inbox.</li>
+      <li>Check merged PRs against the changelog. Draft release notes and a breaking-change checklist, then ask before opening the release PR.</li>
       <li>Triage every new bug report as it lands, test whether it reproduces against main, link related PRs, and open a draft fix branch for high-impact bugs.</li>
     </ul>
 
     <h2 id="release-review">Release review: inspect merged PRs and checks</h2>
     <p>In one <span class="nm" translate="no">Pill</span> project, agents can inspect merged GitHub PRs and CI checks, match <a href="/integrations/linear/">Linear</a> issues, check a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Start with GitHub at <span style="white-space:nowrap">Read-only</span> to inspect diffs and failed checks without allowing comments, merges or releases.</p>
     <dl class="doc-qa" style="margin-top:24px">
-      <dt>Account &amp; auth</dt><dd>Sign in to GitHub with a one-time browser code (<a href="#setup">setup&nbsp;steps</a>). Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
+      <dt>Account &amp; auth</dt><dd>Sign in to GitHub with a one-time browser code (<a href="#setup">setup&nbsp;steps</a>). Choose <span style="white-space:nowrap">Read-only</span> for this review before you connect. Check the project grant too.</dd>
       <dt>Input</dt><dd>Target repository, release tag or base branch, merged pull requests since the last release and their GitHub Actions check runs.</dd>
-      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository.</dd>
+      <dt>Read-only output</dt><dd>With <span style="white-space:nowrap">Read-only</span> selected, the agent lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository.</dd>
       <dt>Writes &amp; approval</dt><dd>You need Standard access to open a release PR, comment, rerun workflows, merge or create a release. Code pushes use Git outside this integration. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
       <dt>Companion tools</dt><dd>None required: GitHub covers PR and CI review on its own. The full release check also needs Linear, Notion and Cloudflare in the same project.</dd>
       <dt>Next step</dt><dd>Match the merged PR list to open issues in <a href="/integrations/linear/#release-review">Linear</a>, or jump straight to drafting a release update in <a href="/integrations/slack/">Slack</a>.</dd>

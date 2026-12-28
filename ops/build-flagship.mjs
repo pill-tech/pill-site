@@ -42,7 +42,7 @@ const iife = (dir, files) => "(function(){'use strict';\n" + files.map(f => `// 
 // project's threads, the list they cross out, the dial, the catalogue, the three chats), then the pages beside it.
 // The home page's scripts run as six groups, each in a scope of its own behind its own guard, so an error in one can never stop
 // the download for this machine or the link to a computer: the demos (workbook.js, the .xlsx export; site.js; mind.js, the list the
-// threads cross out; dial.js, the autonomy dial; tools.js, the catalogue; projects.js, the six projects and their threads), film.js
+// threads cross out; dial.js, the example of a project's rules; tools.js, the catalogue; projects.js, the six projects and their threads), film.js
 // (the film, opened in the page), field.js (the hero's moving field), texts.js (the three chats), dl.js (this machine's
 // download, and whether Pill runs on it), send-link.js (the link to a computer it does run on, in the hero and the download field).
 // Each group gets the same two helpers, $ and $$; an error is thrown again on its own, so the console still shows it.
@@ -331,7 +331,8 @@ const LINUX_CPU = [['x64', 'Intel / AMD 64-bit'], ['arm64', 'ARM64']], LINUX_FIL
   if (got.join() !== [...want, ...want].join()) problems.push(`index.html: its /dl/ links are not macOS and the six Linux packages, in the hero and again in the download field (${got.join(', ')})`);
   for (const pg of PAGES) if (/href="\/dl\/linux["?#]/.test(OUT[pg.file].toString())) problems.push(`${pg.file}: links the bare /dl/linux, which names no file`);
 }
-if (!/<span>Update check<\/span><b>Every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Every 6 hours"');
+// The Hub on the stable track and the desktop app check on their own times (SECURITY.md of pill-tech/pill), so the figure says whose it is.
+if (!/<span>Stable Hub updates<\/span><b>About every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Stable Hub updates", "About every 6 hours"');
 // The download is one row of four, the same in the hero and in the download field: macOS (/dl/mac, workers/site-analytics), Linux (a <details>
 // with its six packages), then the App Store and Google Play, coming soon. For a device Pill does not run on, both also carry the way to a computer it does: the
 // box that emails, copies or shares the link (POST /a/send-link, send-link.js). It is the same box twice, word for word, but for the slot

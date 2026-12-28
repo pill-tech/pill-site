@@ -113,6 +113,11 @@
           "@type": "HowToStep",
           "position": 3,
           "text": "Choose Connect, sign in with Linear, then pick the workspace and the teams Pill may reach."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "text": "For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown."
         }
       ]
     }
@@ -174,9 +179,10 @@
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Linear</b>.</span></li>
       <li><span>Choose <b>Connect</b>, sign in with Linear, then pick the workspace and the teams <span class="nm" translate="no">Pill</span> may reach.</span></li>
+      <li><span>For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown.</span></li>
     </ol>
 
-    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <h2>Try this in a project Discussion</h2>
     <ul class="doc-asks">
       <li>Triage new bug reports in our Linear Inbox team every morning: check for duplicates, match against recent PRs, suggest priority labels, and queue updates.</li>
       <li>Check our active Linear cycle mid-week for blocked issues, unassigned scope, and spillover risk, then draft a realistic cycle-adjustment plan.</li>
@@ -186,9 +192,9 @@
     <h2 id="release-review">Release review: match merged PRs to issues</h2>
     <p>In one <span class="nm" translate="no">Pill</span> project, agents can match merged <a href="/integrations/github/">GitHub</a> PRs to Linear issues, review a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> release summary. Linear’s <span style="white-space:nowrap">Read-only</span> mode enforces <span style="white-space:nowrap">read-only</span> OAuth scopes and tools, so agents reconcile PRs against issues before any status changes.</p>
     <dl class="doc-qa" style="margin-top:24px">
-      <dt>Account &amp; auth</dt><dd>Sign in with Linear via OAuth (<a href="#setup">setup&nbsp;steps</a>) and pick the workspace and teams <span class="nm" translate="no">Pill</span> may reach. Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
+      <dt>Account &amp; auth</dt><dd>Sign in with Linear via OAuth (<a href="#setup">setup&nbsp;steps</a>) and pick the workspace and teams <span class="nm" translate="no">Pill</span> may reach. Choose <span style="white-space:nowrap">Read-only</span> for this review before you connect. Check the project grant too.</dd>
       <dt>Input</dt><dd>Merged PR list and issue references from <a href="/integrations/github/#release-review">GitHub</a>, plus open issues in your active Linear cycle or release project.</dd>
-      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear.</dd>
+      <dt>Read-only output</dt><dd>With <span style="white-space:nowrap">Read-only</span> selected, the agent searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear.</dd>
       <dt>Writes &amp; approval</dt><dd>You need Standard access to change issue status, comment or file bugs. Updates appear under your name and can notify teammates. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
       <dt>Companion tools</dt><dd>Requires <a href="/integrations/github/">GitHub</a> in the same project to read merged PRs. Notion, Cloudflare and Slack are optional.</dd>
       <dt>Next step</dt><dd>Cross-check the matched release scope against your launch checklist in <a href="/integrations/notion/#release-review">Notion</a>, or draft a team summary with <a href="/integrations/slack/">Slack</a>.</dd>

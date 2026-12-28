@@ -71,7 +71,11 @@ describe('what is published', {concurrency: true}, () => {
       ['emails', 'For Google, enter your address and the client ID and client secret', 'For Microsoft, enter your address and your own app’s client ID', 'client secret only if', 'Gmail, Outlook, iCloud or Fastmail with an app password', 'For another server, enter your email address, its incoming and outgoing mail servers and your mailbox password'],
       ['gcp', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['firebase', 'Copy the code the page shows, paste it into Pill', 'Finish sign-in'], ['stripe-link', 'payments, insights or both', 'phrase'],
       ['shopify', 'Linux machine', 'myshopify.com', 'Approve read access'], ['aws', 'IAM Identity Center', 'access key'], ['cloudflare', 'Cloudflare account', 'API token'], ['gitlab', 'through your browser', 'personal access token'],
-      ['slack', 'your own private app', 'Client ID'], ['google-workspace', 'your own OAuth client'],
+      ['slack', 'your own private app', 'For Read-only, use a fresh app or revoke the old one in Slack before switching from Standard', 'Client ID'],
+      ['google-workspace', 'your own OAuth client', 'use Google’s agent setup to create a Desktop client', 'an Internal Desktop client marked for an AI-powered agent', 'For Read-only, use a fresh client or remove its previous access first'],
+      ['elevenlabs', 'select your region', 'Read-only to inspect your account or Standard to generate audio', 'Each generation and retry uses workspace credits', 'authorize Pill', 'paste its full address back into Pill'],
+      ['dia', 'Dia and Node.js 20.10 or later', 'Settings › Integrations › Your Browser.', 'pick Dia as the browser', 'allow Automation'],
+      ['your-browser', 'choose your browser', 'Pair the extension for a supported Chromium browser', 'choose Dia on Mac and allow local control'],
       ['bamboohr', 'BambooHR admin to turn on AI Connectors', 'redirect address', 'mcp scope', 'company subdomain', 'Client ID and Client secret', ...BROKEN],
       ['google-analytics', 'Google Analytics Data API and Admin API', 'Personal Mode', 'open Audience and choose Internal. Then create a Desktop OAuth client', 'client ID and client secret', ...BROKEN],
       ['jira', 'Jira Cloud', 'Jira Data Center does not work', 'sign in with your Atlassian account', 'your Hub’s https:// address', 'Add domain'],
@@ -153,11 +157,11 @@ describe('what is published', {concurrency: true}, () => {
     for (const [s, title, needs, then, description] of [
       ['slack', 'Slack integration: Pill',
         'Slack in Pill needs a private workspace app from Pill’s manifest, not a normal sign-in (setup&nbsp;steps).',
-        `Start Read-only to summarize channels; use Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, ${after}`,
-        'Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.'],
+        `For Read-only, use a fresh private Slack app or revoke the old one first. Choose Standard to post after you approve each message. Your Hub connects straight to Slack’s MCP server, ${after}`,
+        'Connect Slack to Pill with your own private workspace app from Pill’s manifest. Read-only needs a fresh app; approve each post. Direct to Slack’s MCP server.'],
       ['google-workspace', 'Google Workspace integration: Pill',
         'In Pill, you need a Google Cloud Desktop OAuth client for AI agents, not a normal sign-in (setup&nbsp;steps).',
-        `Start Read-only to search Gmail and Drive; use Standard to send or share with your confirmation. Your Hub connects straight to Google’s MCP servers, ${after}`,
+        `Start Read-only to search Gmail and Drive. With Standard, review outgoing email drafts in Inbox. Your Hub connects straight to Google’s MCP servers, ${after}`,
         'Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers.'],
     ]) {
       const page = html(s), head = page.match(/<header class="doc-h">[\s\S]*?<\/header>/)[0], box = head.indexOf('<div class="ig-box"');
@@ -174,8 +178,10 @@ describe('what is published', {concurrency: true}, () => {
       // The same room over the button and under it, and no word broken at its hyphen.
       assert.equal(head.match(/<div class="ig-box" style="padding-top:([^"]+)">/)?.[1], paras[2][1].match(/^ style="margin-top:([^"]+)"$/)?.[1], s);
       for (const m of paras.slice(1)) assert.ok(!/\w-\w/.test(m[2].replace(/<span style="white-space:nowrap">[^<]+<\/span>/g, '').replace(/<[^>]+>/g, '')), `${s}: a word can break at its hyphen`);
-      // An approval is given in the conversation, and Google decides when it asks: neither is promised to be in Inbox.
-      assert.ok(!/Inbox/.test(needs + then + description) && !/Inbox/.test(head), s);
+      // Outgoing email waits in Inbox as a draft. A Slack post is approved in the conversation, and Google decides when its own prompts
+      // come: neither of those is promised to be in Inbox.
+      const DRAFTS = 'review outgoing email drafts in Inbox';
+      assert.ok(!/Inbox/.test((needs + then + description).replace(DRAFTS, '')) && !/Inbox/.test(head.replace(DRAFTS, '')), s);
       // Its one link stays on one line, and goes to the heading of the steps, the one the HowTo names too.
       assert.deepEqual([...head.matchAll(/<a href="(#[^"]+)">([^<]+)<\/a>/g)].map(m => m.slice(1)), [['#setup', 'setup&nbsp;steps']], s);
       assert.equal(page.split(' id="setup"').length, 2, s);
@@ -216,7 +222,10 @@ describe('what is published', {concurrency: true}, () => {
       assert.ok(words >= 40 && words <= 60, `${s}: ${words} words`);
       // What changes something needs Standard, and what a level holds back is asked for in Inbox. Standard itself waits for no yes, so
       // the wait is one the reader is told to ask for, and never a thing Pill is said to do.
-      assert.match(said(rows[2][1]), /^Starts read-only: /, s);
+      // A new profile starts at the highest level there is, so Read-only is a choice the reader makes, and never what happens by itself.
+      assert.ok(said(rows[0][1]).endsWith('Choose Read-only for this review before you connect. Check the project grant too.'), s);
+      assert.match(said(rows[2][1]), /^With Read-only selected, the agent /, s);
+      assert.doesNotMatch(said(part), /starts read-only|by default/i, s);
       for (const w of [/Standard access/, /For more access, an agent at Read-only asks in your Inbox\. Tell it to show the proposed changes and wait for your confirmation\.$/]) assert.match(said(rows[3][1]), w, s);
       assert.doesNotMatch(said(part) + description, /\bAdmin\b|for (?:your )?approval|\broutes?\b|\bedge\b|\bStep \d/, s);
       // An access level is on one line, wherever it is said.
@@ -320,6 +329,59 @@ describe('what is published', {concurrency: true}, () => {
       assert.deepEqual(told, shown, e.slug);
     }
   });
+  test('a sign-in gives no project anything, so every guide says to grant one, and never in a sixth step', () => {
+    const {grantStep} = JSON.parse(read('src/landing/data/integrations-copy.json'));
+    for (const e of manifest.integrations) {
+      const html = read(`public/integrations/${e.slug}/index.html`), steps = JSON.parse(html.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'].find(n => n['@type'] === 'HowTo').step.map(s => s.text);
+      assert.ok(steps.length <= 5, `${e.slug}: ${steps.length} steps`);
+      if (e.sign_in[0] === 'none') assert.match(steps.at(-1), /pick the projects that can use it\.$/, e.slug);
+      else assert.ok(steps.at(-1).endsWith(grantStep) && steps.join(' ').split(grantStep).length === 2, `${e.slug}: ${steps.at(-1)}`);
+      assert.ok(html.includes('<h2>Try this in a project Discussion</h2>') && !html.includes('Then ask'), e.slug);
+    }
+  });
+  test('Dia is a browser chosen under Your Browser, and its guide says what reaches the sites and what debug mode opens', () => {
+    const html = read('public/integrations/dia/index.html'), page = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.ok(!/Integrations › Dia/.test(html));
+    assert.match(page, /Settings › Integrations › Your Browser and choose the Dia profile, then disconnect it/);
+    for (const w of [/Shared with Sites agents open, and your AI provider/, /your existing signed-in profile/, /Read-only can inspect open pages/, /Standard may restart Dia in debug mode, which can expose signed-in profiles to other programs on this Mac/]) assert.match(page, w);
+    assert.ok(!/No account|stay untouched/.test(page));
+  });
+  test('ElevenLabs signs in through the browser to the server it hosts, and offers what that server does', () => {
+    const page = read('public/integrations/elevenlabs/index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(page, /Sign-in OAuth 2\.0 Runs on ElevenLabs’ hosted MCP server Access levels Read-only, Standard Accounts/);
+    assert.match(page, /What it does Generate speech and sound effects, dub recordings and transcribe audio\./);
+    assert.ok(!/API key|cloning|Admin/i.test(page));
+  });
+  test('what a plugin says of itself is set aside only where the page has better words, for one that is there', () => {
+    const {aboutOverrides} = JSON.parse(read('src/landing/data/integrations-copy.json'));
+    for (const [s, says] of Object.entries(aboutOverrides)) {
+      assert.ok(manifest.integrations.some(e => e.slug === s), s);
+      assert.ok(read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, '').includes(says), s);
+    }
+    assert.ok(!/whole workspace/.test(read('public/integrations/notion/index.html')));
+  });
+  test('the example of a project’s rules never grants a payment, or everything', () => {
+    const html = read('public/index.html'), js = read('public/assets/site.js'), rules = [html.match(/<ol class="kinds">[\s\S]*?<\/ol>/)[0], js.match(/const autonomy=\[[\s\S]*?\n\]\n/)[0]];
+    assert.ok(/id="dial-say">Example project rules: <b[ >]/.test(html));
+    // One on the page as it is written, and one for each of the six projects.
+    assert.deepEqual(rules.map(r => r.split('Pay only if the card policy allows it.').length - 1), [1, 6]);
+    for (const t of [html, js, read('public/llms.txt'), ...['use-cases/local-first-ai-workspace', 'compare/desktop-agents', 'compare/self-hosted-ai-workspaces'].map(p => read(`public/${p}/index.html`))]) assert.doesNotMatch(t, /then paid|Everything runs on its own|autonomy dial|The dial sets/);
+  });
+  test('a fact about Pill itself reads the same wherever it is given', () => {
+    const plain = f => (f.endsWith('.html') ? read(f).replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>') : read(f)).replaceAll('`', ''), pages = ['use-cases/local-first-ai-workspace', 'compare/desktop-agents', 'compare/self-hosted-ai-workspaces'].map(p => `public/${p}/index.html`);
+    for (const f of [...pages, 'public/llms.txt']) {
+      for (const w of ['at launch and about hourly, retrying every five minutes after a failed check', 'pill-desktop/<version>', 'without an account or device ID', 'the relay can read']) assert.ok(plain(f).includes(w), `${f}: ${w}`);
+      assert.doesNotMatch(plain(f), /once a day/, f);
+    }
+    // Registering a plugin is not using it: it waits for a yes, and then for a project's grant.
+    for (const f of ['public/index.html', 'public/integrations/index.html', 'public/llms.txt']) assert.ok(plain(f).includes('Approve it on its integration page, then choose which projects can use it.'), f);
+    for (const f of ['public/index.html', 'public/integrations/index.html', 'public/llms.txt', 'public/assets/integrations.js']) assert.doesNotMatch(plain(f), /Pill builds the plugin|added to your integrations/, f);
+    // The build for F-Droid has no push at all, so no setting is offered as the way to it.
+    assert.match(plain('public/support/index.html'), /No notificationsThe FOSS Android build for F-Droid and non-Google stores has no push notifications\./);
+    // A person tells Pill in a Discussion. Agents keep the Playbook and the wiki.
+    for (const f of ['public/index.html', 'public/llms.txt']) assert.doesNotMatch(plain(f), /[Kk]eep your rules|Write it once as a Playbook|You pay only for the AI|asks you once|in no other project|nothing from one is mixed/, f);
+    assert.ok(read('public/llms.txt').includes('New connections are unavailable on standard Pill hubs.'));
+  });
   test('the last button is the one the app has, and no sign-in is promised to be gone at once', () => {
     const leaving = s => read(`public/integrations/${s}/index.html`).match(/<h2>(?:Disconnect|Remove it) any time<\/h2>\s*<p>([\s\S]*?)<\/p>/)[1].replace(/<[^>]+>/g, '');
     for (const s of ['ffmpeg', 'eur-lex', 'kubectl', 'appdrop']) assert.match(leaving(s), /choose Remove\./, s);
@@ -332,7 +394,7 @@ describe('what is published', {concurrency: true}, () => {
   test('a hosted service does its work on its own servers, and what is uploaded or shared is said', () => {
     const page = s => read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     for (const e of manifest.integrations.filter(e => e.mode === 'remote_mcp')) {
-      assert.match(page(e.slug), e.slug === 'splunk' ? /Runs on Your own Splunk/ : /Runs on .+?(?:’s|’) servers/, e.slug);
+      assert.match(page(e.slug), e.slug === 'splunk' ? /Runs on Your own Splunk/ : /Runs on .+?(?:’s|’) (?:servers|hosted MCP server)/, e.slug);
       assert.match(page(e.slug), /Where it is processed/, e.slug);
     }
     for (const e of manifest.integrations) assert.match(page(e.slug), /Shared with .{1,70}AI provider/, e.slug);
@@ -398,7 +460,7 @@ describe('the sync', {concurrency: 4}, () => {
   const synced = async (svg, held) => {
     const src = pill(svg, held);
     try {
-      return await site(s => s.json(DATA + 'copy.json', o => { o.prompts = {alpha: ['a', 'b', 'c'], beta: ['d', 'e', 'f']}; o.toolAliases = {}; o.aboutFallbacks = {}; o.onlineTools = []; o.hosts = {}; o.setup = {alpha: {steps: ['Choose Connect.']}, beta: {steps: ['Choose Connect.']}}; o.searchTerms = {}; o.factsFor = {}; o.whereDataGoesFor = {}; o.disconnectFor = {}; o.attributions = {genericSlugs: [], overrides: {}}; }), async dir => {
+      return await site(s => s.json(DATA + 'copy.json', o => { o.prompts = {alpha: ['a', 'b', 'c'], beta: ['d', 'e', 'f']}; o.toolAliases = {}; o.aboutFallbacks = {}; o.aboutOverrides = {}; o.onlineTools = []; o.hosts = {}; o.setup = {alpha: {steps: ['Choose Connect.']}, beta: {steps: ['Choose Connect.']}}; o.searchTerms = {}; o.factsFor = {}; o.whereDataGoesFor = {}; o.disconnectFor = {}; o.attributions = {genericSlugs: [], overrides: {}}; }), async dir => {
         const r = await run(dir, 'sync-integrations.mjs', src, 'HEAD'), f = join(dir, DATA + 'manifest.json');
         return {...r, text: readFileSync(f, 'utf8'), icons: existsSync(join(dir, DATA + 'icons.json')) ? readFileSync(join(dir, DATA + 'icons.json'), 'utf8') : ''};
       });

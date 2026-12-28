@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=9773b43f">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<script defer src="/assets/site.js?v=594fa2da"></script>
+<script defer src="/assets/site.js?v=7cb3cd28"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -122,7 +122,7 @@
           "name": "What does it cost?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pill itself is free, and open source under the MIT License. You pay only for the AI you run it on. You can use a Claude, ChatGPT or Gemini subscription or an API key."
+            "text": "Pill is free and open source under the MIT License. You pay your providers for any paid AI, tools or cloud machines you choose. You can use a Claude, ChatGPT or Gemini subscription or an API key."
           }
         },
         {
@@ -154,7 +154,7 @@
           "name": "How does it reach my files and accounts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It runs on your computer, so it works with the files and folders there. For everything else, 240 integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Shopify. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to."
+            "text": "Files in Pill lets you browse connected machines. Agents can read the folders you grant them. For everything else, 240 integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Shopify. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. Pill is fully extensible with your own plugins: anyone can build one, or ask Pill to."
           }
         },
         {
@@ -170,7 +170,7 @@
           "name": "Can I teach it a way of working once?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically."
+            "text": "Yes. Tell Pill in a Discussion how you want the work done. Agents keep the agreed steps in a Playbook and update the project wiki as decisions change. Every thread in the project works from both, automatically."
           }
         },
         {
@@ -186,7 +186,7 @@
           "name": "Can it act without asking me?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Only as far as you allow. The dial sets what runs on its own and what waits in your Inbox for your yes, for each project."
+            "text": "Only as far as you allow. Set your project’s rules for what needs approval. Routine work can continue while decisions wait in Inbox."
           }
         },
         {
@@ -210,7 +210,7 @@
           "name": "Does my computer have to stay on?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Agents work while the computer they run on is on. For work that should carry on overnight, use one that stays on, such as a Mac mini or a cloud server."
+            "text": "While work is running, yes. For overnight work, keep your Hub and the machine running the agent online, for example on a Mac mini or a cloud server."
           }
         },
         {
@@ -425,7 +425,7 @@
   </div>
   <div class="pj-one" hidden></div>
   <div class="pj-foot">
-    <p class="pj-say" id="pj-say">Said once. Known in all 104 threads, and in no other project.</p>
+    <p class="pj-say" id="pj-say">Said once. Shared across all 104 threads in this project.</p>
     <p class="pj-more" id="pj-more">Capital call 7, Tax estimates, Investor portal, Board decks and 96 more</p>
   </div>
   <div class="live" role="status" id="pj-live"></div>
@@ -433,7 +433,7 @@
 </section>
 
 <section class="paper block" id="mind" aria-labelledby="together"><div class="wrap">
-<div class="heading"><h2 id="together">They sort it out. <br>You say yes.</h2><p>Between your chats, the go-between was you. In a <span class="nm" translate="no">Pill</span> project the threads see each other’s work: what is out of date gets put right, and what belongs together goes out together. Only the decision comes back to you.</p></div>
+<div class="heading"><h2 id="together">They sort it out. <br>You say yes.</h2><p>Between your chats, the go-between was you. In a <span class="nm" translate="no">Pill</span> project the threads see each other’s work: what is out of date gets put right, and what belongs together goes out together. Decisions and finished work come back to Inbox.</p></div>
 <div class="mn-work" data-n="4">
   <div class="mn-list">
     <h3>To do before Friday</h3>
@@ -474,11 +474,11 @@
 
 <section class="wrap block" id="outcomes" aria-labelledby="roles">
 <div class="heading"><h2 id="roles">Different strengths. <br>One Outcome.</h2><p>One AI account is enough. With several, pick a model for each role and let a peer check the work. Agents work directly with each other. No middle managers.</p></div>
-<div class="choices" role="group" aria-label="Example Outcomes">
+<div class="choices" role="group" aria-label="Three example Outcomes, and one example for your personal assistant">
   <button aria-pressed="true">Add Apple Pay</button>
   <button aria-pressed="false">Launch the sale</button>
   <button aria-pressed="false">Close November</button>
-  <button aria-pressed="false">Run my week</button>
+  <button aria-pressed="false">Assistant: my week</button>
 </div>
 <div class="plans" data-ui>
 <article><div class="askfrom">
@@ -492,7 +492,7 @@
         <li><span class="at">9:40</span><p><b>Tests it as a customer would</b><small>Checks out on mobile and desktop, with screenshots.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex Computer Use</span></li>
         <li><span class="at">9:50</span><p><b>Updates the help center and writes the release notes</b><small>Uses the changes that passed review.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex</span></li>
         <li class="you"><span class="at">10:05</span><p><b>Ready to go live</b><small>Waits in your Inbox for your yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li><span class="at">After</span><p><b>Watches for bugs</b><small>A bug report in Slack becomes a fix.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex</span></li>
+        <li><span class="at">After</span><p><b>Handles bug reports</b><small style="text-wrap:pretty">Report a bug in a Discussion and leave it with <span class="nm" translate="no">Pill</span>. A routine can also check a Slack channel you’ve connected and granted to the project.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/openai.svg" alt="">Codex</span></li>
       </ol>
     </div></article>
 <article hidden><div class="askfrom">
@@ -525,7 +525,7 @@
       </ol>
     </div></article>
 <article hidden><div class="askfrom">
-      <p class="ui-h">My week <span>Personal assistant</span></p>
+      <p class="ui-h">My week <span>Personal assistant, outside projects</span></p>
       <p class="bub me">Sort out my week.</p>
       <div aria-hidden="true" class="outart ticket">Departure<del>14:10</del><b>16:10</b></div>
       </div><div><p class="cols" aria-hidden="true"><span>When</span><span>What happens</span><span>Done by</span></p>
@@ -535,7 +535,7 @@
         <li><span class="at">Wed 9:00</span><p><b>Moves your haircut to Saturday</b><small>It clashed with your flight.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
         <li><span class="at">Thu 14:10</span><p><b>Your flight is two hours late, so dinner moves to 9</b><small>Checks availability before moving the reservation.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
         <li class="you"><span class="at">Thu 14:15</span><p><b>Message to Dana waits as a draft</b><small>It tells her the new time. It is sent when you say yes.</small></p><span class="by">You <b class="cnt">1</b></span></li>
-        <li><span class="at">Any time</span><p><b>Texts you only when it is urgent</b><small>Everything else waits in your Inbox.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
+        <li><span class="at">Any time</span><p><b>Can text you about urgent project updates</b><small style="text-wrap:pretty">Choose which contacts it can answer and which replies wait as drafts in Inbox.</small></p><span class="by"><span class="live">Done by </span><img class="mono" src="/assets/claude.svg" alt="">Claude</span></li>
       </ol>
     </div></article>
 </div>
@@ -543,10 +543,10 @@
 </section>
 
 <section id="control" class="paper block" aria-labelledby="autonomy"><div class="wrap">
-<div class="heading"><h2 id="autonomy">Take the pill. <br>Let go of control.</h2><p>You decide how much. Set the autonomy dial for each project. Let routine work run while purchases and public posts wait for your approval.</p></div>
+<div class="heading"><h2 id="autonomy">Take the pill. <br>Let go of control.</h2><p>You decide how much. Set your project’s rules for what needs approval. Routine work can continue while decisions wait in Inbox.</p></div>
 <div class="dial-bar">
-  <p class="dial-say" id="dial-say">At this setting, <b>routine tasks and visuals run on their own.</b></p>
-  <select aria-label="Project this dial is set for" id="scope" class="js">
+  <p class="dial-say" id="dial-say">Example project rules: <b style="display:inline-block">routine tasks and visuals run on their own.</b></p>
+  <select aria-label="Example project" id="scope" class="js">
     <option value="fund">Growth Fund II</option><option value="software">Booking app</option><option value="studio">Summer campaign</option><option value="research">Sleep study</option><option value="shop">Ceramics shop</option><option value="home">Our wedding</option></select>
 </div>
 <div class="dial" data-ui data-n="2">
@@ -558,13 +558,13 @@
       <li class="c run"><b>Creative visuals</b><span class="r">Annual meeting slides, built from the Q3 letter.</span><span class="w">Each slide waits for your review.</span></li>
       <li class="c"><b>Going live</b><span class="r">The Q3 letter posts to the investor portal at nine.</span><span class="w">The Q3 letter is ready, and waits for your yes.</span></li>
       <li class="c"><b>Emails and posts</b><span class="r">Every investor question is answered the same day.</span><span class="w">Each reply waits as a draft for you to send.</span></li>
-      <li class="c"><b>Spending money</b><span class="r">The $4,800 renewal is checked against last year, then paid.</span><span class="w">“Pay the $4,800 renewal?” waits for you.</span></li>
+      <li class="c"><b>Spending money</b><span class="r">Check the renewal against last year. Pay only if the card policy allows it.</span><span class="w">“Pay the $4,800 renewal?” waits for you.</span></li>
     </ol>
   </div>
   <span class="grip js" aria-hidden="true"><i></i></span>
 </div>
 <div class="places">
-  <div><h3>Discussions</h3><p>Set the Outcome and steer the work across threads. <span class="nm" translate="no">Pill</span> can carry a feature from code to checks, shipping, release notes and a launch draft.</p></div>
+  <div><h3>Discussions</h3><p>Describe a goal or report a bug. Agents organize the work. Steer whenever you like. <span class="nm" translate="no">Pill</span> can carry a feature from code to checks, shipping, release notes and a launch draft.</p></div>
   <div><h3>Inbox</h3><p><b>Asks</b> hold decisions, approvals and drafts. Enter a password or API key in a sealed card so it stays out of chat.</p><p><b>Notices</b> bring you finished Deliverables and updates.</p></div>
 </div>
 </div></section>
@@ -612,7 +612,7 @@
         <div>
           <h2 id="integrations-title">240 built-in integrations</h2>
           <p>Connect the tools you use, add multiple accounts and choose which projects can use each one. Credentials stay sealed on your computer.</p>
-          <p>Connect Google Workspace, email, calendars, bookkeeping, PDFs, GitHub, AWS, Cloudflare and more. Missing one? Ask in one message, and <span class="nm" translate="no">Pill</span> builds the plugin.</p>
+          <p>Connect Google Workspace, email, calendars, bookkeeping, PDFs, GitHub, AWS, Cloudflare and more. Missing one? Ask <span class="nm" translate="no">Pill</span> to build and test the plugin. Approve it on its integration page, then choose which projects can use it.</p>
           <p><a href="/integrations/">Browse every integration</a></p>
         </div>
         <div class="catalog" data-ui>
@@ -633,7 +633,7 @@
             <p id="example">Match Xero invoices to the bank statement and flag gaps in a spreadsheet.</p>
             <div class="plug" id="plug" hidden>
               <p class="bub me"><span class="live">You: Build a plugin for our inventory system.</span><span id="plug-ask" aria-hidden="true">Build a plugin for our inventory system.</span></p>
-              <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5zM3 8.5l9 4.5 9-4.5M12 13v7"/></svg><b>Inventory system</b><span>Built, tested and added to your integrations</span></p>
+              <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5zM3 8.5l9 4.5 9-4.5M12 13v7"/></svg><b>Inventory system</b><span>Built and tested. Ready for your approval.</span></p>
             </div>
           </div>
         </div>
@@ -645,7 +645,7 @@
             <div class="wiki"><span>Project Wiki</span><b>Finance rules</b><p>Close the books by the 3rd.</p><p>Flag anything over $500.</p><p>City tax is not a fee.</p></div>
             <div class="playbook"><span>Playbook</span><b>Month-end close</b><ol><li>Match receipts<img class="mono" src="/assets/claude.svg" alt="" width="16" height="16"></li><li>Check the match<img class="mono" src="/assets/openai.svg" alt="" width="16" height="16"></li><li>Prepare review deck<img class="mono" src="/assets/gemini.svg" alt="" width="16" height="16"></li></ol></div>
           </div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h12v15H3zM8 7h3m-3 4h3M19 7h2v15H9"/></svg>
-          <h3>Teach it once with Playbooks and Wikis</h3><p>Save work that repeats as a Playbook: each step, and the AI that does it. Keep your rules and decisions in the project Wiki. Every thread works from both, so you never brief twice.</p></div>
+          <h3>Teach it once with Playbooks and Wikis</h3><p>Tell <span class="nm" translate="no">Pill</span> in a Discussion how you want the work done. Agents keep the agreed steps in a Playbook and update the project wiki as decisions change. Every thread works from both, so you never brief twice.</p></div>
       </div>
     </section>
 
@@ -664,7 +664,7 @@
   <symbol id="tx-bat" viewBox="0 0 27 13"><rect x=".5" y=".5" width="22.5" height="12" rx="3.6" fill="none" stroke="currentColor" stroke-opacity=".4"/><rect x="2.1" y="2.1" width="19.3" height="8.8" rx="2.1"/><path fill-opacity=".45" d="M24.3 4.4v4.2c.9-.3 1.6-1.200 1.6-2.100s-.7-1.800-1.6-2.100Z"/></symbol>
 </svg>
 <section class="wrap block" id="assistant" aria-labelledby="personal">
-<div class="heading"><h2 id="personal">Just text it.</h2><p>Your personal messaging assistant has its own space, separate from every project. It passes work to the right hive mind, texts you first if it’s urgent and holds replies to others as editable drafts in Inbox.</p></div>
+<div class="heading"><h2 id="personal">Just text it.</h2><p>Your personal messaging assistant has its own space, separate from every project. It passes work to the right hive mind and can text you about urgent project updates. Choose which contacts it can answer and which replies wait as drafts in Inbox.</p></div>
 <div class="tx-row">
   <figure class="tx-ph">
     <div class="tx-dev"><div class="tx-bez"><div class="tx-scr tx-im" data-ui>
@@ -748,7 +748,7 @@
         <div class="ledger">
           <div><h3>Direct to your AI provider</h3><p>Requests go from your machine to the providers you choose. Connected tools and Sandboxes receive the work you give them.</p></div>
           <div><h3>Zero telemetry</h3><p>No analytics, crash reporting or inbound webhooks in the app. <a href="/privacy/">Privacy policy</a></p></div>
-          <div><h3>Free and open source</h3><p><span class="nm" translate="no">Pill</span> is self-hosted and <a href="https://github.com/pill-tech/pill/blob/main/LICENSE">MIT licensed</a>. You pay your providers for any paid services you use.</p></div><p class="checks"><span>Update check</span><b>Every 6 hours</b></p></div></div></section>
+          <div><h3>Free and open source</h3><p><span class="nm" translate="no">Pill</span> is self-hosted and <a href="https://github.com/pill-tech/pill/blob/main/LICENSE">MIT licensed</a>. You pay your providers for any paid services you use.</p></div><p class="checks"><span>Stable Hub updates</span><b>About every 6 hours</b></p></div></div></section>
 
 <section class="wrap block faq" id="faq" aria-labelledby="faq-h">
   <div class="faq-say">
@@ -766,7 +766,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:cost">What does it cost?</summary>
-      <p><span class="nm" translate="no">Pill</span> itself is free, and open source under the MIT License. You pay only for the AI you run it on. You can use a Claude, ChatGPT or Gemini subscription or an API key.</p>
+      <p><span class="nm" translate="no">Pill</span> is free and open source under the MIT License. You pay your providers for any paid AI, tools or cloud machines you choose. You can use a Claude, ChatGPT or Gemini subscription or an API key.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:code">Do I need to know how to code?</summary>
@@ -782,7 +782,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:files">How does it reach my files and accounts?</summary>
-      <p>It runs on your computer, so it works with the files and folders there. For everything else, 240 integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Shopify. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. <span class="nm" translate="no">Pill</span> is fully extensible with your own plugins: anyone can build one, or ask <span class="nm" translate="no">Pill</span> to.</p>
+      <p>Files in <span class="nm" translate="no">Pill</span> lets you browse connected machines. Agents can read the folders you grant them. For everything else, 240 integrations are built in, such as Google Workspace, Email, Calendar, Slack, Notion, GitHub and Shopify. Pick a tool and sign in. You can add several accounts and choose which project may use which. Your sign-ins stay sealed on your computer. <span class="nm" translate="no">Pill</span> is fully extensible with your own plugins: anyone can build one, or ask <span class="nm" translate="no">Pill</span> to.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:computer-use">Can it use apps that have no integration?</summary>
@@ -790,7 +790,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:skills">Can I teach it a way of working once?</summary>
-      <p>Yes. Write it once as a Playbook: the steps, and which AI does each. Keep your rules, research and decisions in the project Wiki. Every thread in the project works from both, automatically.</p>
+      <p>Yes. Tell <span class="nm" translate="no">Pill</span> in a Discussion how you want the work done. Agents keep the agreed steps in a Playbook and update the project wiki as decisions change. Every thread in the project works from both, automatically.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:ai"><span style="text-wrap:balance">Can I use my existing Claude, ChatGPT or Gemini subscription in one <span style="white-space:nowrap">self-hosted workspace?</span></span></summary>
@@ -798,7 +798,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:autonomy">Can it act without asking me?</summary>
-      <p>Only as far as you allow. The dial sets what runs on its own and what waits in your Inbox for your yes, for each project.</p>
+      <p>Only as far as you allow. Set your project’s rules for what needs approval. Routine work can continue while decisions wait in Inbox.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:data">Where does my data live?</summary>
@@ -810,7 +810,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:stay-on">Does my computer have to stay on?</summary>
-      <p>Agents work while the computer they run on is on. For work that should carry on overnight, use one that stays on, such as a Mac mini or a cloud server.</p>
+      <p>While work is running, yes. For overnight work, keep your Hub and the machine running the agent online, for example on a Mac mini or a cloud server.</p>
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:windows">Does it run on Windows?</summary>

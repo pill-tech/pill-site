@@ -81,10 +81,16 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
       ['Help', '<a href="mailto:support@pill.dev">support@pill.dev</a>'],
     ].filter(Boolean);
   };
-  // Open Pill, then what the tool needs before its button is pressed, then the way to it in Settings, then the button and what it asks.
+  // Open Pill, then what the tool needs before its button is pressed, then the way to it in Settings (its own, where the app shows it
+  // under another entry), then the button and what it asks. A sign-in alone gives no project anything, so the last thing said is the
+  // project's grant: a step of its own, or the end of the last one where a sixth would be too many. A tool with nothing to sign in to
+  // says it in the step that adds it.
+  const MOST = 5;
   const steps = e => {
     const [first, go, ...rest] = copy.setupSteps[e.sign_in[0]], own = copy.setup[e.slug]?.steps ?? rest, at = own.findIndex(s => /hoose (?:Connect|Add)\b/.test(s));
-    return [first, ...own.slice(0, at), go, ...own.slice(at)].map(s => put(s, words(e)));
+    const all = [first, ...own.slice(0, at), copy.setup[e.slug]?.go ?? go, ...own.slice(at)];
+    if (e.sign_in[0] !== 'none') all.length < MOST ? all.push(copy.grantStep) : all.push(`${all.pop()} ${copy.grantStep}`);
+    return all.map(s => put(s, words(e)));
   };
   // Several accounts are said of what has accounts: Docker and Tailscale keep a profile for each machine, a browser is paired.
   const accounts = e => e.accounts && !['none', 'extension_pair'].includes(e.sign_in[0]);
@@ -111,7 +117,8 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   const reach = e => {
     const v = words(e), r = copy.reach;
     return [
-      [r.does, e.about ?? copy.aboutFallbacks[e.slug]],
+      // An override stands in for what the plugin says of itself until the two agree.
+      [r.does, copy.aboutOverrides[e.slug] ?? e.about ?? copy.aboutFallbacks[e.slug]],
       ['Signing in', put(copy.setup[e.slug]?.access ?? r.signIn[e.sign_in[0] === 'none' && kind(e) !== 'offline' ? 'none_open' : e.sign_in[0]], v)],
       ['Access', put(r.levels[e.levels.length > 1 ? 'many' : e.levels[0] === 'read_only' ? 'read_only' : 'one'], v)],
       accounts(e) && ['Accounts', copy.setup[e.slug]?.accounts?.says ?? r.accounts],

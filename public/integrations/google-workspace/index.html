@@ -112,12 +112,17 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "text": "Choose Connect. Google asks for your own OAuth client: make one in Google Cloud as Pill shows."
+          "text": "Choose Connect. Google asks for your own OAuth client. For a personal account, use Google’s agent setup to create a Desktop client. For work, create an Internal Desktop client marked for an AI-powered agent."
         },
         {
           "@type": "HowToStep",
           "position": 4,
-          "text": "Paste its client ID and secret, then sign in with Google."
+          "text": "For Read-only, use a fresh client or remove its previous access first. Paste the client ID and secret, then sign in with Google."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "text": "For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown."
         }
       ]
     }
@@ -160,7 +165,7 @@
     <p class="ig-pill">In <span class="nm" translate="no">Pill</span>, you need a Google Cloud Desktop OAuth client for AI agents, not a normal <span style="white-space:nowrap">sign-in</span> (<a href="#setup">setup&nbsp;steps</a>).</p>
     <div class="ig-box" style="padding-top:clamp(16px,1.6vw,24px)">
       <a class="button signal" href="/#download" data-track="cta:integration-install">Install <span class="nm" translate="no">Pill</span></a>
-      <p class="ig-pill" style="margin-top:clamp(16px,1.6vw,24px)">Start <span style="white-space:nowrap">Read-only</span> to search Gmail and Drive; use Standard to send or share with your confirmation. Your Hub connects straight to Google’s MCP servers, bypassing <span class="nm" translate="no">Pill</span>’s servers; what agents read goes to your AI provider.</p>
+      <p class="ig-pill" style="margin-top:clamp(16px,1.6vw,24px)">Start <span style="white-space:nowrap">Read-only</span> to search Gmail and Drive. With Standard, review outgoing email drafts in Inbox. Your Hub connects straight to Google’s MCP servers, bypassing <span class="nm" translate="no">Pill</span>’s servers; what agents read goes to your AI provider.</p>
       <dl class="facts">
         <dt>Category</dt><dd><a href="/integrations/#everyday-personal">Everyday &amp; personal</a></dd>
         <dt>Sign-in</dt><dd>OAuth 2.0, with your own app</dd>
@@ -180,11 +185,12 @@
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Google Workspace</b>.</span></li>
-      <li><span>Choose <b>Connect</b>. Google asks for your own OAuth client: make one in Google Cloud as <span class="nm" translate="no">Pill</span> shows.</span></li>
-      <li><span>Paste its client ID and secret, then sign in with Google.</span></li>
+      <li><span>Choose <b>Connect</b>. Google asks for your own OAuth client. For a personal account, use Google’s agent setup to create a Desktop client. For work, create an Internal Desktop client marked for an AI-powered agent.</span></li>
+      <li><span>For Read-only, use a fresh client or remove its previous access first. Paste the client ID and secret, then sign in with Google.</span></li>
+      <li><span>For project work, grant that project access to this profile and choose the level it needs. If you connected from a project request, check the grant already shown.</span></li>
     </ol>
 
-    <h2>Then ask <span class="nm" translate="no">Pill</span></h2>
+    <h2>Try this in a project Discussion</h2>
     <ul class="doc-asks">
       <li>Sweep Gmail and Google Drive before month-end close to gather every Q1 supplier invoice, flag unpaid balances, and organize PDFs into our close folder.</li>
       <li>Summarize unresolved comments across our Launch Plan Google Doc, coordinate a free 45-minute Google Calendar slot for all four leads, and draft a status email for approval.</li>
@@ -193,7 +199,7 @@
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">
-      <dt>What it does</dt><dd>One Google sign-in reaches Google’s own servers, and Google’s asks before a send, share or delete come to your Inbox.</dd>
+      <dt>What it does</dt><dd>One Google sign-in reaches Google’s own servers. Review outgoing email drafts in Inbox. Google’s own prompts depend on admin policy and saved approvals, which can skip repeat prompts for 90 days. Moving mail to Trash or Spam doesn’t trigger a Google prompt.</dd>
       <dt>Signing in</dt><dd>You sign in on Google’s own page, through an app you create there. <span class="nm" translate="no">Pill</span> gets what you approve and never sees your password.</dd>
       <dt>Access</dt><dd>Read-only or Standard, set for each project. An agent that needs more asks in your Inbox.</dd>
       <dt>Accounts</dt><dd>Add more than one, such as work and personal, and choose which projects use each.</dd>

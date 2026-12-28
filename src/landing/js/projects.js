@@ -53,7 +53,7 @@
         more:['Flowers','Honeymoon','Photographer','Budget']},
     ];
     // What each way of working comes to, under the threads.
-    const SAY={mind:w=>'Said once. Known in all '+w.n+' threads, and in no other project.',apart:()=>'You tell each one again.',long:()=>'Every job waits its turn.'};
+    const SAY={mind:w=>'Said once. Shared across all '+w.n+' threads in this project.',apart:()=>'You tell each one again.',long:()=>'Every job waits its turn.'};
     const picks=$$('#projects .choices button'),ways=$$('.pj-ways button',stage),cols=$$('.pj-t',stage);
     const nameEl=$('#pj-name'),threadsEl=$('.pj-threads',stage),oneEl=$('.pj-one',stage),sayEl=$('#pj-say'),moreEl=$('#pj-more'),liveEl=$('#pj-live');
     let world=0,way='mind',seenOnce=null;
