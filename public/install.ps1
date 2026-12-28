@@ -523,7 +523,7 @@ yubikey-web-backup release-sign.pill.dev 1 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo
   $says = try { (& $staged --version 2>$null | Select-Object -First 1) } catch { '' }
   if ($says -ne "pill $version") { Fail "the downloaded pill does not say it is $version" }
   New-Item -ItemType Directory -Force -Path $installDir, $pillHome | Out-Null
-  foreach ($bin in 'pill', 'pill-hub', 'pill-node', 'pill-gateway', 'pill-watchdog', 'pill-shim', 'pill-sendblue', 'pill-linq', 'pill-photon', 'pill-whatsapp', 'pill-telegram', 'pill-sandbox-boat', 'pill-sandbox-instabox', 'pill-sandbox-daytona', 'pill-sandbox-e2b', 'pill-sandbox-boxd', 'pill-sandbox-sprites', 'pill-sandbox-modal', 'pill-sandbox-blaxel', 'pill-sandbox-morph') {
+  foreach ($bin in 'pill', 'pill-hub', 'pill-node', 'pill-gateway', 'pill-watchdog', 'pill-shim', 'pill-printenv', 'pill-sendblue', 'pill-linq', 'pill-photon', 'pill-whatsapp', 'pill-telegram', 'pill-sandbox-boat', 'pill-sandbox-instabox', 'pill-sandbox-daytona', 'pill-sandbox-e2b', 'pill-sandbox-boxd', 'pill-sandbox-sprites', 'pill-sandbox-modal', 'pill-sandbox-blaxel', 'pill-sandbox-morph') {
     $from = Join-Path $src "$bin$exe"
     if (-not (Test-Path -LiteralPath $from)) { continue }
     $next = Join-Path $installDir ".$bin$exe.new.$PID"
@@ -542,6 +542,7 @@ yubikey-web-backup release-sign.pill.dev 1 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEo
     $next = Join-Path $share ".$dir.new.$PID"; $old = Join-Path $share ".$dir.old.$PID"; $dest = Join-Path $share $dir
     Copy-Item -LiteralPath $from -Destination $next -Recurse
     if ($dir -eq 'cua' -and -not $onWindows) {
+      # cua-cursor-theme: only a release with a cua-driver before 0.87.0 has it.
       foreach ($b in 'cua-driver', 'cua-cursor-theme') { $p = Join-Path $next $b; if (Test-Path -LiteralPath $p) { & chmod 755 $p } }
     }
     if (Test-Path -LiteralPath $dest) { Move-Item -LiteralPath $dest -Destination $old }
