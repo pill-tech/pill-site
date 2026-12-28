@@ -1,7 +1,7 @@
 <main id="main" class="doc">
   <header class="doc-h">
     <h1>Terms of use and EULA</h1>
-    <p class="updated">Updated 23 December 2026</p>
+    <p class="updated">Updated 28 December 2026</p>
     <p class="lede">The terms for using Pill and this website, including the End-User License Agreement (EULA) for the Pill software.</p>
     <dl class="facts">
       <dt>Company</dt><dd>Pill Technologies OÜ</dd>
@@ -36,8 +36,29 @@
       <dt>Your data</dt><dd>Our <a href="{{p}}privacy/#quickbooks">privacy policy</a> says how QuickBooks data is handled.</dd>
     </dl>
 
-    <h2>Third-party services</h2>
-    <p>Pill works with services you choose, such as AI model providers, code hosts and messaging apps. Their terms apply to your use of them.</p>
+    <h2>Third-party AI services and output verification</h2>
+    <p>Pill works with third-party services, AI model providers, code hosts, and messaging apps that you choose and connect using your own accounts and API credentials. Pill does not resell, pool, or bill you for third-party AI usage; your usage is billed directly by your chosen provider under your own agreement with that provider.</p>
+    <dl class="doc-qa">
+      <dt>Verify AI outputs</dt><dd>AI-generated code, commands, and factual statements may be false, incomplete, misleading, or out of date. Independently verify factual assertions and review generated outputs before relying on, executing, or sharing them.</dd>
+      <dt>Provider policies and regional restrictions</dt><dd>When you use Claude Code or Anthropic models through Pill, your use is subject to Anthropic’s applicable Terms of Service, <a href="https://console.anthropic.com/legal/aup">Usage Policy</a>, <a href="https://www.anthropic.com/supported-countries">Supported Regions Policy</a>, and <a href="https://www.anthropic.com/legal/service-specific-terms">Service Specific Terms</a>. You may not access or use third-party AI services from countries, or on behalf of persons or entities, prohibited under U.S., EU, or other applicable export-control and sanctions laws.</dd>
+    </dl>
+
+    <h2>Host-fetched third-party agent CLIs</h2>
+    <p>Pill runs unmodified third-party agent tools — including Claude Code (published by Anthropic) and Codex (published by OpenAI) — inside local Isolated VMs or directly on your machine.</p>
+    <dl class="doc-qa">
+      <dt>Direct upstream download</dt><dd>Pill does not bundle, host, mirror, or redistribute Claude Code or Codex. When you enable a harness, <code style="white-space:nowrap">pill-node</code> downloads the official, unmodified release package directly from its publisher onto your machine, verifies its SHA-256 digest, unpacks it verbatim (including upstream license and notice files), and mounts it read-only into your local VM.</dd>
+      <dt>Independent publishers</dt><dd>Each third-party CLI is licensed directly to you by its publisher under that publisher’s own terms and licenses. Pill is an independent product by Pill Technologies OÜ and is not built by, affiliated with, sponsored by, or endorsed by Anthropic or OpenAI.</dd>
+    </dl>
+
+    <h2>Windows desktop runtime and Microsoft Edge WebView2</h2>
+    <p>Pill Desktop for Windows uses Microsoft Edge WebView2 Runtime software provided by Microsoft Corporation.</p>
+    <dl class="doc-qa">
+      <dt>Microsoft data collection and SmartScreen</dt><dd>Pill itself collects zero telemetry. However, the Windows version of Pill includes Microsoft Edge WebView2 Runtime and, because Microsoft Defender SmartScreen is enabled by default in WebView2, the Microsoft Edge WebView2 Runtime software may collect information about your use of that runtime and send it to Microsoft to provide services and SmartScreen protection as disclosed in the <a href="https://aka.ms/privacy">Microsoft Privacy Statement</a> and the <a href="https://learn.microsoft.com/en-us/microsoft-edge/privacy-whitepaper#smartscreen">Microsoft Edge Privacy Whitepaper (SmartScreen)</a>.</dd>
+      <dt>Non-endorsement</dt><dd>Microsoft, Windows, Microsoft Edge, and Microsoft Defender SmartScreen are trademarks of the Microsoft group of companies. Pill Technologies OÜ is not affiliated with or endorsed by Microsoft.</dd>
+    </dl>
+
+    <h2>Open-source notices and corresponding source</h2>
+    <p>Third-party open-source attributions, license texts, and our three-year written offer for GPL-2.0 / LGPL-2.1 Corresponding Source are distributed with every Pill release in <code>THIRD_PARTY_NOTICES.md</code> and <code>WRITTEN_OFFER.txt</code> (also published in the <a href="https://github.com/pill-tech/pill/blob/main/THIRD_PARTY_NOTICES.md">Pill repository</a>). For open-source source requests, email <a href="mailto:legal@pill.dev">legal@pill.dev</a>.</p>
 
     <h2>No warranty and limitation of liability</h2>
     <p>Pill, its integrations and this website are provided as they are. To the extent the law allows, we give no warranties and are not liable for indirect or consequential losses. Nothing here limits rights you have as a consumer.</p>
