@@ -25,7 +25,7 @@
   <g id="exp03-d3-light-manifest" aria-label="Signed manifest">
     <rect x="449" y="48" width="300" height="520" rx="12" fill="#E7E7E2"/>
     <text x="471" y="94" font-size="26" font-weight="600" fill="#121311">Signed manifest</text>
-    <text x="471" y="128" font-size="20" fill="#5A5C54"><tspan class="m" font-size="18.4">release-manifest.json</tspan></text>
+    <text x="471" y="128" font-size="20" fill="#5A5C54"><tspan class="m" font-size="18.4">manifest.json</tspan></text>
     <rect x="471" y="156" width="149.6" height="44" rx="22" fill="#F4F4F1"/>
     <text x="545.8" y="185.1" font-size="20" font-weight="500" text-anchor="middle" fill="#121311">with its <tspan class="m" font-size="18.4">.sig</tspan></text>
     <path d="M471 232H727" stroke="#D2D4CC" stroke-width="1.5"/>

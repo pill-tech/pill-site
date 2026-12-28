@@ -29,7 +29,7 @@
     <rect x="14" y="300" width="332" height="214" rx="12" fill="#1D1E1B"/>
     <text x="26" y="328" font-size="18" font-weight="600" fill="#F4F4F1">Signed manifest</text>
     <text x="334" y="328" font-size="14" text-anchor="end" fill="#9FA197">and its <tspan class="m" font-size="12.88">.sig</tspan></text>
-    <text x="26" y="351" font-size="14" fill="#9FA197"><tspan class="m" font-size="12.88">release-manifest.json</tspan></text>
+    <text x="26" y="351" font-size="14" fill="#9FA197"><tspan class="m" font-size="12.88">manifest.json</tspan></text>
     <path d="M26 366H334" stroke="#2A2B27" stroke-width="1.05"/>
     <text x="26" y="389" font-size="14" font-weight="500" fill="#F4F4F1"><tspan class="m" font-size="12.88">manifest_seq</tspan></text>
     <text x="334" y="389" font-size="14" text-anchor="end" fill="#9FA197">anti-replay</text>

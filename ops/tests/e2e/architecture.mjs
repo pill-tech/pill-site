@@ -70,6 +70,8 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         // The drawing's outer panels stand 48 of 1600 in from its side, or 14 of 360, on the page's own left and right.
         panels: innerWidth >= 1240 || innerWidth < 500 ? [...document.querySelectorAll('.arch-fig img')].filter(seen).map(i => { const r = i.getBoundingClientRect(), k = innerWidth < 1000 ? 14 / 360 : 48 / 1600, t = document.querySelector('.arch-in').getBoundingClientRect(); return Math.max(Math.abs(r.left + r.width * k - t.left), Math.abs(r.right - r.width * k - t.right)); }) : [],
         hops: [...document.querySelectorAll('.arch-hop a')].filter(seen).map(e => e.getBoundingClientRect().height),
+        // The installer's menu, on lines of its own: its last column goes where the window is too narrow for it, as in a terminal.
+        menu: (() => { const pre = document.querySelector('.arch-term pre'), i = [...pre.querySelectorAll('i')].map(e => e.getClientRects().length), m = pre.querySelector('mark').getClientRects().length; return [i.every(n => n === 1), i.every(n => n === 0), m, pre.scrollWidth - pre.clientWidth]; })(),
         zooms: [...document.querySelectorAll('.arch-fig button')].filter(seen).length,
         measure: Math.max(...main.filter(e => e.matches('section>p:not(.arch-say,.actions)')).map(e => e.getBoundingClientRect().width / parseFloat(getComputedStyle(e).fontSize))),
       };
@@ -81,6 +83,7 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
     assert.ok(got.panels.every(d => d <= 1), `a drawing stands ${got.panels} off the page's columns`);
     assert.equal(got.hops.length, width < 1000 ? 6 : 0);
     assert.ok(got.hops.every(h => h >= 44));
+    assert.deepEqual(got.menu, [width >= 760, width < 760, 1, 0], 'the installer’s menu');
     assert.equal(got.zooms, width < 1000 ? 0 : 3);
     assert.ok(got.measure <= 35, `a line of text is ${got.measure.toFixed(1)}em long`);
     const drawn = [...new Set(asked.filter(u => u.startsWith('/assets/architecture/')))].sort();

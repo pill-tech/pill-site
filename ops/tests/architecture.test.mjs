@@ -1,5 +1,5 @@
 // The engineering essay at /architecture/ as it ships: found by crawlers, linked from Support, in step with its drawings and with the integrations,
-// held apart from every other page, and saying nothing the signed v1.0.2 does not have.
+// held apart from every other page, and saying of setup only what the signed v1.0.3 does.
 // Standard library only. Run: node --test ops/tests/architecture.test.mjs
 
 import assert from 'node:assert/strict';
@@ -84,18 +84,39 @@ test('each drawing comes in both themes and both layouts, says what it draws, an
   assert.equal(readdirSync(join(root, 'public/assets/architecture')).length, 12);
 });
 
-test('it counts what v1.0.2 offers, and says how many of those the directory describes', () => {
-  const n = {count: 246, cli: 120, localMcp: 25, hostedMcp: 101, open: 80}, listed = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
+test('it counts what v1.0.3 offers, and says how many of those the directory describes', () => {
+  const n = {count: 247, cli: 121, localMcp: 25, hostedMcp: 101, open: 80}, listed = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
   assert.equal(n.cli + n.localMcp + n.hostedMcp, n.count);
   assert.ok(listed < n.count, 'the directory has caught up: take SHIPPED out of ops/build-flagship.mjs, and the line on the directory out of the essay');
-  for (const w of [`${n.count} opt-in integrations`, `${n.cli}open-source CLIs`, `${n.localMcp}open-source local MCP servers`, `${n.hostedMcp}official hosted MCP servers`, `ships ${n.count} built-in integrations, and ${n.open} of them need no sign-in`, `Our directory describes ${listed} of them so far`]) assert.ok(words.includes(w), w);
+  for (const w of [`${n.count} opt-in integrations`, `${n.cli}open-source CLIs`, `${n.localMcp}open-source local MCP servers`, `${n.hostedMcp}official hosted MCP servers`, `Pill v1.0.3 ships ${n.count} built-in integrations, and ${n.open} of them need no sign-in`, `Our directory describes ${listed} of them so far`]) assert.ok(words.includes(w), w);
   assert.deepEqual([...main.matchAll(/<i style="flex-grow:(\d+)">/g)].map(m => +m[1]), [n.cli, n.localMcp, n.hostedMcp]);
   assert.ok(!/\b\d+ (?:built-in|opt-in|open-source|official hosted)/.test(source), 'a count is typed in by hand');
 });
 
-test('it says nothing of a setup screen, a chooser or a pairing command, which v1.0.2 does not have', () => {
-  assert.ok(!/\bTUI\b|chooser|pill (?:setup|pair)\b|--(?:hub-only|desktop|node|cli-only|uninstall-node)\b|device\.pair_link/.test(words));
-  assert.ok(!main.includes('#setup') && !main.includes('id="setup"'));
+test('the menu it shows is the one the v1.0.3 installer prints, and every flag it names is one that installer takes', () => {
+  const sh = read('public/install.sh'), setup = main.match(/<section id="setup">[\s\S]*?<\/section>/)[0];
+  assert.equal(JSON.parse(read('ops/installers.json')).commit, 'f62830b15b440f62433b6acfc476af4543fe0148');
+  const menu = setup.match(/<pre[^>]*>([\s\S]*?)<\/pre>/)[1].replace(/<[^>]+>/g, '').replaceAll('&#39;', "'").split('\n');
+  const choose = sh.slice(sh.indexOf('\nchoose() {')), said = name => new RegExp(`\\b${name}="([^"]+)"`).exec(choose)[1];
+  assert.deepEqual(menu.slice(2), [
+    'pill.dev', 'v1.0.3 · Signature verified', '',
+    ...[['Desktop app', said('app')], ['Server', said('hub_row')], ['Join an existing hub', said('node_row')]].map(([name, about], i) => ` ${i + 1}  ${name.padEnd(22)}  ${about}`),
+    '', 'Press Enter for Server, or type 1 or 3:',
+  ]);
+  for (const [i, name] of ['Desktop app', 'Server', 'Join an existing hub'].entries()) assert.ok(sh.includes(`choice ${i + 1} "${name}"`), name);
+  assert.ok(sh.includes("printf '  Press Enter for %s, or type %s: '") && sh.includes('Signature verified'));
+  const flags = [...new Set([...setup.matchAll(/<code[^>]*>(--[a-z-]+)<\/code>/g)].map(m => m[1]))];
+  assert.deepEqual(flags, ['--desktop', '--hub', '--hub-only', '--node', '--service-user']);
+  for (const f of flags) assert.ok(new RegExp(`^    ${f}\\)`, 'm').test(sh), f);
+});
+
+test('it says the relay is turned on by Start Pill, and what a program with the local key can do', () => {
+  assert.ok(!/off by default/.test(words));
+  assert.match(words, /off until you turn it on in the app, or press Start Pill in the setup TUI, which says so first/);
+  assert.match(words, /a program running as that user can pair a device of its own/);
+  // Held for a paired device in v1.0.3 are asks, standing approvals and other machines. Sending on a channel is not.
+  assert.ok(!/speaking as you/.test(words));
+  assert.ok(!/static musl|release-manifest\.json/.test(page));
 });
 
 test('the command copied is the command shown, and the one install button is counted by its name', () => {

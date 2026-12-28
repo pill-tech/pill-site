@@ -122,6 +122,17 @@
 .arch-cmd button{flex:none;min-width:6.4em;min-height:44px;padding:0 20px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:var(--small);font-weight:600;transition:transform .18s,opacity .18s}
 @media(hover:hover){.arch-cmd button:hover{opacity:.86}}
 
+/* What the installer prints, in its own words and spacing. The row Enter picks is turned round, as a terminal does it. A window too narrow for the
+   last column goes without it, as the installer does in a narrow terminal. */
+.arch-term{margin:clamp(26px,2.4vw,38px) 0 clamp(14px,1.4vw,22px)}
+.arch-term pre{margin:0;padding:clamp(20px,1.9vw,28px);border-radius:20px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}
+.arch-term code{font:500 clamp(13px,1.08vw,17px)/1.75 var(--mono);letter-spacing:-.02em;color:var(--fg)}
+.arch-term .ask::before{content:"$ ";color:var(--dim)}
+.arch-term .ask span{white-space:nowrap}
+.arch-term :is(i,.aside){font-style:normal;color:var(--reading)}
+.arch-term mark{padding-block:.2em;border-radius:6px;background:var(--fg);color:var(--bg)}
+.arch-term figcaption{margin-top:12px;font-size:var(--small);line-height:1.45;color:var(--dim)}
+
 /* The close, on a tone of its own and the width of the page. */
 .arch-b .arch-end{position:relative;z-index:2;display:block;padding:clamp(32px,5.2vw,84px);border-radius:clamp(24px,2.6vw,40px);background:var(--surface)}
 .arch-end h2{max-width:18em}
@@ -141,7 +152,7 @@
   .arch-top>*,.arch-b section>*,.arch-fig figcaption{grid-column:1!important}
   .arch-facts{grid-row:auto;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:18px 24px}
   .arch-toc{grid-area:auto;position:static}
-  .arch-toc ol{grid-template:repeat(3,auto)/1fr 1fr;grid-auto-flow:column;column-gap:36px}
+  .arch-toc ol{grid-template:repeat(4,auto)/1fr 1fr;grid-auto-flow:column;column-gap:36px}
   .arch-toc a{padding-block:11px;color:var(--fg);font-size:clamp(17px,1.25vw,20px);translate:none!important}
   .arch-toc a::before{display:none}
   .arch-toc [aria-current]{font-weight:500}
@@ -153,6 +164,7 @@
   .arch .arch-hop a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--surface);color:var(--fg);font-size:var(--small);font-weight:560;text-decoration:none}
   .arch-next{grid-template-columns:1fr 1fr}
 }
+@media(max-width:759px){.arch-term i{display:none}}
 @media(max-width:699px){
   .arch-facts{grid-template-columns:1fr 1fr}
   .arch-toc ol{display:block}

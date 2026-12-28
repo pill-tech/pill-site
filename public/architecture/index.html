@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=9773b43f">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/architecture.css?v=8b815420">
+<link rel="stylesheet" href="/assets/architecture.css?v=ec5b5a75">
 <script defer src="/assets/architecture.js?v=1feec54e"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -70,7 +70,7 @@
       },
       "image": "https://pill.dev/assets/og.png",
       "isAccessibleForFree": true,
-      "datePublished": "2026-12-27"
+      "datePublished": "2026-12-28"
     },
     {
       "@type": "BreadcrumbList",
@@ -143,6 +143,7 @@
         <li><a href="#isolation">Zero-credential microVMs</a></li>
         <li><a href="#harnesses">Official harnesses, audited integrations</a></li>
         <li><a href="#releases">Signed releases, zero telemetry</a></li>
+        <li><a href="#setup">One installer, one setup TUI</a></li>
         <li><a href="#run-it">Run it locally</a></li>
       </ol>
     </nav>
@@ -278,14 +279,14 @@
         <p>Roles in <span class="nm" translate="no">Pill</span> follow model strengths rather than fake job titles. Each role binds a model, a harness and an effort level: one model family for implementation, say, another for independent adversarial review, another for copy or browser tasks.</p>
         <p>Every role runs on one account or one API provider per harness: your own subscription sign-in or API key. Credentials are held in <code translate="no">keys.db</code>, sealed with XChaCha20-Poly1305 under a 32-byte master key that comes from <code translate="no">PILL_MASTER_KEY_HEX</code>, a key file or your OS key store. OAuth refresh tokens stay on the hub, and nodes receive short-lived access tokens or keys the hub mints. The exception is Antigravity, whose client renews its token mid-turn, so its node may also hold the refresh token. The README sets out exactly when.</p>
 
-        <h3>246 opt-in integrations, zero inbound webhooks</h3>
-        <div class="arch-split" aria-hidden="true"><i style="flex-grow:120"></i><i style="flex-grow:25"></i><i style="flex-grow:101"></i></div>
+        <h3>247 opt-in integrations, zero inbound webhooks</h3>
+        <div class="arch-split" aria-hidden="true"><i style="flex-grow:121"></i><i style="flex-grow:25"></i><i style="flex-grow:101"></i></div>
         <dl class="arch-key">
-          <div><dt>120</dt><dd>open-source CLIs</dd></div>
+          <div><dt>121</dt><dd>open-source CLIs</dd></div>
           <div><dt>25</dt><dd>open-source local MCP servers</dd></div>
           <div><dt>101</dt><dd>official hosted MCP servers</dd></div>
         </dl>
-        <p><span class="nm" translate="no">Pill</span> v1.0.2 ships 246 built-in integrations, and 80 of them need no sign-in. Our <a href="/integrations/">directory</a> describes 240 of them so far. Nothing installs, runs or connects until you turn it on and grant a named profile to a specific project at a capability tier: <code translate="no">read_only</code>, <code translate="no">standard</code> or <code translate="no">admin</code>. Every built-in carries an <code translate="no">AUDIT.md</code> beside its <code translate="no">pill-plugin.json</code>, pins exact upstream versions with SHA-256 archive checks, sets upstream telemetry opt-outs and blocks self-update flags.</p>
+        <p><span class="nm" translate="no">Pill</span> v1.0.3 ships 247 built-in integrations, and 80 of them need no sign-in. Our <a href="/integrations/">directory</a> describes 240 of them so far. Nothing installs, runs or connects until you turn it on and grant a named profile to a specific project at a capability tier: <code translate="no">read_only</code>, <code translate="no">standard</code> or <code translate="no">admin</code>. Every built-in carries an <code translate="no">AUDIT.md</code> beside its <code translate="no">pill-plugin.json</code>, pins exact upstream versions with SHA-256 archive checks, sets upstream telemetry opt-outs and blocks self-update flags.</p>
         <p>There are zero inbound webhooks anywhere in <span class="nm" translate="no">Pill</span>. Channels and integration triggers connect outward over SSE, WebSocket or long-poll, and backfill deterministically through <code translate="no">pill-trigger-engine</code>, so the hub never needs a public port.</p>
         <p>When a thread on another machine or in a cloud Sandbox calls a CLI whose credentials live on your workstation, the hub checks the project’s grant and routes the call back to the machine that holds them. That node runs the CLI in an empty folder made for the call, confined by its operating system.</p>
         <dl class="arch-qa">
@@ -311,9 +312,9 @@
         </figure>
 
         <h3>Signed on a hardware YubiKey</h3>
-        <p>Every <span class="nm" translate="no">Pill</span> release publishes a <code translate="no">release-manifest.json</code> signed by hardware YubiKeys pinned in <code translate="no">root.json</code> (<code translate="no">sk-ssh-ed25519@openssh.com</code>, and <code translate="no">webauthn-es256</code> on <code translate="no">release-sign.pill.dev</code>). Every root key requires a physical touch (<code translate="no">0x01</code>) and a PIN (<code translate="no">require_uv</code>, <code translate="no">0x04</code>), under the namespace <code translate="no">pill-release</code>. The manifest carries a <code translate="no">manifest_seq</code> that only goes up, against replays, and an <code translate="no">expires_at</code> time. Two choices make this verifiable without heavy dependencies.</p>
+        <p>Every <span class="nm" translate="no">Pill</span> release publishes a <code translate="no">manifest.json</code> signed by hardware YubiKeys pinned in <code translate="no">root.json</code> (<code translate="no">sk-ssh-ed25519@openssh.com</code>, and <code translate="no">webauthn-es256</code> on <code translate="no">release-sign.pill.dev</code>). Every root key requires a physical touch (<code translate="no">0x01</code>) and a PIN (<code translate="no">require_uv</code>, <code translate="no">0x04</code>), under the namespace <code translate="no">pill-release</code>. The manifest carries a <code translate="no">manifest_seq</code> that only goes up, against replays, and an <code translate="no">expires_at</code> time. Two choices make this verifiable without heavy dependencies.</p>
         <dl class="arch-qa">
-          <div><dt>A manifest <code translate="no">sed</code> can read</dt><dd>The signature covers the manifest’s exact raw bytes, written with one top-level field and one artifact per line (<code translate="no">Manifest::render</code>). So <code translate="no">install.sh</code> can run <code translate="no">ssh-keygen -Y verify</code>, or <code translate="no">openssl</code> for WebAuthn, on the raw bytes <em>before</em> parsing them with plain <code translate="no">sed</code> and <code translate="no">grep</code>, without <code translate="no">jq</code>. It then checks archive size, SHA-256, tarball paths and symlinks, and each binary’s <code translate="no">--version</code>, and swaps binaries atomically. <code translate="no">pill-watchdog</code> rolls the hub back if a new build fails to come up.</dd></div>
+          <div><dt>A manifest <code translate="no">sed</code> can read</dt><dd>The signature covers the manifest’s exact raw bytes, written with one top-level field and one artifact per line (<code translate="no">Manifest::render</code>). So <code translate="no">install.sh</code> can run <code translate="no">ssh-keygen -Y verify</code>, or <code translate="no">openssl</code> for WebAuthn, on the raw bytes <em>before</em> parsing them with plain <code translate="no">sed</code> and <code translate="no">grep</code>, without <code translate="no">jq</code>. It then checks archive size, SHA-256, tarball paths and symlinks, and that the new <code translate="no">pill</code> reports the manifest’s version, and swaps binaries atomically. <code translate="no">pill-watchdog</code> rolls the hub back if a new build fails to come up.</dd></div>
           <div><dt>WebCrypto at the edge</dt><dd>Starting with v1.0.2, the manifest’s <code translate="no">installers</code> map signs the exact SHA-256 of <code translate="no">install.sh</code> and <code translate="no">install.ps1</code>. When you ask <span class="nm" translate="no">pill.dev</span> for either script, the Cloudflare Worker in front of it (<code translate="no">signature.ts</code>, pure WebCrypto, zero third-party packages) checks the manifest’s YubiKey signature, sequence and expiry, then the script’s own hash. Only a release script that passes is served. If none does, you get the copy deployed with this site, never the altered one.</dd></div>
         </dl>
         <p>The edge check covers those two scripts and nothing else. A <code translate="no">/dl/*</code> link is a redirect: the Worker takes the file’s address from the same signed manifest, or a pinned default, and does not hash the file itself. Archives and apps are checked where they land, by <code translate="no">install.sh</code>, <code translate="no">install.ps1</code> and <span class="nm" translate="no">Pill</span>’s own updaters. A file you download yourself, you can <a href="https://github.com/pill-tech/pill/blob/main/pill/docs/reproducible-builds.md" data-outbound="architecture:builds">check by hand</a> against the signed manifest, <code translate="no">SHA256SUMS</code> and its SLSA provenance.</p>
@@ -323,11 +324,50 @@
         <p>These are the parts of our infrastructure most installs touch. The <a href="/privacy/">privacy policy</a> has the full list, including mobile interface updates, push notifications and the QuickBooks Online sign-in broker.</p>
         <dl class="arch-qa">
           <div><dt>Update and runtime checks</dt><dd><code translate="no">pill-hub</code> asks <code translate="no">releases.pill.dev</code> at start and about every six hours on the stable track, naming only its release version (<code translate="no">pill-hub/&lt;version&gt;</code>). Turn that off with <code translate="no">PILL_HUB_RELEASE_CHECK_MS=0</code>, or point it at a mirror with <code translate="no">PILL_RELEASE_URL</code>. If our server is unreachable, stable hubs fall back to GitHub. The desktop app makes its own checks. No request carries an account, device or installation identifier. The server counts requests with keyed hashes of your IP address that rotate daily, weekly and monthly, and never stores the address. Isolated VM images are served without being counted.</dd></div>
-          <div><dt>The <code translate="no">pill.link</code> relay</dt><dd>Optional, off by default, open source and self-hostable. It lets your phone or a remote browser reach your hub without opening a port. Client and hub run a forward-secret handshake: ephemeral X25519, an Ed25519 hub key pinned from your pairing link, HKDF-SHA256, then ChaCha20-Poly1305 (<code translate="no">PLK1</code>) or AES-256-GCM (<code translate="no">PLK2</code>) with strict 64-bit counters as nonces. The same protocol encrypts direct LAN connections. The relay carries ciphertext. It records connection events with a coarse traffic size under a one-way scrambled identifier, and never stores Hub IDs, IP addresses, keys or readable content.</dd></div>
+          <div><dt>The <code translate="no">pill.link</code> relay</dt><dd>Optional, open source and self-hostable. It is off until you turn it on in the app, or press <code translate="no">Start Pill</code> in the <a href="#setup">setup TUI</a>, which says so first. It lets your phone or a remote browser reach your hub without opening a port. Client and hub run a forward-secret handshake: ephemeral X25519, an Ed25519 hub key pinned from your pairing link, HKDF-SHA256, then ChaCha20-Poly1305 (<code translate="no">PLK1</code>) or AES-256-GCM (<code translate="no">PLK2</code>) with strict 64-bit counters as nonces. The same protocol encrypts direct LAN connections. The relay carries ciphertext. It records connection events with a coarse traffic size under a one-way scrambled identifier, and never stores Hub IDs, IP addresses, keys or readable content.</dd></div>
           <div><dt>Temporary file links</dt><dd>This is the exception to end-to-end encryption. When you or an agent creates a temporary download link for an external tool, such as <code translate="no">curl</code> or a build runner, the file streams over HTTPS through <code translate="no">dl.pillusercontent.com</code>. The relay does not store or log it, but could read it in transit.</dd></div>
           <div><dt>This website</dt><dd>Zero cookies, and zero third-party analytics or ad scripts. Visits are counted in aggregate by our own Worker, with hashes whose salt changes every day.</dd></div>
         </dl>
         <p class="arch-hop"><a href="#arch-toc-t">Contents</a></p>
+      </section>
+
+      <section id="setup">
+        <h2>One installer, one setup TUI</h2>
+        <p>Setup used to have one avoidable friction point. The desktop app, an always-on hub and a second machine each had steps of their own, and pairing another screen from a terminal took a raw hub command. Since v1.0.3 one line covers all three, and a terminal UI written in Rust, part of the <code translate="no">pill</code> command, takes it from there.</p>
+        <figure class="arch-term">
+          <pre translate="no"><code translate="no"><span class="ask">curl --proto '=https' <span>--tlsv1.2</span> -fsSL https://pill.dev/install.sh | bash</span>
+
+<b>pill.dev</b>
+<span class="aside">v1.0.3 · Signature verified</span>
+
+ 1  Desktop app           <i>  Pill in its own window on this computer</i>
+<mark> 2  Server                </mark><i>  Always on, opened from your phone or browser</i>
+ 3  Join an existing hub  <i>  Lets your hub run agents on this machine</i>
+
+Press Enter for Server, or type 1 or 3:</code></pre>
+          <figcaption>On a machine with no screen, Enter picks the server. On a desktop, it picks the app.</figcaption>
+        </figure>
+        <p>The supply-chain check comes before the question. The script wraps everything in a <code translate="no">main "$@"</code> on its last line, so a truncated <code translate="no">curl | bash</code> runs nothing. By the time the menu appears, it has checked the manifest’s signature, its expiry, and its <code translate="no">manifest_seq</code> against rollback. Whatever you pick is then held to the size and SHA-256 in that manifest before it is opened.</p>
+        <dl class="arch-qa">
+          <div><dt>Desktop app</dt><dd>The <code translate="no">.dmg</code> on macOS. On Linux, the <code translate="no">.deb</code> or <code translate="no">.rpm</code> your package manager takes, or else the <code translate="no">.AppImage</code>.</dd></div>
+          <div><dt>Server</dt><dd>Installs the hub, the node and the CLI, then opens the setup TUI in the same terminal.</dd></div>
+          <div><dt>Join an existing hub</dt><dd>Installs the same programs, then asks for the join command your hub gives you. It is read as text and never run.</dd></div>
+          <div><dt>No terminal to ask on</dt><dd>In cloud-init or CI it never waits for a key. It installs the programs alone, unless a flag says more: <code translate="no">--desktop</code>, <code translate="no">--hub</code>, <code translate="no">--hub-only</code> or <code translate="no">--node</code>.</dd></div>
+        </dl>
+
+        <h3>Setup and pairing, in the terminal</h3>
+        <p>Run <code translate="no">pill</code> at any time for the dashboard, or go straight to a screen with <code translate="no">pill setup</code> or <code translate="no">pill pair</code>.</p>
+        <dl class="arch-qa">
+          <div><dt>One key to start</dt><dd>On a new machine, <code translate="no">Start Pill</code> sets up the hub, turns on the <code translate="no">pill.link</code> relay and shows a pairing code. The screen says so before you press it, and Advanced settings has the ways that need no relay.</dd></div>
+          <div><dt>Hub and node, or hub only</dt><dd>One machine runs both by default. Hub only (<code translate="no">PILL_HUB_LOCAL_NODE=off</code>) suits a small server that coordinates other machines and cloud Sandboxes.</dd></div>
+          <div><dt>A service that stays up</dt><dd>The hub runs under <code translate="no">systemd</code> on Linux or <code translate="no">launchd</code> on macOS. On Linux it is also set to outlive your login, or you get the one <code translate="no">loginctl</code> command that needs an administrator. With neither service manager, as in most containers, it runs until you close the window.</dd></div>
+          <div><dt>Remote access</dt><dd>The <code translate="no">pill.link</code> relay, Tailscale, an HTTPS address of your own, or this machine alone. For Tailscale, one key runs <code translate="no">tailscale serve --bg</code>. The hub then restarts once so your other machines can join over it. If agents are working there, that is left for its next restart.</dd></div>
+          <div><dt>Pairing by QR code</dt><dd>The link is drawn as a QR code in half-block characters. It works once and expires in 15 minutes. When a phone or browser opens it, you approve or deny that device with one key. Keys are ignored for the first half second, so a stray Enter cannot approve it.</dd></div>
+        </dl>
+
+        <h3>The trade-off: trusting the local socket</h3>
+        <p>To pair from a terminal with no PIN and no second device, the hub takes four commands on its local key alone: <code translate="no">device.pair_link</code>, <code translate="no">device.approve_pairing</code>, <code translate="no">device.deny_pairing</code> and <code translate="no">workspace.set_connection</code>. They come over a Unix socket that only the hub’s own OS user can open. Once you have paired a device, answering an Ask, adding a standing approval or running a command on another machine still takes a signed-in one.</p>
+        <p>So a program running as that user can pair a device of its own, and do those things from there. Where other people use the same machine, run the hub as a user of its own with <code translate="no">--service-user</code>. <code translate="no">SECURITY.md</code> sets out the trade-off in full.</p>
       </section>
 
       <section id="run-it" class="arch-end">
