@@ -196,8 +196,8 @@ describe('what is published', {concurrency: true}, () => {
   const REVIEW = {
     github: ['GitHub integration: Pill', 'Release review: inspect merged PRs and checks', 'linear', 'Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.'],
     linear: ['Linear integration: Pill', 'Release review: match merged PRs to issues', 'notion', 'Match merged GitHub PRs to Linear issues read-only in Pill before changing status, then check Notion and Cloudflare DNS ahead of release.'],
-    notion: ['Notion integration: Pill', 'Release review: update a launch checklist', 'cloudflare', 'Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.'],
-    cloudflare: ['Cloudflare integration: Pill', 'Release review: check DNS before release', 'github', 'Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval.'],
+    notion: ['Notion integration: Pill', 'Release review: update a launch checklist', 'cloudflare', 'Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill. Review proposed edits before you update the page.'],
+    cloudflare: ['Cloudflare integration: Pill', 'Release review: check DNS before release', 'github', 'Check Cloudflare DNS, TLS and Pages domains read-only in Pill after reviewing GitHub PRs, Linear issues and a Notion checklist. Preview fixes before release.'],
   };
   const four = Object.keys(REVIEW).sort(), section = html => (html.match(/\n\n    <h2 id="release-review">[\s\S]*?<\/dl>/) || [''])[0];
   test('GitHub, Linear, Notion and Cloudflare each tell their part of a release review, and link to the next', () => {
@@ -214,9 +214,13 @@ describe('what is published', {concurrency: true}, () => {
       const answer = said(part.match(/<p>([\s\S]*?)<\/p>/)[1]), words = answer.split(/\s+/).length;
       assert.match(answer, /^In one Pill project, agents can /, s);
       assert.ok(words >= 40 && words <= 60, `${s}: ${words} words`);
-      // What changes something waits for Standard and a yes; what a level holds back is asked for in Inbox.
+      // What changes something needs Standard, and what a level holds back is asked for in Inbox. Standard itself waits for no yes, so
+      // the wait is one the reader is told to ask for, and never a thing Pill is said to do.
       assert.match(said(rows[2][1]), /^Starts read-only: /, s);
-      for (const w of [/Standard access/, /an agent at Read-only asks in your Inbox/, /your (?:explicit )?confirmation/]) assert.match(said(rows[3][1]), w, s);
+      for (const w of [/Standard access/, /For more access, an agent at Read-only asks in your Inbox\. Tell it to show the proposed changes and wait for your confirmation\.$/]) assert.match(said(rows[3][1]), w, s);
+      assert.doesNotMatch(said(part) + description, /\bAdmin\b|for (?:your )?approval|\broutes?\b|\bedge\b|\bStep \d/, s);
+      // An access level is on one line, wherever it is said.
+      assert.doesNotMatch(part.replace(/<dt>[^<]+<\/dt>/g, '').replaceAll('<span style="white-space:nowrap">Read-only</span>', '').replaceAll('<span style="white-space:nowrap">read-only</span>', ''), /read-only/i, s);
       // Every link is written out as one, and goes to a place that is there: the steps on this page, or another integration's guide.
       assert.ok(!/\]\(|[\[\]]/.test(part), `${s}: a link is left as it was written`);
       const links = [...part.matchAll(/<a href="([^"]+)">/g)].map(m => m[1]);

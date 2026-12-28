@@ -280,7 +280,7 @@
     "date": "2026-12-26"
   },
   "integrations/cloudflare": {
-    "sha": "2725979f",
+    "sha": "dd8f745e",
     "date": "2026-12-28"
   },
   "integrations/contabo": {
@@ -400,7 +400,7 @@
     "date": "2026-12-26"
   },
   "integrations/github": {
-    "sha": "a433f7f5",
+    "sha": "d03d2879",
     "date": "2026-12-28"
   },
   "integrations/gitlab": {
@@ -824,7 +824,7 @@
     "date": "2026-12-26"
   },
   "integrations/notion": {
-    "sha": "2478d899",
+    "sha": "7457783d",
     "date": "2026-12-28"
   },
   "integrations/readwise": {
@@ -968,7 +968,7 @@
     "date": "2026-12-26"
   },
   "integrations/linear": {
-    "sha": "ad123001",
+    "sha": "3c89a8a4",
     "date": "2026-12-28"
   },
   "integrations/monday-com": {

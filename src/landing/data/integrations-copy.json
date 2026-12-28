@@ -60,8 +60,8 @@
       "google-workspace": "Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers.",
       "github": "Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.",
       "linear": "Match merged GitHub PRs to Linear issues read-only in Pill before changing status, then check Notion and Cloudflare DNS ahead of release.",
-      "notion": "Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.",
-      "cloudflare": "Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval."
+      "notion": "Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill. Review proposed edits before you update the page.",
+      "cloudflare": "Check Cloudflare DNS, TLS and Pages domains read-only in Pill after reviewing GitHub PRs, Linear issues and a Notion checklist. Preview fixes before release."
     }
   },
   "categories": {
@@ -890,27 +890,27 @@
         "rows": [
           [
             "Account & auth",
-            "Cloudflare account via one-time browser code or a scoped API token ([setup\u00a0steps](#setup)). A token’s permissions cap what Pill can reach; start at Read-only."
+            "Sign in to Cloudflare with a one-time code, or paste a scoped API token ([setup\u00a0steps](#setup)). A token’s permissions cap what Pill can reach. Start\u00a0at\u00a0Read-only."
           ],
           [
             "Input",
-            "Target Cloudflare zones, DNS records, TLS settings and Pages or Workers routes, alongside release changes verified in [GitHub](/integrations/github/#release-review), [Linear](/integrations/linear/#release-review) and [Notion](/integrations/notion/#release-review)."
+            "Your Cloudflare zone and Pages project, the expected DNS records, TLS settings and Pages custom domains, and the release scope from [GitHub](/integrations/github/#release-review), [Linear](/integrations/linear/#release-review) and [Notion](/integrations/notion/#release-review)."
           ],
           [
             "Read-only output",
-            "Starts read-only: lists zones, DNS records, DNSSEC, SSL settings and active deployments to report record drift, missing routes or TLS gaps and stages proposed fixes without touching live traffic."
+            "Starts read-only: compares DNS records, TLS settings and Pages custom domains with your checklist. Agents flag differences and missing domains, then suggest fixes without changing live traffic."
           ],
           [
             "Writes & approval",
-            "Creating or editing DNS records, purging cache or deploying Workers and Pages changes live traffic. Writes require Standard access (Admin for destructive deletes; an agent at Read-only asks in your Inbox) and your explicit confirmation first; production deploys wait for your approval."
+            "DNS edits, cache purges and deployments need Standard access and the right account or token permissions. They can affect live traffic. For more access, an agent at Read-only asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation."
           ],
           [
             "Companion tools",
-            "Cloudflare works standalone for DNS and edge audits. Connect [GitHub](/integrations/github/), [Linear](/integrations/linear/) and [Notion](/integrations/notion/) in the same project to tie edge checks to release scope, plus [Slack](/integrations/slack/) to draft the release announcement."
+            "None required: Cloudflare covers DNS and TLS checks on its own. Connect [GitHub](/integrations/github/), [Linear](/integrations/linear/) and [Notion](/integrations/notion/) in the same project to check against the release scope."
           ],
           [
             "Next step",
-            "Turn the verified release status into a channel summary draft with [Slack](/integrations/slack/), or review Step 1 from merged PRs in [GitHub](/integrations/github/#release-review)."
+            "Return to the merged PRs in [GitHub](/integrations/github/#release-review) or draft a release summary for [Slack](/integrations/slack/)."
           ]
         ]
       }
@@ -1158,7 +1158,7 @@
         "rows": [
           [
             "Account & auth",
-            "GitHub account signed in via one-time browser device code ([setup\u00a0steps](#setup)), set to Read-only for this project."
+            "Sign in to GitHub with a one-time browser code ([setup\u00a0steps](#setup)). Start\u00a0at\u00a0Read-only."
           ],
           [
             "Input",
@@ -1170,11 +1170,11 @@
           ],
           [
             "Writes & approval",
-            "Opening a release PR, posting comments, rerunning workflows, merging or creating a release requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation before anything changes. Pushing code goes through git outside this integration."
+            "You need Standard access to open a release PR, comment, rerun workflows, merge or create a release. Code pushes use Git outside this integration. For more access, an agent at Read-only asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation."
           ],
           [
             "Companion tools",
-            "GitHub works standalone for PR and CI review. Add [Linear](/integrations/linear/), [Notion](/integrations/notion/) and [Cloudflare](/integrations/cloudflare/) in the same project for the full pre-release check, plus [Slack](/integrations/slack/) to draft the release announcement."
+            "None required: GitHub covers PR and CI review on its own. The full release check also needs Linear, Notion and Cloudflare in the same project."
           ],
           [
             "Next step",
@@ -1401,7 +1401,7 @@
         "rows": [
           [
             "Account & auth",
-            "Linear account signed in via OAuth 2.0 ([setup\u00a0steps](#setup)), scoped to the workspace and teams you pick, set to Read-only first."
+            "Sign in with Linear via OAuth ([setup\u00a0steps](#setup)) and pick the workspace and teams Pill may reach. Start\u00a0at\u00a0Read-only."
           ],
           [
             "Input",
@@ -1413,11 +1413,11 @@
           ],
           [
             "Writes & approval",
-            "Moving issues to Done, adding release comments or creating follow-up bugs requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation of the proposed changes first, since updates act as you and can notify teammates."
+            "You need Standard access to change issue status, comment or file bugs. Updates appear under your name and can notify teammates. For more access, an agent at Read-only asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation."
           ],
           [
             "Companion tools",
-            "Requires [GitHub](/integrations/github/) in the same project to read merged PRs. Add [Notion](/integrations/notion/) and [Cloudflare](/integrations/cloudflare/) for checklist and DNS checks, plus [Slack](/integrations/slack/) to draft the release summary."
+            "Requires [GitHub](/integrations/github/) in the same project to read merged PRs. Notion, Cloudflare and Slack are optional."
           ],
           [
             "Next step",
@@ -1543,7 +1543,7 @@
         "rows": [
           [
             "Account & auth",
-            "Notion account signed in via OAuth 2.0 ([setup\u00a0steps](#setup)), restricted to the workspace pages and databases you select, set to Read-only first."
+            "Sign in with Notion via OAuth ([setup\u00a0steps](#setup)) and pick the workspace pages and databases Pill may reach. Start\u00a0at\u00a0Read-only."
           ],
           [
             "Input",
@@ -1555,11 +1555,11 @@
           ],
           [
             "Writes & approval",
-            "Checking off database items, editing release pages or adding comments requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation of what will change before edits write to your shared workspace."
+            "You need Standard access to check off items, edit shared pages or add comments. For more access, an agent at Read-only asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation."
           ],
           [
             "Companion tools",
-            "Requires [GitHub](/integrations/github/) and [Linear](/integrations/linear/) in the same project to verify merged work against checklist items. Add [Cloudflare](/integrations/cloudflare/) for pre-release DNS checks and [Slack](/integrations/slack/) to draft the release summary."
+            "Requires [GitHub](/integrations/github/) and [Linear](/integrations/linear/) in the same project to check finished work against the list. Cloudflare and Slack are optional."
           ],
           [
             "Next step",

@@ -184,13 +184,13 @@
     </ul>
 
     <h2 id="release-review">Release review: match merged PRs to issues</h2>
-    <p>In one <span class="nm" translate="no">Pill</span> project, agents can match merged <a href="/integrations/github/">GitHub</a> PRs to Linear issues, review a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> release summary. Linear’s Read-only mode enforces read-only OAuth scopes and tools, so agents reconcile PRs against issues before any status changes.</p>
-    <dl class="doc-qa">
-      <dt>Account &amp; auth</dt><dd>Linear account signed in via OAuth 2.0 (<a href="#setup">setup&nbsp;steps</a>), scoped to the workspace and teams you pick, set to Read-only first.</dd>
+    <p>In one <span class="nm" translate="no">Pill</span> project, agents can match merged <a href="/integrations/github/">GitHub</a> PRs to Linear issues, review a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> release summary. Linear’s <span style="white-space:nowrap">Read-only</span> mode enforces <span style="white-space:nowrap">read-only</span> OAuth scopes and tools, so agents reconcile PRs against issues before any status changes.</p>
+    <dl class="doc-qa" style="margin-top:24px">
+      <dt>Account &amp; auth</dt><dd>Sign in with Linear via OAuth (<a href="#setup">setup&nbsp;steps</a>) and pick the workspace and teams <span class="nm" translate="no">Pill</span> may reach. Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
       <dt>Input</dt><dd>Merged PR list and issue references from <a href="/integrations/github/#release-review">GitHub</a>, plus open issues in your active Linear cycle or release project.</dd>
-      <dt>Read-only output</dt><dd>Starts read-only: searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear.</dd>
-      <dt>Writes &amp; approval</dt><dd>Moving issues to Done, adding release comments or creating follow-up bugs requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation of the proposed changes first, since updates act as you and can notify teammates.</dd>
-      <dt>Companion tools</dt><dd>Requires <a href="/integrations/github/">GitHub</a> in the same project to read merged PRs. Add <a href="/integrations/notion/">Notion</a> and <a href="/integrations/cloudflare/">Cloudflare</a> for checklist and DNS checks, plus <a href="/integrations/slack/">Slack</a> to draft the release summary.</dd>
+      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear.</dd>
+      <dt>Writes &amp; approval</dt><dd>You need Standard access to change issue status, comment or file bugs. Updates appear under your name and can notify teammates. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
+      <dt>Companion tools</dt><dd>Requires <a href="/integrations/github/">GitHub</a> in the same project to read merged PRs. Notion, Cloudflare and Slack are optional.</dd>
       <dt>Next step</dt><dd>Cross-check the matched release scope against your launch checklist in <a href="/integrations/notion/#release-review">Notion</a>, or draft a team summary with <a href="/integrations/slack/">Slack</a>.</dd>
     </dl>
 

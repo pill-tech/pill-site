@@ -102,8 +102,10 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
   // A job several tools share, told on the page of each: what goes in, what comes out, what waits for a yes, and which page has the next
   // step of it. It comes after the prompts, in the styles the rest of the page has. A link in it, [words](#id) or
   // [words](/integrations/<slug>/#id), stays on this page or goes to another integration's; any other address is left as it was written.
+  // "Read-only" is an access level, and is never broken at its hyphen; no other word is held, so an address with a hyphen stays whole.
+  // Its rows stand further from the lead than from each other; that is set here for the reason the room of a lead is.
   const workflow = e => copy.setup[e.slug]?.workflow;
-  const linked = s => esc(s).replace(/\[([^\]]+)\]\((#[\w-]+|\/integrations\/[a-z0-9-]+\/(?:#[\w-]+)?)\)/g, '<a href="$2">$1</a>').replaceAll('\u00a0', '&nbsp;');
+  const linked = s => esc(s).replace(/(?<![\w/#-])[Rr]ead-only(?![\w-])/g, '<span style="white-space:nowrap">$&</span>').replace(/\[([^\]]+)\]\((#[\w-]+|\/integrations\/[a-z0-9-]+\/(?:#[\w-]+)?)\)/g, '<a href="$2">$1</a>').replaceAll('\u00a0', '&nbsp;');
   // What the reader has to have before a sign-in can work, ahead of the install: on a phone the steps that ask for it are a screen or two down.
   const needs = e => copy.setup[e.slug]?.needs;
   const reach = e => {
@@ -170,7 +172,7 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
       steps: steps(e).map(s => '      ' + step(s)).join('\n'),
       askHeading: copy.detailTemplates.askHeading,
       asks: copy.prompts[e.slug].map(a => `      <li>${esc(a)}</li>`).join('\n'),
-      workflow: workflow(e) ? `\n\n    <h2 id="release-review">${esc(workflow(e).heading)}</h2>\n    <p>${linked(workflow(e).lead)}</p>\n    <dl class="doc-qa">\n${workflow(e).rows.map(([t, d]) => `      <dt>${esc(t)}</dt><dd>${linked(d)}</dd>`).join('\n')}\n    </dl>` : '',
+      workflow: workflow(e) ? `\n\n    <h2 id="release-review">${esc(workflow(e).heading)}</h2>\n    <p>${linked(workflow(e).lead)}</p>\n    <dl class="doc-qa" style="margin-top:24px">\n${workflow(e).rows.map(([t, d]) => `      <dt>${esc(t)}</dt><dd>${linked(d)}</dd>`).join('\n')}\n    </dl>` : '',
       reach: qa(reach(e)),
       instead: e.instead ? `\n    <div class="doc-note"><p>${esc(e.instead.says)} <a href="${at(e.instead.slug)}">${esc(e.instead.name)}</a>.</p></div>` : '',
       data: qa((copy.whereDataGoesFor[e.slug] ?? copy.whereDataGoes[DATA[kind(e)]]).map(r => [r.term, put(r.detail, v)])),

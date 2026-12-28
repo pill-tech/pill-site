@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Notion integration: Pill</title>
-<meta name="description" content="Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.">
+<meta name="description" content="Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill. Review proposed edits before you update the page.">
 <link rel="canonical" href="https://pill.dev/integrations/notion/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/notion/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Notion integration: Pill">
-<meta property="og:description" content="Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.">
+<meta property="og:description" content="Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill. Review proposed edits before you update the page.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Notion integration: Pill">
-<meta name="twitter:description" content="Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.">
+<meta name="twitter:description" content="Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill. Review proposed edits before you update the page.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/notion/",
       "url": "https://pill.dev/integrations/notion/",
       "name": "Notion",
-      "description": "Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.",
+      "description": "Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill. Review proposed edits before you update the page.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -184,13 +184,13 @@
     </ul>
 
     <h2 id="release-review">Release review: update a launch checklist</h2>
-    <p>In one <span class="nm" translate="no">Pill</span> project, agents can cross-check a Notion launch checklist against merged <a href="/integrations/github/">GitHub</a> PRs and <a href="/integrations/linear/">Linear</a> issues, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Agents see only the Notion workspace pages and databases you grant during OAuth, and Read-only inspects them without editing.</p>
-    <dl class="doc-qa">
-      <dt>Account &amp; auth</dt><dd>Notion account signed in via OAuth 2.0 (<a href="#setup">setup&nbsp;steps</a>), restricted to the workspace pages and databases you select, set to Read-only first.</dd>
+    <p>In one <span class="nm" translate="no">Pill</span> project, agents can cross-check a Notion launch checklist against merged <a href="/integrations/github/">GitHub</a> PRs and <a href="/integrations/linear/">Linear</a> issues, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Agents see only the Notion workspace pages and databases you grant during OAuth, and <span style="white-space:nowrap">Read-only</span> inspects them without editing.</p>
+    <dl class="doc-qa" style="margin-top:24px">
+      <dt>Account &amp; auth</dt><dd>Sign in with Notion via OAuth (<a href="#setup">setup&nbsp;steps</a>) and pick the workspace pages and databases <span class="nm" translate="no">Pill</span> may reach. Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
       <dt>Input</dt><dd>Your shared Notion launch checklist database or release brief page, paired with merged PRs from <a href="/integrations/github/#release-review">GitHub</a> and matched issues from <a href="/integrations/linear/#release-review">Linear</a>.</dd>
-      <dt>Read-only output</dt><dd>Starts read-only: searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace.</dd>
-      <dt>Writes &amp; approval</dt><dd>Checking off database items, editing release pages or adding comments requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation of what will change before edits write to your shared workspace.</dd>
-      <dt>Companion tools</dt><dd>Requires <a href="/integrations/github/">GitHub</a> and <a href="/integrations/linear/">Linear</a> in the same project to verify merged work against checklist items. Add <a href="/integrations/cloudflare/">Cloudflare</a> for pre-release DNS checks and <a href="/integrations/slack/">Slack</a> to draft the release summary.</dd>
+      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace.</dd>
+      <dt>Writes &amp; approval</dt><dd>You need Standard access to check off items, edit shared pages or add comments. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
+      <dt>Companion tools</dt><dd>Requires <a href="/integrations/github/">GitHub</a> and <a href="/integrations/linear/">Linear</a> in the same project to check finished work against the list. Cloudflare and Slack are optional.</dd>
       <dt>Next step</dt><dd>Verify production DNS records and TLS settings in <a href="/integrations/cloudflare/#release-review">Cloudflare</a>, or prepare the release summary draft for <a href="/integrations/slack/">Slack</a>.</dd>
     </dl>
 

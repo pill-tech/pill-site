@@ -184,13 +184,13 @@
     </ul>
 
     <h2 id="release-review">Release review: inspect merged PRs and checks</h2>
-    <p>In one <span class="nm" translate="no">Pill</span> project, agents can inspect merged GitHub PRs and CI checks, match <a href="/integrations/linear/">Linear</a> issues, check a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Start with GitHub at Read-only to inspect diffs and failed checks without allowing comments, merges or releases.</p>
-    <dl class="doc-qa">
-      <dt>Account &amp; auth</dt><dd>GitHub account signed in via one-time browser device code (<a href="#setup">setup&nbsp;steps</a>), set to Read-only for this project.</dd>
+    <p>In one <span class="nm" translate="no">Pill</span> project, agents can inspect merged GitHub PRs and CI checks, match <a href="/integrations/linear/">Linear</a> issues, check a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Start with GitHub at <span style="white-space:nowrap">Read-only</span> to inspect diffs and failed checks without allowing comments, merges or releases.</p>
+    <dl class="doc-qa" style="margin-top:24px">
+      <dt>Account &amp; auth</dt><dd>Sign in to GitHub with a one-time browser code (<a href="#setup">setup&nbsp;steps</a>). Start&nbsp;at&nbsp;<span style="white-space:nowrap">Read-only</span>.</dd>
       <dt>Input</dt><dd>Target repository, release tag or base branch, merged pull requests since the last release and their GitHub Actions check runs.</dd>
-      <dt>Read-only output</dt><dd>Starts read-only: lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository.</dd>
-      <dt>Writes &amp; approval</dt><dd>Opening a release PR, posting comments, rerunning workflows, merging or creating a release requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation before anything changes. Pushing code goes through git outside this integration.</dd>
-      <dt>Companion tools</dt><dd>GitHub works standalone for PR and CI review. Add <a href="/integrations/linear/">Linear</a>, <a href="/integrations/notion/">Notion</a> and <a href="/integrations/cloudflare/">Cloudflare</a> in the same project for the full pre-release check, plus <a href="/integrations/slack/">Slack</a> to draft the release announcement.</dd>
+      <dt>Read-only output</dt><dd>Starts <span style="white-space:nowrap">read-only</span>: lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository.</dd>
+      <dt>Writes &amp; approval</dt><dd>You need Standard access to open a release PR, comment, rerun workflows, merge or create a release. Code pushes use Git outside this integration. For more access, an agent at <span style="white-space:nowrap">Read-only</span> asks in your Inbox. Tell it to show the proposed changes and wait for your confirmation.</dd>
+      <dt>Companion tools</dt><dd>None required: GitHub covers PR and CI review on its own. The full release check also needs Linear, Notion and Cloudflare in the same project.</dd>
       <dt>Next step</dt><dd>Match the merged PR list to open issues in <a href="/integrations/linear/#release-review">Linear</a>, or jump straight to drafting a release update in <a href="/integrations/slack/">Slack</a>.</dd>
     </dl>
 
