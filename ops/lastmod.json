@@ -27,6 +27,10 @@
     "sha": "2adf8057",
     "date": "2026-12-26"
   },
+  "compare/agent-workflows": {
+    "sha": "33cb1d9c",
+    "date": "2026-12-28"
+  },
   "integrations": {
     "sha": "b72b9b29",
     "date": "2026-12-26"

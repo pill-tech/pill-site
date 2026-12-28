@@ -103,6 +103,10 @@ const PAGES = [
   {key: 'use-cases/local-first-ai-workspace', file: 'use-cases/local-first-ai-workspace/index.html', title: 'Local-first AI workspace with shared memory: Pill', crumb: 'Local-first AI workspace', desc: 'Self-host Pill on macOS or Linux. See what your Hub stores, what AI providers receive and how agents share project memory.', analytics: true},
   {key: 'compare/desktop-agents', file: 'compare/desktop-agents/index.html', title: 'Pill vs Claude Desktop, Claude Code, Cursor and Goose', crumb: 'Compare desktop AI agents', desc: 'Compare Pill, Claude Desktop and Claude Code, Cursor (now Grok Build), and Goose across shared memory, models, MCP, approvals and local storage.', analytics: true},
   {key: 'compare/self-hosted-ai-workspaces', file: 'compare/self-hosted-ai-workspaces/index.html', title: 'Pill vs OpenClaw, AnythingLLM and LibreChat', crumb: 'Compare self-hosted AI workspaces', desc: 'Compare Pill, OpenClaw, AnythingLLM and LibreChat across shared memory, AI models, MCP integrations, approvals, storage and telemetry.', analytics: true},
+  // deferLlms: indexed, but left out of llms.txt (and Support) until 9 January 2027, while what those two lead to is being measured.
+  // article: what its JSON-LD says beside the page's own words. Its date is the day the page says it was checked.
+  {key: 'compare/agent-workflows', file: 'compare/agent-workflows/index.html', title: 'Pill vs. CrewAI and Devin: AI agent workflows', crumb: 'Compare AI agent workflows', desc: 'Compare Pill, CrewAI and Devin across one bug-to-release workflow: who defines each handoff, where test evidence survives and who signs off.', analytics: true, deferLlms: true,
+    article: {headline: 'Compare AI agent workflows: Pill vs. CrewAI and Devin', date: '2026-12-28', about: [{name: 'CrewAI', url: 'https://docs.crewai.com/'}, {name: 'Devin', url: 'https://docs.devin.ai/'}]}},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
@@ -121,14 +125,15 @@ const source = key => key === 'home'
 const SITE = 'https://pill.dev';
 const OG = {image: SITE + '/assets/og.png', width: '1200', height: '630', alt: 'pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.'};
 
-// The questions, as the FAQ section shows them: each <summary> and the <p> under it, tags taken out.
+// The questions, as a page shows them: each <summary> and the <p> under it, tags taken out.
 const ENT = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: '\u00a0'};
 const text = h => h.replace(/<[^>]+>/g, '').replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) =>
   e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? m).replace(/\s+/g, ' ').trim();
 // An entity text() does not know survives it: the build stops on one (below) rather than ship "&rsquo;" to crawlers.
 const ENT_LEFT = /&(?:#\d+|#x[0-9a-f]+|\w+);/i;
-const FAQ = [...counted(read('pages/home/10-faq.html')).matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
+const questions = html => [...counted(html).matchAll(/<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)]
   .map(m => ({q: text(m[1]), a: text(m[2])}));
+const FAQ = questions(read('pages/home/10-faq.html'));
 
 const ORG_ID = SITE + '/#organization', SITE_ID = SITE + '/#website';
 const org = {
@@ -138,6 +143,8 @@ const org = {
   sameAs: ['https://x.com/pilldotdev', 'https://github.com/pill-tech', 'https://github.com/pill-tech/pill'],
 };
 const website = {'@type': 'WebSite', '@id': SITE_ID, name: 'Pill', alternateName: 'pill.dev', url: SITE + '/', inLanguage: 'en', publisher: {'@id': ORG_ID}};
+const faqPage = (faq, url) => ({'@type': 'FAQPage', '@id': url + '#faq', url, isPartOf: {'@id': SITE_ID},
+  mainEntity: faq.map(f => ({'@type': 'Question', name: f.q, acceptedAnswer: {'@type': 'Answer', text: f.a}}))});
 function graph(pg, url) {
   if (pg.key === 'home') return [
     org, website,
@@ -145,20 +152,27 @@ function graph(pg, url) {
       applicationCategory: 'BusinessApplication', operatingSystem: 'macOS, Linux',
       license: 'https://opensource.org/licenses/MIT', downloadUrl: SITE + '/#download', image: OG.image,
       offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher: {'@id': ORG_ID}},
-    {'@type': 'FAQPage', '@id': SITE + '/#faq', url: SITE + '/', isPartOf: {'@id': SITE_ID},
-      mainEntity: FAQ.map(f => ({'@type': 'Question', name: f.q, acceptedAnswer: {'@type': 'Answer', text: f.a}}))},
+    faqPage(FAQ, SITE + '/'),
   ];
   // The directory lists every integration. A page of one says what it is about, and its steps as a HowTo, word for word as it shows them.
   const list = {'@type': 'ItemList', '@id': url + '#list', numberOfItems: INT.count, itemListElement: (pg.items || []).map((e, i) => ({'@type': 'ListItem', position: i + 1, name: e.name, url: `${url}${e.slug}/`}))};
   const extra = pg.ig === 'hub' ? {'@type': 'CollectionPage', mainEntity: list}
     : pg.ig ? {about: [{'@id': SITE + '/#software'}, {'@type': 'Thing', name: pg.crumb}], mainEntity: {'@id': url + '#setup'}} : {};
   const howTo = {'@type': 'HowTo', '@id': url + '#setup', name: pg.setup, inLanguage: 'en', step: (pg.steps || []).map((t, i) => ({'@type': 'HowToStep', position: i + 1, text: t}))};
+  const trail = {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
+    {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
+    ...[...above(pg), pg].map((p, i) => ({'@type': 'ListItem', position: i + 2, name: p.crumb, item: pageUrl(p)})),
+  ]};
+  if (pg.article) return [
+    {'@type': 'TechArticle', '@id': url + '#article', url, mainEntityOfPage: url, headline: pg.article.headline, description: pg.desc, inLanguage: 'en',
+      datePublished: pg.article.date, dateModified: pg.article.date, isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID},
+      about: [{'@id': SITE + '/#software'}, ...pg.article.about.map(a => ({'@type': 'SoftwareApplication', ...a}))]},
+    trail,
+    faqPage(questions(source(pg.key)), url),
+  ];
   return [
     {'@type': 'WebPage', '@id': url, url, name: pg.crumb, description: pg.desc, inLanguage: 'en', isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID}, breadcrumb: {'@id': url + '#breadcrumb'}, ...extra},
-    {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
-      {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
-      ...[...above(pg), pg].map((p, i) => ({'@type': 'ListItem', position: i + 2, name: p.crumb, item: pageUrl(p)})),
-    ]},
+    trail,
     ...(pg.ig === 'detail' ? [howTo] : []),
   ];
 }
@@ -578,7 +592,8 @@ if (/404/.test(sitemap)) problems.push('sitemap.xml: names the 404 page');
 if (!llms.startsWith('# Pill\n\n> ')) problems.push('llms.txt: does not open with "# Pill" and a summary');
 if (/<!--|-->/.test(llms)) problems.push('llms.txt: a comment or placeholder is left in it');
 for (const f of FAQ) if (!llms.includes(`### ${f.q}\n\n${f.a}`)) problems.push(`llms.txt: the question "${f.q}" is missing`);
-for (const pg of INDEXED) if (!llms.includes(`(${pageUrl(pg)})`)) problems.push(`llms.txt: no link to ${pageUrl(pg)}`);
+// A page marked deferLlms is not in it yet: linked there, the mark comes off.
+for (const pg of INDEXED) if (llms.includes(`(${pageUrl(pg)})`) === !!pg.deferLlms) problems.push(`llms.txt: ${pg.deferLlms ? 'links to a page marked deferLlms' : 'no link to'} ${pageUrl(pg)}`);
 // JSON-LD: one block on each indexed page, none on the 404, and it parses. The home page's FAQ markup is the FAQ section, question for question.
 const faqCount = (home.match(/<details class="qa\b/g) || []).length;
 FAQ.forEach((f, i) => { if (ENT_LEFT.test(f.q + ' ' + f.a)) problems.push(`FAQ: question ${i + 1} keeps an HTML entity after decoding: ${(f.q + ' ' + f.a).match(ENT_LEFT)[0]}`); });
@@ -590,7 +605,7 @@ for (const pg of PAGES) {
   let data;
   try { data = JSON.parse(blocks[0][1]); } catch (e) { problems.push(`${pg.file}: JSON-LD does not parse: ${e.message}`); continue; }
   const types = (data['@graph'] || []).map(n => n['@type']);
-  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']
+  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : pg.article ? ['TechArticle', 'BreadcrumbList', 'FAQPage']
     : pg.ig === 'hub' ? ['CollectionPage', 'BreadcrumbList'] : pg.ig ? ['WebPage', 'BreadcrumbList', 'HowTo'] : ['WebPage', 'BreadcrumbList'];
   if (data['@context'] !== 'https://schema.org' || types.join() !== want.join()) problems.push(`${pg.file}: JSON-LD @graph is ${types.join(', ')}, wants ${want.join(', ')}`);
   const by = t => data['@graph'].find(n => n['@type'] === t);
@@ -609,6 +624,11 @@ for (const pg of PAGES) {
   } else {
     const items = by('BreadcrumbList')?.itemListElement || [];
     const trail = [...above(pg), pg];
+    if (pg.article) {
+      const qs = by('FAQPage')?.mainEntity || [], shown = (OUT[pg.file].toString().match(/<details class="qa\b/g) || []).length;
+      if (!shown || qs.length !== shown) problems.push(`${pg.file}: FAQPage has ${qs.length} questions, the page shows ${shown}`);
+      for (const q of qs) if (ENT_LEFT.test(q.name + ' ' + q.acceptedAnswer.text)) problems.push(`${pg.file}: a question keeps an HTML entity after decoding: ${q.name}`);
+    }
     if (items.map(i => i.item).join() !== [SITE + '/', ...trail.map(pageUrl)].join() || items.slice(1).map(i => i.name).join() !== trail.map(p => p.crumb).join()) problems.push(`${pg.file}: BreadcrumbList is not Home -> ${trail.map(p => p.crumb).join(' -> ')}`);
   }
 }

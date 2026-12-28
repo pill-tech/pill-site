@@ -23,10 +23,13 @@ mkdirSync(OUT, {recursive: true});
 const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'act'];
 const SUPPORT = '/support/';
 // Each comparison: the name its pictures take, its title, its install buttons (beside the text, then at its end), the longest names in code it gives,
-// and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks.
+// and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks. `whole`: a file name
+// that never breaks at its hyphen; `least`, how many names in code it gives, where that is not over twenty; `unlinked`, that Support does not lead to
+// it yet; `questions`, how many it answers at its end.
 const COMPARED = [
   {path: '/compare/desktop-agents/', name: 'compare', h1: 'Compare desktop AI agents', buttons: ['cta:compare-install', 'cta:compare-install-end'], longest: ['DISABLE_ERROR_REPORTING=1', 'GOOSE_TELEMETRY_ENABLED=false']},
   {path: '/compare/self-hosted-ai-workspaces/', name: 'compare-workspaces', h1: 'Compare self-hosted AI workspaces', buttons: ['cta:compare-workspaces-install', 'cta:compare-workspaces-install-end'], longest: ['anythingllm_mcp_servers.json', 'OPENCLAW_NO_AUTO_UPDATE=1', 'AGENT_AUTO_APPROVED_SKILLS', 'update.checkOnStart', 'langfuse.privacy.mode'], pairs: [['update.checkOnStart', 'false'], ['langfuse.privacy.mode', 'metricsOnly']]},
+  {path: '/compare/agent-workflows/', name: 'compare-workflows', h1: 'Compare AI agent workflows', buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'], longest: ['orders-export.csv', '@persist'], whole: ['orders-export.csv'], least: 13, unlinked: true, questions: 4},
 ];
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
@@ -56,7 +59,7 @@ const check = async (name, options, run) => {
 
 const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['mid-laptop', 1366, 768], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
 async function look() {
-  for (const {path, name: page, longest, pairs = []} of [...COMPARED, {path: SUPPORT, name: 'support'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
+  for (const {path, name: page, longest, pairs = [], whole = [], least = 21, questions = 0} of [...COMPARED, {path: SUPPORT, name: 'support'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
     const name = `${page}-${size}-${colorScheme}`;
     await check(name, {viewport: {width, height}, colorScheme}, async p => {
       const answer = await p.goto(SITE + path, {waitUntil: 'networkidle'});
@@ -73,7 +76,7 @@ async function look() {
           // The date beside it ends where the answer's card does, unless it has gone to a line of its own.
           date: (d => d && {beside: d.top < box('.doc-b a[href="#best-fit"]').bottom - 9, short: Math.round(box('.doc-note').right - d.right)})(box('.doc-b a[href="#best-fit"] + span')),
           // A long name in code breaks inside its column: no line of it, its padding included, passes the column's edge.
-          code: [...document.querySelectorAll('.doc-qa code')].map(c => ({text: c.textContent, lines: new Set([...c.getClientRects()].map(l => Math.round(l.top))).size, past: Math.round(Math.max(...[...c.getClientRects()].map(l => l.right)) - c.closest('dd').getBoundingClientRect().right)})),
+          code: [...document.querySelectorAll('.doc-b code')].map(c => ({text: c.textContent, lines: new Set([...c.getClientRects()].map(l => Math.round(l.top))).size, past: Math.round(Math.max(...[...c.getClientRects()].map(l => l.right)) - c.closest('dd,p,li').getBoundingClientRect().right)})),
           styled: [...document.styleSheets].every(s => s.cssRules.length), background: getComputedStyle(document.body).backgroundColor,
         };
       });
@@ -95,14 +98,14 @@ async function look() {
         assert.equal(got.button.line, 'none');
         assert.ok(got.jump.height >= 40, `the link to the choice is ${got.jump.height}px high`);
         assert.ok(!got.date.beside || Math.abs(got.date.short) <= 1, `the date ends ${got.date.short}px short of the card`);
-        assert.ok(got.code.length > 20);
+        assert.ok(got.code.length >= least, `${got.code.length} names in code`);
         assert.deepEqual(longest.filter(l => !got.code.some(c => c.text === l)), [], 'a long name in code is not on the page');
         for (const [key, value] of pairs) {
           const at = got.code.findIndex(c => c.text === key);
           assert.equal(got.code[at + 1]?.text, value, `${key} is not followed by ${value}`);
           if (width >= 390) assert.deepEqual([got.code[at].lines, got.code[at + 1].lines], [1, 1], `${key} or ${value} breaks across lines`);
         }
-        assert.deepEqual(got.code.filter(c => / /.test(c.text) && c.lines > 1), [], 'a command breaks across lines');
+        assert.deepEqual(got.code.filter(c => (/ /.test(c.text) || whole.includes(c.text)) && c.lines > 1), [], 'a command or a file name breaks across lines');
         assert.deepEqual(got.code.filter(c => c.past > 0), [], 'a name in code leaves its column');
         if (got.beside) assert.ok(got.title <= 2, `the title takes ${got.title} lines`);
         if (got.beside) for (const [when, end] of [['on arrival', got.bottom], ['once stuck', got.stuck]]) assert.ok(end + got.line <= height, `what stays beside the text ends at ${end} ${when}, in a window of ${height}`);
@@ -114,6 +117,28 @@ async function look() {
       await p.evaluate(AXE);
       const {violations} = await p.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
       assert.deepEqual(violations.map(v => `${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`), []);
+    });
+    // Each answer opened, by the keyboard, closes the one before it, fits the window, and leaves nothing for axe to find.
+    if (questions) await check(`${name}: questions`, {viewport: {width, height}, colorScheme, bypassCSP: true}, async p => {
+      await p.goto(SITE + path, {waitUntil: 'networkidle'});
+      await p.evaluate(AXE);
+      const all = p.locator('.doc-b details.qa');
+      assert.equal(await all.count(), questions);
+      for (let i = 0; i < questions; i++) {
+        await all.nth(i).locator('summary').focus();
+        await p.keyboard.press('Enter');
+        await p.waitForFunction(i => [...document.querySelectorAll('.doc-b details.qa')].every((d, n) => d.open === (n === i)), i);
+        const {over, summary, answer} = await p.evaluate(i => {
+          const D = document.documentElement, d = document.querySelectorAll('.doc-b details.qa')[i], high = q => Math.round(d.querySelector(q).getBoundingClientRect().height);
+          return {over: D.scrollWidth - D.clientWidth, summary: high('summary'), answer: high('p')};
+        }, i);
+        assert.ok(over <= 0, `question ${i + 1}: ${over}px wider than the window`);
+        assert.ok(summary >= 44 && answer > 0, `question ${i + 1} is ${summary}px high, its answer ${answer}px`);
+      }
+      const {violations} = await p.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
+      assert.deepEqual(violations.map(v => `${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`), []);
+      await all.last().scrollIntoViewIfNeeded();
+      await p.screenshot({path: join(OUT, `${name}-questions.png`)});
     });
   }
 }
@@ -169,7 +194,7 @@ async function act() {
       assert.ok(top >= bar, `the heading is at ${top}, under a bar that ends at ${bar}`);
       await p.screenshot({path: join(OUT, `${name}-${size}-best-fit.png`)});
     });
-  for (const {path, h1} of COMPARED) await check(`Support leads to ${path}`, {viewport: {width: 1440, height: 900}}, async p => {
+  for (const {path, h1} of COMPARED.filter(c => !c.unlinked)) await check(`Support leads to ${path}`, {viewport: {width: 1440, height: 900}}, async p => {
     await p.goto(SITE + SUPPORT, {waitUntil: 'networkidle'});
     await p.click(`.doc-b a[href="${path}"]`);
     await p.waitForURL('**' + path);

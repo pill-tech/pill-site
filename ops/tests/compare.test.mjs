@@ -2,7 +2,7 @@
 // Standard library only. Run: node --test ops/tests/compare.test.mjs
 
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -64,11 +64,33 @@ const COMPARED = [
     ],
   },
 ];
+// One bug followed from the report to the release, not a grid of features: it has parts of its own, a worked example and questions, and says
+// nothing of models, MCP, storage or telemetry, which the other two compare. It is read with them below, and by itself after them.
+const DEFINES = 'Who defines each handoff', REPORT = 'Report the bug (configured example)', VERIFY = 'Verify the fix and loop on failed tests', NOTES = 'Draft release notes from verified behavior', SIGN = 'Separate code review from release sign-off';
+const WORKFLOWS = {
+  key: 'compare/agent-workflows', crumb: 'Compare AI agent workflows', checked: '28 December 2026', headings: [DEFINES, REPORT, VERIFY, NOTES, SIGN],
+  names: ['CrewAI', 'Devin'], rows: ['CrewAI', 'Devin'],
+  hosts: {CrewAI: ['docs.crewai.com', 'github.com'], Devin: ['docs.devin.ai', 'devin.ai']},
+  buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'],
+  leads: ['/#download', '/integrations/', '/privacy/', '/use-cases/local-first-ai-workspace/', '/compare/desktop-agents/', '/compare/self-hosted-ai-workspaces/'],
+  said: [
+    // Handoffs are code, but a run needs no cloud, and keeps its state only when told to.
+    [DEFINES, 'CrewAI', 'Workflows run locally through the CrewAI CLI or deploy to cloud or on-premises AMP (CrewAI README). Flow state is optional and survives across runs when persisted with @persist (SQLite by default).'],
+    // Devin is not only a cloud VM, nor only one ticket at a time.
+    [DEFINES, 'Devin', 'through Devin CLI on local files, hand context and branches to a cloud VM with CLI handoff'],
+    [DEFINES, 'Devin', 'Devin Bots coordinate memory, multi-session outcomes, automations and review queues.'],
+    [VERIFY, 'Devin', 'testing runs can also capture recordings.'],
+    // Sign-off is a setting of the project, never something Pill does to every release.
+    [SIGN, 'Pill', 'When release sign-off is configured as required, Pill sends the verified 100-row test proof and the release-note draft to Inbox as an Ask and waits for your explicit approval before the release proceeds.'],
+    [SIGN, 'Devin', 'release consent stays separate from PR approval.'],
+  ],
+};
 const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 const mainOf = html => html.match(/<main[\s\S]*<\/main>/)[0];
 
-for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPARED) {
+for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA]} of [...COMPARED, WORKFLOWS]) {
+  const grid = KEY !== WORKFLOWS.key;
   const PATH = `/${KEY}/`, URL_ = `https://pill.dev${PATH}`;
   const page = read(`public${PATH}index.html`), source = read(`src/landing/pages${PATH}index.html`), main = mainOf(page), parts = partsOf(main);
   const one = re => { const all = [...page.matchAll(re)]; assert.equal(all.length, 1, String(re)); return all[0][1]; };
@@ -82,7 +104,7 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPAR
     assert.ok(!page.includes('name="robots"'));
   });
 
-  test(`${KEY}: JSON-LD names the page and the way to it from Home`, () => {
+  if (grid) test(`${KEY}: JSON-LD names the page and the way to it from Home`, () => {
     const graph = JSON.parse(one(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/g))['@graph'];
     assert.deepEqual(graph.map(n => n['@type']), ['WebPage', 'BreadcrumbList']);
     assert.equal(graph[0].url, URL_);
@@ -104,7 +126,7 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPAR
     assert.ok(!/(?:href|src)="(?:\/|\.)/.test(source));
   });
 
-  test(`${KEY}: its counts are the integrations’ own, so a sync moves them`, () => {
+  if (grid) test(`${KEY}: its counts are the integrations’ own, so a sync moves them`, () => {
     const list = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations, of = m => list.filter(e => e.mode === m).length;
     const n = {count: list.length, cli: of('cli'), localMcp: of('stdio_mcp'), hostedMcp: of('remote_mcp'), open: list.filter(e => e.sign_in.every(s => s === 'none')).length};
     const text = plain(main);
@@ -126,8 +148,8 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPAR
   });
 
   test(`${KEY}: under the answer, one link leads to the choice and one date says when this was checked`, () => {
-    const [, between] = main.match(/<\/section>([\s\S]*?)<h2>Architecture and shared memory<\/h2>/);
-    assert.equal(plain(between.replace(/<span/, ' <span')), 'See when each tool fits best Checked 26 December 2026');
+    const [, between] = main.match(/<\/section>([\s\S]*?)<h2>/);
+    assert.equal(plain(between.replace(/<span/, ' <span')), `See when each tool fits best Checked ${checked}`);
     assert.deepEqual([...main.matchAll(/href="#([^"]+)"/g)].map(m => m[1]), ['best-fit']);
     assert.equal(page.split('id="best-fit"').length, 2);
     assert.ok(main.includes('<h2 id="best-fit">When each tool fits best</h2>'));
@@ -135,7 +157,7 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPAR
 
   test(`${KEY}: each part says something of every tool, in the same order`, () => {
     const tools = ['Pill', ...rows], compared = parts.slice(0, -1), last = parts.at(-1);
-    assert.deepEqual(compared.map(([heading]) => heading), [MEMORY, MODELS, TOOLS, ACCESS, DATA]);
+    assert.deepEqual(compared.map(([heading]) => heading), headings);
     for (const [heading, said] of compared) {
       assert.deepEqual(said.map(r => r[0]), tools, heading);
       for (const [name, words] of said) assert.ok(words.length > 40, `${heading}: ${name}`);
@@ -149,9 +171,11 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPAR
   test(`${KEY}: what it says of each tool is no wider than its source`, () => {
     const row = (heading, name) => parts.find(p => p[0] === heading)[1].find(r => r[0] === name)[1];
     // The relay is end-to-end encrypted between a screen and the Hub. A download link is not, as the privacy policy says too.
-    assert.ok(row(DATA, 'Pill').includes('Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'));
-    assert.match(main, /<dd>MIT License\.(?:(?!<\/dd>)[\s\S])*<a href="\/privacy\/">privacy policy<\/a>\.<\/p><\/dd>/);
-    assert.ok(plain(read('public/privacy/index.html')).includes('file download links are not end-to-end encrypted'));
+    if (grid) {
+      assert.ok(row(DATA, 'Pill').includes('Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'));
+      assert.match(main, /<dd>MIT License\.(?:(?!<\/dd>)[\s\S])*<a href="\/privacy\/">privacy policy<\/a>\.<\/p><\/dd>/);
+      assert.ok(plain(read('public/privacy/index.html')).includes('file download links are not end-to-end encrypted'));
+    }
     for (const [heading, name, words] of said) assert.ok(row(heading, name).includes(words), `${name}: ${words}`);
     // Claims that did not hold when they were checked, and praise nobody measured.
     assert.ok(!/encrypted pill\.link relay|GOOSE_DISABLE_TELEMETRY|over 70|fast switching|lightweight|roles per workspace|no built-in phone-home|no OS VM sandbox/i.test(plain(main)));
@@ -177,7 +201,7 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said} of COMPAR
     assert.equal(page.split('/assets/analytics.js?v=').length, 2);
   });
 
-  test(`${KEY}: it offers nothing of Pill’s that is not there yet`, () => {
+  if (grid) test(`${KEY}: it offers nothing of Pill’s that is not there yet`, () => {
     const text = plain(main);
     assert.ok(text.includes('Runs on macOS and Linux (Windows isn’t supported yet)') && main.includes('href="https://fdroid.pill.dev/"'));
     assert.ok(!/App Store|Google Play|coming soon|\bPill \d/i.test(text));
@@ -202,3 +226,81 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     assert.equal(read('public/llms.txt').split(`](https://pill.dev/${key}/)`).length, 2, key);
   });
 });
+
+// The workflow comparison by itself.
+{
+  const {key, crumb, checked} = WORKFLOWS, URL_ = `https://pill.dev/${key}/`;
+  const TITLE = 'Pill vs. CrewAI and Devin: AI agent workflows', DESC = 'Compare Pill, CrewAI and Devin across one bug-to-release workflow: who defines each handoff, where test evidence survives and who signs off.';
+  const page = read(`public/${key}/index.html`), source = read(`src/landing/pages/${key}/index.html`), main = mainOf(page), text = plain(main);
+  const graph = JSON.parse(page.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'];
+
+  test(`${key}: search results and shared links show the same title and description`, () => {
+    const meta = name => { const all = [...page.matchAll(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`, 'g'))]; assert.equal(all.length, 1, name); return all[0][1]; };
+    assert.ok(page.includes(`<title>${TITLE}</title>`));
+    for (const name of ['og:title', 'twitter:title']) assert.equal(meta(name), TITLE);
+    for (const name of ['description', 'og:description', 'twitter:description']) assert.equal(meta(name), DESC);
+    for (const name of ['og:image', 'twitter:image']) assert.equal(meta(name), 'https://pill.dev/assets/og.png');
+    assert.equal(main.match(/<h1[^>]*>([^<]+)<\/h1>/)[1], crumb);
+  });
+
+  test(`${key}: JSON-LD names the article, the way to it from Home, and the tools it compares`, () => {
+    assert.deepEqual(graph.map(n => n['@type']), ['TechArticle', 'BreadcrumbList', 'FAQPage']);
+    const [article, trail] = graph;
+    assert.deepEqual([article.url, article.headline, article.description], [URL_, 'Compare AI agent workflows: Pill vs. CrewAI and Devin', DESC]);
+    assert.deepEqual([article.isPartOf, article.publisher], [{'@id': 'https://pill.dev/#website'}, {'@id': 'https://pill.dev/#organization'}]);
+    assert.deepEqual(article.about, [{'@id': 'https://pill.dev/#software'}, {'@type': 'SoftwareApplication', name: 'CrewAI', url: 'https://docs.crewai.com/'}, {'@type': 'SoftwareApplication', name: 'Devin', url: 'https://docs.devin.ai/'}]);
+    // One day, in the data and on the page: checked again, both move.
+    const day = new Date(article.dateModified + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+    assert.equal(day, checked);
+    assert.ok(article.datePublished <= article.dateModified);
+    assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'Home', 'https://pill.dev/'], [2, crumb, URL_]]);
+  });
+
+  test(`${key}: four questions, one open at a time, and FAQPage gives them word for word`, () => {
+    const shown = [...main.matchAll(/<details class="qa" name="compare-faq">\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)].map(m => [plain(m[1]), plain(m[2])]);
+    assert.equal(shown.length, 4);
+    assert.equal(main.split('<details').length, 5);
+    assert.equal(graph[2].url, URL_);
+    assert.deepEqual(graph[2].mainEntity.map(q => [q.name, q.acceptedAnswer.text]), shown);
+    for (const [q, a] of shown) assert.ok(q.endsWith('?') && !/[<>]|&\w+;/.test(q + a), q);
+    // Prices move: the one answer that gives any says the day, and links to the maker's own list.
+    assert.deepEqual(shown.filter(([, a]) => a.includes('$')).map(([, a]) => a.includes(`As of ${checked}, Devin’s pricing page lists`)), [true]);
+  });
+
+  test(`${key}: fifteen of the makers’ own pages, five for CrewAI and ten for Devin`, () => {
+    const away = [...main.matchAll(/<a href="(https:[^"]+)">/g)].map(m => m[1]);
+    assert.deepEqual(away.toSorted(), [
+      'https://devin.ai/pricing',
+      'https://docs.crewai.com/en/concepts/cli', 'https://docs.crewai.com/en/concepts/crews', 'https://docs.crewai.com/en/concepts/flows', 'https://docs.crewai.com/en/learn/human-in-the-loop',
+      'https://docs.devin.ai/cli/handoff', 'https://docs.devin.ai/cli/index',
+      'https://docs.devin.ai/integrations/gh', 'https://docs.devin.ai/integrations/linear', 'https://docs.devin.ai/integrations/pr-templates', 'https://docs.devin.ai/integrations/slack',
+      'https://docs.devin.ai/work-with-devin/bots', 'https://docs.devin.ai/work-with-devin/cloud-setup', 'https://docs.devin.ai/work-with-devin/testing-and-recordings',
+      'https://github.com/crewAIInc/crewAI',
+    ]);
+  });
+
+  test(`${key}: one worked example, said to be one, and the same file and row count at every stage`, () => {
+    const [, example] = main.match(/<\/dl>\s*<section class="doc-note" aria-labelledby="configured-example">([\s\S]*?)<\/section>\s*<h2>Report the bug/);
+    assert.match(example, /<h3 id="configured-example">Configured example: /);
+    assert.ok(plain(example).includes('orders-export.csv exports 99 rows instead of the expected 100. Each tool can be wired differently'));
+    for (const [heading, rows] of partsOf(main).filter(([h]) => [REPORT, VERIFY, NOTES].includes(h))) for (const [name, words] of rows) assert.match(words, /\b100\b|orders-export\.csv/, `${heading}: ${name}`);
+  });
+
+  test(`${key}: its counts are the integrations’ own, and it promises nothing it cannot keep`, () => {
+    const count = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
+    for (const w of [`${count} built in`, `${count} built-in, opt-in integrations`, `${count} opt-in integrations and zero app telemetry`, `All ${count} built-in CLI and MCP connections`]) assert.ok(text.includes(w), w);
+    assert.ok(!page.includes('{{'));
+    assert.ok(!/\b\d+ (?:built[- ]in|opt-in)/.test(source), 'a count is typed in by hand');
+    assert.doesNotMatch(text, /\bWindows\b|\$500|cloud-only|ticket-only|App Store|Google Play|coming soon|\bPill v?\d|!|\b(?:best-in-class|seamless|effortless|powerful|revolutionary|game-chang\w+|unlock|supercharge)\b/i);
+    // The product is Pill. In lower case it is only ever an address.
+    assert.doesNotMatch(text, /\bpill\b(?!\.(?:dev|link))/);
+    assert.ok(!/<(?:script|style|iframe|img|form|table)\b/.test(main));
+  });
+
+  test(`${key}: in the sitemap, and nowhere else until 9 January 2027`, () => {
+    // The pages that would link to it are being measured as they are. Then Support and llms.txt take it in, and it joins the comparisons above.
+    const at = `/${key}/`, naming = readdirSync(join(root, 'public'), {recursive: true}).filter(f => /\.(?:html|txt|xml|json|webmanifest)$/.test(f) && read(join('public', f)).includes(at));
+    assert.deepEqual(naming.toSorted(), [`${key}/index.html`, 'sitemap.xml']);
+    assert.equal(read('public/sitemap.xml').split(`<loc>${URL_}</loc>`).length, 2);
+  });
+}
