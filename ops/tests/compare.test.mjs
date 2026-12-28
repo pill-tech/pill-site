@@ -83,9 +83,17 @@ const WORKFLOWS = {
     [VERIFY, 'Devin', 'testing runs can also capture recordings.'],
     // Asked, not promised: what Devin does by itself after a failed check depends on the session and who may reach it.
     [VERIFY, 'Devin', 'If a check fails or a reviewer requests changes, ask Devin to update the branch, rerun the test and post the result on the pull request.'],
+    // A person works in Discussions and Inbox. The wiki, the board and the Tasks are the agents' own, and a bug is only ever mentioned.
+    [DEFINES, 'Pill', 'Recall (what was said), a wiki (what was settled), live state (what exists now) and an agent board (who is doing what). Parallel threads keep it current and hand work to each other through it'],
+    [DEFINES, 'Pill', 'You work in Discussions and Inbox, and pick a model and harness for each role by what that model does best.'],
+    // Rules, approvals and grants are set apart: no one dial authorizes everything.
+    [DEFINES, 'Pill', 'Your project’s rules and approval settings decide what runs on its own and what waits as an Ask in Inbox.'],
+    [REPORT, 'Pill', 'Open a Discussion in the project, mention that orders-export.csv exports 99 rows instead of 100, and leave it there. The project’s Hive files the Task and puts agents on it.'],
+    [VERIFY, 'Pill', 'The passing result stays with the Task, the board and the pull request.'],
+    [NOTES, 'Pill', 'The release notes are a Deliverable: open them, pin a note to the paragraph you want changed, edit them yourself or compare revisions.'],
     // Sign-off is a setting of the project, never something Pill does to every release.
-    [SIGN, 'Pill', 'When release sign-off is configured as required, Pill sends the verified 100-row test proof and the release-note draft to Inbox as an Ask and waits for your explicit approval before the release proceeds.'],
-    ['When each tool fits best', 'Choose Pill', 'You can require release approval in Inbox.'],
+    [SIGN, 'Pill', 'When those call for your sign-off, Pill sends an Ask to Inbox with the release notes and the passing 100-row check, and waits for your approval before shipping.'],
+    ['When each tool fits best', 'Choose Pill', 'step back in at Inbox: Asks for the approvals you require, Notices for finished Deliverables.'],
     [SIGN, 'Devin', 'release consent stays separate from PR approval.'],
   ],
 };
@@ -234,7 +242,7 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
 // The workflow comparison by itself.
 {
   const {key, crumb, checked} = WORKFLOWS, URL_ = `https://pill.dev/${key}/`;
-  const TITLE = 'Pill vs. CrewAI and Devin: AI agent workflows', DESC = 'Compare Pill, CrewAI and Devin across one bug-to-release workflow: who defines each handoff, where test evidence survives and who signs off.';
+  const TITLE = 'Pill vs. CrewAI and Devin: AI agent workflows', DESC = 'Compare Pill, CrewAI and Devin on one bug, from report to release: where you report it, who runs the handoffs, how failed tests loop back and who signs off.';
   const page = read(`public/${key}/index.html`), source = read(`src/landing/pages/${key}/index.html`), main = mainOf(page), text = plain(main);
   const graph = JSON.parse(page.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'];
 
@@ -291,7 +299,7 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
   test(`${key}: one worked example, said to be one, and the same file and row count at every stage`, () => {
     const [, example] = main.match(/<\/dl>(?:\s*<!--[^>]*-->)?\s*<section class="doc-note"[^>]* aria-labelledby="configured-example">([\s\S]*?)<\/section>\s*<h2[^>]*>Report the bug</);
     assert.match(example, /<h3 id="configured-example">Configured example: /);
-    assert.ok(plain(example.match(/<p>([\s\S]*?)<\/p>/)[1]).startsWith('orders-export.csv exports 99 rows instead of the expected 100. Each tool can be wired differently'));
+    assert.ok(plain(example.match(/<p>([\s\S]*?)<\/p>/)[1]).startsWith('orders-export.csv exports 99 rows instead of the expected 100. Each tool can be set up differently'));
     assert.equal(text.split(/configured example/i).length, 2);
     for (const [heading, rows] of partsOf(main).filter(([h]) => [REPORT, VERIFY, NOTES].includes(h))) for (const [name, words] of rows) assert.match(words, /\b100\b|orders-export\.csv/, `${heading}: ${name}`);
   });
@@ -309,6 +317,22 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     // The product is Pill. In lower case it is only ever an address.
     assert.doesNotMatch(text, /\bpill\b(?!\.(?:dev|link))/);
     assert.ok(!/<(?:script|style|iframe|img|form|table)\b/.test(main));
+  });
+
+  test(`${key}: a person opens a Discussion and answers in Inbox, and never keeps the agents’ board or wiki`, () => {
+    // Pill's README is the word on this: people steer in threads, agents coordinate on the board, and the wiki holds what was settled.
+    const ours = [plain(main.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]), plain(main.match(/<section class="doc-note" aria-labelledby="direct-answer">([\s\S]*?)<\/section>/)[1]), DESC,
+      ...partsOf(main).flatMap(([, rows]) => rows.filter(([name]) => /^(?:Choose )?Pill$/.test(name)).map(([, words]) => words)),
+      ...graph[2].mainEntity.map(q => q.acceptedAnswer.text).filter(a => /\bPill\b|release rules/.test(a))];
+    assert.equal(ours.length, 3 + 6 + 2);
+    for (const words of ours) {
+      // Nobody is told to write on either, and one bug's test result is not something a wiki keeps.
+      assert.doesNotMatch(words, /\b(?:record|note|add|log|file|write|post|put)\b[^.]{0,60}\b(?:on|in|to) the (?:project |agent )?(?:board|wiki)\b/i);
+      assert.doesNotMatch(words, /\b(?:evidence|results?|proof)\b[^.]*\bwiki\b/i);
+      // Roles follow what a model is good at. They are not a team's job titles, nor is Pill that team's tracker.
+      assert.doesNotMatch(words, /\b(?:developers?|testers?|writers?|QA)\b|\b(?:writing|developer|project) roles?\b/i);
+      assert.doesNotMatch(words, /\bautonomy dial\b|pay only/i);
+    }
   });
 
   test(`${key}: in the sitemap, and nowhere else until 9 January 2027`, () => {

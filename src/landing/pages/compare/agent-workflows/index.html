@@ -2,7 +2,7 @@
   <header class="doc-h">
     <!-- A step under the other pages' titles, as on the other comparisons: it takes two lines, and the column beside the text fits a laptop's window. -->
     <h1 style="font-size:clamp(42px,4.2vw,64px)">Compare AI agent workflows</h1>
-    <p class="lede">Program a workflow, delegate a coding ticket or coordinate a release.</p>
+    <p class="lede">Program a workflow, delegate a coding ticket or hand over a whole release.</p>
     <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-workflows-install">Install Pill</a></p>
     <dl class="facts">
       <dt>License</dt><dd>MIT, free and open source</dd>
@@ -14,13 +14,13 @@
   <article class="doc-b">
     <section class="doc-note" aria-labelledby="direct-answer">
       <h2 id="direct-answer">How does Pill compare to CrewAI and Devin for AI agent workflows?</h2>
-      <p>Use CrewAI to program repeatable workflows with Crews and Flows. Give Devin a coding ticket to investigate, test and turn into a pull request. Use Pill to coordinate a release across a shared project board and wiki, with approval in Inbox when required.</p>
+      <p>Use CrewAI to program repeatable workflows with Crews and Flows. Give Devin a coding ticket to investigate, test and turn into a pull request. Tell Pill the goal in a Discussion: agents sharing one project memory work in parallel and ask in Inbox when a release needs approval.</p>
     </section>
     <p style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 24px;max-width:none;margin-top:11px"><a style="padding-block:9px" href="#best-fit">See when each tool fits best</a><span style="font-size:var(--small);color:var(--dim)">Checked 28 December 2026</span></p>
 
     <h2>Who defines each handoff</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Pill</dt><dd>You define project roles, a shared project wiki and an agent board on your self-hosted Hub (with optional cloud Sandboxes). Parallel role threads read the same board and wiki instead of waiting on one scripted pipeline. The project’s autonomy dial and per-project rules decide what runs on its own and what waits as an Ask in Inbox.</dd>
+      <dt>Pill</dt><dd>The project’s agents do. Every project on your self-hosted Hub has its own hive mind: Recall (what was said), a wiki (what was settled), live state (what exists now) and an agent board (who is doing what). Parallel threads keep it current and hand work to each other through it, in git worktrees or optional cloud Sandboxes. You work in Discussions and Inbox, and pick a model and harness for each role by what that model does best. Your project’s rules and approval settings decide what runs on its own and what waits as an Ask in Inbox.</dd>
       <dt>CrewAI</dt><dd>Developers define handoffs in code using <a href="https://docs.crewai.com/en/concepts/crews">Crews</a> (groups of agents and tasks) and <a href="https://docs.crewai.com/en/concepts/flows">Flows</a> (event-driven routing between steps). Workflows run locally through the <a href="https://docs.crewai.com/en/concepts/cli">CrewAI CLI</a> or deploy to cloud or on-premises AMP (<a href="https://github.com/crewAIInc/crewAI">CrewAI README</a>). Steps in a Flow share state during a run. Add <code>@persist</code> to save it for recovery after a restart or reuse in a later run (SQLite by default).</dd>
       <dt>Devin</dt><dd>Teams delegate engineering tasks through <a href="https://docs.devin.ai/cli/index">Devin CLI</a> on local files, hand context and branches to a cloud VM with <a href="https://docs.devin.ai/cli/handoff">CLI handoff</a>, or transfer selected local configuration via desktop <a href="https://docs.devin.ai/work-with-devin/cloud-setup">Cloud Setup</a>. Sessions can start from chat or issue trackers, and <a href="https://docs.devin.ai/work-with-devin/bots">Devin Bots</a> coordinate memory, multi-session outcomes, automations and review queues.</dd>
     </dl>
@@ -28,40 +28,40 @@
     <!-- The example opens the four stages under it: it stands as far from the part above as any heading does, and no rule parts it from the first. -->
     <section class="doc-note" style="margin-top:clamp(40px,3.8vw,56px)" aria-labelledby="configured-example">
       <h3 id="configured-example">Configured example: CSV export drops the last row</h3>
-      <p><code style="padding:0;background:none;white-space:nowrap">orders-export.csv</code> exports 99 rows instead of the expected 100. Each tool can be wired differently; the four stages below trace one common setup using the same fixture and row count from bug report to release decision.</p>
+      <p><code style="padding:0;background:none;white-space:nowrap">orders-export.csv</code> exports 99 rows instead of the expected 100. Each tool can be set up differently; the four stages below trace one common setup using the same fixture and row count from bug report to release decision.</p>
     </section>
 
     <h2 style="margin-top:clamp(26px,2.4vw,36px);padding-top:0;border-top:0">Report the bug</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Pill</dt><dd>Record the bug on the project board and note the expected behavior in the project wiki: <code style="white-space:nowrap">orders-export.csv</code> must export all 100 rows rather than dropping row 100. Both the developer and QA threads read the same fixture path and expected count without copying context between chats.</dd>
+      <dt>Pill</dt><dd>Open a Discussion in the project, mention that <code style="white-space:nowrap">orders-export.csv</code> exports 99 rows instead of 100, and leave it there. The project’s Hive files the Task and puts agents on it. Every thread in the project shares Recall, the wiki, the agent board and live state, so you never copy context from one chat to another.</dd>
       <dt>CrewAI</dt><dd>Pass <code style="white-space:nowrap">orders-export.csv</code> and the expected count of 100 rows as inputs into a Flow. The Flow routes the bug payload to a Crew configured for triage and bug fixing, carrying those inputs in Flow state.</dd>
       <dt>Devin</dt><dd>Tag Devin in <a href="https://docs.devin.ai/integrations/slack">Slack</a> or assign a <a href="https://docs.devin.ai/integrations/linear">Linear</a> ticket containing the reproduction steps, the <code style="white-space:nowrap">orders-export.csv</code> fixture and the expected 100-row count. Either trigger starts a session scoped to that issue.</dd>
     </dl>
 
     <h2>Verify the fix and loop on failed tests</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Pill</dt><dd>The developer role patches the exporter while a QA role prepares <code style="white-space:nowrap">orders-export.csv</code> in parallel, reruns the export on the patch and posts the row-count check on the board. If the run still outputs 99 rows instead of 100, QA flags the failure on the board and the work returns to the developer to fix and retest. Passing evidence stays attached to the project board and wiki.</dd>
+      <dt>Pill</dt><dd>Worker threads run in parallel, each in its own git worktree or Sandbox. One fixes the exporter while another, on a different model if you like, prepares the <code style="white-space:nowrap">orders-export.csv</code> check and runs it on the patch. If the export still has 99 rows instead of 100, the failure goes on the agent board and the work loops back to be fixed and rerun. You don’t have to relay it. The passing result stays with the Task, the board and the pull request.</dd>
       <dt>CrewAI</dt><dd>Wire a test tool into the Flow to run the export against <code style="white-space:nowrap">orders-export.csv</code> and record expected (100) versus actual row counts in Flow state. If the row count is wrong, the Flow sends the result back to the fixing Crew. Later steps can read the counts from Flow state.</dd>
       <dt>Devin</dt><dd>Ask Devin to open a <a href="https://docs.devin.ai/integrations/gh">GitHub pull request</a> with before-and-after test output showing <code style="white-space:nowrap">orders-export.csv</code> moving from 99 to 100 rows; <a href="https://docs.devin.ai/work-with-devin/testing-and-recordings">testing runs</a> can also capture recordings. If a check fails or a reviewer requests changes, ask Devin to update the branch, rerun the test and post the result on the pull request.</dd>
     </dl>
 
     <h2>Draft release notes from verified behavior</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Pill</dt><dd>A writing role reads the verified behavior from the project wiki and board, drafts the user-facing note for the <code style="white-space:nowrap">orders-export.csv</code> fix and links the passing 100-row test result as a Deliverable.</dd>
+      <dt>Pill</dt><dd>A thread in the same project drafts the release notes from the verified <code style="white-space:nowrap">orders-export.csv</code> fix: its pull request, the passing 100-row check on the board and the brand voice settled in the project wiki. The release notes are a Deliverable: open them, pin a note to the paragraph you want changed, edit them yourself or compare revisions.</dd>
       <dt>CrewAI</dt><dd>Once the test step passes with 100 exported rows, the Flow routes the stored verification output to a writing task that drafts the release note from that Flow state. Downstream delivery depends on whatever tool or approval step you wire next.</dd>
       <dt>Devin</dt><dd>Configure a <a href="https://docs.devin.ai/integrations/pr-templates">PR template</a> with a custom user-facing notes section so Devin drafts the summary for the <code style="white-space:nowrap">orders-export.csv</code> fix alongside the pull request and its passing 100-row test output.</dd>
     </dl>
 
     <h2>Separate code review from release sign-off</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Pill</dt><dd>Merging a pull request and shipping a release remain separate decisions. When release sign-off is configured as required, Pill sends the verified 100-row test proof and the release-note draft to Inbox as an Ask and waits for your explicit approval before the release proceeds.</dd>
+      <dt>Pill</dt><dd>Code review stays on the pull request. Releases follow your project’s rules and approval settings. When those call for your sign-off, Pill sends an Ask to Inbox with the release notes and the passing 100-row check, and waits for your approval before shipping.</dd>
       <dt>CrewAI</dt><dd>Code review stays in your Git host while release consent is wired through <a href="https://docs.crewai.com/en/learn/human-in-the-loop">human-in-the-loop review</a>. Use Flow feedback locally or asynchronous human review in CrewAI Enterprise to revise the draft or allow the next configured step to proceed.</dd>
       <dt>Devin</dt><dd>Engineers review and merge the pull request in GitHub; release consent stays separate from PR approval. For multi-session work, Devin Bots can collect pending decisions in their review queue <span style="white-space:nowrap">(“Needs you”)</span> so a person approves what moves forward.</dd>
     </dl>
 
     <h2 id="best-fit">When each tool fits best</h2>
     <dl class="doc-qa" style="text-wrap:pretty">
-      <dt>Choose Pill</dt><dd>When developers, testers and writers need a shared, self-hosted workspace. You can require release approval in Inbox.</dd>
+      <dt>Choose Pill</dt><dd>When you want a self-hosted workspace where parallel AI agents work as one project hive mind. Drop a request in a Discussion, let the agents handle coding, verification and release notes together, and step back in at Inbox: Asks for the approvals you require, Notices for <span style="white-space:nowrap">finished Deliverables.</span></dd>
       <dt>Choose CrewAI</dt><dd>When you want to program repeatable multi-agent processes in Python using Crews, event-driven Flows, optional <code>@persist</code> state and explicit human-feedback hooks, running via local CLI or cloud and <span style="white-space:nowrap">on-premises</span> AMP.</dd>
       <dt>Choose Devin</dt><dd>When you want to delegate coding issues from local CLI, Slack or Linear so an engineering agent investigates, tests and opens pull requests.</dd>
     </dl>
@@ -78,12 +78,12 @@
       </details>
       <details class="qa" name="compare-faq">
         <summary data-track="faq:workflows-approval">Does Pill ship releases on its own once tests pass?</summary>
-        <p>Your project’s release rules determine what happens after tests pass. Pull request review and release consent stay separate. When release sign-off is required in a project, Pill sends the verified test proof and release-note draft to Inbox as an Ask and waits for your approval before shipping.</p>
+        <p>Your project’s release rules determine what happens after tests pass. You state them once and every release follows them. When release sign-off is required in a project, Pill sends an Ask to Inbox with the release notes and the passing test result, and waits for your approval before shipping. Code review stays on the pull request.</p>
       </details>
       <!-- The next heading's own rule closes the list: with this one's under it there would be two. -->
       <details class="qa" name="compare-faq" style="border-bottom:0">
         <summary data-track="faq:workflows-pricing">How are Pill, CrewAI and Devin priced and licensed?</summary>
-        <p>Pill is free and open source under the MIT License; you pay only your chosen AI providers. CrewAI’s open-source framework runs locally with optional paid cloud or on-premises AMP plans. As of 28 December 2026, <a href="https://devin.ai/pricing">Devin’s pricing page</a> lists Free ($0), Pro ($20/mo), Max ($200/mo), Teams ($80/mo flat for up to 100 members, applied toward shared credits with top-ups for additional usage) and Enterprise by quote.</p>
+        <p>Pill is free and open source under the MIT License; you pay your providers for any paid AI, tools or cloud machines you choose. CrewAI’s open-source framework runs locally with optional paid cloud or on-premises AMP plans. As of 28 December 2026, <a href="https://devin.ai/pricing">Devin’s pricing page</a> lists Free ($0), Pro ($20/mo), Max ($200/mo), Teams ($80/mo flat for up to 100 members, applied toward shared credits with top-ups for additional usage) and Enterprise by quote.</p>
       </details>
     </div>
 

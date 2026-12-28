@@ -105,7 +105,7 @@ const PAGES = [
   {key: 'compare/self-hosted-ai-workspaces', file: 'compare/self-hosted-ai-workspaces/index.html', title: 'Pill vs OpenClaw, AnythingLLM and LibreChat', crumb: 'Compare self-hosted AI workspaces', desc: 'Compare Pill, OpenClaw, AnythingLLM and LibreChat across shared memory, AI models, MCP integrations, approvals, storage and telemetry.', analytics: true},
   // deferLlms: indexed, but left out of llms.txt (and Support) until 9 January 2027, while what those two lead to is being measured.
   // article: what its JSON-LD says beside the page's own words. Its date is the day the page says it was checked.
-  {key: 'compare/agent-workflows', file: 'compare/agent-workflows/index.html', title: 'Pill vs. CrewAI and Devin: AI agent workflows', crumb: 'Compare AI agent workflows', desc: 'Compare Pill, CrewAI and Devin across one bug-to-release workflow: who defines each handoff, where test evidence survives and who signs off.', analytics: true, deferLlms: true,
+  {key: 'compare/agent-workflows', file: 'compare/agent-workflows/index.html', title: 'Pill vs. CrewAI and Devin: AI agent workflows', crumb: 'Compare AI agent workflows', desc: 'Compare Pill, CrewAI and Devin on one bug, from report to release: where you report it, who runs the handoffs, how failed tests loop back and who signs off.', analytics: true, deferLlms: true,
     article: {headline: 'Compare AI agent workflows: Pill vs. CrewAI and Devin', date: '2026-12-28', about: [{name: 'CrewAI', url: 'https://docs.crewai.com/'}, {name: 'Devin', url: 'https://docs.devin.ai/'}]}},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
