@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>GitHub integration: Pill</title>
-<meta name="description" content="Connect GitHub to Pill, the AI workspace on your computer. Repositories, pull requests, issues and checks. Your sign-in stays on your own machines.">
+<meta name="description" content="Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.">
 <link rel="canonical" href="https://pill.dev/integrations/github/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/github/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="GitHub integration: Pill">
-<meta property="og:description" content="Connect GitHub to Pill, the AI workspace on your computer. Repositories, pull requests, issues and checks. Your sign-in stays on your own machines.">
+<meta property="og:description" content="Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="GitHub integration: Pill">
-<meta name="twitter:description" content="Connect GitHub to Pill, the AI workspace on your computer. Repositories, pull requests, issues and checks. Your sign-in stays on your own machines.">
+<meta name="twitter:description" content="Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/github/",
       "url": "https://pill.dev/integrations/github/",
       "name": "GitHub",
-      "description": "Connect GitHub to Pill, the AI workspace on your computer. Repositories, pull requests, issues and checks. Your sign-in stays on your own machines.",
+      "description": "Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -169,7 +169,7 @@
     </div>
   </header>
   <article class="doc-b">
-    <h2>Open GitHub in <span class="nm" translate="no">Pill</span></h2>
+    <h2 id="setup">Open GitHub in <span class="nm" translate="no">Pill</span></h2>
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › GitHub</b>.</span></li>
@@ -182,6 +182,17 @@
       <li>Audit every PR merged since v1.2.0 against our changelog and open issues, then open a release PR with the notes and a breaking-change checklist.</li>
       <li>Triage every new bug report as it lands, test whether it reproduces against main, link related PRs, and open a draft fix branch for high-impact bugs.</li>
     </ul>
+
+    <h2 id="release-review">Release review: inspect merged PRs and checks</h2>
+    <p>In one <span class="nm" translate="no">Pill</span> project, agents can inspect merged GitHub PRs and CI checks, match <a href="/integrations/linear/">Linear</a> issues, check a <a href="/integrations/notion/">Notion</a> launch checklist, verify <a href="/integrations/cloudflare/">Cloudflare</a> DNS and draft a <a href="/integrations/slack/">Slack</a> summary. Start with GitHub at Read-only to inspect diffs and failed checks without allowing comments, merges or releases.</p>
+    <dl class="doc-qa">
+      <dt>Account &amp; auth</dt><dd>GitHub account signed in via one-time browser device code (<a href="#setup">setup&nbsp;steps</a>), set to Read-only for this project.</dd>
+      <dt>Input</dt><dd>Target repository, release tag or base branch, merged pull requests since the last release and their GitHub Actions check runs.</dd>
+      <dt>Read-only output</dt><dd>Starts read-only: lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository.</dd>
+      <dt>Writes &amp; approval</dt><dd>Opening a release PR, posting comments, rerunning workflows, merging or creating a release requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation before anything changes. Pushing code goes through git outside this integration.</dd>
+      <dt>Companion tools</dt><dd>GitHub works standalone for PR and CI review. Add <a href="/integrations/linear/">Linear</a>, <a href="/integrations/notion/">Notion</a> and <a href="/integrations/cloudflare/">Cloudflare</a> in the same project for the full pre-release check, plus <a href="/integrations/slack/">Slack</a> to draft the release announcement.</dd>
+      <dt>Next step</dt><dd>Match the merged PR list to open issues in <a href="/integrations/linear/#release-review">Linear</a>, or jump straight to drafting a release update in <a href="/integrations/slack/">Slack</a>.</dd>
+    </dl>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">

@@ -185,10 +185,88 @@ describe('what is published', {concurrency: true}, () => {
       for (const by of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(page.includes(`<meta ${by} content="${description}">`), `${s}: ${by}`);
       assert.ok(page.includes(`"description": "${description}"`) && description.length <= 158, s);
     }
-    // No other page has a lead, or the anchor only a lead links to.
+    // No other page has a lead. The anchor a lead links to is on the pages with a workflow too, once, and on no other.
     assert.deepEqual(manifest.integrations.map(e => e.slug).filter(s => setup[s]?.lead).sort(), ['google-workspace', 'slack']);
-    for (const {slug: s} of manifest.integrations) if (!setup[s]?.lead) assert.ok(!html(s).includes(' id="setup"') && html(s).includes('<div class="ig-box">') && html(s).split('class="ig-pill"').length === 2, s);
+    for (const {slug: s} of manifest.integrations) if (!setup[s]?.lead) {
+      assert.equal(html(s).split(' id="setup"').length, setup[s]?.workflow ? 2 : 1, s);
+      assert.ok(html(s).includes('<div class="ig-box">') && html(s).split('class="ig-pill"').length === 2, s);
+    }
   });
+  // The release review: one job told on four pages, each with its own part of it and the way to the next.
+  const REVIEW = {
+    github: ['GitHub integration: Pill', 'Release review: inspect merged PRs and checks', 'linear', 'Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.'],
+    linear: ['Linear integration: Pill', 'Release review: match merged PRs to issues', 'notion', 'Match merged GitHub PRs to Linear issues read-only in Pill before changing status, then check Notion and Cloudflare DNS ahead of release.'],
+    notion: ['Notion integration: Pill', 'Release review: update a launch checklist', 'cloudflare', 'Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.'],
+    cloudflare: ['Cloudflare integration: Pill', 'Release review: check DNS before release', 'github', 'Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval.'],
+  };
+  const four = Object.keys(REVIEW).sort(), section = html => (html.match(/\n\n    <h2 id="release-review">[\s\S]*?<\/dl>/) || [''])[0];
+  test('GitHub, Linear, Notion and Cloudflare each tell their part of a release review, and link to the next', () => {
+    const copy = JSON.parse(read('src/landing/data/integrations-copy.json')), html = s => read(`public/integrations/${s}/index.html`), said = t => t.replace(/<[^>]+>/g, '').replaceAll('&nbsp;', ' ').replaceAll('&amp;', '&');
+    assert.deepEqual(manifest.integrations.map(e => e.slug).filter(s => copy.setup[s]?.workflow).sort(), four);
+    for (const {slug: s} of manifest.integrations) assert.equal(html(s).split('id="release-review"').length, four.includes(s) ? 2 : 1, s);
+    for (const [s, [title, heading, next, description]] of Object.entries(REVIEW)) {
+      const page = html(s), part = section(page), rows = [...part.matchAll(/<dt>([^<]+)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(m => m.slice(1));
+      // After the prompts and before what Pill can reach, never above the install.
+      assert.ok(page.includes(`</li>\n    </ul>${part}\n\n    <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>`), s);
+      assert.ok(part.includes(`<h2 id="release-review">${heading}</h2>\n    <p>`), s);
+      assert.deepEqual(rows.map(r => said(r[0])), ['Account & auth', 'Input', 'Read-only output', 'Writes & approval', 'Companion tools', 'Next step'], s);
+      // The answer is one a search can quote whole: forty to sixty words, that say what Pill does first.
+      const answer = said(part.match(/<p>([\s\S]*?)<\/p>/)[1]), words = answer.split(/\s+/).length;
+      assert.match(answer, /^In one Pill project, agents can /, s);
+      assert.ok(words >= 40 && words <= 60, `${s}: ${words} words`);
+      // What changes something waits for Standard and a yes; what a level holds back is asked for in Inbox.
+      assert.match(said(rows[2][1]), /^Starts read-only: /, s);
+      for (const w of [/Standard access/, /an agent at Read-only asks in your Inbox/, /your (?:explicit )?confirmation/]) assert.match(said(rows[3][1]), w, s);
+      // Every link is written out as one, and goes to a place that is there: the steps on this page, or another integration's guide.
+      assert.ok(!/\]\(|[\[\]]/.test(part), `${s}: a link is left as it was written`);
+      const links = [...part.matchAll(/<a href="([^"]+)">/g)].map(m => m[1]);
+      assert.equal(part.split('<a ').length - 1, links.length, s);
+      for (const to of links) {
+        const [, slug, id] = to.match(/^(?:\/integrations\/([a-z0-9-]+)\/)?(?:#([\w-]+))?$/) || assert.fail(`${s}: links to ${to}`);
+        assert.ok(slug ? slug !== s && [...four, 'slack'].includes(slug) && (!id || id === 'release-review') : id === 'setup', `${s}: links to ${to}`);
+        if (id) assert.equal(html(slug ?? s).split(` id="${id}"`).length, 2, `${s}: nothing is at ${to}`);
+      }
+      assert.deepEqual(links.filter(l => l[0] === '#'), ['#setup'], s);
+      assert.ok(rows[0][1].includes('<a href="#setup">setup&nbsp;steps</a>'), s);
+      assert.ok(rows[5][1].includes(`href="/integrations/${next}/#release-review"`) && links.includes('/integrations/slack/'), s);
+      // The heading of the steps is the place the HowTo names, once.
+      assert.match(page, /<h2 id="setup">Open [^\n]+<\/h2>\n\s*<ol class="doc-steps">/, s);
+      const graph = JSON.parse(page.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'], id = `https://pill.dev/integrations/${s}/#setup`;
+      assert.equal(graph.find(n => n['@type'] === 'HowTo')['@id'], id, s);
+      assert.equal(graph[0].mainEntity['@id'], id, s);
+      // Its title is the one it had, and its description is its own everywhere it is given.
+      assert.ok(page.includes(`<title>${title}</title>`), s);
+      for (const by of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(page.includes(`<meta ${by} content="${description}">`), `${s}: ${by}`);
+      assert.ok(graph[0].description === description && description.length <= 158, s);
+      // The three prompts and the six neighbours stay.
+      assert.deepEqual([...page.match(/<ul class="doc-asks">([\s\S]*?)<\/ul>/)[1].matchAll(/<li>([^<]+)<\/li>/g)].map(m => said(m[1])), copy.prompts[s].map(p => p.replace(/([A-Za-z0-9])'(?=[a-z])/g, '$1’')), s);
+      assert.equal(page.match(/<h2>Related integrations<\/h2>\s*<ul class="ig-list">([\s\S]*?)<\/ul>/)[1].split('<li>').length, 7, s);
+    }
+  });
+  test('without the release review, those four pages are what they were, and no other page is any different', () => site(
+    ({json}) => json(DATA + 'copy.json', o => { for (const s of four) { delete o.setup[s].workflow; delete o.detailTemplates.description[s]; } }),
+    async dir => {
+      const r = await run(dir, 'build-flagship.mjs');
+      assert.equal(r.status, 0, r.out);
+      const files = readdirSync(join(root, 'public'), {recursive: true, withFileTypes: true}).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(join(root, 'public').length + 1));
+      // The sitemap gives a page that changed the day it is built, so it is read for its addresses alone.
+      const undated = f => f === 'sitemap.xml' ? b => b.toString().replace(/<lastmod>[^<]+/g, '') : b => b.toString('latin1');
+      const differ = files.filter(f => undated(f)(readFileSync(join(dir, 'public', f))) !== undated(f)(readFileSync(join(root, 'public', f)))).sort();
+      assert.deepEqual(differ, four.map(s => `integrations/${s}/index.html`));
+      for (const s of four) {
+        const f = `public/integrations/${s}/index.html`, was = readFileSync(join(dir, f), 'utf8'), old = was.match(/<meta name="description" content="([^"]+)">/)[1];
+        assert.equal(read(f).replace(section(read(f)), '').replace('<h2 id="setup">', '<h2>').replaceAll(REVIEW[s][3], old), was, s);
+      }
+    }));
+  test('a link in a workflow goes to this page or to another integration, and any other address is never made one', () => site(
+    ({json}) => json(DATA + 'copy.json', o => { o.setup.github.workflow.lead = '[a](https://example.com/) [b](javascript:alert(1)) [c](//example.com/) [d](/support/) [e](/integrations/slack/?x=1) <i>f</i> [g](/integrations/slack/#setup)'; }),
+    async dir => {
+      const r = await run(dir, 'build-flagship.mjs');
+      assert.equal(r.status, 0, r.out);
+      const lead = section(readFileSync(join(dir, 'public/integrations/github/index.html'), 'utf8')).match(/<p>([\s\S]*?)<\/p>/)[1];
+      assert.deepEqual([...lead.matchAll(/<a href="([^"]+)">/g)].map(m => m[1]), ['/integrations/slack/#setup']);
+      assert.ok(lead.includes('&lt;i&gt;f&lt;/i&gt;'));
+    }));
   test('Google Analytics and Search Console sign in with the reader’s own Google client, never a key file, and only read', () => {
     for (const s of ['google-analytics', 'google-search-console']) {
       const page = read(`public/integrations/${s}/index.html`).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

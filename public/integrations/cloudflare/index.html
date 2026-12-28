@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Cloudflare integration: Pill</title>
-<meta name="description" content="Connect Cloudflare to Pill, the AI workspace on your computer. Domains, DNS, tunnels, Workers and storage. Your sign-in stays on your own machines.">
+<meta name="description" content="Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval.">
 <link rel="canonical" href="https://pill.dev/integrations/cloudflare/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pill.dev/integrations/cloudflare/">
 <meta property="og:site_name" content="Pill">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Cloudflare integration: Pill">
-<meta property="og:description" content="Connect Cloudflare to Pill, the AI workspace on your computer. Domains, DNS, tunnels, Workers and storage. Your sign-in stays on your own machines.">
+<meta property="og:description" content="Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval.">
 <meta property="og:image" content="https://pill.dev/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Cloudflare integration: Pill">
-<meta name="twitter:description" content="Connect Cloudflare to Pill, the AI workspace on your computer. Domains, DNS, tunnels, Workers and storage. Your sign-in stays on your own machines.">
+<meta name="twitter:description" content="Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval.">
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,7 +45,7 @@
       "@id": "https://pill.dev/integrations/cloudflare/",
       "url": "https://pill.dev/integrations/cloudflare/",
       "name": "Cloudflare",
-      "description": "Connect Cloudflare to Pill, the AI workspace on your computer. Domains, DNS, tunnels, Workers and storage. Your sign-in stays on your own machines.",
+      "description": "Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
@@ -169,7 +169,7 @@
     </div>
   </header>
   <article class="doc-b">
-    <h2>Open Cloudflare in <span class="nm" translate="no">Pill</span></h2>
+    <h2 id="setup">Open Cloudflare in <span class="nm" translate="no">Pill</span></h2>
     <ol class="doc-steps">
       <li><span>Open <span class="nm" translate="no">Pill</span>. New here? <a href="/#download">Install <span class="nm" translate="no">Pill</span></a> first.</span></li>
       <li><span>Go to <b>Settings › Integrations › Cloudflare</b>.</span></li>
@@ -182,6 +182,17 @@
       <li>Monitor Workers error rates and cold-start spikes after every deploy, trace 5xx bursts to the breaking release, and prepare a rollback if errors persist.</li>
       <li>Verify the new production asset bundle is live across edge routes, purge stale cache paths selectively, and confirm headers and status codes recover cleanly.</li>
     </ul>
+
+    <h2 id="release-review">Release review: check DNS before release</h2>
+    <p>In one <span class="nm" translate="no">Pill</span> project, agents can check Cloudflare DNS and TLS after reviewing merged <a href="/integrations/github/">GitHub</a> PRs, <a href="/integrations/linear/">Linear</a> issues and a <a href="/integrations/notion/">Notion</a> launch checklist, then draft a <a href="/integrations/slack/">Slack</a> release summary. Start with Read-only access or a read-only API token so agents flag drift before any live change runs.</p>
+    <dl class="doc-qa">
+      <dt>Account &amp; auth</dt><dd>Cloudflare account via one-time browser code or a scoped API token (<a href="#setup">setup&nbsp;steps</a>). A token’s permissions cap what <span class="nm" translate="no">Pill</span> can reach; start at Read-only.</dd>
+      <dt>Input</dt><dd>Target Cloudflare zones, DNS records, TLS settings and Pages or Workers routes, alongside release changes verified in <a href="/integrations/github/#release-review">GitHub</a>, <a href="/integrations/linear/#release-review">Linear</a> and <a href="/integrations/notion/#release-review">Notion</a>.</dd>
+      <dt>Read-only output</dt><dd>Starts read-only: lists zones, DNS records, DNSSEC, SSL settings and active deployments to report record drift, missing routes or TLS gaps and stages proposed fixes without touching live traffic.</dd>
+      <dt>Writes &amp; approval</dt><dd>Creating or editing DNS records, purging cache or deploying Workers and Pages changes live traffic. Writes require Standard access (Admin for destructive deletes; an agent at Read-only asks in your Inbox) and your explicit confirmation first; production deploys wait for your approval.</dd>
+      <dt>Companion tools</dt><dd>Cloudflare works standalone for DNS and edge audits. Connect <a href="/integrations/github/">GitHub</a>, <a href="/integrations/linear/">Linear</a> and <a href="/integrations/notion/">Notion</a> in the same project to tie edge checks to release scope, plus <a href="/integrations/slack/">Slack</a> to draft the release announcement.</dd>
+      <dt>Next step</dt><dd>Turn the verified release status into a channel summary draft with <a href="/integrations/slack/">Slack</a>, or review Step 1 from merged PRs in <a href="/integrations/github/#release-review">GitHub</a>.</dd>
+    </dl>
 
     <h2>What <span class="nm" translate="no">Pill</span> can reach</h2>
     <dl class="doc-qa">

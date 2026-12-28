@@ -57,7 +57,11 @@
       "mac": "Use {name} in Pill, the AI workspace on your computer. {summary}. It runs on your Mac, with your permission.",
       "appdrop": "Use {name} in Pill, the AI workspace on your computer. {summary}. Builds go to appdrop.app; anyone with the link can install.",
       "slack": "Connect Slack to Pill with your own private workspace app from Pill’s manifest. Start Read-only or approve each post; direct to Slack’s MCP server.",
-      "google-workspace": "Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers."
+      "google-workspace": "Connect Google Workspace to Pill with your Google Cloud Desktop OAuth client for AI agents. Start Read-only or confirm sends; direct to Google’s MCP servers.",
+      "github": "Inspect merged GitHub PRs and CI checks read-only in Pill, match Linear issues, update a Notion checklist and check Cloudflare DNS before release.",
+      "linear": "Match merged GitHub PRs to Linear issues read-only in Pill before changing status, then check Notion and Cloudflare DNS ahead of release.",
+      "notion": "Check a shared Notion launch checklist against merged GitHub PRs and Linear issues in Pill, holding page edits for approval before release.",
+      "cloudflare": "Check Cloudflare DNS, TLS and edge routes read-only in Pill after GitHub, Linear and Notion checks, holding live changes for your approval."
     }
   },
   "categories": {
@@ -879,7 +883,37 @@
       "steps": [
         "Choose Connect. Sign in to your Cloudflare account with a one-time code, or paste an API token with only the permissions you want."
       ],
-      "access": "You sign in to your Cloudflare account, or give Pill an API token. A token’s permissions are the most Pill can do with it."
+      "access": "You sign in to your Cloudflare account, or give Pill an API token. A token’s permissions are the most Pill can do with it.",
+      "workflow": {
+        "heading": "Release review: check DNS before release",
+        "lead": "In one Pill project, agents can check Cloudflare DNS and TLS after reviewing merged [GitHub](/integrations/github/) PRs, [Linear](/integrations/linear/) issues and a [Notion](/integrations/notion/) launch checklist, then draft a [Slack](/integrations/slack/) release summary. Start with Read-only access or a read-only API token so agents flag drift before any live change runs.",
+        "rows": [
+          [
+            "Account & auth",
+            "Cloudflare account via one-time browser code or a scoped API token ([setup\u00a0steps](#setup)). A token’s permissions cap what Pill can reach; start at Read-only."
+          ],
+          [
+            "Input",
+            "Target Cloudflare zones, DNS records, TLS settings and Pages or Workers routes, alongside release changes verified in [GitHub](/integrations/github/#release-review), [Linear](/integrations/linear/#release-review) and [Notion](/integrations/notion/#release-review)."
+          ],
+          [
+            "Read-only output",
+            "Starts read-only: lists zones, DNS records, DNSSEC, SSL settings and active deployments to report record drift, missing routes or TLS gaps and stages proposed fixes without touching live traffic."
+          ],
+          [
+            "Writes & approval",
+            "Creating or editing DNS records, purging cache or deploying Workers and Pages changes live traffic. Writes require Standard access (Admin for destructive deletes; an agent at Read-only asks in your Inbox) and your explicit confirmation first; production deploys wait for your approval."
+          ],
+          [
+            "Companion tools",
+            "Cloudflare works standalone for DNS and edge audits. Connect [GitHub](/integrations/github/), [Linear](/integrations/linear/) and [Notion](/integrations/notion/) in the same project to tie edge checks to release scope, plus [Slack](/integrations/slack/) to draft the release announcement."
+          ],
+          [
+            "Next step",
+            "Turn the verified release status into a channel summary draft with [Slack](/integrations/slack/), or review Step 1 from merged PRs in [GitHub](/integrations/github/#release-review)."
+          ]
+        ]
+      }
     },
     "comfyui": {
       "steps": [
@@ -1117,7 +1151,37 @@
     "github": {
       "steps": [
         "Choose Connect, enter the one-time code Pill shows on GitHub’s device page, and approve GitHub CLI."
-      ]
+      ],
+      "workflow": {
+        "heading": "Release review: inspect merged PRs and checks",
+        "lead": "In one Pill project, agents can inspect merged GitHub PRs and CI checks, match [Linear](/integrations/linear/) issues, check a [Notion](/integrations/notion/) launch checklist, verify [Cloudflare](/integrations/cloudflare/) DNS and draft a [Slack](/integrations/slack/) summary. Start with GitHub at Read-only to inspect diffs and failed checks without allowing comments, merges or releases.",
+        "rows": [
+          [
+            "Account & auth",
+            "GitHub account signed in via one-time browser device code ([setup\u00a0steps](#setup)), set to Read-only for this project."
+          ],
+          [
+            "Input",
+            "Target repository, release tag or base branch, merged pull requests since the last release and their GitHub Actions check runs."
+          ],
+          [
+            "Read-only output",
+            "Starts read-only: lists merged PRs, inspects diffs and failed CI logs, flags unverified changes and builds a release manifest without modifying the repository."
+          ],
+          [
+            "Writes & approval",
+            "Opening a release PR, posting comments, rerunning workflows, merging or creating a release requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation before anything changes. Pushing code goes through git outside this integration."
+          ],
+          [
+            "Companion tools",
+            "GitHub works standalone for PR and CI review. Add [Linear](/integrations/linear/), [Notion](/integrations/notion/) and [Cloudflare](/integrations/cloudflare/) in the same project for the full pre-release check, plus [Slack](/integrations/slack/) to draft the release announcement."
+          ],
+          [
+            "Next step",
+            "Match the merged PR list to open issues in [Linear](/integrations/linear/#release-review), or jump straight to drafting a release update in [Slack](/integrations/slack/)."
+          ]
+        ]
+      }
     },
     "gitlab": {
       "fact": "Browser sign-in, or a personal access token",
@@ -1330,7 +1394,37 @@
     "linear": {
       "steps": [
         "Choose Connect, sign in with Linear, then pick the workspace and the teams Pill may reach."
-      ]
+      ],
+      "workflow": {
+        "heading": "Release review: match merged PRs to issues",
+        "lead": "In one Pill project, agents can match merged [GitHub](/integrations/github/) PRs to Linear issues, review a [Notion](/integrations/notion/) launch checklist, verify [Cloudflare](/integrations/cloudflare/) DNS and draft a [Slack](/integrations/slack/) release summary. Linear’s Read-only mode enforces read-only OAuth scopes and tools, so agents reconcile PRs against issues before any status changes.",
+        "rows": [
+          [
+            "Account & auth",
+            "Linear account signed in via OAuth 2.0 ([setup\u00a0steps](#setup)), scoped to the workspace and teams you pick, set to Read-only first."
+          ],
+          [
+            "Input",
+            "Merged PR list and issue references from [GitHub](/integrations/github/#release-review), plus open issues in your active Linear cycle or release project."
+          ],
+          [
+            "Read-only output",
+            "Starts read-only: searches and reads issues, projects, cycles and comments to produce a matched table of merged PRs, linked issues and unlinked work, without editing Linear."
+          ],
+          [
+            "Writes & approval",
+            "Moving issues to Done, adding release comments or creating follow-up bugs requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation of the proposed changes first, since updates act as you and can notify teammates."
+          ],
+          [
+            "Companion tools",
+            "Requires [GitHub](/integrations/github/) in the same project to read merged PRs. Add [Notion](/integrations/notion/) and [Cloudflare](/integrations/cloudflare/) for checklist and DNS checks, plus [Slack](/integrations/slack/) to draft the release summary."
+          ],
+          [
+            "Next step",
+            "Cross-check the matched release scope against your launch checklist in [Notion](/integrations/notion/#release-review), or draft a team summary with [Slack](/integrations/slack/)."
+          ]
+        ]
+      }
     },
     "linode": {
       "fact": "Personal access token",
@@ -1442,7 +1536,37 @@
     "notion": {
       "steps": [
         "Choose Connect, sign in with Notion, and pick the workspace and pages Pill may reach."
-      ]
+      ],
+      "workflow": {
+        "heading": "Release review: update a launch checklist",
+        "lead": "In one Pill project, agents can cross-check a Notion launch checklist against merged [GitHub](/integrations/github/) PRs and [Linear](/integrations/linear/) issues, verify [Cloudflare](/integrations/cloudflare/) DNS and draft a [Slack](/integrations/slack/) summary. Agents see only the Notion workspace pages and databases you grant during OAuth, and Read-only inspects them without editing.",
+        "rows": [
+          [
+            "Account & auth",
+            "Notion account signed in via OAuth 2.0 ([setup\u00a0steps](#setup)), restricted to the workspace pages and databases you select, set to Read-only first."
+          ],
+          [
+            "Input",
+            "Your shared Notion launch checklist database or release brief page, paired with merged PRs from [GitHub](/integrations/github/#release-review) and matched issues from [Linear](/integrations/linear/#release-review)."
+          ],
+          [
+            "Read-only output",
+            "Starts read-only: searches and fetches shared Notion pages to flag unchecked launch items, unowned tasks and release-note mismatches, proposing exact checklist updates without modifying your workspace."
+          ],
+          [
+            "Writes & approval",
+            "Checking off database items, editing release pages or adding comments requires Standard access (an agent at Read-only asks in your Inbox) and your confirmation of what will change before edits write to your shared workspace."
+          ],
+          [
+            "Companion tools",
+            "Requires [GitHub](/integrations/github/) and [Linear](/integrations/linear/) in the same project to verify merged work against checklist items. Add [Cloudflare](/integrations/cloudflare/) for pre-release DNS checks and [Slack](/integrations/slack/) to draft the release summary."
+          ],
+          [
+            "Next step",
+            "Verify production DNS records and TLS settings in [Cloudflare](/integrations/cloudflare/#release-review), or prepare the release summary draft for [Slack](/integrations/slack/)."
+          ]
+        ]
+      }
     },
     "ocrmypdf": {
       "steps": [
