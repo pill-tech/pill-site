@@ -2498,10 +2498,10 @@ class TestReport(TmpDir):
                     link = (f'id="{name}" href="/dl/{key}"' if name != "dl"
                             else f'<a class="pkg-file" href="/dl/{key}"')
                     self.assertEqual(pages.count(link), 1)
-                elif event == "click" and target.endswith(":ios"):
-                    name = target.split(":")[0]
-                    link = (f'id="{name}" href="/dl/ios"' if name != "dl"
-                            else 'class="dl-store dl-store-live" href="/dl/ios"')
+                elif event == "click" and re.search(r":(?:ios|android)$", target):
+                    name, key = target.split(":")
+                    link = (f'id="{name}" href="/dl/{key}"' if name != "dl"
+                            else f'class="dl-store dl-store-live" href="/dl/{key}"')
                     self.assertEqual(pages.count(link), 1)
                 elif event in ("click", "outbound") and not re.match(r"(hero-\w+|dl):", target):
                     attr = "data-track" if event == "click" else "data-outbound"
