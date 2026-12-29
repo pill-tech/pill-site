@@ -31,6 +31,10 @@
     "sha": "633a576f",
     "date": "2026-12-28"
   },
+  "compare/open-source-agent-workspaces": {
+    "sha": "9dc0146d",
+    "date": "2026-12-29"
+  },
   "architecture": {
     "sha": "65d1f245",
     "date": "2026-12-29"

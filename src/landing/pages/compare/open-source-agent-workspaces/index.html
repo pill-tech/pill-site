@@ -1,0 +1,114 @@
+<main id="main" class="doc">
+  <header class="doc-h">
+    <!-- Sized so "Compare open-source" fits one line: the title takes two, and the column beside the text fits a laptop's window. -->
+    <h1 style="font-size:clamp(34px,3.4vw,54px)">Compare <span style="white-space:nowrap">open-source</span> agent workspaces</h1>
+    <p class="lede">Run official agent harnesses on your own computer with shared project memory and zero app telemetry.</p>
+    <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-oss-workspaces-install">Install Pill</a></p>
+    <dl class="facts">
+      <dt>License</dt><dd>MIT, free and open source</dd>
+      <dt>Platforms</dt><dd>macOS and Linux</dd>
+      <dt>App telemetry</dt><dd>Zero</dd>
+      <dt>Integrations</dt><dd><a href="{{p}}integrations/">{{count}} setup guides</a></dd>
+    </dl>
+  </header>
+  <article class="doc-b">
+    <section class="doc-note" aria-labelledby="direct-answer">
+      <h2 id="direct-answer">How does Pill compare to Claude Desktop, Devin Desktop, n8n Werk and Pi Roam?</h2>
+      <p>Pill is an MIT-licensed workspace where Claude Code, Codex, OpenCode and Pi share project memory, with optional sandboxes, Inbox approvals and zero app telemetry. Claude Desktop and Devin Desktop are proprietary apps. n8n Werk is Apache 2.0, runs its own harness and sends usage data by default. Pi Roam is an MIT-licensed multiplayer alpha without sandboxing yet.</p>
+    </section>
+    <p style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 24px;max-width:none;margin-top:11px"><a style="padding-block:9px" href="#best-fit">See when each tool fits best</a><span style="font-size:var(--small);color:var(--dim)">Checked 29 December 2026</span></p>
+
+    <h2>Architecture and shared memory</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Self-hosted Hub on your computer with desktop, web and Android clients. Each project has its own wiki for settled decisions, live state for current work and an agent board for coordination. With Memory on, agents can also search past conversations through Recall. Claude Code, Codex, OpenCode and Pi run side by side in parallel threads, in git worktrees or optional cloud Sandboxes. You work in Discussions and Inbox, and pick a model and harness for each role by what that model does best.</dd>
+      <dt>Claude Desktop</dt><dd>Proprietary app with chat, Claude Code and <a href="https://claude.com/product/cowork">Claude Cowork</a>. On Pro, Max and Ultra plans, new Cowork tasks <a href="https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile">run in the cloud</a>. You can start one at your desk, pick it up on your phone or schedule it daily, weekly or monthly. Projects share their knowledge with chats and Cowork sessions.</dd>
+      <dt>Devin Desktop</dt><dd>Proprietary editor for local and cloud agents, <a href="https://docs.devin.ai/desktop/devin-desktop-faq">called Windsurf until June 2026</a>. Its <a href="https://docs.devin.ai/desktop/agent-command-center">Agent Command Center</a> lists every session, with an in-app browser and conversations you can branch. <a href="https://docs.devin.ai/desktop/devin-local/overview">Devin Local</a> works on your machine with subagents (in preview), git worktrees and Quick Review. Through the <a href="https://docs.devin.ai/desktop/acp">Agent Client Protocol</a> (ACP, also in preview) it can run Claude Agent, Codex CLI, OpenCode, Junie and Gemini CLI.</dd>
+      <dt>n8n Werk</dt><dd>Open-source desktop app, local web interface and CLI from n8n Labs (<a href="https://github.com/n8n-io/werk">Werk README</a>), with an agent harness of its own. Work is organized in git worktrees with threads and subthreads, clickable prototypes and diagrams in the thread, long-term memory, and bots that run on schedules or triggers. There is no hosted or team version yet.</dd>
+      <dt>Pi Roam</dt><dd>Open-source <a href="https://pi.dev/roam">public alpha</a>. You run a Pi server on your own machine and reach it from a desktop app or a browser. Work lives in workspaces and sessions that other people can join from an invite link, without an account. Nearly everything is a plugin, and agents can write and edit plugins (<a href="https://docs.earendil.com/pi/latest/roam">Pi Roam docs</a>).</dd>
+    </dl>
+
+    <h2>AI models, subscriptions and pricing</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Free under the MIT License. Bring supported AI accounts (such as Claude, ChatGPT or Gemini), add API keys or route through a gateway you choose. Different roles in one project can run different models and harnesses side by side. You pay your providers for any paid AI, tools or cloud machines you choose.</dd>
+      <dt>Claude Desktop</dt><dd>Runs Anthropic’s Claude models, including Opus, Sonnet and Haiku. Personal plans are Free, Pro, Max and Ultra, with Team and Enterprise for organizations. Claude Code and Cowork need a paid plan.</dd>
+      <dt>Devin Desktop</dt><dd>Offers models from OpenAI, Anthropic, Google, SpaceXAI and Cognition, and can use your ChatGPT plan. The Free plan has a light quota and no Devin Cloud. Pro raises the quota and adds Devin Cloud, Max raises it again and adds Devin Bots, and Teams draws on one pool of shared credits. Agents you add through ACP bill you directly.</dd>
+      <dt>n8n Werk</dt><dd>Free research preview under the Apache License 2.0 (<a href="https://github.com/n8n-io/werk/blob/main/LICENSE">Werk LICENSE</a>). Connect Anthropic or OpenAI with a plan or an API key, Gemini or local models, and pay those providers directly. n8n’s <a href="https://n8n.io/legal/werk-terms-of-use/">terms for the builds it distributes</a> cover business use only, as is and with no support commitment.</dd>
+      <dt>Pi Roam</dt><dd>Free under the MIT License (<a href="https://github.com/earendil-works/pi/blob/main/LICENSE">Pi LICENSE</a>). Sign in to a <a href="https://github.com/earendil-works/pi/blob/main/apps/roam/plugins/providers/README.md">model provider</a> with a subscription or an API key, or point it at a compatible endpoint such as Ollama, vLLM or a company gateway. Pi’s <a href="https://docs.earendil.com/pi/latest/subscriptions">supported subscriptions</a> include ChatGPT, GitHub Copilot and Google AI Ultra. For access from other devices, use your own tunnel or Radius, an optional paid service.</dd>
+    </dl>
+
+    <h2>Built-in integrations, extensions and MCP</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Opt-in catalog of open-source CLI tools, local Model Context Protocol (MCP) servers and hosted MCP servers, with <a href="{{p}}integrations/">{{count}} setup guides</a>. A project reaches an account only through a grant you give it, at an access tier you choose, so work and personal accounts can stay apart. Credentials stay encrypted on your Hub.</dd>
+      <dt>Claude Desktop</dt><dd>Adds desktop extensions (local MCP servers from a curated directory), connectors, skills and plugins. Separate extensions put Claude in Chrome, Google Workspace and Microsoft 365.</dd>
+      <dt>Devin Desktop</dt><dd>Devin Local takes <a href="https://docs.devin.ai/desktop/devin-local/customizations">plugins, skills, hooks, rules and MCP servers</a> over stdio, Streamable HTTP or SSE. The editor also runs VS Code extensions. Teams and Enterprise admins can <a href="https://docs.devin.ai/desktop/controls">limit members to approved MCP servers</a>; Enterprise admins can limit editor extensions too.</dd>
+      <dt>n8n Werk</dt><dd>Connects MCP servers such as Linear, Slack, Notion and Google Workspace from a built-in catalog, along with skills and an embedded browser. It can pull in tasks from Linear, Notion or Todoist. API keys are kept in the device keychain, and sign-in tokens stay on your device.</dd>
+      <dt>Pi Roam</dt><dd>Connects to <a href="https://github.com/earendil-works/pi/blob/main/apps/roam/plugins/mcp/README.md">MCP servers</a> over Streamable HTTP or stdio, for one workspace or for the whole Pi. A project’s own <code>.pi/mcp.json</code> stays off until someone turns it on. Other features come as plugins that people or agents can add.</dd>
+    </dl>
+
+    <h2>Sandboxing, approvals and project isolation</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>Separate projects keep separate Recall, wiki, board, roles and integration grants. A sealed compartment separates its projects from every project outside it in both directions. Run work directly in a folder, in an Isolated VM on your machine or in a cloud Sandbox. Set project rules for decisions you want brought to Inbox. You can also set how often each role asks before acting. Asks wait for your decision; Notices deliver finished work.</dd>
+      <dt>Claude Desktop</dt><dd>When Cowork runs code on your computer, it uses an isolated VM and reaches only the folders you connect. On Linux that VM needs KVM, about 25 GB of disk and 8 GB of RAM. In the terminal and VS Code, <a href="https://code.claude.com/docs/en/security">Claude Code starts in Auto mode</a>, where a separate classifier reviews actions; Manual mode asks you before edits and commands. An opt-in sandbox isolates Bash commands.</dd>
+      <dt>Devin Desktop</dt><dd><a href="https://docs.devin.ai/desktop/devin-local/permissions">Permission rules</a> allow, ask about or deny file access, commands, web requests, browser tabs, computer use and MCP tools. An opt-in sandbox, <a href="https://docs.devin.ai/cli/reference/commands">in research preview</a>, uses macOS Seatbelt or Linux bubblewrap. With it on, Devin <a href="https://docs.devin.ai/cli/sandbox">refuses to start</a> where commands can’t be isolated, which includes Windows. Cloud sessions run in Devin’s own VMs.</dd>
+      <dt>n8n Werk</dt><dd>Each thread has one of <a href="https://github.com/n8n-io/werk/blob/main/packages/protocol/src/settings.ts">four approval levels</a>, from Read only to Full access, and its own network setting. Bots have both too. Commands run in <a href="https://github.com/n8n-io/werk/blob/main/packages/sandbox/src/local-sandbox.ts">macOS Seatbelt or Linux bubblewrap</a>. n8n’s terms say the sandbox reduces risk but doesn’t guarantee isolation. Full sandboxing on Windows is <a href="https://github.com/n8n-io/werk/blob/main/docs/windows-plan.md">still planned</a>.</dd>
+      <dt>Pi Roam</dt><dd>Earendil’s <a href="https://earendil.com/posts/pi-roam/">launch post</a> says sandboxing hasn’t shipped yet: agents run with full access to the machines they work on. The Viewer, Participant, Editor and Admin roles decide what agents can do with things in Roam, not what they can do in a shell. Pi’s <a href="https://docs.earendil.com/pi/latest/security">security docs</a> suggest running Pi inside a container, virtual machine or sandbox.</dd>
+    </dl>
+
+    <h2>License, platforms, storage and telemetry</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Pill</dt><dd>MIT License. Runs on macOS and Linux (Windows isn’t supported yet), with a companion Android app from <a href="https://fdroid.pill.dev/">Pill’s F-Droid repository</a> (this build has no push notifications). Your Hub stores conversations, shared memory and encrypted credentials. Your AI provider receives prompts and context, which can include files and tool results. Connected apps and cloud Sandboxes receive data for tasks you run through them.
+        <p>Pill apps have no telemetry or crash reporting. By default the stable Hub checks for updates at startup and about every six hours, or sooner while a check fails. You can turn off automatic Hub checks. The desktop app checks at launch and about hourly, retrying every five minutes after a failed check. Its <span style="white-space:nowrap">User-Agent</span> identifies the desktop release (<code style="white-space:nowrap">pill-desktop/&lt;version&gt;</code>), without an account or device ID.</p>
+        <p>The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start Pill during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit. Pill counts downloads, update checks and relay activity as described in the <a href="{{p}}privacy/">privacy policy</a>.</p></dd>
+      <dt>Claude Desktop</dt><dd>Proprietary. Runs on macOS 13 or later, Windows 10 or later and, in beta, Ubuntu 22.04 or later and Debian 12 or later (<a href="https://support.claude.com/en/articles/10065433-install-claude-desktop">install docs</a>). On Linux, computer use isn’t available and the app doesn’t update itself.
+        <p>Anthropic has disclosed and ended a <a href="https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude">fraud-prevention test</a> that ran in Claude Desktop from 15 to 27 December 2026 on fewer than 10% of Free, Pro, Max and Ultra accounts. It collected hashed device identifiers along with hardware, security, network and region details. Anthropic says it did not read chats or documents, is deleting the data and removed the code in version 20.3155.2 on the stable channel. The test never ran on Team or Enterprise plans, API accounts or Claude Code in the terminal.</p>
+        <p>Claude Code <a href="https://code.claude.com/docs/en/data-usage">sends usage metrics by default</a>. Set <code>DISABLE_TELEMETRY=1</code> to turn them off.</p></dd>
+      <dt>Devin Desktop</dt><dd>Proprietary. Runs on macOS, Windows 10 or later and Linux, from deb, rpm or tar packages (<a href="https://docs.devin.ai/desktop/install">install docs</a>).
+        <p>Its telemetry setting (all, error, crash or off) can be locked by device policy. By default, Cognition <a href="https://docs.devin.ai/admin/security">may use your data for model training</a>. Paid plans can opt out, which also turns on zero data retention with its model providers; on Teams, only an admin can. Enterprise data isn’t used without written consent.</p></dd>
+      <dt>n8n Werk</dt><dd>Apache License 2.0. Runs on Apple Silicon Macs with macOS 12 or later and on x86_64 Linux as an AppImage, with an experimental build for x64 Windows. Ubuntu 24.04 and later need an AppArmor profile, added with <code>sudo</code>.
+        <p>Prompts, code and files stay on your device, apart from what you send to AI providers and connected services. Usage data, tied to a random installation ID, and scrubbed crash reports are <a href="https://n8n.io/legal/privacy/">on by default</a>. Turn both off in the Privacy settings, or set <code>N8N_WERK_TELEMETRY=0</code>, <code>DO_NOT_TRACK=1</code> or <code>TELEMETRY_DISABLED=1</code>.</p></dd>
+      <dt>Pi Roam</dt><dd>MIT License. Runs as a macOS app or as a server you open in a browser, with an experimental Windows app. Linux has no desktop app yet, but the web app works there. Conversations, documents and credentials stay on the machine that runs your Pi.
+        <p>Pi <a href="https://pi.dev/privacy">sends no telemetry</a>. It does contact Earendil’s servers for version checks, release manifests and model lists. The Pi CLI can turn off its automatic checks with <code style="white-space:nowrap">pi --offline</code>. Pi Roam doesn’t have that option.</p></dd>
+    </dl>
+
+    <h2 id="best-fit">When each tool fits best</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Choose Pill</dt><dd>When you want an MIT-licensed, self-hosted workspace on macOS or Linux where Claude Code, Codex, OpenCode and Pi work from one project’s shared memory, with Isolated VMs or cloud Sandboxes when you need them, Inbox approvals and zero app telemetry.</dd>
+      <dt>Choose Claude Desktop</dt><dd>When you work with Anthropic’s models and want chat, Claude Code and scheduled Cowork tasks in one app on macOS, Windows or Linux (beta).</dd>
+      <dt>Choose Devin Desktop</dt><dd>When you want a full code editor with a local agent, sessions in Devin Cloud, admin controls for your organization and ACP support for other agents.</dd>
+      <dt>Choose n8n Werk</dt><dd>When you want an Apache 2.0 workspace for business use on Apple Silicon or x86_64 Linux, with its own harness, clickable prototypes, guided code review and scheduled bots.</dd>
+      <dt>Choose Pi Roam</dt><dd>When you want an experimental MIT-licensed workspace that guests can join from a link and agents can reshape with plugins, and you can isolate the machine it runs on yourself.</dd>
+    </dl>
+
+    <h2>Common questions</h2>
+    <div class="faq-list" style="margin-top:18px">
+      <details class="qa" name="compare-faq">
+        <summary data-track="faq:oss-workspaces-claude-cli">Can I run the official Claude Code CLI in Pill without installing Claude Desktop?</summary>
+        <p>Yes. Pill runs the official Claude Code CLI on your connected machines and shows its work in Pill’s desktop, web and Android apps, next to Codex, OpenCode and Pi. Sign in with your Claude subscription or use an API key. Anthropic says its December 2026 fraud-prevention test in Claude Desktop never ran on Claude Code in the terminal. Claude Code sends its own usage metrics by default; <code>DISABLE_TELEMETRY=1</code> turns them off.</p>
+      </details>
+      <details class="qa" name="compare-faq">
+        <summary data-track="faq:oss-workspaces-sandboxing">How does sandboxing differ across Pill, n8n Werk, Pi Roam, Devin Desktop and Claude Desktop?</summary>
+        <p>Pill runs work directly in a folder, in an Isolated VM on your machine or in a cloud Sandbox. Claude Desktop uses an isolated VM when Cowork runs code on your computer, and Claude Code has an opt-in Bash sandbox. Devin Desktop’s opt-in sandbox and n8n Werk’s sandbox both use macOS Seatbelt or Linux bubblewrap. Devin’s doesn’t support Windows, and full Windows sandboxing in Werk is still planned. Pi Roam has no sandboxing yet, so its agents have full access to the machines they work on.</p>
+      </details>
+      <details class="qa" name="compare-faq">
+        <summary data-track="faq:oss-workspaces-telemetry">Which of these workspaces send usage telemetry by default?</summary>
+        <p>n8n Werk sends usage data and crash reports until you turn them off in its Privacy settings or with an environment variable. Claude Code, which Claude Desktop includes, sends usage metrics unless you set <code>DISABLE_TELEMETRY=1</code>. Devin Desktop has a telemetry level you can set to off. Pill has zero app telemetry: stable Hubs check for updates on a schedule you can turn off, and the optional pill.link relay is off until you turn it on. Pi Roam sends no telemetry, but has no option to turn off its version and model list checks.</p>
+      </details>
+      <!-- The next heading's own rule closes the list: with this one's under it there would be two. -->
+      <details class="qa" name="compare-faq" style="border-bottom:0">
+        <summary data-track="faq:oss-workspaces-pricing">How are Pill, Claude Desktop, Devin Desktop, n8n Werk and Pi Roam licensed and priced?</summary>
+        <p>Pill and Pi Roam are free under the MIT License, and n8n Werk is a free research preview under the Apache License 2.0. With all three you pay your AI providers directly. Claude Desktop and Devin Desktop are proprietary. As of 29 December 2026, <a href="https://claude.com/pricing">Claude’s pricing page</a> lists Free ($0), Pro ($20/mo, or $17/mo billed annually), Max ($100/mo) and Ultra ($200/mo). <a href="https://devin.ai/pricing">Devin’s pricing page</a> lists Free ($0), Pro ($20/mo), Max ($200/mo), Teams ($80/mo flat for up to 100 members, applied toward shared credits) and Enterprise by quote.</p>
+      </details>
+    </div>
+
+    <h2>Run Pill on your own computer</h2>
+    <p class="actions" style="margin-top:20px"><a class="button" style="text-decoration:none" href="{{p}}#download" data-track="cta:compare-oss-workspaces-install-end">Install Pill</a></p>
+    <!-- Compare AI agent workflows joins these on 9 January 2027. Until then only the sitemap leads to it, while it is being measured. -->
+    <dl class="doc-qa" style="margin-top:28px;text-wrap:pretty">
+      <dt><a href="{{p}}compare/desktop-agents/">Compare desktop AI agents</a></dt><dd>Pill alongside Claude Desktop, Claude Code, Cursor (Grok Build) and Goose</dd>
+      <dt><a href="{{p}}compare/self-hosted-ai-workspaces/">Compare <span style="white-space:nowrap">self-hosted</span> AI workspaces</a></dt><dd>Pill alongside OpenClaw, AnythingLLM and LibreChat</dd>
+      <dt><a href="{{p}}use-cases/local-first-ai-workspace/">Local-first AI workspace</a></dt><dd>What your Hub stores, what AI providers receive and how projects stay separate</dd>
+      <dt><a href="{{p}}integrations/">Integrations</a></dt><dd>Setup and access details for {{count}} integrations</dd>
+      <dt><a href="{{p}}privacy/">Privacy policy</a></dt><dd>What Pill counts, update checks and the optional pill.link relay</dd>
+    </dl>
+  </article>
+</main>

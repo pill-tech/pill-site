@@ -97,12 +97,50 @@ const WORKFLOWS = {
     [SIGN, 'Devin', 'release consent stays separate from PR approval.'],
   ],
 };
+// Three open-source workspaces set beside two closed ones. Its parts are the grid's, each a little wider, with the questions of the workflow
+// comparison. It says more of telemetry, sandboxes and prices than the others do, so what it may say of each is held closer to its source.
+const OPEN_MODELS = 'AI models, subscriptions and pricing', OPEN_TOOLS = 'Built-in integrations, extensions and MCP', OPEN_ACCESS = 'Sandboxing, approvals and project isolation';
+const OPEN = {
+  key: 'compare/open-source-agent-workspaces', crumb: 'Compare open-source agent workspaces', checked: '29 December 2026', headings: [MEMORY, OPEN_MODELS, OPEN_TOOLS, OPEN_ACCESS, DATA],
+  names: ['Claude Desktop', 'Devin Desktop', 'n8n Werk', 'Pi Roam'], rows: ['Claude Desktop', 'Devin Desktop', 'n8n Werk', 'Pi Roam'],
+  hosts: {'Claude Desktop': ['claude.com', 'code.claude.com', 'support.claude.com'], 'Devin Desktop': ['devin.ai', 'docs.devin.ai'], 'n8n Werk': ['github.com', 'n8n.io'], 'Pi Roam': ['pi.dev', 'earendil.com', 'docs.earendil.com', 'github.com']},
+  buttons: ['cta:compare-oss-workspaces-install', 'cta:compare-oss-workspaces-install-end'],
+  leads: ['/#download', '/integrations/', '/privacy/', '/use-cases/local-first-ai-workspace/', '/compare/desktop-agents/', '/compare/self-hosted-ai-workspaces/'],
+  said: [
+    [MEMORY, 'Pill', 'Each project has its own wiki for settled decisions, live state for current work and an agent board for coordination. With Memory on, agents can also search past conversations through Recall.'],
+    // Since October 2026 a new Cowork task on a personal plan is not run on the computer it was started from.
+    [MEMORY, 'Claude Desktop', 'On Pro, Max and Ultra plans, new Cowork tasks run in the cloud.'],
+    [MEMORY, 'Devin Desktop', 'Through the Agent Client Protocol (ACP, also in preview)'],
+    [OPEN_MODELS, 'Devin Desktop', 'The Free plan has a light quota and no Devin Cloud. Pro raises the quota and adds Devin Cloud, Max raises it again and adds Devin Bots, and Teams draws on one pool of shared credits.'],
+    // The license covers the source, the terms the builds.
+    [OPEN_MODELS, 'n8n Werk', 'terms for the builds it distributes cover business use only, as is and with no support commitment.'],
+    // Extensions are Enterprise's alone to limit.
+    [OPEN_TOOLS, 'Devin Desktop', 'Teams and Enterprise admins can limit members to approved MCP servers; Enterprise admins can limit editor extensions too.'],
+    // Roam's own switch, not the Pi CLI's project trust.
+    [OPEN_TOOLS, 'Pi Roam', 'A project’s own .pi/mcp.json stays off until someone turns it on.'],
+    // A compartment is a wall around projects, not another word for one.
+    [OPEN_ACCESS, 'Pill', 'Separate projects keep separate Recall, wiki, board, roles and integration grants. A sealed compartment separates its projects from every project outside it in both directions.'],
+    [OPEN_ACCESS, 'Claude Desktop', 'In the terminal and VS Code, Claude Code starts in Auto mode, where a separate classifier reviews actions; Manual mode asks you before edits and commands.'],
+    [OPEN_ACCESS, 'Devin Desktop', 'An opt-in sandbox, in research preview, uses macOS Seatbelt or Linux bubblewrap. With it on, Devin refuses to start where commands can’t be isolated, which includes Windows.'],
+    [OPEN_ACCESS, 'n8n Werk', 'n8n’s terms say the sandbox reduces risk but doesn’t guarantee isolation. Full sandboxing on Windows is still planned.'],
+    [OPEN_ACCESS, 'Pi Roam', 'sandboxing hasn’t shipped yet: agents run with full access to the machines they work on.'],
+    // The relay's words are the ones Legal cleared for 1.0.3, and those after them the other comparisons' own.
+    [DATA, 'Pill', 'The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start Pill during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'],
+    // What the test was, who it reached, and what Anthropic says of it: no more, and nothing left out in its favour or against it.
+    [DATA, 'Claude Desktop', 'ran in Claude Desktop from 15 to 27 December 2026 on fewer than 10% of Free, Pro, Max and Ultra accounts.'],
+    [DATA, 'Claude Desktop', 'Anthropic says it did not read chats or documents, is deleting the data and removed the code in version 20.3155.2 on the stable channel. The test never ran on Team or Enterprise plans, API accounts or Claude Code in the terminal.'],
+    [DATA, 'Devin Desktop', 'Paid plans can opt out, which also turns on zero data retention with its model providers; on Teams, only an admin can.'],
+    [DATA, 'n8n Werk', 'on x86_64 Linux as an AppImage, with an experimental build for x64 Windows.'],
+    [DATA, 'n8n Werk', 'N8N_WERK_TELEMETRY=0, DO_NOT_TRACK=1 or TELEMETRY_DISABLED=1.'],
+    [DATA, 'Pi Roam', 'Pi sends no telemetry. It does contact Earendil’s servers for version checks, release manifests and model lists.'],
+  ],
+};
 const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 const mainOf = html => html.match(/<main[\s\S]*<\/main>/)[0];
 
-for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA]} of [...COMPARED, WORKFLOWS]) {
-  const grid = KEY !== WORKFLOWS.key;
+for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA]} of [...COMPARED, WORKFLOWS, OPEN]) {
+  const grid = COMPARED.some(c => c.key === KEY);
   const PATH = `/${KEY}/`, URL_ = `https://pill.dev${PATH}`;
   const page = read(`public${PATH}index.html`), source = read(`src/landing/pages${PATH}index.html`), main = mainOf(page), parts = partsOf(main);
   const one = re => { const all = [...page.matchAll(re)]; assert.equal(all.length, 1, String(re)); return all[0][1]; };
@@ -341,6 +379,103 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
 
   test(`${key}: in the sitemap, and nowhere else until 9 January 2027`, () => {
     // The pages that would link to it are being measured as they are. Then Support and llms.txt take it in, and it joins the comparisons above.
+    const at = `/${key}/`, naming = readdirSync(join(root, 'public'), {recursive: true}).filter(f => /\.(?:html|txt|xml|json|webmanifest)$/.test(f) && read(join('public', f)).includes(at));
+    assert.deepEqual(naming.toSorted(), [`${key}/index.html`, 'sitemap.xml']);
+    assert.equal(read('public/sitemap.xml').split(`<loc>${URL_}</loc>`).length, 2);
+  });
+}
+
+// The open-source comparison by itself.
+{
+  const {key, crumb, checked, names} = OPEN, URL_ = `https://pill.dev/${key}/`;
+  const TITLE = 'Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', DESC = 'Compare Pill, Claude Desktop, Devin Desktop, n8n Werk and Pi Roam across harnesses, models, MCP, sandboxing, platforms and telemetry.';
+  const page = read(`public/${key}/index.html`), source = read(`src/landing/pages/${key}/index.html`), main = mainOf(page), text = plain(main);
+  const graph = JSON.parse(page.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'];
+
+  test(`${key}: search results and shared links show the same title and description`, () => {
+    const meta = name => { const all = [...page.matchAll(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`, 'g'))]; assert.equal(all.length, 1, name); return all[0][1]; };
+    assert.ok(page.includes(`<title>${TITLE}</title>`));
+    for (const name of ['og:title', 'twitter:title']) assert.equal(meta(name), TITLE);
+    for (const name of ['description', 'og:description', 'twitter:description']) assert.equal(meta(name), DESC);
+    assert.equal(plain(main.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]), crumb);
+  });
+
+  test(`${key}: JSON-LD names the article, the way to it from Home, and the tools it compares`, () => {
+    assert.deepEqual(graph.map(n => n['@type']), ['TechArticle', 'BreadcrumbList', 'FAQPage']);
+    const [article, trail] = graph;
+    assert.deepEqual([article.url, article.headline, article.description], [URL_, `${crumb}: ${TITLE}`, DESC]);
+    assert.deepEqual(article.about[0], {'@id': 'https://pill.dev/#software'});
+    assert.deepEqual(article.about.slice(1).map(a => [a['@type'], a.name]), names.map(n => ['SoftwareApplication', n]));
+    const day = new Date(article.dateModified + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+    assert.equal(day, checked);
+    assert.ok(article.datePublished <= article.dateModified);
+    assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'Home', 'https://pill.dev/'], [2, crumb, URL_]]);
+  });
+
+  test(`${key}: four questions, one open at a time, each counted by a name of its own, and FAQPage gives them word for word`, () => {
+    const found = [...main.matchAll(/<details class="qa" name="compare-faq"[^>]*>\s*<summary data-track="([^"]+)">([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)], shown = found.map(m => [plain(m[2]), plain(m[3])]);
+    assert.deepEqual(found.map(m => m[1]), ['claude-cli', 'sandboxing', 'telemetry', 'pricing'].map(n => `faq:oss-workspaces-${n}`));
+    assert.equal(main.split('<details').length, 5);
+    assert.equal(graph[2].url, URL_);
+    assert.deepEqual(graph[2].mainEntity.map(q => [q.name, q.acceptedAnswer.text]), shown);
+    for (const [q, a] of shown) assert.ok(q.endsWith('?') && !/[<>]|&\w+;/.test(q + a), q);
+    // Two of the answers are asked of every tool, so each of them names every tool.
+    for (const i of [1, 2]) for (const name of ['Pill', ...names]) assert.ok(shown[i][1].includes(name), `${shown[i][0]}: ${name}`);
+    // Prices move: the one answer that gives any says the day.
+    assert.deepEqual(shown.map(([, a]) => a.includes('$')), [false, false, false, true]);
+    assert.ok(shown[3][1].includes(`As of ${checked}, Claude’s pricing page lists`));
+  });
+
+  test(`${key}: thirty-five of the makers’ own pages, seven for Claude, twelve for Devin, seven for Werk and nine for Roam`, () => {
+    // A page of the Pi CLI is no source for Roam where Roam has its own: MCP and providers are Roam's.
+    const away = [...main.matchAll(/<a href="(https:[^"]+)">/g)].map(m => m[1]).filter(u => !new URL(u).hostname.endsWith('pill.dev'));
+    assert.deepEqual(away.toSorted(), [
+      'https://claude.com/pricing', 'https://claude.com/product/cowork',
+      'https://code.claude.com/docs/en/data-usage', 'https://code.claude.com/docs/en/security',
+      'https://devin.ai/pricing',
+      'https://docs.devin.ai/admin/security', 'https://docs.devin.ai/cli/reference/commands', 'https://docs.devin.ai/cli/sandbox',
+      'https://docs.devin.ai/desktop/acp', 'https://docs.devin.ai/desktop/agent-command-center', 'https://docs.devin.ai/desktop/controls', 'https://docs.devin.ai/desktop/devin-desktop-faq',
+      'https://docs.devin.ai/desktop/devin-local/customizations', 'https://docs.devin.ai/desktop/devin-local/overview', 'https://docs.devin.ai/desktop/devin-local/permissions', 'https://docs.devin.ai/desktop/install',
+      'https://docs.earendil.com/pi/latest/roam', 'https://docs.earendil.com/pi/latest/security', 'https://docs.earendil.com/pi/latest/subscriptions',
+      'https://earendil.com/posts/pi-roam/',
+      'https://github.com/earendil-works/pi/blob/main/LICENSE', 'https://github.com/earendil-works/pi/blob/main/apps/roam/plugins/mcp/README.md', 'https://github.com/earendil-works/pi/blob/main/apps/roam/plugins/providers/README.md',
+      'https://github.com/n8n-io/werk', 'https://github.com/n8n-io/werk/blob/main/LICENSE', 'https://github.com/n8n-io/werk/blob/main/docs/windows-plan.md',
+      'https://github.com/n8n-io/werk/blob/main/packages/protocol/src/settings.ts', 'https://github.com/n8n-io/werk/blob/main/packages/sandbox/src/local-sandbox.ts',
+      'https://n8n.io/legal/privacy/', 'https://n8n.io/legal/werk-terms-of-use/',
+      'https://pi.dev/privacy', 'https://pi.dev/roam',
+      'https://support.claude.com/en/articles/10065433-install-claude-desktop', 'https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile', 'https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude',
+    ].toSorted());
+  });
+
+  test(`${key}: its count is of the setup guides here, not of what a release ships, and it promises nothing it cannot keep`, () => {
+    const count = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
+    for (const w of [`${count} setup guides`, `Setup and access details for ${count} integrations`]) assert.ok(text.includes(w), w);
+    assert.doesNotMatch(text, /\d+ (?:built[- ]in|opt-in)/);
+    assert.ok(!page.includes('{{'));
+    assert.ok(!/\b\d+ (?:setup guides|integrations|built[- ]in|opt-in)/.test(source), 'a count is typed in by hand');
+    assert.ok(text.includes('Runs on macOS and Linux (Windows isn’t supported yet)') && main.includes('href="https://fdroid.pill.dev/"'));
+    assert.ok(plain(read('public/privacy/index.html')).includes('file download links are not end-to-end encrypted'));
+    // The house style has no em dash, and no maker's name carries a mark.
+    assert.doesNotMatch(text, /[—™®!]/);
+    assert.doesNotMatch(text, /App Store|Google Play|iPhone|iOS|coming soon|\bPill v?\d|off by default|\b(?:best-in-class|seamless|effortless|powerful|revolutionary|game-chang\w+|unlock|supercharge|spyware|spying|secretly)\b/i);
+    // The product is Pill. In lower case it is only ever an address, or the name its desktop app gives itself.
+    assert.doesNotMatch(text, /\bpill\b(?!\.(?:dev|link)|-desktop\/)/);
+    // What was wrong in a draft of it: a project is not a compartment, nor Roam's MCP the CLI's, and Claude Code does not start in Manual mode.
+    assert.doesNotMatch(text, /project is a sealed|sealed projects|project trust|start in Manual mode|shared daily and weekly/i);
+    assert.ok(!/<(?:script|style|iframe|img|form|table)\b/.test(main));
+  });
+
+  test(`${key}: a person works in Discussions and Inbox, and roles follow what a model is good at`, () => {
+    const ours = [plain(main.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]), DESC, ...partsOf(main).flatMap(([, rows]) => rows.filter(([name]) => /^(?:Choose )?Pill$/.test(name)).map(([, words]) => words)), ...graph[2].mainEntity.map(q => q.acceptedAnswer.text)];
+    assert.equal(ours.length, 2 + 6 + 4);
+    for (const words of ours) {
+      assert.doesNotMatch(words, /\b(?:record|note|add|log|file|write|post|put)\b[^.]{0,60}\b(?:on|in|to) the (?:project |agent )?(?:board|wiki)\b/i);
+      assert.doesNotMatch(words, /\b(?:developers?|testers?|writers?|QA)\b|\b(?:writing|developer|project) roles?\b/i);
+    }
+  });
+
+  test(`${key}: in the sitemap, and nowhere else until 9 January 2027`, () => {
+    // As the workflow comparison: then Support and llms.txt take both in, and each leads to the other.
     const at = `/${key}/`, naming = readdirSync(join(root, 'public'), {recursive: true}).filter(f => /\.(?:html|txt|xml|json|webmanifest)$/.test(f) && read(join('public', f)).includes(at));
     assert.deepEqual(naming.toSorted(), [`${key}/index.html`, 'sitemap.xml']);
     assert.equal(read('public/sitemap.xml').split(`<loc>${URL_}</loc>`).length, 2);
