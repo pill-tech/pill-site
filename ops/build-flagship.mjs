@@ -116,8 +116,8 @@ const PAGES = [
   // article: what its JSON-LD says beside the page's own words. Its date is the day the page says it was checked.
   {key: 'compare/agent-workflows', file: 'compare/agent-workflows/index.html', title: 'Pill vs. CrewAI and Devin: AI agent workflows', crumb: 'Compare AI agent workflows', desc: 'Compare Pill, CrewAI and Devin on one bug, from report to release: where you report it, who runs the handoffs, how failed tests loop back and who signs off.', analytics: true, deferLlms: true,
     article: {headline: 'Compare AI agent workflows: Pill vs. CrewAI and Devin', date: '2026-12-28', about: [{name: 'CrewAI', url: 'https://docs.crewai.com/'}, {name: 'Devin', url: 'https://docs.devin.ai/'}]}},
-  {key: 'compare/open-source-agent-workspaces', file: 'compare/open-source-agent-workspaces/index.html', title: 'Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', crumb: 'Compare open-source agent workspaces', desc: 'Compare Pill, Claude Desktop, Devin Desktop, n8n Werk and Pi Roam across harnesses, models, MCP, sandboxing, platforms and telemetry.', analytics: true, deferLlms: true,
-    article: {headline: 'Compare open-source agent workspaces: Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', date: '2026-12-29', about: [{name: 'Claude Desktop', url: 'https://claude.com/download'}, {name: 'Devin Desktop', url: 'https://devin.ai/desktop'}, {name: 'n8n Werk', url: 'https://github.com/n8n-io/werk'}, {name: 'Pi Roam', url: 'https://pi.dev/roam'}]}},
+  {key: 'compare/open-source-agent-workspaces', file: 'compare/open-source-agent-workspaces/index.html', title: 'Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', crumb: 'Compare AI agent workspaces', desc: 'Compare open-source workspaces Pill, n8n Werk and Pi Roam with Claude Desktop and Devin Desktop: models, MCP, sandboxing, platforms and telemetry.', analytics: true, deferLlms: true, css: true,
+    article: {headline: 'Compare AI agent workspaces: Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', date: '2026-12-29', about: [{name: 'Claude Desktop', url: 'https://claude.com/download'}, {name: 'Devin Desktop', url: 'https://devin.ai/desktop'}, {name: 'n8n Werk', url: 'https://github.com/n8n-io/werk'}, {name: 'Pi Roam', url: 'https://pi.dev/roam'}]}},
   // `published` is the day it goes live (YYYY-MM-DD), for the article's structured data. It is set with the release that takes it live.
   {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: '2026-12-29'},
   ...INT.pages,
@@ -242,6 +242,8 @@ function page(pg) {
     '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
     `<link rel="stylesheet" href="/assets/site.css?v=${sha(BUNDLES['assets/site.css'])}">`,
     `<script defer src="/assets/top.js?v=${sha(BUNDLES['assets/top.js'])}"></script>`,
+    // A page's few rules of its own (page.css beside it), where one in site.css would move the ?v= on every page.
+    pg.css ? `<style>\n${read(`pages/${pg.key}/page.css`).replace(/[ \t]*\/\*[\s\S]*?\*\/\n?/g, '').trim()}\n</style>` : '',
     pg.ig ? `<link rel="stylesheet" href="${versioned('assets/integrations.css')}">` : '',
     pg.ig === 'hub' ? `<script defer src="${versioned('assets/integrations.js')}"></script>` : '',
     pg.essay ? `<link rel="stylesheet" href="${versioned('assets/architecture.css')}">` : '',

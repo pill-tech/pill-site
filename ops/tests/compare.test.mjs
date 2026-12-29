@@ -101,7 +101,7 @@ const WORKFLOWS = {
 // comparison. It says more of telemetry, sandboxes and prices than the others do, so what it may say of each is held closer to its source.
 const OPEN_MODELS = 'AI models, subscriptions and pricing', OPEN_TOOLS = 'Built-in integrations, extensions and MCP', OPEN_ACCESS = 'Sandboxing, approvals and project isolation';
 const OPEN = {
-  key: 'compare/open-source-agent-workspaces', crumb: 'Compare open-source agent workspaces', checked: '29 December 2026', headings: [MEMORY, OPEN_MODELS, OPEN_TOOLS, OPEN_ACCESS, DATA],
+  key: 'compare/open-source-agent-workspaces', crumb: 'Compare AI agent workspaces', checked: '29 December 2026', headings: [MEMORY, OPEN_MODELS, OPEN_TOOLS, OPEN_ACCESS, DATA],
   names: ['Claude Desktop', 'Devin Desktop', 'n8n Werk', 'Pi Roam'], rows: ['Claude Desktop', 'Devin Desktop', 'n8n Werk', 'Pi Roam'],
   hosts: {'Claude Desktop': ['claude.com', 'code.claude.com', 'support.claude.com'], 'Devin Desktop': ['devin.ai', 'docs.devin.ai'], 'n8n Werk': ['github.com', 'n8n.io'], 'Pi Roam': ['pi.dev', 'earendil.com', 'docs.earendil.com', 'github.com']},
   buttons: ['cta:compare-oss-workspaces-install', 'cta:compare-oss-workspaces-install-end'],
@@ -111,9 +111,12 @@ const OPEN = {
     // Since October 2026 a new Cowork task on a personal plan is not run on the computer it was started from.
     [MEMORY, 'Claude Desktop', 'On Pro, Max and Ultra plans, new Cowork tasks run in the cloud.'],
     [MEMORY, 'Devin Desktop', 'Through the Agent Client Protocol (ACP, also in preview)'],
-    [OPEN_MODELS, 'Devin Desktop', 'The Free plan has a light quota and no Devin Cloud. Pro raises the quota and adds Devin Cloud, Max raises it again and adds Devin Bots, and Teams draws on one pool of shared credits.'],
+    [OPEN_MODELS, 'Devin Desktop', 'The standard Free plan has a light quota and no Devin Cloud. Pro raises the quota and adds Devin Cloud, Max raises it again and adds Devin Bots, and Teams draws on one pool of shared credits. A separate “Free with ChatGPT” offer includes 30 days of Cloud credit and Devin Bots.'],
     // The license covers the source, the terms the builds.
     [OPEN_MODELS, 'n8n Werk', 'terms for the builds it distributes cover business use only, as is and with no support commitment.'],
+    // Not every credential is the Hub's: these two leave their tokens on the node that hosts the profile (SECURITY.md of pill-tech/pill, v1.0.3).
+    [OPEN_TOOLS, 'Pill', 'Your Hub encrypts the credentials it stores. Some integrations, such as AWS IAM Identity Center and PlanetScale, keep their browser sign-in tokens in a private file on the connected machine instead.'],
+    [DATA, 'Pill', 'Your Hub holds conversations, shared memory and the credentials you save there.'],
     // Extensions are Enterprise's alone to limit.
     [OPEN_TOOLS, 'Devin Desktop', 'Teams and Enterprise admins can limit members to approved MCP servers; Enterprise admins can limit editor extensions too.'],
     // Roam's own switch, not the Pi CLI's project trust.
@@ -122,17 +125,20 @@ const OPEN = {
     [OPEN_ACCESS, 'Pill', 'Separate projects keep separate Recall, wiki, board, roles and integration grants. A sealed compartment separates its projects from every project outside it in both directions.'],
     [OPEN_ACCESS, 'Claude Desktop', 'In the terminal and VS Code, Claude Code starts in Auto mode, where a separate classifier reviews actions; Manual mode asks you before edits and commands.'],
     [OPEN_ACCESS, 'Devin Desktop', 'An opt-in sandbox, in research preview, uses macOS Seatbelt or Linux bubblewrap. With it on, Devin refuses to start where commands can’t be isolated, which includes Windows.'],
-    [OPEN_ACCESS, 'n8n Werk', 'n8n’s terms say the sandbox reduces risk but doesn’t guarantee isolation. Full sandboxing on Windows is still planned.'],
+    [OPEN_ACCESS, 'n8n Werk', 'With local sandboxing on, commands run in macOS Seatbelt or Linux bubblewrap. n8n’s terms say the sandbox reduces risk but doesn’t guarantee isolation. Full sandboxing on Windows is still planned: commands that can write there have no file or network isolation.'],
     [OPEN_ACCESS, 'Pi Roam', 'sandboxing hasn’t shipped yet: agents run with full access to the machines they work on.'],
     // The relay's words are the ones Legal cleared for 1.0.3, and those after them the other comparisons' own.
     [DATA, 'Pill', 'The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start Pill during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'],
     // What the test was, who it reached, and what Anthropic says of it: no more, and nothing left out in its favour or against it.
     [DATA, 'Claude Desktop', 'ran in Claude Desktop from 15 to 27 December 2026 on fewer than 10% of Free, Pro, Max and Ultra accounts.'],
     [DATA, 'Claude Desktop', 'Anthropic says it did not read chats or documents, is deleting the data and removed the code in version 20.3155.2 on the stable channel. The test never ran on Team or Enterprise plans, API accounts or Claude Code in the terminal.'],
+    // Claude Code's own default, and only its own: under Pill it is already off (pill/harnesses/claude-code.json of v1.0.3).
+    [DATA, 'Claude Desktop', 'Installed on its own, Claude Code sends usage metrics by default. Set DISABLE_TELEMETRY=1 to turn them off.'],
     [DATA, 'Devin Desktop', 'Paid plans can opt out, which also turns on zero data retention with its model providers; on Teams, only an admin can.'],
     [DATA, 'n8n Werk', 'on x86_64 Linux as an AppImage, with an experimental build for x64 Windows.'],
     [DATA, 'n8n Werk', 'N8N_WERK_TELEMETRY=0, DO_NOT_TRACK=1 or TELEMETRY_DISABLED=1.'],
-    [DATA, 'Pi Roam', 'Pi sends no telemetry. It does contact Earendil’s servers for version checks, release manifests and model lists.'],
+    [DATA, 'Pi Roam', 'Pi sends no telemetry. It does contact Earendil’s servers for version checks, release manifests and model lists, and those requests include the app version, operating system, runtime and CPU architecture.'],
+    [DATA, 'Pi Roam', 'By default, conversations, documents and credentials are stored on the machine that runs your Pi. Requests to a model go to the provider you choose.'],
   ],
 };
 const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
@@ -388,7 +394,7 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
 // The open-source comparison by itself.
 {
   const {key, crumb, checked, names} = OPEN, URL_ = `https://pill.dev/${key}/`;
-  const TITLE = 'Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', DESC = 'Compare Pill, Claude Desktop, Devin Desktop, n8n Werk and Pi Roam across harnesses, models, MCP, sandboxing, platforms and telemetry.';
+  const TITLE = 'Pill vs Claude Desktop, Devin Desktop, n8n Werk and Pi Roam', DESC = 'Compare open-source workspaces Pill, n8n Werk and Pi Roam with Claude Desktop and Devin Desktop: models, MCP, sandboxing, platforms and telemetry.';
   const page = read(`public/${key}/index.html`), source = read(`src/landing/pages/${key}/index.html`), main = mainOf(page), text = plain(main);
   const graph = JSON.parse(page.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'];
 
@@ -424,6 +430,35 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     // Prices move: the one answer that gives any says the day.
     assert.deepEqual(shown.map(([, a]) => a.includes('$')), [false, false, false, true]);
     assert.ok(shown[3][1].includes(`As of ${checked}, Claude’s pricing page lists`));
+  });
+
+  test(`${key}: which are open source and which are not is said before anything else, and what is Pill’s alone is named as Pill’s`, () => {
+    const header = main.match(/<header class="doc-h">([\s\S]*?)<\/header>/)[1];
+    assert.equal(plain(header.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]), 'Pill, n8n Werk and Pi Roam are open source. Claude Desktop and Devin Desktop are proprietary.');
+    assert.doesNotMatch(plain(header.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]), /open.source/i);
+    // The facts are Pill's. In one column they stand after the link under the answer, so a link among them would be out of the keyboard's order.
+    const facts = header.match(/<dl class="facts">([\s\S]*?)<\/dl>/)[1];
+    assert.deepEqual([...facts.matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map(m => plain(m[1])), ['Product', 'License', 'Platforms', 'App telemetry', 'Integrations']);
+    assert.equal(plain(facts.match(/<dt>Product<\/dt><dd>([\s\S]*?)<\/dd>/)[1]), 'Pill');
+    assert.doesNotMatch(facts, /<a\b/);
+    // Pill is not installed on a phone, so neither button may read as if it were.
+    assert.equal(main.split('>Get Pill for Mac or Linux</a>'.replace('Pill', '<span class="nm" translate="no">Pill</span>')).length, 3);
+  });
+
+  test(`${key}: what Claude Code sends when installed on its own is not said of Pill, nor of the whole of Claude Desktop`, () => {
+    const [cli, , telemetry] = graph[2].mainEntity.map(q => q.acceptedAnswer.text);
+    for (const w of ['Installed on its own, Claude Code sends usage metrics by default. Pill’s default Claude Code configuration already turns off usage metrics and error reports.']) assert.ok(cli.includes(w), w);
+    assert.ok(!cli.includes('DISABLE_TELEMETRY'), 'it asks for a setting Pill already makes');
+    for (const w of ['Claude Code installed on its own sends usage metrics unless you set DISABLE_TELEMETRY=1; that describes Claude Code, not the whole Claude Desktop app.', 'Pill has zero app telemetry, and its default Claude Code configuration already turns off usage metrics and error reports.']) assert.ok(telemetry.includes(w), w);
+    // The relay is told of once, in the words Legal cleared, and not in short.
+    assert.ok(!telemetry.includes('pill.link'));
+    assert.doesNotMatch(text, /Credentials stay encrypted|encrypted credentials/i);
+  });
+
+  test(`${key}: its few rules of its own are in its head, and no other page has any`, () => {
+    const styled = readdirSync(join(root, 'public'), {recursive: true}).filter(f => f.endsWith('.html') && read(join('public', f)).includes('<style'));
+    assert.deepEqual(styled, [`${key}/index.html`]);
+    assert.ok(page.indexOf('<link rel="stylesheet"') < page.indexOf('<style>') && page.indexOf('</style>') < page.indexOf('</head>'));
   });
 
   test(`${key}: thirty-five of the makers’ own pages, seven for Claude, twelve for Devin, seven for Werk and nine for Roam`, () => {
