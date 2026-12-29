@@ -1457,9 +1457,23 @@ try{
   // Every button in both boxes works from here on, so now they may be seen (site.css). If this script never arrives, or stops before this line,
   // the page keeps both files where the box would stand.
   document.documentElement.classList.add('can-send');
-  // On a phone the stores now stand over "Desktop downloads" (site.css), so the Tab key and a screen reader meet them there too.
-  const files=$('#download .dl-files');
-  if(getComputedStyle(files).display!=='none')files.before(...$$('#download .dl-store'));
+  const shown=e=>getComputedStyle(e).display!=='none';
+  // The box has taken the hero's row, and the phone's own store with it. Someone whose Pill already runs is here for that one, so where the store
+  // is out (#hero-ios) its link comes down to the line under the box. It is the same link, not another, so it is counted as it was.
+  const app=$('.hero-app'),store=$('#hero-'+os);
+  if(store&&!shown($('.hero .dl-row'))){app.append(store);app.hidden=false}
+  // In the download field the stores stand over "Desktop downloads" wherever that name is shown (site.css), so the Tab key and a screen reader meet
+  // them there too. Where the device is not known the width alone decides, so this follows the window both ways. Whichever half holds the focus
+  // stays where it is and the other one moves past it: an element that is moved loses the focus.
+  const files=$('#download .dl-files'),row=files.parentElement,stores=$$('#download .dl-store'),rest=[...row.children].filter(e=>!stores.includes(e));
+  const order=()=>{
+    const first=shown(files);
+    if(first===(row.firstElementChild===stores[0]))return;
+    const held=stores.includes(document.activeElement);
+    row[first===held?'append':'prepend'](...(held?rest:stores));
+  };
+  order();
+  matchMedia('(max-width:599px)').addEventListener('change',order);
 
   // The clipboard, or where it is refused, a selected field and the browser's copy. That copy is not counted again as text copied from the page.
   async function copy(t){

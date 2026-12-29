@@ -3,7 +3,7 @@
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2"/></symbol>
-  <!-- The platforms: Apple (macOS and the App Store) and Tux (Linux), drawn solid in the text colour. Tux's belly, eyes and beak are holes:
+  <!-- The platforms: Apple (macOS) and Tux (Linux), drawn solid in the text colour. Tux's belly, eyes and beak are holes:
        the body winds one way and they the other (nonzero fill), so the page shows through them at any size. -->
   <symbol id="apple" viewBox="2 2.5 19.2 19.2"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></symbol>
   <symbol id="linux" viewBox="0 0 24 24"><path d="M12 1.6C14.3 1.6 15.6 3.4 15.6 5.6C15.6 6.9 15.9 7.9 16.6 8.9C18.1 11 19.6 13 19.6 15.6C19.6 17.6 18.8 19 17.6 19.9C16.4 20.8 14.4 21.2 12 21.2C9.6 21.2 7.6 20.8 6.4 19.9C5.2 19 4.4 17.6 4.4 15.6C4.4 13 5.9 11 7.4 8.9C8.1 7.9 8.4 6.9 8.4 5.6C8.4 3.4 9.7 1.6 12 1.6ZM4.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM12.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM8.4 15.2a3.6 5 0 1 0 7.2 0a3.6 5 0 1 0-7.2 0ZM9.45 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM12.25 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM10.1 7.8a1.9 .95 0 1 0 3.8 0a1.9 .95 0 1 0-3.8 0Z"/></symbol>
@@ -45,11 +45,9 @@
           </div>
         </details>
         <a class="dl-store dl-store-live" id="hero-ios" href="/dl/ios" aria-label="Download Pill for iPhone and iPad, App Store">
-          <svg class="dl-ico" aria-hidden="true"><use href="#apple"/></svg>
           <span class="dl-store-t"><small>iPhone and iPad</small> <b>App Store</b></span>
         </a>
         <span class="dl-store">
-          <svg class="dl-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.61 2.45a1.5 1.5 0 0 0-.61 1.21v16.68c0 .49.24.94.61 1.21L13.15 12 3.61 2.45zm1.28-.76 11.4 6.5-2.3 2.3L4.89 1.69zm0 20.62 9.1-8.8 2.3 2.3-11.4 6.5zm12.48-13.5 3.01 1.72c1.09.62 1.09 2.32 0 2.94l-3.01 1.72-2.55-3.19 2.55-3.19z"/></svg>
           <span class="dl-store-t"><small>Coming soon</small> <b>Google Play</b></span>
         </span>
       </div>
@@ -78,6 +76,9 @@
             </div>
           </div>
         </div>
+        <!-- Pill runs on a computer, but a visitor who already has it running is here for the phone app. A phone does not see the row above, so
+             send-link.js brings its own store's link down from it to this line: the same link, counted by the same name, never a second one. -->
+        <p class="hero-app" hidden><span>Already running Pill?</span> </p>
         <div class="actions">
           <!-- The film. Without script this is a link to the file; with it, the film opens in the page (film.js). -->
           <a class="try" href="/assets/you-say-yes-v2.mp4" data-film data-track="cta:film-open" aria-haspopup="dialog"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.6"/><path fill="currentColor" stroke="none" d="M10.5 8.2 18 13l-7.5 4.8z"/></svg>Watch the film<span class="len"><span class="vh">, </span>1:13</span></a>

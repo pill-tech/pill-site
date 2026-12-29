@@ -545,29 +545,29 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 .dl-row>.pkg{grid-area:var(--lx-at)/1/auto/-1}
 .dl-row>.dl-store{grid-row:var(--shop-at)}
 .pkg>.os{width:var(--lx-w);margin-left:var(--lx-x)}
-.dl-row :is(.os,.dl-store){display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;min-height:50px;border-radius:50px;white-space:nowrap;line-height:1.15}
+:is(.dl-row,.hero-app) :is(.os,.dl-store){display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;min-height:50px;border-radius:50px;white-space:nowrap;line-height:1.15}
 .dl-row .os{gap:.5em;padding:0 .5em;border:1.5px solid var(--fg);color:var(--fg);-webkit-tap-highlight-color:transparent}
 .dl-row .os:after{content:none}
 /* The ring is the text's colour, as on the box's first button (.ml-go), and stands clear of the pill beside it and of the card under it. */
 .dl-row .os:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-/* The platform marks (Apple, Tux, Apple, Play) are solid shapes in the text colour, one size in all four pills. */
-.dl-row .os .os-ico,.dl-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
+/* The platform marks (Apple, Tux) are solid shapes in the text colour, one size in both. A store goes by its name alone: Apple and Google keep
+   their marks for their own badges. */
+.dl-row .os .os-ico{width:1em;height:1em;fill:currentColor;stroke:none;flex:none}
 .dl-row .os.dose{background:var(--fg);color:var(--bg)}
 .hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
 .dl-row .os:active{transform:scale(.98)}
 /* The stores stand lower and quieter than the two over them: the phone app needs one of those first. One still to come is a flat tone and is not
    pressed. One that is out (.dl-store-live) is a link: the second buttons' line (.ml-copy) on the page's own ground, its words in full tone. */
-.dl-row .dl-store{gap:.5em;min-height:48px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
-.dl-ico{color:var(--fg);opacity:.82}
-.dl-store-t{display:grid;gap:1px;text-align:left}
+:is(.dl-row,.hero-app) .dl-store{min-height:48px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
+.dl-store-t{display:grid;gap:1px;text-align:center}
 .dl-store-t small{font-size:13px;font-weight:500;color:var(--dim);letter-spacing:.01em}
 .dl-store-t b{font-size:15px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
-.dl-row .dl-store-live{border:1px solid color-mix(in srgb,var(--fg) 52%,transparent);background:none;color:var(--fg);-webkit-tap-highlight-color:transparent;transition:border-color .2s,transform .18s}
-.dl-store-live :is(.dl-ico,b){opacity:1}
-.dl-row .dl-store-live:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
-@media(hover:hover){.dl-row .dl-store-live:hover{border-color:var(--fg)}}
-.dl-row .dl-store-live:active{transform:scale(.98)}
+:is(.dl-row,.hero-app) .dl-store-live{border:1px solid color-mix(in srgb,var(--fg) 52%,transparent);background:none;color:var(--fg);-webkit-tap-highlight-color:transparent;transition:border-color .2s,transform .18s}
+.dl-store-live b{opacity:1}
+.dl-store-live:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media(hover:hover){:is(.dl-row,.hero-app) .dl-store-live:hover{border-color:var(--fg)}}
+.dl-store-live:active{transform:scale(.98)}
 /* The packages: one card, a step of tone off the page, on the row's two edges, as the card that sends the link is. A column for each kind of processor,
    three files in each, then how to tell which one it is. The filled button over them is the one dose, so the files are quiet capsules, a step lighter
    than the card in both themes. The card stands nearer its own button than the stores under it, which are not part of the choice.
@@ -613,8 +613,6 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
   .pkg-arch .pkg-h,.pkg-panel .pkg-cpu,.pkg-out{padding-inline:14px}
 }
 @container (max-width:439px){.pkg-file svg{display:none}}
-/* On the narrowest phones half a row is 140px: the names of the stores draw in, to keep clear of the pill's round ends. */
-@container (max-width:319px){.dl-row .dl-store{gap:.35em}.dl-store-t small{font-size:12px;letter-spacing:0}.dl-store-t b{font-size:14px}}
 /* On a phone the line is two, and one filled to its end would break "64-bit" at its hyphen: two even ones do not. */
 @media(max-width:599px){.pkg-panel .pkg-cpu{text-wrap:balance}}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
@@ -768,6 +766,11 @@ html.is-away.can-send .ml-box.open{--ml-panel:block}
   .ml-foot :is(.ml-copy,.ml-share){gap:6px;padding-inline:7px;font-size:14px}
 }
 @media(min-width:600px) and (hover:hover){.is-away :is(.ml-copy,.ml-share):hover span{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}}
+/* Under the hero's box, for someone whose Pill already runs: the question in the box's first column, their phone's store in its second, the pill
+   it is in the download field (send-link.js brings it here). It stands clear of the box, whose last line it is not, and all of it is in sight in
+   Safari with both its bars out (390 by 664). */
+.hero-app:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:center;max-width:var(--row-w);margin:18px auto 6px;font-size:15px;line-height:1.3;color:var(--reading)}
+.hero-app>span{text-align:center;text-wrap:balance}
 /* Without script there is no box to send from, and no telling what the device is: the address stands in for it, at every width. */
 .ml-plain{max-width:var(--row-w);margin-top:20px;font-size:16px;line-height:1.45;color:var(--reading);text-wrap:balance}
 .ml-plain b{color:var(--fg)}

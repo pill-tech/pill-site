@@ -428,6 +428,13 @@ describe('what the build refuses', {concurrency: 4}, () => {
   const WRANGLER = 'workers/site-analytics/wrangler.toml';
   refuses('a link to a store the Worker has no address for', /App Store pill is not <span class="dl-store">, "Coming soon"/, s => s.edit(WRANGLER, t => t.replace('\nDL_IOS_URL =', '\n# DL_IOS_URL =')));
   refuses('"Coming soon" on a store the Worker sends people to', /Google Play pill is not <a class="dl-store dl-store-live"/, s => s.edit(WRANGLER, t => t.replace('\n# DL_ANDROID_URL =', '\nDL_ANDROID_URL =')));
+  // Apple and Google allow their marks on their own badges and on no other button, so no pill of ours carries one, drawn in the page or by the stylesheet.
+  for (const f of ['01-hero.html', '11-download.html']) {
+    refuses(`the Apple mark on the App Store pill (${f})`, /App Store pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<a class="dl-store dl-store-live"[^>]*href="\/dl\/ios"[^>]*>)/, '$1<svg aria-hidden="true"><use href="#apple"/></svg>')));
+    refuses(`a mark on the Google Play pill (${f})`, /Google Play pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<(?:span class="dl-store"|a class="dl-store dl-store-live"[^>]*href="\/dl\/android"[^>]*)>)/, '$1<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18l16-9z"/></svg>')));
+  }
+  refuses('a mark the stylesheet draws on a store', /\.dl-store:before draws a mark on a store/, s => s.edit('src/landing/css/site.css', t => t + '.dl-store:before{content:""}\n'));
+  refuses('a second App Store link in the hero', /then the shut \.hero-app without a link/, s => s.edit('src/landing/pages/home/01-hero.html', t => t.replace('<span>Already running Pill?</span> </p>', '<span>Already running Pill?</span> <a href="/dl/ios">App Store</a></p>')));
   refuses('a plugin id in the words', /dev\.pill\./, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].about = 'See dev.pill.github.'; }));
   refuses('a field of the plugin manifest', /blocked_subcommands/, s => s.json(DATA + 'copy.json', o => { o.prompts.github[0] = 'List blocked_subcommands'; }));
   refuses('the name a program has inside Pill', /"Baku", which is internal/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'blender').about = 'Runs through Baku.'; }));

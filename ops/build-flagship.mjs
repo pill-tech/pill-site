@@ -411,10 +411,11 @@ const SEND = ['ml-box', 'ml-open', 'ml-panel', 'ml-lead', 'ml-form', 'ml-in', 'm
   if (twice.length) problems.push(`index.html: an id is used twice: ${twice.join(', ')}`);
   if (!(download.indexOf('class="ml-box ') >= 0 && download.indexOf('class="ml-box ') < download.indexOf('<div class="dl-row">'))) problems.push('index.html: the download field must read the link box, then .dl-row');
   if (!/<h2 id="get" tabindex="-1">/.test(download)) problems.push('index.html: the download heading cannot take the focus from the film (tabindex="-1")');
-  // In the hero the box stands between the row and the film's link, so a phone reads: words, link, film.
+  // In the hero the box stands between the row and the film's link, so a phone reads: words, link, its own store, film.
   const at = (re) => { const m = re.exec(hero); return m ? m.index : -1; };
-  const [row, mbox, tryAt] = [at(/<div class="dl-row">/), at(/<div class="ml-box /), at(/<a class="try"/)];
-  if (!(row >= 0 && mbox > row && tryAt > mbox)) problems.push('index.html: the hero must read .dl-row, then .ml-box, then the film link');
+  // Between the two, shut as written, is the line a phone's own store is brought to (send-link.js): it holds the question and no link of its own.
+  const [row, mbox, app, tryAt] = [at(/<div class="dl-row">/), at(/<div class="ml-box /), at(/<p class="hero-app" hidden><span>Already running <span class="nm" translate="no">Pill<\/span>\?<\/span> <\/p>/), at(/<a class="try"/)];
+  if (!(row >= 0 && mbox > row && app > mbox && tryAt > app)) problems.push('index.html: the hero must read .dl-row, then .ml-box, then the shut .hero-app without a link, then the film link');
   for (const id of ['mail', 'link', 'share', 'chev']) if (!new RegExp(`<symbol id="${id}" `).test(home)) problems.push(`index.html: the #${id} icon the link box uses is missing`);
   for (const id of ['apple', 'linux']) if (!new RegExp(`<symbol id="${id}" viewBox="[^"]+"><path d="`).test(home)) problems.push(`index.html: the #${id} platform mark is missing`);
 }
@@ -442,9 +443,11 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   has(/:is\(\.ml-in,\.ml-url\):focus-visible\{outline:2px solid var\(--fg\);outline-offset:-2px\}/, 'a field of the link box must grow its one line in focus, not add a ring');
   // Without script the address is there at every width: nothing may hide it.
   if (/\.ml-plain[^{}]*\{[^}]*(?:display:none|visibility:hidden)/.test(css)) problems.push('assets/site.css: the address for a visit without script (.ml-plain) is hidden somewhere');
-  // All four platform marks (Apple and Tux on the downloads, Apple and Play on the stores) stay at every width.
-  for (const m of css.matchAll(/([^{}]*)\{[^{}]*display:none/g)) if (/\.(?:os-ico|dl-ico|pkg-chev)(?![\w-])/.test(m[1])) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} hides a mark of the row`);
-  if (!/\.dl-row \.os \.os-ico,\.dl-ico\{[^}]*fill:currentColor;stroke:none/.test(css)) problems.push('assets/site.css: the platform marks must be solid (fill:currentColor; stroke:none)');
+  // Both platform marks (Apple and Tux, on the downloads) stay at every width.
+  for (const m of css.matchAll(/([^{}]*)\{[^{}]*display:none/g)) if (/\.(?:os-ico|pkg-chev)(?![\w-])/.test(m[1])) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} hides a mark of the row`);
+  if (!/\.dl-row \.os \.os-ico\{[^}]*fill:currentColor;stroke:none/.test(css)) problems.push('assets/site.css: the platform marks must be solid (fill:currentColor; stroke:none)');
+  // Nor may the stylesheet draw a store's mark.
+  for (const m of css.matchAll(/([^{}]*\.dl-store[^{}]*)\{([^{}]*)\}/g)) if (/url\(|(?:^|;)\s*(?:-webkit-)?(?:mask|content)[a-z-]*:/.test(m[2])) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} draws a mark on a store`);
   if (!/\.ml-in(?:,\.[a-z-]+)*\{[^}]*font-size:max\(16px,/.test(css)) problems.push('assets/site.css: .ml-in under 16px (iOS zooms the page)');
 }
 if (!/\/a\/send-link/.test(BUNDLES['assets/site.js']) || !/\.ml-copy/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: send-link.js (the link to a computer) is missing');
@@ -481,15 +484,16 @@ for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://
     const kids = [...row.matchAll(/<(?:a class="(btn os(?: dose)?)"|details class="(pkg)"|(?:a|span) class="(dl-store)(?: dl-store-live)?")/g)].map(k => k[1] || k[2] || k[3]);
     if (kids.join('|') !== 'btn os|pkg|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play, with neither download filled before dl.js knows the machine (${kids.join(', ')})`);
     if (!/href="\/dl\/mac" data-os="mac" aria-label="Download Pill for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download is not /dl/mac, with its Apple mark and a name that gives no version`);
-    if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>[^<]*<\/small> <b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);
     // Out: a link with its device's name, its own id in the hero alone. Not out: a plain <span> that says so. The space between the two lines is
-    // never seen; without it the words a visitor sees are not the ones its name says.
+    // never seen; without it the words a visitor sees are not the ones its name says. Either is words alone: Apple and Google allow their marks on
+    // their own badges and on no other button.
     for (const s of STORES) {
       const [open, says] = s.live
         ? [`<a class="dl-store dl-store-live"${where === 'hero' ? ` id="hero-${s.key}"` : ''} href="/dl/${s.key}" aria-label="Download Pill for ${s.device}, ${s.store}">`, s.device]
         : ['<span class="dl-store">', 'Coming soon'];
       const pill = (row.match(new RegExp(`<(a|span) class="dl-store(?:(?!class="dl-store[ "])[\\s\\S])*?<small>[^<]*</small> <b>${s.store}</b></span>\\s*</\\1>`)) || [''])[0];
-      if (!pill.startsWith(open) || !pill.includes(`<small>${says}</small> <b>${s.store}</b>`)) problems.push(`index.html: the ${where} ${s.store} pill is not ${open}, "${says}", as workers/site-analytics/wrangler.toml has it`);
+      if (/<(?:svg|img|picture|use)\b/.test(pill)) problems.push(`index.html: the ${where} ${s.store} pill carries a mark; a store goes by its name alone`);
+      else if (pill.replace(/>\s*\n\s*</g, '><') !== `${open}<span class="dl-store-t"><small>${says}</small> <b>${s.store}</b></span></${s.live ? 'a' : 'span'}>`) problems.push(`index.html: the ${where} ${s.store} pill is not ${open}, "${says}", as workers/site-analytics/wrangler.toml has it`);
     }
     // The Linux packages: a native <details>, shut as written, whose <summary> is the row's second button. It says its own name and state, so it
     // carries no ARIA. Opening it is counted by name (analytics.js counts a <summary> when it opens); each file under it is a plain link that
@@ -521,8 +525,8 @@ for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://
   has(/\.dl-row>\.pkg\{grid-area:var\(--lx-at\)\/1\/auto\/-1\}/, 'the Linux packages must span the row');
   has(/html\{[^}]*--lx-w:100%;--lx-x:0px;--mac-end:-1;--lx-at:2;--shop-at:3\}/, 'under 600px macOS and Linux must take a line each, over the two stores', phone);
   for (const m of css.matchAll(/([^{}]*)\{[^{}]*min-height:([\d.]+)px/g)) if (/\.os(?![\w-])/.test(m[1]) && !(m[2] >= 48)) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} makes a download under 48px tall`);
-  has(/\.dl-row :is\(\.os,\.dl-store\)\{[^}]*min-height:/, 'the pills of the row must have a height');
-  has(/\.dl-row \.dl-store\{[^}]*min-height:48px/, 'a store must be at least 48px tall');
+  has(/:is\(\.dl-row,\.hero-app\) :is\(\.os,\.dl-store\)\{[^}]*min-height:/, 'the pills of the row must have a height');
+  has(/:is\(\.dl-row,\.hero-app\) \.dl-store\{[^}]*min-height:48px/, 'a store must be at least 48px tall');
   for (const c of ['pkg-file', 'pkg-out']) has(new RegExp(`\\.${c}\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
 }
 if (!/location\.hash==='#linux-packages'/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: dl.js must open the Linux packages for a visit to #linux-packages');
