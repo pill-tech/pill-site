@@ -20,6 +20,10 @@
   Content-Type: application/zip
   Content-Disposition: attachment; filename="pill-press-kit-v1.1.zip"
 
+/assets/pill-press-kit-v1.2.zip
+  Content-Type: application/zip
+  Content-Disposition: attachment; filename="pill-press-kit-v1.2.zip"
+
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
