@@ -907,6 +907,31 @@ class TestOverview(Base):
         self.assertEqual(server.overview(self.cfg(), "7", "all")["metrics"]["website"]
                          ["inbound_links"], [])
 
+    def test_a_store_visit_stands_apart(self):
+        """An app store's page opened from pill.dev: its own figure, and no other one moves."""
+        was = {d: server.overview(self.cfg(), d, "public") for d in ("7", "30", "today")}
+        app = {"target": "ios", "store": "App Store"}
+        self.assertEqual(was["30"]["metrics"]["website"]["store_clicks"],
+                         [dict(app, clicks=0, sessions=0)])
+        c = db.open_db(self.path)
+        for day, n, u in (("2026-12-01", 40, 31), ("2026-12-09", 9, 8)):       # today too
+            db.upsert(c, "wae_site_totals_daily", {
+                "day": day, "event": "store:ios", "events_count": n, "unique_sessions": u,
+                "engaged_ms_sum": 0})
+            db.upsert(c, "wae_site_daily", {
+                "day": day, "event": "download", "path": "/dl/ios", "target": "ios",
+                "referrer_host": "", "utm_source": "", "utm_campaign": "", "os": "ios",
+                "country": "AE", "events_count": n, "unique_sessions": u, "engaged_ms_sum": 0})
+        c.commit()
+        c.close()
+        for days, n, u in (("7", 0, 0), ("30", 40, 31), ("today", 9, 8)):
+            with self.subTest(days=days):
+                o = server.overview(self.cfg(), days, "public")
+                self.assertEqual(o["metrics"]["website"]["store_clicks"],
+                                 [dict(app, clicks=n, sessions=u)])
+                self.assertEqual((o["kpis"], o["funnel"]), (was[days]["kpis"], was[days]["funnel"]))
+        self.assertEqual({k["key"]: k for k in was["30"]["kpis"]}["intent"]["current"], 5 + 12)
+
     def test_spa_renders_inbound_links_as_text(self):
         with open(os.path.join(HERE, "static", "index.html"), encoding="utf-8") as f:
             html_doc = f.read()

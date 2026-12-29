@@ -383,6 +383,17 @@
       margin: 0;
     }
 
+    .gr-group-h + .gr-group-h {
+      margin-top: 8px;
+    }
+
+    .gr-path {
+      font-family: var(--u-mono);
+      font-size: 11px;
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
     .gr-apart .gr-fill {
       background: var(--u-text-2);
     }
@@ -1032,6 +1043,7 @@
             </div>
             <ol class="gr-bars" id="gr-gh-files"></ol>
           </div>
+          <div class="gr-group gr-apart" id="gr-stores-apart" hidden></div>
           <div id="gr-brew-wrap" hidden>
             <h3 class="gr-subh">Homebrew</h3>
             <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-brew"></table></div>
@@ -1334,7 +1346,7 @@
 
       function isCurrent(b) {
         const o = b && b.live && b.live.public && b.live.public.today;
-        return !!o && "unique_downloads" in o.metrics.downloads && "x_live" in o;
+        return !!o && "unique_downloads" in o.metrics.downloads && "x_live" in o && "store_clicks" in o.metrics.website;
       }
 
       function currentOverview() {
@@ -1467,7 +1479,7 @@
         if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
         switch (k.key) {
           case "visitor_days": return "Daily unique sum";
-          case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl · " + pct(k.download_conversion) + " conv" +
+          case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " desktop /dl · " + pct(k.download_conversion) + " conv" +
             (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " emailed" : "");
           // Each person once a day, as in visitor-days: a longer period adds its days up.
           case "downloads": return [today ? "" : "Daily unique sum", viaHomebrew(k.homebrew)].filter(Boolean).join(" · ");
@@ -1696,7 +1708,7 @@
           }));
       }
 
-      function renderDownloads(dl, f) {
+      function renderDownloads(dl, f, storeClicks) {
         const r = f.tarball_macos_linux_ratio;
         $("gr-tarball").textContent = "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : "");
         const brew = viaHomebrew(dl.homebrew_downloads);
@@ -1707,6 +1719,14 @@
         // A count per release asset, whoever fetched it: beside the downloads, never in them.
         $("gr-gh-files-total").textContent = num(dl.github_release_downloads) + " · not in total";
         renderBars("gr-gh-files", dl.github_release_by_os, "os", "downloads", { labels: OS_NAMES });
+        // A visit to an app store's page: beside the downloads as well, a line for each store.
+        const stores = clear($("gr-stores-apart"));
+        stores.hidden = !(storeClicks || []).length;
+        append(stores, (storeClicks || []).map(function (s) {
+          return el("div", { class: "gr-group-h" },
+            el("h3", { class: "gr-subh" }, s.store + " clicks ", el("code", { class: "gr-path" }, "/dl/" + s.target)),
+            el("span", { class: "gr-card-stat" }, num(s.clicks) + " · not in total"));
+        }));
         const brewList = dl.homebrew || [];
         $("gr-brew-wrap").hidden = !brewList.length;
         renderTable("gr-brew",
@@ -1967,7 +1987,7 @@
         renderTrend("b", "gr-chart-b", "gr-total-b", d, state.seriesB);
         renderFunnel(d.funnel);
         renderWebsite(m.website);
-        renderDownloads(m.downloads, m.fleet);
+        renderDownloads(m.downloads, m.fleet, m.website.store_clicks);
         renderFleet(m.fleet);
         renderRelay(m.relay, d.live);
         renderRetention(m.relay.retention);

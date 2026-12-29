@@ -458,7 +458,8 @@ def overview_kpis(cur, full, prev, stars, x):
         kpi("visitor_days", "Visitor-days", lambda m: m["website"]["visitor_days"]),
         kpi("pageviews", "Pageviews", lambda m: m["website"]["pageviews"]),
         # Website intent (clicks on pill.dev) vs unique downloads (who releases.pill.dev served
-        # a file to): never the same number, never added together.
+        # a file to): never the same number, never added together. An app store's page opened
+        # from pill.dev is in neither (website.store_clicks).
         kpi("intent", "Download intent (website)",
             lambda m: m["website"]["install_command_copies"] + m["website"]["download_clicks"],
             install_copies=w["install_command_copies"], download_clicks=w["download_clicks"],
@@ -493,7 +494,7 @@ def overview_funnel(m):
         {"stage": "Discovery", "detail": "Search clicks · GitHub views",
          "value": investor._search_clicks(m) + investor._gh_views(m)},
         {"stage": "Website", "detail": "Visitor-days", "value": w["visitor_days"]},
-        {"stage": "Intent", "detail": "Install copies · /dl clicks",
+        {"stage": "Intent", "detail": "Install copies · desktop /dl clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
         {"stage": "Downloads", "detail": "Unique downloads",
          "value": m["downloads"]["unique_downloads"]},

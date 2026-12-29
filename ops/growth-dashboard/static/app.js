@@ -189,7 +189,7 @@
     renderFunnel(d.funnel);
     renderWebsite(m.website);
     renderActions(m.website.funnel_actions);
-    renderDownloads(m.downloads, m.fleet);
+    renderDownloads(m.downloads, m.fleet, m.website.store_clicks);
     renderFleet(m.fleet, d.today);
     renderRelay(m.relay, d.live);
     renderRetention(m.relay.retention);
@@ -258,7 +258,7 @@
     if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return "Not synced today";
     switch (k.key) {
       case "visitor_days": return "Daily unique sum";
-      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " /dl · " + pct(k.download_conversion) + " conv" +
+      case "intent": return num(k.install_copies) + " copies · " + num(k.download_clicks) + " desktop /dl · " + pct(k.download_conversion) + " conv" +
         (isNum(k.email_links_sent) && k.email_links_sent > 0 ? " · " + num(k.email_links_sent) + " emailed" : "");
       // Each person once a day, as in visitor-days: a longer period adds its days up.
       case "downloads": return [today ? "" : "Daily unique sum", viaHomebrew(k.homebrew)].filter(Boolean).join(" · ");
@@ -570,7 +570,7 @@
     fill("fa-note", notes.join(" · ")); $("fa-note").hidden = !notes.length;
   }
 
-  function renderDownloads(dl, f) {
+  function renderDownloads(dl, f, storeClicks) {
     var r = f.tarball_macos_linux_ratio;
     fill("tarball", "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : ""));
     var brew = viaHomebrew(dl.homebrew_downloads);
@@ -581,6 +581,13 @@
     // A count per release asset, whoever fetched it: beside the downloads, never in them.
     fill("gh-files-total", num(dl.github_release_downloads) + " · not in total");
     bars("gh-files", dl.github_release_by_os, "os", "downloads", { labels: OS_NAMES });
+    // A visit to an app store's page: beside the downloads as well, a line for each store.
+    var stores = clear($("store-clicks"));
+    storeClicks.forEach(function (s) {
+      stores.appendChild(el("div", { class: "group-h" },
+        el("h3", null, s.store + " clicks ", el("code", null, "/dl/" + s.target)),
+        el("span", { class: "card-total" }, num(s.clicks) + " · not in total")));
+    });
     $("brew-wrap").hidden = !dl.homebrew.length;
     table("brew", ["Cask", "30 days", "90 days", "365 days"], dl.homebrew.map(function (b) {
       return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)];

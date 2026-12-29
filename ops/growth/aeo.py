@@ -7,7 +7,7 @@ Terms:
             `ai_share` = ai / search impressions; `non_ai_*` = max(0, search - ai)
     funnel  pageviews and conversions by page: downloads, copies of an install command or of
             the download link, and emailed download links. Any other copy (a sentence, a
-            snippet) is reading, not a conversion.
+            snippet) is reading, not a conversion, and an app store's page is no download.
     install clicks  presses of a page's button that leads to the home page's download
             section, or that shares the download link. The download that may follow counts
             for `/`, so without them a page that sends people to install looks idle. That
@@ -54,7 +54,7 @@ SOURCES = ("ai", "search", "funnel")
 # An install copy is what report.py counts as one.
 SHARE_CLICK = "target GLOB 'cta:*-share-link'"
 FUNNEL_WHERE = (
-    "(event IN ('pageview', 'download', 'email_link', 'engaged') OR "
+    f"((event IN ('pageview', 'download', 'email_link', 'engaged') AND NOT {report.STORE_CLICK}) OR "
     f"(event = 'copy' AND {report.INSTALL_COPY}) OR "
     "(event = 'click' AND (target IN ('cta:header-download', 'cta:footer-download') OR "
     f"target GLOB 'cta:*-install' OR target GLOB 'cta:*-install-*' OR {SHARE_CLICK})))")

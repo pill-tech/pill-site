@@ -91,6 +91,8 @@ TABLES = {
          "country", "events_count", "unique_sessions", "engaged_ms_sum"),
         ("day", "event", "path", "target", "referrer_host", "utm_source", "utm_campaign", "os",
          "country"), "day"),
+    # Each event's whole day, `*` for all of them. A visit to an app store's page is counted under
+    # `store:<target>` and not under `download` (wae.STORES); wae_site_daily has it as written.
     "wae_site_totals_daily": (
         ("day", "event", "events_count", "unique_sessions", "engaged_ms_sum"),
         ("day", "event"), "day"),

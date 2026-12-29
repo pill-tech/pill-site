@@ -1647,10 +1647,10 @@ def _wae_rows(sql):
         totals = (("click", 22, 20, 0), ("copy", 19, 18, 0), ("demo", 6, 5, 0),
                   ("download", 10, 10, 0), ("engaged", 30, 30, 1800000),
                   ("install_sh", 3, 0, 0), ("outbound", 4, 4, 0), ("pageview", 120, 50, 0))
-        if "blob1 AS event, SUM(" in sql:
+        if " AS event, SUM(" in sql:
             return [{"event": e, "events_count": str(n), "engaged_ms_sum": str(ms)}
                     for e, n, _u, ms in totals]
-        if "blob1 AS event, COUNT(DISTINCT blob12)" in sql:
+        if " AS event, COUNT(DISTINCT blob12)" in sql:
             return [{"event": e, "unique_sessions": str(u)} for e, _n, u, _ms in totals if u]
         if "COUNT(DISTINCT blob12)" in sql:
             return [{"unique_sessions": "55"}]
@@ -2229,6 +2229,7 @@ class TestReport(TmpDir):
         site("2026-12-05", "pageview", 9, 9, utm_source="hn")          # no inbound link: not listed
         site("2026-12-05", "download", 5, 5, utm_source="x", target="mac")
         site("2026-12-05", "download", 1, 1, utm_source="github", target="linux")
+        site("2026-12-05", "download", 30, 30, utm_source="github", target="ios")  # a store's page
         site("2026-12-05", "email_link", 2, 2, utm_source="x", target="hero")
         site("2026-12-05", "email_link", 1, 1, target="download")       # direct, no source
         site("2026-12-05", "click", 50, 40, utm_source="x", target="dl:mac")  # not counted
@@ -2319,6 +2320,9 @@ class TestReport(TmpDir):
              target="linux")
         site("2026-12-05", "download", 1, 1, utm_source="go", utm_campaign="launch",
              target="mac")
+        for store in ("ios", "android"):                                 # no download of a file
+            site("2026-12-05", "download", 30, 30, utm_source="go", utm_campaign="launch",
+                 target=store)
         site("2026-12-05", "email_link", 2, 2, utm_source="x", target="hero")
         site("2026-12-05", "email_link", 1, 1, utm_source="go", utm_campaign="launch",
              target="hero")
@@ -2401,6 +2405,7 @@ class TestReport(TmpDir):
         # A hand-made UTM link, no short link behind it: listed, with no short-link visit.
         site("pageview", 9, utm_source="ph", utm_campaign="product-hunt")
         site("download", 3, os="mac", target="mac", **ph)
+        site("download", 6, target="ios", **ph)                 # its own line, no request
         site("click", 5, os="mac", target="hero-mac:mac", **ph)
         site("click", 4, target="cta:hero-email-submit", **ph)
         site("email_link", 3, target="hero", **ph)
@@ -2440,6 +2445,7 @@ class TestReport(TmpDir):
         self.assertEqual(rows, [
             ("go", "product-hunt", "macOS button", "Hero", "/", "mac", 5),
             ("go", "product-hunt", "Download request, macOS", "Server", "/", "mac", 3),
+            ("go", "product-hunt", "App Store click", "Server", "/", "ios", 6),
             ("go", "product-hunt", "Email submitted", "Hero", "/", "ios", 4),
             ("go", "product-hunt", "Email accepted", "Hero", "/", "ios", 3),
             ("go", "product-hunt", "Email failed", "Hero", "/", "ios", 1),
@@ -2507,7 +2513,7 @@ class TestReport(TmpDir):
                                          re.M))
         self.assertEqual(set(wae.INTENT_FILES), files)
         self.assertEqual({t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "download"},
-                         files | {"linux", "releases"})
+                         files | {"linux", "releases", "ios"})
         # And every named way out and every named button on those pages is a defined action.
         defined = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "outbound"}
         self.assertEqual(set(re.findall(r'data-outbound="([^"]+)"', pages)), defined)
@@ -2522,8 +2528,8 @@ class TestReport(TmpDir):
         # The site rollup is event-agnostic: inbound and email_link rows flow through it.
         for sql in (wae.site_rollup_sql("2026-12-08"), wae.site_sessions_sql("2026-12-08"),
                     wae.site_totals_sql("2026-12-08")):
-            self.assertNotIn("blob1 IN", sql)
-            self.assertNotIn("blob1 =", sql)
+            where = sql.split(" WHERE ")[1]              # no row is left out
+            self.assertNotRegex(where, r"\bblob[13]\b")
 
     def test_pct_delta(self):
         self.assertEqual(report.pct_delta(150, 100), 50.0)
@@ -4751,6 +4757,58 @@ class TestHomeIntent(TmpDir):
                       report.render_md(m))
         # The dashboard and the investor report read metrics(): theirs is as it was.
         self.assertNotIn("home_intent", report.metrics(c, d, d)["website"])
+
+    def test_the_stores_are_the_workers(self):
+        """Its two targets that open a store's page once that has an address, and no file."""
+        with open(os.path.join(HERE, "..", "..", "workers", "site-analytics", "src",
+                               "targets.ts"), encoding="utf-8") as f:
+            found = re.findall(r'^  (\w+): \{[^}]*kind: "override" \}', f.read(), re.M)
+        self.assertEqual(sorted(wae.STORES), sorted(found))
+        self.assertFalse(set(wae.STORES) & set(wae.INTENT_FILES))
+
+    def test_a_store_visit_is_no_download(self):
+        """Through the rollup's own SQL: people are counted once in downloads and once in the
+        store's own figure, whichever of the two they also did."""
+        d, a, b, m, n = self.D1, "a" * 16, "b" * 16, "c" * 16, "d" * 16
+        files = [event(d, "pageview", who=w) for w in (a, b, m, n)] + [
+            event(d, "download", "mac", a), event(d, "download", "linux-x64-deb", a),
+            event(d, "download", "mac", b), event(d, "copy", "hero:brew", b)]
+        stores = [event(d, "download", "ios", a), event(d, "download", "ios", m, os_="ios"),
+                  event(d, "download", "ios", m, os_="ios", path="/dl/ios"),
+                  event(d, "download", "ios", "none", os_="ios", path="/dl/ios")]    # unsalted
+        before = self.sync(files)
+        c = self.sync(files + stores, c=db.open_db(os.path.join(self.tmp.name, "stores.sqlite3")))
+        self.addCleanup(c.close)
+        w0, w = (report.metrics(x, d, d)["website"] for x in (before, c))
+        same = ("download_clicks", "download_sessions", "download_conversion",
+                "install_command_copies", "pageviews", "visitor_days", "outbound_clicks")
+        self.assertEqual({k: w[k] for k in same}, {k: w0[k] for k in same})
+        self.assertEqual((w["download_clicks"], w["download_sessions"], w["download_conversion"]),
+                         (3, 2, 0.5))
+        # The App Store always has its line, 0 included; Google Play once it is opened.
+        app = {"target": "ios", "store": "App Store"}
+        self.assertEqual(w0["store_clicks"], [dict(app, clicks=0, sessions=0)])
+        self.assertEqual(w["store_clicks"], [dict(app, clicks=4, sessions=2)])
+        # Nothing is lost: the day's whole count and the rows by target are as the Worker wrote them.
+        self.assertEqual(c.execute("SELECT events_count FROM wae_site_totals_daily WHERE event = "
+                                   "'*'").fetchone()[0], len(files + stores))
+        self.assertEqual(c.execute("SELECT SUM(events_count) FROM wae_site_daily WHERE event = "
+                                   "'download' AND target = 'ios'").fetchone()[0], 4)
+        # EXP-01 reads neither: the same visitors, the same intent.
+        self.assertEqual(self.rates(c, d, d), self.rates(before, d, d))
+        self.assertEqual(self.rates(c, d, d)["all"], (4, 2, 0.5))
+        # The investor report's Intent step is the same 3 files and 1 copied command.
+        for x in (before, c):
+            step = [s for s in investor.build(x, d, d)["funnel"] if s["stage"] == "Intent"]
+            self.assertEqual(step, [{"stage": "Intent", "value": 4,
+                                     "detail": "install copies + desktop download clicks"}])
+        md = report.render_md(report.build(c, dt.date.fromisoformat(d), 1))
+        self.assertIn("App Store clicks (/dl/ios, not in downloads): **4** (2 visitor-days)", md)
+        self.assertNotIn("Google Play", md)
+        both = self.sync(files + stores + [event(d, "download", "android", n, os_="android")], c=c)
+        w = report.metrics(both, d, d)["website"]
+        self.assertEqual((w["download_clicks"], w["store_clicks"][1]), (3, {
+            "target": "android", "store": "Google Play", "clicks": 1, "sessions": 1}))
 
     # One window against another -----------------------------------------------------------
 

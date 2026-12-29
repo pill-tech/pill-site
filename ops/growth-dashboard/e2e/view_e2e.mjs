@@ -103,7 +103,8 @@ const look = (frame) => frame.evaluate(() => {
     tab: text(document.querySelector('#gr-seg-b [data-series="downloads"]')), chart: text($("gr-total-b")), readout: text(document.querySelector("#gr-chart-b .u-chart-readout")),
     funnel: step && [text(step.querySelector(".gr-bar-lbl > span")), text(step.querySelector(".gr-bar-val"))],
     card: [text($("gr-dl-h")), text($("gr-dl-total"))], os: bars("gr-by-os"), arch: bars("gr-by-arch"), format: bars("gr-by-format"), tarball: text($("gr-tarball")),
-    github: [text($("gr-gh-files-total")), bars("gr-gh-files")], ink: ["gr-by-os", "gr-gh-files"].map((id) => { const f = document.querySelector(`#${id} .gr-fill`); return f && getComputedStyle(f).backgroundColor; }), labels: [...document.querySelectorAll(".gr-kpi-lbl")].map(text), page: document.body.innerText,
+    github: [text($("gr-gh-files-total")), bars("gr-gh-files")], stores: [...document.querySelectorAll("#gr-stores-apart > .gr-group-h")].map((g) => [...g.children].map(text).join("|")),
+    intent: text([...document.querySelectorAll(".gr-kpi")].find((k) => text(k.querySelector(".gr-kpi-lbl")) === "Download intent (website)").querySelector(".gr-kpi-sub")), ink: ["gr-by-os", "gr-gh-files"].map((id) => { const f = document.querySelector(`#${id} .gr-fill`); return f && getComputedStyle(f).backgroundColor; }), labels: [...document.querySelectorAll(".gr-kpi-lbl")].map(text), page: document.body.innerText,
     over: document.documentElement.scrollWidth - innerWidth, cut,
   };
 });
@@ -141,7 +142,8 @@ function told(o) {
   const brew = dl.homebrew_downloads ? num(dl.homebrew_downloads) + " via Homebrew" : "";
   const words = (...w) => w.filter(Boolean).join(" · "), list = (key, by) => dl[key].map((x) => `${(by === "os" && OS[x.os]) || x[by] || "unknown"} ${num(x.downloads)}`).join("|");
   return { total, brew, sub: words("Daily unique sum", brew), card: words("Total " + total, brew), os: list("by_os", "os"), arch: list("by_arch", "arch"), format: list("by_format", "format"),
-    tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `${num(dl.github_release_downloads)} · not in total|${list("github_release_by_os", "os")}` };
+    tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `${num(dl.github_release_downloads)} · not in total|${list("github_release_by_os", "os")}`,
+    stores: o.metrics.website.store_clicks.map((s) => `${s.store} clicks /dl/${s.target}|${num(s.clicks)} · not in total`).join(), intent: `${num(o.metrics.website.install_command_copies)} copies · ${num(o.metrics.website.download_clicks)} desktop /dl · ` };
 }
 // And of the X account. A count nobody read is a dash; how it moved says from which day.
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -178,6 +180,7 @@ for (const mode of ["dark", "light"]) {
       v.funnel.join("|") === `Unique downloads|${month.total}` && v.card.join("|") === `Unique downloads|${month.card}`, v);
     check(`${name}: the splits are the dataset's`, v.os === month.os && v.arch === month.arch && v.format === month.format && v.tarball.startsWith(month.tarball), v);
     check(`${name}: GitHub's files stay apart, a tone back`, v.github.join("|") === month.github && (!v.ink[0] || !v.ink[1] || v.ink[0] !== v.ink[1]), [v.github, v.ink]);
+    check(`${name}: App Store clicks stand apart, and intent is desktop alone`, month.stores.startsWith("App Store clicks /dl/ios|") && v.stores.join() === month.stores && v.intent.startsWith(month.intent), [v.stores, v.intent, month.stores, month.intent]);
     check(`${name}: no count of requests`, !REQUESTS.test(v.page), v.page.match(REQUESTS));
     check(`${name}: the other KPIs as they were`, v.labels.join("|") === "Visitor-days|Pageviews|Download intent (website)|Unique downloads|Monthly active installs|GitHub stars|X followers|Remote hubs, monthly|Hub D30 retention", v.labels);
     check(`${name}: the page fits, and no KPI or download text is cut`, v.over <= 0 && v.cut.length === 0, [v.over, v.cut]);
@@ -217,10 +220,11 @@ for (const mode of ["dark", "light"]) {
   }
 }
 
-// A dataset from before unique downloads (it counted requests) or the X account: still drawn, and read again as
+// A dataset from before unique downloads (it counted requests), the App Store or the X account: still drawn, and read again as
 // the View opens.
 const each = (o, change) => { for (const set of [o.scopes, o.live]) for (const scope of Object.values(set)) for (const w of Object.values(scope)) change(w); return o; };
 for (const [what, change] of [["unique downloads", (o) => { delete o.metrics.downloads.unique_downloads; }],
+  ["the App Store's clicks", (o) => { delete o.metrics.website.store_clicks; }],
   ["the X account", (o) => { delete o.metrics.discovery.x; delete o.x_live; o.kpis = o.kpis.filter((k) => k.key !== "x_followers"); }]]) {
   const { page, frame } = await open(960, "dark", each(structuredClone(DATA.overview), change));
   await page.waitForFunction(() => window.said.runs.length > 0, { timeout: 5000 }).catch(() => {});

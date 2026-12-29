@@ -35,7 +35,8 @@ import re
 
 from . import db
 from .ghassets import parse_gh_asset
-from .wae import EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS, TO_DATE, download_segments
+from .wae import (EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS, STORES, TO_DATE, download_segments,
+                  store_event)
 from .net import GrowthError, parse_day
 
 SCOPES = ("public", "all")
@@ -77,6 +78,8 @@ FUNNEL_ACTIONS = (
     ("download", "linux-arm64-deb", "Download request, Linux ARM64 .deb", "Server"),
     ("download", "linux-arm64-rpm", "Download request, Linux ARM64 .rpm", "Server"),
     ("download", "linux-arm64-appimage", "Download request, Linux ARM64 AppImage", "Server"),
+    # Sent on to the App Store's page: a line of its own, in no count of download requests.
+    ("download", "ios", "App Store click", "Server"),
 ) + tuple(row for slot, prefix in (("Hero", "hero-{}"), ("Download", "dl")) for row in (
     # The Linux packages: opening them is a look at the six files, a press on one asks for it. Neither
     # is homepage download intent (wae.py): only the Worker's own `download` rows above are.
@@ -127,6 +130,9 @@ _NEW_DOWNLOAD = f"{_ARTIFACT} AND ua_version IN {_NON_HUB}"
 # `text`, `code_snippet` or `pill_cli`: a sentence or a command for a hub already installed.
 INSTALL_COPY = ("(target LIKE '%install%' OR target LIKE '%brew%' OR "
                 "target = 'download_link' OR target LIKE '%:download_link')")
+# A `download` row of wae_site_daily that is a visit to an app store's page (wae.STORES), so no
+# download of a file: left out wherever those rows are counted as downloads.
+STORE_CLICK = ("(event = 'download' AND target IN (" + ", ".join(f"'{t}'" for t in STORES) + "))")
 # An inbound "campaign" that is a scanner's probe (/github/.env, /x/wp-login.php), never a
 # link someone shared. The site Worker (inbound.ts validCampaign) refuses most of these now;
 # the days it stored before, and what still comes in as ?utm_campaign=, are dropped here.
@@ -387,8 +393,13 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "top_ctas": top_site("target", "click"),
         "copy_clicks": evn("copy"), "install_command_copies": _n(install_copies),
         "outbound_clicks": evn("outbound"), "top_outbound": top_site("target", "outbound", limit=5),
+        # Files for a computer. A visit to an app store's page is in none of the three.
         "download_clicks": evn("download"), "download_sessions": evn("download", "sessions"),
         "download_conversion": ratio(evn("download", "sessions"), pv_sessions),
+        # The App Store always has its line; another store once somebody opened its page.
+        "store_clicks": [{"target": t, "store": name, "clicks": evn(store_event(t)),
+                          "sessions": evn(store_event(t), "sessions")}
+                         for t, name in STORES.items() if t == "ios" or evn(store_event(t))],
         "install_sh_fetches": evn("install_sh"), "install_ps1_fetches": evn("install_ps1"),
         # Inbound short links (pill.dev/x, /github...) and emailed download links (site worker).
         # Scanner probes left out, as in the tables below.
@@ -685,7 +696,7 @@ def inbound_probes(conn, s, e):
 
 def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
     """Per inbound short link: its clicks, then what visitors who arrived through it went
-    on to do (pageviews, /dl downloads, emailed links).
+    on to do (pageviews, /dl downloads but for the app stores', emailed links).
 
     A link is a (target, utm_source) pair seen on an `inbound` row in the window, shown
     by its slug (the target). Its later activity is attributed by its utm_source, so a
@@ -713,7 +724,7 @@ def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
         after = {(r["event"], r["k"]): r for r in _rows(
             conn, f"SELECT event, utm_source k, SUM(events_count) n, SUM(unique_sessions) u FROM "
             f"wae_site_daily WHERE event IN ('pageview', 'download', 'email_link') AND utm_source "
-            f"IN ({marks}) AND day BETWEEN ? AND ? GROUP BY event, utm_source",
+            f"IN ({marks}) AND NOT {STORE_CLICK} AND day BETWEEN ? AND ? GROUP BY event, utm_source",
             tuple(srcs) + w)}
 
     def got(event, src, field="n"):
@@ -731,7 +742,8 @@ def inbound_links(conn, s, e, limit=INBOUND_LIMIT):
 def inbound_campaigns(conn, start, end, limit=CAMPAIGN_LIMIT):
     """Per inbound link and campaign: /x and /x/launch, /via/acme, /go/talk-berlin each
     get a row with their clicks, then what visitors who arrived through exactly that
-    (utm_source, utm_campaign) did next (pageviews, /dl downloads, emailed links).
+    (utm_source, utm_campaign) did next (pageviews, /dl downloads but for the app stores',
+    emailed links).
 
     A row is a (target, utm_source, utm_campaign) seen on an `inbound` row in the window;
     the bare link (no campaign) only counts untagged visits, so the rows of one slug add
@@ -752,7 +764,7 @@ def inbound_campaigns(conn, start, end, limit=CAMPAIGN_LIMIT):
         after = {(r["event"], r["k"], r["c"]): r for r in _rows(
             conn, f"SELECT event, utm_source k, utm_campaign c, SUM(events_count) n, "
             f"SUM(unique_sessions) u FROM wae_site_daily WHERE event IN ('pageview', 'download', "
-            f"'email_link') AND utm_source IN ({marks}) AND day BETWEEN ? AND ? "
+            f"'email_link') AND utm_source IN ({marks}) AND NOT {STORE_CLICK} AND day BETWEEN ? AND ? "
             f"GROUP BY event, utm_source, utm_campaign", tuple(srcs) + w)}
 
     def got(event, src, camp, field="n"):
@@ -782,7 +794,7 @@ def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
       actions    every defined action, in order: event, target, action, placement
       campaigns  the pairs, most short-link visits first (`campaigns_total` counts them all)
       totals     per pair and os: short-link visits, home and all-page views, download
-                 requests, emails accepted
+                 requests (an app store's page is none), emails accepted
       rows       per pair, page, os and action: its count (only those that happened)
 
     Counts are events, never people; no line follows one visitor to the next. A pair whose
@@ -791,10 +803,10 @@ def funnel_actions(conn, start, end, limit=FUNNEL_CAMPAIGN_LIMIT):
     w = (start, end)
     totals, rows = {}, []
     for r in _rows(
-            conn, "SELECT utm_source s, utm_campaign c, os, event, path = '/' home, "
+            conn, f"SELECT utm_source s, utm_campaign c, os, event, path = '/' home, "
             "SUM(events_count) n FROM wae_site_daily WHERE (event IN ('pageview', 'download', "
-            "'email_link') OR (event = 'inbound' AND target != '')) AND day BETWEEN ? AND ? "
-            "GROUP BY s, c, os, event, home", w):
+            f"'email_link') OR (event = 'inbound' AND target != '')) AND NOT {STORE_CLICK} AND "
+            "day BETWEEN ? AND ? GROUP BY s, c, os, event, home", w):
         if is_probe(r["c"]):
             continue
         t = totals.setdefault((r["s"] or "", r["c"] or "", r["os"] or "other"), {
@@ -1152,7 +1164,7 @@ def render_md(m):
 
     out += ["## 2. Website (pill.dev)", "",
             _table(["Pageviews", "Visitor-days", "Avg engaged", "Median engaged", "Demo",
-                    "Install copies", "Outbound", "/dl conversion"], [[
+                    "Install copies", "Outbound", "Desktop /dl conversion"], [[
                         fmt(w["pageviews"]), fmt(w["visitor_days"]),
                         fmt(w["engaged_avg_ms"], "ms"),
                         fmt(w["engaged_median_ms"], "ms"), fmt(w["demo_interactions"]),
@@ -1189,6 +1201,9 @@ def render_md(m):
     if w.get("email_links_sent"):
         out.append(f"Email links sent: **{fmt(w['email_links_sent'])}** "
                    f"({fmt(w['email_link_sessions'])} visitor-days)\n")
+    out += [f"{x['store']} clicks (/dl/{x['target']}, not in downloads): "
+            f"**{fmt(x['clicks'])}** ({fmt(x['sessions'])} visitor-days)\n"
+            for x in w["store_clicks"]]
     if w["top_ctas"]:
         out += ["Top CTAs:", "", _table(["Target", "Clicks"], [
             [x["target"], fmt(x["events"])] for x in w["top_ctas"]])]

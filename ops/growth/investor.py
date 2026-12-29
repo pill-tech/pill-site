@@ -162,7 +162,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         {"stage": "Discovery", "detail": "search clicks + GitHub views",
          "value": _search_clicks(cur) + _gh_views(cur)},
         {"stage": "Website", "detail": "visitor-days", "value": w["visitor_days"]},
-        {"stage": "Intent", "detail": "install copies + download clicks",
+        {"stage": "Intent", "detail": "install copies + desktop download clicks",
          "value": w["install_command_copies"] + w["download_clicks"]},
         {"stage": "Downloads", "detail": "unique downloads, hub auto-updates left out",
          "value": dl["unique_downloads"]},

@@ -147,6 +147,8 @@ class TestOpportunities(Store):
         self.funnel(day(1), "/integrations/github/", "hero", email_link=1)
         self.funnel(day(1), "/integrations/github/", "cta:x", click=9)
         self.funnel(day(1), "/dl/mac", "mac", download=5)              # no page known
+        for page in ("/integrations/github/", "/dl/ios"):              # an app store's page
+            self.funnel(day(1), page, "ios", download=70)
         r = by_page(self.build()["top_ai_pages"])["/integrations/github/"]
         self.assertEqual({k: r[k] for k in ("pageviews", "downloads", "copies", "email_links",
                                             "conversions", "conversion_rate", "engaged_avg_ms")}, {

@@ -85,6 +85,9 @@ def main():
                 ("pageview", 2048, 1900, {"utm_source": "x"}),
                 ("pageview", 12, 11, {"utm_source": "newsletter"}),
                 ("download", 87, 80, {"utm_source": "x", "target": "mac"}),
+                # Its App Store visits: a line of the funnel actions, in no download figure.
+                ("download", 57, 51, {"utm_source": "via", "utm_campaign": "acme",
+                                      "target": "ios"}),
                 ("email_link", 5, 5, {"utm_source": "x", "target": "hero"}),
                 # Funnel actions: a short-link campaign and a hand-made UTM pair.
                 ("click", 7, 7, {"utm_source": "via", "utm_campaign": "acme",
@@ -98,6 +101,9 @@ def main():
                                 "target": "download:download_link"})):
             t.db.upsert(c, "wae_site_daily", dict(site, day="2026-12-03", event=event,
                                                   events_count=n, unique_sessions=u, **kw))
+        t.db.upsert(c, "wae_site_totals_daily", {
+            "day": "2026-12-03", "event": "store:ios", "events_count": 57, "unique_sessions": 51,
+            "engaged_ms_sum": 0})
         # Multi-row bar lists whose values differ in width (36 / 1,234 / 9), so the
         # layout checks compare rows instead of measuring a single one. Three people took two
         # files: 1,246 on the day, not the rows' 1,249, and never their 4,996 requests.

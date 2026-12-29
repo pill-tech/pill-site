@@ -165,6 +165,7 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 .group-h { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; }
 .group-h:not(:last-child) { margin-bottom: 8px; }
 .group-h h3 { margin: 0; }
+.group-h code { font-size: 12px; font-weight: 400; margin-left: 4px; }
 .apart .bars li { color: var(--muted); }
 .apart .track rect.fg { fill: var(--muted); }
 /* Funnel actions: three filters beside the title, five totals, then the table. */

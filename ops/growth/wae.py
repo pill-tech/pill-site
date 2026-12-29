@@ -59,6 +59,11 @@ for a file or copied an install command from a named box (I), and those with eit
 P + I - U is how many did both, so nobody is counted twice for two clicks, and a request
 whose pageview never arrived is left out. Only the three counts are stored.
 
+An app store's page opened through /dl/ios or /dl/android (STORES) is no download of a file. The
+site Worker writes it as a `download` row, and wae_site_daily keeps that row as written. In the
+day's totals it is an event of its own (store_event), split off in the SQL and not by
+subtraction: somebody who asked for the Mac file and opened the App Store is one visitor of each.
+
 Unique downloads (downloads_sql) are one read a day: which client, by its day hash, fetched
 what, each pair once. They are counted here and not in SQL so that the total and every split
 come from the same rows: somebody who fetched ten files is one person in all of them, and no
@@ -117,6 +122,8 @@ SALTED = "blob12 NOT IN ('', 'none')"
 INTENT_FILES = ("mac", "linux-x64-deb", "linux-x64-rpm", "linux-x64-appimage",
                 "linux-arm64-deb", "linux-arm64-rpm", "linux-arm64-appimage")
 INTENT_COPIES = ("hero:brew", "hero:install_sh", "download:brew", "download:install_sh")
+# The /dl/ targets that open an app store's page (workers/site-analytics/src/targets.ts), and the store.
+STORES = {"ios": "App Store", "android": "Google Play"}
 # utm_medium of paid traffic, beside anything that starts with "paid". The rest, untagged
 # visits included, is organic.
 PAID_MEDIUMS = ("cpc", "ppc", "cpm", "cpv", "cpa", "display", "banner", "retargeting",
@@ -213,9 +220,22 @@ def site_sessions_sql(day, limit=PAGE, offset=0):
             + _page(limit, offset))
 
 
+def store_event(target):
+    """The event a store's page has in wae_site_totals_daily: no name the Worker writes has a colon."""
+    return f"store:{target}"
+
+
+def _total_event():
+    """The event a row counts under in the day's totals: its own, but for a visit to a store."""
+    sql = "blob1"
+    for target in STORES:
+        sql = f"if(blob1 = 'download' AND blob3 = '{target}', '{store_event(target)}', {sql})"
+    return sql
+
+
 def site_totals_sql(day, by_event=True, limit=PAGE, offset=0):
     if by_event:
-        return (f"SELECT blob1 AS event, SUM(_sample_interval) AS events_count, "
+        return (f"SELECT {_total_event()} AS event, SUM(_sample_interval) AS events_count, "
                 f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
                 f"WHERE {one_day(day)} GROUP BY event ORDER BY event" + _page(limit, offset))
     return (f"SELECT SUM(_sample_interval) AS events_count, "
@@ -225,7 +245,7 @@ def site_totals_sql(day, by_event=True, limit=PAGE, offset=0):
 
 def site_total_sessions_sql(day, by_event=True, limit=PAGE, offset=0):
     if by_event:
-        return (f"SELECT blob1 AS event, COUNT(DISTINCT blob12) AS unique_sessions "
+        return (f"SELECT {_total_event()} AS event, COUNT(DISTINCT blob12) AS unique_sessions "
                 f"FROM {dataset(SITE)} WHERE {SALTED} AND {one_day(day)} GROUP BY event "
                 f"ORDER BY event" + _page(limit, offset))
     return (f"SELECT COUNT(DISTINCT blob12) AS unique_sessions FROM {dataset(SITE)} "

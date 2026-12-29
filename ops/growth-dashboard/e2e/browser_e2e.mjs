@@ -538,7 +538,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   let fa = await actions();
   check("funnel actions: header", fa.head.join("|") === "Source|Campaign|Action|Placement|Count", fa.head);
   check("funnel actions: all campaigns lists only what happened, short link and hand-made UTM alike",
-    ["via|acme|Email submitted|Hero|7", "via|acme|Email failed|Hero|2", "via|acme|Discord|Support|4", "ph|product-hunt|Link copied|Download|6"].every((r) => fa.rows.includes(r)) &&
+    ["via|acme|Email submitted|Hero|7", "via|acme|Email failed|Hero|2", "via|acme|Discord|Support|4", "via|acme|App Store click|Server|57", "ph|product-hunt|Link copied|Download|6"].every((r) => fa.rows.includes(r)) &&
       !fa.rows.some((r) => /\|0$/.test(r)), fa.rows);
   check("funnel actions: inside its card", fa.inside, fa);
   await page.select("#fa-campaign", JSON.stringify(["via", "acme"]));
@@ -582,6 +582,8 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
       card: [document.getElementById("dl-h").textContent, text(document.getElementById("dl-total"))],
       tarball: document.getElementById("tarball").textContent, format: list("by-format"),
       relay: facts("relay-facts"), os: list("by-os"), gh: list("gh-files"), page: document.getElementById("main").innerText,
+      stores: [...document.querySelectorAll("#store-clicks .group-h")].map((g) => [...g.children].map((n) => n.textContent).join("|")),
+      intent: text([...document.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label").textContent === "Download intent (website)").querySelector(".kpi-sub")),
       ghTotal: document.getElementById("gh-files-total").textContent, links: document.getElementById("inbound-campaigns").innerText + document.getElementById("fa-campaign").innerText,
     };
   });
@@ -592,6 +594,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   check("downloads: split by system and format, no bar above the total", c1.os.join("|") === "Linux 1,234|macOS 36|Windows 9" && c1.format.join("|") === "tar.gz 1,234|dmg 36|zip 9" &&
     c1.tarball === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", c1);
   check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206/.test(c1.page) && !c1.page.includes("1,279"), c1.page.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
+  check("downloads: App Store clicks stand apart, in no download figure", c1.stores.join() === "App Store clicks /dl/ios|57 · not in total" && c1.intent.includes(" 12 desktop /dl · "), [c1.stores, c1.intent]);
   check("downloads: GitHub's files stand apart with their own sum", c1.ghTotal === "17 · not in total" && c1.gh.join("|") === "macOS 11|Linux 6", c1);
   check("relay: no tunnels per pair in Public", c1.relay["Tunnels per pair"] === "—" && !("Pair to tunnel" in c1.relay), c1.relay);
   check("inbound: a scanner's probe is no campaign", !c1.links.includes(".env"), c1.links);

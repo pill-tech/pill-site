@@ -215,6 +215,9 @@ class TestLinkStats(Base):
             for event, target in (("inbound", "x"), ("pageview", "")):
                 db.upsert(c, "wae_site_daily", dict(row, day=day, event=event, target=target,
                                                     events_count=n, unique_sessions=n))
+        for target, n in (("ios", 6), ("mac", 2)):         # the App Store's page is no download
+            db.upsert(c, "wae_site_daily", dict(row, day="2026-12-09", event="download",
+                                                target=target, events_count=n, unique_sessions=n))
         c.commit()
         c.close()
         s = views.link_stats(cfg)
@@ -222,7 +225,7 @@ class TestLinkStats(Base):
                          {"today": [5], "7d": [12], "30d": [23], "90d": [23], "all": [36]})
         self.assertEqual(s["windows"]["today"], [{
             "slug": "x", "campaign": "launch", "clicks": 5, "click_sessions": 5, "pageviews": 5,
-            "visitor_days": 5, "downloads": 0, "email_links": 0}])
+            "visitor_days": 5, "downloads": 2, "email_links": 0}])
         self.assertEqual((s["today"], s["synced_today"], s["synced_at"]),
                          ("2026-12-09", True, "2026-12-09T03:16:00+00:00"))
         late = views.link_stats(self.cfg(today=dt.date(2026, 12, 10)))
