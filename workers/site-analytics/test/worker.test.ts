@@ -362,9 +362,13 @@ test("/dl/ios and /dl/android: outbound until their store override is set", asyn
   await plain.run(dl("/dl/ios"));
   await plain.run(dl("/dl/android"));
   assert.deepEqual(plain.points.map((p) => p.indexes[0]), ["outbound", "outbound"]);
-  const live = harness({ DL_IOS_URL: "https://apps.apple.com/app/id1", DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill" });
-  const r = await live.run(dl("/dl/ios"));
-  assert.equal(r.headers.get("location"), "https://apps.apple.com/app/id1");
+  const live = harness({ DL_IOS_URL: "https://apps.apple.com/app/id6851017535", DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill" });
+  // The campaign is counted here and never handed on to the store.
+  const r = await live.run(dl("/dl/ios?utm_source=x&utm_campaign=launch"));
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), "https://apps.apple.com/app/id6851017535");
+  assert.equal(blob(live.points[0], 3), "ios");
+  assert.equal(blob(live.points[0], 5), "x");
   await live.run(dl("/dl/android"));
   assert.deepEqual(live.points.map((p) => p.indexes[0]), ["download", "download"]);
 });

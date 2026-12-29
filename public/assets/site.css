@@ -536,7 +536,7 @@ footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-to
 .ledger .checks{display:flex;justify-content:space-between;gap:12px;margin:18px 0 0;font-size:inherit;font-weight:560;color:var(--fg)}
 .ledger .checks b{font-weight:inherit}
 /* The download: four pills, the same in the hero and in the download field, two by two: macOS and Linux (the one for this machine filled, dl.js; the
-   other drawn in outline) over the two stores, coming soon. macOS is one file. Linux is six, so its button is the <summary> of a <details> (.pkg) that
+   other drawn in outline) over the two stores. macOS is one file. Linux is six, so its button is the <summary> of a <details> (.pkg) that
    opens them right under it, as wide as the row, and what stands below makes room.
    So .pkg spans the row, its button standing in the second place by the row's own measures (--lx-x, --lx-w), and macOS stands over it in the first. It is
    plain grid, so it opens the same in every browser, with or without script. In a phone's window macOS and Linux take a line each. */
@@ -558,12 +558,18 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 .hero .dl-row .os.dose{background:var(--signal);border-color:var(--signal);color:#121311}
 @media(hover:hover){.dl-row .os:hover{transform:translateY(-2px)}}
 .dl-row .os:active{transform:scale(.98)}
-/* The stores are not pressed, so they stand lower and quieter than the two that are. */
-.dl-row .dl-store{gap:.5em;min-height:42px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
+/* The stores stand lower and quieter than the two over them: the phone app needs one of those first. One still to come is a flat tone and is not
+   pressed. One that is out (.dl-store-live) is a link: the second buttons' line (.ml-copy) on the page's own ground, its words in full tone. */
+.dl-row .dl-store{gap:.5em;min-height:48px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
 .dl-ico{color:var(--fg);opacity:.82}
 .dl-store-t{display:grid;gap:1px;text-align:left}
-.dl-store-t small{font-size:11px;font-weight:500;color:var(--dim);letter-spacing:.01em}
-.dl-store-t b{font-size:13.5px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
+.dl-store-t small{font-size:13px;font-weight:500;color:var(--dim);letter-spacing:.01em}
+.dl-store-t b{font-size:15px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
+.dl-row .dl-store-live{border:1px solid color-mix(in srgb,var(--fg) 52%,transparent);background:none;color:var(--fg);-webkit-tap-highlight-color:transparent;transition:border-color .2s,transform .18s}
+.dl-store-live :is(.dl-ico,b){opacity:1}
+.dl-row .dl-store-live:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media(hover:hover){.dl-row .dl-store-live:hover{border-color:var(--fg)}}
+.dl-row .dl-store-live:active{transform:scale(.98)}
 /* The packages: one card, a step of tone off the page, on the row's two edges, as the card that sends the link is. A column for each kind of processor,
    three files in each, then how to tell which one it is. The filled button over them is the one dose, so the files are quiet capsules, a step lighter
    than the card in both themes. The card stands nearer its own button than the stores under it, which are not part of the choice.
@@ -609,6 +615,8 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
   .pkg-arch .pkg-h,.pkg-panel .pkg-cpu,.pkg-out{padding-inline:14px}
 }
 @container (max-width:439px){.pkg-file svg{display:none}}
+/* On the narrowest phones half a row is 140px: the names of the stores draw in, to keep clear of the pill's round ends. */
+@container (max-width:319px){.dl-row .dl-store{gap:.35em}.dl-store-t small{font-size:12px;letter-spacing:0}.dl-store-t b{font-size:14px}}
 /* On a phone the line is two, and one filled to its end would break "64-bit" at its hyphen: two even ones do not. */
 @media(max-width:599px){.pkg-panel .pkg-cpu{text-wrap:balance}}
 /* In the hero the row stands under the words and clear of the field; the film's link is the line under it. */
@@ -782,7 +790,7 @@ html.is-away.can-send .ml-box.open{--ml-panel:block}
 /* Both start at the same height, so the heading holds still while the box opens. */
 #download .split{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
 /* On this field's own ground the stores and the open box keep the step in tone they have on the page, in both themes. */
-#download :is(.dl-store,.pkg-panel),.is-away #download .ml-panel{background:light-dark(#eeede8,#252626)}
+#download :is(.dl-store:not(.dl-store-live),.pkg-panel),.is-away #download .ml-panel{background:light-dark(#eeede8,#252626)}
 #download .pkg-panel{--file:light-dark(#fff,#353636);--file-over:light-dark(#e1e0db,#474844)}
 /* Beside the heading, the row stands level with its letters. */
 @media(min-width:1180.02px){#download .install{padding-top:calc(min(2.93vw,46px) - 27.5px)}}

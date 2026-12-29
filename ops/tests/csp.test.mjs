@@ -15,11 +15,11 @@ import {fileURLToPath} from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shipped = readFileSync(join(root, 'public', '_headers'), 'utf8');
 
-/** A copy of the site (no workers, no .git) with `_headers` rewritten, checked with --check. */
+/** A copy of the site (no workers but the one file the build reads, no .git) with `_headers` rewritten, checked with --check. */
 function check(headers) {
   const dir = mkdtempSync(join(tmpdir(), 'pill-csp-'));
   try {
-    for (const part of ['src', 'public', 'ops']) cpSync(join(root, part), join(dir, part), {recursive: true});
+    for (const part of ['src', 'public', 'ops', 'workers/site-analytics/wrangler.toml']) cpSync(join(root, part), join(dir, part), {recursive: true});
     writeFileSync(join(dir, 'public', '_headers'), headers);
     const run = spawnSync(process.execPath, [join(dir, 'ops', 'build-flagship.mjs'), '--check'], {encoding: 'utf8'});
     return {status: run.status, out: run.stdout + run.stderr};

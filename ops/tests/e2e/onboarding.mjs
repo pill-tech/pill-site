@@ -108,6 +108,8 @@ async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = 
   const since = mark => events.slice(mark).filter(e => !['scroll', 'engaged', 'pageview'].includes(e.event)).map(e => `${e.event} ${e.target}`);
   return {name, d, ctx, page, events, posts, away, tabs, errors, seen, settle, since, answer: a => { answer = a; }, mark: () => events.length};
 }
+// The stores that are out: a pill that is a link, by the /dl/ name it asks for. One still to come is a plain <span>, and is not here.
+const STORES = [...readFileSync(join(root, 'public/index.html'), 'utf8').matchAll(/<a class="dl-store dl-store-live" id="hero-([a-z]+)"/g)].map(m => m[1]);
 const PACKAGES = ['x64', 'arm64'].flatMap(cpu => ['deb', 'rpm', 'appimage'].map(kind => `linux-${cpu}-${kind}`));
 const active = page => page.evaluate(() => { const a = document.activeElement; return a.id || a.className || a.tagName; });
 const shot = (o, sel, file) => o.page.locator(sel).first().screenshot({path: join(OUT, file + '.png'), animations: 'disabled'});
@@ -144,8 +146,8 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       check(`${name}: ${where} the card does not repeat its button`, !await seen(`${where} .ml-lead`));
       check(`${name}: ${where} keeps the focus on its button`, /ml-open/.test(await active(page)), await active(page));
     }
-    const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button,#download summary')].filter(e => e.offsetParent && e.checkVisibility()).map(e => e.textContent.trim()));
-    check(`${name}: in the download field the row comes first, then the box, then help`, order.join('|') === 'macOS|Choose Linux package|Send to my computer|Email me the link|Copy link|Setup help|Join the Pill Discord', order);
+    const order = await page.evaluate(() => [...document.querySelectorAll('#download a,#download button,#download summary')].filter(e => e.offsetParent && e.checkVisibility()).map(e => (e.querySelector('.dl-store-t b') || e).textContent.trim()));
+    check(`${name}: in the download field the row comes first, then the box, then help`, order.join('|') === 'macOS|Choose Linux package|' + STORES.map(s => ({ios: 'App Store|', android: 'Google Play|'})[s]).join('') + 'Send to my computer|Email me the link|Copy link|Setup help|Join the Pill Discord', order);
   }
   const fit = await page.evaluate(() => {
     const out = [], w = document.documentElement.clientWidth;
@@ -155,7 +157,7 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
       const r = e.getBoundingClientRect();
       if (r.width && (r.left < -0.5 || r.right > w + 0.5)) out.push(`${e.className || e.tagName} leaves the page`);
       if (e.matches('a,button,summary,.dl-store') && e.scrollWidth > e.clientWidth + 1) out.push(`${e.textContent.trim()} is cut`);
-      if (e.matches('.ml-open,.ml-in,.ml-go,.ml-copy,.ml-share,.dl-row .os') && r.height < 47.9) out.push(`${e.className} is ${r.height}px tall`);
+      if (e.matches('.ml-open,.ml-in,.ml-go,.ml-copy,.ml-share,.dl-row :is(.os,.dl-store)') && r.height < 47.9) out.push(`${e.className} is ${r.height}px tall`);
       if (e.matches('.dl-help a,.foot a:not(.brand)') && r.height < 43.9) out.push(`${e.textContent.trim()} is ${r.height}px tall`);
     }
     return out;
@@ -204,7 +206,7 @@ for (const name of ['iphone', 'iphone-320', 'iphone-side', 'android', 'unknown-n
     const of = w => Object.fromEntries(['.ml-in', '.ml-go', '.ml-copy', '.ml-share'].map(s => [s.slice(4), box(`${w} ${s}`)]));
     return {h1: box('.hero h1+p'), lead: words('.hero .ml-lead'), note: words('.hero .ml-note'), film: box('.hero .try'), hero: of('.hero'), download: of('#download'),
       meta: words('#download .dl-lead .meta'), dl: ['.ml-lead', '.ml-note', '.dl-files', '.dl-help'].map(s => words('#download ' + s)[0]),
-      pills: [...document.querySelectorAll('#download .dl-row :is(.os,.dl-store)')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; }), help: box('#download .dl-help a:last-child')};
+      pills: [...document.querySelectorAll('#download .dl-row .os'), ...document.querySelectorAll('#download .dl-store')].map(e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; }), help: box('#download .dl-help a:last-child')};
   });
   const mid = ([a, b]) => (a + b) / 2, near = (a, b, by = 0.6) => Math.abs(a - b) <= by, c = mid(got.h1);
   check(`${id}: hero words, field, note and film share one middle`, near(mid(got.lead), c, 1.5) && near(mid(got.hero.in), c, 1.5) && near(mid(got.note), c, 1.5) && near(mid(got.film), c, 1.5), got);
@@ -426,8 +428,58 @@ job('links', async () => {
   const n = s.mark();
   await s.page.click('.facts a[href*=discord]'); await s.settle();
   check('Support names Discord', s.since(n).join() === 'outbound support:discord', s.since(n));
+  const get = s.mark();
+  await s.page.click('#support-ios'); await s.settle();
+  check('Support counts its way to the App Store by its own name', s.since(get).join() === 'click support-ios:ios', s.since(get));
   check('Support facts read in order', (await s.page.locator('.facts dt').allTextContents()).join() === 'Email,Bugs,Docs,Community,Security');
   await s.ctx.close();
+});
+
+// A store that is out is asked for through /dl/, in the same tab, with where the visitor came from; a click and a middle-click count once. One still to
+// come is no link and takes no focus. The two are level and alike in size, told apart in both themes, and the live one answers the pointer and the key.
+job('stores', async () => {
+  check('the App Store is out', STORES.includes('ios'), STORES);
+  for (const [name, at, theme] of [['mac', '.hero', 'light'], ['mac', '#download', 'dark'], ['linux', '.hero', 'dark'], ['windows', '#download', 'light'], ['ipad', '.hero', 'dark'], ['iphone', '#download', 'light'], ['iphone-320', '#download', 'dark'], ['mac-narrow', '.hero', 'light']]) {
+    const o = await open(name, {theme, path: '/?utm_source=x&utm_medium=social&utm_campaign=launch'}), {page} = o, id = `${name} ${theme} ${at}`;
+    const look = () => page.evaluate(at => [...document.querySelectorAll(`${at} .dl-store`)].map(e => { const c = getComputedStyle(e), b = e.getBoundingClientRect(); return {live: e.matches('a[href]'), tab: e.tabIndex, top: b.top, w: b.width, h: b.height, ground: c.backgroundColor, line: c.borderTopColor, ring: [c.outlineStyle, c.outlineWidth, c.outlineOffset].join(' '), says: e.querySelector('small').textContent}; }), at);
+    const rest = await look();
+    check(`${id}: two stores, level, of one size, 48px tall`, rest.length === 2 && Math.abs(rest[0].top - rest[1].top) < 0.6 && Math.abs(rest[0].w - rest[1].w) < 0.6 && rest.every(s => s.h >= 47.9), rest);
+    check(`${id}: one that is out is a link, one that is not says so and takes no focus`, rest.every(s => s.live ? s.tab === 0 && s.says !== 'Coming soon' : s.tab === -1 && s.says === 'Coming soon'), rest);
+    const [live, still] = [rest.find(s => s.live), rest.find(s => !s.live)];
+    if (still) check(`${id}: the two are told apart by more than their words`, live.ground !== still.ground && live.line !== still.line, rest);
+    for (const s of STORES) {
+      const link = page.locator(`${at} .dl-store[href^="/dl/${s}"]`), want = `click ${at === '.hero' ? `hero-${s}` : 'dl'}:${s}`;
+      if (o.d.touch === 0) {
+        await link.hover(); await page.waitForTimeout(260);
+        check(`${id} ${s}: pointed at, its line comes up`, (await look()).find(e => e.live).line !== live.line);
+        await page.mouse.move(0, 0); await page.waitForTimeout(260);
+      }
+      await page.keyboard.press('Tab'); await link.focus();
+      const ring = (await look()).find(e => e.live).ring;
+      check(`${id} ${s}: in use it has the row's one ring`, ring === 'solid 2px 2px', ring);
+      let m = o.mark(), n = o.away.length;
+      await page.keyboard.press('Enter'); await o.settle(); await page.waitForTimeout(80);
+      const u = o.away[n] && new URL(o.away[n], 'https://pill.dev');
+      check(`${id} ${s}: Enter counts once, and asks /dl/${s} once in the same tab, with the campaign`, o.since(m).join() === want && o.away.length === n + 1 && !o.tabs.length && u.pathname === `/dl/${s}` && u.searchParams.get('utm_campaign') === 'launch', [o.since(m), o.away.slice(n), o.tabs]);
+      m = o.mark(); await link.click({button: 'middle'}); await page.waitForTimeout(200); await o.settle();
+      check(`${id} ${s}: a middle-click counts once`, o.since(m).join() === want, o.since(m));
+    }
+    check(`${id}: no count is a download (the Worker's alone)`, !o.events.some(e => e.event === 'download'));
+    await o.ctx.close();
+  }
+  // Where the stores stand over "Desktop downloads", the Tab key and a screen reader meet them there; everywhere else after the two files.
+  for (const name of Object.keys(DEVICES)) {
+    const o = await open(name), got = await o.page.evaluate(() => [...document.querySelectorAll('#download .dl-row>*')].filter(e => e.checkVisibility()).map(e => { const b = e.getBoundingClientRect(); return {is: e.className.split(' ')[0], x: b.left, y: b.top}; }));
+    check(`${name}: the row reads in the order it stands`, got.every((e, i) => !i || e.y > got[i - 1].y + 1 || (Math.abs(e.y - got[i - 1].y) <= 1 && e.x > got[i - 1].x) || (got[i - 1].is === 'btn' && e.is === 'pkg')), got);
+    await o.ctx.close();
+  }
+  // The answer about the phone app has the same way there, counted by its own name.
+  const o = await open('mac'), {page} = o;
+  await page.locator('summary[data-track="faq:phones"]').click(); await o.settle();
+  const m = o.mark(), n = o.away.length;
+  await page.click('#faq-ios'); await o.settle(); await page.waitForTimeout(80);
+  check('the FAQ asks for the App Store by its own name', o.since(m).join() === 'click faq-ios:ios' && o.away.slice(n).join().startsWith('/dl/ios'), [o.since(m), o.away.slice(n)]);
+  await o.ctx.close();
 });
 
 // The Linux packages, in the hero and in the download field: a button that opens six files under the row, and moves nothing beside or above it.
@@ -580,6 +632,8 @@ job('no-js', async () => {
       const files = await o.page.locator(`${at} .pkg-file:visible`).evaluateAll(els => els.map(e => e.getAttribute('href')).join()).catch(() => null);
       const plainly = files ?? (await Promise.all((await o.page.locator(`${at} .pkg-file:visible`).all()).map(e => e.getAttribute('href')))).join();
       check(`${id}: Enter opens them, all six by their plain address`, plainly === PACKAGES.map(p => `/dl/${p}`).join(), plainly);
+      const stores = await Promise.all((await o.page.locator(`${at} a.dl-store:visible`).all()).map(e => e.getAttribute('href')));
+      check(`${id}: a store that is out is there too, by its plain address`, stores.join() === STORES.map(s => `/dl/${s}`).join(), stores);
       if (at === '.hero' && name === 'linux') { const n = o.away.length; await o.page.click('#hero-linux-arm64-rpm'); await o.page.waitForTimeout(150); check(`${id}: a file is asked for by its plain address`, o.away.slice(n).join() === '/dl/linux-arm64-rpm', o.away); }
       await o.page.locator(`${at} .pkg>summary`).focus(); await o.page.keyboard.press('Enter');
       const plain = o.page.locator(`${at} .ml-plain`), box = await plain.boundingBox();

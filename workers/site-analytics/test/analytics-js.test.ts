@@ -790,8 +790,13 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   }
   assert.deepEqual(
     [...home.matchAll(/href="\/dl\/([^"]*)"/g)].map((m) => m[1]).sort(),
-    ["mac", ...packages, "mac", ...packages].sort(),
+    ["mac", ...packages, "mac", ...packages, "ios", "ios", "ios"].sort(),
   );
+  // The App Store: hero-ios:ios in the hero, dl:ios below, faq-ios:ios in the answer about the phone app.
+  for (const link of ['<a class="dl-store dl-store-live" id="hero-ios" href="/dl/ios"', '<a class="dl-store dl-store-live" href="/dl/ios"', '<a id="faq-ios" href="/dl/ios"']) {
+    assert.equal(home.split(link).length, 2, link);
+  }
+  for (const n of ["hero-ios:ios", "dl:ios", "faq-ios:ios"]) assert.equal(cleanTarget(n), n, n);
   assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);
   const tag = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
   for (const [p, n] of [["index.html", 1], ["privacy/index.html", 1], ["terms/index.html", 1], ["404.html", 0]] as const) {

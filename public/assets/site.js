@@ -1310,7 +1310,7 @@ try{
 //   A Mac or a Linux computer: its own download is the filled one, however narrow the window. It never sees the box.
 //   A phone (.is-phone) cannot run Pill: the box comes first, and the files stand under "Desktop downloads".
 //   A tablet, a Windows PC and a Chromebook (.is-away) cannot run it either, but have room for the row: they keep it, with no
-//   download filled (nothing here is for this machine), and the box waits behind "Send to my computer".
+//   download filled (neither is for this machine), and the box waits behind "Send to my computer".
 //   Anything else (.is-other) keeps the row with none filled, or gets the box by width alone under 600px (site.css), as when this script fails.
 {
   const nav=navigator,ua=nav.userAgent||'',own=nav.platform||'',pf=(nav.userAgentData&&nav.userAgentData.platform)||own,touch=nav.maxTouchPoints>1;
@@ -1457,6 +1457,9 @@ try{
   // Every button in both boxes works from here on, so now they may be seen (site.css). If this script never arrives, or stops before this line,
   // the page keeps both files where the box would stand.
   document.documentElement.classList.add('can-send');
+  // On a phone the stores now stand over "Desktop downloads" (site.css), so the Tab key and a screen reader meet them there too.
+  const files=$('#download .dl-files');
+  if(getComputedStyle(files).display!=='none')files.before(...$$('#download .dl-store'));
 
   // The clipboard, or where it is refused, a selected field and the browser's copy. That copy is not counted again as text copied from the page.
   async function copy(t){

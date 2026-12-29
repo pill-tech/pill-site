@@ -347,19 +347,26 @@ for (const pg of PAGES) {
   }
 }
 const home = OUT['index.html'].toString();
-// Every /dl/ link on the page is a file: macOS once in the hero and once in the download field, and each Linux package the same. The bare
+// Every /dl/ link on the page is a file or a store that is out: macOS, each Linux package and each such store once in the hero and once in the
+// download field, and the stores once more in the answer about the phone app, between the two. The bare
 // /dl/linux names no file (it is an old address, kept by the Worker), so no page of the site sends anyone there.
 const LINUX_CPU = [['x64', 'Intel / AMD 64-bit'], ['arm64', 'ARM64']], LINUX_FILE = [['deb', 'Ubuntu / Debian (.deb)'], ['rpm', 'Fedora / RHEL (.rpm)'], ['appimage', 'AppImage']];
+// A store is out once the Worker has its address (wrangler.toml), so a pill is never a link to nowhere, nor "Coming soon" beside a live app.
+const VARS = rd(join(root, 'workers/site-analytics/wrangler.toml'), 'utf8');
+const STORES = [['ios', 'DL_IOS_URL', 'App Store', 'iPhone and iPad'], ['android', 'DL_ANDROID_URL', 'Google Play', 'Android']]
+  .map(([key, name, store, device]) => ({key, store, device, live: new RegExp(`^${name} = "https://`, 'm').test(VARS)}));
 {
-  const want = ['mac', ...LINUX_CPU.flatMap(([cpu]) => LINUX_FILE.map(([kind]) => `linux-${cpu}-${kind}`))];
+  const stores = STORES.filter(s => s.live).map(s => s.key);
+  const want = ['mac', ...LINUX_CPU.flatMap(([cpu]) => LINUX_FILE.map(([kind]) => `linux-${cpu}-${kind}`)), ...stores];
   const got = [...home.matchAll(/href="\/dl\/([^"]*)"/g)].map(m => m[1]);
-  if (got.join() !== [...want, ...want].join()) problems.push(`index.html: its /dl/ links are not macOS and the six Linux packages, in the hero and again in the download field (${got.join(', ')})`);
+  if (got.join() !== [...want, ...stores, ...want].join()) problems.push(`index.html: its /dl/ links are not macOS, the six Linux packages and the stores that are out, in the hero and again in the download field, with those stores in the FAQ between (${got.join(', ')})`);
+  for (const s of STORES) if (!s.live) for (const pg of PAGES) if (OUT[pg.file].toString().includes(`href="/dl/${s.key}"`)) problems.push(`${pg.file}: links /dl/${s.key}, which the Worker has no address for`);
   for (const pg of PAGES) if (/href="\/dl\/linux["?#]/.test(OUT[pg.file].toString())) problems.push(`${pg.file}: links the bare /dl/linux, which names no file`);
 }
 // The Hub on the stable track and the desktop app check on their own times (SECURITY.md of pill-tech/pill), so the figure says whose it is.
 if (!/<span>Stable Hub updates<\/span><b>About every 6 hours<\/b>/.test(home) || /Once a day/.test(home)) problems.push('index.html: the update check must read "Stable Hub updates", "About every 6 hours"');
 // The download is one row of four, the same in the hero and in the download field: macOS (/dl/mac, workers/site-analytics), Linux (a <details>
-// with its six packages), then the App Store and Google Play, coming soon. For a device Pill does not run on, both also carry the way to a computer it does: the
+// with its six packages), then the App Store and Google Play, each a link once it is out. For a device Pill does not run on, both also carry the way to a computer it does: the
 // box that emails, copies or shares the link (POST /a/send-link, send-link.js). It is the same box twice, word for word, but for the slot
 // in its names; in the hero it stands between the row and the film, in the download field before the row. The film never carries it.
 // Names are matched as class names, attribute names and whole words, so an unrelated name that merely contains one (an `xml-in…`) never trips a check.
@@ -471,12 +478,19 @@ for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://
   for (const [where, html] of Object.entries(parts)) {
     const row = inside(html, '<div class="dl-row">');
     if (!row) { problems.push(`index.html: no .dl-row in the ${where}`); continue; }
-    const kids = [...row.matchAll(/<(?:a class="(btn os(?: dose)?)"|details class="(pkg)"|span class="(dl-store)")/g)].map(k => k[1] || k[2] || k[3]);
+    const kids = [...row.matchAll(/<(?:a class="(btn os(?: dose)?)"|details class="(pkg)"|(?:a|span) class="(dl-store)(?: dl-store-live)?")/g)].map(k => k[1] || k[2] || k[3]);
     if (kids.join('|') !== 'btn os|pkg|dl-store|dl-store') problems.push(`index.html: the ${where} .dl-row is not macOS, Linux, App Store, Google Play, with neither download filled before dl.js knows the machine (${kids.join(', ')})`);
     if (!/href="\/dl\/mac" data-os="mac" aria-label="Download Pill for macOS"><svg class="os-ico" aria-hidden="true"><use href="#apple"\/><\/svg>macOS<\/a>/.test(row)) problems.push(`index.html: the ${where} macOS download is not /dl/mac, with its Apple mark and a name that gives no version`);
-    if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>Coming soon<\/small><b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);
-    for (const want of ['<small>Coming soon</small><b>App Store</b>', '<small>Coming soon</small><b>Google Play</b>'])
-      if (!row.includes(want)) problems.push(`index.html: the ${where} .dl-row has no ${want}`);
+    if (!/<svg class="dl-ico" aria-hidden="true"><use href="#apple"\/><\/svg>\s*<span class="dl-store-t"><small>[^<]*<\/small> <b>App Store<\/b>/.test(row)) problems.push(`index.html: the ${where} App Store has no Apple mark`);
+    // Out: a link with its device's name, its own id in the hero alone. Not out: a plain <span> that says so. The space between the two lines is
+    // never seen; without it the words a visitor sees are not the ones its name says.
+    for (const s of STORES) {
+      const [open, says] = s.live
+        ? [`<a class="dl-store dl-store-live"${where === 'hero' ? ` id="hero-${s.key}"` : ''} href="/dl/${s.key}" aria-label="Download Pill for ${s.device}, ${s.store}">`, s.device]
+        : ['<span class="dl-store">', 'Coming soon'];
+      const pill = (row.match(new RegExp(`<(a|span) class="dl-store(?:(?!class="dl-store[ "])[\\s\\S])*?<small>[^<]*</small> <b>${s.store}</b></span>\\s*</\\1>`)) || [''])[0];
+      if (!pill.startsWith(open) || !pill.includes(`<small>${says}</small> <b>${s.store}</b>`)) problems.push(`index.html: the ${where} ${s.store} pill is not ${open}, "${says}", as workers/site-analytics/wrangler.toml has it`);
+    }
     // The Linux packages: a native <details>, shut as written, whose <summary> is the row's second button. It says its own name and state, so it
     // carries no ARIA. Opening it is counted by name (analytics.js counts a <summary> when it opens); each file under it is a plain link that
     // works without script. A file reads the same in both columns, so its full name adds the processor after the words that show.
@@ -508,6 +522,7 @@ for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://
   has(/html\{[^}]*--lx-w:100%;--lx-x:0px;--mac-end:-1;--lx-at:2;--shop-at:3\}/, 'under 600px macOS and Linux must take a line each, over the two stores', phone);
   for (const m of css.matchAll(/([^{}]*)\{[^{}]*min-height:([\d.]+)px/g)) if (/\.os(?![\w-])/.test(m[1]) && !(m[2] >= 48)) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} makes a download under 48px tall`);
   has(/\.dl-row :is\(\.os,\.dl-store\)\{[^}]*min-height:/, 'the pills of the row must have a height');
+  has(/\.dl-row \.dl-store\{[^}]*min-height:48px/, 'a store must be at least 48px tall');
   for (const c of ['pkg-file', 'pkg-out']) has(new RegExp(`\\.${c}\\{[^}]*min-height:48px`), `.${c} must be at least 48px tall`);
 }
 if (!/location\.hash==='#linux-packages'/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: dl.js must open the Linux packages for a visit to #linux-packages');

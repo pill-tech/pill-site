@@ -16,11 +16,11 @@ const hero = readFileSync(join(root, 'src', 'landing', 'pages', 'home', '01-hero
 const js = readFileSync(join(root, 'src', 'landing', 'js', 'film.js'), 'utf8');
 const css = readFileSync(join(root, 'src', 'landing', 'css', 'film.css'), 'utf8');
 
-/** A copy of the site (no workers, no .git), changed by `edit(dir)`, checked with --check. */
+/** A copy of the site (no workers but the one file the build reads, no .git), changed by `edit(dir)`, checked with --check. */
 function check(edit) {
   const dir = mkdtempSync(join(tmpdir(), 'pill-film-'));
   try {
-    for (const part of ['src', 'public', 'ops']) cpSync(join(root, part), join(dir, part), {recursive: true});
+    for (const part of ['src', 'public', 'ops', 'workers/site-analytics/wrangler.toml']) cpSync(join(root, part), join(dir, part), {recursive: true});
     edit(dir);
     const run = spawnSync(process.execPath, [join(dir, 'ops', 'build-flagship.mjs'), '--check'], {encoding: 'utf8'});
     return {status: run.status, out: run.stdout + run.stderr};

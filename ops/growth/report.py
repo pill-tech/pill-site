@@ -69,6 +69,10 @@ FUNNEL_ACTIONS = (
     # The single Linux button until EXP-01: kept for the days that have it.
     ("click", "hero-linux:linux", "Linux button", "Hero"),
     ("click", "dl:linux", "Linux button", "Download"),
+    ("click", "hero-ios:ios", "App Store button", "Hero"),
+    ("click", "faq-ios:ios", "App Store link", "FAQ"),
+    ("click", "support-ios:ios", "App Store link", "Support"),
+    ("click", "dl:ios", "App Store button", "Download"),
     ("download", "mac", "Download request, macOS", "Server"),
     ("download", "linux", "Download request, Linux", "Server"),
     ("download", "releases", "Download request, all files", "Server"),

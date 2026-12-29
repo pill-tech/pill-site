@@ -58,7 +58,9 @@ test("httpsUrl", () => {
 
 // ---- The fallback addresses (test/releases.test.ts has the live release) ----
 
-const DL_MAC_URL = /^DL_MAC_URL = "([^"]+)"$/m.exec(readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8"))?.[1];
+const WRANGLER = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+const DL_MAC_URL = /^DL_MAC_URL = "([^"]+)"$/m.exec(WRANGLER)?.[1];
+const DL_IOS_URL = /^DL_IOS_URL = "([^"]+)"$/m.exec(WRANGLER)?.[1];
 
 /** Every /dl/ target that is one file: the manifest's os, arch and file ending it must be. */
 const FILES: Readonly<Record<string, readonly [os: string, arch: string, ending: string]>> = {
@@ -89,6 +91,11 @@ test("each installer's fallback is one release's file for its os, arch and forma
   }
   // Nothing in that manifest is left without a button: a new installer needs a decision here.
   assert.equal(STABLE.installers.length, Object.keys(FILES).length);
+});
+
+test("/dl/ios is a download from Pill's page on the App Store", () => {
+  assert.equal(DL_IOS_URL, "https://apps.apple.com/app/id6851017535");
+  assert.deepEqual(resolveTarget("ios", { DL_IOS_URL }), { url: DL_IOS_URL, event: "download" });
 });
 
 test("only the literal names resolve, and no variable moves a Linux file", () => {

@@ -77,8 +77,9 @@ new_sqlite_classes = ["EmailQuota"]
 # six Linux package addresses in src/targets.ts: a release needs no change to either.
 [vars]
 DL_MAC_URL = "https://releases.pill.dev/v1.0.1/Pill-v1.0.1-macos-universal.dmg"
+# A store's address goes with its pill on the home page: ops/build-flagship.mjs fails while one is live without the other.
 DL_IOS_URL = "https://apps.apple.com/app/id6851017535"
-# DL_ANDROID_URL = "https://play.google.com/store/apps/details?id=..."
+# DL_ANDROID_URL = "https://play.google.com/store/apps/details?id=dev.pill.app"
 # INSTALL_SH_ORIGIN = "https://pill-site.pages.dev"
 #
 # RESEND_FROM = "Pill <noreply@pill.dev>"   # a sender on a domain verified in Resend

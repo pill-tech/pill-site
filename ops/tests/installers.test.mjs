@@ -19,11 +19,11 @@ const ledger = JSON.parse(readFileSync(join(root, 'ops', 'installers.json'), 'ut
 const headers = readFileSync(join(root, 'public', '_headers'), 'utf8');
 const sha256 = b => createHash('sha256').update(b).digest('hex');
 
-/** A copy of the site (no workers, no .git), changed by `edit(dir)`, checked with --check. */
+/** A copy of the site (no workers but the one file the build reads, no .git), changed by `edit(dir)`, checked with --check. */
 function check(edit) {
   const dir = mkdtempSync(join(tmpdir(), 'pill-installers-'));
   try {
-    for (const part of ['src', 'public', 'ops']) cpSync(join(root, part), join(dir, part), {recursive: true});
+    for (const part of ['src', 'public', 'ops', 'workers/site-analytics/wrangler.toml']) cpSync(join(root, part), join(dir, part), {recursive: true});
     edit(dir);
     const run = spawnSync(process.execPath, [join(dir, 'ops', 'build-flagship.mjs'), '--check'], {encoding: 'utf8'});
     return {status: run.status, out: run.stdout + run.stderr};

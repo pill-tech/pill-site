@@ -2498,6 +2498,11 @@ class TestReport(TmpDir):
                     link = (f'id="{name}" href="/dl/{key}"' if name != "dl"
                             else f'<a class="pkg-file" href="/dl/{key}"')
                     self.assertEqual(pages.count(link), 1)
+                elif event == "click" and target.endswith(":ios"):
+                    name = target.split(":")[0]
+                    link = (f'id="{name}" href="/dl/ios"' if name != "dl"
+                            else 'class="dl-store dl-store-live" href="/dl/ios"')
+                    self.assertEqual(pages.count(link), 1)
                 elif event in ("click", "outbound") and not re.match(r"(hero-\w+|dl):", target):
                     attr = "data-track" if event == "click" else "data-outbound"
                     self.assertIn(f'{attr}="{target}"', pages)
@@ -2507,7 +2512,8 @@ class TestReport(TmpDir):
                     self.assertIn("(hero|download):download_link", client)
                 elif event == "demo":
                     self.assertIn("film:(playing|ended)", client)
-        # The /dl/ files are the Worker's: each has its line here and counts as homepage intent.
+        # The /dl/ files are the Worker's: each has its line here and counts as homepage intent. The
+        # App Store has a line and is no intent: the phone app needs one of those files first.
         targets = text("workers", "site-analytics", "src", "targets.ts")
         files = {"mac"} | set(re.findall(r'^  "(linux-[a-z0-9-]+)": \{ url: "https://releases', targets,
                                          re.M))

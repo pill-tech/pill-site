@@ -16,11 +16,11 @@ const manifest = JSON.parse(read('src/landing/data/integrations-manifest.json'))
 const DATA = 'src/landing/data/integrations-';
 
 const run = (dir, script, ...args) => new Promise(ok => execFile(process.execPath, [join(dir, 'ops', script), ...args], {encoding: 'utf8', maxBuffer: 32 << 20}, (e, out, err) => ok({status: e ? e.code : 0, out: out + err})));
-/** A copy of the site (no film, no workers, no .git), changed by `change`, given to `then`. */
+/** A copy of the site (no film, no workers but the one file the build reads, no .git), changed by `change`, given to `then`. */
 async function site(change, then) {
   const dir = mkdtempSync(join(tmpdir(), 'pill-int-'));
   try {
-    for (const part of ['src', 'public', 'ops']) cpSync(join(root, part), join(dir, part), {recursive: true});
+    for (const part of ['src', 'public', 'ops', 'workers/site-analytics/wrangler.toml']) cpSync(join(root, part), join(dir, part), {recursive: true});
     const edit = (f, by) => writeFileSync(join(dir, f), by(readFileSync(join(dir, f), 'utf8')));
     change({dir, edit, json: (f, by) => edit(f, t => { const o = JSON.parse(t); by(o); return JSON.stringify(o, null, 1) + '\n'; })});
     return await then(dir);
@@ -135,20 +135,23 @@ describe('what is published', {concurrency: true}, () => {
       assert.ok(Object.entries(searchTerms).some(([other, t]) => other !== s && t.includes(w)), `nothing else is found by ${w}`);
     }
   });
-  test('Android is out on F-Droid, the two stores are in review, and the phone app needs a computer', () => {
+  test('the App Store has the iPhone and iPad app, F-Droid the Android one, Google Play is in review, and the phone app needs a computer', () => {
     const home = read('public/index.html'), llms = read('public/llms.txt'), faq = home.match(/data-track="faq:phones"[\s\S]*?<\/details>/)[0], plain = t => t.replace(/<[^>]+>/g, '');
-    assert.ok(faq.includes('href="https://fdroid.pill.dev/"') && faq.includes('href="#download"'));
+    assert.ok(faq.includes('<a id="faq-ios" href="/dl/ios">App Store</a>') && faq.includes('href="https://fdroid.pill.dev/"') && faq.includes('href="#download"'));
     const told = JSON.parse(home.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'].find(n => n['@type'] === 'FAQPage').mainEntity.find(q => q.name === 'Is there a phone app?').acceptedAnswer.text;
-    for (const says of [plain(faq), told, llms.match(/^- The Android app .*$/m)[0]]) {
-      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /App Store and Google Play apps are in review/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
-      assert.ok(!/coming soon|on their way|\b1\.0/i.test(says), says);
+    for (const says of [plain(faq), told, llms.match(/^- The iPhone and iPad app .*$/m)[0]]) {
+      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /iPhone and iPad/, /App Store/, /The Google Play app is in review/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
+      assert.ok(!/coming soon|on their way|\b1\.0|App Store[^.]*in review/i.test(says), says);
     }
-    assert.ok(llms.includes('- [Android app](https://fdroid.pill.dev/)'));
+    // The steps that pair a phone say where its app comes from, before they need it.
+    const steps = read('public/support/index.html').match(/<ol class="doc-steps">([\s\S]*?)<\/ol>/)[1].split('</li>');
+    assert.ok(steps[1].includes('<a id="support-ios" href="/dl/ios">App Store</a>') && steps[1].includes('href="https://fdroid.pill.dev/"') && steps[4].includes('Scan QR code'));
+    assert.ok(llms.includes('- [iPhone and iPad app](https://pill.dev/dl/ios)') && llms.includes('- [Android app](https://fdroid.pill.dev/)'));
   });
   test('the name of a download button gives no version, which a patch release would leave behind', () => {
     const names = [...read('public/index.html').matchAll(/<a [^>]*href="\/dl\/[^>]*aria-label="([^"]*)"/g)].map(m => m[1]);
     const packages = ['Intel / AMD 64-bit', 'ARM64'].flatMap(cpu => ['Ubuntu / Debian (.deb)', 'Fedora / RHEL (.rpm)', 'AppImage'].map(file => `${file}, ${cpu}`));
-    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages]);
+    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages, 'Download Pill for iPhone and iPad, App Store']);
     for (const n of names) assert.doesNotMatch(n, /\d+\.\d/);
   });
   test('Slack and Google Workspace say what a sign-in alone does not do before the install, then what is allowed and where it goes', () => {
@@ -421,6 +424,10 @@ describe('what is published', {concurrency: true}, () => {
 });
 
 describe('what the build refuses', {concurrency: 4}, () => {
+  // A store's pill and the Worker's address for it (DL_IOS_URL, DL_ANDROID_URL) are only ever live together.
+  const WRANGLER = 'workers/site-analytics/wrangler.toml';
+  refuses('a link to a store the Worker has no address for', /App Store pill is not <span class="dl-store">, "Coming soon"/, s => s.edit(WRANGLER, t => t.replace('\nDL_IOS_URL =', '\n# DL_IOS_URL =')));
+  refuses('"Coming soon" on a store the Worker sends people to', /Google Play pill is not <a class="dl-store dl-store-live"/, s => s.edit(WRANGLER, t => t.replace('\n# DL_ANDROID_URL =', '\nDL_ANDROID_URL =')));
   refuses('a plugin id in the words', /dev\.pill\./, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].about = 'See dev.pill.github.'; }));
   refuses('a field of the plugin manifest', /blocked_subcommands/, s => s.json(DATA + 'copy.json', o => { o.prompts.github[0] = 'List blocked_subcommands'; }));
   refuses('the name a program has inside Pill', /"Baku", which is internal/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'blender').about = 'Runs through Baku.'; }));

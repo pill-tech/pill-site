@@ -106,6 +106,9 @@
   // Every button in both boxes works from here on, so now they may be seen (site.css). If this script never arrives, or stops before this line,
   // the page keeps both files where the box would stand.
   document.documentElement.classList.add('can-send');
+  // On a phone the stores now stand over "Desktop downloads" (site.css), so the Tab key and a screen reader meet them there too.
+  const files=$('#download .dl-files');
+  if(getComputedStyle(files).display!=='none')files.before(...$$('#download .dl-store'));
 
   // The clipboard, or where it is refused, a selected field and the browser's copy. That copy is not counted again as text copied from the page.
   async function copy(t){
