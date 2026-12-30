@@ -43,6 +43,10 @@
     "sha": "2ab9a8e9",
     "date": "2026-12-30"
   },
+  "sandboxes": {
+    "sha": "63eaf586",
+    "date": "2026-12-30"
+  },
   "integrations": {
     "sha": "a2d96e67",
     "date": "2026-12-30"

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { INBOUND_LINKS, isUnfurler, LOCALIZED_LINKS, resolveInbound } from "../src/inbound.ts";
+import { CAMPAIGN_DESTINATIONS, INBOUND_LINKS, isUnfurler, LOCALIZED_LINKS, resolveInbound } from "../src/inbound.ts";
 import type { DataPoint } from "../src/schema.ts";
 import { type Ctx, type Env, handle, type RateLimit } from "../src/worker.ts";
 import { UA } from "./fixtures.ts";
@@ -742,4 +742,110 @@ test("people, curl and search engines still get the 302 with X-Robots-Tag, and o
   }
   assert.equal(h.passed.length, 0);
   assert.equal(h.points.length, 3);
+});
+
+// ---- campaigns with a page of their own ----
+
+const X = "utm_source=x&utm_medium=social&utm_campaign=", GO = "utm_source=go&utm_medium=campaign&utm_campaign=";
+const SANDBOX_LINKS: Readonly<Record<string, string>> = {
+  "/x/sandboxes": `https://pill.dev/sandboxes/?${X}sandboxes`,
+  "/x/sandbox-bench": `https://pill.dev/sandboxes/?${X}sandbox-bench#benchmarks`,
+  "/x/sandbox-cost": `https://pill.dev/sandboxes/?${X}sandbox-cost#cost-explorer`,
+  "/x/sandbox-api": `https://pill.dev/sandboxes/?${X}sandbox-api#plugin-api`,
+  "/x/sandbox-failover": `https://pill.dev/sandboxes/?${X}sandbox-failover#in-action`,
+  "/go/sandboxes-hn": `https://pill.dev/sandboxes/?${GO}sandboxes-hn`,
+  "/go/sandboxes-reddit": `https://pill.dev/sandboxes/?${GO}sandboxes-reddit`,
+  "/go/sandboxes-yt": `https://pill.dev/sandboxes/?${GO}sandboxes-yt`,
+  "/go/sandboxes-discord": `https://pill.dev/sandboxes/?${GO}sandboxes-discord`,
+};
+
+test("CAMPAIGN_DESTINATIONS: the nine sandbox links, each well formed and on a page with no Worker route", () => {
+  assert.ok(Object.isFrozen(CAMPAIGN_DESTINATIONS));
+  assert.deepEqual(Object.keys(CAMPAIGN_DESTINATIONS).map((k) => `/${k}`).sort(), Object.keys(SANDBOX_LINKS).sort());
+  for (const [key, destination] of Object.entries(CAMPAIGN_DESTINATIONS)) {
+    const [slug = "", campaign = ""] = key.split("/");
+    assert.ok(Object.hasOwn(INBOUND_LINKS, slug), key);
+    // Reachable: the campaign is one resolveInbound lets through, and reads the same once cleaned.
+    assert.equal(resolveInbound(`/${key}`, q())?.campaign, campaign, key);
+    const url = new URL(destination);
+    assert.equal(url.origin, "https://pill.dev", key);
+    assert.equal(url.search, "", key);
+    assert.equal(routed(url.origin + url.pathname), false, `${key}: an unfurler's fetch would run the Worker again`);
+  }
+});
+
+test("every destination is a page of the site, and its #anchor a part of it", () => {
+  for (const [key, destination] of Object.entries(CAMPAIGN_DESTINATIONS)) {
+    const url = new URL(destination);
+    const html = readFileSync(new URL(`../../../public${url.pathname}index.html`, import.meta.url), "utf8");
+    assert.ok(html.includes(`<link rel="canonical" href="${url.origin}${url.pathname}">`), key);
+    if (url.hash) assert.equal(html.split(` id="${url.hash.slice(1)}"`).length, 2, `${key}: ${url.hash}`);
+  }
+});
+
+test("the sandbox links: 302 to their part of /sandboxes/, utm_* before the #anchor, one inbound row each", async () => {
+  const h = harness();
+  for (const [path, location] of Object.entries(SANDBOX_LINKS)) {
+    assertRedirect(await h.run(get(path)), location);
+    assertRedirect(await h.run(get(`${path}/`)), location);
+    assertRedirect(await h.run(get(path, {}, "HEAD")), location);
+    const url = new URL(location);
+    assert.equal(url.searchParams.get("utm_campaign"), path.split("/")[2], path);
+    assert.ok(!url.hash.includes("utm_"), path);
+  }
+  // A click with and without the slash each, and none for the HEAD.
+  assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 7)), Object.keys(SANDBOX_LINKS).flatMap((path) => {
+    const [, slug = "", campaign = ""] = path.split("/");
+    const row = ["inbound", path, slug, "", slug, slug === "x" ? "social" : "campaign", campaign];
+    return [row, row];
+  }));
+});
+
+test("case and stray tags change nothing; every other link still lands on the home page", () => {
+  assert.equal(resolveInbound("/x/Sandbox-Bench", q("utm_source=evil&utm_campaign=other&fbclid=1"))?.location, SANDBOX_LINKS["/x/sandbox-bench"]);
+  for (const [path, search, location] of [
+    ["/x", "", "https://pill.dev/?utm_source=x&utm_medium=social"],
+    ["/x", "utm_campaign=sandboxes", `https://pill.dev/?${X}sandboxes`],
+    ["/x/launch", "", `https://pill.dev/?${X}launch`],
+    ["/x/sandboxes-hn", "", `https://pill.dev/?${X}sandboxes-hn`],
+    ["/x/sandboxes2", "", `https://pill.dev/?${X}sandboxes2`],
+    ["/go/sandboxes", "", `https://pill.dev/?${GO}sandboxes`],
+    ["/github/sandboxes", "", "https://pill.dev/?utm_source=github&utm_medium=repo&utm_campaign=sandboxes"],
+    ["/via/sandboxes", "", "https://pill.dev/?utm_source=via&utm_medium=partner&utm_campaign=sandboxes"],
+  ] as const) {
+    const r = resolveInbound(path, q(search));
+    assert.equal(r?.location, location, path);
+    assert.equal(r?.page, "https://pill.dev/", path);
+  }
+});
+
+test("an unfurler on a sandbox link gets /sandboxes/ and its own card, not counted; the redirect when that page fails", async () => {
+  const CARD = '<!doctype html><link rel="canonical" href="https://pill.dev/sandboxes/"><meta property="og:image" content="https://pill.dev/sandboxes/og.png">';
+  const asked: string[] = [];
+  const h = harness({}, async (request) => {
+    asked.push(request.url);
+    return new Response(request.method === "HEAD" ? null : CARD, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } });
+  });
+  for (const ua of Object.values(UNFURLERS)) for (const path of Object.keys(SANDBOX_LINKS)) {
+    const r = await h.run(get(path, { "User-Agent": ua }));
+    assert.equal(r.status, 200, path);
+    assert.equal(r.headers.get("location"), null, path);
+    assert.equal(r.headers.get("x-robots-tag"), null, path);
+    assert.equal(r.headers.get("vary"), "User-Agent", path);
+    assert.equal(await r.text(), CARD, path);
+  }
+  // The page as it is: no tags, and no part of it.
+  assert.deepEqual([...new Set(asked)], ["https://pill.dev/sandboxes/"]);
+  assert.equal(h.points.length, 0);
+  // Not there yet (the Worker is live before the page), or failing: the redirect.
+  for (const upstream of [notFound, async () => { throw new Error("down"); }]) {
+    const f = harness({}, upstream);
+    assertRedirect(await f.run(get("/x/sandbox-cost", { "User-Agent": UNFURLERS.Twitterbot ?? "" })), SANDBOX_LINKS["/x/sandbox-cost"] ?? "");
+    assert.equal(f.points.length, 0);
+  }
+});
+
+test("the built page's card is the one an unfurler is shown", () => {
+  const html = readFileSync(new URL("../../../public/sandboxes/index.html", import.meta.url), "utf8");
+  for (const tag of ['<meta property="og:url" content="https://pill.dev/sandboxes/">', '<meta property="og:image" content="https://pill.dev/sandboxes/og.png">', '<meta name="twitter:image" content="https://pill.dev/sandboxes/og.png">']) assert.ok(html.includes(tag), tag);
 });

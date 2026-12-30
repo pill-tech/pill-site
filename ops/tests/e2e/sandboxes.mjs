@@ -1,0 +1,225 @@
+// Browser test of /sandboxes/, read from public/ as if at https://pill.dev, with the policy of its _headers. No request leaves the machine.
+//   look   the page at seven sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
+//          or fewer, never two Signal buttons in one window; a picture of the whole page and of the first screen for each in OUT
+//   act    a start plays back in the time it was measured at; the filters keep the providers that have everything asked for; the table sorts; the costs
+//          are the JSON's own sums at any hours, load and plan; the short links' anchors land; what is copied is what is shown; the download is counted
+//          once; without script and with reduced motion nothing is missing
+// Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
+//   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
+//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/sandboxes node ops/tests/e2e/sandboxes.mjs [look] [act]
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, extname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {median, monthly, seconds, usd} from '../../sandboxes-page.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), pub = join(root, 'public');
+const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root, 'node_modules')), 'x.js'));
+const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-sandboxes'));
+mkdirSync(OUT, {recursive: true});
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'act'];
+const SITE = 'https://pill.dev', PATH = '/sandboxes/', D = JSON.parse(readFileSync(join(pub, 'sandboxes/benchmarks.json'), 'utf8'));
+const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
+const CSP = /^\s*Content-Security-Policy:\s*(.*)$/m.exec(readFileSync(join(pub, '_headers'), 'utf8'))[1];
+const browser = await chromium.launch();
+const failures = [];
+let passed = 0;
+const check = async (name, options, run) => {
+  const context = await browser.newContext({reducedMotion: 'reduce', ...options}), page = await context.newPage(), events = [], errors = [];
+  await context.route('**/*', r => {
+    const url = new URL(r.request().url());
+    if (url.origin !== SITE) { errors.push(`asks for ${url.href}`); return r.abort(); }
+    if (url.pathname === '/a/e') { events.push(JSON.parse(r.request().postData() || '{}')); return r.fulfill({status: 204}); }
+    let file = join(pub, decodeURIComponent(url.pathname));
+    if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+    if (!existsSync(file)) return r.fulfill({status: 404, body: 'not found'});
+    return r.fulfill({status: 200, headers: {'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-security-policy': CSP}, body: readFileSync(file)});
+  });
+  // analytics.js counts nothing for a browser that says it is automated. Without a beacon it falls back to fetch, whose body can be read here.
+  await context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false}); Navigator.prototype.sendBeacon = () => false; });
+  page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', e => errors.push(String(e)));
+  try { await run(page, events); assert.deepEqual(errors, []); passed++; } catch (e) { failures.push(name); console.log(`FAIL ${name}: ${String(e.message).split('\n').slice(0, 14).join(' / ')}`); }
+  await context.close();
+};
+// The checks run a few at a time: each has a context of its own.
+const all = async (jobs, width = 4) => { await Promise.all(Array.from({length: width}, async () => { for (let j; (j = jobs.shift());) await check(...j); })); };
+const open = (p, hash = '') => p.goto(SITE + PATH + hash, {waitUntil: 'load'}).then(() => p.evaluate(() => document.fonts.ready.then(() => 0)));
+
+const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['phone', 390, 844], ['small-phone', 320, 640]];
+const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'].flatMap(colorScheme => [
+  [`${size}-${colorScheme}`, {viewport: {width, height}, colorScheme}, async p => {
+    await open(p);
+    await p.screenshot({path: join(OUT, `${size}-${colorScheme}-fold.jpg`), type: 'jpeg', quality: 82});
+    await p.evaluate(() => { document.querySelector('.sb-det').open = true; });
+    await p.screenshot({path: join(OUT, `${size}-${colorScheme}.jpg`), type: 'jpeg', quality: 78, fullPage: true});
+    const got = await p.evaluate(() => {
+      const E = document.documentElement, seen = e => e.getClientRects().length > 0 && !e.closest('.live,.vh,thead');
+      const lines = e => { const boxes = []; for (const t = document.createTreeWalker(e, 4), r = document.createRange(); t.nextNode();) { r.selectNodeContents(t.currentNode); boxes.push(...r.getClientRects()); } let n = 0, last = -99; for (const y of boxes.filter(b => b.width > 1).map(b => b.bottom).sort((a, b) => a - b)) { if (y - last > 12) n++; last = y; } return n; };
+      const main = [...document.querySelectorAll('main *')].filter(seen), signal = main.filter(e => getComputedStyle(e).backgroundColor === 'rgb(255, 64, 25)');
+      return {
+        over: E.scrollWidth - E.clientWidth,
+        small: main.filter(e => !e.closest('svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.textContent.slice(0, 30)),
+        tall: main.filter(e => /^H[123]$/.test(e.tagName) && lines(e) > 2).map(e => `${lines(e)}: ${e.textContent}`),
+        past: main.filter(e => !e.closest('pre,svg') && e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.tagName}.${e.className}`),
+        // A number and its unit, a price or a clock is never broken over two lines, nor cut by its cell.
+        broken: main.filter(e => e.matches('.sb-num,.sb-cost b') && new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1).map(e => e.textContent),
+        cut: main.filter(e => e.matches('td,th,dd,.sb-pill p,.sb-who,.sb-took') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => `${e.className || e.tagName}: ${e.textContent.trim().slice(0, 40)}`),
+        press: main.filter(e => e.matches('button,.button,summary,input:not([type=radio],[type=checkbox])')).filter(e => { const r = e.getBoundingClientRect(); return r.height < (e.closest('th') ? 24 : 44); }).map(e => e.textContent.slice(0, 20)),
+        // A drawing's words, as large as they come out here.
+        drawn: Math.min(...[...document.querySelectorAll('.sb-frame svg')].map(s => parseFloat(getComputedStyle(s.querySelector('text')).fontSize) * s.getBoundingClientRect().width / 800)),
+        signal: signal.length,
+      };
+    });
+    assert.ok(got.over <= 0, `${got.over}px wider than the window`);
+    for (const k of ['small', 'tall', 'past', 'broken', 'cut', 'press']) assert.deepEqual(got[k], [], k);
+    assert.ok(got.drawn >= (width < 390 ? 10 : 13), `a drawing's words come out at ${got.drawn.toFixed(1)}px`);
+    assert.equal(got.signal, 1, 'one Signal button on the page');
+  }],
+  // axe-core is a script of its own, which the page's policy would refuse.
+  [`${size}-${colorScheme}: axe`, {viewport: {width, height}, colorScheme, bypassCSP: true}, async p => {
+    await open(p);
+    await p.evaluate(() => { document.querySelector('.sb-det').open = true; });
+    await p.evaluate(AXE);
+    const {violations} = await p.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
+    assert.deepEqual(violations.map(v => `${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`), []);
+  }],
+])));
+
+const DESKTOP = {viewport: {width: 1440, height: 900}}, PHONE = {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true};
+const names = p => p.evaluate(() => [...document.querySelectorAll('.sb-caps tbody tr')].filter(r => !r.hidden).map(r => r.dataset.name));
+const bill = p => p.evaluate(() => [...document.querySelectorAll('.sb-costs li')].slice(1).map(li => [li.querySelector('.sb-who b').textContent, li.querySelector('.sb-cost b').textContent]));
+const owed = (hours, how = {}) => D.providers.map(v => [v.name, monthly(v.price, hours, how)]).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([n, c]) => [n, usd(c)]);
+const set = (p, hours) => p.evaluate(h => { const i = document.querySelector('#sb-hours'); i.value = h; i.dispatchEvent(new Event('input', {bubbles: true})); }, hours);
+const act = () => all([
+  ...[['the local start', '.sb-start', '.sb-pill .sb-clock', '.sb-pill .sb-over', median(D.local.first_command)], ['the hub starts', '.sb-race', '.sb-lanes li:last-child .sb-took b span', '.sb-lanes li:last-child i:last-child', median(D.hub.targets.at(-1).trials)]].map(([name, box, says, fill, ms]) =>
+    [`${name} play back in the time measured`, DESKTOP, async p => {
+      await open(p);
+      // Read against the time of the very frame that drew it, so a busy machine that drops frames changes nothing: from the first frame to the last,
+      // the clock on the page and the browser's own must run together.
+      const got = await p.evaluate(async ([box, says, ms]) => {
+        const el = document.querySelector(box), t = el.querySelector(says.split(' ').slice(1).join(' ')), last = (Math.round(ms / 10) / 100).toFixed(2), seen = [];
+        el.querySelector('.sb-again').click();
+        for (const from = performance.now(); performance.now() - from < ms + 3000;) {
+          const at = await new Promise(requestAnimationFrame);
+          seen.push([at, +t.textContent * 1000]);
+          if (seen.length > 1 && t.textContent === last) break;
+        }
+        return {seen, text: t.textContent};
+      }, [box, says, ms]);
+      assert.equal(got.text, seconds(ms));
+      const running = got.seen.slice(0, -1), zero = got.seen[0][0];
+      assert.equal(got.seen[0][1], 0, 'it starts from nothing');
+      assert.ok(running.length > 5, `${running.length} frames`);
+      for (const [at, says] of running) assert.ok(Math.abs(at - zero - says) <= 6, `${(at - zero).toFixed(0)} ms in, the clock says ${says}`);
+      const [end] = got.seen.at(-1), [before] = running.at(-1);
+      assert.ok(before - zero <= ms + 5 && end - zero >= ms - 5, `it ends between ${(before - zero).toFixed(0)} and ${(end - zero).toFixed(0)} ms, not at ${ms}`);
+      assert.ok((await p.locator(fill).boundingBox()).width > 0);
+    }]),
+  ['the filters keep the providers that have everything asked for', DESKTOP, async (p, events) => {
+    await open(p);
+    const every = D.providers.map(v => v.name).sort();
+    assert.deepEqual(await names(p), every);
+    await p.click('[data-need=gpus]');
+    assert.deepEqual(await names(p), ['instabox.sh', 'modal.com']);
+    assert.equal(await p.textContent('.sb-count'), '2 of 9 providers');
+    await p.click('[data-need=macos]');
+    assert.deepEqual(await names(p), ['instabox.sh']);
+    await p.click('[data-need=warm]');
+    assert.deepEqual(await names(p), []);
+    assert.ok(await p.locator('.sb-none-left').isVisible() && !await p.locator('.sb-caps').isVisible());
+    await p.click('[data-need=""]');
+    assert.deepEqual(await names(p), every);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.sb-filter [aria-pressed=true]')].map(b => b.textContent)), ['All']);
+    assert.deepEqual(events.filter(e => e.event === 'demo').map(e => e.target), ['sandboxes:need-gpus', 'sandboxes:need-macos', 'sandboxes:need-warm']);
+  }],
+  ['the table sorts by name, size and price', DESKTOP, async p => {
+    await open(p);
+    const press = k => p.click(`.sb-caps th[data-sort=${k}] button`), first = async () => (await names(p))[0];
+    await press('price');
+    assert.equal(await first(), 'instabox.sh');
+    assert.equal(await p.getAttribute('.sb-caps th[data-sort=price]', 'aria-sort'), 'ascending');
+    await press('price');
+    assert.equal(await first(), 'modal.com');
+    await press('size');
+    assert.deepEqual((await names(p)).slice(0, 3), ['boat.dev', 'instabox.sh', 'modal.com']);
+    await press('name');
+    assert.equal(await first(), 'blaxel.ai');
+    assert.equal(await p.locator('.sb-caps th[aria-sort]').count(), 1);
+  }],
+  ['the costs are the sums of the data at any hours, load and plan', DESKTOP, async p => {
+    await open(p);
+    assert.deepEqual(await bill(p), owed(100));
+    for (const hours of [10, 100, 240, 500]) {
+      await set(p, hours);
+      for (const load of ['busy', 'light']) for (const plan of [false, true]) {
+        await p.locator(`[name=load][value=${load}]`).check({force: true});
+        await p.locator('#sb-plan').setChecked(plan, {force: true});
+        assert.deepEqual(await bill(p), owed(hours, {light: load === 'light', plan}), `${hours} ${load} ${plan}`);
+      }
+      assert.equal(await p.textContent('#sb-h'), String(hours));
+      const wide = await p.evaluate(() => [...document.querySelectorAll('.sb-bar')].every(b => b.firstElementChild.getBoundingClientRect().width <= b.getBoundingClientRect().width + 1));
+      assert.ok(wide, 'a bar is longer than its track');
+    }
+    // By keyboard, too.
+    await set(p, 100);
+    await p.focus('#sb-hours');
+    await p.keyboard.press('ArrowRight');
+    assert.equal(await p.textContent('#sb-h'), '110');
+  }],
+  ...['benchmarks', 'cost-explorer', 'plugin-api', 'in-action'].flatMap(id => [DESKTOP, PHONE].map(options => [`#${id} lands below the bar at ${options.viewport.width}`, options, async p => {
+    await open(p, `?utm_source=x&utm_medium=social&utm_campaign=sandbox-bench#${id}`);
+    await p.waitForTimeout(300);
+    const at = await p.evaluate(i => document.getElementById(i).getBoundingClientRect().top - document.querySelector('.top').getBoundingClientRect().bottom, id);
+    assert.ok(at >= -1 && at < 60, `#${id} lands ${at}px below the bar`);
+    // The tags leave the address bar and the section stays in it.
+    assert.equal(p.url(), `${SITE}${PATH}#${id}`);
+  }])),
+  ['what is copied is what is shown', {...DESKTOP, permissions: ['clipboard-read', 'clipboard-write']}, async (p, events) => {
+    await open(p);
+    for (let n = 0; n < 2; n++) {
+      const box = p.locator('.sb-code').nth(n);
+      await box.locator('button').click();
+      await p.waitForFunction(n => document.querySelectorAll('.sb-code button span:first-child')[n].textContent === 'Copied', n);
+      assert.equal(await p.evaluate(() => navigator.clipboard.readText()), await box.locator('code').textContent());
+    }
+    assert.deepEqual(events.filter(e => e.event === 'copy').map(e => [e.target, e.path]), [['code_snippet', PATH], ['code_snippet', PATH]]);
+  }],
+  ...[DESKTOP, PHONE].map(options => [`the download is counted and lands on the home page's, at ${options.viewport.width}`, options, async (p, events) => {
+    await open(p);
+    await p.evaluate(() => document.addEventListener('click', e => e.preventDefault(), {once: true}));
+    await p.click('.sb-lead .button.signal');
+    await p.waitForTimeout(200);
+    assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [['cta:sandboxes-download', PATH]]);
+    await p.click('.sb-lead .button.signal');
+    await p.waitForURL(SITE + '/#download');
+  }]),
+  ['without script it is whole', {...DESKTOP, javaScriptEnabled: false}, async p => {
+    await p.goto(SITE + PATH, {waitUntil: 'load'});
+    assert.equal(await p.locator('main button:visible,main input:visible').count(), 0);
+    assert.equal(await p.locator('.sb-caps tbody tr:visible').count(), D.providers.length);
+    assert.deepEqual(await p.locator('.sb-costs li:visible').count(), D.providers.length + 1);
+    assert.ok(await p.locator('.sb-pill .sb-over').isVisible());
+    await p.screenshot({path: join(OUT, 'no-script.jpg'), type: 'jpeg', quality: 70, fullPage: true});
+  }],
+  ['with motion, everything comes to rest whole', {...DESKTOP, reducedMotion: 'no-preference', colorScheme: 'dark'}, async p => {
+    await open(p);
+    await p.waitForTimeout(500);
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+    await p.waitForTimeout(1800);
+    assert.equal(await p.textContent('.sb-pill .sb-clock'), seconds(median(D.local.first_command)));
+    for (const q of ['.sb-top>*', '.sb-plate', '.sb-film', '.sb-server', '.sb-set li']) {
+      const rest = await p.evaluate(async q => { const out = []; for (const e of document.querySelectorAll(q)) { e.scrollIntoView({block: 'center'}); await new Promise(d => setTimeout(d, 150)); const s = getComputedStyle(e); out.push([s.opacity, s.transform]); } return out; }, q);
+      assert.ok(rest.every(([o, t]) => o === '1' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(t)), `${q}: ${rest}`);
+    }
+  }],
+]);
+
+if (parts.includes('look')) await look();
+if (parts.includes('act')) await act();
+await browser.close();
+console.log(`${passed} passed, ${failures.length} failed${failures.length ? `: ${failures.join(', ')}` : ''}`);
+process.exitCode = failures.length ? 1 : 0;

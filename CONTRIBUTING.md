@@ -21,6 +21,7 @@ python3 -I ops/tests/test_deploy.py
 node --test ops/tests/csp.test.mjs
 node --test ops/tests/installers.test.mjs
 node --test ops/tests/cimd.test.mjs
+node --test ops/tests/sandboxes.test.mjs
 node --test ops/tests/film.test.mjs
 node ops/sync-integrations.mjs --check
 node --test ops/tests/integrations.test.mjs

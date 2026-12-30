@@ -1,0 +1,147 @@
+{
+  "about": "Every measured time, capability and price on https://pill.dev/sandboxes/. Times are milliseconds, one number per run. Medians use nearest rank.",
+  "license": "https://opensource.org/licenses/MIT",
+  "measured": { "date": "2026-12-30", "from": "10:51", "to": "11:05", "zone": "UTC" },
+  "release": { "version": "v1.0.3", "commit": "f62830b1", "plugin_api": "v1.4" },
+  "runs": 5,
+  "local": {
+    "machine": "M4 Max MacBook Pro, 64 GB, macOS 27.0.1",
+    "machine_short": "an M4 Max MacBook Pro",
+    "build": "Pill v1.0.3",
+    "driver": "libkrun",
+    "first_command": [761, 626, 533, 625, 670],
+    "restart": [549, 595, 461, 491, 464],
+    "second_command": [0, 0, 0, 1, 2],
+    "memory_restored": false
+  },
+  "hub": {
+    "build": "Pill 1.0.4-redpill.6 (888096df)",
+    "accuracy_s": 0.15,
+    "axis_s": 5,
+    "targets": [
+      { "name": "Home Sandbox", "what": "Self-hosted, Firecracker", "size": "2c/2G", "trials": [851, 589, 847, 853, 910] },
+      { "name": "Home Sandbox Heavy 2", "what": "Self-hosted", "size": "4c/8G", "trials": [2409, 2184, 2241, 3757, 2234] },
+      { "name": "Proxmox Threads 1", "what": "Self-hosted, Proxmox", "size": "2c/2G", "trials": [2678, 2533, 2678, 2630, 2524] },
+      { "name": "boat.dev", "what": "Cloud", "size": "4c/8G", "trials": [4964, 4581, 4241, 4795, 3721] }
+    ]
+  },
+  "plugins": {
+    "build": "Pill v1.0.3",
+    "origin": "Dubai",
+    "machine": "M4 Max MacBook Pro",
+    "size_label": "Each plugin's default size",
+    "uniform": false,
+    "results": {
+      "boxd": { "size": "2c/8G", "api_ms": 122, "cold": [1645.6, 1768.2, 1713.4, 1558.8, 1573.6], "wake": [1847.9, 1437.2, 2027.5, 1602.2] },
+      "morph": { "size": "2c/8G", "api_ms": 149, "cold": [5007.7, 4189.8, 3376.1, 3150.4, 3351.0], "wake": [2874.7, 2717.7, 2761.0, 2828.2, 2960.4] },
+      "e2b": { "size": "2c/4G", "api_ms": 107, "cold": [3423.6, 3830.8, 3444.2, 3196.3, 3215.2], "wake": [2908.4, 2708.1, 2753.0, 2982.9, 2866.0] },
+      "daytona": { "size": "1c/1G", "api_ms": 102, "cold": [4383.8, 4195.3, 3778.5, 4117.6, 5236.2], "wake": [3049.7, 3049.1, 3159.6, 4220.8, 4563.0] },
+      "blaxel": { "size": "2c/4G", "api_ms": 11, "cold": [6577.4, 3558.0, 3570.2, 5012.4, 4322.6], "wake": null, "wake_note": "Left out" },
+      "modal": { "size": "2c/4G", "api_ms": 255, "cold": [12929.3, 10785.2, 11717.1, 12375.7, 14220.5], "wake": null, "wake_note": "No wake" },
+      "boat": { "unmeasured": "Timed through the hub, in the test above" },
+      "instabox": { "unmeasured": "Not measured. Our account reached its monthly cap (HTTP 402), which resets on 1 January" },
+      "sprites": { "unmeasured": "Not measured. Our $1 trial is used and billing is pending" }
+    }
+  },
+  "providers": [
+    {
+      "id": "blaxel", "name": "blaxel.ai", "threads": true, "wake": true, "isolated": false, "ttl": true, "warm": false, "own": false,
+      "size": [8, 16], "gpus": [], "macos": null, "boundary": "MicroVM",
+      "price": { "bills": "Allocated memory while active, CPU included", "terms": [{ "qty": 8, "usd": 0.0000115, "per": "second" }], "note": "Up to $200 of one-time credit" },
+      "idle": "No compute charge on standby. Snapshots $0.20 per GB-month"
+    },
+    {
+      "id": "boat", "name": "boat.dev", "threads": true, "wake": true, "isolated": true, "ttl": true, "warm": true, "own": false,
+      "size": [16, 32], "gpus": [], "macos": null, "boundary": "One VM per sandbox",
+      "price": { "bills": "Machine size while running", "terms": [{ "qty": 1, "usd": 0.036, "per": "hour" }], "fee": 20, "credit": 20, "note": "Plans start at $20 a month, all of it VM time" },
+      "idle": "Stopped disk is free for at least 14 days. Extra snapshots $0.0448 each per day"
+    },
+    {
+      "id": "boxd", "name": "boxd.sh", "threads": false, "wake": true, "isolated": true, "ttl": true, "warm": false, "own": true,
+      "size": [4, 16], "gpus": [], "macos": null, "boundary": "KVM microVM",
+      "price": { "bills": "Actual use", "terms": [{ "qty": 4, "light": 1, "usd": 0.047, "per": "hour" }, { "qty": 8, "light": 4, "usd": 0.014, "per": "hour" }], "note": "Pill’s 4 vCPU size here is 4c/16G" },
+      "idle": "Written disk only when hibernated, about $0.070 per GB-month"
+    },
+    {
+      "id": "daytona", "name": "daytona.io", "threads": true, "wake": true, "isolated": true, "ttl": false, "warm": false, "own": true,
+      "size": [8, 16], "gpus": [], "macos": "v2 keys only", "boundary": "VM with its own kernel",
+      "price": { "bills": "The larger of guarantee and use, on demand", "terms": [{ "qty": 2, "usd": 0.1008, "per": "hour" }, { "qty": 8, "usd": 0.0162, "per": "hour" }], "note": "Up to $200 of one-time credit" },
+      "idle": "Disk and saved memory, about $0.079 per GB-month"
+    },
+    {
+      "id": "e2b", "name": "e2b.dev", "threads": true, "wake": true, "isolated": true, "ttl": true, "warm": false, "own": true,
+      "size": [8, 8], "gpus": [], "macos": null, "boundary": "Firecracker microVM",
+      "price": { "bills": "Machine size while running", "terms": [{ "qty": 4, "usd": 0.000014, "per": "second" }, { "qty": 8, "usd": 0.0000045, "per": "second" }], "note": "$100 of one-time credit" },
+      "idle": "No paused-storage charge listed"
+    },
+    {
+      "id": "instabox", "name": "instabox.sh", "threads": true, "wake": true, "isolated": true, "ttl": false, "warm": false, "own": false,
+      "size": [16, 32], "gpus": ["RTX4090", "L4", "RTX5090", "A100", "H100"], "macos": "Whole Mac", "boundary": "Firecracker microVM",
+      "price": { "bills": "Machine size while running. Free runs one 4c/8G machine at $0, with a card on file", "terms": [{ "qty": 4, "usd": 0.004, "per": "hour" }, { "qty": 8, "usd": 0.00225, "per": "hour" }], "fee": 20, "credit": 20, "note": "Pro is $20 a month, all of it credit. Free has one machine" },
+      "idle": "Snapshots free. Disk $0.08 per GiB-month past the 200 GiB in Pro"
+    },
+    {
+      "id": "modal", "name": "modal.com", "threads": true, "wake": false, "isolated": false, "ttl": true, "warm": false, "own": false,
+      "size": [16, 32], "gpus": ["T4", "L4", "A10", "L40S", "A100-40GB", "A100-80GB", "H100", "H200", "B200", "B300"], "macos": null, "boundary": "gVisor or microVMs",
+      "price": { "bills": "The larger of request and use", "terms": [{ "qty": 2, "usd": 0.00003942, "per": "second" }, { "qty": 8, "usd": 0.00000667, "per": "second" }], "credit": 30, "note": "Starter includes $30 of credit a month" },
+      "idle": "Pill cannot wake a stopped one. Volumes $0.09 per GiB-month after 1 TiB free"
+    },
+    {
+      "id": "morph", "name": "morph.so", "threads": false, "wake": true, "isolated": false, "ttl": false, "warm": false, "own": false,
+      "size": [8, 32], "gpus": [], "macos": null, "boundary": "MorphVM",
+      "price": { "bills": "Machine size while running", "terms": [{ "qty": 4, "usd": 0.05, "per": "hour" }], "note": "Credits are bought first. Pill’s 4 vCPU size here is 4c/16G" },
+      "idle": "Snapshot storage, about $0.0073 per GB-month"
+    },
+    {
+      "id": "sprites", "name": "sprites.dev", "threads": true, "wake": true, "isolated": false, "ttl": false, "warm": false, "own": false,
+      "size": [8, 32], "gpus": [], "macos": null, "boundary": "MicroVM",
+      "price": { "bills": "Actual use", "terms": [{ "qty": 4, "light": 1, "usd": 0.0385, "per": "hour" }, { "qty": 8, "light": 4, "usd": 0.021875, "per": "hour" }], "note": "$1 trial for 7 days" },
+      "idle": "Cold storage, about $0.020 per GB-month"
+    }
+  ],
+  "pricing": {
+    "date": "2026-12-30",
+    "size": "4c/8G",
+    "hours": { "min": 10, "max": 500, "step": 10, "default": 100 },
+    "light": "25% CPU and 4 GB held",
+    "server": { "name": "Hetzner AX102", "eur_month": 259, "eur_setup": 129, "sandboxes": 15, "few": 5, "sandbox_gb": 8, "vcpu": 60, "threads": 32, "hours_month": 730 }
+  },
+  "gpus": [
+    { "name": "T4", "modal": 0.54 },
+    { "name": "L4", "instabox": 0.64, "modal": 0.74 },
+    { "name": "A10", "modal": 0.99 },
+    { "name": "RTX 4090", "instabox": 0.59 },
+    { "name": "RTX 5090", "instabox": 0.99 },
+    { "name": "L40S", "modal": 1.99 },
+    { "name": "A100 40 GB", "instabox": 2.09, "modal": 2.19 },
+    { "name": "A100 80 GB", "modal": 2.69 },
+    { "name": "H100", "instabox": "No public price", "modal": 4.29 },
+    { "name": "H200", "modal": 4.99 },
+    { "name": "B200", "modal": 7.49 },
+    { "name": "B300", "modal": 8.99 }
+  ],
+  "macs": { "usd_hour": 0.5, "min_hours": 24 },
+  "films": [
+    { "id": "run", "still": "run", "video": null, "poster": null, "label": "One benchmark run, from create to destroy", "caption": "What one run times. Cold start is create to the first command. Wake is resume to the next one." },
+    { "id": "failover", "still": "failover", "video": null, "poster": null, "label": "A full provider passes a heavy job to the next one", "caption": "The first provider is full, so the job goes to the next. A GPU job goes to the provider that has one." }
+  ],
+  "left_out": [
+    ["Command times", "Through a plugin, each command starts a new process and opens new connections from Dubai. That says little about the provider, so no exec column is shown."],
+    ["blaxel.ai wake", "Our runs took about 10 s and we cannot explain them. Blaxel advertises about 25 ms, and the free tier we used cannot archive."],
+    ["An early boat.dev run", "It took 9.8 s, about twice the median, before the method was fixed. boat.dev can be slower than its five runs show."],
+    ["Runs that queued", "Four hub runs waited or were stopped because our own servers were full. They measure our load, not a start."],
+    ["The first plugin run", "One smoke run per provider came first. boxd.sh, morph.so and blaxel.ai were slower on it, at 4.3, 8.3 and 8.4 s."]
+  ],
+  "sources": [
+    ["boat.dev", "https://boat.dev/pricing"],
+    ["instabox.sh", "https://instabox.sh/docs/account/pricing.md"],
+    ["daytona.io", "https://www.daytona.com/pricing.md"],
+    ["e2b.dev", "https://e2b.dev/pricing"],
+    ["boxd.sh", "https://boxd.sh/pricing"],
+    ["sprites.dev", "https://fly.io/sprites/"],
+    ["modal.com", "https://modal.com/pricing"],
+    ["blaxel.ai", "https://blaxel.ai/pricing"],
+    ["morph.so", "https://cloud.morph.so/web/subscribe"],
+    ["Hetzner", "https://www.hetzner.com/dedicated-rootserver/ax102/"]
+  ]
+}

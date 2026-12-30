@@ -78,6 +78,19 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 
   `sitemap.xml`, `llms.txt` and `ops/lastmod.json` name both pages, so merging them to `main` and deploying announces them. To hold them back,
   take their two lines out of `src/landing/llms.md` and set `STAGED` to `true` in `ops/locale-pages.mjs`.
+- `/sandboxes/`, the sandbox field report, is made by `ops/sandboxes-page.mjs`, which the build calls, from
+  `pages/sandboxes/index.html` (its words) and `pages/sandboxes/data/benchmarks.json` (every measured run, capability and
+  price). The page names a value as `[BENCH:name]` or `[PRICE:name]`; medians, slowest runs and costs are worked out from the raw runs
+  and the published rates. A name with no value, or a token left in anything that ships, fails the build. So new measurements are a
+  change to the JSON alone, which is also served as it is at `/sandboxes/benchmarks.json`:
+  - put each provider's runs under `plugins.results` (or say why there are none in `unmeasured`), and change `measured`, `runs` and
+    `plugins.origin` with them. Set `plugins.uniform` to `true` only when every sandbox was the same size: the providers are then listed
+    quickest first, and the page no longer says that the list is no ranking;
+  - name a finished film's `video` and `poster` under `films`, and it takes the place of the still drawn there;
+  - redraw its share card (`src/landing/static/sandboxes/og.png`, from `ops/og/sandboxes.html`) if the local median changed.
+
+  Its stylesheet and script are files of their own, so a change to them moves no other page. The short links to it are
+  `CAMPAIGN_DESTINATIONS` in `workers/site-analytics/src/inbound.ts`: deploy the site before the Worker, or they lead to a page that is not there yet.
 - `ops/og/card.html` is the source of the share card (`src/landing/static/assets/og.png`, 1200 by 630).
   It is drawn once in a browser: serve the repository root, open `/ops/og/card.html` in a window
   1200 by 630 at a pixel ratio of 1, capture it as a PNG over `og.png` and rebuild. Redraw it when the

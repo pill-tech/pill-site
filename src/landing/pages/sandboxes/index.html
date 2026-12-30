@@ -1,0 +1,262 @@
+<!-- The sandbox field report (EXP-10). Every time, capability and price is in data/benchmarks.json beside this file, and ops/sandboxes-page.mjs puts
+     them in: a new round of measurements changes that file alone. Checked against the public v1.0.3 of pill-tech/pill (f62830b1): its plugin
+     specification, crates/proto/src/places.rs and the words of Settings, Places.
+     The three speed tests are never drawn on one scale: each starts and stops its clock at another point. The cloud plugins are listed, not ranked. -->
+<main id="main" class="doc sb">
+  <header class="sb-top">
+    <h1><span>One workspace,</span> <span>every sandbox</span></h1>
+    <div class="sb-lead">
+      <p>Pill is an open-source workspace for AI agents. It can run them in nine cloud sandboxes, in local libkrun microVMs, or on your own servers. Here is how fast each starts, what each can do, and what 100 hours cost.</p>
+      <p class="actions"><a class="button signal" href="{{p}}#download" data-track="cta:sandboxes-download">Download Pill</a><a class="button" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
+    </div>
+    <!-- The one live thing: the local microVM's median start, played back at its real speed. Whole and still without script. -->
+    <figure class="sb-start" data-ms="[BENCH:local_first_ms]">
+      <div class="sb-pill" aria-hidden="true"><p><span>Isolated VM</span><b><span class="sb-clock">[BENCH:local_first]</span> s</b></p><p class="sb-over"><span>Isolated VM</span><b><span class="sb-clock">[BENCH:local_first]</span> s</b></p></div>
+      <figcaption><span>A local Isolated VM boots and answers its first command in <b>[BENCH:local_first] s</b>. Median of [BENCH:runs] runs on [BENCH:local_machine_short], replayed at real speed.</span><button class="sb-again js" type="button" data-demo-track="sandboxes:replay-local">Play again</button></figcaption>
+    </figure>
+    <dl class="sb-facts">
+      <div><dt>Updated</dt><dd>[BENCH:date]</dd></div>
+      <div><dt>Targets</dt><dd>[BENCH:cloud_count] cloud, 1 local, your own</dd></div>
+      <div><dt>Sample</dt><dd>[BENCH:runs] runs per test</dd></div>
+      <div><dt>Release</dt><dd>Pill [BENCH:release]</dd></div>
+    </dl>
+  </header>
+
+  <section id="benchmarks" class="sb-sec">
+    <div class="sb-h"><h2>Start times, in three separate tests</h2><p>Each test starts and stops its clock at a different point. Read each one on its own, never against the others.</p></div>
+
+    <div class="sb-test" id="local">
+      <div class="sb-say">
+        <h3>On your machine</h3>
+        <p>A local Isolated VM, which is built into Pill and has no cloud cost.</p>
+        <dl class="sb-how">
+          <div><dt>Clock starts</dt><dd>VM boots</dd></div>
+          <div><dt>Clock stops</dt><dd>First command returns</dd></div>
+          <div><dt>Machine</dt><dd>[BENCH:local_machine]</dd></div>
+          <div><dt>Sample</dt><dd>[BENCH:runs] runs, [BENCH:date]</dd></div>
+        </dl>
+      </div>
+      <div class="sb-plate">
+        <dl class="sb-big">
+<!--LOCAL-->
+        </dl>
+        <p class="sb-note">A restart is a fast reboot. The disk is kept and memory is not restored.</p>
+      </div>
+    </div>
+
+    <div class="sb-test" id="hub">
+      <div class="sb-say">
+        <h3>Through a live Pill hub</h3>
+        <p>The whole wait for a job, on three of our own servers and one cloud provider.</p>
+        <dl class="sb-how">
+          <div><dt>Clock starts</dt><dd>Job is requested</dd></div>
+          <div><dt>Clock stops</dt><dd>First line runs in a new sandbox</dd></div>
+          <div><dt>Hub</dt><dd>[BENCH:hub_build]</dd></div>
+          <div><dt>Sample</dt><dd>[BENCH:runs] runs each, [BENCH:date], to about [BENCH:hub_accuracy] s</dd></div>
+        </dl>
+      </div>
+      <div class="sb-plate sb-race">
+        <ul class="sb-lanes">
+<!--HUB-->
+        </ul>
+        <p class="sb-axis" aria-hidden="true"><!--HUBAXIS--></p>
+        <div class="sb-key"><p><span><i></i>Median</span><span><i></i>Slowest of [BENCH:runs]</span></p><button class="sb-again js" type="button" data-demo-track="sandboxes:replay-hub">Play at real speed</button></div>
+      </div>
+    </div>
+
+    <div class="sb-test" id="plugins">
+      <div class="sb-say">
+        <h3>Cloud plugins, called from [BENCH:plugin_origin]</h3>
+        <p>[BENCH:plugin_note]</p>
+        <dl class="sb-how">
+          <div><dt>Clock starts</dt><dd><code>create</code> is called</dd></div>
+          <div><dt>Clock stops</dt><dd><code>echo ok</code> returns</dd></div>
+          <div><dt>Size</dt><dd>[BENCH:plugin_size]</dd></div>
+          <div><dt>Sample</dt><dd>[BENCH:runs] runs each, median, [BENCH:date]</dd></div>
+        </dl>
+      </div>
+      <div class="sb-plate">
+<!--PLUGINS-->
+      </div>
+    </div>
+  </section>
+
+  <section id="capabilities" class="sb-sec">
+    <div class="sb-h"><h2>What each provider can do</h2><p>As released in Pill [BENCH:release]. Pick what you need, and the list keeps the providers that have all of it.</p></div>
+    <div class="sb-filter js">
+      <div role="group" aria-label="Show providers with">
+        <button type="button" data-need="" aria-pressed="true">All</button>
+        <button type="button" data-need="threads" data-demo-track="sandboxes:need-threads" aria-pressed="false">Threads</button>
+        <button type="button" data-need="wake" data-demo-track="sandboxes:need-wake" aria-pressed="false">Wakes</button>
+        <button type="button" data-need="isolated" data-demo-track="sandboxes:need-isolated" aria-pressed="false">Isolated</button>
+        <button type="button" data-need="gpus" data-demo-track="sandboxes:need-gpus" aria-pressed="false">GPUs</button>
+        <button type="button" data-need="macos" data-demo-track="sandboxes:need-macos" aria-pressed="false">macOS</button>
+        <button type="button" data-need="own" data-demo-track="sandboxes:need-own" aria-pressed="false">Self-hosted</button>
+        <button type="button" data-need="warm" data-demo-track="sandboxes:need-warm" aria-pressed="false">Warm bases</button>
+        <button type="button" data-need="ttl" data-demo-track="sandboxes:need-ttl" aria-pressed="false">Timed end</button>
+      </div>
+      <p class="sb-count" role="status"><!--CAPCOUNT--></p>
+    </div>
+<!--CAPS-->
+    <p class="sb-none-left" hidden>No single provider has all of these. <a href="#plugin-api">Your own plugin</a> can.</p>
+    <dl class="sb-terms sb-six">
+      <div><dt>Threads</dt><dd>An agent’s thread can live there. The others take heavy jobs only: a build or a test run in a sandbox of its own.</dd></div>
+      <div><dt>Wakes</dt><dd>Pill can stop a sandbox and start the same one again later.</dd></div>
+      <div><dt>Isolated</dt><dd>The sandbox gets none of your provider account’s variables, files or credentials. A dash says nothing about the provider’s own walls.</dd></div>
+      <div><dt>Timed end</dt><dd>The provider ends a sandbox when its time is up, even if Pill is not there to do it.</dd></div>
+      <div><dt>Warm bases</dt><dd>Prepare a sandbox once, save it, and start new ones from it.</dd></div>
+      <div><dt>Self-hosted</dt><dd>The plugin takes the address of your own installation.</dd></div>
+    </dl>
+
+    <div class="sb-more">
+      <div>
+        <h3>GPUs, by the hour</h3>
+<!--GPUS-->
+        <p class="sb-note">For heavy jobs, once Allow GPUs is on for that provider. CPU and memory are billed on top. modal.com lists these rates under Functions and gives none for sandboxes.</p>
+      </div>
+      <div>
+        <h3>macOS sandboxes</h3>
+        <dl class="sb-macs">
+          <div><dt>instabox.sh</dt><dd>A whole Apple silicon Mac with 12 vCPU and the Xcode Command Line Tools</dd><dd><b class="sb-num">[PRICE:mac_hour]</b> per Mac-hour, [PRICE:mac_min] hours at least, so <b class="sb-num">[PRICE:mac_least]</b></dd></div>
+          <div><dt>daytona.io</dt><dd>A share of a reserved Mac with Xcode and the iOS Simulator, for v2 keys only</dd><dd>[PRICE:mac_min] hours at least, with no price per Mac on the pages we read</dd></div>
+        </dl>
+        <p class="sb-note">For heavy jobs, once Allow macOS is on for that provider. We have not timed one.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="cost-explorer" class="sb-sec sb-band">
+    <div class="sb-est">
+      <form class="sb-ask">
+        <h2>Estimate your monthly sandbox spend</h2>
+        <p>List prices for a [PRICE:size] sandbox, read on [PRICE:date], before tax.</p>
+        <div class="sb-hours">
+          <label for="sb-hours">Agent-hours a month</label>
+          <output for="sb-hours" class="sb-num" id="sb-h">[PRICE:hours]</output>
+          <input class="js" type="range" id="sb-hours" min="[PRICE:hours_min]" max="[PRICE:hours_max]" step="[PRICE:hours_step]" value="[PRICE:hours]" data-demo-change="sandbox-hours">
+        </div>
+        <fieldset class="sb-load js">
+          <legend>How hard they work</legend>
+          <label><input type="radio" name="load" value="busy" data-demo-change="sandbox-load" checked><span>Fully busy</span></label>
+          <label><input type="radio" name="load" value="light" data-demo-change="sandbox-load"><span>Light use</span></label>
+        </fieldset>
+        <p class="sb-note js">Light is example maths: [PRICE:light]. It lowers only those that bill actual use: [PRICE:use_names].</p>
+        <label class="sb-plan js"><input type="checkbox" id="sb-plan" data-demo-track="sandboxes:plan-costs"><span aria-hidden="true"></span>Add monthly plan fees and credit</label>
+      </form>
+      <div class="sb-bill">
+<!--COSTS-->
+        <p class="sb-axis" aria-hidden="true"><span>$0</span><span id="sb-mid">[PRICE:scale_mid]</span><span id="sb-most">[PRICE:scale_max]</span></p>
+        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. Pill itself is free.</p>
+      </div>
+    </div>
+    <div class="sb-server">
+      <h3>Or one server of your own</h3>
+      <dl>
+        <div><dt>[PRICE:server], list price</dt><dd><b class="sb-num">[PRICE:server_month]</b> a month and [PRICE:server_setup] once, before VAT</dd></div>
+        <div><dt>Room for</dt><dd><b class="sb-num">[PRICE:server_boxes]</b> sandboxes of [PRICE:server_gb] GB, with [PRICE:server_vcpu] vCPU shared over [PRICE:server_threads] threads</dd></div>
+        <div><dt>All month</dt><dd><b class="sb-num">[PRICE:server_full_rate]</b> per sandbox-hour with [PRICE:server_boxes] running, [PRICE:server_few_rate] with [PRICE:server_few]</dd></div>
+        <div><dt>At <span id="sb-h2">[PRICE:hours]</span> agent-hours</dt><dd><b class="sb-num" id="sb-each" data-eur="[PRICE:server_eur]">[PRICE:server_at]</b> an hour, because the server costs the same however little it runs</dd></div>
+      </dl>
+      <p class="sb-note">Example maths, not what our own servers cost. Your time to run it is not counted.</p>
+    </div>
+    <details class="sb-det">
+      <summary data-track="faq:sandboxes-billing">How each provider bills, and what a stopped sandbox costs</summary>
+<!--BILLS-->
+    </details>
+  </section>
+
+  <section id="in-action" class="sb-sec">
+    <div class="sb-h"><h2>How Pill routes sandboxes</h2><p>You put providers in order once. Pill follows it for every thread and job.</p></div>
+    <div class="sb-films">
+<!--FILMS-->
+    </div>
+    <dl class="sb-terms">
+      <div><dt>Failover</dt><dd>A thread on <code>sandbox:auto</code> starts on the first provider that can make its sandbox, and stays there.</dd></div>
+      <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
+      <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
+      <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
+    </dl>
+  </section>
+
+  <section id="plugin-api" class="sb-sec">
+    <div class="sb-h"><h2>Bring your own cluster in six commands</h2><p>Every built-in provider uses this same protocol. Wrap Proxmox, Firecracker, Nomad or Kubernetes in one program, and attach it in Places.</p></div>
+    <div class="sb-api">
+      <table class="sb-t sb-cmds" role="table"><caption class="vh">The six required commands and what each prints</caption>
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Prints</th></tr></thead>
+        <tbody role="rowgroup">
+          <tr role="row"><th scope="row" role="rowheader"><code>describe</code></th><td role="cell">Its name and what it supports, within 2 seconds and offline</td></tr>
+          <tr role="row"><th scope="row" role="rowheader"><code>create --image &lt;base&gt; --thread &lt;id&gt;</code></th><td role="cell"><code>{"id": "...", "state": "starting"}</code></td></tr>
+          <tr role="row"><th scope="row" role="rowheader"><code>status -- &lt;id&gt;</code></th><td role="cell"><code>{"id": "...", "state": "running"}</code></td></tr>
+          <tr role="row"><th scope="row" role="rowheader"><code>exec -- &lt;id&gt; &lt;cmd...&gt;</code></th><td role="cell">The command’s own output, streamed, and its exit code</td></tr>
+          <tr role="row"><th scope="row" role="rowheader"><code>sync --to &lt;path&gt; -- &lt;id&gt;</code></th><td role="cell"><code>{"bytes": 0}</code> once work is copied back</td></tr>
+          <tr role="row"><th scope="row" role="rowheader"><code>destroy -- &lt;id&gt;</code></th><td role="cell"><code>{"id": "...", "state": "destroyed"}</code></td></tr>
+        </tbody>
+      </table>
+      <div class="sb-side">
+        <div class="sb-code">
+          <pre tabindex="0" aria-label="Test and attach a plugin"><code><span># Check it against the protocol</span>
+pill-hub plugin test ./pill-sandbox-proxmox
+
+<span># Attach it on a hub with no paired device yet</span>
+pill-hub cmd sandbox_provider.add \
+  '{"kind":"custom","name":"Proxmox",
+    "plugin":"/usr/local/bin/pill-sandbox-proxmox"}'</code></pre>
+          <button class="js" type="button" data-track-copy="code_snippet"><span>Copy</span><span class="live" role="status"></span></button>
+        </div>
+        <dl class="sb-safe">
+          <div><dt>Clean environment</dt><dd>It gets <code>PATH</code>, <code>HOME</code>, <code>TMPDIR</code>, <code>LANG</code> and its own secret, and nothing else.</dd></div>
+          <div><dt>Redacted secrets</dt><dd>Pill removes a kept secret from its output and errors.</dd></div>
+          <div><dt>Nothing left behind</dt><dd>It runs in its own process group, which ends with the call.</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="sb-note">Pill [BENCH:release] speaks API [BENCH:api]. Version 1.3 added macOS sandboxes, and 1.4 added preview links you can revoke. <a href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the full specification</a>.</p>
+  </section>
+
+  <section id="methodology" class="sb-sec sb-meth">
+    <div class="sb-h"><h2>Methodology and reproducibility</h2><p>Every run behind this page is in <a href="/sandboxes/benchmarks.json" data-track="cta:sandboxes-raw-data">one JSON file</a>.</p></div>
+    <div class="sb-two">
+      <div>
+        <h3>What we ran</h3>
+        <dl class="sb-how">
+          <div><dt>When</dt><dd>[BENCH:date], [BENCH:window]</dd></div>
+          <div><dt>Release</dt><dd>Pill [BENCH:release] (<code>[BENCH:commit]</code>) for the local and plugin tests, [BENCH:hub_build] for the hub test</dd></div>
+          <div><dt>From</dt><dd>[BENCH:plugin_origin], on an [BENCH:plugin_machine], for the local and plugin tests</dd></div>
+          <div><dt>Order</dt><dd>Hub targets took turns, one run at a time. Plugin runs followed each other, with the providers side by side. The two tests overlapped in part, on different machines.</dd></div>
+          <div><dt>Median</dt><dd>The middle run. With [BENCH:runs] runs we give the slowest and no p95.</dd></div>
+          <div><dt>Image</dt><dd>Each provider’s default, with nothing prepared in advance</dd></div>
+        </dl>
+        <h3>Run the plugin test yourself</h3>
+        <div class="sb-code">
+          <pre tabindex="0" aria-label="The commands of one plugin run"><code>pill-sandbox-&lt;name&gt; create --image default --thread bench
+pill-sandbox-&lt;name&gt; status -- &lt;id&gt;
+pill-sandbox-&lt;name&gt; exec -- &lt;id&gt; echo ok
+pill-sandbox-&lt;name&gt; stop -- &lt;id&gt;
+pill-sandbox-&lt;name&gt; resume -- &lt;id&gt;
+pill-sandbox-&lt;name&gt; exec -- &lt;id&gt; echo ok
+pill-sandbox-&lt;name&gt; destroy -- &lt;id&gt;</code></pre>
+          <button class="js" type="button" data-track-copy="code_snippet"><span>Copy</span><span class="live" role="status"></span></button>
+        </div>
+      </div>
+      <div>
+        <h3>What we left out, and why</h3>
+        <dl class="sb-out">
+<!--LEFTOUT-->
+        </dl>
+        <h3>Found a mistake?</h3>
+        <p>If you run one of these providers and a price, region or image has changed, <a href="https://github.com/pill-tech/pill-site/issues" data-outbound="sandboxes:issues">open an issue</a>. We will run the test again and update the table.</p>
+        <p class="sb-note">Prices come from <!--SOURCES-->.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup" class="sb-sec sb-set">
+    <h2>Set up your first sandbox</h2>
+    <ol>
+      <li><h3>Install Pill</h3><p>For macOS or Linux. Isolated VMs need no cloud account. On Linux they need KVM.</p></li>
+      <li><h3>Add a cloud provider</h3><p>Open Settings, Places, Cloud sandboxes, then Add cloud sandboxes. Pick one of the nine and paste your key.</p></li>
+      <li><h3>Put them in order</h3><p>Drag providers into the order you want, turn on Use for heavy jobs, and set each one’s limits.</p></li>
+    </ol>
+    <p class="actions"><a class="button" href="{{p}}#download" data-track="cta:sandboxes-download-end">Download Pill</a></p>
+  </section>
+</main>

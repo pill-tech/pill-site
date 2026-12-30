@@ -17,6 +17,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {esc, integrations} from './integrations-pages.mjs';
 import {check as checkLocales, locales} from './locale-pages.mjs';
+import {sandboxes, UNBOUND} from './sandboxes-page.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src/landing');
@@ -63,6 +64,9 @@ const LOCALES = locales({
   parts: Object.fromEntries(['page', 'files', 'away', 'phone', 'others', 'cmd'].map(f => [f, read(`pages/zh/_${f}.html`)])),
   file: p => existsSync(join(src, 'static', p)) ? rd(join(src, 'static', p)) : undefined,
 });
+// The sandbox field report: its page and the one file of measurements it is filled from (ops/sandboxes-page.mjs).
+const SBX_DATA = read('pages/sandboxes/data/benchmarks.json');
+const SBX = sandboxes({html: read('pages/sandboxes/index.html'), data: JSON.parse(SBX_DATA)});
 const BUNDLES = {
   'assets/site.css': face + '\n' + cat('css', CSS),
   'assets/site.js': JS.map(g => guarded('js', g)).join(''),
@@ -74,6 +78,9 @@ const BUNDLES = {
   'assets/architecture.js': guarded('js', ['architecture.js']),
   'assets/zh.css': read('css/zh.css'),
   'assets/zh.js': iife('js', ['zh.js']),
+  // The same for the sandbox field report.
+  'assets/sandboxes.css': read('css/sandboxes.css'),
+  'assets/sandboxes.js': guarded('js', ['sandboxes.js']),
   'assets/integrations.svg': INT.sprite,
   'assets/integrations.json': INT.index,
 };
@@ -131,6 +138,9 @@ const PAGES = [
     article: {headline: 'Compare multi-agent coding workspaces: Pill vs Orca, Chord, OpenCode and Substate', date: '2026-12-31', about: [{name: 'Orca', url: 'https://orca.dev/'}, {name: 'Chord', url: 'https://chord.xerus.ai/'}, {name: 'OpenCode', url: 'https://opencode.ai/'}, {name: 'Substate', url: 'https://substate.dev/'}]}},
   // `published` is the day it goes live (YYYY-MM-DD), for the article's structured data. It is set with the release that takes it live.
   {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: '2026-12-29'},
+  // Its own share card, stylesheet and script, and its words from SBX. deferLlms: out of llms.txt until 9 January 2027, as the comparisons are.
+  {key: 'sandboxes', file: 'sandboxes/index.html', title: 'Pill sandboxes: start times, prices and an open plugin API', crumb: 'Sandboxes', desc: 'Measured start times, the cost of 100 agent-hours and what each of nine cloud sandbox providers can do in Pill, beside local microVMs and your own servers.', analytics: true, deferLlms: true, sandboxes: true, body: SBX.body,
+    og: {image: 'https://pill.dev/sandboxes/og.png', width: '1200', height: '630', alt: 'Pill: One workspace, every sandbox. A pill filled to its end, reading 0.63 s for a local Isolated VM.'}},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
@@ -202,6 +212,16 @@ function graph(pg, url) {
     {'@type': 'ListItem', position: 1, name: 'Home', item: SITE + '/'},
     ...[...above(pg), pg].map((p, i) => ({'@type': 'ListItem', position: i + 2, name: p.crumb, item: pageUrl(p)})),
   ]};
+  // The field report is an article about a dataset: every run behind it, in one file beside the page.
+  if (pg.sandboxes) return [
+    {'@type': 'TechArticle', '@id': url + '#article', url, mainEntityOfPage: url, headline: 'One workspace, every sandbox', description: pg.desc, inLanguage: 'en',
+      datePublished: SBX.date, dateModified: SBX.date, isPartOf: {'@id': SITE_ID}, author: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE}, publisher: {'@id': ORG_ID},
+      image: pg.og.image, isAccessibleForFree: true, about: {'@id': SITE + '/#software'}, mainEntity: {'@id': url + '#data'}},
+    {'@type': 'Dataset', '@id': url + '#data', name: 'Pill sandbox start times and prices', description: `Start times of cloud, self-hosted and local sandboxes measured in Pill on ${SBX.date}, with list prices and capabilities for nine cloud providers.`, url: url + '#benchmarks',
+      dateModified: SBX.date, temporalCoverage: SBX.date, version: SBX.release.version, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true, creator: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE},
+      variableMeasured: ['Cold start', 'Wake', 'Hourly price', 'Largest size'], distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: url + 'benchmarks.json'}},
+    trail,
+  ];
   if (pg.article) return [
     {'@type': 'TechArticle', '@id': url + '#article', url, mainEntityOfPage: url, headline: pg.article.headline, description: pg.desc, inLanguage: 'en',
       datePublished: pg.article.date, dateModified: pg.article.date, isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID},
@@ -224,7 +244,9 @@ const drawn = Object.entries(DRAWN).map(([k, f]) => [`{{${k}}}`, esc(text(read(`
 
 const pageUrl = pg => SITE + '/' + pg.file.replace(/index\.html$/, '');
 function page(pg) {
-  const L = pg.locale, ogTitle = L ? L.card : pg.key === 'home' ? 'Pill' : pg.title, ogImage = L?.cardImage ?? OG.image, ogAlt = L ? esc(L.cardAlt) : OG.alt;
+  const L = pg.locale, ogTitle = L ? L.card : pg.key === 'home' ? 'Pill' : pg.title;
+  // A page's own share card, where it has one: a Chinese page's is in its locale file, the field report's in PAGES.
+  const og = L ? {...OG, image: L.cardImage ?? OG.image, alt: esc(L.cardAlt)} : pg.og ?? OG;
   const url = pageUrl(pg);
   const fill = s => {
     let t = counted(s, pg.essay ? SHIPPED : INT).replaceAll('{{p}}', '/').replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
@@ -250,23 +272,23 @@ function page(pg) {
     `<meta name="description" content="${esc(pg.desc)}">`,
     pg.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
     ...(L ? L.alternates.map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${href}">`) : []),
-    `<meta property="og:type" content="${pg.essay ? 'article' : 'website'}">`,
+    `<meta property="og:type" content="${pg.essay || pg.sandboxes ? 'article' : 'website'}">`,
     `<meta property="og:url" content="${url}">`,
     '<meta property="og:site_name" content="Pill">',
     `<meta property="og:locale" content="${L ? L.og : 'en_US'}">`,
     ...(L ? L.ogOther.map(o => `<meta property="og:locale:alternate" content="${o}">`) : []),
     `<meta property="og:title" content="${esc(ogTitle)}">`,
     `<meta property="og:description" content="${esc(pg.desc)}">`,
-    `<meta property="og:image" content="${ogImage}">`,
-    `<meta property="og:image:width" content="${OG.width}">`,
-    `<meta property="og:image:height" content="${OG.height}">`,
-    `<meta property="og:image:alt" content="${ogAlt}">`,
+    `<meta property="og:image" content="${og.image}">`,
+    `<meta property="og:image:width" content="${og.width}">`,
+    `<meta property="og:image:height" content="${og.height}">`,
+    `<meta property="og:image:alt" content="${og.alt}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:site" content="@pilldotdev">',
     `<meta name="twitter:title" content="${esc(ogTitle)}">`,
     `<meta name="twitter:description" content="${esc(pg.desc)}">`,
-    `<meta name="twitter:image" content="${ogImage}">`,
-    `<meta name="twitter:image:alt" content="${ogAlt}">`,
+    `<meta name="twitter:image" content="${og.image}">`,
+    `<meta name="twitter:image:alt" content="${og.alt}">`,
     '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
     ...(L ? [`<script src="${versioned('assets/zh.js')}"></script>`, `<link rel="stylesheet" href="${versioned('assets/zh.css')}">`] : [
       `<link rel="stylesheet" href="/assets/site.css?v=${sha(BUNDLES['assets/site.css'])}">`,
@@ -278,6 +300,8 @@ function page(pg) {
     pg.ig === 'hub' ? `<script defer src="${versioned('assets/integrations.js')}"></script>` : '',
     pg.essay ? `<link rel="stylesheet" href="${versioned('assets/architecture.css')}">` : '',
     pg.essay ? `<script defer src="${versioned('assets/architecture.js')}"></script>` : '',
+    pg.sandboxes ? `<link rel="stylesheet" href="${versioned('assets/sandboxes.css')}">` : '',
+    pg.sandboxes ? `<script defer src="${versioned('assets/sandboxes.js')}"></script>` : '',
     pg.js ? `<script defer src="/assets/site.js?v=${sha(BUNDLES['assets/site.js'])}"></script>` : '',
     pg.analytics ? ANALYTICS : '',
     '<link rel="icon" href="/favicon.ico" sizes="48x48">',
@@ -302,6 +326,7 @@ for (const f of walk(join(src, 'static'))) OUT[relative(join(src, 'static'), f)]
 OUT['manifest.webmanifest'] = Buffer.from(counted(OUT['manifest.webmanifest'].toString()));
 for (const [f, s] of Object.entries(BUNDLES)) OUT[f] = Buffer.from(s);
 for (const pg of PAGES) OUT[pg.file] = Buffer.from(page(pg));
+OUT['sandboxes/benchmarks.json'] = Buffer.from(SBX_DATA);
 
 // For crawlers. The sitemap names every indexed page with the day its built HTML last changed.
 // Those days are kept in ops/lastmod.json beside a hash of the page: a build that changes a page gives it today's
@@ -652,7 +677,7 @@ for (const pg of PAGES) {
   let data;
   try { data = JSON.parse(blocks[0][1]); } catch (e) { problems.push(`${pg.file}: JSON-LD does not parse: ${e.message}`); continue; }
   const types = (data['@graph'] || []).map(n => n['@type']);
-  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : pg.article ? ['TechArticle', 'BreadcrumbList', 'FAQPage'] : pg.essay ? ['TechArticle', 'BreadcrumbList']
+  const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : pg.sandboxes ? ['TechArticle', 'Dataset', 'BreadcrumbList'] : pg.article ? ['TechArticle', 'BreadcrumbList', 'FAQPage'] : pg.essay ? ['TechArticle', 'BreadcrumbList']
     : pg.locale ? ['WebPage', 'SoftwareApplication', 'BreadcrumbList']
     : pg.ig === 'hub' ? ['CollectionPage', 'BreadcrumbList'] : pg.ig ? ['WebPage', 'BreadcrumbList', 'HowTo'] : ['WebPage', 'BreadcrumbList'];
   if (data['@context'] !== 'https://schema.org' || types.join() !== want.join()) problems.push(`${pg.file}: JSON-LD @graph is ${types.join(', ')}, wants ${want.join(', ')}`);
@@ -732,6 +757,11 @@ for (const pg of PAGES) {
     if (/<dd>(?:macOS|Linux) only<\/dd>/.test(own) !== /<p class="ig-only">[^<]+<\/p>\s*<a class="button/.test(own)) problems.push(`${pg.file}: does not say its one platform ahead of the install`);
     if (/\bnodes?\b/i.test(text(own).replace(/Node\.js/g, ''))) problems.push(`${pg.file}: says "node" (it is a Hub, or a connected machine)`);
   }
+}
+// The field report ships with every number in its place: a [BENCH: or [PRICE: left anywhere means the data did not reach the page.
+for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|json|txt|xml|css|js)$/.test(f)) {
+  const m = UNBOUND.exec(b.toString());
+  if (m) problems.push(`${f}: ${m[0]} was never filled in (src/landing/pages/sandboxes/data/benchmarks.json)`);
 }
 // Social cards: every page names the image with its size and its alt text, for Open Graph and for X.
 for (const pg of PAGES) for (const t of ['og:site_name', 'og:locale', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:image:alt'])
