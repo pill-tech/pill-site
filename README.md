@@ -84,7 +84,8 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   and the published rates. A name with no value, or a token left in anything that ships, fails the build. So new measurements are a
   change to the JSON alone, which is also served as it is at `/sandboxes/benchmarks.json`:
   - put each provider's runs under `plugins.results` (or say why there are none in `unmeasured`), and change `measured` and `plugins.origin` with
-    them. Every label counts the runs of its own figure; one with fewer wakes than cold starts says why in `wake_note`. Set `plugins.uniform`
+    them. Every label counts the runs of its own figure; one with fewer wakes than cold starts says why in `wake_note`.
+    What a reader needs beside the times goes in `plugins.caveat` and `plugins.notes`, and the tests hold those words to the trials. Set `plugins.uniform`
     to `true` when every sandbox was the same size. The list stays A to Z and says it is no ranking until `plugins.ranked` is `true` as well,
     which is a decision of its own and needs one size for all;
   - name a finished film's `video` and `poster` under `films`, and it takes the place of the still drawn there;

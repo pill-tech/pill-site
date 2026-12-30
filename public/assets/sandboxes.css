@@ -99,8 +99,19 @@
 .sb-t tr>:last-child{padding-right:0}
 .sb-plug{margin-block:-6px}
 .sb-plug b.sb-num{font-size:var(--base)}
+.sb-plug small{font-variant-numeric:tabular-nums}
+.sb-t.sb-plug :is(th,td){padding-block:11px}
+@media(min-width:1100px){.sb-t.sb-plug tbody :is(th,td){padding-block:14px}}
+/* What has to be read with the times stands beside them, under what was timed. The table is as tall as both. */
+#plugins{grid-template-rows:auto 1fr}
+#plugins .sb-plate{grid-area:1/2/span 2}
+.sb-beside{grid-column:1;display:grid;align-content:start;gap:12px;margin:0;font-size:var(--small);line-height:1.45}
+.sb-beside div{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:0 14px}
+.sb-beside dt{font-weight:600;color:var(--fg)}
+.sb-beside dd{max-width:38em;margin:0;text-wrap:pretty}
 /* Figures stand on the right of their column, so their points line up. */
-.sb-plug tr>:nth-child(n+3){text-align:right}
+.sb-plug tr>:nth-child(n+3):not(:last-child){text-align:right}
+.sb-plug tr>:nth-child(5){padding-left:clamp(14px,2.4vw,40px)}
 .sb .sb-plug .sb-un td{color:var(--dim);text-align:left}
 .sb-un th{color:var(--dim)}
 
@@ -266,6 +277,7 @@
   .sb-terms,.sb-server dl{grid-template-columns:1fr 1fr}
   .sb-api{grid-template-columns:minmax(0,1fr)}
   .sb-test{grid-template-columns:minmax(0,1fr)}
+  #plugins .sb-plate{grid-area:auto}
   .sb-say .sb-how{grid-template-columns:1fr 1fr;gap:12px 32px}
 }
 @media(max-width:899px){
@@ -315,16 +327,18 @@
   /* The size and the network go under the times they explain, and are never left out: they are why this is no ranking. */
   .sb-plug,.sb-plug :is(tbody,tr,th,td){display:block;width:auto}
   .sb-plug thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .sb-plug tbody{display:grid;gap:26px}
-  .sb-plug tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
-  .sb .sb-plug tr>*{padding:0}
-  .sb-plug tbody th{grid-column:1/-1}
-  .sb .sb-plug tr>*{text-align:left}
-  .sb-plug td:not([colspan])::before{content:attr(data-l);display:block;font-size:var(--micro);color:var(--dim)}
-  .sb-plug td:is([data-l=Size],[data-l^=Network]){order:1}
-  .sb-plug td[data-l^=Network]{grid-column:2/-1}
+  .sb-plug tbody{display:grid;gap:24px}
+  /* The provider, its size and its place on one line, and its two times under it. */
+  .sb-plug tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+  .sb-plug tbody th{flex:1 1 auto}
+  .sb-plug td[data-l=Location]{order:1}
+  .sb-plug td:is([data-l="Cold start"],[data-l=Wake]){flex:1 1 calc(50% - 6px);align-self:start;order:2}
+  .sb-plug td:is([data-l=Size],[data-l=Location]){font-size:var(--micro);color:var(--dim)}
+  .sb .sb-t.sb-plug tr>:nth-child(n){padding:0}
+  .sb .sb-plug tr>:nth-child(n){text-align:left}
+  .sb-plug td:is([data-l="Cold start"],[data-l=Wake])::before{content:attr(data-l);display:block;font-size:var(--micro);color:var(--dim)}
   .sb-plug .sb-un{gap:3px}
-  .sb-plug .sb-un td{grid-column:1/-1}
+  .sb-plug .sb-un>*{flex:1 1 100%}
   .sb-race{--c1:3.9em;--c2:4.2em}
   .sb-heads{flex-wrap:wrap}
   .sb-est{gap:28px}

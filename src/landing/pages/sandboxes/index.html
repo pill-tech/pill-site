@@ -1,6 +1,7 @@
 <!-- The sandbox field report (EXP-10). Every time, capability and price is in data/benchmarks.json beside this file, and ops/sandboxes-page.mjs puts
      them in: a new round of measurements changes that file alone. Checked against the public v1.0.3 of pill-tech/pill (f62830b1): its plugin
      specification, crates/proto/src/places.rs and the words of Settings, Places.
+     The plugin times are pill-tech/marketing campaigns/exp-10-sandboxes/benchmarks/results-us-eu-n10-part1.json, trial by trial.
      The three speed tests are never drawn on one scale: each starts and stops its clock at another point. The cloud plugins are listed, not ranked. -->
 <main id="main" class="doc sb">
   <header class="sb-top">
@@ -47,8 +48,8 @@
 
     <div class="sb-test" id="hub">
       <div class="sb-say">
-        <h3>Through a live Pill hub</h3>
-        <p>The whole wait for a job, on three of our own servers and one cloud provider.</p>
+        <h3>On your own servers, through a Pill hub</h3>
+        <p>The whole wait for a job, on three of our own servers.</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd>Job is requested</dd></div>
           <div><dt>Clock stops</dt><dd>First line runs in a new sandbox</dd></div>
@@ -73,13 +74,18 @@
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd><code>create</code> is called, or <code>resume</code> for a wake</dd></div>
           <div><dt>Clock stops</dt><dd><code>echo ok</code> returns</dd></div>
+          <div><dt>Runner</dt><dd>[BENCH:plugin_runner_first]</dd></div>
           <div><dt>Size</dt><dd>[BENCH:plugin_size]</dd></div>
-          <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts each, median, [BENCH:date]</dd></div>
+          <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts and [BENCH:wake_runs] wakes each, [BENCH:date]</dd></div>
+          <div><dt>Shown</dt><dd>Median, then fastest to slowest</dd></div>
         </dl>
       </div>
       <div class="sb-plate">
 <!--PLUGINS-->
       </div>
+      <dl class="sb-beside">
+<!--PLUGNOTES-->
+      </dl>
     </div>
   </section>
 
@@ -159,7 +165,7 @@
         <p class="sb-basis"><b class="sb-use">Compute only, before plan fees</b><b class="sb-with">With plan fees and monthly credit</b><span>A month</span></p>
 <!--COSTS-->
         <p class="sb-axis" aria-hidden="true"><span style="--at:0">$0</span><span style="--at:.5" id="sb-mid">[PRICE:scale_mid]</span><span style="--at:1" id="sb-most">[PRICE:scale_max]</span></p>
-        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. Pill itself is free.</p>
+        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. e2b.dev and blaxel.ai may want a larger plan or quota for this size. Pill itself is free.</p>
       </div>
     </div>
     <div class="sb-server">
@@ -235,23 +241,25 @@ pill-hub cmd sandbox_provider.add \
       <div>
         <h3>What we ran</h3>
         <dl class="sb-how">
-          <div><dt>When</dt><dd>[BENCH:date], [BENCH:window]</dd></div>
+          <div><dt>When</dt><dd>[BENCH:date]. Local and hub tests [BENCH:window], plugins [BENCH:plugin_window]</dd></div>
           <div><dt>Release</dt><dd>Pill [BENCH:release] (<code>[BENCH:commit]</code>) for the local and plugin tests, [BENCH:hub_build] for the hub test</dd></div>
-          <div><dt>From</dt><dd>[BENCH:plugin_origin], on an [BENCH:plugin_machine], for the local and plugin tests</dd></div>
-          <div><dt>Order</dt><dd>Hub targets took turns, one run at a time. Plugin runs followed each other, with the providers side by side. The two tests overlapped in part, on different machines.</dd></div>
-          <div><dt>Median</dt><dd>[BENCH:median_rule]</dd></div>
-          <div><dt>Image</dt><dd>Each provider’s default, with nothing prepared in advance</dd></div>
+          <div><dt>From</dt><dd>Local test on [BENCH:local_machine_short], plugin test in [BENCH:plugin_origin] from [BENCH:plugin_runner]</dd></div>
+          <div><dt>Order</dt><dd>One run at a time, in both the hub and the plugin test, with the targets taking turns</dd></div>
+          <div><dt>Rest</dt><dd>Each plugin’s sandbox slept [BENCH:rest] seconds or more before its wake</dd></div>
+          <div><dt>Median</dt><dd>The middle run, or halfway between the middle two</dd></div>
+          <div><dt>Image</dt><dd>Each provider’s default, but at e2b.dev a 4 GB template of our own</dd></div>
         </dl>
         <h3>One plugin run, step by step</h3>
         <p>An outline of what we timed, the same for each plugin. A run makes a real sandbox, so your provider may charge for it.</p>
         <ol class="sb-steps">
           <li><code>describe</code><span>Says whether it takes <code>--ttl</code> and <code>--isolated</code>, and whether it can <code>resume</code></span></li>
-          <li class="from"><code>create --image default --thread &lt;id&gt;</code><span><b>Cold start</b> begins, with those options where it takes them</span></li>
+          <li class="from"><code>create --image default --thread &lt;id&gt;</code><span><b>Cold start</b> begins. It is given a size, and those options where it takes them</span></li>
           <li class="on"><code>status -- &lt;id&gt;</code><span>Every [BENCH:poll_ms] ms, until it is running</span></li>
           <li class="to"><code>exec -- &lt;id&gt; echo ok</code><span><b>Cold start</b> ends as this returns</span></li>
           <li><code>exec -- &lt;id&gt; echo ok</code><span>[BENCH:extra_commands] times more, not shown here</span></li>
           <li><code>stop -- &lt;id&gt;</code><span>Skipped, with the wake, where it cannot <code>resume</code></span></li>
-          <li class="from"><code>resume -- &lt;id&gt;</code><span><b>Wake</b> begins</span></li>
+          <li class="from"><code>resume -- &lt;id&gt;</code><span><b>Wake</b> begins, after [BENCH:rest] seconds asleep or more</span></li>
+          <li class="on"><code>status -- &lt;id&gt;</code><span>Until it is running, as before</span></li>
           <li class="to"><code>exec -- &lt;id&gt; echo ok</code><span><b>Wake</b> ends as this returns</span></li>
           <li><code>destroy -- &lt;id&gt;</code><span>Every time, even after a step fails</span></li>
         </ol>

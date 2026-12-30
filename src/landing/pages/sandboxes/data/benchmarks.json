@@ -1,5 +1,5 @@
 {
-  "about": "Every measured time, capability and price on https://pill.dev/sandboxes/. Times are milliseconds, one number per run. Medians use nearest rank.",
+  "about": "Every measured time, capability and price on https://pill.dev/sandboxes/. Times are milliseconds, one number per run. A median is the middle run, or halfway between the middle two.",
   "license": "https://opensource.org/licenses/MIT",
   "measured": { "date": "2026-12-30", "from": "10:51", "to": "11:05", "zone": "UTC" },
   "release": { "version": "v1.0.3", "commit": "f62830b1", "plugin_api": "v1.4" },
@@ -16,34 +16,43 @@
   "hub": {
     "build": "Pill 1.0.4-redpill.6 (888096df)",
     "accuracy_s": 0.15,
-    "axis_s": 5,
+    "axis_s": 4,
     "targets": [
       { "name": "Firecracker server", "what": "Self-hosted", "size": "2c/2G", "trials": [851, 589, 847, 853, 910] },
       { "name": "Heavy-job server", "what": "Self-hosted", "size": "4c/8G", "trials": [2409, 2184, 2241, 3757, 2234] },
-      { "name": "Proxmox server", "what": "Self-hosted", "size": "2c/2G", "trials": [2678, 2533, 2678, 2630, 2524] },
-      { "name": "boat.dev", "what": "Cloud", "size": "4c/8G", "trials": [4964, 4581, 4241, 4795, 3721] }
+      { "name": "Proxmox server", "what": "Self-hosted", "size": "2c/2G", "trials": [2678, 2533, 2678, 2630, 2524] }
     ]
   },
   "plugins": {
+    "measured": { "from": "12:08", "to": "12:31" },
     "build": "Pill v1.0.3",
-    "origin": "Dubai",
-    "machine": "M4 Max MacBook Pro",
-    "size_label": "Each plugin's default size",
+    "origin": "Warsaw",
+    "runner": "a boat.dev sandbox, 4c/8G, on OVH’s network",
+    "size_label": "2 vCPU and 4 GB, but 8 GB at boxd.sh",
     "uniform": false,
     "ranked": false,
+    "caveat": "At least four of the eight ran their sandboxes in the US, so distance is part of each time. The test itself ran in a boat.dev sandbox, which may favour boat.dev.",
     "poll_ms": 100,
     "extra_commands": 5,
+    "rest_s": 45,
     "results": {
-      "boxd": { "size": "2c/8G", "api_ms": 122, "cold": [1645.6, 1768.2, 1713.4, 1558.8, 1573.6], "wake": [1847.9, 1437.2, 2027.5, 1602.2], "wake_note": "One stop failed" },
-      "morph": { "size": "2c/8G", "api_ms": 149, "cold": [5007.7, 4189.8, 3376.1, 3150.4, 3351.0], "wake": [2874.7, 2717.7, 2761.0, 2828.2, 2960.4] },
-      "e2b": { "size": "2c/0.5G", "api_ms": 107, "cold": [3423.6, 3830.8, 3444.2, 3196.3, 3215.2], "wake": [2908.4, 2708.1, 2753.0, 2982.9, 2866.0] },
-      "daytona": { "size": "1c/1G", "api_ms": 102, "cold": [4383.8, 4195.3, 3778.5, 4117.6, 5236.2], "wake": [3049.7, 3049.1, 3159.6, 4220.8, 4563.0] },
-      "blaxel": { "size": "2c/4G", "api_ms": 11, "cold": [6577.4, 3558.0, 3570.2, 5012.4, 4322.6], "wake": null, "wake_note": "Not validated", "wake_why": "Tested tier cannot archive" },
-      "modal": { "size": "2c/4G", "api_ms": 255, "cold": [12929.3, 10785.2, 11717.1, 12375.7, 14220.5], "wake": null, "wake_note": "No wake" },
-      "boat": { "unmeasured": "Timed through the hub, in the test above" },
-      "instabox": { "unmeasured": "Not measured. Our test account could not start a sandbox that day" },
-      "sprites": { "unmeasured": "Not measured. Our test account could not start a sandbox that day" }
-    }
+      "blaxel": { "size": "2c/4G", "seen": "Portland, US", "cold": [3119.2, 2422.7, 2316.9, 2123.0, 2225.4, 2691.5, 2113.9, 2498.8, 2584.3, 2126.8], "wake": null, "wake_note": "Not validated", "wake_why": "Tested tier cannot archive" },
+      "boat": { "size": "2c/4G", "seen": "France", "cold": [2726.3, 2710.7, 2782.5, 2867.0, 2734.2, 2758.1, 2859.4, 3209.9, 2794.1, 2797.9], "wake": [662.4, 712.5, 632.4, 766.5, 710.0, 795.4, 748.3, 807.4, 734.8, 836.3] },
+      "boxd": { "size": "2c/8G", "seen": "Frankfurt, DE", "cold": [562.3, 791.6, 542.2, 767.5, 606.9, 577.4, 500.3, 548.1, 534.7, 720.8], "wake": [305.5, 329.5, 1658.0, 360.5, 399.5, 1440.6, 348.0, 1340.7, 303.8, 1372.3] },
+      "daytona": { "size": "2c/4G", "seen": "Not known", "cold": [2370.1, 2184.7, 2482.8, 2427.1, 2371.6, 2835.2, 2390.9, 2324.0, 2376.1, 2349.0], "wake": [1285.8, 1322.6, 1688.8, 1460.7, 1223.9, 1465.8, 1251.9, 1508.6, 1346.5, 1715.8] },
+      "e2b": { "size": "2c/4G", "seen": "Virginia, US", "cold": [1116.0, 1107.2, 1187.2, 1135.2, 1138.7, 1102.4, 1107.0, 1153.1, 1124.6, 1190.3], "wake": [1000.1, 841.3, 917.5, 904.2, 828.6, 858.0, 744.6, 929.7, 896.8, 876.3] },
+      "modal": { "size": "2c/4G", "seen": "Amsterdam, NL", "cold": [7538.9, 6639.6, 6132.5, 6149.7, 6026.5, 5864.7, 6912.1, 4530.5, 11530.2, 6379.0], "wake": null, "wake_note": "No wake" },
+      "morph": { "size": "2c/4G", "seen": "Chicago, US", "cold": [3038.9, 2124.1, 3343.6, 2046.3, 2014.0, 2215.3, 2174.3, 1961.1, 2041.0, 1980.5], "wake": [1825.6, 1625.9, 1789.5, 1898.1, 1912.6, 1826.2, 1508.1, 1688.2, 1652.0, 1694.8] },
+      "sprites": { "size": "2c/4G", "seen": "Virginia, US", "cold": [2606.3, 2674.7, 3095.8, 2890.0, 2458.6, 2321.8, 2737.0, 2741.0, 2399.8, 2884.0], "wake": [2610.9, 2592.8, 2783.2, 2579.6, 2675.2, 2592.5, 2604.8, 2936.9, 2554.1, 2642.9] },
+      "instabox": { "unmeasured": "Not measured yet. Our test account could not start a sandbox that day" }
+    },
+    "even_poll": { "ms": 250, "boat": [1592.6, 1692.5, 1283.9, 1354.1, 2032.6] },
+    "notes": [
+      ["boat.dev", "Its plugin looks for a finished start every 2 s, the others every 1 s. With all of them at 250 ms, its median cold start fell from 2.79 to 1.59 s. No other moved by more than 0.22 s."],
+      ["boxd.sh", "Its only size with 2 vCPU has 8 GB. Its wakes come in two groups: six took 0.30 to 0.40 s and four took 1.34 to 1.66 s."],
+      ["e2b.dev", "It ran a 4 GB template we built. Its stock one has 0.5 GB."],
+      ["Location", "Where one warm-up sandbox reached the internet from. We did not look at each one."]
+    ]
   },
   "providers": [
     {
@@ -128,11 +137,11 @@
     { "id": "run", "still": "run", "video": null, "poster": null, "label": "What one benchmark run times: a cold start, a stop and a wake", "caption": "One run of the plugin test. Cold start is create to the first command, and wake is resume to the next." }
   ],
   "left_out": [
-    ["Command times", "Through a plugin, each command starts a new process and opens new connections from Dubai. That says little about the provider, so no exec column is shown."],
+    ["Command times", "Through a plugin, each command starts a new process and opens new connections from Warsaw. That says little about the provider, so no exec column is shown."],
     ["blaxel.ai wake", "The tier we tested cannot archive a sandbox, so we could not validate what we timed."],
-    ["An early boat.dev run", "It took 9.8 s, about twice the median, before the method was fixed. boat.dev can be slower than its five runs show."],
+    ["Earlier cloud runs", "The same morning we timed the plugins from Dubai, five runs each at mixed sizes, and boat.dev through the hub. The run from Warsaw replaces both."],
     ["Runs that queued", "Four hub runs waited or were stopped because our own servers were full. They measure our load, not a start."],
-    ["The first plugin run", "One smoke run per provider came first. boxd.sh, morph.so and blaxel.ai were slower on it, at 4.3, 8.3 and 8.4 s."]
+    ["Warm-ups", "One start per provider came first and is not counted. morph.so also makes a base for each new size, which took about 24 s before the run."]
   ],
   "sources": [
     ["boat.dev", "https://boat.dev/pricing"],

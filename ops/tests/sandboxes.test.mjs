@@ -7,7 +7,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {UNBOUND, hourly, median, monthly, sandboxes, seconds, slowest, spread, usd} from '../sandboxes-page.mjs';
+import {UNBOUND, fastest, hourly, median, monthly, sandboxes, seconds, slowest, spread, usd} from '../sandboxes-page.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(join(root, f), 'utf8');
@@ -43,10 +43,18 @@ test('the medians, slowest runs and costs are the ones first reported on 30 Dece
   const pair = t => [seconds(median(t)), seconds(slowest(t))];
   assert.deepEqual(pair(D.local.first_command), ['0.63', '0.76']);
   assert.deepEqual(pair(D.local.restart), ['0.49', '0.60']);
-  assert.deepEqual(D.hub.targets.map(t => [t.name, t.size, ...pair(t.trials)]), [['Firecracker server', '2c/2G', '0.85', '0.91'], ['Heavy-job server', '4c/8G', '2.24', '3.76'], ['Proxmox server', '2c/2G', '2.63', '2.68'], ['boat.dev', '4c/8G', '4.58', '4.96']]);
-  assert.deepEqual(Object.fromEntries(Object.entries(D.plugins.results).filter(([, r]) => r.cold).map(([id, r]) => [id, [...pair(r.cold), r.wake && seconds(median(r.wake))]])), {
-    boxd: ['1.65', '1.77', '1.60'], morph: ['3.38', '5.01', '2.83'], e2b: ['3.42', '3.83', '2.87'], daytona: ['4.20', '5.24', '3.16'], blaxel: ['4.32', '6.58', null], modal: ['12.38', '14.22', null],
+  assert.deepEqual(D.hub.targets.map(t => [t.name, t.size, ...pair(t.trials)]), [['Firecracker server', '2c/2G', '0.85', '0.91'], ['Heavy-job server', '4c/8G', '2.24', '3.76'], ['Proxmox server', '2c/2G', '2.63', '2.68']]);
+  // The run from Warsaw, ten trials each, as its own report gives it: median, fastest and slowest.
+  const all = t => t && [seconds(median(t)), seconds(fastest(t)), seconds(slowest(t))].join(' ');
+  assert.deepEqual(Object.fromEntries(Object.entries(D.plugins.results).filter(([, r]) => r.cold).map(([id, r]) => [id, [r.size, r.cold.length, all(r.cold), all(r.wake)]])), {
+    blaxel: ['2c/4G', 10, '2.37 2.11 3.12', null], boat: ['2c/4G', 10, '2.79 2.71 3.21', '0.74 0.63 0.84'], boxd: ['2c/8G', 10, '0.57 0.50 0.79', '0.38 0.30 1.66'],
+    daytona: ['2c/4G', 10, '2.37 2.18 2.84', '1.40 1.22 1.72'], e2b: ['2c/4G', 10, '1.13 1.10 1.19', '0.89 0.74 1.00'], modal: ['2c/4G', 10, '6.26 4.53 11.53', null],
+    morph: ['2c/4G', 10, '2.09 1.96 3.34', '1.74 1.51 1.91'], sprites: ['2c/4G', 10, '2.71 2.32 3.10', '2.61 2.55 2.94'],
   });
+  // What the notes beside them say is true of the same trials.
+  const {boat, boxd} = D.plugins.results, wakes = [...boxd.wake].sort((a, b) => a - b);
+  assert.equal(`${seconds(median(boat.cold))} to ${seconds(median(D.plugins.even_poll.boat))}`, '2.79 to 1.59');
+  assert.deepEqual([wakes[0], wakes[5], wakes[6], wakes[9]].map(seconds), ['0.30', '0.40', '1.34', '1.66']);
   assert.deepEqual(Object.fromEntries(D.providers.map(p => [p.id, [hourly(p.price).toFixed(4), usd(monthly(p.price, 100)), hourly(p.price, true).toFixed(4)]])), {
     instabox: ['0.0340', '$3.40', '0.0340'], boat: ['0.0360', '$3.60', '0.0360'], morph: ['0.2000', '$20.00', '0.2000'], boxd: ['0.3000', '$30.00', '0.1030'], sprites: ['0.3290', '$32.90', '0.1260'],
     daytona: ['0.3312', '$33.12', '0.3312'], e2b: ['0.3312', '$33.12', '0.3312'], blaxel: ['0.3312', '$33.12', '0.3312'], modal: ['0.4759', '$47.59', '0.4759'],
@@ -74,23 +82,24 @@ test('new measurements are a change to the data alone: all nine at one size, and
   const next = structuredClone(D);
   next.plugins.uniform = next.plugins.ranked = true;
   next.plugins.origin = 'Virginia';
-  for (const [i, id] of Object.keys(next.plugins.results).entries()) next.plugins.results[id] = {size: '4c/8G', api_ms: 10 + i, cold: [2000, 2100, 2200, 2300, 2400].map(t => t - i * 100), wake: [900, 910, 920, 930, 940]};
+  next.plugins.caveat = 'Distance is part of each time.';
+  for (const [i, id] of Object.keys(next.plugins.results).entries()) next.plugins.results[id] = {size: '4c/8G', seen: 'Virginia, US', cold: [2000, 2100, 2200, 2300, 2400].map(t => t - i * 100), wake: [900, 910, 920, 930, 940]};
   next.films[0] = {...next.films[0], video: '/assets/a.mp4', poster: '/assets/a.jpg'};
   const {body} = sandboxes({html: source, data: next}), text = plain(body), order = rows(body, 'sb-plug').map(r => r[0]);
   assert.equal(order.length, 9);
   assert.equal(order[0], by(Object.keys(next.plugins.results).at(-1)).name, 'the quickest first, once they can be compared');
-  assert.ok(!text.includes('not a ranking') && text.includes('called from Virginia') && !text.includes('Not measured'));
+  assert.ok(!text.includes('not a ranking') && text.includes('Quickest first, every sandbox the same size. Distance is part') && text.includes('called from Virginia') && !text.includes('Not measured'));
   assert.match(body, /<video src="\/assets\/a\.mp4" poster="\/assets\/a\.jpg" width="1920" height="1080" controls muted loop playsinline preload="none"/);
   // One size for all does not make a ranking by itself, and a ranking is refused without it.
   next.plugins.ranked = false;
   const listed = plain(sandboxes({html: source, data: next}).body);
   assert.deepEqual(rows(sandboxes({html: source, data: next}).body, 'sb-plug').map(r => r[0]), D.providers.map(p => p.name).sort());
-  assert.ok(listed.includes('This is not a ranking: the distance from Virginia') && !listed.includes('default sizes differ'));
+  assert.ok(listed.includes('Listed A to Z. This is not a ranking. Distance is part of each time.'));
   assert.throws(() => sandboxes({html: source, data: {...D, plugins: {...D.plugins, ranked: true}}}), /not one size/);
   // Every label counts its own runs.
-  next.plugins.results.boxd = {size: '4c/8G', api_ms: 1, cold: Array(9).fill(2000), wake: Array(7).fill(900), wake_note: 'Two stops failed'};
+  next.plugins.results.boxd = {size: '4c/8G', seen: 'Not known', cold: Array(9).fill(2000), wake: Array(7).fill(900), wake_note: 'Two stops failed'};
   const mixed = plain(sandboxes({html: source, data: next}).body);
-  for (const w of ['5 to 9 cold starts each', 'of 9', '7 runs. Two stops failed', 'run 5 of 9, or run 4 of 7, or run 3 of 5']) assert.ok(mixed.includes(w), w);
+  for (const w of ['5 to 9 cold starts and 5 to 7 wakes each', '1.20 to 1.60 of 5', '0.90 to 0.90 of 7. Two stops failed']) assert.ok(mixed.includes(w), w);
   delete next.plugins.results.boxd.wake_note;
   assert.throws(() => sandboxes({html: source, data: next}), /boxd\.sh does not say why it has fewer wakes/);
   assert.throws(() => sandboxes({html: source, data: {...D, films: [{...D.films[0], video: '/a.mp4'}]}}), /has no poster/);
@@ -102,16 +111,20 @@ test('the three speed tests stay apart, and the cloud plugins are listed, never 
   assert.match(words, /Read each one on its own, never against the others/);
   assert.equal(main.split('class="sb-lanes"').length, 2, 'one chart, of the hub test');
   assert.ok(!/sb-lane|sb-bar|data-sort/.test(tests[2]), 'the cloud plugins have a bar or a sort');
-  const listed = rows(tests[2], 'sb-plug'), timed = listed.filter(r => r.length === 6);
-  assert.deepEqual(timed.map(r => r[0]), ['blaxel.ai', 'boxd.sh', 'daytona.io', 'e2b.dev', 'modal.com', 'morph.so']);
-  assert.ok(timed.every(r => /^\dc\/[\d.]+G$/.test(r[1]) && / ms$/.test(r[5])), 'each with its size and its distance');
-  assert.equal(timed.find(r => r[0] === 'e2b.dev')[1], '2c/0.5G', 'the memory its stock machine has, not the 4 GB of its size’s name');
-  assert.deepEqual(timed.filter(r => !/\d s/.test(r[4])).map(r => [r[0], r[4]]), [['blaxel.ai', 'Not validated Tested tier cannot archive'], ['modal.com', 'No wake']]);
-  assert.equal(timed.find(r => r[0] === 'boxd.sh')[4], '1.60 s 4 runs. One stop failed');
-  assert.ok(plain(tests[0]).includes('5 runs, median') && plain(tests[1]).includes('5 cold starts each') && plain(tests[2]).includes('5 cold starts each, median'));
-  assert.deepEqual(listed.filter(r => r.length === 2).map(r => r[0]), ['boat.dev', 'instabox.sh', 'sprites.dev']);
-  assert.match(plain(tests[2]), /called from Dubai.*This is not a ranking/);
-  assert.equal(plain(tests[2]).split('Not measured. Our test account could not start a sandbox that day').length, 3);
+  const listed = rows(tests[2], 'sb-plug'), timed = listed.filter(r => r.length === 5);
+  assert.deepEqual(timed.map(r => r[0]), ['blaxel.ai', 'boat.dev', 'boxd.sh', 'daytona.io', 'e2b.dev', 'modal.com', 'morph.so', 'sprites.dev']);
+  assert.ok(timed.every(r => (r[0] === 'boxd.sh' ? '2c/8G' : '2c/4G') === r[1] && r[4]), 'each with its size and its place');
+  assert.deepEqual(timed.find(r => r[0] === 'boat.dev'), ['boat.dev', '2c/4G', '2.79 s 2.71 to 3.21', '0.74 s 0.63 to 0.84', 'France']);
+  assert.deepEqual(timed.filter(r => !/\d s/.test(r[3])).map(r => [r[0], r[3]]), [['blaxel.ai', 'Not validated Tested tier cannot archive'], ['modal.com', 'No wake']]);
+  assert.ok(plain(tests[0]).includes('5 runs, median') && plain(tests[1]).includes('5 cold starts each') && plain(tests[2]).includes('10 cold starts and 10 wakes each') && plain(tests[2]).includes('Median, then fastest to slowest'));
+  assert.deepEqual(listed.filter(r => r.length === 2), [['instabox.sh', 'Not measured yet. Our test account could not start a sandbox that day']]);
+  // Where it was run from, who that may favour, and what is not the provider's doing stand beside the times.
+  assert.match(plain(tests[2]), /called from Warsaw Listed A to Z\. This is not a ranking\. At least four of the eight ran their sandboxes in the US.*ran in a boat\.dev sandbox, which may favour boat\.dev/);
+  for (const w of ['looks for a finished start every 2 s, the others every 1 s', 'Its only size with 2 vCPU has 8 GB', 'a 4 GB template we built']) assert.ok(plain(tests[2]).includes(w), w);
+  // The cloud rows of the earlier tests are withdrawn: no cloud provider stands in the hub's chart, nor a time from Dubai anywhere.
+  assert.deepEqual(D.hub.targets.map(t => t.what), ['Self-hosted', 'Self-hosted', 'Self-hosted']);
+  assert.ok(!/4\.58|12\.38/.test(words) && !/"origin": "Dubai"/.test(read('public/sandboxes/benchmarks.json')));
+  assert.ok(!/fastest (?:cloud|provider|sandbox)|the fastest\b/i.test(words));
 });
 
 test('what could not be validated, our own accounts and the names of our servers stay out of the page and its data', () => {
@@ -131,8 +144,9 @@ test('the first screen says where agents can run, links to each part, and keeps 
 });
 
 test('it says slowest of five, how the median is found, and a local restart is no resume', () => {
-  assert.ok(words.match(/slowest of 5/gi).length > 7);
-  assert.match(words, /Median Nearest rank, from the quickest: run 3 of 5, or run 2 of 4/);
+  assert.equal(words.match(/slowest of 5/gi).length, 7);
+  assert.match(words, /Median The middle run, or halfway between the middle two/);
+  assert.deepEqual([median([3, 1, 2]), median([4, 1, 2, 3])], [2, 2.5]);
   assert.match(plain(part('local')), /A fast restart is a reboot and a command\. The disk is kept and memory is not restored/);
   assert.ok(!/resum|wake/i.test(plain(part('local'))));
 });
@@ -182,8 +196,8 @@ test('it says of routing, the local microVM and the plugin check only what v1.0.
   assert.ok(!/nothing else/.test(words) && /its own secret\. Longer calls also get their time limit/.test(words));
   // The outline of a run follows the test as it was made: asked again until it runs, a wake only where there is one, destroyed whatever happens.
   const steps = [...main.match(/<ol class="sb-steps">[\s\S]*?<\/ol>/)[0].matchAll(/<li(?: class="(\w+)")?><code[^>]*>(\w+)/g)].map(m => [m[2], m[1] ?? '']);
-  assert.deepEqual(steps, [['describe', ''], ['create', 'from'], ['status', 'on'], ['exec', 'to'], ['exec', ''], ['stop', ''], ['resume', 'from'], ['exec', 'to'], ['destroy', '']]);
-  assert.match(plain(part('methodology')), /your provider may charge for it.*Every 100 ms, until it is running.*Skipped, with the wake, where it cannot resume.*Every time, even after a step fails/);
+  assert.deepEqual(steps, [['describe', ''], ['create', 'from'], ['status', 'on'], ['exec', 'to'], ['exec', ''], ['stop', ''], ['resume', 'from'], ['status', 'on'], ['exec', 'to'], ['destroy', '']]);
+  assert.match(plain(part('methodology')), /your provider may charge for it.*Every 100 ms, until it is running.*Skipped, with the wake, where it cannot resume.*after 45 seconds asleep or more.*Every time, even after a step fails/);
 });
 
 test('the costs shown are the default hours, cheapest first, with each plan’s fee and credit in sight', () => {

@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=73720caf">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/sandboxes.css?v=ae4fcf3d">
+<link rel="stylesheet" href="/assets/sandboxes.css?v=7acf787f">
 <script defer src="/assets/sandboxes.js?v=b8aec92c"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -192,8 +192,8 @@
 
     <div class="sb-test" id="hub">
       <div class="sb-say">
-        <h3>Through a live <span class="nm" translate="no">Pill</span> hub</h3>
-        <p>The whole wait for a job, on three of our own servers and one cloud provider.</p>
+        <h3>On your own servers, through a <span class="nm" translate="no">Pill</span> hub</h3>
+        <p>The whole wait for a job, on three of our own servers.</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd>Job is requested</dd></div>
           <div><dt>Clock stops</dt><dd>First line runs in a new sandbox</dd></div>
@@ -205,57 +205,60 @@
       <div class="sb-plate sb-race">
         <div class="sb-heads"><button class="sb-again js" type="button" data-demo-track="sandboxes:replay-hub">Play at real speed</button><p aria-hidden="true"><span><i></i>Median</span><span><i></i>Slowest of 5</span></p></div>
         <ul class="sb-lanes">
-<li style="--m:0.1702;--s:0.1820" data-ms="851">
+<li style="--m:0.2127;--s:0.2275" data-ms="851">
           <p class="sb-who"><b>Firecracker server</b><span>Self-hosted, 2c/2G</span></p>
           <p class="sb-lane" aria-hidden="true"><i></i><i></i></p>
           <p class="sb-took"><b class="sb-num"><span>0.85</span> s</b><span class="sb-num"><span class="vh">Slowest of 5: </span>0.91 s</span></p>
         </li>
-<li style="--m:0.4482;--s:0.7514" data-ms="2241">
+<li style="--m:0.5603;--s:0.9393" data-ms="2241">
           <p class="sb-who"><b>Heavy-job server</b><span>Self-hosted, 4c/8G</span></p>
           <p class="sb-lane" aria-hidden="true"><i></i><i></i></p>
           <p class="sb-took"><b class="sb-num"><span>2.24</span> s</b><span class="sb-num"><span class="vh">Slowest of 5: </span>3.76 s</span></p>
         </li>
-<li style="--m:0.5260;--s:0.5356" data-ms="2630">
+<li style="--m:0.6575;--s:0.6695" data-ms="2630">
           <p class="sb-who"><b>Proxmox server</b><span>Self-hosted, 2c/2G</span></p>
           <p class="sb-lane" aria-hidden="true"><i></i><i></i></p>
           <p class="sb-took"><b class="sb-num"><span>2.63</span> s</b><span class="sb-num"><span class="vh">Slowest of 5: </span>2.68 s</span></p>
         </li>
-<li style="--m:0.9162;--s:0.9928" data-ms="4581">
-          <p class="sb-who"><b>boat.dev</b><span>Cloud, 4c/8G</span></p>
-          <p class="sb-lane" aria-hidden="true"><i></i><i></i></p>
-          <p class="sb-took"><b class="sb-num"><span>4.58</span> s</b><span class="sb-num"><span class="vh">Slowest of 5: </span>4.96 s</span></p>
-        </li>
         </ul>
-        <p class="sb-axis" aria-hidden="true"><span style="--at:0">0</span><span style="--at:0.2">1</span><span style="--at:0.4">2</span><span style="--at:0.6">3</span><span style="--at:0.8">4</span><span style="--at:1">5 s</span></p>
+        <p class="sb-axis" aria-hidden="true"><span style="--at:0">0</span><span style="--at:0.25">1</span><span style="--at:0.5">2</span><span style="--at:0.75">3</span><span style="--at:1">4 s</span></p>
       </div>
     </div>
 
     <div class="sb-test" id="plugins">
       <div class="sb-say">
-        <h3>Cloud plugins, called from Dubai</h3>
-        <p>Listed A to Z. This is not a ranking: the default sizes differ, and the distance from Dubai is a large part of each time.</p>
+        <h3>Cloud plugins, called from Warsaw</h3>
+        <p>Listed A to Z. This is not a ranking. At least four of the eight ran their sandboxes in the US, so distance is part of each time. The test itself ran in a boat.dev sandbox, which may favour boat.dev.</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd><code translate="no">create</code> is called, or <code translate="no">resume</code> for a wake</dd></div>
           <div><dt>Clock stops</dt><dd><code translate="no">echo ok</code> returns</dd></div>
-          <div><dt>Size</dt><dd>Each plugin's default size</dd></div>
-          <div><dt>Sample</dt><dd>5 cold starts each, median, 30 Dec 2026</dd></div>
+          <div><dt>Runner</dt><dd>A boat.dev sandbox, 4c/8G, on OVH’s network</dd></div>
+          <div><dt>Size</dt><dd>2 vCPU and 4 GB, but 8 GB at boxd.sh</dd></div>
+          <div><dt>Sample</dt><dd>10 cold starts and 10 wakes each, 30 Dec 2026</dd></div>
+          <div><dt>Shown</dt><dd>Median, then fastest to slowest</dd></div>
         </dl>
       </div>
       <div class="sb-plate">
-<table class="sb-t sb-plug" role="table"><caption class="vh">Cold start and wake of each cloud plugin</caption>
-<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Provider</th><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Cold start</th><th scope="col" role="columnheader">Slowest of 5</th><th scope="col" role="columnheader">Wake</th><th scope="col" role="columnheader">Network to its API</th></tr></thead>
+<table class="sb-t sb-plug" role="table"><caption class="vh">Cold start and wake of each cloud plugin: the median, then fastest to slowest</caption>
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Provider</th><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Cold start</th><th scope="col" role="columnheader">Wake</th><th scope="col" role="columnheader">Location</th></tr></thead>
 <tbody role="rowgroup">
-<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">4.32 s</b></td><td role="cell" data-l="Slowest of 5"><span class="sb-num">6.58 s</span></td><td role="cell" data-l="Wake"><span class="sb-q">Not validated</span><small>Tested tier cannot archive</small></td><td role="cell" data-l="Network to its API"><span class="sb-num">11 ms</span></td></tr>
-<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Size">2c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">1.65 s</b></td><td role="cell" data-l="Slowest of 5"><span class="sb-num">1.77 s</span></td><td role="cell" data-l="Wake"><span class="sb-num">1.60 s</span><small>4 runs. One stop failed</small></td><td role="cell" data-l="Network to its API"><span class="sb-num">122 ms</span></td></tr>
-<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Size">1c/1G</td><td role="cell" data-l="Cold start"><b class="sb-num">4.20 s</b></td><td role="cell" data-l="Slowest of 5"><span class="sb-num">5.24 s</span></td><td role="cell" data-l="Wake"><span class="sb-num">3.16 s</span></td><td role="cell" data-l="Network to its API"><span class="sb-num">102 ms</span></td></tr>
-<tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Size">2c/0.5G</td><td role="cell" data-l="Cold start"><b class="sb-num">3.42 s</b></td><td role="cell" data-l="Slowest of 5"><span class="sb-num">3.83 s</span></td><td role="cell" data-l="Wake"><span class="sb-num">2.87 s</span></td><td role="cell" data-l="Network to its API"><span class="sb-num">107 ms</span></td></tr>
-<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">12.38 s</b></td><td role="cell" data-l="Slowest of 5"><span class="sb-num">14.22 s</span></td><td role="cell" data-l="Wake"><span class="sb-q">No wake</span></td><td role="cell" data-l="Network to its API"><span class="sb-num">255 ms</span></td></tr>
-<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Size">2c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">3.38 s</b></td><td role="cell" data-l="Slowest of 5"><span class="sb-num">5.01 s</span></td><td role="cell" data-l="Wake"><span class="sb-num">2.83 s</span></td><td role="cell" data-l="Network to its API"><span class="sb-num">149 ms</span></td></tr>
-<tr role="row" class="sb-un"><th scope="row" role="rowheader">boat.dev</th><td role="cell" colspan="5">Timed through the hub, in the test above</td></tr>
-<tr role="row" class="sb-un"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" colspan="5">Not measured. Our test account could not start a sandbox that day</td></tr>
-<tr role="row" class="sb-un"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" colspan="5">Not measured. Our test account could not start a sandbox that day</td></tr>
+<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.37 s</b><small>2.11 to 3.12</small></td><td role="cell" data-l="Wake"><span class="sb-q">Not validated</span><small>Tested tier cannot archive</small></td><td role="cell" data-l="Location">Portland, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boat.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.79 s</b><small>2.71 to 3.21</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.74 s</b><small>0.63 to 0.84</small></td><td role="cell" data-l="Location">France</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Size">2c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">0.57 s</b><small>0.50 to 0.79</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.38 s</b><small>0.30 to 1.66</small></td><td role="cell" data-l="Location">Frankfurt, DE</td></tr>
+<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.37 s</b><small>2.18 to 2.84</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.40 s</b><small>1.22 to 1.72</small></td><td role="cell" data-l="Location">Not known</td></tr>
+<tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">1.13 s</b><small>1.10 to 1.19</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.89 s</b><small>0.74 to 1.00</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">6.26 s</b><small>4.53 to 11.53</small></td><td role="cell" data-l="Wake"><span class="sb-q">No wake</span></td><td role="cell" data-l="Location">Amsterdam, NL</td></tr>
+<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.09 s</b><small>1.96 to 3.34</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.74 s</b><small>1.51 to 1.91</small></td><td role="cell" data-l="Location">Chicago, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.71 s</b><small>2.32 to 3.10</small></td><td role="cell" data-l="Wake"><b class="sb-num">2.61 s</b><small>2.55 to 2.94</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
+<tr role="row" class="sb-un"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" colspan="4">Not measured yet. Our test account could not start a sandbox that day</td></tr>
 </tbody></table>
       </div>
+      <dl class="sb-beside">
+<div><dt>boat.dev</dt><dd>Its plugin looks for a finished start every 2 s, the others every 1 s. With all of them at 250 ms, its median cold start fell from 2.79 to 1.59 s. No other moved by more than 0.22 s.</dd></div>
+<div><dt>boxd.sh</dt><dd>Its only size with 2 vCPU has 8 GB. Its wakes come in two groups: six took 0.30 to 0.40 s and four took 1.34 to 1.66 s.</dd></div>
+<div><dt>e2b.dev</dt><dd>It ran a 4 GB template we built. Its stock one has 0.5 GB.</dd></div>
+<div><dt>Location</dt><dd>Where one warm-up sandbox reached the internet from. We did not look at each one.</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -373,7 +376,7 @@
         <li data-busy="0.475920" data-light="0.475920" data-fee="0" data-credit="30" style="--w:0.9518"><p class="sb-who"><b>modal.com</b><span class="sb-use">Starter includes $30 of credit a month</span><span class="sb-with">Starter plan: $30 credit</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$47.59</b></p></li>
       </ol>
         <p class="sb-axis" aria-hidden="true"><span style="--at:0">$0</span><span style="--at:.5" id="sb-mid">$25</span><span style="--at:1" id="sb-most">$50</span></p>
-        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. <span class="nm" translate="no">Pill</span> itself is free.</p>
+        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. e2b.dev and blaxel.ai may want a larger plan or quota for this size. <span class="nm" translate="no">Pill</span> itself is free.</p>
       </div>
     </div>
     <div class="sb-server">
@@ -470,23 +473,25 @@ pill-hub cmd sandbox_provider.add \
       <div>
         <h3>What we ran</h3>
         <dl class="sb-how">
-          <div><dt>When</dt><dd>30 Dec 2026, 10:51 to 11:05 UTC</dd></div>
+          <div><dt>When</dt><dd>30 Dec 2026. Local and hub tests 10:51 to 11:05 UTC, plugins 12:08 to 12:31 UTC</dd></div>
           <div><dt>Release</dt><dd><span class="nm" translate="no">Pill</span> v1.0.3 (<code translate="no">f62830b1</code>) for the local and plugin tests, <span class="nm" translate="no">Pill</span> 1.0.4-redpill.6 (888096df) for the hub test</dd></div>
-          <div><dt>From</dt><dd>Dubai, on an M4 Max MacBook Pro, for the local and plugin tests</dd></div>
-          <div><dt>Order</dt><dd>Hub targets took turns, one run at a time. Plugin runs followed each other, with the providers side by side. The two tests overlapped in part, on different machines.</dd></div>
-          <div><dt>Median</dt><dd>Nearest rank, from the quickest: run 3 of 5, or run 2 of 4</dd></div>
-          <div><dt>Image</dt><dd>Each provider’s default, with nothing prepared in advance</dd></div>
+          <div><dt>From</dt><dd>Local test on an M4 Max MacBook Pro, plugin test in Warsaw from a boat.dev sandbox, 4c/8G, on OVH’s network</dd></div>
+          <div><dt>Order</dt><dd>One run at a time, in both the hub and the plugin test, with the targets taking turns</dd></div>
+          <div><dt>Rest</dt><dd>Each plugin’s sandbox slept 45 seconds or more before its wake</dd></div>
+          <div><dt>Median</dt><dd>The middle run, or halfway between the middle two</dd></div>
+          <div><dt>Image</dt><dd>Each provider’s default, but at e2b.dev a 4 GB template of our own</dd></div>
         </dl>
         <h3>One plugin run, step by step</h3>
         <p>An outline of what we timed, the same for each plugin. A run makes a real sandbox, so your provider may charge for it.</p>
         <ol class="sb-steps">
           <li><code translate="no">describe</code><span>Says whether it takes <code translate="no">--ttl</code> and <code translate="no">--isolated</code>, and whether it can <code translate="no">resume</code></span></li>
-          <li class="from"><code translate="no">create --image default --thread &lt;id&gt;</code><span><b>Cold start</b> begins, with those options where it takes them</span></li>
+          <li class="from"><code translate="no">create --image default --thread &lt;id&gt;</code><span><b>Cold start</b> begins. It is given a size, and those options where it takes them</span></li>
           <li class="on"><code translate="no">status -- &lt;id&gt;</code><span>Every 100 ms, until it is running</span></li>
           <li class="to"><code translate="no">exec -- &lt;id&gt; echo ok</code><span><b>Cold start</b> ends as this returns</span></li>
           <li><code translate="no">exec -- &lt;id&gt; echo ok</code><span>5 times more, not shown here</span></li>
           <li><code translate="no">stop -- &lt;id&gt;</code><span>Skipped, with the wake, where it cannot <code translate="no">resume</code></span></li>
-          <li class="from"><code translate="no">resume -- &lt;id&gt;</code><span><b>Wake</b> begins</span></li>
+          <li class="from"><code translate="no">resume -- &lt;id&gt;</code><span><b>Wake</b> begins, after 45 seconds asleep or more</span></li>
+          <li class="on"><code translate="no">status -- &lt;id&gt;</code><span>Until it is running, as before</span></li>
           <li class="to"><code translate="no">exec -- &lt;id&gt; echo ok</code><span><b>Wake</b> ends as this returns</span></li>
           <li><code translate="no">destroy -- &lt;id&gt;</code><span>Every time, even after a step fails</span></li>
         </ol>
@@ -494,11 +499,11 @@ pill-hub cmd sandbox_provider.add \
       <div>
         <h3>What we left out, and why</h3>
         <dl class="sb-out">
-<div><dt>Command times</dt><dd>Through a plugin, each command starts a new process and opens new connections from Dubai. That says little about the provider, so no exec column is shown.</dd></div>
+<div><dt>Command times</dt><dd>Through a plugin, each command starts a new process and opens new connections from Warsaw. That says little about the provider, so no exec column is shown.</dd></div>
 <div><dt>blaxel.ai wake</dt><dd>The tier we tested cannot archive a sandbox, so we could not validate what we timed.</dd></div>
-<div><dt>An early boat.dev run</dt><dd>It took 9.8 s, about twice the median, before the method was fixed. boat.dev can be slower than its five runs show.</dd></div>
+<div><dt>Earlier cloud runs</dt><dd>The same morning we timed the plugins from Dubai, five runs each at mixed sizes, and boat.dev through the hub. The run from Warsaw replaces both.</dd></div>
 <div><dt>Runs that queued</dt><dd>Four hub runs waited or were stopped because our own servers were full. They measure our load, not a start.</dd></div>
-<div><dt>The first plugin run</dt><dd>One smoke run per provider came first. boxd.sh, morph.so and blaxel.ai were slower on it, at 4.3, 8.3 and 8.4 s.</dd></div>
+<div><dt>Warm-ups</dt><dd>One start per provider came first and is not counted. morph.so also makes a base for each new size, which took about 24 s before the run.</dd></div>
         </dl>
         <h3>Found a mistake?</h3>
         <p>If you run one of these providers and a price, region or image has changed, <a href="https://github.com/pill-tech/pill-site/issues" data-outbound="sandboxes:issues">open an issue</a>. We will run the test again and update the table.</p>

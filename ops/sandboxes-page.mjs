@@ -9,10 +9,13 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const day = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 /** Kept on one line. */
 const whole = s => s.replaceAll(' ', '\u00a0');
+/** The same for each figure and its unit in a sentence. */
+const units = s => s.replace(/(\d) (?=(?:s|ms|GB|vCPU)\b)/g, '$1\u00a0');
 const sorted = runs => [...runs].sort((a, b) => a - b);
-/** Nearest rank, as the runs were first reported. */
-export const median = runs => sorted(runs)[Math.ceil(runs.length / 2) - 1];
+/** The middle run, or halfway between the middle two. */
+export const median = runs => { const s = sorted(runs), n = s.length; return (s[Math.ceil(n / 2) - 1] + s[Math.floor(n / 2)]) / 2; };
 export const slowest = runs => Math.max(...runs);
+export const fastest = runs => Math.min(...runs);
 /** Euros an hour when a month's `eur` is spread over `hours`: halves of a cent go up, worked in whole cents. sandboxes.js has the same sum. */
 export const spread = (eur, hours) => (Math.round(Math.round(eur * 100) / hours) / 100).toFixed(2);
 /** How many runs a set of series has: "5", or "4 to 5" where they differ. A label never says more runs than its figure has. */
@@ -58,7 +61,6 @@ export function sandboxes({html, data: D}) {
   const {local, hub, plugins, pricing} = D, timed = Object.values(plugins.results).filter(r => r.cold), cold = timed.map(r => r.cold), wakes = timed.flatMap(r => r.wake ? [r.wake] : []);
   // The order by speed is a claim of its own, made by hand: one size for all is needed for it and never enough.
   if (plugins.ranked && !plugins.uniform) throw new Error('sandboxes: the plugins are ranked, and their sandboxes are not one size');
-  const every = [local.first_command, local.restart, local.second_command, ...hub.targets.map(t => t.trials), ...cold, ...wakes];
   const costs = [...D.providers].map(p => monthly(p.price, pricing.hours.default)).sort((a, b) => a - b);
   const server = pricing.server, each = running => (server.eur_month / server.hours_month / running).toFixed(3);
   const first = pricing.hours.default;
@@ -66,15 +68,12 @@ export function sandboxes({html, data: D}) {
   const VALUES = {
     BENCH: {
       date: whole(day(D.measured.date)), date_iso: D.measured.date, window: `${D.measured.from} to ${D.measured.to} ${D.measured.zone}`,
-      local_runs: counts([local.first_command, local.restart, local.second_command]), hub_runs: counts(hub.targets.map(t => t.trials)), cold_runs: counts(cold), release: D.release.version, commit: D.release.commit, api: D.release.plugin_api,
+      local_runs: counts([local.first_command, local.restart, local.second_command]), hub_runs: counts(hub.targets.map(t => t.trials)), cold_runs: counts(cold), wake_runs: counts(wakes), plugin_window: `${plugins.measured.from} to ${plugins.measured.to} ${D.measured.zone}`, rest: plugins.rest_s, release: D.release.version, commit: D.release.commit, api: D.release.plugin_api,
       names: D.providers.map(p => p.name).sort().join(', '), poll_ms: plugins.poll_ms, extra_commands: plugins.extra_commands,
-      median_rule: `Nearest rank, from the quickest: ${[...new Set(every.map(s => s.length))].sort((a, b) => b - a).map(n => `run ${Math.ceil(n / 2)} of ${n}`).join(', or ')}`,
       local_first: seconds(median(local.first_command)), local_first_ms: median(local.first_command), local_machine: local.machine, local_machine_short: local.machine_short, local_build: local.build,
       hub_build: hub.build, hub_accuracy: hub.accuracy_s,
-      plugin_build: plugins.build, plugin_origin: plugins.origin, plugin_machine: plugins.machine, plugin_size: plugins.size_label,
-      plugin_note: plugins.ranked
-        ? 'Quickest first, every sandbox the same size. Distance from the test machine is still part of each time.'
-        : `Listed A to Z. This is not a ranking: ${plugins.uniform ? '' : 'the default sizes differ, and '}the distance from ${plugins.origin} is a large part of each time.`,
+      plugin_build: plugins.build, plugin_origin: plugins.origin, plugin_runner: plugins.runner, plugin_runner_first: plugins.runner[0].toUpperCase() + plugins.runner.slice(1), plugin_size: plugins.size_label,
+      plugin_note: `${plugins.ranked ? 'Quickest first, every sandbox the same size.' : 'Listed A to Z. This is not a ranking.'} ${plugins.caveat}`,
     },
     PRICE: {
       date: whole(day(pricing.date)), size: pricing.size, light: pricing.light, hours: first,
@@ -115,15 +114,17 @@ export function sandboxes({html, data: D}) {
       for (const {p} of all) if (!p) throw new Error('sandboxes: a plugin result names no provider');
       if (all.length !== D.providers.length) throw new Error(`sandboxes: ${all.length} plugin results for ${D.providers.length} providers`);
       const az = (a, b) => a.p.name.localeCompare(b.p.name), timed = all.filter(e => e.r.cold).sort(plugins.ranked ? (a, b) => median(a.r.cold) - median(b.r.cold) : az), rest = all.filter(e => !e.r.cold).sort(az);
-      const same = new Set(timed.map(e => e.r.cold.length)).size === 1, last = same ? `Slowest of ${timed[0].r.cold.length}` : 'Slowest';
       for (const {p, r} of timed) if (r.wake ? r.wake.length < r.cold.length && !r.wake_note : !r.wake_note) throw new Error(`sandboxes: ${p.name} does not say why it has fewer wakes`);
-      const wake = r => !r.wake ? `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`
-        : `<span class="sb-num">${seconds(median(r.wake))} s</span>${r.wake.length < r.cold.length ? `<small>${r.wake.length} runs. ${esc(r.wake_note)}</small>` : ''}`;
-      return table('sb-plug', 'Cold start and wake of each cloud plugin', ['Provider', 'Size', 'Cold start', last, 'Wake', 'Network to its API'], [
-        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Size', r.size)}${cell('Cold start', `<b class="sb-num">${seconds(median(r.cold))} s</b>`)}${cell(last, `<span class="sb-num">${seconds(slowest(r.cold))} s</span>${same ? '' : `<small>of ${r.cold.length}</small>`}`)}${cell('Wake', wake(r))}${cell('Network to its API', `<span class="sb-num">${r.api_ms} ms</span>`)}</tr>`),
-        ...rest.map(({p, r}) => `<tr role="row" class="sb-un"><th scope="row" role="rowheader">${p.name}</th><td role="cell" colspan="5">${esc(r.unmeasured)}</td></tr>`),
+      // The median, and under it how far the runs went either way: of how many, where that is not what the test says of all.
+      const usual = Math.max(...timed.map(e => e.r.cold.length));
+      const time = (runs, tag, why) => `<${tag} class="sb-num">${seconds(median(runs))} s</${tag}><small>${seconds(fastest(runs))} to ${seconds(slowest(runs))}${runs.length < usual ? ` of ${runs.length}` : ''}${why ? `. ${esc(why)}` : ''}</small>`;
+      return table('sb-plug', 'Cold start and wake of each cloud plugin: the median, then fastest to slowest', ['Provider', 'Size', 'Cold start', 'Wake', 'Location'], [
+        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Size', r.size)}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}${cell('Location', esc(r.seen))}</tr>`),
+        ...rest.map(({p, r}) => `<tr role="row" class="sb-un"><th scope="row" role="rowheader">${p.name}</th><td role="cell" colspan="4">${esc(r.unmeasured)}</td></tr>`),
       ]);
     })(),
+    // What has to be read beside the times.
+    PLUGNOTES: plugins.notes.map(([what, note]) => `<div><dt>${esc(what)}</dt><dd>${esc(units(note))}</dd></div>`).join('\n'),
     // What each provider can do. The filters read a row's data-has.
     CAPS: table('sb-caps', 'What each cloud provider can do in Pill', [['Provider', 'name'], 'Threads', 'Wakes', 'Isolated', 'Timed end', 'Warm bases', 'Self-hosted', 'GPUs', 'macOS', ['Largest named size', 'size'], [`${pricing.size} ${whole('an hour')}`, 'price']], [...D.providers].sort((a, b) => a.name.localeCompare(b.name)).map(p => {
       const has = [p.threads && 'threads', p.wake && 'wake', p.isolated && 'isolated', p.gpus.length && 'gpus', p.macos && 'macos', p.own && 'own', p.warm && 'warm', p.ttl && 'ttl'].filter(Boolean);
@@ -153,7 +154,7 @@ export function sandboxes({html, data: D}) {
         : `<svg viewBox="0 0 800 450" role="img" aria-label="${esc(f.label)}">${STILLS[f.still]}</svg>`;
       return `<figure class="sb-film" id="film-${f.id}"><div class="sb-frame">${inside}</div><figcaption>${esc(f.caption)}</figcaption></figure>`;
     }).join('\n'),
-    LEFTOUT: D.left_out.map(([what, why]) => `<div><dt>${esc(what)}</dt><dd>${esc(why)}</dd></div>`).join('\n'),
+    LEFTOUT: D.left_out.map(([what, why]) => `<div><dt>${esc(what)}</dt><dd>${esc(units(why))}</dd></div>`).join('\n'),
     SOURCES: D.sources.map(([name, url]) => `<a href="${esc(url)}" data-outbound="sandboxes:price-source">${esc(name)}</a>`).join(', '),
   };
 
