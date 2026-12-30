@@ -130,6 +130,21 @@ test('it claims only what the public v1.0.3 does', () => {
   for (const [, href] of main.matchAll(/href="([^"]*plugin-spec[^"]*)"/g)) assert.equal(href, 'https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md');
 });
 
+test('it says of routing, the local microVM and the plugin check only what v1.0.3 does', () => {
+  // sandbox:auto goes through the sandbox providers and stops there: it never ends on this machine.
+  assert.match(plain(part('in-action')), /sandbox:auto tries your sandbox providers in order, your own plugins included\. .*It never moves to a local Isolated VM/);
+  assert.ok(!/<text[^>]*>[^<]*(?:Isolated|Local|microVM)/i.test(main), 'a drawing sends a job to the local microVM');
+  // The local microVM is built in, not a plugin, and its guest is Linux on either host.
+  assert.match(plain(part('local')), /a Linux microVM on your own Mac or Linux machine\. It is built into Pill/);
+  assert.match(plain(part('plugin-api')), /All nine cloud providers use this same protocol/);
+  assert.ok(!/every built-in provider/i.test(words));
+  // `plugin test` alone never makes a sandbox: the six commands are run by --live, and each line says which it is.
+  const code = part('plugin-api').match(/<pre[\s\S]*?<\/pre>/)[0].replace(/<[^>]+>/g, '');
+  assert.ok(code.includes('# Check its answers. This makes no sandbox\npill-hub plugin test ./pill-sandbox-proxmox\n'));
+  assert.ok(code.includes('# Then run all six commands for real\npill-hub plugin test ./pill-sandbox-proxmox --live\n'));
+  assert.ok(!/commands passed|6\/6/.test(words), 'it never prints that');
+});
+
 test('the costs shown are the default hours, cheapest first, with each plan’s fee and credit in sight', () => {
   const shown = [...main.matchAll(/<li data-busy="([\d.]+)" data-light="([\d.]+)" data-fee="(\d+)" data-credit="(\d+)"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.equal(shown.length, 9);
