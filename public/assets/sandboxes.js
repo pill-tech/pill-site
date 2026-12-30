@@ -82,11 +82,13 @@ try{
     heads[0].setAttribute('aria-sort','ascending');
   }
 
-  // A month's bill: hours at the listed rate, and with the switch on, the plan's fee and the credit it gives back.
+  // A month's bill: hours at the listed rate, and with the switch on, the plan's fee and the credit it gives back. The controls say what they changed
+  // beside themselves, since on a phone the rows are below the window.
   {
-    const form=$('.sb-ask'),hours=$('#sb-hours'),plan=$('#sb-plan'),list=$('.sb-costs'),rows=$$('li[data-busy]',list),scales=list.dataset.scales.split(' ').map(Number),each=$('#sb-each');
+    const form=$('.sb-ask'),hours=$('#sb-hours'),plan=$('#sb-plan'),list=$('.sb-costs'),rows=$$('li[data-busy]',list),scales=list.dataset.scales.split(' ').map(Number),each=$('#sb-each'),bill=$('.sb-bill'),range=$('#sb-range'),moved=$('#sb-moved dd'),said=$('#sb-said');
+    let shown=null;
     const money=n=>'$'+n.toFixed(2),axis=n=>'$'+(n%1?n.toFixed(2):n);
-    const work=()=>{
+    const work=e=>{
       const h=+hours.value,load=$('[name=load]:checked',form).value;
       const costs=rows.map(li=>{const c=h*li.dataset[load];return {li,cost:plan.checked?+li.dataset.fee+Math.max(0,c-li.dataset.credit):c}});
       const top=Math.max(...costs.map(c=>c.cost)),most=scales.find(s=>s>=top)||top;
@@ -94,9 +96,18 @@ try{
       $('#sb-h').textContent=$('#sb-h2').textContent=h;
       $('#sb-mid').textContent=axis(most/2);
       $('#sb-most').textContent=axis(most);
-      each.textContent='€'+(each.dataset.eur/h).toFixed(2);
+      // Halves of a cent go up, in whole cents: the sum of spread() in ops/sandboxes-page.mjs.
+      each.textContent='€'+(Math.round(Math.round(each.dataset.eur*100)/h)/100).toFixed(2);
+      bill.classList.toggle('planned',plan.checked);
+      const name=li=>$('.sb-who b',li).textContent,span=`${money(Math.min(...costs.map(c=>c.cost)))} to ${money(top)}`;
+      range.textContent=span;
+      // A move of the slider changes every total. The other two change a few, which are named.
+      const pressed=shown&&e&&e.target!==hours,other=pressed?costs.filter(({li,cost})=>money(cost)!==shown.get(li)).sort((a,b)=>a.cost-b.cost||name(a.li).localeCompare(name(b.li))).map(({li,cost})=>`${name(li)} ${money(cost)}`).join(', ')||'Nothing at these hours':'';
+      moved.textContent=other;
+      said.textContent=pressed?`Changed: ${other}. Cloud range ${span}.`:'';
+      shown=new Map(costs.map(({li,cost})=>[li,money(cost)]));
       hours.style.setProperty('--at',(h-hours.min)/(hours.max-hours.min));
-      hours.setAttribute('aria-valuetext',`${h} hours`);
+      hours.setAttribute('aria-valuetext',`${h} hours, ${span} in the cloud`);
       // Cheapest first. A row that changes place slides to it.
       const order=costs.sort((a,b)=>a.cost-b.cost||$('b',a.li).textContent.localeCompare($('b',b.li).textContent)).map(c=>c.li);
       if(order.every((li,i)=>li===list.children[i+1]))return;

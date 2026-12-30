@@ -2,7 +2,8 @@
 //   look   the page at seven sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
 //          or fewer, never two Signal buttons in one window; a picture of the whole page and of the first screen for each in OUT
 //   act    a start plays back in the time it was measured at; the filters keep the providers that have everything asked for; the table sorts; the costs
-//          are the JSON's own sums at any hours, load and plan; the short links' anchors land; what is copied is what is shown; the download is counted
+//          are the JSON's own sums at any hours, load and plan, a bar is as long as its cost and nothing at $0; on a phone, by touch, the controls say what
+//          they changed beside themselves; the first screen has its links in sight; the short links' anchors land; what is copied is what is shown; the download is counted
 //          once; without script and with reduced motion nothing is missing
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
@@ -13,7 +14,7 @@ import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {median, monthly, seconds, usd} from '../../sandboxes-page.mjs';
+import {median, monthly, seconds, spread, usd} from '../../sandboxes-page.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), pub = join(root, 'public');
 const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root, 'node_modules')), 'x.js'));
@@ -94,7 +95,52 @@ const names = p => p.evaluate(() => [...document.querySelectorAll('.sb-caps tbod
 const bill = p => p.evaluate(() => [...document.querySelectorAll('.sb-costs li')].slice(1).map(li => [li.querySelector('.sb-who b').textContent, li.querySelector('.sb-cost b').textContent]));
 const owed = (hours, how = {}) => D.providers.map(v => [v.name, monthly(v.price, hours, how)]).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([n, c]) => [n, usd(c)]);
 const set = (p, hours) => p.evaluate(h => { const i = document.querySelector('#sb-hours'); i.value = h; i.dispatchEvent(new Event('input', {bubbles: true})); }, hours);
+// Every bar as long as its cost on the scale below it, to a pixel: none longer for being small, and nothing drawn for $0.
+const crooked = async p => {
+  await p.waitForTimeout(550);
+  return p.evaluate(() => {
+    const most = +document.querySelector('#sb-most').textContent.slice(1);
+    return [...document.querySelectorAll('.sb-costs li')].map(li => {
+      const cost = +li.querySelector('.sb-cost b').textContent.slice(1), bar = li.querySelector('.sb-bar'), is = bar.firstElementChild.getBoundingClientRect().width, due = cost / most * bar.getBoundingClientRect().width;
+      return Math.abs(is - due) <= 1 && (cost || !is) ? '' : `${li.querySelector('.sb-who b').textContent}: ${is.toFixed(1)}px for ${cost}, not ${due.toFixed(1)}`;
+    }).filter(Boolean);
+  });
+};
 const act = () => all([
+  // What it is, where agents run, the way out and the way to each part, before any scrolling.
+  ...[[1440, 900], [1280, 720], [834, 1194], [390, 844]].map(([width, height]) => [`the first screen at ${width} by ${height}`, {viewport: {width, height}}, async p => {
+    await open(p);
+    const low = await p.evaluate(() => ['h1', '.sb-lead p', '.button.signal', '.sb-pill', '.sb-start figcaption b', ...[1, 2, 3, 4, 5].map(n => `.sb-index a:nth-child(${n}) b`)].map(q => [q, document.querySelector('.sb ' + q).getBoundingClientRect().bottom]).filter(([, y]) => y > innerHeight));
+    assert.deepEqual(low, []);
+  }]),
+  ['by touch on a phone, the controls answer beside themselves', PHONE, async p => {
+    await open(p);
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.sb-load').scrollIntoView({block: 'center'}); });
+    const inSight = q => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, q), at = () => p.evaluate(() => document.querySelector('.sb-costs').getBoundingClientRect().top + scrollY), before = await at();
+    await p.locator('.sb-load label').nth(1).tap();
+    assert.equal(await p.textContent('#sb-moved dd'), 'boxd.sh $10.30, sprites.dev $12.60');
+    assert.equal(await p.textContent('#sb-said'), 'Changed: boxd.sh $10.30, sprites.dev $12.60. Cloud range $3.40 to $47.59.');
+    assert.ok(await inSight('#sb-moved') && await inSight('.sb-load'), 'the answer is out of sight of the switch');
+    await p.screenshot({path: join(OUT, 'phone-light-use.jpg'), type: 'jpeg', quality: 82});
+    await p.locator('.sb-load label').nth(0).tap();
+    await p.locator('.sb-plan').tap();
+    assert.equal(await p.textContent('#sb-moved dd'), 'modal.com $17.59, boat.dev $20.00, instabox.sh $20.00');
+    assert.ok(await p.locator('.sb-basis .sb-with').isVisible() && !await p.locator('.sb-basis .sb-use').isVisible());
+    assert.ok(await p.getByText('Smallest plan: $20 fee, $20 credit').isVisible());
+    assert.equal(await at(), before, 'the rows jump as the answer comes');
+    // A thumb on the slider, dragged to its left end: ten hours, which modal.com's credit pays for whole.
+    const box = await p.locator('#sb-hours').boundingBox(), cdp = await p.context().newCDPSession(p), y = box.y + box.height / 2, from = box.x + 17 + (box.width - 34) * 90 / 490;
+    const touch = (type, x) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    await touch('touchStart', from);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', from + (box.x + 2 - from) * i / 8);
+    await touch('touchEnd');
+    assert.equal(await p.textContent('#sb-h'), '10');
+    assert.deepEqual(await bill(p), owed(10, {plan: true}));
+    assert.equal(await p.textContent('#sb-moved dd'), '', 'every total moved, so none is named');
+    assert.match(await p.getAttribute('#sb-hours', 'aria-valuetext'), /^10 hours, \$0\.00 to \$20\.00 in the cloud$/);
+    assert.deepEqual(await crooked(p), []);
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll('.sb-costs li')].find(li => li.textContent.includes('modal.com')).querySelector('i').getBoundingClientRect().width), 0);
+  }],
   ...[['the local start', '.sb-start', '.sb-pill .sb-clock', '.sb-pill .sb-over', median(D.local.first_command)], ['the hub starts', '.sb-race', '.sb-lanes li:last-child .sb-took b span', '.sb-lanes li:last-child i:last-child', median(D.hub.targets.at(-1).trials)]].map(([name, box, says, fill, ms]) =>
     [`${name} play back in the time measured`, DESKTOP, async p => {
       await open(p);
@@ -161,8 +207,8 @@ const act = () => all([
         assert.deepEqual(await bill(p), owed(hours, {light: load === 'light', plan}), `${hours} ${load} ${plan}`);
       }
       assert.equal(await p.textContent('#sb-h'), String(hours));
-      const wide = await p.evaluate(() => [...document.querySelectorAll('.sb-bar')].every(b => b.firstElementChild.getBoundingClientRect().width <= b.getBoundingClientRect().width + 1));
-      assert.ok(wide, 'a bar is longer than its track');
+      assert.equal(await p.textContent('#sb-each'), `€${spread(D.pricing.server.eur_month, hours)}`);
+      assert.deepEqual(await crooked(p), [], `bars at ${hours} hours`);
     }
     // By keyboard, too.
     await set(p, 100);
@@ -180,13 +226,15 @@ const act = () => all([
   }])),
   ['what is copied is what is shown', {...DESKTOP, permissions: ['clipboard-read', 'clipboard-write']}, async (p, events) => {
     await open(p);
-    for (let n = 0; n < 2; n++) {
+    const boxes = await p.locator('.sb-code').count();
+    assert.equal(boxes, 1, 'the outline of a run is not a thing to copy');
+    for (let n = 0; n < boxes; n++) {
       const box = p.locator('.sb-code').nth(n);
       await box.locator('button').click();
       await p.waitForFunction(n => document.querySelectorAll('.sb-code button span:first-child')[n].textContent === 'Copied', n);
       assert.equal(await p.evaluate(() => navigator.clipboard.readText()), await box.locator('code').textContent());
     }
-    assert.deepEqual(events.filter(e => e.event === 'copy').map(e => [e.target, e.path]), [['code_snippet', PATH], ['code_snippet', PATH]]);
+    assert.deepEqual(events.filter(e => e.event === 'copy').map(e => [e.target, e.path]), [['code_snippet', PATH]]);
   }],
   ...[DESKTOP, PHONE].map(options => [`the download is counted and lands on the home page's, at ${options.viewport.width}`, options, async (p, events) => {
     await open(p);

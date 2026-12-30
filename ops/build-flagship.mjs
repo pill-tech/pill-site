@@ -140,7 +140,7 @@ const PAGES = [
   {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: '2026-12-29'},
   // Its own share card, stylesheet and script, and its words from SBX. deferLlms: out of llms.txt until 9 January 2027, as the comparisons are.
   {key: 'sandboxes', file: 'sandboxes/index.html', title: 'Pill sandboxes: start times, prices and an open plugin API', crumb: 'Sandboxes', desc: 'Measured start times, the cost of 100 agent-hours and what each of nine cloud sandbox providers can do in Pill, beside local microVMs and your own servers.', analytics: true, deferLlms: true, sandboxes: true, body: SBX.body,
-    og: {image: 'https://pill.dev/sandboxes/og.png', width: '1200', height: '630', alt: 'Pill: One workspace, every sandbox. A pill filled to its end, reading 0.63 s for a local Isolated VM.'}},
+    og: {image: 'https://pill.dev/sandboxes/og.png', width: '1200', height: '630', alt: 'Pill: One workspace, every sandbox. A pill filled to its end, reading 0.63 s for the first command of a local Isolated VM: the median of 5 runs on an M4 Max MacBook Pro.'}},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},

@@ -83,11 +83,12 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   price). The page names a value as `[BENCH:name]` or `[PRICE:name]`; medians, slowest runs and costs are worked out from the raw runs
   and the published rates. A name with no value, or a token left in anything that ships, fails the build. So new measurements are a
   change to the JSON alone, which is also served as it is at `/sandboxes/benchmarks.json`:
-  - put each provider's runs under `plugins.results` (or say why there are none in `unmeasured`), and change `measured`, `runs` and
-    `plugins.origin` with them. Set `plugins.uniform` to `true` only when every sandbox was the same size: the providers are then listed
-    quickest first, and the page no longer says that the list is no ranking;
+  - put each provider's runs under `plugins.results` (or say why there are none in `unmeasured`), and change `measured` and `plugins.origin` with
+    them. Every label counts the runs of its own figure; one with fewer wakes than cold starts says why in `wake_note`. Set `plugins.uniform`
+    to `true` when every sandbox was the same size. The list stays A to Z and says it is no ranking until `plugins.ranked` is `true` as well,
+    which is a decision of its own and needs one size for all;
   - name a finished film's `video` and `poster` under `films`, and it takes the place of the still drawn there;
-  - redraw its share card (`src/landing/static/sandboxes/og.png`, from `ops/og/sandboxes.html`) if the local median changed.
+  - redraw its share card (`src/landing/static/sandboxes/og.png`, from `ops/og/sandboxes.html`) if the local median or its count changed.
 
   Its stylesheet and script are files of their own, so a change to them moves no other page. The short links to it are
   `CAMPAIGN_DESTINATIONS` in `workers/site-analytics/src/inbound.ts`: deploy the site before the Worker, or they lead to a page that is not there yet.

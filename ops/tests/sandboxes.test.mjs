@@ -7,7 +7,7 @@ import {existsSync, readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import {UNBOUND, hourly, median, monthly, sandboxes, seconds, slowest, usd} from '../sandboxes-page.mjs';
+import {UNBOUND, hourly, median, monthly, sandboxes, seconds, slowest, spread, usd} from '../sandboxes-page.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = f => readFileSync(join(root, f), 'utf8');
@@ -43,7 +43,7 @@ test('the medians, slowest runs and costs are the ones first reported on 30 Dece
   const pair = t => [seconds(median(t)), seconds(slowest(t))];
   assert.deepEqual(pair(D.local.first_command), ['0.63', '0.76']);
   assert.deepEqual(pair(D.local.restart), ['0.49', '0.60']);
-  assert.deepEqual(D.hub.targets.map(t => [t.name, t.size, ...pair(t.trials)]), [['Home Sandbox', '2c/2G', '0.85', '0.91'], ['Home Sandbox Heavy 2', '4c/8G', '2.24', '3.76'], ['Proxmox Threads 1', '2c/2G', '2.63', '2.68'], ['boat.dev', '4c/8G', '4.58', '4.96']]);
+  assert.deepEqual(D.hub.targets.map(t => [t.name, t.size, ...pair(t.trials)]), [['Firecracker server', '2c/2G', '0.85', '0.91'], ['Heavy-job server', '4c/8G', '2.24', '3.76'], ['Proxmox server', '2c/2G', '2.63', '2.68'], ['boat.dev', '4c/8G', '4.58', '4.96']]);
   assert.deepEqual(Object.fromEntries(Object.entries(D.plugins.results).filter(([, r]) => r.cold).map(([id, r]) => [id, [...pair(r.cold), r.wake && seconds(median(r.wake))]])), {
     boxd: ['1.65', '1.77', '1.60'], morph: ['3.38', '5.01', '2.83'], e2b: ['3.42', '3.83', '2.87'], daytona: ['4.20', '5.24', '3.16'], blaxel: ['4.32', '6.58', null], modal: ['12.38', '14.22', null],
   });
@@ -54,6 +54,8 @@ test('the medians, slowest runs and costs are the ones first reported on 30 Dece
   // With the plan's fee and credit: 100 hours at boat.dev and instabox.sh cost their $20, and modal.com's $30 comes off.
   assert.deepEqual(['boat', 'instabox', 'modal', 'e2b'].map(id => usd(monthly(by(id).price, 100, {plan: true}))), ['$20.00', '$20.00', '$17.59', '$33.12']);
   assert.equal(usd(monthly(by('modal').price, 10, {plan: true})), '$0.00');
+  // Half a cent goes up, though 6.475 and 1.295 are held a little under it.
+  assert.deepEqual([40, 100, 200, 500].map(h => spread(D.pricing.server.eur_month, h)), ['6.48', '2.59', '1.30', '0.52']);
 });
 
 test('nothing is left to fill in, and a value the data lacks stops the build', () => {
@@ -70,7 +72,7 @@ test('nothing is left to fill in, and a value the data lacks stops the build', (
 
 test('new measurements are a change to the data alone: all nine at one size, and both films', () => {
   const next = structuredClone(D);
-  next.plugins.uniform = true;
+  next.plugins.uniform = next.plugins.ranked = true;
   next.plugins.origin = 'Virginia';
   for (const [i, id] of Object.keys(next.plugins.results).entries()) next.plugins.results[id] = {size: '4c/8G', api_ms: 10 + i, cold: [2000, 2100, 2200, 2300, 2400].map(t => t - i * 100), wake: [900, 910, 920, 930, 940]};
   next.films[0] = {...next.films[0], video: '/assets/a.mp4', poster: '/assets/a.jpg'};
@@ -79,28 +81,59 @@ test('new measurements are a change to the data alone: all nine at one size, and
   assert.equal(order[0], by(Object.keys(next.plugins.results).at(-1)).name, 'the quickest first, once they can be compared');
   assert.ok(!text.includes('not a ranking') && text.includes('called from Virginia') && !text.includes('Not measured'));
   assert.match(body, /<video src="\/assets\/a\.mp4" poster="\/assets\/a\.jpg" width="1920" height="1080" controls muted loop playsinline preload="none"/);
+  // One size for all does not make a ranking by itself, and a ranking is refused without it.
+  next.plugins.ranked = false;
+  const listed = plain(sandboxes({html: source, data: next}).body);
+  assert.deepEqual(rows(sandboxes({html: source, data: next}).body, 'sb-plug').map(r => r[0]), D.providers.map(p => p.name).sort());
+  assert.ok(listed.includes('This is not a ranking: the distance from Virginia') && !listed.includes('default sizes differ'));
+  assert.throws(() => sandboxes({html: source, data: {...D, plugins: {...D.plugins, ranked: true}}}), /not one size/);
+  // Every label counts its own runs.
+  next.plugins.results.boxd = {size: '4c/8G', api_ms: 1, cold: Array(9).fill(2000), wake: Array(7).fill(900), wake_note: 'Two stops failed'};
+  const mixed = plain(sandboxes({html: source, data: next}).body);
+  for (const w of ['5 to 9 cold starts each', 'of 9', '7 runs. Two stops failed', 'run 5 of 9, or run 4 of 7, or run 3 of 5']) assert.ok(mixed.includes(w), w);
+  delete next.plugins.results.boxd.wake_note;
+  assert.throws(() => sandboxes({html: source, data: next}), /boxd\.sh does not say why it has fewer wakes/);
   assert.throws(() => sandboxes({html: source, data: {...D, films: [{...D.films[0], video: '/a.mp4'}]}}), /has no poster/);
 });
 
 test('the three speed tests stay apart, and the cloud plugins are listed, never ranked', () => {
   const tests = ['local', 'hub', 'plugins'].map(part);
-  for (const t of tests) for (const w of ['Clock starts', 'Clock stops', '5 runs', '30 Dec 2026']) assert.ok(plain(t).includes(w), w);
+  for (const t of tests) for (const w of ['Clock starts', 'Clock stops', '30 Dec 2026']) assert.ok(plain(t).includes(w), w);
   assert.match(words, /Read each one on its own, never against the others/);
   assert.equal(main.split('class="sb-lanes"').length, 2, 'one chart, of the hub test');
   assert.ok(!/sb-lane|sb-bar|data-sort/.test(tests[2]), 'the cloud plugins have a bar or a sort');
   const listed = rows(tests[2], 'sb-plug'), timed = listed.filter(r => r.length === 6);
   assert.deepEqual(timed.map(r => r[0]), ['blaxel.ai', 'boxd.sh', 'daytona.io', 'e2b.dev', 'modal.com', 'morph.so']);
-  assert.ok(timed.every(r => /^\dc\/\dG$/.test(r[1]) && / ms$/.test(r[5])), 'each with its size and its distance');
-  assert.deepEqual(timed.filter(r => !/ s/.test(r[4])).map(r => [r[0], r[4]]), [['blaxel.ai', 'Left out'], ['modal.com', 'No wake']]);
+  assert.ok(timed.every(r => /^\dc\/[\d.]+G$/.test(r[1]) && / ms$/.test(r[5])), 'each with its size and its distance');
+  assert.equal(timed.find(r => r[0] === 'e2b.dev')[1], '2c/0.5G', 'the memory its stock machine has, not the 4 GB of its size’s name');
+  assert.deepEqual(timed.filter(r => !/\d s/.test(r[4])).map(r => [r[0], r[4]]), [['blaxel.ai', 'Not validated Tested tier cannot archive'], ['modal.com', 'No wake']]);
+  assert.equal(timed.find(r => r[0] === 'boxd.sh')[4], '1.60 s 4 runs. One stop failed');
+  assert.ok(plain(tests[0]).includes('5 runs, median') && plain(tests[1]).includes('5 cold starts each') && plain(tests[2]).includes('5 cold starts each, median'));
   assert.deepEqual(listed.filter(r => r.length === 2).map(r => r[0]), ['boat.dev', 'instabox.sh', 'sprites.dev']);
-  assert.match(plain(tests[2]), /called from Dubai.*This is not a ranking.*HTTP 402.*1 January.*\$1 trial/);
+  assert.match(plain(tests[2]), /called from Dubai.*This is not a ranking/);
+  assert.equal(plain(tests[2]).split('Not measured. Our test account could not start a sandbox that day').length, 3);
 });
 
-test('it says slowest of five and never p95, and a local restart is no resume', () => {
-  assert.equal(words.match(/p95/g).length, 1);
-  assert.match(words, /we give the slowest and no p95/);
-  assert.ok(words.split('slowest of 5').length > 7);
-  assert.match(plain(part('local')), /fast reboot\. The disk is kept and memory is not restored/);
+test('what could not be validated, our own accounts and the names of our servers stay out of the page and its data', () => {
+  const data = read('public/sandboxes/benchmarks.json');
+  for (const [where, t] of [['page', words], ['data', data], ['card', plain(read('ops/og/sandboxes.html').split('<body>')[1])]])
+    for (const no of [/p95|percentile/i, /\b25 ms\b/, /about 10 s\b/, /HTTP 402|monthly cap|\$1 trial is used|resets on/i, /Home Sandbox|Proxmox Threads/]) assert.ok(!no.test(t), `${where}: ${no}`);
+  assert.equal(D.plugins.results.blaxel.wake, null);
+  assert.match(words, /blaxel\.ai wake The tier we tested cannot archive a sandbox, so we could not validate what we timed/);
+});
+
+test('the first screen says where agents can run, links to each part, and keeps its one figure to the machine it was timed on', () => {
+  const top = main.slice(0, main.indexOf('</header>')), says = plain(top);
+  for (const w of ['isolated Linux microVMs on your own machine', 'nine cloud providers', 'your own servers', 'Open plugin API', 'Six commands', 'sandbox:auto, for each new cloud thread', ...D.providers.map(p => p.name)]) assert.ok(says.includes(w), w);
+  assert.match(says, /A local Isolated VM boots and answers its first command in 0\.63 s\. Median of 5 runs on an M4 Max MacBook Pro, Pill v1\.0\.3, 30 Dec 2026/);
+  assert.ok(!/libkrun/.test(says), 'the driver of one Mac, said of every machine');
+  assert.deepEqual([...top.matchAll(/<a href="#([^"]+)"><b>/g)].map(m => m[1]), ['capabilities', 'benchmarks', 'cost-explorer', 'in-action', 'plugin-api']);
+});
+
+test('it says slowest of five, how the median is found, and a local restart is no resume', () => {
+  assert.ok(words.match(/slowest of 5/gi).length > 7);
+  assert.match(words, /Median Nearest rank, from the quickest: run 3 of 5, or run 2 of 4/);
+  assert.match(plain(part('local')), /A fast restart is a reboot and a command\. The disk is kept and memory is not restored/);
   assert.ok(!/resum|wake/i.test(plain(part('local'))));
 });
 
@@ -117,15 +150,17 @@ test('it claims only what the public v1.0.3 does', () => {
     ['instabox.sh', 'Yes',       'Yes', 'Yes', 'No',  'No',  'No',  'RTX 4090 to H100',  'Whole Mac',     '16c/32G', '$0.034'],
     ['daytona.io',  'Yes',       'Yes', 'Yes', 'No',  'No',  'Yes', 'No',                'v2 keys only',  '8c/16G',  '$0.33'],
     ['e2b.dev',     'Yes',       'Yes', 'Yes', 'Yes', 'No',  'Yes', 'No',                'No',            '8c/8G',   '$0.33'],
-    ['boxd.sh',     'Jobs only', 'Yes', 'Yes', 'Yes', 'No',  'Yes', 'No',                'No',            '4c/16G',  '$0.30'],
+    ['boxd.sh',     'Jobs only', 'Yes', 'Yes', 'Yes', 'No',  'Yes', 'No',                'No',            '4c/16G',  '$0.30 at 4c/16G'],
     ['sprites.dev', 'Yes',       'Yes', 'No',  'No',  'No',  'No',  'No',                'No',            '8c/32G',  '$0.33'],
     ['modal.com',   'Yes',       'No',  'No',  'Yes', 'No',  'No',  'T4 to B300',        'No',            '16c/32G', '$0.48'],
     ['blaxel.ai',   'Yes',       'Yes', 'No',  'Yes', 'No',  'No',  'No',                'No',            '8c/16G',  '$0.33'],
-    ['morph.so',    'Jobs only', 'Yes', 'No',  'No',  'No',  'No',  'No',                'No',            '8c/32G',  '$0.20'],
+    ['morph.so',    'Jobs only', 'Yes', 'No',  'No',  'No',  'No',  'No',                'No',            '8c/32G',  '$0.20 at 4c/16G'],
   ]) assert.deepEqual(caps[name], r, name);
   const gpus = rows(main, 'sb-gpus');
   assert.deepEqual(gpus.find(r => r[0] === 'H100'), ['H100', 'No public price', '$4.29']);
-  assert.match(words, /\$0\.50 per Mac-hour, 24 hours at least, so \$12\.00/);
+  assert.match(words, /\$0\.50 an hour, so \$12\.00 at least/);
+  assert.match(words, /instabox\.sh ties each GPU to a fixed share of CPU and memory.*the ones it lists for Functions, as it gives none for sandboxes/);
+  assert.ok(words.includes('Largest named size'));
   // The specification it links to is the one that release ships.
   for (const [, href] of main.matchAll(/href="([^"]*plugin-spec[^"]*)"/g)) assert.equal(href, 'https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md');
 });
@@ -141,13 +176,22 @@ test('it says of routing, the local microVM and the plugin check only what v1.0.
   // `plugin test` alone never makes a sandbox: the six commands are run by --live, and each line says which it is.
   const code = part('plugin-api').match(/<pre[\s\S]*?<\/pre>/)[0].replace(/<[^>]+>/g, '');
   assert.ok(code.includes('# Check its answers. This makes no sandbox\npill-hub plugin test ./pill-sandbox-proxmox\n'));
-  assert.ok(code.includes('# Then run all six commands for real\npill-hub plugin test ./pill-sandbox-proxmox --live\n'));
+  assert.ok(code.includes('# Run all six for real. This can cost money\npill-hub plugin test ./pill-sandbox-proxmox --live\n'));
   assert.ok(!/commands passed|6\/6/.test(words), 'it never prints that');
+  // Some calls are given their time limit, too (PILL_SANDBOX_TIMEOUT_S, PILL_SANDBOX_TTL_S).
+  assert.ok(!/nothing else/.test(words) && /its own secret\. Longer calls also get their time limit/.test(words));
+  // The outline of a run follows the test as it was made: asked again until it runs, a wake only where there is one, destroyed whatever happens.
+  const steps = [...main.match(/<ol class="sb-steps">[\s\S]*?<\/ol>/)[0].matchAll(/<li(?: class="(\w+)")?><code[^>]*>(\w+)/g)].map(m => [m[2], m[1] ?? '']);
+  assert.deepEqual(steps, [['describe', ''], ['create', 'from'], ['status', 'on'], ['exec', 'to'], ['exec', ''], ['stop', ''], ['resume', 'from'], ['exec', 'to'], ['destroy', '']]);
+  assert.match(plain(part('methodology')), /your provider may charge for it.*Every 100 ms, until it is running.*Skipped, with the wake, where it cannot resume.*Every time, even after a step fails/);
 });
 
 test('the costs shown are the default hours, cheapest first, with each plan’s fee and credit in sight', () => {
   const shown = [...main.matchAll(/<li data-busy="([\d.]+)" data-light="([\d.]+)" data-fee="(\d+)" data-credit="(\d+)"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.equal(shown.length, 9);
+  // Shown before plans, and it says so. With plans counted, a row names the one that was.
+  assert.match(plain(part('cost-explorer')), /Compute only, before plan fees/);
+  for (const w of ['Smallest plan: $20 fee, $20 credit', 'Pro plan: $20 fee, $20 credit', 'Starter plan: $30 credit', 'Cloud range $3.40 to $47.59']) assert.ok(words.includes(w), w);
   const costs = shown.map(m => +plain(m[5]).match(/\$(\d+\.\d\d)$/)[1]);
   assert.deepEqual(costs, [...costs].sort((a, b) => a - b));
   for (const [, busy, light, fee, credit, li] of shown) {
