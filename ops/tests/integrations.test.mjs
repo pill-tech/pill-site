@@ -135,13 +135,13 @@ describe('what is published', {concurrency: true}, () => {
       assert.ok(Object.entries(searchTerms).some(([other, t]) => other !== s && t.includes(w)), `nothing else is found by ${w}`);
     }
   });
-  test('the App Store has the iPhone and iPad app, F-Droid the Android one, Google Play is in review, and the phone app needs a computer', () => {
+  test('the App Store has the iPhone and iPad app, Google Play and F-Droid the Android one, and the phone app needs a computer', () => {
     const home = read('public/index.html'), llms = read('public/llms.txt'), faq = home.match(/data-track="faq:phones"[\s\S]*?<\/details>/)[0], plain = t => t.replace(/<[^>]+>/g, '');
     assert.ok(faq.includes('<a id="faq-ios" href="/dl/ios">App Store</a>') && faq.includes('href="https://fdroid.pill.dev/"') && faq.includes('href="#download"'));
     const told = JSON.parse(home.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'].find(n => n['@type'] === 'FAQPage').mainEntity.find(q => q.name === 'Is there a phone app?').acceptedAnswer.text;
     for (const says of [plain(faq), told, llms.match(/^- The iPhone and iPad app .*$/m)[0]]) {
-      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /iPhone and iPad/, /App Store/, /The Google Play app is in review/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
-      assert.ok(!/coming soon|on their way|\b1\.0|App Store[^.]*in review/i.test(says), says);
+      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /iPhone and iPad/, /App Store/, /Google Play/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
+      assert.ok(!/coming soon|on their way|\b1\.0|(?:App Store|Google Play)[^.]*in review/i.test(says), says);
     }
     // The steps that pair a phone say where its app comes from, before they need it.
     const steps = read('public/support/index.html').match(/<ol class="doc-steps">([\s\S]*?)<\/ol>/)[1].split('</li>');
@@ -151,7 +151,7 @@ describe('what is published', {concurrency: true}, () => {
   test('the name of a download button gives no version, which a patch release would leave behind', () => {
     const names = [...read('public/index.html').matchAll(/<a [^>]*href="\/dl\/[^>]*aria-label="([^"]*)"/g)].map(m => m[1]);
     const packages = ['Intel / AMD 64-bit', 'ARM64'].flatMap(cpu => ['Ubuntu / Debian (.deb)', 'Fedora / RHEL (.rpm)', 'AppImage'].map(file => `${file}, ${cpu}`));
-    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages, 'Download Pill for iPhone and iPad, App Store']);
+    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages, 'Download Pill for iPhone and iPad, App Store', 'Download Pill for Android, Google Play']);
     for (const n of names) assert.doesNotMatch(n, /\d+\.\d/);
   });
   test('Slack and Google Workspace say what a sign-in alone does not do before the install, then what is allowed and where it goes', () => {
@@ -427,7 +427,7 @@ describe('what the build refuses', {concurrency: 4}, () => {
   // A store's pill and the Worker's address for it (DL_IOS_URL, DL_ANDROID_URL) are only ever live together.
   const WRANGLER = 'workers/site-analytics/wrangler.toml';
   refuses('a link to a store the Worker has no address for', /App Store pill is not <span class="dl-store">, "Coming soon"/, s => s.edit(WRANGLER, t => t.replace('\nDL_IOS_URL =', '\n# DL_IOS_URL =')));
-  refuses('"Coming soon" on a store the Worker sends people to', /Google Play pill is not <a class="dl-store dl-store-live"/, s => s.edit(WRANGLER, t => t.replace('\n# DL_ANDROID_URL =', '\nDL_ANDROID_URL =')));
+  refuses('"Coming soon" on a store the Worker sends people to', /App Store pill is not <a class="dl-store dl-store-live"/, s => s.edit('src/landing/pages/home/01-hero.html', t => t.replace('<small>iPhone and iPad</small>', '<small>Coming soon</small>')));
   // Apple and Google allow their marks on their own badges and on no other button, so no pill of ours carries one, drawn in the page or by the stylesheet.
   for (const f of ['01-hero.html', '11-download.html']) {
     refuses(`the Apple mark on the App Store pill (${f})`, /App Store pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<a class="dl-store dl-store-live"[^>]*href="\/dl\/ios"[^>]*>)/, '$1<svg aria-hidden="true"><use href="#apple"/></svg>')));

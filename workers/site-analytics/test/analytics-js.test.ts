@@ -790,7 +790,7 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   }
   assert.deepEqual(
     [...home.matchAll(/href="\/dl\/([^"]*)"/g)].map((m) => m[1]).sort(),
-    ["mac", ...packages, "mac", ...packages, "ios", "ios", "ios"].sort(),
+    ["mac", ...packages, "mac", ...packages, "ios", "ios", "ios", "android", "android", "android"].sort(),
   );
   // The App Store: hero-ios:ios in the hero, dl:ios below, faq-ios:ios in the answer about the phone app.
   for (const link of ['<a class="dl-store dl-store-live" id="hero-ios" href="/dl/ios"', '<a class="dl-store dl-store-live" href="/dl/ios"', '<a id="faq-ios" href="/dl/ios"']) {

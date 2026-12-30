@@ -2519,7 +2519,7 @@ class TestReport(TmpDir):
                                          re.M))
         self.assertEqual(set(wae.INTENT_FILES), files)
         self.assertEqual({t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "download"},
-                         files | {"linux", "releases", "ios"})
+                         files | {"linux", "releases", "ios", "android"})
         # And every named way out and every named button on those pages is a defined action.
         defined = {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "outbound"}
         self.assertEqual(set(re.findall(r'data-outbound="([^"]+)"', pages)), defined)

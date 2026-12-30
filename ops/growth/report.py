@@ -73,6 +73,10 @@ FUNNEL_ACTIONS = (
     ("click", "faq-ios:ios", "App Store link", "FAQ"),
     ("click", "support-ios:ios", "App Store link", "Support"),
     ("click", "dl:ios", "App Store button", "Download"),
+    ("click", "hero-android:android", "Google Play button", "Hero"),
+    ("click", "faq-android:android", "Google Play link", "FAQ"),
+    ("click", "support-android:android", "Google Play link", "Support"),
+    ("click", "dl:android", "Google Play button", "Download"),
     ("download", "mac", "Download request, macOS", "Server"),
     ("download", "linux", "Download request, Linux", "Server"),
     ("download", "releases", "Download request, all files", "Server"),
@@ -82,8 +86,9 @@ FUNNEL_ACTIONS = (
     ("download", "linux-arm64-deb", "Download request, Linux ARM64 .deb", "Server"),
     ("download", "linux-arm64-rpm", "Download request, Linux ARM64 .rpm", "Server"),
     ("download", "linux-arm64-appimage", "Download request, Linux ARM64 AppImage", "Server"),
-    # Sent on to the App Store's page: a line of its own, in no count of download requests.
+    # Sent on to a store's page: a line of its own for each store, in no count of download requests.
     ("download", "ios", "App Store click", "Server"),
+    ("download", "android", "Google Play click", "Server"),
 ) + tuple(row for slot, prefix in (("Hero", "hero-{}"), ("Download", "dl")) for row in (
     # The Linux packages: opening them is a look at the six files, a press on one asks for it. Neither
     # is homepage download intent (wae.py): only the Worker's own `download` rows above are.
