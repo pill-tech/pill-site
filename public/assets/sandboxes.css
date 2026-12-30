@@ -229,6 +229,7 @@
 /* The protocol: what is run, and what comes back. */
 .sb-api{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px var(--lane);align-items:start}
 .sb-cmds th,.sb-cmds td{width:50%;padding-block:14px}
+.sb-cmds+.sb-note{margin-top:14px}
 .sb-cmds tbody th{font-weight:500}
 .sb-t.sb-cmds code{font-size:max(13px,.94em)}
 .sb-t.sb-cmds td code{color:var(--reading)}

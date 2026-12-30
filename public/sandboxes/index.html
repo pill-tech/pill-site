@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=73720caf">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/sandboxes.css?v=7acf787f">
+<link rel="stylesheet" href="/assets/sandboxes.css?v=03eb7ca1">
 <script defer src="/assets/sandboxes.js?v=b8aec92c"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -376,7 +376,7 @@
         <li data-busy="0.475920" data-light="0.475920" data-fee="0" data-credit="30" style="--w:0.9518"><p class="sb-who"><b>modal.com</b><span class="sb-use">Starter includes $30 of credit a month</span><span class="sb-with">Starter plan: $30 credit</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$47.59</b></p></li>
       </ol>
         <p class="sb-axis" aria-hidden="true"><span style="--at:0">$0</span><span style="--at:.5" id="sb-mid">$25</span><span style="--at:1" id="sb-most">$50</span></p>
-        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. e2b.dev and blaxel.ai may want a larger plan or quota for this size. <span class="nm" translate="no">Pill</span> itself is free.</p>
+        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. At e2b.dev a template sets the size, and at blaxel.ai your quota limits it. <span class="nm" translate="no">Pill</span> itself is free.</p>
       </div>
     </div>
     <div class="sb-server">
@@ -422,7 +422,7 @@
     <text x="400" y="236" text-anchor="middle">stopped</text></svg></div><figcaption>One run of the plugin test. Cold start is create to the first command, and wake is resume to the next.</figcaption></figure>
     </div>
     <dl class="sb-terms">
-      <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries your sandbox providers in order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
+      <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
       <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
       <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
       <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
@@ -432,6 +432,7 @@
   <section id="plugin-api" class="sb-sec">
     <div class="sb-h"><h2>Bring your own cluster in six commands</h2><p>All nine cloud providers use this same protocol. Wrap Proxmox, Firecracker, Nomad or Kubernetes in one program, and attach it in Places.</p></div>
     <div class="sb-api">
+      <div>
       <table class="sb-t sb-cmds" role="table"><caption class="vh">The six required commands and what each prints</caption>
         <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Prints</th></tr></thead>
         <tbody role="rowgroup">
@@ -443,6 +444,8 @@
           <tr role="row"><th scope="row" role="rowheader"><code translate="no">destroy -- &lt;id&gt;</code></th><td role="cell"><code translate="no">{"id": "...", "state": "destroyed"}</code></td></tr>
         </tbody>
       </table>
+      <p class="sb-note">Heavy jobs need only these six. An agent’s thread also needs <code translate="no">endpoint</code>, which gives <span class="nm" translate="no">Pill</span> a private address to reach it.</p>
+      </div>
       <div class="sb-side">
         <div class="sb-code">
           <pre translate="no" tabindex="0" aria-label="Test and attach a plugin"><code translate="no"><span># Check its answers. This makes no sandbox</span>

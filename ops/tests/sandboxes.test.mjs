@@ -181,12 +181,14 @@ test('it claims only what the public v1.0.3 does', () => {
 
 test('it says of routing, the local microVM and the plugin check only what v1.0.3 does', () => {
   // sandbox:auto goes through the sandbox providers and stops there: it never ends on this machine.
-  assert.match(plain(part('in-action')), /sandbox:auto tries your sandbox providers in order, your own plugins included\. .*It never moves to a local Isolated VM/);
+  assert.match(plain(part('in-action')), /sandbox:auto tries the providers that run threads, in your order, your own plugins included\. .*It never moves to a local Isolated VM/);
   assert.ok(!/<text[^>]*>[^<]*(?:Isolated|Local|microVM)/i.test(main), 'a drawing sends a job to the local microVM');
   // The local microVM is built in, not a plugin, and its guest is Linux on either host.
   assert.match(plain(part('local')), /a Linux microVM on your own Mac or Linux machine\. It is built into Pill/);
   assert.match(plain(part('plugin-api')), /All nine cloud providers use this same protocol/);
   assert.ok(!/every built-in provider/i.test(words));
+  // The six are what a heavy job uses. A thread's sandbox is reached at an address, so its plugin has a seventh.
+  assert.match(plain(part('plugin-api')), /Heavy jobs need only these six\. An agent’s thread also needs endpoint/);
   // `plugin test` alone never makes a sandbox: the six commands are run by --live, and each line says which it is.
   const code = part('plugin-api').match(/<pre[\s\S]*?<\/pre>/)[0].replace(/<[^>]+>/g, '');
   assert.ok(code.includes('# Check its answers. This makes no sandbox\npill-hub plugin test ./pill-sandbox-proxmox\n'));
@@ -205,6 +207,7 @@ test('the costs shown are the default hours, cheapest first, with each plan’s 
   assert.equal(shown.length, 9);
   // Shown before plans, and it says so. With plans counted, a row names the one that was.
   assert.match(plain(part('cost-explorer')), /Compute only, before plan fees/);
+  assert.ok(!/larger plan/.test(words), 'e2b.dev gives this size on its free plan');
   for (const w of ['Smallest plan: $20 fee, $20 credit', 'Pro plan: $20 fee, $20 credit', 'Starter plan: $30 credit', 'Cloud range $3.40 to $47.59']) assert.ok(words.includes(w), w);
   const costs = shown.map(m => +plain(m[5]).match(/\$(\d+\.\d\d)$/)[1]);
   assert.deepEqual(costs, [...costs].sort((a, b) => a - b));
