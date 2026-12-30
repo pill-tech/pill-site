@@ -235,7 +235,7 @@ class TestGrowthView(Base):
                                                    "static/index.html"))
         self.assertEqual(labels(view, "const METRICS = {"), labels(app, "var METRICS = {"))
         self.assertEqual(re.findall(r'\{ metric: "(\w+)", kpi: "(\w+)", label: "([^"]+)" \}', view),
-                         re.findall(r'\["(\w+)", "(\w+)", "([A-Z][^"]+)"\]',
+                         re.findall(r'\["(\w+)", "(\w+)", "([A-Z{][^"]+)"\]',
                                     app[app.index("var HEADS"):app.index("var state")]))
         tabs = re.compile(r'data-tab="(\w+)"[^>]*>(.+?)</button>')
         self.assertEqual(tabs.findall(view), tabs.findall(html))
@@ -244,6 +244,35 @@ class TestGrowthView(Base):
         b = views.growth_overview(self.seeded())
         have = set(b["series"]["public"]) | set(b["app_series"]) | {"retention"}
         self.assertLessEqual({k for k, _l in labels(view, "const METRICS = {")}, have)
+
+    def test_both_pages_say_the_same_of_a_store_and_of_a_step(self):
+        view, app = self.pages["view/growth.html"], self.pages["static/app.js"]
+        for name in ("STORE_SHORT", "STORE_DAYS", "UNITS", "PLATFORMS"):
+            got = [re.search(r"(?:const|var) " + name + r" = (\{.+\});", p).group(1)
+                   for p in (view, app)]
+            self.assertEqual(got[0], got[1], name)
+        # Every step of the funnel names its own unit, and none is a share of the one before.
+        o = server.overview(self.cfg(), "30", "public")
+        for step in o["funnel"]:
+            self.assertRegex(view, r"UNITS = \{.*" + step["stage"] + r'"?: "')
+        for name, page in self.pages.items():
+            self.assertNotIn("vs step before", page, name)
+            self.assertNotIn("complete to ", page, name)
+
+    def test_a_gap_in_one_stores_days_is_in_the_dataset(self):
+        """Both stores reach 8 Dec, one was not read on the 3rd: `through` alone would call the sum
+        whole. The pages tell which days are from each store's own series."""
+        fixtures.app_stores(self.path, gap="2026-12-03")
+        b = views.growth_overview(self.cfg())
+        a = b["scopes"]["public"]["30"]["metrics"]["app_downloads"]
+        self.assertEqual((a["through"], a["last_day"], a["whole"]), ("2026-12-08", "2026-12-08", False))
+        days = {s: [d for d, _n in b["app_series"][f"app_downloads_{s}"]]
+                for s in ("app_store", "google_play")}
+        self.assertIn("2026-12-03", days["app_store"])
+        self.assertNotIn("2026-12-03", days["google_play"])
+        self.assertIn(["2026-12-03", 5], b["series"]["public"]["app_downloads"])
+        o = server.overview(self.cfg(), "30", "public")["metrics"]["series"]
+        self.assertIn(["2026-12-03", None], [list(p) for p in o["app_downloads_google_play"]])
 
     def test_the_view_keeps_to_kit_2(self):
         page = self.pages["view/growth.html"]

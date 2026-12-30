@@ -15,17 +15,21 @@
   // A store's name where there is little room.
   var STORE_SHORT = { google_play: "Play", xiaomi: "GetApps", vivo: "vivo", honor: "HONOR", huawei: "Huawei" };
   var PLATFORMS = { ios: "iOS", android: "Android" };
+  // Whose days a store counts in, where it is known. The page's own are UTC.
+  var STORE_DAYS = { app_store: "PT", google_play: "PT", fdroid: "UTC" };
+  // What each step of the funnel counts: six counts of different things, never shares of one.
+  var UNITS = { Discovery: "clicks + views", Website: "visitor-days", Intent: "copies + clicks", Downloads: "daily uniques", "Active fleet": "monthly", Remote: "monthly" };
   // What the chart draws, as the Growth View names it. level: a count as of each day, whose change is
   // its net, never a sum.
   var METRICS = {
     visitors: { label: "Visitors", group: "Website" },
     pageviews: { label: "Pageviews", group: "Website" },
-    intent: { label: "Download intent (website)", group: "Website" },
+    intent: { label: "Website intent", group: "Website" },
     downloads: { label: "Desktop downloads", group: "Downloads" },
     app_downloads: { label: "Mobile app downloads", group: "Downloads" },
     app_downloads_app_store: { label: "App Store", group: "Mobile by store" },
     app_downloads_google_play: { label: "Google Play", group: "Mobile by store" },
-    app_downloads_fdroid: { label: "F-Droid (not in total)", group: "Mobile by store" },
+    app_downloads_fdroid: { label: "F-Droid", group: "Mobile by store" },
     app_downloads_xiaomi: { label: "Xiaomi GetApps", group: "Mobile by store" },
     app_downloads_vivo: { label: "vivo V-Appstore", group: "Mobile by store" },
     app_downloads_honor: { label: "HONOR App Market", group: "Mobile by store" },
@@ -37,11 +41,12 @@
     x_followers: { label: "X followers", group: "Social", level: true },
     x_impressions: { label: "X impressions", group: "Social" }
   };
-  // The tiles: the metric each draws, and the headline it shows.
+  // The tiles: the metric each draws, and the headline it shows. What a name leaves out where there is
+  // little room is in braces: read out, not drawn.
   var HEADS = [["visitors", "visitor_days", "Visitors"], ["downloads", "downloads", "Desktop downloads"],
-    ["app_downloads", "app_downloads", "Mobile app downloads"], ["installs", "fleet_mau", "Active hubs"]];
-  var PULSE = [["intent", "intent", "Download intent (website)"], ["stars", "stars", "GitHub stars"], ["hubs", "remote_mau", "Remote hubs"],
-    ["retention", "hub_d30", "Hub D30 retention"], ["x_followers", "x_followers", "X followers"]];
+    ["app_downloads", "app_downloads", "Mobile {app }downloads"], ["installs", "fleet_mau", "Monthly active hubs"]];
+  var PULSE = [["stars", "stars", "GitHub stars"], ["x_followers", "x_followers", "X followers"], ["hubs", "remote_mau", "Remote hubs"],
+    ["retention", "hub_d30", "{Hub }D30 retention"], ["intent", "intent", "Website intent{ to download}"]];
 
   var state = { days: "30", live: false, scope: "public", tab: "overview", retMode: "rate", metric: "downloads", compare: "prior", fa: { pair: "", page: "", os: "" }, data: null, seq: 0, tiles: {} };
 
@@ -74,6 +79,10 @@
     if (kid === null || kid === undefined || kid === false) return;
     if (Array.isArray(kid)) { kid.forEach(function (k) { append(n, k); }); return; }
     n.appendChild(typeof kid === "object" ? kid : document.createTextNode(String(kid)));
+  }
+  // "Mobile {app }downloads": what is in braces is for a screen reader alone.
+  function named(label) {
+    return label.split(/[{}]/).map(function (t, i) { return !t ? null : i % 2 ? el("span", { class: "sr" }, t) : t; });
   }
   function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); return n; }
   function fill(id) { var n = clear($(id)); for (var i = 1; i < arguments.length; i++) append(n, arguments[i]); return n; }
@@ -297,48 +306,98 @@
 
   // A live window's change compares its full days only, never the part of today it holds.
   function deltaOf(k) {
-    if (k.key === "fleet_mau") {
-      // Monthly actives come from calendar-month buckets: the comparable change is the
-      // average daily active hubs over the two equal windows.
-      if (k.dau_avg_previous === 0 && isNum(k.dau_avg) && k.dau_avg > 0) return { text: "+" + num(k.dau_avg) + " new", what: "avg/d" };
-      return isNum(k.dau_avg_delta_pct) ? { text: signed(k.dau_avg_delta_pct, 1, "%"), what: "avg/d" } : null;
-    }
-    if (k.kind === "pct") return isNum(k.delta_pp) ? { text: signed(k.delta_pp, 1, " pp") } : null;
+    if (k.kind === "pct") return isNum(k.delta_pp) ? { text: signed(k.delta_pp, digits(k.delta_pp), " pp") } : null;
     if (k.previous === 0 && k.compared > 0) return { text: "+" + num(k.compared) + " new" };
-    return isNum(k.delta_pct) ? { text: signed(k.delta_pct, 1, "%") } : null;
+    return isNum(k.delta_pct) ? { text: signed(k.delta_pct, digits(k.delta_pct), "%") } : null;
   }
+  function digits(change) { return Math.abs(change) >= 100 ? 0 : 1; }
 
   // Homebrew's cask fetches from releases.pill.dev too: part of the figure, never on top of it.
   function viaHomebrew(n) { return n > 0 ? num(n) + " via Homebrew" : ""; }
 
-  // How far the stores reach: they report a day or more late.
-  function storesReach(a) {
-    var day = a.through || a.last_day;
-    return day ? (a.through ? "complete to " : "reported to ") + shortDay(day) : "awaiting first sync";
+  // --- the app stores' days -------------------------------------------------------------------
+  // The stores whose first-time counts add up to the total, and the days each was read on: of the
+  // window's own `series`, or of the days before it.
+  function countedStores(d, series) {
+    return d.metrics.app_downloads.stores.filter(function (s) { return s.in_total; }).map(function (s) {
+      var read = {};
+      (series["app_downloads_" + s.store] || []).forEach(function (p) { if (isNum(p[1])) read[p[0]] = true; });
+      return read;
+    });
   }
-  function appSub(a) {
-    var read = a.stores.filter(function (s) { return isNum(s.count); });
-    function name(s) { return (STORE_SHORT[s.store] || s.label) + " " + num(s.count); }
-    var list = read.filter(function (s) { return s.in_total; }).map(name)
-      .concat(read.filter(function (s) { return !s.in_total; }).map(function (s) { return name(s) + " not in total"; }));
-    return isNum(a.total) ? list : [storesReach(a)].concat(list);
+
+  // Whether a day's count is whole. Today's is still being counted, and a day some store was not read
+  // on lacks its share, wherever in the window it falls.
+  function wholeDays(d, key, series) {
+    if (METRICS[key].level) return function () { return true; };
+    var last = lastFullOf(d), counted = key === "app_downloads" ? countedStores(d, series || d.metrics.series) : [];
+    return function (day) { return day <= last && counted.every(function (read) { return read[day]; }); };
+  }
+  function lastFullOf(d) { return d.live ? d.through_day : d.window.end; }
+
+  // Of the window's full days: how many there are, on how many every counted store was read, and the
+  // days one store was read on.
+  function coverage(d) {
+    var last = lastFullOf(d), span = Math.max(Math.round((parseDay(last) - parseDay(d.window.start)) / 86400000) + 1, 0);
+    function days(key, is) {
+      return (d.metrics.series[key] || []).filter(function (p) { return p[0] >= d.window.start && p[0] <= last && is(p); }).length;
+    }
+    var whole = wholeDays(d, "app_downloads"), some = d.metrics.app_downloads.stores.some(function (s) { return s.in_total; });
+    return { span: span, whole: some ? days("app_downloads", function (p) { return whole(p[0]); }) : 0,
+      of: function (store) { return days("app_downloads_" + store, function (p) { return isNum(p[1]); }); } };
+  }
+
+  // What a sum of the stores lacks, in one word: nothing when each was read on every day of it.
+  function appLack(d) {
+    var a = d.metrics.app_downloads, c = coverage(d);
+    if (!isNum(a.total) || a.whole) return "";
+    return d.live && c.span && c.whole === c.span && a.last_day <= d.through_day ? "to " + shortDay(d.through_day) : "Partial";
+  }
+  function lackWord(d) {
+    var word = appLack(d);
+    return word === "Partial" ? el("em", { class: "flag" }, word) : word;
+  }
+  function appWords(d) {
+    var c = coverage(d);
+    return c.span ? [appLack(d) === "Partial" ? lackWord(d) : "", num(c.whole) + "/" + num(c.span) + " days complete"] : [lackWord(d)];
+  }
+
+  // How far each counted store has reported: they come a day or more late, each at its own pace.
+  function storeName(s) { return STORE_SHORT[s.store] || s.label; }
+  function storesReach(a) {
+    var read = a.stores.filter(function (s) { return s.in_total && s.last_day; });
+    return read.length ? read.map(function (s) { return storeName(s) + " to " + shortDay(s.last_day); }) : ["Awaiting sync"];
+  }
+  function appSub(d) {
+    var a = d.metrics.app_downloads, c = coverage(d), partial = appLack(d) === "Partial" && c.span > 0;
+    var list = isNum(a.total) ? a.stores.filter(function (s) { return s.in_total && (isNum(s.count) || partial); }).map(function (s) {
+      var days = c.of(s.store);
+      return storeName(s) + " " + num(s.count) + (partial && days < c.span ? " (" + num(days) + "/" + num(c.span) + " d)" : "");
+    }) : storesReach(a);
+    return list.concat(a.stores.filter(function (s) { return !s.in_total && isNum(s.count); }).map(function (s) { return storeName(s) + " " + num(s.count) + " not in total"; }));
   }
 
   function tileSub(k, d) {
     var today = d.days === "today";
-    if (k.key === "app_downloads") return appSub(d.metrics.app_downloads);
+    if (k.key === "app_downloads") return appSub(d);
     if (k.key === "x_followers") return [xFollowersSub(k, d)];
     if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return ["Not synced today"];
     switch (k.key) {
       // Each person once a day: a longer period adds its days up.
       case "visitor_days": return [today ? "" : "Daily unique sum", num(kpiOf(d, "pageviews").current) + " pageviews"];
       case "downloads": return [today ? "" : "Daily unique sum", viaHomebrew(k.homebrew)];
-      case "fleet_mau": return [k.mau_period ? "in " + monthName(k.mau_period) : "", num(k.dau_avg) + (today ? " today" : " avg/d"),
-        today && isNum(k.dau_avg_previous) ? num(k.dau_avg_previous) + " yesterday" : ""];
+      // Today leads with today's hubs. Else the month's, and the change beside the daily count it is of:
+      // calendar months cannot be compared, the averages of two equal windows can.
+      case "fleet_mau":
+        var month = k.mau_period ? monthName(k.mau_period) : "";
+        if (today) return [num(k.current) + (month ? " in " + month : " monthly")];
+        var change = d.days === "all" ? "" : k.dau_avg_previous === 0 && k.dau_avg > 0 ? "+" + num(k.dau_avg) + " new"
+          : isNum(k.dau_avg_delta_pct) ? signed(k.dau_avg_delta_pct, digits(k.dau_avg_delta_pct), "%") : "";
+        return [month, el("span", null, num(k.dau_avg) + " avg/d", change ? [" ", el(/^0/.test(change) ? "span" : "b", null, change)] : null)];
       case "intent": return [num(k.install_copies) + (k.install_copies === 1 ? " copy" : " copies"), num(k.download_clicks) + " desktop /dl", pct(k.download_conversion) + " conv",
         k.email_links_sent > 0 ? num(k.email_links_sent) + " emailed" : ""];
       case "stars": return today ? [signed(k.gained, 0, "") + " today"] : [signed(k.gained, 0, "") + " in window", liveStars(k.gained_live, k.live_from)];
-      case "remote_mau": return ["pill.link, monthly", isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " dev/hub" : ""];
+      case "remote_mau": return ["monthly", isNum(k.devices_per_hub) ? num(k.devices_per_hub) + " dev/hub" : ""];
       case "hub_d30": return [num(k.eligible) + " eligible"];
       default: return [];
     }
@@ -347,25 +406,27 @@
   // Counts as of now, and shares of the last month: what moved is under the figure, in words.
   var STANDING = ["fleet_mau", "stars", "x_followers", "hub_d30"];
 
-  // Beside the figure: its change; of part of a day, yesterday; of stores that report late, the
-  // day they all reach.
+  // Beside the figure: its change; of part of a day, yesterday; of stores not all read, that it is a part.
   function tileDelta(k, d) {
     if (d.days === "today") { // part of a day has no fair change: yesterday, for reference
-      var late = k.key === "app_downloads" && !(k.through >= addDays(d.today, -1));
-      return !isNum(k.previous) || late || STANDING.indexOf(k.key) >= 0 ? null : "yesterday " + num(k.previous);
+      var before = k.key === "fleet_mau" ? k.dau_avg_previous : k.previous;
+      var late = k.key === "app_downloads" && !wholeDays(d, k.key)(d.previous_window.end);
+      return !isNum(before) || late || STANDING.indexOf(k.key) >= 0 && k.key !== "fleet_mau" ? null : "yesterday " + num(before);
     }
+    if (k.key === "app_downloads" && appLack(d) && !(d.live && isNum(k.delta_pct))) return lackWord(d);
     if (d.days === "all") return null; // no earlier period to compare with
-    if (k.key === "app_downloads" && isNum(k.current) && !(k.through >= d.window.end)) {
-      return k.through >= d.window.start ? "complete to " + shortDay(k.through) : "so far";
-    }
-    var c = k.key === "stars" || k.key === "x_followers" ? null : deltaOf(k);
-    return c && [el(/^0/.test(c.text) ? "span" : "b", null, c.text), c.what ? el("small", null, c.what) : null];
+    var c = STANDING.indexOf(k.key) >= 0 && k.key !== "hub_d30" ? null : deltaOf(k);
+    return c && el(/^0/.test(c.text) ? "span" : "b", null, c.text);
   }
+
+  // Today leads with today's hubs, as every other figure of Today does: the month's go under it.
+  function tileName(t, d) { return t[1] === "fleet_mau" && d.days === "today" ? "Active hubs" : t[2]; }
+  function tileValue(k, d) { return k.key === "fleet_mau" && d.days === "today" ? k.dau_avg : k.current; }
 
   function buildTiles(list, id, cls) {
     list.forEach(function (t) {
       var node = el("button", { type: "button", class: "pick-me " + cls, "data-metric": t[0], "aria-pressed": "false" },
-        el("span", { class: "k-lbl" }, t[2]),
+        el("span", { class: "k-lbl" }, named(t[2])),
         el("span", { class: "k-fig" }, el("span", { class: "k-val" }, DASH), el("span", { class: "k-delta" })),
         cls === "head" ? el("span", { class: "spark", "aria-hidden": "true" }) : null,
         el("span", { class: "k-sub" }));
@@ -381,7 +442,8 @@
   function renderTiles(d) {
     HEADS.concat(PULSE).forEach(function (t) {
       var node = state.tiles[t[0]], k = kpiOf(d, t[1]), val = node.querySelector(".k-val");
-      val.textContent = k.kind === "pct" ? pct(k.current) : num(k.current);
+      val.textContent = k.kind === "pct" ? pct(k.current) : num(tileValue(k, d));
+      append(clear(node.querySelector(".k-lbl")), named(tileName(t, d)));
       val.toggleAttribute("data-empty", val.textContent === DASH);
       val.toggleAttribute("data-long", val.textContent.length > 7);
       append(clear(node.querySelector(".k-delta")), tileDelta(k, d));
@@ -390,11 +452,12 @@
     renderSparks(d);
   }
 
-  // The days a figure adds up, full ones only: part of a day would read as a fall.
+  // The days a figure adds up, whole ones only: part of a day would read as a fall. All four are on the
+  // same days, so one not whole leaves its place empty.
   function renderSparks(d) {
     HEADS.forEach(function (t) {
-      var whole = wholeThrough(d, t[0]);
-      sparkline(state.tiles[t[0]].querySelector(".spark"), pointsOf(d, t[0]).filter(function (p) { return p[0] <= whole; }));
+      var whole = wholeDays(d, t[0]);
+      sparkline(state.tiles[t[0]].querySelector(".spark"), pointsOf(d, t[0]).map(function (p) { return whole(p[0]) ? p : [p[0], null]; }));
     });
   }
 
@@ -402,24 +465,28 @@
   function isMetric(key) { return Object.keys(METRICS).indexOf(key) >= 0; }
   function pointsOf(d, key) { return d.metrics.series[key] || []; }
 
-  // The last day whose count is whole: today's is still being counted, and a day some store has
-  // yet to report lacks its share.
-  function wholeThrough(d, key) {
-    if (METRICS[key].level) return d.window.end;
-    var full = d.live ? d.through_day : d.window.end;
-    if (key !== "app_downloads") return full;
-    var through = d.metrics.app_downloads.through || "";
-    return through < full ? through : full;
-  }
-
-  // The equal span before, when the dashboard can be held to it.
+  // The equal span before, when the dashboard can be held to it. A day a store was not read on is left
+  // out of the line: its sum would read as a fall.
   function priorPoints(d, key) {
     var pts = d.previous_series && key !== "retention" && d.days !== "today" && d.days !== "all" ? d.previous_series[key] : null;
-    return pts && pts.some(function (p) { return isNum(p[1]); }) ? pts : null;
+    if (!pts) return null;
+    var whole = wholeDays(d, key, d.previous_series);
+    pts = pts.map(function (p) { return whole(p[0]) ? p : [p[0], null]; });
+    return pts.some(function (p) { return isNum(p[1]); }) ? pts : null;
   }
 
+  function storeOf(d, key) {
+    return key.indexOf("app_downloads_") ? null : d.metrics.app_downloads.stores.filter(function (s) { return "app_downloads_" + s.store === key; })[0];
+  }
+  // A store is offered once it was ever read, whatever the period: one chosen stays chosen.
   function metricReady(d, key) {
-    return key.indexOf("app_downloads_") !== 0 || pointsOf(d, key).some(function (p) { return isNum(p[1]); });
+    var s = storeOf(d, key);
+    return !s || !!s.figure;
+  }
+  // A store's count that is in no total says so wherever it is named, by what was read of it.
+  function metricName(d, key) {
+    var s = storeOf(d, key);
+    return METRICS[key].label + (s && s.figure && !s.in_total ? " (not in total)" : "");
   }
 
   function fillMetrics(select, d, lead, value) {
@@ -429,7 +496,7 @@
       if (!metricReady(d, key)) return;
       var g = METRICS[key].group;
       if (!groups[g]) select.appendChild(groups[g] = el("optgroup", { label: g }));
-      groups[g].appendChild(el("option", { value: key }, METRICS[key].label));
+      groups[g].appendChild(el("option", { value: key }, metricName(d, key)));
     });
     select.value = value;
   }
@@ -448,6 +515,8 @@
       state.tiles[key].setAttribute("aria-pressed", key === state.metric ? "true" : "false");
     });
     $("canvas").toggleAttribute("data-two", two);
+    // In the order they are seen: both pickers over one chart, or each over its own.
+    $("canvas").insertBefore($("chart-a"), two ? $("pane-b") : $("chart-b"));
     $("chart-b").hidden = !two;
     $("total-b").hidden = !two;
     var a = renderTrend("a", d, state.metric, with_ === "prior" ? prior : null, span);
@@ -471,7 +540,19 @@
       return [el("span", null, today ? "Today " : "Net ", el("b", null, isNum(net) ? signed(net, 0, "") : DASH))];
     }
     if (key === "installs" && !today) return [el("span", null, "Daily average ", el("b", null, num(kpiOf(d, "fleet_mau").dau_avg))), peak];
-    return [el("span", null, today ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(sum))), peak];
+    var total = el("span", null, today ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(sum)));
+    // Of days not all read, how many were: the highest of the rest is no peak.
+    if (key === "app_downloads" && sum !== null && appLack(d)) return [total].concat(appWords(d));
+    var s = storeOf(d, key), c = s && !today && coverage(d);
+    if (c && c.of(s.store) < c.span) return [total, num(c.of(s.store)) + "/" + num(c.span) + " days"];
+    return [total, peak];
+  }
+
+  // Nothing read of the stores in these days: which, and how far it did report.
+  function emptyStore(d, key) {
+    var s = storeOf(d, key);
+    return s ? ["No " + s.label + " figures in this window", s.last_day ? "Reported to " + shortDay(s.last_day) : "Awaiting sync"]
+      : ["No store figures in this window"].concat(storesReach(d.metrics.app_downloads));
   }
 
   function renderTrend(slot, d, key, prior, span) {
@@ -481,12 +562,12 @@
     stat.appendChild(parts(chartStat(d, key, pts)));
     if (!pts.some(function (p) { return p[1] > 0; })) {
       var read = pts.some(function (p) { return isNum(p[1]); });
-      host.appendChild(el("p", { class: "note" }, parts([read ? "None in this window" : key.indexOf("app_") === 0 ? "No store figures in this window · " + storesReach(d.metrics.app_downloads)
-        : key.indexOf("x_") === 0 ? "No snapshot in this window" : "Not synced yet"])));
+      host.appendChild(el("p", { class: "note" }, parts(read ? ["None in this window"] : key.indexOf("app_") === 0 ? emptyStore(d, key)
+        : [key.indexOf("x_") === 0 ? "No snapshot in this window" : "Not synced yet"])));
       return null;
     }
-    return lineChart(host, pts, METRICS[key].label, { full: wholeThrough(d, key), level: METRICS[key].level, prior: prior, span: span,
-      unknown: key.indexOf("app_") === 0 ? "not reported yet" : "not synced" });
+    return lineChart(host, pts, metricName(d, key), { whole: wholeDays(d, key), level: METRICS[key].level, prior: prior, span: span,
+      partly: key === "app_downloads" ? " partial" : " so far", unknown: key.indexOf("app_") === 0 ? "not reported" : "not synced" });
   }
 
   // Of the hubs first seen N days ago or more, the share back on day N: days since, not dates.
@@ -505,17 +586,22 @@
   }
 
   function pickMetric(key, fromTile) {
-    if (!isMetric(key) || key === state.metric) return;
-    if (state.compare === key) state.compare = state.metric; // set against the metric now chosen: they change places
-    state.metric = key;
-    keepUrl();
-    if (state.data) renderCanvas(state.data);
-    if (!fromTile) return;
-    var r = $("canvas").getBoundingClientRect();
-    if (r.bottom > innerHeight || r.top < 0) {
-      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      $("canvas").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    if (!isMetric(key)) return;
+    if (key !== state.metric) {
+      if (state.compare === key) state.compare = state.metric; // set against the metric now chosen: they change places
+      state.metric = key;
+      keepUrl();
+      if (state.data) renderCanvas(state.data);
     }
+    if (fromTile) showChart();
+  }
+
+  // A tile brings its chart into view, the one already drawn too.
+  function showChart() {
+    var r = $("canvas").getBoundingClientRect();
+    if (r.bottom <= innerHeight && r.top >= 0) return;
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("canvas").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
   }
 
   // --- line chart -----------------------------------------------------------------------
@@ -548,7 +634,11 @@
     if (!drawn) return;
     var W = Math.max(host.clientWidth || 0, 80), H = 32, max = Math.max.apply(null, known.map(function (p) { return p[1]; }));
     var root = svg("svg", { viewBox: "0 0 " + W + " " + H, focusable: "false" }), run = [];
-    function flush() { if (run.length > 1) root.appendChild(svg("polyline", { class: "line", points: run.join(" ") })); run = []; }
+    function flush() {
+      if (run.length > 1) root.appendChild(svg("polyline", { class: "line", points: run.join(" ") }));
+      else if (run.length) root.appendChild(svg("circle", { class: "dot", cx: run[0].split(",")[0], cy: run[0].split(",")[1], r: 2 }));
+      run = [];
+    }
     pts.forEach(function (p, i) {
       if (!isNum(p[1])) { flush(); return; }
       run.push((2 + i * (W - 4) / (pts.length - 1)).toFixed(1) + "," + (H - 2 - p[1] / max * (H - 4)).toFixed(1));
@@ -557,13 +647,13 @@
     host.appendChild(root);
   }
 
-  // o.full: the last day whose count is whole. The days after it are still being counted: their
-  // stretch is dashed and ends in a hollow dot. A day with no count has no point, and no line runs
-  // across it. o.level: a count as of each day (followers), which has no total. o.prior: the days
+  // o.whole: whether a day's count is whole. One that is not (still being counted, or not read of every
+  // store) is a dashed stretch to the days beside it, with a hollow dot where it ends or stands alone.
+  // A day with no count has no point, and no line runs across it. o.level: a count as of each day (followers), which has no total. o.prior: the days
   // before, day by day under these, named o.span. Answers {show, hide} to read two charts together.
   function lineChart(host, series, label, o) {
     clear(host);
-    var name = o.name || shortDay, say = o.value || num, full = o.level ? null : o.full, prior = (o.prior || []).slice(0, series.length);
+    var name = o.name || shortDay, say = o.value || num, prior = (o.prior || []).slice(0, series.length);
     var W = Math.max(host.clientWidth || 0, 240), H = Math.max(host.clientHeight || 0, 160);
     var vals = series.map(function (p) { return isNum(p[1]) ? p[1] : 0; });
     var max = Math.max.apply(null, vals.concat(prior.map(function (p) { return p[1] || 0; }), [0]));
@@ -592,6 +682,8 @@
     root.appendChild(svg("line", { class: "base", x1: padL, x2: W - padR, y1: y(0), y2: y(0) }));
     // x labels: up to 6, evenly spaced, ends pulled inside
     var n = series.length, count = Math.min(n, W < 420 ? 4 : 6);
+    // Over a few days a label left out shows: as many as stand evenly.
+    if (n <= 14) while (count > 2 && (n - 1) % (count - 1)) count--;
     var idx = [];
     for (var k = 0; k < count; k++) {
       var at = count === 1 ? 0 : Math.round((k * (n - 1)) / (count - 1));
@@ -612,17 +704,24 @@
     runsOf(prior).forEach(function (run) {
       root.appendChild(svg("polyline", { class: "line prior", points: run.map(function (i) { return x(i).toFixed(1) + "," + y(prior[i][1]).toFixed(1); }).join(" ") }));
     });
-    var isPart = function (i) { return !!full && series[i][0] > full || full === ""; };
+    var isPart = function (i) { return !o.level && !!o.whole && isNum(series[i][1]) && !o.whole(series[i][0]); };
     var spot = function (i) { return x(i).toFixed(1) + "," + y(vals[i]).toFixed(1); };
     runsOf(series).forEach(function (run) {
-      var whole = run.filter(function (i) { return !isPart(i); }), end = run[run.length - 1];
-      if (whole.length > 1) {
-        var line = whole.map(spot).join(" ");
-        if (!o.level) root.appendChild(svg("polygon", { class: "area", points: x(whole[0]).toFixed(1) + "," + y(0) + " " + line + " " + x(whole[whole.length - 1]).toFixed(1) + "," + y(0) }));
-        root.appendChild(svg("polyline", { class: "line", points: line }));
-      }
-      if (isPart(end) && run.length > 1) root.appendChild(svg("polyline", { class: "line part", points: run.slice(Math.max(whole.length - 1, 0)).map(spot).join(" ") }));
-      if (run.length === 1 || isPart(end)) root.appendChild(svg("circle", { class: isPart(end) ? "dot part" : "dot", cx: x(end), cy: y(vals[end]), r: 4 }));
+      // Stretches of one kind, each joined to the next at the day between them.
+      var legs = [];
+      run.slice(1).forEach(function (i) {
+        var part = isPart(i - 1) || isPart(i), leg = legs[legs.length - 1];
+        if (leg && leg.part === part) leg.days.push(i); else legs.push({ part: part, days: [i - 1, i] });
+      });
+      legs.forEach(function (leg) {
+        var line = leg.days.map(spot).join(" "), first = leg.days[0], end = leg.days[leg.days.length - 1];
+        if (!leg.part && !o.level) root.appendChild(svg("polygon", { class: "area", points: x(first).toFixed(1) + "," + y(0) + " " + line + " " + x(end).toFixed(1) + "," + y(0) }));
+        root.appendChild(svg("polyline", { class: leg.part ? "line part" : "line", points: line }));
+      });
+      run.forEach(function (i, at) {
+        var ends = at === run.length - 1, alone = run.length === 1, gap = at > 0 && !ends && !isPart(i - 1) && !isPart(i + 1);
+        if (alone || isPart(i) && (ends || gap)) root.appendChild(svg("circle", { class: isPart(i) ? "dot part" : "dot", cx: x(i), cy: y(vals[i]), r: 4 }));
+      });
     });
     if (prior.length) {
       var last = prior.filter(function (p) { return isNum(p[1]); }).pop();
@@ -642,7 +741,7 @@
       var cx = x(cur), cy = y(vals[cur]), has = isNum(series[cur][1]), before = prior[cur];
       cursor.setAttribute("x1", cx); cursor.setAttribute("x2", cx); cursor.setAttribute("visibility", "visible");
       dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("visibility", has ? "visible" : "hidden");
-      var part = !has ? " " + o.unknown : isPart(cur) ? " so far" : "";
+      var part = !has ? " " + o.unknown : isPart(cur) ? o.partly : "";
       append(clear(tip), [el("span", null, name(series[cur][0]) + part), say(series[cur][1]), before ? [el("span", null, shortDay(before[0])), say(before[1])] : null]);
       tip.hidden = false;
       var half = Math.min(tip.offsetWidth / 2, host.clientWidth / 2);
@@ -701,10 +800,11 @@
   // The first column's head is the table's name.
   function table(id, head, rows, emptyText) {
     var t = clear($(id));
-    var thead = el("thead", null, el("tr", null, head.map(function (h) { return el("th", { scope: "col", class: WORDS[h] }, h); })));
+    var thead = el("thead", null, el("tr", null, head.map(function (h) { return el("th", { scope: "col", class: WORDS[h] }, named(h)); })));
     var tbody = el("tbody");
     if (!rows.length) tbody.appendChild(el("tr", { class: "none" }, el("td", { colspan: head.length }, emptyText || "None in this window")));
-    rows.forEach(function (r) { tbody.appendChild(el("tr", { class: r.dim ? "dim" : null }, (r.cells || r).map(function (c, i) { return el("td", { class: WORDS[head[i]] }, c); }))); });
+    rows.forEach(function (r) { tbody.appendChild(el("tr", { class: r.dim ? "dim" : null }, (r.cells || r).map(function (c, i) { return el("td", { class: WORDS[head[i]] }, c); }),
+      r.rest ? el("td", { class: "rest", colspan: head.length - r.cells.length }, r.rest) : null)); });
     t.appendChild(thead); t.appendChild(tbody);
   }
 
@@ -712,18 +812,12 @@
   function renderFunnel(id, steps, details) {
     var list = clear($(id));
     var max = Math.max.apply(null, steps.map(function (s) { return s.value || 0; }).concat([1]));
-    steps.forEach(function (s, i) {
-      var prev = i ? steps[i - 1].value : null;
-      // Stages count different things (clicks, visitor-days, hubs), so a step can
-      // exceed the one before: shown as a multiple rather than a share over 100%.
-      var ratio = i && prev && isNum(s.value) ? s.value / prev : null;
-      var conv = i === 0 ? "" : ratio > 1 ? times(ratio) : pct(ratio);
+    steps.forEach(function (s) {
       list.appendChild(el("li", null,
         el("span", { class: "stage" }, el("b", null, STEPS[s.stage] || s.stage), details ? el("span", null, parts([s.detail])) : null),
         track((s.value || 0) / max),
         el("span", { class: "n" }, num(s.value)),
-        el("span", { class: "conv", title: i ? "vs step before" : null },
-          i ? el("span", { class: "sr" }, "of the step before: ") : null, conv)));
+        details ? null : el("span", { class: "unit" }, UNITS[s.stage])));
     });
   }
 
@@ -742,10 +836,10 @@
     table("ctas", ["Top CTAs", "Clicks"], w.top_ctas.map(function (x) { return [x.target, num(x.events)]; }));
     table("utm", ["UTM sources", "Views", "Visitors"], w.top_utm_sources.map(function (x) { return [x.utm_source, num(x.events), num(x.sessions)]; }));
     // /dl: clicks for a desktop file on pill.dev. Who asked, not who downloaded.
-    table("inbound", ["Inbound links", "Clicks", "Views", "/dl", "Emails"], (w.inbound_links || []).map(function (x) {
+    table("inbound", ["{Inbound }Links", "Clicks", "Views", "/dl", "Emails"], (w.inbound_links || []).map(function (x) {
       return ["/" + x.slug, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
     }));
-    table("inbound-campaigns", ["Inbound campaigns", "Channel", "Clicks", "Views", "/dl", "Emails"], (w.inbound_campaigns || []).map(function (x) {
+    table("inbound-campaigns", ["{Inbound }Campaigns", "Channel", "Clicks", "Views", "/dl", "Emails"], (w.inbound_campaigns || []).map(function (x) {
       return [x.path, x.channel, num(x.clicks), num(x.pageviews), num(x.downloads), num(x.email_links)];
     }));
   }
@@ -800,13 +894,15 @@
   // Desktop beside mobile: downloads, not people, so always the two of them.
   function renderMix(d) {
     var dl = d.metrics.downloads, a = d.metrics.app_downloads, both = d.metrics.combined_downloads, host = clear($("mix"));
-    [["Desktop", dl.unique_downloads], ["Mobile", a.total]].forEach(function (m, i) {
+    // Set side by side only when the stores were read on every day. Each says what it counts.
+    var whole = a.whole && both.total > 0;
+    [["Desktop", "daily unique", dl.unique_downloads], ["Mobile", "first-time", a.total]].forEach(function (m, i) {
       host.appendChild(el("div", null,
-        el("div", { class: "k-lbl" }, el("span", { class: "key", "data-b": i ? "" : null, "aria-hidden": "true" }), m[0]),
-        el("div", { class: "k-fig" }, el("span", { class: "k-val", "data-empty": isNum(m[1]) ? null : "" }, num(m[1])),
-          el("span", { class: "k-delta" }, both.total > 0 ? pct(m[1] / both.total) : null))));
+        el("div", { class: "k-lbl" }, whole ? el("span", { class: "key", "data-b": i ? "" : null, "aria-hidden": "true" }) : null, el("b", null, m[0]), " " + m[1]),
+        el("div", { class: "k-fig" }, el("span", { class: "k-val", "data-empty": isNum(m[2]) ? null : "" }, num(m[2])),
+          el("span", { class: "k-delta" }, !isNum(m[2]) ? null : whole ? pct(m[2] / both.total) : i ? lackWord(d) : null))));
     });
-    if (both.total > 0) {
+    if (whole) {
       host.appendChild(el("div", { class: "share", "aria-hidden": "true" }, [both.desktop, both.mobile].map(function (n, i) {
         return n > 0 ? el("span", { "data-b": i ? "" : null, style: { flex: n + " 1 0px" } }) : null;
       })));
@@ -814,9 +910,8 @@
     // One scale for both lists: a bar is as long as its count, whichever side it stands on.
     var read = a.stores.filter(function (s) { return isNum(s.count); }), counted = read.filter(function (s) { return s.in_total; });
     var max = Math.max.apply(null, dl.by_os.map(function (x) { return x.downloads; }).concat(counted.map(function (s) { return s.count; }), [1]));
-    var reach = storesReach(a);
     bars("mix-desktop", dl.by_os, "os", "downloads", { labels: OS_NAMES, max: max });
-    bars("mix-mobile", counted, "label", "count", { max: max, empty: reach.charAt(0).toUpperCase() + reach.slice(1) });
+    bars("mix-mobile", counted, "label", "count", { max: max, empty: parts(storesReach(a)) });
     var apart = read.filter(function (s) { return !s.in_total; });
     $("mix-apart").hidden = !apart.length;
     clear($("mix-apart")).appendChild(parts(apart.map(function (s) { return s.label + " " + num(s.count); }).concat("not in total")));
@@ -825,18 +920,26 @@
   // The mobile app as its stores count it, then who only looked at a store's page.
   function renderApps(d) {
     var a = d.metrics.app_downloads;
-    clear($("app-total")).appendChild(parts([el("span", null, "First-time ", el("b", null, num(a.total))), isNum(a.total) && a.through < d.window.start ? "so far" : storesReach(a)]));
+    clear($("app-total")).appendChild(parts([el("span", null, "First-time ", el("b", null, num(a.total)))].concat(isNum(a.total) ? appWords(d) : storesReach(a))));
     function known(s) { return !!s.last_day || isNum(s.count); }
     var rows = a.stores.filter(known).concat(a.stores.filter(function (s) { return !known(s); }));
     var max = Math.max.apply(null, rows.map(function (s) { return s.count || 0; }).concat([1]));
+    // Under a store's name: what its figure is, and on how many of the window's days it was read, in its
+    // own days. Under the day it reaches: how far that is behind the last full one.
+    var cover = coverage(d);
+    function behind(s) { return s.last_day ? Math.round((parseDay(d.through_day) - parseDay(s.last_day)) / 86400000) : 0; }
     table("stores", ["Store", "", "Downloads", "Redownloads", "Updates", "Reported to"], rows.map(function (s) {
-      if (!known(s)) return { dim: true, cells: [s.label, "awaiting first sync", DASH, DASH, DASH, DASH] };
+      if (!known(s)) return { dim: true, cells: [s.label], rest: "Awaiting sync" };
+      var basis = STORE_DAYS[s.store] ? STORE_DAYS[s.store] + " days" : "days";
       return { dim: !s.in_total, cells: [
-        [s.label, el("small", null, parts([PLATFORMS[s.platform], s.in_total ? "first-time" : "may include updates", s.in_total ? "" : "not in total"]))],
-        isNum(s.count) ? track(s.count / max, !s.in_total) : null, num(s.count), num(s.redownloads), num(s.updates), s.last_day ? shortDay(s.last_day) : DASH] };
+        [s.label, el("small", null, parts([PLATFORMS[s.platform], cover.span ? num(cover.of(s.store)) + "/" + num(cover.span) + " " + basis : basis,
+          s.in_total ? "first-time" : "may include updates", s.in_total ? "" : "not in total"]))],
+        isNum(s.count) ? track(s.count / max, !s.in_total) : null, num(s.count), num(s.redownloads), num(s.updates),
+        [s.last_day ? shortDay(s.last_day) : DASH, behind(s) > 0 ? el("small", null, num(behind(s)) + "d behind") : null]] };
     }));
     // On a phone a store's downloads and the day it reaches are what fits.
     Array.prototype.forEach.call($("stores").rows, function (tr) {
+      if (tr.cells.length < 6) return;
       [1, 3, 4].forEach(function (i) { tr.cells[i].classList.add("prio2"); });
       tr.cells[1].classList.add("bar-cell");
     });
@@ -1047,6 +1150,14 @@
 
   // --- investor report drawer -----------------------------------------------------------------
   var reportTimer = null, reportSeq = 0;
+  // One report answers one set of inputs: from the edit on, until its own is drawn, nothing is exported.
+  function dropReport(said) {
+    clearTimeout(reportTimer);
+    reportSeq++;
+    setReportActions(false);
+    $("r-frame").parentNode.toggleAttribute("data-stale", true);
+    $("r-status").textContent = said;
+  }
   var md = { key: null, text: null, pending: null }; // Markdown for the current report
 
   function today() { return (state.data && state.data.today) || dayStr(Date.now()); }
@@ -1097,14 +1208,14 @@
   }
 
   function refreshReport() {
-    var seq = ++reportSeq, box = $("r-frame").parentNode, bad = reportValid();
+    dropReport("Updating…");
+    var seq = reportSeq, box = $("r-frame").parentNode, bad = reportValid();
     Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (b) {
       var r = preset(b.getAttribute("data-preset"));
       b.setAttribute("aria-pressed", r[0] === $("r-from").value && r[1] === $("r-to").value ? "true" : "false");
     });
-    if (bad) { box.setAttribute("data-error", bad); setReportActions(false); return; }
+    if (bad) { box.setAttribute("data-error", bad); $("r-status").textContent = ""; return; }
     var url = reportParams("html", { embed: "1" });
-    $("r-status").textContent = "";
     // One request: the checked HTML goes straight into the frame (srcdoc keeps this
     // page's CSP, and the export has no scripts).
     fetch(url, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
@@ -1113,6 +1224,8 @@
       if (seq !== reportSeq) return;
       if (res.ok) {
         box.removeAttribute("data-error");
+        box.removeAttribute("data-stale");
+        $("r-status").textContent = "";
         $("r-frame").srcdoc = res.text;
         setReportActions(true);
         prefetchMarkdown();
@@ -1121,14 +1234,14 @@
       var b = null;
       try { b = JSON.parse(res.text); } catch (e) { b = null; }
       box.setAttribute("data-error", (b && b.error) || "Report failed");
-      setReportActions(false);
+      $("r-status").textContent = "";
     }).catch(function () {
-      if (seq === reportSeq) { box.setAttribute("data-error", "Report failed"); setReportActions(false); }
+      if (seq === reportSeq) { box.setAttribute("data-error", "Report failed"); $("r-status").textContent = ""; }
     });
   }
 
   function scheduleReport() {
-    clearTimeout(reportTimer);
+    dropReport("Changed · Updating…");
     reportTimer = setTimeout(refreshReport, 350);
   }
 

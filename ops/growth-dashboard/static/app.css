@@ -111,6 +111,8 @@ main { padding-block: 20px 48px; display: flex; flex-direction: column; gap: 16p
 main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .caption, .stat { color: var(--muted); font-size: 13px; }
 .stat b { color: var(--text); font-weight: 600; }
+/* A sum that lacks some days: as plain to see as a change is. */
+.flag { font-style: normal; font-weight: 600; color: var(--text); }
 .notice { background: var(--surface); border-radius: 12px; padding: 12px 16px; font-size: 14px; }
 .notice[data-kind="error"] { background: var(--raise); font-weight: 500; }
 
@@ -144,7 +146,7 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
   min-width: 0; margin: 0 -1px -1px 0; padding: 16px var(--x) 18px; text-align: left; cursor: pointer;
   background: transparent; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
-.pulse { --x: 20px; display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(0, 1fr)); margin-block: -4px; }
+.pulse { --x: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.3fr); margin-block: -4px; }
 .beat {
   position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; min-width: 0;
   padding: 10px 8px 12px var(--x); text-align: left; cursor: pointer; background: transparent; border: 0; border-radius: 8px;
@@ -154,16 +156,16 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .pick-me:focus-visible { outline-offset: -2px; }
 .pick-me::after { content: ""; position: absolute; inset: auto var(--x) 0; height: 2px; }
 .pick-me[aria-pressed="true"]::after { background: var(--text); }
-.k-lbl { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted); }
+.k-lbl { position: relative; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted); }
 .pick-me[aria-pressed="true"] .k-lbl { color: var(--text); }
 .k-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 4px; min-width: 0; }
 .k-val { font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: -0.02em; }
 .k-val[data-empty] { color: var(--muted); }
 .beat .k-val { font-size: 20px; line-height: 28px; letter-spacing: -0.01em; }
 .k-delta { font-size: 13px; line-height: 18px; color: var(--muted); white-space: nowrap; }
-.k-delta b { font-weight: 600; color: var(--text); }
-.k-delta small { margin-left: 4px; font-size: inherit; }
+:is(.k-delta, .k-sub) b { font-weight: 600; color: var(--text); }
 .k-sub { font-size: 12px; line-height: 17px; color: var(--muted); min-width: 0; }
+.k-sub .parts > span { white-space: normal; }
 .spark { display: block; height: 32px; margin: 10px 0; opacity: 0.72; }
 .spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .spark[data-none] { border-bottom: 1px solid var(--line); }
@@ -203,7 +205,7 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
    two metrics have a half each, on a scale of their own. */
 .canvas { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 36px; }
 .canvas > .chart { grid-column: 1 / -1; min-width: 0; }
-.canvas > #pane-b { grid-area: 1 / 2; }
+.canvas > #pane-b { grid-area: 1 / 2; align-self: start; }
 .canvas[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .canvas[data-two] > #chart-a { grid-area: 2 / 1; }
 .canvas[data-two] > #chart-b { grid-area: 2 / 2; }
@@ -225,6 +227,7 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .chart .area { fill: rgba(var(--ink-rgb), 0.08); }
 .chart .line, .spark .line { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .spark .line { stroke-width: 1.5; }
+.spark .dot { fill: var(--text); }
 .chart .dot { fill: var(--text); }
 /* The days before, set under the window's own. */
 .chart .line.prior { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -260,18 +263,20 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .track { display: block; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(var(--ink-rgb), 0.07); }
 /* As long as its share. The least of them can still be seen. */
 .track > .fg { display: block; height: 100%; min-width: 3px; border-radius: 999px; background: var(--text); }
-.funnel { display: grid; grid-template-columns: max-content minmax(24px, 1fr) auto minmax(6ch, auto); gap: 14px 14px; }
+.funnel { display: grid; grid-template-columns: max-content minmax(24px, 1fr) auto auto; gap: 14px 14px; }
 .funnel li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; font-size: 13px; }
-.funnel-full { grid-template-columns: minmax(150px, 240px) minmax(24px, 1fr) auto minmax(7ch, auto); }
+.funnel-full { grid-template-columns: minmax(150px, 240px) minmax(24px, 1fr) minmax(5ch, auto); }
 #snapshot .funnel { flex: 1; align-content: space-between; }
 .funnel .stage { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
 .funnel .stage b { font-weight: 500; }
 .funnel .stage > span { color: var(--muted); font-size: 12px; }
 .funnel .parts > span { white-space: normal; }
 .funnel .n { text-align: right; }
-.funnel .conv { text-align: right; color: var(--muted); font-size: 12px; }
+/* What a step counts, beside its count: each step has its own. */
+.funnel .unit { margin-left: -6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .mix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 36px; }
 .mix .k-val { font-size: 24px; line-height: 32px; }
+.mix .k-lbl b { font-weight: 500; color: var(--text); }
 .mix .key { display: inline-block; width: 8px; height: 8px; margin-right: 7px; background: var(--text); }
 .mix .key[data-b], .share > [data-b] { background: var(--muted); }
 .share { grid-column: 1 / -1; display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(var(--ink-rgb), 0.07); }
@@ -283,18 +288,19 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .tbl th:first-child, .tbl td:first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .scroll-x > .tbl td:first-child { min-width: 72px; } /* a short link's path is read whole before the rest scrolls */
 .tbl .txt { text-align: left; }
-.tbl th { padding-block: 5px; font-weight: 500; color: var(--muted); font-size: 12px; }
+.tbl th { position: relative; padding-block: 5px; font-weight: 500; color: var(--muted); font-size: 12px; }
 .tbl th:first-child { font-size: 13px; white-space: nowrap; } /* the table's own name */
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl .none td { color: var(--muted); text-align: left; }
 .tbl .dim, .tbl .dim td { color: var(--muted); }
 .tbl td small { display: block; font-size: 12px; color: var(--muted); }
-.tbl .bar-cell { width: 34%; text-align: left; font-size: 12px; }
+.tbl .bar-cell { width: 28%; }
 
 /* Facts: a figure under its name, parted by room alone. */
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
 .facts-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 5px; }
 .facts-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#clicks { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 36px; } /* on the columns of the card under it */
 .facts div { min-width: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 2px; } /* a wrapped label never pushes its value below the row */
 .facts dt { font-size: 13px; line-height: 1.35; color: var(--muted); }
 .facts dt code { font-size: 12px; }
@@ -342,6 +348,7 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .preview { min-height: 0; background: var(--surface); padding: 16px; }
 .preview iframe { width: 100%; height: 100%; border: 0; border-radius: 8px; background: #F4F4F1; }
+.preview[data-stale] iframe { opacity: 0.4; } /* built from other inputs than the form now holds */
 .preview[data-error] iframe { display: none; }
 .preview[data-error]::before { content: attr(data-error); display: block; color: var(--muted); font-size: 14px; padding: 8px; }
 
@@ -359,6 +366,9 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 @media (max-width: 900px) {
   .grid2, .cols-3 { grid-template-columns: 1fr; }
   .heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pulse { grid-template-columns: 1fr 1.1fr 1.05fr 1.4fr 1.55fr; }
+  .beat .k-sub { font-size: 11px; line-height: 16px; }
+  .tbl .bar-cell { display: none; }
   .places { flex-direction: column; align-items: stretch; border-bottom: 0; }
   .tabs { margin-bottom: 0; border-bottom: 1px solid var(--line-strong); }
   .range { padding-bottom: 0; }
@@ -381,31 +391,49 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
   .tools-filters #period { flex-basis: 100%; }
   .tabs { justify-content: space-between; gap: 8px; }
   .tabs button { min-height: 44px; font-size: 13px; }
-  .tabs button > span { display: none; }
+  /* The short name is drawn, the whole one still read out. */
+  .tabs button { position: relative; }
+  .tabs button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .heads, .pulse { --x: 14px; }
   .k-val { font-size: 28px; line-height: 36px; }
   .head .k-val[data-long] { font-size: 24px; }
-  /* A line each: the name and what stands behind it, then the figure and its change. */
-  .pulse { grid-template-columns: minmax(0, 1fr); margin-block: 0; }
-  .beat { grid-row: auto; grid-template: "l v" auto "s v" auto / minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding: 8px var(--x); border-radius: 0; }
-  .beat + .beat { border-top: 1px solid var(--line); }
-  .beat .k-lbl { grid-area: l; color: var(--text); }
-  .beat .k-sub { grid-area: s; }
-  .beat .k-fig { grid-area: v; flex-direction: column; align-items: flex-end; margin: 0; }
-  .beat .k-val { line-height: 24px; }
+  .head { padding-block: 14px 16px; }
+  .k-lbl { font-size: 12px; line-height: 16px; }
+  .k-sub { font-size: 11px; line-height: 16px; }
+  .spark { margin-block: 6px; }
+  /* Two and two under the headlines, on their columns. The last is a line of its own: the name and what
+     stands behind it, then the figure and its change. */
+  .pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: -4px 0; }
+  .beat { padding: 8px 8px 10px var(--x); border-radius: 0; }
+  .beat:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .beat:last-child { grid-column: 1 / -1; grid-row: auto; grid-template: "l v" auto "s v" auto / minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding-right: var(--x); }
+  .beat:last-child .k-lbl { grid-area: l; }
+  .beat:last-child .k-sub { grid-area: s; }
+  .beat:last-child .k-fig { grid-area: v; flex-direction: column; align-items: flex-end; margin: 0; }
+  .beat:last-child .k-val { line-height: 24px; }
   .cols { grid-template-columns: minmax(0, 1fr); }
   .facts, .facts-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Who only looked at a store's page: a line each. */
+  #clicks { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #clicks div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  #clicks dd { font-size: 14px; letter-spacing: 0; }
   .card { padding: 14px; }
+  /* The metric and what it is set against on one line while both are whole, else a line each. The figure
+     under them. */
   .canvas { gap: 10px 8px; }
+  .canvas:not([data-two]) { display: flex; flex-flow: row wrap; }
   .canvas:not([data-two]) > #pane-a { display: contents; }
-  .canvas:not([data-two]) #total-a { grid-area: 2 / 1 / 3 / -1; }
-  .canvas:not([data-two]) > #chart-a { grid-area: 3 / 1 / 4 / -1; }
+  .canvas:not([data-two]) > #pane-b { order: 1; }
+  .canvas:not([data-two]) #total-a { order: 2; flex: 0 0 100%; }
+  .canvas:not([data-two]) > .chart { order: 3; flex: 0 0 100%; }
   .chart, .canvas[data-two] .chart { height: 200px; }
   #snapshot .bars { grid-template-columns: minmax(72px, 112px) minmax(24px, 1fr) minmax(5ch, auto); }
-  .funnel-full { grid-template-columns: minmax(0, 1fr) auto minmax(6ch, auto); }
+  .funnel { column-gap: 10px; }
+  .funnel-full { grid-template-columns: minmax(0, 1fr) auto; }
   .funnel-full li { row-gap: 8px; }
   .funnel-full .track { grid-area: 2 / 1 / 3 / -1; }
   .prio2 { display: none; }
+  .tbl td small { font-size: 11px; line-height: 15px; }
   .drawer-h, .drawer-form { padding-left: 16px; padding-right: 16px; }
   .row2 { grid-template-columns: 1fr; }
 }

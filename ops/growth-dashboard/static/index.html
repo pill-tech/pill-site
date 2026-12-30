@@ -82,11 +82,11 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         <span class="pick"><select id="metric" aria-label="Metric"></select></span>
         <span class="stat" id="total-a"></span>
       </div>
-      <div class="chart" id="chart-a"></div>
       <div class="pane-h" id="pane-b">
         <span class="pick pick-quiet"><select id="compare" aria-label="Compare with"></select></span>
         <span class="stat" id="total-b" hidden></span>
       </div>
+      <div class="chart" id="chart-a"></div>
       <div class="chart" id="chart-b" hidden></div>
     </section>
 
@@ -96,7 +96,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         <ol class="funnel" id="snap-funnel"></ol>
       </section>
       <section class="card" aria-labelledby="mix-h">
-        <header class="card-h"><h2 id="mix-h">Downloads mix</h2><button type="button" class="more" data-goto="downloads">Downloads<span class="sr"> and apps</span></button></header>
+        <header class="card-h"><h2 id="mix-h">Downloads mix</h2><button type="button" class="more" data-goto="downloads">Downloads &amp; Apps</button></header>
         <div class="mix" id="mix"></div>
         <div class="cols">
           <ol class="bars" id="mix-desktop" aria-label="Desktop by system"></ol>
@@ -125,7 +125,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
         <div><div class="subh"><h3>Format</h3></div><ol class="bars" id="by-format"></ol></div>
       </div>
       <p class="stat" id="tarball"></p>
-      <div class="cols apart">
+      <div class="cols cols-3 apart">
         <div>
           <div class="subh"><h3>GitHub release files</h3><span class="stat" id="gh-files-total"></span></div>
           <ol class="bars" id="gh-files"></ol>
@@ -137,7 +137,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
 
   <div class="place" role="tabpanel" id="p-acquisition" aria-labelledby="t-acquisition" hidden>
     <section class="card" aria-labelledby="funnel-h">
-      <header class="card-h"><h2 id="funnel-h">Funnel</h2><span class="stat">vs step before</span></header>
+      <header class="card-h"><h2 id="funnel-h">Funnel</h2></header>
       <ol class="funnel funnel-full" id="funnel"></ol>
     </section>
 

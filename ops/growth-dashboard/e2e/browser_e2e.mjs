@@ -3,10 +3,11 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode gap --port 8604 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
-// UNSYNCED (http://127.0.0.1:8603),
+// UNSYNCED (http://127.0.0.1:8603), GAP (http://127.0.0.1:8604),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo), JOBS (4) browsers at once.
 import fs from "node:fs";
 import os from "node:os";
@@ -16,10 +17,11 @@ import puppeteer from "puppeteer";
 const SEEDED = process.env.SEEDED || "http://127.0.0.1:8601";
 const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
 const UNSYNCED = process.env.UNSYNCED || "http://127.0.0.1:8603";
+const GAP = process.env.GAP || "http://127.0.0.1:8604";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 // 1024 and 920 are the narrow two-column band, where cards are tightest. 1280 is a laptop, where the
 // header takes its second line.
-const VIEWPORTS = [[1440, 900], [1280, 800], [1024, 900], [920, 900], [834, 1194], [390, 844]];
+const VIEWPORTS = [[1440, 900], [1280, 800], [1024, 900], [920, 900], [834, 1194], [700, 900], [390, 844], [340, 844]];
 const TABS = ["overview", "downloads", "acquisition", "fleet", "social"];
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -113,9 +115,9 @@ async function layout(page) {
       facts: all(".facts").map((f) => ({ id: f.id, cols: new Set([...f.children].map((d) => Math.round(box(d).left))).size, n: f.children.length,
         level: rowsOf([...f.children]).every((row) => spread(row.map((d) => box(d.querySelector("dd")).top)) <= 1) })),
       heat: all("#retention thead th").slice(0, 1).map((h) => r1(textBox(h).left - box(document.getElementById("ret-h")).left)),
-      tallHeads: all(".tbl th").filter((h) => box(h).height > 36).map((h) => h.closest("table").id + ":" + text(h)),
+      tallHeads: all(".tbl th").filter((h) => box(h).height > 36).map((h) => h.closest("table").id + ":" + text(h)).concat(all(".k-lbl").filter((h) => box(h).height > 24).map(text)),
       // Text past its box, or past its card.
-      cut: all("main *, .bar *").filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && cs(n).overflowX === "hidden" && text(n) && !n.matches(".sr, .sr *")).map((n) => n.className + ": " + text(n).slice(0, 40)),
+      cut: all("main *, .bar *").filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && cs(n).overflowX === "hidden" && text(n) && !n.matches(".sr, .sr *, .tabs button > span")).map((n) => n.className + ": " + text(n).slice(0, 40)),
       spill: all(".card :is(td, th, .stat, dd, .k-val, .val, .n, .conv), .pick-me :is(.k-lbl, .k-val, .k-delta, .k-sub)").filter((n) => !n.matches(".sr, .sr *") && !n.closest(".scroll-x"))
         .filter((n) => { const w = textBox(n), host = n.closest(".card, .pick-me"); return w.width && w.right > box(host).right - Math.min(px(cs(host).paddingRight), 8) + 1; }).map((n) => text(n).slice(0, 40)),
       tabs: all("#tabs button").every((b) => box(b).right <= box(document.getElementById("tabs")).right + 1),
@@ -133,9 +135,9 @@ function checkLayout(name, [width], L, tab) {
   check(`${name}: headings start on one line`, L.insets <= 1, L.insets);
   check(`${name}: bars and values line up in each list`, L.bars.every((b) => b.l <= 1 && b.r <= 1 && b.val <= 1), L.bars);
   check(`${name}: figures in a row of facts are level`, L.facts.every((f) => f.level), L.facts);
-  check(`${name}: table headings stay on one line`, !L.tallHeads.length, L.tallHeads);
+  check(`${name}: table headings and tiles' names stay on one line`, !L.tallHeads.length, L.tallHeads);
   if (tab === "overview") {
-    check(`${name}: tiles fill their rows, their lines level`, L.heads.map((r) => r.n).join() === (width > 900 ? "4" : "2,2") && L.pulse.map((r) => r.n).join() === (width > 600 ? "5" : "1,1,1,1,1") &&
+    check(`${name}: tiles fill their rows, their lines level`, L.heads.map((r) => r.n).join() === (width > 900 ? "4" : "2,2") && L.pulse.map((r) => r.n).join() === (width > 600 ? "5" : "2,2,1") &&
       L.heads.concat(L.pulse).every((r) => Math.abs(r.gap) <= 2 && r.lbl <= 1 && r.fig <= 1 && r.sub <= 1), [L.heads, L.pulse]);
     check(`${name}: chart ticks start at the card's text edge`, L.charts.every((c) => c !== null && c >= -1 && c <= 6), L.charts);
   }
@@ -174,7 +176,7 @@ async function sizes([label, base, theme, vp, query], from) {
 }
 {
   const jobs = [["seeded", SEEDED], ["empty", EMPTY]].flatMap(([l, b]) => ["dark", "light"].flatMap((t) => VIEWPORTS.map((vp) => [l, b, t, vp, ""])))
-    .concat([[1024, 900], [834, 1194], [390, 844]].flatMap((vp) => ["?days=today", "?days=30&live=1", "?days=all"].map((q) => ["seeded", SEEDED, "dark", vp, q])));
+    .concat([[1024, 900], [700, 900], [390, 844], [340, 844]].flatMap((vp) => ["?days=today", "?days=30&live=1", "?days=all"].map((q) => ["seeded", SEEDED, "dark", vp, q])));
   await Promise.all(Array.from({ length: +process.env.JOBS || 4 }, async () => {
     const own = await launch();
     for (let job; (job = jobs.shift());) await sizes(job, own).catch((e) => check(`${job[0]} ${job[2]} ${job[3][0]} ${job[4]} ran to its end`, false, String(e)));
@@ -195,7 +197,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
     part: (document.querySelector("#chart-a .line.part") || { getAttribute: () => "" }).getAttribute("points").split(" ").length, tip: (document.querySelector("#chart-a .tip") || {}).textContent,
   }));
   const u = await read(), k = await tiles(page);
-  check("not synced today: unknown, not 0", ["visitors", "downloads", "intent"].every((i) => k[i] === "—||Not synced today") && k.installs.endsWith("||Not synced today") && k.stars === "28||Not synced today" &&
+  check("not synced today: unknown, not 0", ["visitors", "downloads", "intent"].every((i) => k[i] === "—||Not synced today") && k.installs === "—||Not synced today" && k.stars === "28||Not synced today" &&
     k.x_followers === "1,264||Not synced today" && k.app_downloads.startsWith("—|") && u.total === "Today —", [k, u.total]);
   check("not synced today: says so and when it last was", u.fresh === "Not synced today" && u.title.startsWith("Last sync 9 Dec 07:16 UAE"), u);
   check("not synced today: only headlines and the chart", !u.snapshot && u.panels === 1, u);
@@ -297,6 +299,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   await press('[data-days="today"]', "days=today");
   check("search: today is not reported yet, so unknown", (await rows("engines"))[0] === "Google|—|—|—|—", await rows("engines"));
   const tk = await tiles(page), mode = () => page.evaluate(() => [document.querySelector('#mode [aria-checked="true"]').dataset.live, document.querySelector('#mode [data-live="0"]').disabled].join());
+  check("today: leads with today's hubs, the month's under them", tk.installs === "4|yesterday 0|12 in Dec 2026" && (await page.evaluate(() => document.querySelector('[data-metric="installs"] .k-lbl').textContent)) === "Active hubs", tk.installs);
   check("today: figures, yesterday for reference, no change", tk.visitors === "12|yesterday 0|30 pageviews" && tk.stars === "28||+3 today" && !Object.values(tk).some((k) => k.split("|")[1].includes("%")), tk);
   check("today: always live", (await mode()) === "1,true", await mode());
   await press('[data-days="30"]', "days=30");
@@ -346,7 +349,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
     return { head: [...t.querySelectorAll("thead th")].map((h) => h.textContent), rows,
       inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5 };
   });
-  check("inbound: table has its header", inb.head.join("|") === "Inbound links|Clicks|Views|/dl|Emails", inb.head);
+  check("inbound: table has its header", inb.head.join("|") === "Inbound Links|Clicks|Views|/dl|Emails", inb.head);
   check("inbound: /x, /via and /nl rows, no phantom /newsletter row",
     inb.rows.length === 3 && inb.rows[0].join("|") === "/x|1,234|2,048|87|5" && inb.rows[1].join("|") === "/via|42|30|3|0" &&
       inb.rows[2].join("|") === "/nl|9|12|0|0", inb.rows);
@@ -361,7 +364,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
       rows: [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)),
       inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5 };
   });
-  check("inbound campaigns: table has its header", camp.head.join("|") === "Inbound campaigns|Channel|Clicks|Views|/dl|Emails", camp.head);
+  check("inbound campaigns: table has its header", camp.head.join("|") === "Inbound Campaigns|Channel|Clicks|Views|/dl|Emails", camp.head);
   check("inbound campaigns: /x, /via/acme and /nl rows",
     camp.rows.length === 3 && camp.rows[0].join("|") === "/x|X|1,234|2,048|87|5" && camp.rows[1].join("|") === "/via/acme|Partner|42|30|3|0" &&
       camp.rows[2].join("|") === "/nl|newsletter|9|12|0|0", camp.rows);
@@ -414,15 +417,18 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   const k1 = await tiles(page);
   check("downloads: people, not requests; GitHub and manifests left out", k1.downloads.startsWith("1,276|") && k1.downloads.endsWith("|Daily unique sum · 6 via Homebrew"), k1.downloads);
   check("downloads: tile, card, funnel, mix and chart give one figure", (await txt("dl-total")) === "Daily unique sum 1,276 · 6 via Homebrew" && (await list("funnel")).includes("Desktop downloads 1,276|") && (await list("snap-funnel")).includes("Desktop downloads 1,276|") &&
-    (await txt("mix")).startsWith("Desktop1,27688.7%") && (await txt("total-a")).startsWith("Total 1,276 · Peak 1,246 on 3 Dec"), [await txt("dl-total"), await list("funnel"), await txt("mix"), await txt("total-a")]);
+    (await txt("mix")) === "Desktop daily unique1,276Mobile first-time162Partial" && (await txt("total-a")).startsWith("Total 1,276 · Peak 1,246 on 3 Dec"), [await txt("dl-total"), await list("funnel"), await txt("mix"), await txt("total-a")]);
   check("downloads: split by system and format, no bar above the total", (await list("by-os")) === "Linux 1,234|macOS 36|Windows 9" && (await list("by-format")) === "tar.gz 1,234|dmg 36|zip 9" && (await txt("tarball")) === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", [await list("by-os"), await txt("tarball")]);
   const whole = await page.evaluate(() => document.getElementById("main").textContent);
   check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279/.test(whole), whole.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
   check("downloads: GitHub's files stand apart with their own sum", (await txt("gh-files-total")) === "17 · not in total" && (await list("gh-files")) === "macOS 11|Linux 6", await list("gh-files"));
-  check("mobile: the stores' own first-time downloads, F-Droid beside them", k1.app_downloads === "162|complete to 6 Dec|App Store 106 · Play 56 · F-Droid 154 not in total" && (await txt("app-total")) === "First-time 162 · complete to 6 Dec" &&
+  check("mobile: the stores' own first-time downloads, F-Droid beside them", k1.app_downloads === "162|Partial|App Store 106 · Play 56 (28/30 d) · F-Droid 154 not in total" && (await txt("app-total")) === "First-time 162 · Partial · 28/30 days complete" &&
     (await txt("mix-apart")) === "F-Droid 154 · not in total" && (await list("mix-mobile")) === "App Store 106|Google Play 56", [k1.app_downloads, await txt("app-total"), await list("mix-mobile")]);
   const st = await rows("stores");
-  check("mobile: a row for each store, one nobody read is a dash", st.length === 7 && st[0].endsWith("||106|30|160|8 Dec") && st[1].endsWith("||56|—|112|6 Dec") && st[2].includes("not in total") && st[2].endsWith("||154|—|—|8 Dec") && st.slice(3).every((r) => r.endsWith("|awaiting first sync|—|—|—|—")), st);
+  check("mobile: a row for each store, one nobody read is a dash", st.length === 7 && st[0] === "App StoreiOS · 30/30 PT days · first-time||106|30|160|8 Dec" && st[1] === "Google PlayAndroid · 28/30 PT days · first-time||56|—|112|6 Dec2d behind" &&
+    st[2] === "F-DroidAndroid · 14/30 UTC days · may include updates · not in total||154|—|—|8 Dec" && st.slice(3).every((r) => r.endsWith("|Awaiting sync")), st);
+  check("funnel: six counts of six things, no share of one another", (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel .unit")].map((n) => n.textContent).join("|"))) === "clicks + views|visitor-days|copies + clicks|daily uniques|monthly|monthly" && !/[%×]/.test((await txt("funnel")) + (await txt("snap-funnel"))), [await txt("funnel"), await txt("snap-funnel")]);
+  check("hubs: the month's, and the change beside the daily average it is of", k1.installs === "12||Dec 2026 · 0.2 avg/d +100%", k1.installs);
   check("mobile: store clicks stand apart, in no download figure", (await facts("clicks")).join() === "App Store /dl/ios|57,F-Droid footer|13,Xiaomi GetApps footer|2" && (await txt("clicks-total")) === "72 clicks · not in total" && k1.intent.includes("12 desktop /dl · "), [await facts("clicks"), k1.intent]);
   await page.screenshot({ path: path.join(OUT, "downloads-light-1440.png"), fullPage: true });
   check("relay: no tunnels per pair in Public", (await facts("relay-facts"))[6] === "Tunnels per pair|—", await facts("relay-facts"));
@@ -476,6 +482,29 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   check("drawer: Enter in the title keeps it open", await page.evaluate(() => document.getElementById("report").open));
   check("drawer: one preview request per change", htmlReqs() - h1 === 1, htmlReqs() - h1);
 
+  // From the first letter typed until its own preview is drawn, nothing of the old draft can leave.
+  const exports_ = () => page.evaluate(() => { const $ = (id) => document.getElementById(id); return { off: $("r-print").disabled && $("r-copy").disabled && ["r-json", "r-csv"].every((i) => $(i).getAttribute("aria-disabled") === "true" && !$(i).hasAttribute("href")),
+    on: !$("r-print").disabled && !$("r-copy").disabled && ["r-json", "r-csv"].every((i) => $(i).hasAttribute("href")), stale: $("r-frame").parentNode.hasAttribute("data-stale"), said: $("r-status").textContent }; });
+  await page.waitForFunction(() => document.getElementById("r-copy").disabled === false);
+  const edited = await page.evaluate(() => { const n = document.getElementById("r-note"); n.value = "new draft"; n.dispatchEvent(new Event("input", { bubbles: true })); return document.getElementById("r-copy").disabled; });
+  const e0 = await exports_();
+  check("drawer: an edit ends every export at once", edited && e0.off && e0.stale && e0.said === "Changed · Updating…", e0);
+  await page.waitForFunction(() => document.getElementById("r-copy").disabled === false);
+  const e1 = await exports_(), hrefs = await page.evaluate(() => ["r-json", "r-csv"].map((i) => new URL(document.getElementById(i).href).searchParams.get("note")).join());
+  check("drawer: its own preview brings them back, for the new words", e1.on && !e1.stale && hrefs === "new draft,new draft" && (await page.evaluate(() => document.getElementById("r-frame").contentDocument.body.innerText)).includes("new draft"), [e1, hrefs]);
+  // The first of two answers comes last: the one the dates ask for stays.
+  await page.evaluate(() => {
+    const ask = window.fetch;
+    let held = 0;
+    window.fetch = (url, o) => (String(url).includes("format=html") && !held++ ? new Promise((r) => setTimeout(r, 500)).then(() => ask(url, o)) : ask(url, o));
+    document.querySelector('[data-preset="90"]').click();
+    document.querySelector('[data-preset="30"]').click();
+  });
+  await sleep(900);
+  const won = await page.evaluate(() => [document.getElementById("r-from").value, document.getElementById("r-frame").contentDocument.body.innerText.includes("2026-11-09") || document.getElementById("r-frame").contentDocument.body.innerText.includes("9 Nov")]);
+  check("drawer: of two periods asked for quickly, the last one is drawn", won[0] === "2026-11-09" && won[1] && (await exports_()).on, won);
+  await page.evaluate(() => { const n = document.getElementById("r-note"); n.value = ""; n.dispatchEvent(new Event("input", { bubbles: true })); });
+
   await page.waitForFunction(() => document.getElementById("r-copy").disabled === false);
   await sleep(300); // Markdown prefetch
   const m0 = mdReqs();
@@ -522,6 +551,57 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   await page.keyboard.press("Escape");
   check("drawer: Escape closes it", !(await page.evaluate(() => document.getElementById("report").open)));
   clean("interactions", log);
+  await page.close();
+}
+
+// --- a store that reaches the last day but was not read on one in the middle -----------------------
+for (const width of [1440, 390]) {
+  const { page, log } = await open(GAP, "dark", [width, 844], "?metric=app_downloads&compare=none");
+  const got = async () => ({ tile: (await tiles(page)).app_downloads, total: await page.evaluate(() => document.getElementById("app-total").textContent), mix: await page.evaluate(() => document.getElementById("mix").textContent), share: await page.evaluate(() => document.querySelectorAll(".share").length),
+    lines: await page.evaluate(() => [document.querySelectorAll("#chart-a .line:not(.part)").length, document.querySelectorAll("#chart-a .line.part").length, document.querySelectorAll("#chart-a .dot.part").length].join()) });
+  const s = await got();
+  check(`gap ${width}: Partial, with the days read of the store that lacks one`, s.tile === "164|Partial|App Store 106 · Play 58 (29/30 d) · F-Droid 154 not in total" && s.total === "First-time 164 · Partial · 29/30 days complete" && !s.share && !/%/.test(s.mix), s);
+  check(`gap ${width}: the day is dashed and hollow, the solid line broken there`, s.lines === "2,1,1", s.lines);
+  await page.evaluate(() => document.querySelector("#chart-a svg").focus());
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowLeft");
+  check(`gap ${width}: the chart calls that day partial`, (await page.evaluate(() => document.querySelector("#chart-a .tip").textContent)) === "3 Dec partial5", await page.evaluate(() => document.querySelector("#chart-a .tip").textContent));
+  await page.screenshot({ path: path.join(OUT, `gap-dark-${width}.png`), fullPage: true });
+  await page.evaluate(() => scrollTo(0, 0));
+  // The tile already chosen still brings its chart into view, drawing nothing again.
+  await page.evaluate(() => { window.__svg = document.querySelector("#chart-a svg"); document.querySelector('[data-metric="app_downloads"]').click(); });
+  await sleep(900);
+  const seen = await page.evaluate(() => { const r = document.getElementById("canvas").getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight, document.querySelector("#chart-a svg") === window.__svg]; });
+  check(`gap ${width}: the tile already chosen brings its chart into view`, seen[0] >= -1 && seen[1] <= seen[2] + 1 && seen[3], seen);
+  await overview(page, "today");
+  await page.select("#metric", "app_downloads_google_play");
+  check(`gap ${width}: a store chosen stays chosen in every period`, (await page.evaluate(() => document.getElementById("metric").value)) === "app_downloads_google_play");
+  await overview(page, "7");
+  check(`gap ${width}: and after the next one`, (await page.evaluate(() => document.getElementById("metric").value)) === "app_downloads_google_play");
+  clean(`gap ${width}`, log);
+  await page.close();
+}
+
+// --- the pickers: every choice drawn whole beside its chevron, one over the other where they must -----
+for (const width of [340, 390, 700]) {
+  const { page, log } = await open(SEEDED, "light", [width, 844]);
+  const cut = await page.evaluate(() => {
+    const [a, b] = ["metric", "compare"].map((id) => document.getElementById(id)), pen = document.createElement("canvas").getContext("2d"), out = [];
+    const need = (s) => { const c = getComputedStyle(s); pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; return pen.measureText(s.selectedOptions[0].textContent).width + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight); };
+    const set = (s, v) => { s.value = v; s.dispatchEvent(new Event("change")); };
+    for (const m of [...a.options].map((o) => o.value)) {
+      set(a, m);
+      for (const c of ["prior", "none", "app_downloads", "app_downloads_fdroid", "downloads"]) {
+        if (![...b.options].some((o) => o.value === c)) continue;
+        set(b, c);
+        const [p, q] = [a, b].map((s) => s.getBoundingClientRect());
+        if (need(a) > p.width + 1 || need(b) > q.width + 1 || p.right > q.left && p.bottom > q.top && q.right > p.left && q.bottom > p.top || Math.max(p.right, q.right) > innerWidth) out.push([m, c, need(a), p.width, need(b), q.width]);
+      }
+    }
+    return out;
+  });
+  check(`pickers ${width}: every choice is drawn whole, neither over the other`, !cut.length, cut);
+  if (width < 600) check(`tabs ${width}: whole names for a screen reader`, (await Promise.all(["Downloads & Apps", "Fleet & Retention", "Social & Search"].map((n) => page.$(`aria/${n}[role="tab"]`)))).every(Boolean));
+  clean(`pickers ${width}`, log);
   await page.close();
 }
 

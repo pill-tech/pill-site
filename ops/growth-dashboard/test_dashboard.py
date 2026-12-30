@@ -170,10 +170,11 @@ def put_x(c, row, at):
         dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc)))
 
 
-def app_stores(path):
+def app_stores(path, gap=None):
     """What the app stores counted: the App Store every day through the last full one, from
     2026-11-01 (3 a day, 5 from December, with redownloads and updates); Google Play two days
-    behind it; F-Droid, whose count holds updates too, over the last two weeks."""
+    behind it; F-Droid, whose count holds updates too, over the last two weeks. With `gap`, Google
+    Play reaches as far as the App Store, but was not read on that one day."""
     c = db.open_db(path)
 
     def put(store, first, last, **figures):
@@ -183,7 +184,10 @@ def app_stores(path):
                                              "value": value})
     put("app_store", "2026-10-01", "2026-11-30", first_downloads=3, redownloads=1, updates=0)
     put("app_store", "2026-12-01", "2026-12-08", first_downloads=5, redownloads=1, updates=20)
-    put("google_play", "2026-10-01", "2026-12-06", first_downloads=2, updates=4, uninstalls=1)
+    put("google_play", "2026-10-01", "2026-12-08" if gap else "2026-12-06", first_downloads=2,
+        updates=4, uninstalls=1)
+    if gap:
+        c.execute("DELETE FROM store_daily WHERE store = 'google_play' AND day = ?", (gap,))
     put("fdroid", "2026-11-25", "2026-12-08", unsplit_downloads=11)
     c.commit()
     c.close()
@@ -1019,7 +1023,7 @@ class TestOverview(Base):
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             js = f.read()
         # Clicks on /dl for a desktop file: never called downloads.
-        self.assertIn('table("inbound", ["Inbound links", "Clicks", "Views", "/dl", "Emails"]', js)
+        self.assertIn('table("inbound", ["{Inbound }Links", "Clicks", "Views", "/dl", "Emails"]', js)
         self.assertIn("k.email_links_sent", js)
 
     def test_spa_renders_inbound_campaigns_as_text(self):
@@ -1029,7 +1033,7 @@ class TestOverview(Base):
         self.assertLess(html_doc.index('id="inbound"'), html_doc.index('id="inbound-campaigns"'))
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn('table("inbound-campaigns", ["Inbound campaigns", "Channel", "Clicks", '
+        self.assertIn('table("inbound-campaigns", ["{Inbound }Campaigns", "Channel", "Clicks", '
                       '"Views", "/dl", "Emails"]', js)
         self.assertIn("(w.inbound_campaigns || [])", js)
 
