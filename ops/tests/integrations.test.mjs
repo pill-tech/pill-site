@@ -147,7 +147,7 @@ describe('what is published', {concurrency: true}, () => {
     // The steps that pair a phone say where its app comes from, before they need it.
     const steps = read('public/support/index.html').match(/<ol class="doc-steps">([\s\S]*?)<\/ol>/)[1].split('</li>');
     assert.ok(steps[1].includes('<a id="support-ios" href="/dl/ios">App Store</a>') && steps[1].includes('href="https://fdroid.pill.dev/"') && steps[4].includes('Scan QR code'));
-    assert.ok(llms.includes('- [iPhone and iPad app](https://pill.dev/dl/ios)') && llms.includes('- [Android app](https://fdroid.pill.dev/)'));
+    assert.ok(llms.includes('- [iPhone and iPad app](https://pill.dev/dl/ios)') && llms.includes('- [Android app (Google Play)](https://pill.dev/dl/android)') && llms.includes('- [Android app (F-Droid and APK)](https://fdroid.pill.dev/)'));
   });
   test('the name of a download button gives no version, which a patch release would leave behind', () => {
     const names = [...read('public/index.html').matchAll(/<a [^>]*href="\/dl\/[^>]*aria-label="([^"]*)"/g)].map(m => m[1]);
