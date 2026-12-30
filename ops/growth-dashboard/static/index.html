@@ -16,12 +16,11 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
   <div class="wrap bar-in">
-    <div class="brand">
+    <h1 class="brand">
       <img class="mark mark-dark" src="/static/img/pill-dev-wordmark-on-dark.svg" alt="pill.dev" width="86" height="32">
       <img class="mark mark-light" src="/static/img/pill-dev-wordmark-on-light.svg" alt="pill.dev" width="86" height="32">
       <span class="brand-label">Growth</span>
-      <span class="archive" id="archive" role="status">Loading</span>
-    </div>
+    </h1>
     <div class="tools tools-filters">
       <div class="seg" role="radiogroup" aria-label="Period" id="period">
         <button type="button" role="radio" data-days="today" aria-checked="false">Today</button>
@@ -36,12 +35,13 @@
         <button type="button" role="radio" data-live="1" aria-checked="false" title="Through today, as last synced">Live</button>
       </div>
       <div class="seg" role="radiogroup" aria-label="Scope" id="scope">
-        <button type="button" role="radio" data-scope="public" aria-checked="true">Public</button>
-        <button type="button" role="radio" data-scope="all" aria-checked="false">All incl. Redpill</button>
+        <button type="button" role="radio" data-scope="public" aria-checked="true" title="Released builds only">Public</button>
+        <button type="button" role="radio" data-scope="all" aria-checked="false" title="Redpill builds included">All</button>
       </div>
     </div>
+    <span class="fresh" id="fresh" role="status">Loading</span>
     <div class="tools tools-actions">
-      <button type="button" class="btn" id="sync">Sync now</button>
+      <button type="button" class="btn" id="sync">Sync</button>
       <button type="button" class="btn" id="theme" aria-label="Switch to light theme">Light</button>
       <button type="button" class="btn btn-primary" id="open-report" aria-haspopup="dialog">Investor report</button>
     </div>
@@ -49,10 +49,15 @@
 </header>
 
 <main id="main" class="wrap" aria-busy="true">
-  <div class="title-row">
-    <h1 id="title">Last 30 days</h1>
-    <span class="archive" id="live-state" role="status" hidden></span>
-    <p class="meta" id="window-meta"></p>
+  <div class="places">
+    <div class="tabs" role="tablist" aria-label="Growth" id="tabs">
+      <button type="button" role="tab" id="t-overview" data-tab="overview" aria-controls="p-overview" aria-keyshortcuts="1" aria-selected="true">Overview</button>
+      <button type="button" role="tab" id="t-downloads" data-tab="downloads" aria-controls="p-downloads" aria-keyshortcuts="2" aria-selected="false" tabindex="-1">Downloads<span> &amp; Apps</span></button>
+      <button type="button" role="tab" id="t-acquisition" data-tab="acquisition" aria-controls="p-acquisition" aria-keyshortcuts="3" aria-selected="false" tabindex="-1">Acquisition</button>
+      <button type="button" role="tab" id="t-fleet" data-tab="fleet" aria-controls="p-fleet" aria-keyshortcuts="4" aria-selected="false" tabindex="-1">Fleet<span> &amp; Retention</span></button>
+      <button type="button" role="tab" id="t-social" data-tab="social" aria-controls="p-social" aria-keyshortcuts="5" aria-selected="false" tabindex="-1">Social<span> &amp; Search</span></button>
+    </div>
+    <p class="range" id="range"></p>
   </div>
   <p class="notice" id="notice" role="status" hidden></p>
 
@@ -63,158 +68,189 @@
 python3 -I ops/growth/growth.py sync-from-r2</code></pre>
   </section>
 
-  <section aria-label="Headlines">
-    <div class="kpis" id="kpis"></div>
+  <section class="empty" id="unsynced" hidden aria-labelledby="unsynced-h">
+    <h2 id="unsynced-h">Not synced today</h2>
+    <p id="unsynced-last"></p>
   </section>
 
-  <section class="grid2" aria-label="Daily trends">
-    <article class="card chart-card" id="trend-a">
-      <header class="card-h">
-        <div class="seg seg-sm" role="radiogroup" aria-label="Left chart">
-          <button type="button" role="radio" data-series="pageviews" aria-checked="true">Pageviews</button>
-          <button type="button" role="radio" data-series="hubs" aria-checked="false">Remote hubs</button>
-          <button type="button" role="radio" data-series="x_impressions" aria-checked="false">X impressions</button>
+  <div class="place" role="tabpanel" id="p-overview" aria-labelledby="t-overview">
+    <div class="heads" id="heads" role="group" aria-label="Headline figures"></div>
+    <div class="pulse" id="pulse" role="group" aria-label="More figures"></div>
+
+    <section class="card canvas" id="canvas" aria-label="Trend">
+      <div class="pane-h" id="pane-a">
+        <span class="pick"><select id="metric" aria-label="Metric"></select></span>
+        <span class="stat" id="total-a"></span>
+      </div>
+      <div class="chart" id="chart-a"></div>
+      <div class="pane-h" id="pane-b">
+        <span class="pick pick-quiet"><select id="compare" aria-label="Compare with"></select></span>
+        <span class="stat" id="total-b" hidden></span>
+      </div>
+      <div class="chart" id="chart-b" hidden></div>
+    </section>
+
+    <div class="grid2" id="snapshot">
+      <section class="card" aria-labelledby="snap-funnel-h">
+        <header class="card-h"><h2 id="snap-funnel-h">Funnel</h2><button type="button" class="more" data-goto="acquisition">Acquisition</button></header>
+        <ol class="funnel" id="snap-funnel"></ol>
+      </section>
+      <section class="card" aria-labelledby="mix-h">
+        <header class="card-h"><h2 id="mix-h">Downloads mix</h2><button type="button" class="more" data-goto="downloads">Downloads<span class="sr"> and apps</span></button></header>
+        <div class="mix" id="mix"></div>
+        <div class="cols">
+          <ol class="bars" id="mix-desktop" aria-label="Desktop by system"></ol>
+          <ol class="bars" id="mix-mobile" aria-label="Mobile by store"></ol>
         </div>
-        <span class="card-total" data-total></span>
-      </header>
-      <div class="chart" data-chart></div>
-    </article>
-    <article class="card chart-card" id="trend-b">
-      <header class="card-h">
-        <div class="seg seg-sm" role="radiogroup" aria-label="Right chart">
-          <button type="button" role="radio" data-series="downloads" aria-checked="true">Unique downloads</button>
-          <button type="button" role="radio" data-series="stars" aria-checked="false">New stars</button>
-          <button type="button" role="radio" data-series="x_followers" aria-checked="false">X followers</button>
+        <p class="stat apart" id="mix-apart" hidden></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="place" role="tabpanel" id="p-downloads" aria-labelledby="t-downloads" hidden>
+    <section class="card" aria-labelledby="app-h">
+      <header class="card-h"><h2 id="app-h">Mobile app downloads</h2><span class="stat" id="app-total"></span></header>
+      <div class="scroll-x"><table class="tbl" id="stores"></table></div>
+      <div class="apart" id="clicks-wrap">
+        <div class="subh"><h3>Website store clicks</h3><span class="stat" id="clicks-total"></span></div>
+        <dl class="facts" id="clicks"></dl>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="dl-h">
+      <header class="card-h"><h2 id="dl-h">Desktop downloads</h2><span class="stat" id="dl-total"></span></header>
+      <div class="cols cols-3">
+        <div><div class="subh"><h3>System</h3></div><ol class="bars" id="by-os"></ol></div>
+        <div><div class="subh"><h3>Architecture</h3></div><ol class="bars" id="by-arch"></ol></div>
+        <div><div class="subh"><h3>Format</h3></div><ol class="bars" id="by-format"></ol></div>
+      </div>
+      <p class="stat" id="tarball"></p>
+      <div class="cols apart">
+        <div>
+          <div class="subh"><h3>GitHub release files</h3><span class="stat" id="gh-files-total"></span></div>
+          <ol class="bars" id="gh-files"></ol>
         </div>
-        <span class="card-total" data-total></span>
+        <div id="brew-wrap" hidden><table class="tbl" id="brew"></table></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="place" role="tabpanel" id="p-acquisition" aria-labelledby="t-acquisition" hidden>
+    <section class="card" aria-labelledby="funnel-h">
+      <header class="card-h"><h2 id="funnel-h">Funnel</h2><span class="stat">vs step before</span></header>
+      <ol class="funnel funnel-full" id="funnel"></ol>
+    </section>
+
+    <section class="card" aria-labelledby="src-h">
+      <header class="card-h"><h2 id="src-h">Traffic sources</h2></header>
+      <div class="cols">
+        <table class="tbl" id="referrers"></table>
+        <table class="tbl" id="utm"></table>
+      </div>
+      <div class="cols">
+        <div class="scroll-x"><table class="tbl" id="inbound"></table></div>
+        <div class="scroll-x"><table class="tbl" id="inbound-campaigns"></table></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="site-h">
+      <header class="card-h"><h2 id="site-h">On the website</h2><span class="stat" id="engaged"></span></header>
+      <div class="cols">
+        <div><div class="subh"><h3>Scroll depth</h3></div><ol class="bars" id="scroll"></ol></div>
+        <table class="tbl" id="ctas"></table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="actions-h">
+      <header class="card-h">
+        <h2 id="actions-h">Funnel actions</h2>
+        <div class="filters">
+          <label><span class="sr">Campaign</span><select id="fa-campaign"></select></label>
+          <label><span class="sr">Page</span><select id="fa-page">
+            <option value="">All pages</option>
+            <option value="/">Home</option>
+            <option value="/support/">Support</option>
+            <option value="/privacy/">Privacy</option>
+            <option value="/terms/">Terms</option>
+            <option value="other">Other pages</option>
+          </select></label>
+          <label><span class="sr">Operating system</span><select id="fa-os">
+            <option value="">All systems</option>
+            <option value="mac">macOS</option>
+            <option value="linux">Linux</option>
+            <option value="windows">Windows</option>
+            <option value="ios">iOS and iPadOS</option>
+            <option value="android">Android</option>
+            <option value="other">Other systems</option>
+          </select></label>
+        </div>
       </header>
-      <div class="chart" data-chart></div>
-    </article>
-  </section>
+      <dl class="facts facts-5" id="fa-totals"></dl>
+      <div class="scroll-x"><table class="tbl tbl-actions" id="funnel-actions"></table></div>
+      <p class="stat" id="fa-note" hidden></p>
+    </section>
+  </div>
 
-  <section class="card" aria-labelledby="funnel-h">
-    <header class="card-h"><h2 id="funnel-h">Funnel</h2><span class="card-total">vs step before</span></header>
-    <ol class="funnel" id="funnel"></ol>
-  </section>
+  <div class="place" role="tabpanel" id="p-fleet" aria-labelledby="t-fleet" hidden>
+    <div class="grid2">
+      <section class="card" aria-labelledby="fleet-h">
+        <header class="card-h"><h2 id="fleet-h">Active hubs</h2></header>
+        <table class="tbl" id="fleet"></table>
+      </section>
+      <section class="card" aria-labelledby="adoption-h">
+        <header class="card-h"><h2 id="adoption-h">Version adoption</h2><span class="stat" id="adoption-date"></span></header>
+        <table class="tbl" id="adoption"></table>
+      </section>
+    </div>
 
-  <section class="grid2">
-    <article class="card" aria-labelledby="site-h">
-      <header class="card-h"><h2 id="site-h">Website</h2><span class="card-total" id="engaged"></span></header>
-      <h3>Scroll depth</h3>
-      <ol class="bars" id="scroll"></ol>
-      <div class="split">
-        <div><h3>Top referrers</h3><table class="tbl" id="referrers"></table></div>
-        <div><h3>Top CTAs</h3><table class="tbl" id="ctas"></table></div>
-      </div>
-      <h3>UTM sources</h3>
-      <table class="tbl" id="utm"></table>
-      <h3>Inbound links</h3>
-      <div class="scroll-x"><table class="tbl" id="inbound"></table></div>
-      <h3>Inbound campaigns</h3>
-      <div class="scroll-x"><table class="tbl" id="inbound-campaigns"></table></div>
-    </article>
-    <article class="card" aria-labelledby="dl-h">
-      <header class="card-h"><h2 id="dl-h">Unique downloads</h2><span class="card-total" id="dl-total"></span></header>
-      <div class="split">
-        <div><h3>OS</h3><ol class="bars" id="by-os"></ol></div>
-        <div><h3>Architecture</h3><ol class="bars" id="by-arch"></ol></div>
-      </div>
-      <h3>Format</h3>
-      <ol class="bars" id="by-format"></ol>
-      <p class="caption" id="tarball"></p>
-      <div class="apart">
-        <div class="group-h"><h3>GitHub release files</h3><span class="card-total" id="gh-files-total"></span></div>
-        <ol class="bars" id="gh-files"></ol>
-      </div>
-      <div class="apart" id="store-clicks"></div>
-      <div id="brew-wrap" hidden><h3>Homebrew</h3><table class="tbl" id="brew"></table></div>
-      <div id="stores-wrap" hidden><h3>Mobile app stores</h3><table class="tbl" id="stores"></table></div>
-    </article>
-  </section>
+    <section class="card" aria-labelledby="ret-h">
+      <header class="card-h">
+        <h2 id="ret-h">Hub retention</h2>
+        <div class="seg seg-sm" role="radiogroup" aria-label="Retention rule" id="ret-mode">
+          <button type="button" role="radio" data-mode="rate" aria-checked="true">Exact day N</button>
+          <button type="button" role="radio" data-mode="rate_on_or_after" aria-checked="false">On or after day N</button>
+        </div>
+      </header>
+      <div class="scroll-x"><table class="heat" id="retention"></table></div>
+      <p class="stat" id="ret-caption"></p>
+    </section>
 
-  <section class="card" aria-labelledby="actions-h">
-    <header class="card-h">
-      <h2 id="actions-h">Funnel actions</h2>
-      <div class="filters">
-        <label><span class="sr">Campaign</span><select id="fa-campaign"></select></label>
-        <label><span class="sr">Page</span><select id="fa-page">
-          <option value="">All pages</option>
-          <option value="/">Home</option>
-          <option value="/support/">Support</option>
-          <option value="/privacy/">Privacy</option>
-          <option value="/terms/">Terms</option>
-          <option value="other">Other pages</option>
-        </select></label>
-        <label><span class="sr">Operating system</span><select id="fa-os">
-          <option value="">All systems</option>
-          <option value="mac">macOS</option>
-          <option value="linux">Linux</option>
-          <option value="windows">Windows</option>
-          <option value="ios">iOS and iPadOS</option>
-          <option value="android">Android</option>
-          <option value="other">Other systems</option>
-        </select></label>
-      </div>
-    </header>
-    <dl class="facts-row" id="fa-totals"></dl>
-    <div class="scroll-x"><table class="tbl tbl-actions" id="funnel-actions"></table></div>
-    <p class="caption" id="fa-note" hidden></p>
-  </section>
-
-  <section class="grid2">
-    <article class="card" aria-labelledby="fleet-h">
-      <header class="card-h"><h2 id="fleet-h">Active installs</h2></header>
-      <table class="tbl" id="fleet"></table>
-      <h3 id="adoption-h">Version adoption</h3>
-      <table class="tbl" id="adoption"></table>
-    </article>
-    <article class="card" aria-labelledby="relay-h">
-      <header class="card-h"><h2 id="relay-h">pill.link remote</h2></header>
+    <section class="card" aria-labelledby="relay-h">
+      <header class="card-h"><h2 id="relay-h">Remote hubs <small>pill.link</small></h2></header>
       <dl class="facts" id="relay-facts"></dl>
-      <h3>Heartbeat intensity</h3>
-      <ol class="bars" id="intensity"></ol>
+      <div><div class="subh"><h3>Heartbeat intensity</h3></div><ol class="bars" id="intensity"></ol></div>
       <p class="caption" id="relay-note" hidden>Excl. tagged pre-release and dev hubs · Untagged history counted until upgrade · Tunnels per pair in All scope</p>
-    </article>
-  </section>
+    </section>
+  </div>
 
-  <section class="card" aria-labelledby="ret-h">
-    <header class="card-h">
-      <h2 id="ret-h">Hub retention</h2>
-      <div class="seg seg-sm" role="radiogroup" aria-label="Retention rule" id="ret-mode">
-        <button type="button" role="radio" data-mode="rate" aria-checked="true">Exact day N</button>
-        <button type="button" role="radio" data-mode="rate_on_or_after" aria-checked="false">On or after day N</button>
+  <div class="place" role="tabpanel" id="p-social" aria-labelledby="t-social" hidden>
+    <section class="card" aria-labelledby="x-h">
+      <header class="card-h"><h2 id="x-h">X <small>@pilldotdev</small></h2><span class="stat" id="x-synced"></span></header>
+      <div class="cols">
+        <dl class="facts facts-2 facts-sub" id="x-facts"></dl>
+        <div>
+          <div class="subh"><h3>Engagements</h3><span class="stat" id="x-engagements"></span></div>
+          <ol class="bars" id="x-kinds"></ol>
+        </div>
       </div>
-    </header>
-    <div class="scroll-x heat-wrap"><table class="heat" id="retention"></table></div>
-    <p class="caption" id="ret-caption"></p>
-  </section>
+      <div class="apart" id="x-promoted-wrap" hidden>
+        <div class="subh"><h3>Promoted impressions</h3><span class="stat" id="x-promoted"></span></div>
+      </div>
+    </section>
 
-  <section class="card" aria-labelledby="x-h">
-    <header class="card-h"><h2 id="x-h">X · @pilldotdev</h2><span class="card-total" id="x-synced"></span></header>
-    <dl class="facts facts-sub" id="x-facts"></dl>
-    <div class="group">
-      <div class="group-h"><h3>Engagements</h3><span class="card-total" id="x-engagements"></span></div>
-      <ol class="bars" id="x-kinds"></ol>
+    <div class="grid2">
+      <section class="card" aria-labelledby="gh-h">
+        <header class="card-h"><h2 id="gh-h">GitHub</h2><span class="stat" id="star-rate"></span></header>
+        <div class="scroll-x"><table class="tbl" id="repos"></table></div>
+        <table class="tbl" id="gh-refs"></table>
+      </section>
+      <section class="card" aria-labelledby="search-h">
+        <header class="card-h"><h2 id="search-h">Search</h2><span class="stat" id="search-through"></span></header>
+        <div class="scroll-x"><table class="tbl" id="engines"></table></div>
+        <table class="tbl" id="queries"></table>
+      </section>
     </div>
-    <div class="apart" id="x-promoted-wrap" hidden>
-      <div class="group-h"><h3>Promoted impressions</h3><span class="card-total" id="x-promoted"></span></div>
-    </div>
-  </section>
-
-  <section class="grid2">
-    <article class="card" aria-labelledby="gh-h">
-      <header class="card-h"><h2 id="gh-h">GitHub</h2><span class="card-total" id="star-rate"></span></header>
-      <div class="scroll-x"><table class="tbl" id="repos"></table></div>
-      <h3>Referrers · 14d</h3>
-      <table class="tbl" id="gh-refs"></table>
-    </article>
-    <article class="card" aria-labelledby="search-h">
-      <header class="card-h"><h2 id="search-h">Search</h2><span class="card-total" id="search-through"></span></header>
-      <table class="tbl" id="engines"></table>
-      <h3>Top queries</h3>
-      <table class="tbl" id="queries"></table>
-    </article>
-  </section>
+  </div>
 
   <footer class="foot" id="foot"></footer>
 </main>

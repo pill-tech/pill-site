@@ -77,6 +77,7 @@ def growth_overview(cfg):
             def window(days, live):
                 o = server.overview(cfg, days, scope, live, conn)
                 out["archive_status"] = o.pop("archive_status")
+                o.pop("previous_series")                         # its days are in `series`
                 site = o["metrics"]["website"]
                 site.pop("funnel_actions")                       # the View has no such table
                 site["inbound_campaigns"] = [{f: r[f] for f in CAMPAIGN_FIELDS}

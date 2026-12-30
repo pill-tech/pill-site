@@ -145,6 +145,10 @@ def main():
                 "day": "2026-12-03", "event": "hub_heartbeat", "intensity_bucket": bucket,
                 "country": "DE", "events_count": n, "unique_hubs": 1,
                 "avg_active_clients": 1, "avg_duration_ms": 0})
+        # Google's AI Overviews: part of its overall figures on the day.
+        t.db.upsert(c, "search_scope_daily", {
+            "day": "2026-12-02", "engine": "gsc", "scope": "generativeAi", "clicks": 2,
+            "impressions": 16, "ctr": 0.125, "position": None})
         # The footer's links to the stores without a /dl/ address.
         for target, n in (("footer:fdroid", 13), ("footer:getapps", 2)):
             t.db.upsert(c, "wae_site_daily", dict(site, day="2026-12-03", event="outbound",

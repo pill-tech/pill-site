@@ -64,7 +64,8 @@ TODAY = "today"           # today (UTC) alone: always live
 TODAY_TREND_DAYS = 7      # its charts show today at the end of this many days
 # KPIs that count a window's events from Cloudflare: unknown, not 0, until today's sync.
 FLOW_KPIS = ("visitor_days", "pageviews", "intent", "downloads")
-SERIES_SOURCE = {"pageviews": "wae", "downloads": "wae", "hubs": "wae", "stars": "github"}
+SERIES_SOURCE = {"pageviews": "wae", "visitors": "wae", "intent": "wae", "downloads": "wae",
+                 "installs": "wae", "hubs": "wae", "stars": "github"}
 # The X account's daily series hold a day only when a snapshot has it: any other is None.
 X_SERIES = ("x_followers", "x_impressions")
 # Likewise the app stores': a day no store was read for is unknown, never 0.
@@ -557,6 +558,7 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         prev = metrics(pstart, pend) if comparable else None
         stars = report.github_live(conn, end, today, since)
         x = report.x_live(conn, end, today, since)
+        search_ai = report.search_ai(conn, start, end)
         trend = start
         if days_key == TODAY:
             trend0 = end - _dt.timedelta(days=TODAY_TREND_DAYS - 1)
@@ -608,9 +610,12 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         "app_kpi": app_kpi(cur, full, prev),
         "funnel": overview_funnel(cur),
         "metrics": cur,
+        # The days before, to draw under the window's own. None when they are not comparable.
+        "previous_series": prev["series"] if prev is not None else None,
         "github_live": stars,
         "x_live": x,
         "search_through": search_through,
+        "search_ai": search_ai,
         "archive_status": status,
     }
     return scrub(out, cfg.secrets())

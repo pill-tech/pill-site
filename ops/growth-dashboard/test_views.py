@@ -61,6 +61,13 @@ class TestGrowthOverview(Base):
             for scope in server.SCOPES:
                 for days, o in b[part][scope].items():
                     want = server.overview(cfg, days, scope, live)
+                    past, span = want.pop("previous_series"), want["previous_window"]
+                    self.assertEqual(past is not None, span["comparable"])
+                    for k, points in (past or {}).items():       # the View cuts them out itself
+                        have = dict(map(tuple, {**b["series"][scope], **b["app_series"]}[k]))
+                        none = None if k in server.SPARSE_SERIES else 0
+                        self.assertEqual(points, [[d, have.get(d, none)] for d in db.day_list(
+                            span["start"], span["end"])], (part, scope, days, k))
                     site = want["metrics"]["website"]
                     site.pop("funnel_actions")
                     site["inbound_campaigns"] = [{f: r[f] for f in views.CAMPAIGN_FIELDS}
@@ -74,6 +81,23 @@ class TestGrowthOverview(Base):
                     o = dict(o, archive_status=b["archive_status"],
                              generated_at=want["generated_at"])
                     self.assertEqual(o, want, (part, scope, days))
+
+    def test_each_series_adds_up_to_the_headline_it_is_drawn_under(self):
+        b = views.growth_overview(self.seeded())
+        for part in ("scopes", "live"):
+            for scope in server.SCOPES:
+                for days, o in b[part][scope].items():
+                    k = {x["key"]: x for x in o["kpis"]}
+                    w, full = o["window"], min(o["window"]["end"], o["through_day"])
+                    n = lambda key, end: sum(v for d, v in b["series"][scope][key]   # noqa: E731
+                                             if w["start"] <= d <= end)
+                    for key, kpi in (("visitors", "visitor_days"), ("intent", "intent"),
+                                     ("pageviews", "pageviews"), ("downloads", "downloads")):
+                        self.assertEqual(n(key, w["end"]), k[kpi]["current"], (part, days, key))
+                    if days != "today":            # active hubs: the daily average's own sum
+                        span = (dt.date.fromisoformat(full) - dt.date.fromisoformat(w["start"])).days + 1
+                        self.assertAlmostEqual(n("installs", full) / span,
+                                               k["fleet_mau"]["dau_avg"], delta=0.1001)
 
     def test_a_day_no_app_store_was_read_for_is_left_out_and_never_0(self):
         b = views.growth_overview(self.seeded())
@@ -151,7 +175,7 @@ class TestGrowthOverview(Base):
         size = len(packed(views.growth_overview(self.cfg())))
         self.assertGreater(size, 200 * 1024)          # a store with something in it
         # Of the 1 MiB Pill allows, with all seven app stores read every day for two years.
-        self.assertLess(size, 750 * 1024)
+        self.assertLess(size, 850 * 1024)
 
     def test_empty_store(self):
         b = views.growth_overview(self.cfg())
@@ -170,24 +194,62 @@ class TestGrowthView(Base):
             with open(os.path.join(HERE, name), encoding="utf-8") as f:
                 self.pages[name] = f.read()
 
-    def test_unique_downloads_are_the_only_download_figure(self):
+    def test_unique_downloads_are_the_only_desktop_download_figure(self):
         for name in ("view/growth.html", "static/index.html"):
-            self.assertRegex(self.pages[name], r'data-series="downloads"[^>]*>Unique downloads<')
-            self.assertRegex(self.pages[name], r'<h2 id="(gr-)?dl-h">Unique downloads</h2>')
+            self.assertRegex(self.pages[name], r'<h2 id="(gr-)?dl-h">Desktop downloads</h2>')
+            self.assertRegex(self.pages[name], r'<h2 id="(gr-)?app-h">Mobile app downloads</h2>')
+        for name in ("view/growth.html", "static/app.js"):
+            self.assertIn('downloads: { label: "Desktop downloads"', self.pages[name], name)
+            self.assertIn('app_downloads: { label: "Mobile app downloads"', self.pages[name], name)
         for name, page in self.pages.items():
             for gone in ("Confirmed", "Fetches", "Unique, up to", "Up to ", "unique_max",
                          "total_downloads", "downloads_by_source"):
                 self.assertNotIn(gone, page, name)
 
+    def section(self, name, first, after):
+        page = self.pages[name]
+        return page[page.index(f"function {first}("):page.index(f"function {after}(")]
+
     def test_the_download_cards_read_only_what_the_dataset_has(self):
         m = views.growth_overview(self.seeded())["live"]["public"]["today"]["metrics"]
         for name in ("view/growth.html", "static/app.js"):
-            page = self.pages[name]
-            card = page[page.index("function renderDownloads("):page.index("function renderFleet(")]
+            card = self.section(name, "renderDownloads",
+                                "renderWebsite" if name.startswith("view") else "renderFleet")
             self.assertIn("dl.unique_downloads", card, name)
             self.assertLessEqual(set(re.findall(r"\bdl\.(\w+)", card)), set(m["downloads"]), name)
             self.assertLessEqual(set(re.findall(r"\bf\.(\w+)", card)), set(m["fleet"]), name)
+            # The mobile app is its stores' own count: no click and no GitHub file is near it.
+            apps = self.section(name, "renderApps", "renderDownloads")
+            total = apps[:re.search(r"(const|var) clicks = ", apps).start()]
+            self.assertIn("a.total", total, name)
+            self.assertNotRegex(total, r"clicks|github|unique_downloads", name)
+            self.assertLessEqual(set(re.findall(r"\ba\.(\w+)", total)), set(m["app_downloads"]), name)
+            self.assertLessEqual(set(re.findall(r"\bs\.(\w+)", total)),
+                                 set(m["app_downloads"]["stores"][0]), name)
 
+    def test_both_pages_have_the_same_tiles_places_and_metrics(self):
+        def labels(page, opening):
+            block = page[page.index(opening):]
+            return re.findall(r'(\w+): \{ label: "([^"]+)"', block[:block.index("};")])
+        view, app, html = (self.pages[n] for n in ("view/growth.html", "static/app.js",
+                                                   "static/index.html"))
+        self.assertEqual(labels(view, "const METRICS = {"), labels(app, "var METRICS = {"))
+        self.assertEqual(re.findall(r'\{ metric: "(\w+)", kpi: "(\w+)", label: "([^"]+)" \}', view),
+                         re.findall(r'\["(\w+)", "(\w+)", "([A-Z][^"]+)"\]',
+                                    app[app.index("var HEADS"):app.index("var state")]))
+        tabs = re.compile(r'data-tab="(\w+)"[^>]*>(.+?)</button>')
+        self.assertEqual(tabs.findall(view), tabs.findall(html))
+        self.assertEqual(len(tabs.findall(view)), 5)
+        # Every metric a page can draw is in the dataset, but the curve drawn from the cohorts.
+        b = views.growth_overview(self.seeded())
+        have = set(b["series"]["public"]) | set(b["app_series"]) | {"retention"}
+        self.assertLessEqual({k for k, _l in labels(view, "const METRICS = {")}, have)
+
+    def test_the_view_keeps_to_kit_2(self):
+        page = self.pages["view/growth.html"]
+        self.assertNotRegex(page, r"#[0-9a-fA-F]{3,8}\b(?=[;\s])(?<!&#)|rgba?\(|box-shadow|gradient\(")
+        self.assertNotRegex(page, r"<h1|position:\s*fixed|100vh|https?://|navigator\.clipboard")
+        self.assertNotRegex(page, r"\son[a-z]+=\"|pill\.ui\.(tabs|groupedList|splitButton|ago)\b")
 
     def test_the_x_card_reads_only_what_the_dataset_has(self):
         o = views.growth_overview(self.seeded())["live"]["public"]["today"]

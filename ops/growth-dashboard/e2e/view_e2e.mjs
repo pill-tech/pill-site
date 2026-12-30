@@ -1,19 +1,20 @@
-// The Growth View (view/growth.html) in Pill's own runtime: its linter, then the page drawn at the widths
-// a View is seen at, in Dark and Light, with every download and X figure on it held to the dataset's. Run it in
-// a disposable sandbox or CI VM (it downloads Chromium), after a change to the View or before publishing
-// one. PILL is a checkout of pill-tech/pill:
+// The Growth View (view/growth.html) in Pill's own runtime: its linter, then every place of the page drawn at
+// the widths a View is seen at, in Dark and Light, each figure held to the dataset's, and each tile, tab, key and
+// choice tried. Run it in a disposable sandbox or CI VM (it downloads Chromium), after a change to the View or
+// before publishing one. PILL is a checkout of pill-tech/pill, with `solid-js` and `@pill/sync` (its
+// pill/client/sync/src) in pill/client/app/node_modules:
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --view-data /tmp/view.json
 //   npm i --no-save puppeteer@26.0.0 esbuild@0.25.0
 //   PILL=../pill DATA=/tmp/view.json node ops/growth-dashboard/e2e/view_e2e.mjs
-// And once more on `--mode launch`: days with no history, the X account read once.
+// And once more on `--mode launch`: days with no history, the X account read once, a store still to report.
 // DATA is {overview, report?}: what `views.py growth_overview` prints, and a report action's answer. Env:
-// HTML (the page to draw, view/growth.html by default), OUT (<os tmpdir>/pill-growth-view) for pictures.
+// HTML (the page to draw, view/growth.html by default), OUT (<os tmpdir>/pill-growth-view) for pictures, JOBS (4)
+// browsers at once, RUNTIME a runtime.js built before (with its frame.html beside it) in place of PILL.
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import esbuild from "esbuild";
 import puppeteer from "puppeteer";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -21,56 +22,67 @@ const APP = path.resolve(process.env.PILL || "../pill", "pill/client/app");
 const HTML = fs.readFileSync(process.env.HTML || path.join(HERE, "../view/growth.html"), "utf8");
 const DATA = JSON.parse(fs.readFileSync(process.env.DATA, "utf8"));
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-view"));
-const WIDTHS = [960, 700, 390, 340];
+const WIDTHS = [960, 700, 390, 340], MODES = ["dark", "light"], TABS = ["overview", "downloads", "acquisition", "fleet", "social"];
+const PREFS = "growth_view_prefs_v1";
 fs.mkdirSync(OUT, { recursive: true });
 
 let passed = 0, failed = 0;
 function check(name, ok, detail) {
   if (ok) { passed++; console.log("ok   " + name); }
-  else { failed++; console.log("FAIL " + name + (detail !== undefined ? "  " + JSON.stringify(detail).slice(0, 600) : "")); }
+  else { failed++; console.log("FAIL " + name + (detail !== undefined ? "  " + JSON.stringify(detail).slice(0, 900) : "")); }
 }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The app's runtime as it is, and a page that stands in for the app around it.
-const runtime = (await esbuild.build({
-  entryPoints: [path.join(APP, "src/sidebar-pages/index.ts")], bundle: true, write: false, format: "esm", target: "esnext",
-  plugins: [{ name: "raw", setup(b) {
-    b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: path.join(a.resolveDir, a.path.slice(0, -4)), namespace: "raw" }));
-    b.onLoad({ filter: /.*/, namespace: "raw" }, (a) => ({ contents: fs.readFileSync(a.path, "utf8"), loader: "text" }));
-  } }],
-})).outputFiles[0].text;
+async function build() {
+  const { default: esbuild } = await import("esbuild");
+  return (await esbuild.build({
+    entryPoints: [path.join(APP, "src/sidebar-pages/index.ts")], bundle: true, write: false, format: "esm", target: "esnext",
+    plugins: [{ name: "raw", setup(b) {
+      b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: path.join(a.resolveDir, a.path.slice(0, -4)), namespace: "raw" }));
+      b.onLoad({ filter: /.*/, namespace: "raw" }, (a) => ({ contents: fs.readFileSync(a.path, "utf8"), loader: "text" }));
+    } }],
+  })).outputFiles[0].text;
+}
+const RUNTIME = process.env.RUNTIME && path.resolve(process.env.RUNTIME);
+const runtime = RUNTIME ? fs.readFileSync(RUNTIME, "utf8") : await build();
+const FRAME = fs.readFileSync(RUNTIME ? path.join(path.dirname(RUNTIME), "frame.html") : path.join(APP, "public/sandbox/frame.html"));
 const face = (family, file, weight) => `@font-face{font-family:"${family}";src:url(data:font/woff2;base64,${fs.readFileSync(path.join(HERE, "../static/fonts", file)).toString("base64")}) format("woff2");font-weight:${weight}}`;
 const FONTS = face("Instrument Sans", "InstrumentSans-latin.woff2", "400 700") + face("JetBrains Mono", "JetBrainsMono-latin.woff2", "100 800");
-const HOST = `<!doctype html><meta charset="utf-8"><style>body{margin:0}#stage{height:800px}iframe{display:block;border:0;width:100%;height:100%}</style><div id="stage"></div>
+const HOST = `<!doctype html><meta charset="utf-8"><style>body{margin:0}#stage{height:844px}iframe{display:block;border:0;width:100%;height:100%}</style><div id="stage"></div>
 <script type="module">
-import { mountPage, lintPage, kitCss } from "/runtime.js";
+import { mountPage, lintPage, kitNeeded, kitCss } from "/runtime.js";
 window.lint = lintPage;
+window.kit = kitNeeded;
 window.start = (o) => {
   const said = window.said = { ready: false, faults: [], runs: [] };
-  const dataset = { name: "growth_overview", state: "fresh", data: o.overview };
+  const dataset = { name: "growth_overview", state: "fresh", ...o.envelope, data: o.overview };
   const host = { actions: {
     cached: () => dataset, subscribe: () => () => {},
-    run: (name) => { said.runs.push(name); return name === "growth_investor_report" ? { state: "ran", data: o.report } : { state: "fresh", dataset: name, bytes: 1, ms: 1 }; },
+    run: (name) => { said.runs.push(name);
+      return name === "growth_investor_report" ? { state: "ran", data: o.report }
+        : name === "growth_sync" ? { state: "ran", data: { status: 200, sync: { sources_ok: 3, sources: [{ name: "wae", status: "ok" }, { name: "bing", status: "skipped" }] }, bundle: o.overview } }
+        : { state: "fresh", dataset: name, bytes: 1, ms: 1 }; },
   }, toast: () => null, clipboard: { write: () => true } };
-  window.mount = mountPage({ parent: document.getElementById("stage"), html: o.html, kitCss, fontCss: o.fonts, host, theme: o.theme, memberStore: false, pageAuth: false,
+  window.mount = mountPage({ parent: document.getElementById("stage"), html: o.html, kitCss, fontCss: o.fonts, host, theme: o.theme, memberStore: false, pageAuth: false, localStorage: o.prefs,
     onReady: () => { said.ready = true; }, onFault: (f) => said.faults.push(f) }, { doc: document, win: window });
 };
 </script>`;
 const server = http.createServer((req, res) => {
   const send = (type, body) => { res.writeHead(200, { "content-type": type }); res.end(body); };
   if (req.url === "/runtime.js") return send("text/javascript", runtime);
-  if (req.url === "/sandbox/frame.html") return send("text/html", fs.readFileSync(path.join(APP, "public/sandbox/frame.html")));
+  if (req.url === "/sandbox/frame.html") return send("text/html", FRAME);
   return send("text/html", HOST);
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
-const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 
-async function open(width, mode, overview = DATA.overview) {
+async function open(browser, width, mode, { overview = DATA.overview, prefs = {}, envelope = {} } = {}) {
   const page = await browser.newPage();
   const phone = width < 600;
   await page.setViewport({ width, height: 844, deviceScaleFactor: 2 });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.start);
-  await page.evaluate((o) => window.start(o), { html: HTML, fonts: FONTS, overview, report: DATA.report,
+  await page.evaluate((o) => window.start(o), { html: HTML, fonts: FONTS, overview, report: DATA.report, envelope, prefs: { [PREFS]: JSON.stringify(prefs) },
     theme: { mode, frame: phone ? "phone" : "desk", pointer: phone ? "coarse" : "fine", safeB: 0, kb: 0 } });
   await page.waitForFunction(() => window.said.ready || window.said.faults.length, { timeout: 15000 });
   const frame = page.frames().find((f) => f.url().includes("/sandbox/frame.html"));
@@ -78,189 +90,381 @@ async function open(width, mode, overview = DATA.overview) {
   return { page, frame };
 }
 
-// The whole page in one picture: the frame made as tall as what it holds. And, with `part`, that part alone.
-async function shoot(page, frame, name, part) {
-  await page.evaluate(() => { document.getElementById("stage").style.height = "800px"; });
-  const h = await frame.evaluate(() => document.documentElement.scrollHeight);
+// The whole page in one picture: the frame made as tall as what it holds.
+async function shoot(page, frame, name) {
+  const h = await frame.evaluate(() => { document.getElementById("gr-canvas").getAnimations({ subtree: true }).forEach((a) => a.finish()); return document.documentElement.scrollHeight; });
   await page.evaluate((px) => { document.getElementById("stage").style.height = px + "px"; }, h);
-  await new Promise((r) => setTimeout(r, 200));
+  await sleep(200);
   await page.screenshot({ path: path.join(OUT, name + ".png"), fullPage: true });
-  if (!part) return;
-  const clip = await frame.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; }, part);
-  await page.screenshot({ path: path.join(OUT, name + "-x.png"), clip });
+  await page.evaluate(() => { document.getElementById("stage").style.height = "844px"; });
 }
-
-// Every place the View gives a download figure.
-const look = (frame) => frame.evaluate(() => {
-  const text = (n) => (n ? n.textContent.replaceAll("\u00a0", " ").trim() : null), $ = (id) => document.getElementById(id);
-  const kpi = [...document.querySelectorAll(".gr-kpi")].find((k) => text(k.querySelector(".gr-kpi-lbl")) === "Unique downloads");
-  const step = [...document.querySelectorAll("#gr-funnel li")].find((li) => text(li.querySelector("b")) === "Downloads");
-  const bars = (id) => [...document.querySelectorAll(`#${id} .gr-bar-row`)].map((li) => text(li.querySelector("b")) + " " + text(li.querySelector(".gr-bar-val"))).join("|");
-  const cut = [kpi, $("gr-trend-b"), document.querySelector("article[aria-labelledby=gr-dl-h]")].flatMap((n) => (n ? [...n.querySelectorAll("*")] : []))
-    .concat([...document.querySelectorAll(".gr-kpi-lbl, .gr-kpi-sub")]).filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === "hidden" && text(n)).map((n) => n.className + ": " + text(n));
-  return {
-    kpi: kpi && ["val", "delta", "sub"].map((c) => text(kpi.querySelector(".gr-kpi-" + c)) || ""),
-    tab: text(document.querySelector('#gr-seg-b [data-series="downloads"]')), chart: text($("gr-total-b")), readout: text(document.querySelector("#gr-chart-b .u-chart-readout")),
-    funnel: step && [text(step.querySelector(".gr-bar-lbl > span")), text(step.querySelector(".gr-bar-val"))],
-    card: [text($("gr-dl-h")), text($("gr-dl-total"))], os: bars("gr-by-os"), arch: bars("gr-by-arch"), format: bars("gr-by-format"), tarball: text($("gr-tarball")),
-    github: [text($("gr-gh-files-total")), bars("gr-gh-files")], stores: [...document.querySelectorAll("#gr-stores-apart > .gr-group-h")].map((g) => [...g.children].map(text).join("|")),
-    intent: text([...document.querySelectorAll(".gr-kpi")].find((k) => text(k.querySelector(".gr-kpi-lbl")) === "Download intent (website)").querySelector(".gr-kpi-sub")), ink: ["gr-by-os", "gr-gh-files"].map((id) => { const f = document.querySelector(`#${id} .gr-fill`); return f && getComputedStyle(f).backgroundColor; }), labels: [...document.querySelectorAll(".gr-kpi-lbl")].map(text), page: document.body.innerText,
-    over: document.documentElement.scrollWidth - innerWidth, cut,
-  };
-});
-
-// Every place it gives the X account's, and how the KPI tiles fill their rows.
-const lookX = (frame) => frame.evaluate(() => {
-  const text = (n) => (n ? n.textContent.trim() : null), $ = (id) => document.getElementById(id), box = (n) => n.getBoundingClientRect();
-  const kpi = [...document.querySelectorAll(".gr-kpi")].find((k) => text(k.querySelector(".gr-kpi-lbl")) === "X followers"), rows = {};
-  document.querySelectorAll(".gr-kpi").forEach((k) => { const r = (rows[Math.round(box(k).top)] ||= { n: 0, right: 0 }); r.n++; r.right = Math.max(r.right, box(k).right); });
-  const card = document.querySelector("section[aria-labelledby=gr-x-h]");
-  return {
-    kpi: kpi && ["val", "delta", "sub"].map((c) => text(kpi.querySelector(".gr-kpi-" + c)) || ""),
-    facts: [...document.querySelectorAll("#gr-x-facts > div")].map((d) => [...d.children].map(text).join("|")), synced: text($("gr-x-synced")),
-    engagements: text($("gr-x-engagements")), kinds: [...document.querySelectorAll("#gr-x-kinds > li")].map((li) => (li.querySelector("b") ? text(li.querySelector("b")) + " " + text(li.querySelector(".gr-bar-val")) : text(li))).join("|"),
-    share: [...document.querySelectorAll("#gr-x-kinds .gr-fill")].map((f) => Math.round(100 * box(f).width / box(f.parentNode).width)),
-    promoted: $("gr-x-promoted-wrap").hidden ? "" : text($("gr-x-promoted")), foot: text($("gr-foot-run").lastElementChild), a: text($("gr-total-a")), b: text($("gr-total-b")),
-    drawn: ["a", "b"].map((s) => document.querySelectorAll(`#gr-chart-${s} svg path`).length), said: text($("gr-chart-b")),
-    rows: Object.values(rows).map((r) => r.n), short: Object.values(rows).map((r) => Math.round(box($("gr-kpis")).right - r.right)),
-    // Where the last tile's change starts, beside the second tile's text: alone in its row, it keeps the columns.
-    column: (() => { const k = document.querySelectorAll(".gr-kpi"); return Math.round(box(k[8].querySelector(".gr-kpi-delta")).left - box(k[1].querySelector(".gr-kpi-lbl")).left); })(),
-    // One chart's top beside the other's, where they are side by side.
-    charts: (() => { const [a, b] = ["a", "b"].map((s) => box($("gr-chart-" + s))); return a.left === b.left ? 0 : Math.round(a.top - b.top); })(),
-    // Each fact's top beside its figure's: tiles of one row have their figures on one line.
-    level: [...document.querySelectorAll(".gr-fact")].filter((f) => f.offsetParent).map((f) => Math.round(box(f.querySelector("dd")).top - box(f).top)),
-    cut: [...card.querySelectorAll("*")].filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX === "hidden" && text(n)).map((n) => n.className + ": " + text(n)),
-  };
-});
 const press = (frame, sel) => frame.evaluate((s) => document.querySelector(s).click(), sel);
+const pick = (frame, id, value) => frame.evaluate((i, v) => { const n = document.getElementById(i); n.value = v; n.dispatchEvent(new Event("change")); }, id, value);
+const said = (page) => page.evaluate(() => ({ ...window.said, ...window.mount.diagnostics() }));
 
-// What the dataset says of one window, in the View's words.
-const num = (n) => new Intl.NumberFormat("en-US").format(n);
-const OS = { macos: "macOS", linux: "Linux", windows: "Windows" };
-function told(o) {
-  const dl = o.metrics.downloads, f = o.metrics.fleet, total = num(dl.unique_downloads);
-  const brew = dl.homebrew_downloads ? num(dl.homebrew_downloads) + " via Homebrew" : "";
-  const words = (...w) => w.filter(Boolean).join(" · "), list = (key, by) => dl[key].map((x) => `${(by === "os" && OS[x.os]) || x[by] || "unknown"} ${num(x.downloads)}`).join("|");
-  return { total, brew, sub: words("Daily unique sum", brew), card: words("Total " + total, brew), os: list("by_os", "os"), arch: list("by_arch", "arch"), format: list("by_format", "format"),
-    tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `${num(dl.github_release_downloads)} · not in total|${list("github_release_by_os", "os")}`,
-    stores: o.metrics.website.store_clicks.map((s) => `${s.store} clicks ${s.via}|${num(s.clicks)} · not in total`).join(), intent: `${num(o.metrics.website.install_command_copies)} copies · ${num(o.metrics.website.download_clicks)} desktop /dl · ` };
-}
-// And of the X account. A count nobody read is a dash; how it moved says from which day.
-const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const known = (n) => (n === null ? "—" : num(n)), day = (d) => `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1]}`, eve = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
-const uae = (iso) => { const u = new Date(Date.parse(iso) + 4 * 36e5).toISOString(); return `${day(u.slice(0, 10))} ${u.slice(11, 16)} UAE`; };
-const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + num(Math.abs(n));
-const moved = (n, from, start, words) => (n === null ? "" : `${sign(n)} ${from === eve(start) ? words : "since " + day(from)}`);
-function toldX(o) {
-  const x = o.metrics.discovery.x, k = o.kpis.find((i) => i.key === "x_followers"), words = o.days === "today" ? "today" : "in window";
-  const sub = !k.day ? "" : o.days === "today" && k.day !== o.today ? "Not synced today" : [moved(k.gained, k.gained_from, o.window.start, words), k.gained_live ? moved(k.gained_live, k.live_from, o.today, "today") : ""].filter(Boolean).join(" · ") || "Counting since " + day(k.day);
-  const kinds = [["Likes", x.likes], ["Replies", x.replies], ["Reposts", x.reposts], ["Bookmarks", x.bookmarks]].filter((r) => r[1] !== null);
-  const at = o.x_live.captured_at ? uae(o.x_live.captured_at) : null;
-  return { value: known(k.current), sub, synced: at ? "Last synced " + at : "Not synced yet", foot: "X (@pilldotdev) " + (at || "not synced yet"),
-    facts: [`Followers|${known(k.current)}|${sub}`, `Posts|${known(o.x_live.posts_total)}|${moved(x.posts_total_gained, x.posts_total_from, o.window.start, words)}`,
-      `Impressions|${known(x.impressions)}|Content${x.content_days < o.window.days ? ` · ${x.content_days} of ${o.window.days} days` : ""}`, `Profile visits|${known(x.profile_visits)}|${x.new_follows === null ? "" : num(x.new_follows) + " new follows"}`],
-    engagements: "Total " + known(x.engagements), kinds: kinds.map((r) => `${r[0]} ${num(r[1])}`).join("|") || "No snapshot in this window", promoted: x.promoted_impressions > 0 ? num(x.promoted_impressions) + " · not in Content" : "",
-    share: kinds.map((r) => (r[1] ? Math.max(2, (100 * r[1]) / (x.engagements || Math.max(...kinds.map((i) => i[1])))) : 0)),
-    net: (o.days === "today" ? "Today " : "Net ") + (k.gained === null ? "—" : sign(k.gained)) };
-}
-const sameX = (v, t) => v.kpi[0] === t.value && v.kpi[2] === t.sub && v.synced === t.synced && v.facts.join() === t.facts.join() && v.engagements === t.engagements && v.kinds === t.kinds && v.promoted === t.promoted && v.share.length === t.share.length && v.share.every((s, i) => Math.abs(s - t.share[i]) <= 1) && v.foot === t.foot;
-const REQUESTS = /\bFetches\b|Confirmed|Up to |, up to/;             // how a count of requests was once named
-const month = told(DATA.overview.scopes.public["30"]), now = DATA.overview.live.public.today, today = told(now);
-for (const mode of ["dark", "light"]) {
-  for (const width of WIDTHS) {
-    const name = `${mode} ${width}`;
-    const { page, frame } = await open(width, mode);
-    if (mode === "dark" && width === WIDTHS[0]) {
-      const found = await page.evaluate((h) => window.lint(h), HTML);
-      check("Pill's linter: 0 findings", found.length === 0, found);
-    }
-    const v = await look(frame);
-    check(`${name}: the headline is unique downloads`, v.kpi && v.kpi[0] === month.total && v.kpi[2] === month.sub, v.kpi);
-    check(`${name}: chart, funnel and card give the same figure`, v.tab === "Unique downloads" && v.chart === `Total ${month.total}` && (v.readout === null ? month.total === "0" : /Unique downloads/.test(v.readout)) &&
-      v.funnel.join("|") === `Unique downloads|${month.total}` && v.card.join("|") === `Unique downloads|${month.card}`, v);
-    check(`${name}: the splits are the dataset's`, v.os === month.os && v.arch === month.arch && v.format === month.format && v.tarball.startsWith(month.tarball), v);
-    check(`${name}: GitHub's files stay apart, a tone back`, v.github.join("|") === month.github && (!v.ink[0] || !v.ink[1] || v.ink[0] !== v.ink[1]), [v.github, v.ink]);
-    check(`${name}: App Store clicks stand apart, and intent is desktop alone`, month.stores.startsWith("App Store clicks /dl/ios|") && v.stores.join() === month.stores && v.intent.startsWith(month.intent), [v.stores, v.intent, month.stores, month.intent]);
-    check(`${name}: no count of requests`, !REQUESTS.test(v.page), v.page.match(REQUESTS));
-    check(`${name}: the other KPIs as they were`, v.labels.join("|") === "Visitor-days|Pageviews|Download intent (website)|Unique downloads|Monthly active installs|GitHub stars|X followers|Remote hubs, monthly|Hub D30 retention", v.labels);
-    check(`${name}: the page fits, and no KPI or download text is cut`, v.over <= 0 && v.cut.length === 0, [v.over, v.cut]);
-    const x = await lookX(frame), mx = DATA.overview.scopes.public["30"], tx = toldX(mx);
-    check(`${name}: X is the dataset's in the headline, the card and the footer`, sameX(x, tx) && x.cut.length === 0, [x, tx]);
-    check(`${name}: figures in a row of facts are level`, x.level.length === 12 && new Set(x.level).size === 1, x.level);
-    check(`${name}: KPI tiles fill every row`, x.rows.join() === (width > 600 ? "3,3,3" : "2,2,2,2,1") && x.short.every((d) => Math.abs(d) <= 1) && (width > 600 || Math.abs(x.column) <= 1), [x.rows, x.short, x.column]);
-    await shoot(page, frame, `view-${mode}-${width}`, "section[aria-labelledby=gr-x-h]");
-
-    await press(frame, '#gr-seg-a [data-series="x_impressions"]');
-    await press(frame, '#gr-seg-b [data-series="x_followers"]');
-    const c = await lookX(frame), read = DATA.overview.series.public.x_followers.filter((p) => p[0] >= mx.window.start && p[0] <= mx.window.end).pop();
-    check(`${name}: X charts sum impressions and give followers' net change`, c.a === "Total " + known(mx.metrics.discovery.x.impressions) && c.b === tx.net &&
-      c.charts === 0 && (read ? c.drawn[1] > 0 : c.said === "No snapshot in this window"), [c, read]);
-    await shoot(page, frame, `view-x-${mode}-${width}`);
-    await press(frame, '#gr-seg-a [data-series="pageviews"]');
-    await press(frame, '#gr-seg-b [data-series="downloads"]');
-
-    await press(frame, '#gr-period [data-days="today"]');
-    const t = await look(frame), y = now.kpis.find((k) => k.key === "downloads").previous;
-    check(`${name}: Today has yesterday beside it`, t.kpi.join("|") === [today.total, `Yesterday ${y === null ? "—" : num(y)}`, today.brew].join("|") && t.chart === `Today ${today.total}` &&
-      t.card[1] === today.card && t.os === today.os && t.over <= 0, t);
-    const n = await lookX(frame), yx = now.kpis.find((k) => k.key === "x_followers").previous;
-    check(`${name}: Today has X's own yesterday, and unknown is no 0`, sameX(n, toldX(now)) && n.kpi[1] === `Yesterday ${known(yx)}` && n.cut.length === 0, [n, toldX(now)]);
-    await shoot(page, frame, `view-today-${mode}-${width}`);
-    await press(frame, '#gr-period [data-days="30"]');
-
-    if (DATA.report) {
-      await press(frame, "#gr-toggle-report");
-      await frame.waitForFunction(() => !document.getElementById("gr-r-md").hidden, { timeout: 5000 });
-      const md = await frame.evaluate(() => document.getElementById("gr-r-md").textContent);
-      check(`${name}: the investor report gives the same figure`, md.includes(`| Unique downloads | ${month.total} |`) && md.includes(`**Downloads**: ${month.total} (unique downloads, `) && !REQUESTS.test(md), md.slice(0, 900));
-    }
-    const said = await page.evaluate(() => ({ ...window.said, ...window.mount.diagnostics() }));
-    check(`${name}: no error, no needless reload`, !said.faults.length && !said.errors.length && said.runs.join() === (DATA.report ? "growth_investor_report" : ""), said);
-    await page.close();
-  }
-}
-
-// A dataset from before unique downloads (it counted requests), the App Store or the X account: still drawn, and read again as
-// the View opens.
-const each = (o, change) => { for (const set of [o.scopes, o.live]) for (const scope of Object.values(set)) for (const w of Object.values(scope)) change(w); return o; };
-for (const [what, change] of [["unique downloads", (o) => { delete o.metrics.downloads.unique_downloads; }],
-  ["the App Store's clicks", (o) => { delete o.metrics.website.store_clicks; }],
-  ["the X account", (o) => { delete o.metrics.discovery.x; delete o.x_live; o.kpis = o.kpis.filter((k) => k.key !== "x_followers"); }]]) {
-  const { page, frame } = await open(960, "dark", each(structuredClone(DATA.overview), change));
-  await page.waitForFunction(() => window.said.runs.length > 0, { timeout: 5000 }).catch(() => {});
-  const said = await page.evaluate(() => ({ ...window.said, ...window.mount.diagnostics() }));
-  check(`a dataset from before ${what} is refreshed on opening`, said.runs.join() === "growth_overview" && !said.faults.length && !said.errors.length && (await look(frame)).kpi, said);
-  await page.close();
-}
-
-// Between the widths above, one chart's header takes a second line before the other's.
-for (const width of [920, 900, 880, 800]) {
-  const { page, frame } = await open(width, "dark");
-  const heads = await frame.evaluate(() => ["a", "b"].map((s) => document.getElementById("gr-total-" + s).getBoundingClientRect().top - document.getElementById("gr-seg-" + s).getBoundingClientRect().bottom > 0));
-  check(`${width}: the charts are level`, (await lookX(frame)).charts === 0, heads);
-  if (width === 900) await shoot(page, frame, "view-dark-900");
-  await page.close();
-}
-
-// Nobody has read the X account yet: dashes, and every row still full.
-{
-  const none = each(structuredClone(DATA.overview), (o) => {
-    for (const part of [o.metrics.discovery.x, o.x_live, o.kpis.find((k) => k.key === "x_followers")]) for (const k of Object.keys(part)) if (!["key", "label", "kind", "handle"].includes(k)) part[k] = k === "content_days" ? 0 : null;
+// --- What the page says ------------------------------------------------------------------------
+const look = (frame) => frame.evaluate(() => {
+  const text = (n) => (n ? n.textContent.replaceAll("\u00a0", " ").trim() : null), $ = (id) => document.getElementById(id), box = (n) => n.getBoundingClientRect();
+  const parts = (n) => (n ? [...n.querySelectorAll(".gr-parts > span")].map((s) => text(s).replace(/^· /, "").trim()).join(" · ") : null);
+  const bars = (id) => [...document.querySelectorAll(`#${id} > li`)].map((li) => (li.querySelector(".gr-bar-lbl") ? [...li.querySelector(".gr-bar-lbl").childNodes].filter((c) => c.nodeType === 3).map((c) => c.data).join("") + " " + text(li.querySelector(".gr-bar-val")) : text(li))).join("|");
+  const rows = (id) => [...document.querySelectorAll(`#${id} tbody tr`)].map((tr) => [...tr.children].map(text).join("|"));
+  const tiles = {}, tops = { "gr-heads": {}, "gr-pulse": {} };
+  document.querySelectorAll(".gr-pick-me").forEach((b) => {
+    tiles[b.dataset.metric] = { label: text(b.querySelector(".gr-lbl")), val: text(b.querySelector(".gr-val")), delta: text(b.querySelector(".gr-delta")), sub: parts(b.querySelector(".gr-sub")), on: b.getAttribute("aria-pressed") === "true",
+      spark: b.querySelector(".gr-spark") ? b.querySelectorAll(".gr-spark svg path").length : null };
+    const at = Math.round(box(b).top); (tops[b.parentNode.id][at] ||= []).push(Math.round(box(b).right));
   });
-  for (const s of Object.values(none.series)) s.x_followers = s.x_impressions = [];
-  for (const width of WIDTHS) {
-    const { page, frame } = await open(width, "dark", none);
-    const v = await lookX(frame);
-    check(`no X snapshot, ${width}: dashes, never 0`, sameX(v, toldX(none.scopes.public["30"])) && v.kpi[0] === "—" && v.facts.every((f) => f.includes("|—|")) && v.engagements === "Total —" && !v.promoted && new Set(v.level).size === 1, v);
-    await press(frame, '#gr-seg-b [data-series="x_followers"]');
-    const c = await lookX(frame);
-    check(`no X snapshot, ${width}: the chart says so`, c.b === "Net —" && c.said === "No snapshot in this window", c);
-    if (width === 960 || width === 340) await shoot(page, frame, `view-x-none-${width}`, "section[aria-labelledby=gr-x-h]");
-    await page.close();
-  }
+  const chart = (s) => ({ shown: !$("gr-chart-" + s).hidden, stat: parts($("gr-total-" + s)), said: text($("gr-chart-" + s)), readout: [...$("gr-chart-" + s).querySelectorAll(".u-chart-readout > :not([hidden])")].map(text).join(" "),
+    lines: $("gr-chart-" + s).querySelectorAll("svg path").length, dashed: $("gr-chart-" + s).querySelectorAll("svg path[stroke-dasharray]").length, ticks: [...$("gr-chart-" + s).querySelectorAll("svg text[text-anchor=end]")].map(text), top: $("gr-chart-" + s).hidden ? null : Math.round(box($("gr-chart-" + s)).top) });
+  const facts = (id) => [...document.querySelectorAll(`#${id} > div`)].map((d) => [...d.children].map((n) => parts(n) || text(n)).join("|"));
+  return {
+    tiles, tileRows: Object.fromEntries(Object.entries(tops).map(([id, r]) => [id, Object.values(r).map((x) => x.length)])), tileGap: Object.entries(tops).flatMap(([id, r]) => Object.values(r).map((x) => Math.round(box($(id)).right) - Math.max(...x))),
+    metric: $("gr-metric").value, compare: $("gr-compare").value, picks: ["gr-metric", "gr-compare"].map((id) => text($(id).selectedOptions[0])), a: chart("a"), b: chart("b"),
+    fresh: text($("gr-fresh")), range: parts($("gr-range")), tab: document.querySelector("#gr-tabs [aria-selected=true]").dataset.tab,
+    panels: [...document.querySelectorAll("[role=tabpanel]")].filter((p) => !p.hidden).map((p) => p.id.slice(5)), snapshot: !$("gr-snapshot").hidden, unsynced: !$("gr-unsynced").hidden,
+    funnel: bars("gr-funnel"), snap: bars("gr-snap-funnel"), mix: [...document.querySelectorAll(".gr-mix-i")].map(text), mixLists: [bars("gr-mix-desktop"), bars("gr-mix-mobile")], mixApart: $("gr-mix-apart").hidden ? "" : parts($("gr-mix-apart")),
+    app: parts($("gr-app-total")), stores: rows("gr-stores"), storeInk: [...document.querySelectorAll("#gr-stores tr")].filter((tr) => tr.querySelector(".gr-fill")).map((tr) => [tr.hasAttribute("data-apart"), getComputedStyle(tr.querySelector(".gr-fill")).backgroundColor]),
+    clicks: facts("gr-clicks"), clicksTotal: parts($("gr-clicks-total")),
+    dl: parts($("gr-dl-total")), os: bars("gr-by-os"), arch: bars("gr-by-arch"), format: bars("gr-by-format"), tarball: parts($("gr-tarball")), github: [parts($("gr-gh-files-total")), bars("gr-gh-files")],
+    ink: ["gr-by-os", "gr-gh-files"].map((id) => { const f = document.querySelector(`#${id} .gr-fill`); return f && getComputedStyle(f).backgroundColor; }),
+    x: { facts: facts("gr-x-facts"), synced: text($("gr-x-synced")), engagements: text($("gr-x-engagements")), kinds: bars("gr-x-kinds"), promoted: $("gr-x-promoted-wrap").hidden ? "" : parts($("gr-x-promoted")), foot: text($("gr-foot-run").lastElementChild),
+      share: [...document.querySelectorAll("#gr-x-kinds .gr-fill")].map((f) => parseFloat(f.style.width)) },
+    engines: rows("gr-engines"), page: document.querySelector(".gr-shell").textContent,
+    heads: Object.fromEntries([...document.querySelectorAll(".gr-tbl")].map((t) => [t.id, [...t.querySelectorAll("th")].map(text).join("|")])),
+  };
+});
+
+// How the open place is laid out: it fits, nothing is cut, figures of a row stand level.
+const layout = (frame) => frame.evaluate(() => {
+  const text = (n) => n.textContent.trim(), box = (n) => n.getBoundingClientRect(), shown = (n) => n.getClientRects().length > 0;
+  const level = (sel, inner) => { const by = {}; document.querySelectorAll(sel).forEach((n) => { const v = n.querySelector(inner); if (shown(n) && v) (by[Math.round(box(n).top)] ||= []).push(Math.round(box(v).top)); }); return Object.values(by).every((t) => Math.max(...t) - Math.min(...t) <= 1); };
+  const heads = [...document.querySelectorAll(".gr-card")].filter(shown).map((c) => Math.round(box(c.querySelector("h2")).left - box(c).left));
+  return {
+    over: document.documentElement.scrollWidth - innerWidth, height: document.documentElement.scrollHeight,
+    cut: [...document.querySelectorAll(".gr-shell *")].filter((n) => shown(n) && n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && ["hidden", "clip"].includes(getComputedStyle(n).overflowX) && text(n) && !n.matches(".u-sr, .gr-actions span")).map((n) => (n.id || n.className) + ": " + text(n).slice(0, 60)),
+    // Words over each other's: a cell's text past its table, a stat past its card.
+    // A card's or a tile's own padding is not theirs either.
+    spill: [...document.querySelectorAll(".gr-card :is(td, th, .gr-stat, dd, .gr-val, .gr-bar-val, .gr-bar-conv), .gr-pick-me :is(.gr-lbl, .gr-val, .gr-delta, .gr-sub)")].filter((n) => shown(n) && !n.matches(".u-sr") && !n.closest(".gr-scroll")).filter((n) => {
+      const r = document.createRange(), host = n.closest(".gr-card, .gr-pick-me"), c = box(host), pad = parseFloat(getComputedStyle(host).paddingRight);
+      r.selectNodeContents(n);
+      const w = r.getBoundingClientRect();
+      return w.width && (w.right > c.right - Math.min(pad, 8) + 1 || w.left < c.left - 10);
+    }).map((n) => text(n).slice(0, 40)),
+    level: level(".gr-head", ".gr-val") && level(".gr-head", ".gr-sub") && level(".gr-beat", ".gr-val") && level(".gr-fact", "dd"), inset: new Set(heads).size <= 1,
+    tracks: [...document.querySelectorAll(".gr-bars")].filter(shown).every((ol) => { const t = [...ol.querySelectorAll(".gr-track")].map((n) => box(n)); return !t.length || (Math.max(...t.map((b) => b.left)) - Math.min(...t.map((b) => b.left)) <= 1 && Math.max(...t.map((b) => b.right)) - Math.min(...t.map((b) => b.right)) <= 1); }),
+    tabs: (() => { const s = box(document.getElementById("gr-tabs")); return [...document.querySelectorAll("#gr-tabs button")].every((b) => box(b).left >= s.left - 1 && box(b).right <= s.right + 1); })(),
+    tap: Math.min(...[...document.querySelectorAll(".gr-top button")].filter(shown).map((b) => Math.round(box(b).height))),
+  };
+});
+
+// --- What the dataset says, in the View's words --------------------------------------------------
+const num = (n) => new Intl.NumberFormat("en-US").format(n), known = (n) => (n === null || n === undefined ? "—" : num(n));
+const one = (n) => (Number.isInteger(n) ? num(n) : n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const pct = (r) => (r === null || r === undefined ? "—" : (r * 100).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%");
+const OS = { macos: "macOS", linux: "Linux", windows: "Windows" }, SHORT = { google_play: "Play", xiaomi: "GetApps", vivo: "vivo", honor: "HONOR", huawei: "Huawei" };
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const day = (d) => `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1]}`, eve = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+const uae = (iso) => { const u = new Date(Date.parse(iso) + 4 * 36e5).toISOString(); return `${day(u.slice(0, 10))} ${u.slice(11, 16)} UAE`; };
+const sign = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + num(Math.abs(n)), words = (...w) => w.filter(Boolean).join(" · ");
+const kpi = (o, key) => o.kpis.find((k) => k.key === key), moved = (n, from, start, w) => (n === null ? "" : `${sign(n)} ${from === eve(start) ? w : "since " + day(from)}`);
+const reach = (a) => (a.through ? "complete to " + day(a.through) : a.last_day ? "reported to " + day(a.last_day) : "awaiting first sync");
+const SERIES = { visitors: "visitors", intent: "intent", downloads: "downloads", app_downloads: "app_downloads", installs: "installs", hubs: "hubs", stars: "stars" };
+const daysOf = (data, o, key) => ({ ...data.series[o.scope], ...data.app_series }[key] || []).filter((p) => p[0] >= o.window.start && p[0] <= o.window.end && p[1] !== null);
+
+function told(o) {
+  const dl = o.metrics.downloads, f = o.metrics.fleet, a = o.metrics.app_downloads, w = o.metrics.website, x = o.metrics.discovery.x, today = o.days === "today", total = num(dl.unique_downloads);
+  const brew = dl.homebrew_downloads ? num(dl.homebrew_downloads) + " via Homebrew" : "", list = (key, by) => dl[key].map((r) => `${(by === "os" && OS[r.os]) || r[by] || "unknown"} ${num(r.downloads)}`).join("|") || "None in this window";
+  const read = a.stores.filter((s) => s.count !== null), inn = read.filter((s) => s.in_total), out = read.filter((s) => !s.in_total), short = (s) => `${SHORT[s.store] || s.label} ${num(s.count)}`;
+  const k = kpi(o, "x_followers"), at = o.x_live.captured_at ? uae(o.x_live.captured_at) : null, xw = today ? "today" : "in window";
+  const xSub = !k.day ? "" : today && k.day !== o.today ? "Not synced today" : words(moved(k.gained, k.gained_from, o.window.start, xw), k.gained_live ? moved(k.gained_live, k.live_from, o.today, "today") : "") || "Counting since " + day(k.day);
+  const kinds = [["Likes", x.likes], ["Replies", x.replies], ["Reposts", x.reposts], ["Bookmarks", x.bookmarks]].filter((r) => r[1] !== null);
+  const store = (s) => { const got = s.last_day || s.count !== null; return got ? `${s.label}${{ ios: "iOS", android: "Android" }[s.platform]} · ${s.in_total ? "first-time" : "may include updates · not in total"}||${known(s.count)}|${known(s.redownloads)}|${known(s.updates)}|${s.last_day ? day(s.last_day) : "—"}` : `${s.label}|awaiting first sync|—|—|—|—`; };
+  const got = (s) => s.last_day || s.count !== null;
+  return { total, dl: words("Daily unique sum " + total, brew), dlSub: words(today ? "" : "Daily unique sum", brew), os: list("by_os", "os"), arch: list("by_arch", "arch"), format: list("by_format", "format"),
+    tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: [`${num(dl.github_release_downloads)} · not in total`, list("github_release_by_os", "os")],
+    app: { val: known(a.total), sub: words(a.total === null ? reach(a) : "", ...inn.map(short), ...out.map((s) => short(s) + " not in total")), head: `First-time ${known(a.total)} · ${a.total !== null && a.through < o.window.start ? "so far" : reach(a)}`, stores: [...a.stores.filter(got), ...a.stores.filter((s) => !got(s))].map(store) },
+    mix: [`Desktop${total}`, `Mobile${known(a.total)}`], mixMobile: inn.map((s) => `${s.label} ${num(s.count)}`).join("|") || reach(a).replace(/^./, (c) => c.toUpperCase()), mixApart: out.length ? words(...out.map((s) => `${s.label} ${num(s.count)}`), "not in total") : "",
+    clicks: w.store_clicks.map((s) => `${s.store} ${s.via}|${num(s.clicks)}`), clicksTotal: `${num(w.store_clicks.reduce((n, s) => n + s.clicks, 0))} clicks · not in total`,
+    intent: `${num(w.install_command_copies)} ${w.install_command_copies === 1 ? "copy" : "copies"} · ${num(w.download_clicks)} desktop /dl · ${pct(w.download_conversion)} conv`,
+    x: { val: known(k.current), sub: xSub, synced: at ? "Synced " + at : "Not synced yet", foot: "X (@pilldotdev) " + (at || "not synced yet"), engagements: "Total " + known(x.engagements), kinds: kinds.map((r) => `${r[0]} ${num(r[1])}`).join("|") || "No snapshot in this window",
+      promoted: x.promoted_impressions > 0 ? num(x.promoted_impressions) + " · not in Content" : "", share: kinds.filter((r) => r[1]).map((r) => (100 * r[1]) / (x.engagements || Math.max(...kinds.map((i) => i[1])))),
+      facts: [`Followers|${known(k.current)}|${xSub}`, `Posts|${known(o.x_live.posts_total)}|${moved(x.posts_total_gained, x.posts_total_from, o.window.start, xw)}`,
+        `Impressions|${known(x.impressions)}|Content${x.content_days < o.window.days ? ` · ${x.content_days} of ${o.window.days} days` : ""}`, `Profile visits|${known(x.profile_visits)}|${x.new_follows === null ? "" : num(x.new_follows) + " new follows"}`],
+      net: (today ? "Today " : "Net ") + (k.gained === null ? "—" : sign(k.gained)) } };
+}
+const sameX = (v, t) => v.tiles.x_followers.val === t.val && v.tiles.x_followers.sub === t.sub && v.x.synced === t.synced && v.x.facts.join() === t.facts.join() && v.x.engagements === t.engagements && v.x.kinds === t.kinds && v.x.promoted === t.promoted &&
+  v.x.share.length === t.share.length && v.x.share.every((s, i) => Math.abs(s - t.share[i]) < 0.1) && v.x.foot === t.foot;
+const sameApp = (v, t) => v.tiles.app_downloads.val === t.app.val && v.tiles.app_downloads.sub === t.app.sub && v.app === t.app.head && v.stores.join() === t.app.stores.join() && v.mixLists[1] === t.mixMobile && v.mixApart === t.mixApart && v.mix[1].startsWith(t.mix[1]);
+const sameDesktop = (v, t) => v.tiles.downloads.val === t.total && v.tiles.downloads.sub === t.dlSub && v.dl === t.dl && v.mix[0].startsWith(t.mix[0]) && v.funnel.includes(`Desktop downloads ${t.total}|`) && v.snap.includes(`Desktop downloads ${t.total}|`) &&
+  v.os === t.os && v.mixLists[0] === t.os && v.arch === t.arch && v.format === t.format && v.tarball.startsWith(t.tarball);
+const REQUESTS = /\bFetches\b|Confirmed|Up to |, up to/;             // how a count of requests was once named
+const LABELS = "Visitors|Desktop downloads|Mobile app downloads|Active hubs|Download intent (website)|GitHub stars|Remote hubs|Hub D30 retention|X followers";
+const month = DATA.overview.scopes.public["30"], live30 = DATA.overview.live.public["30"], now = DATA.overview.live.public.today, T = told(month);
+// What the page's chart says of a metric over a window: its figure, held to the dataset's own days.
+function stat(o, key, data = DATA.overview) {
+  const own = daysOf(data, o, key), sum = own.length ? own.reduce((n, p) => n + p[1], 0) : ["x_impressions", "app_downloads"].includes(key) ? null : 0;
+  return key === "installs" ? "Daily average " + one(kpi(o, "fleet_mau").dau_avg) : key === "x_followers" ? told(o).x.net : key === "retention" ? `Day 30 ${pct(o.metrics.relay.retention.all.d30.rate)}` : (key === "hubs" ? "Hub-days " : "Total ") + known(sum);
 }
 
-await browser.close();
+// --- One width, one mode ---------------------------------------------------------------------------
+async function whole(browser, mode, width) {
+  const name = `${mode} ${width}`, { page, frame } = await open(browser, width, mode);
+  const v = await look(frame);
+  check(`${name}: opens on Overview, 30 full days, desktop downloads in the chart`, v.tab === "overview" && v.panels.join() === "overview" && v.metric === "downloads" && v.tiles.downloads.on && Object.values(v.tiles).filter((t) => t.on).length === 1, [v.tab, v.panels, v.metric]);
+  check(`${name}: nine figures, by their names`, Object.values(v.tiles).map((t) => t.label).join("|") === LABELS, Object.values(v.tiles).map((t) => t.label));
+  check(`${name}: desktop downloads are the same unique downloads everywhere`, sameDesktop(v, T) && v.a.stat.startsWith("Total " + T.total), [v.tiles.downloads, v.dl, v.funnel, v.mix, v.os, v.a.stat, T]);
+  check(`${name}: mobile app downloads are the stores' own, everywhere`, sameApp(v, T), [v.tiles.app_downloads, v.app, v.stores, v.mixLists[1], v.mixApart, T.app]);
+  check(`${name}: what is in no total is a tone back`, v.storeInk.length && new Set(v.storeInk.map(String)).size === new Set(v.storeInk.map((s) => s[0])).size && (!v.ink[0] || !v.ink[1] || v.ink[0] !== v.ink[1]), [v.storeInk, v.ink]);
+  check(`${name}: GitHub's files and store clicks stand apart`, v.github.join() === T.github.join() && v.clicks.join() === T.clicks.join() && v.clicksTotal === T.clicksTotal && v.tiles.intent.sub === T.intent, [v.github, v.clicks, v.clicksTotal, v.tiles.intent.sub, T.intent]);
+  check(`${name}: X is the dataset's in the tile, the card and the footer`, sameX(v, T.x), [v.tiles.x_followers, v.x, T.x]);
+  check(`${name}: no count of requests, no figure never read as 0`, !REQUESTS.test(v.page) && !/undefined|NaN|null/.test(v.page), v.page.match(/.{30}(undefined|NaN|null).{10}/));
+  check(`${name}: the other headlines`, v.tiles.visitors.val === num(kpi(month, "visitor_days").current) && v.tiles.installs.val === known(kpi(month, "fleet_mau").current) && v.tiles.installs.sub.endsWith(`${one(kpi(month, "fleet_mau").dau_avg)} avg/d`) &&
+    v.tiles.hubs.val === known(kpi(month, "remote_mau").current) && v.tiles.retention.val === pct(kpi(month, "hub_d30").current) && v.tiles.stars.val === known(kpi(month, "stars").current), v.tiles);
+  const p = month.previous_window, since = month.counting_from || month.since;
+  check(`${name}: what a change is against is said once`, v.range.endsWith(p.comparable ? `vs ${day(p.start)}–${day(p.end)}` : `counting since ${day(since)} ${since.slice(0, 4)}`) && !/not comparable|vs prior/.test(Object.values(v.tiles).map((t) => t.delta).join()), v.range);
+  check(`${name}: UAE time`, v.fresh === "Synced " + uae(DATA.overview.archive_status.synced.wae.at), v.fresh);
+  const ai = month.search_ai, eng = v.engines.join(" / ");
+  check(`${name}: Google's AI Overview is a part of Google's figures`, eng.includes(`of which AI Overview|${ai ? `${num(ai.clicks)}|${num(ai.impressions)}|${pct(ai.ctr)}` : "—|—|—"}|`), eng);
+  check(`${name}: tiles fill their rows`, v.tileRows["gr-heads"].join() === (width > 900 ? "4" : "2,2") && v.tileRows["gr-pulse"].join() === (width > 652 ? "5" : "1,1,1,1,1") && v.tileGap.every((d) => Math.abs(d) <= 1), [v.tileRows, v.tileGap]);
+
+  for (const tab of TABS) {
+    await press(frame, `[data-tab="${tab}"]`);
+    await sleep(210);
+    const l = await layout(frame), at = await look(frame);
+    check(`${name} ${tab}: opens alone`, at.tab === tab && at.panels.join() === tab, at.panels);
+    check(`${name} ${tab}: fits, nothing cut or spilled`, l.over <= 0 && !l.cut.length && !l.spill.length && l.tabs, l);
+    check(`${name} ${tab}: figures level, bars and headings on one line`, l.level && l.inset && l.tracks, l);
+    if (width === 960) check(`${name} ${tab}: within two screens`, l.height <= 1700, l.height);
+    if (width < 600) check(`${name} ${tab}: controls a finger wide`, l.tap >= 44, l.tap);
+    await shoot(page, frame, `view-${tab}-${mode}-${width}`);
+  }
+  await press(frame, '[data-tab="overview"]');
+
+  // Every tile draws its own metric, and says so.
+  const series = await frame.evaluate(async () => {
+    const out = {};
+    for (const b of document.querySelectorAll(".gr-pick-me")) {
+      b.click();
+      await new Promise((r) => setTimeout(r, 0));
+      out[b.dataset.metric] = { on: [...document.querySelectorAll('.gr-pick-me[aria-pressed="true"]')].map((n) => n.dataset.metric).join(), metric: document.getElementById("gr-metric").value,
+        stat: [...document.querySelectorAll("#gr-total-a .gr-parts > span")].map((s) => s.textContent.replace(/^ · /, "")).join(" · "), saved: JSON.parse(localStorage.getItem("growth_view_prefs_v1")).metric };
+    }
+    return out;
+  });
+  check(`${name}: each tile opens its metric in the chart, and it is kept`, Object.entries(series).every(([k, s]) => s.on === k && s.metric === k && s.saved === k && s.stat.startsWith(stat(month, k))), Object.entries(series).map(([k, s]) => [k, s, stat(month, k)]).filter(([k, s, w]) => !(s.on === k && s.metric === k && s.stat.startsWith(w))));
+  if (width < 600) {
+    await press(frame, '[data-metric="downloads"]');
+    await sleep(900);                                  // its own scroll, over before the next
+    await frame.evaluate(() => scrollTo(0, 0));
+    await sleep(100);
+    await press(frame, '[data-metric="visitors"]');
+    await sleep(900);
+    const seen = await frame.evaluate(() => { const r = document.getElementById("gr-canvas").getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]; });
+    check(`${name}: a tile brings its chart into view`, seen[0] >= -1 && seen[1] <= seen[2] + 1, seen);
+  }
+
+  // Two metrics side by side, their charts level; followers' net change, impressions' sum.
+  await pick(frame, "gr-metric", "x_impressions");
+  await pick(frame, "gr-compare", "x_followers");
+  const c = await look(frame), read = daysOf(DATA.overview, month, "x_followers");
+  check(`${name}: two charts, X's sum and net change`, c.b.shown && c.a.stat.startsWith(stat(month, "x_impressions")) && c.b.stat === T.x.net && (width < 760 || c.a.top === c.b.top) && (read.length ? c.b.lines + c.b.readout.length > 0 : c.b.said === "No snapshot in this window") && (await layout(frame)).over <= 0, [c.a, c.b]);
+  await pick(frame, "gr-metric", "app_downloads");
+  await pick(frame, "gr-compare", "downloads");
+  await shoot(page, frame, `view-two-${mode}-${width}`);
+  const a2 = await look(frame);
+  check(`${name}: a store still to report is dashed, on an axis from 0`, a2.a.ticks[0] === "0" && (month.metrics.app_downloads.whole || a2.a.dashed > 0 || daysOf(DATA.overview, month, "app_downloads").length < 3), a2.a);
+  await pick(frame, "gr-compare", p.comparable ? "prior" : "none");
+  const pr = await look(frame);
+  check(`${name}: the days before are one more line, or not offered`, p.comparable ? pr.compare === "prior" && pr.a.lines === 3 && !pr.b.shown : pr.compare !== "prior" && !pr.b.shown, [pr.compare, pr.a]);
+  await pick(frame, "gr-metric", "downloads");
+
+  // Today: yesterday beside it, and unknown is no 0.
+  await press(frame, '#gr-period [data-days="today"]');
+  const t = await look(frame), tn = told(now), y = kpi(now, "downloads").previous;
+  check(`${name}: neither picker is ever empty`, [v, a2, pr, t].every((s) => s.picks.every(Boolean)) && pr.picks[1] === (p.comparable ? `vs prior ${p.days}d` : "Compare"), [v, a2, pr, t].map((s) => s.picks));
+  check(`${name}: Today has yesterday beside it`, sameDesktop(t, tn) && t.tiles.downloads.delta === (y === null ? "" : `yesterday ${num(y)}`) && t.a.stat === `Today ${tn.total}` && t.range.endsWith("vs yesterday"), [t.tiles.downloads, t.a.stat, t.range]);
+  check(`${name}: Today's stores and X, unknown is no 0`, sameApp(t, tn) && sameX(t, tn.x) && (now.metrics.app_downloads.total !== null || t.tiles.app_downloads.val === "—"), [t.tiles.app_downloads, tn.app, t.x, tn.x]);
+  check(`${name}: Today fits`, (await layout(frame)).over <= 0 && !(await layout(frame)).cut.length, await layout(frame));
+  await shoot(page, frame, `view-today-${mode}-${width}`);
+  await press(frame, '#gr-period [data-days="30"]');
+  await press(frame, '#gr-mode [data-live="1"]');
+  const lv = await look(frame);
+  check(`${name}: Live runs through today`, sameDesktop(lv, told(live30)) && sameApp(lv, told(live30)) && lv.range.includes(`${+now.today.slice(8)} Dec UTC`) && (live30.previous_window.comparable ? lv.range.includes(`${live30.previous_window.days} full days vs`) : true), [lv.range, lv.tiles.downloads]);
+  await press(frame, '#gr-mode [data-live="0"]');
+
+  if (DATA.report) {
+    await press(frame, "#gr-toggle-report");
+    await frame.waitForFunction(() => !document.getElementById("gr-r-md").hidden, { timeout: 5000 });
+    const r = await frame.evaluate(() => [document.getElementById("gr-r-md").textContent, document.getElementById("gr-toggle-report").getAttribute("aria-expanded"), document.documentElement.scrollWidth - innerWidth]);
+    check(`${name}: the investor report gives the same figure`, r[0].includes(`| Unique downloads | ${T.total} |`) && r[0].includes(`**Downloads**: ${T.total} (unique downloads, `) && !REQUESTS.test(r[0]) && r[1] === "true" && r[2] <= 0, r[0].slice(0, 700));
+    await shoot(page, frame, `view-report-${mode}-${width}`);
+    await press(frame, "#gr-report-close");
+    check(`${name}: the report closes`, await frame.evaluate(() => document.getElementById("gr-report-panel").hidden && document.activeElement.id === "gr-toggle-report"));
+  }
+  const s = await said(page);
+  check(`${name}: no error, no needless reload`, !s.faults.length && !s.errors.length && s.runs.join() === (DATA.report ? "growth_investor_report" : ""), s);
+  await page.close();
+}
+
+// --- What is the same at every width ------------------------------------------------------------------
+const each = (o, change) => { for (const set of [o.scopes, o.live]) for (const scope of Object.values(set)) for (const w of Object.values(scope)) change(w); return o; };
+const CASES = {
+  async lint(browser) {
+    const { page } = await open(browser, 960, "dark");
+    const found = await page.evaluate((h) => [window.lint(h), window.kit(h)], HTML);
+    check("Pill's linter: 0 findings", found[0].length === 0, found[0]);
+    check("the page needs no more than kit 2", found[1] === 2, found[1]);
+    await page.close();
+  },
+  async keys(browser) {
+    const { page, frame } = await open(browser, 960, "dark");
+    const tab = () => frame.evaluate(() => [document.querySelector("#gr-tabs [aria-selected=true]").dataset.tab, document.activeElement.id]);
+    await frame.focus("#gr-t-overview");
+    const seen = [];
+    for (const k of ["2", "5", "3", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft", "Home", "End"]) { await page.keyboard.press(k); seen.push((await tab())[0]); }
+    check("keys: 1 to 5 open a place, arrows walk them", seen.join() === "downloads,social,acquisition,fleet,social,overview,social,overview,social", seen);
+    check("keys: the open tab has the focus", (await tab())[1] === "gr-t-social", await tab());
+    await page.keyboard.press("r");
+    await sleep(100);
+    check("keys: r reads the dataset again", (await said(page)).runs.join() === "growth_overview", (await said(page)).runs);
+    await press(frame, "#gr-toggle-report");
+    await frame.focus("#gr-r-title");
+    await page.keyboard.type("2r");
+    check("keys: typed words are words", (await tab())[0] === "social" && (await frame.evaluate(() => document.getElementById("gr-r-title").value)).includes("2r") && (await said(page)).runs.filter((r) => r === "growth_overview").length === 1, await tab());
+    await page.keyboard.down("Control"); await page.keyboard.press("1"); await page.keyboard.up("Control");
+    check("keys: with Ctrl held they are the browser's", (await tab())[0] === "social");
+    // A tile by the keyboard alone.
+    await press(frame, '[data-tab="overview"]');
+    await frame.focus('[data-metric="visitors"]');
+    await page.keyboard.press("Enter");
+    check("keys: Enter on a tile draws it", (await look(frame)).metric === "visitors");
+    await page.close();
+  },
+  async kept(browser) {
+    const { page, frame } = await open(browser, 960, "light", { prefs: { days: "90", live: true, scope: "all", tab: "fleet", retMode: "rate_on_or_after", metric: "hubs", compare: "stars" } });
+    const v = await look(frame), b = await frame.evaluate(() => ["#gr-period", "#gr-mode", "#gr-scope", "#gr-ret-mode"].map((s) => document.querySelector(s + ' [aria-pressed="true"]').textContent));
+    check("choices are kept: period, days, scope, place, rule, chart", b.join() === "90d,Live,All,On or after day N" && v.tab === "fleet" && v.metric === "hubs" && v.compare === "stars" && v.b.shown, [b, v.tab, v.metric, v.compare]);
+    await press(frame, '[data-tab="overview"]');
+    await sleep(250);
+    const drawn = await frame.evaluate(() => ["a", "b"].map((s) => { const n = document.querySelector(`#gr-chart-${s} :is(svg, canvas)`); return n ? Math.round(n.getBoundingClientRect().width) : null; }));
+    check("a chart first drawn unseen takes its width when seen", drawn.every((w) => w === null || w > 300), drawn);
+    // The metric it is set against, chosen itself: the two change places.
+    await press(frame, '[data-metric="stars"]');
+    const s = await look(frame);
+    check("two metrics change places", s.metric === "stars" && s.compare === "hubs", [s.metric, s.compare]);
+    await page.close();
+    const odd = await open(browser, 960, "dark", { prefs: { days: "nope", tab: 7, metric: "constructor", compare: "", section: "all", seriesA: "pageviews" } });
+    await pick(odd.frame, "gr-compare", "no such choice");
+    const o = await look(odd.frame), f = await said(odd.page);
+    check("a choice nobody could make is the default", o.tab === "overview" && o.metric === "downloads" && o.picks[1] === "Compare" && !f.errors.length, [o.tab, o.metric, o.picks, f]);
+    await odd.page.close();
+  },
+  async sync(browser) {
+    const { page, frame } = await open(browser, 960, "dark");
+    await press(frame, "#gr-sync");
+    await frame.waitForFunction(() => !document.getElementById("gr-banner").hidden, { timeout: 5000 });
+    const b = await frame.evaluate(() => [document.getElementById("gr-banner-text").textContent, document.getElementById("gr-sync-label").textContent, document.getElementById("gr-sync").disabled]);
+    check("sync says what it read", b[0] === "Synced · 3 ok · skipped: bing" && b[1] === "Sync" && !b[2] && (await said(page)).runs.join() === "growth_sync,growth_overview", b);
+    await page.close();
+  },
+  async states(browser) {
+    for (const [state, want] of [["stale", /^Stale · /], ["failed", /^Refresh failed · /], ["refreshing", /^Refreshing$/]]) {
+      const { page, frame } = await open(browser, 960, "dark", { envelope: { state } });
+      const v = await look(frame);
+      check(`a ${state} dataset says so, its figures still there`, want.test(v.fresh) && v.tiles.downloads.val === T.total, v.fresh);
+      await page.close();
+    }
+    const none = await open(browser, 390, "dark", { overview: null });
+    check("no dataset yet: says so and asks for it", (await none.frame.evaluate(() => !document.getElementById("gr-empty").hidden && document.querySelectorAll("[role=tabpanel]:not([hidden])").length === 0)) && (await said(none.page)).runs.join() === "growth_overview" && !(await said(none.page)).errors.length, await said(none.page));
+    await none.page.close();
+    // The morning after, before the first sync.
+    const early = each(structuredClone(DATA.overview), (o) => { if (o.days === "today") { o.synced_today = false; for (const k of o.kpis) if (["visitor_days", "pageviews", "intent", "downloads"].includes(k.key)) k.current = null; } });
+    const e = await open(browser, 390, "light", { overview: early, prefs: { days: "today" } });
+    const v = await look(e.frame);
+    check("today before its first sync: dashes, and only what is known", v.fresh === "Not synced today" && v.tiles.downloads.val === "—" && v.tiles.visitors.sub === "Not synced today" && !v.snapshot, [v.fresh, v.tiles.downloads, v.snapshot]);
+    await press(e.frame, '[data-tab="fleet"]');
+    const u = await look(e.frame);
+    check("today before its first sync: the other places say so", u.unsynced && !u.panels.length, u.panels);
+    await e.page.close();
+  },
+  // A dataset from before a figure this page shows: still drawn, and read again as the View opens.
+  async older(browser) {
+    for (const [what, change, whole] of [["unique downloads", (o) => { delete o.metrics.downloads.unique_downloads; }],
+      ["the App Store's clicks", (o) => { delete o.metrics.website.store_clicks; }],
+      ["the X account", (o) => { delete o.metrics.discovery.x; delete o.x_live; o.kpis = o.kpis.filter((k) => k.key !== "x_followers"); }],
+      ["the app stores", (o) => { delete o.app_kpi; delete o.metrics.app_downloads; delete o.metrics.combined_downloads; }, (d) => { delete d.app_series; for (const s of Object.values(d.series)) delete s.app_downloads; }],
+      ["the tiles' own days", () => {}, (d) => { for (const s of Object.values(d.series)) for (const k of ["visitors", "intent", "installs"]) delete s[k]; }]]) {
+      const data = each(structuredClone(DATA.overview), change);
+      if (whole) whole(data);
+      const { page, frame } = await open(browser, 960, "dark", { overview: data });
+      await page.waitForFunction(() => window.said.runs.length > 0, { timeout: 5000 }).catch(() => {});
+      const s = await said(page), v = await look(frame);
+      check(`a dataset from before ${what} is drawn, and refreshed on opening`, s.runs.join() === "growth_overview" && !s.faults.length && !s.errors.length && Object.keys(v.tiles).length === 9 && !/undefined|NaN/.test(v.page), [s, v.page.match(/.{30}(undefined|NaN).{10}/)]);
+      await page.close();
+    }
+  },
+  // Nobody has read the X account or an app store yet: dashes, never 0, and every row still full.
+  async unread(browser) {
+    const none = each(structuredClone(DATA.overview), (o) => {
+      for (const part of [o.metrics.discovery.x, o.x_live, kpi(o, "x_followers")]) for (const k of Object.keys(part)) if (!["key", "label", "kind", "handle"].includes(k)) part[k] = k === "content_days" ? 0 : null;
+      const a = o.metrics.app_downloads;
+      Object.assign(a, { total: null, last_day: null, through: null, whole: false, configured_stores: [] });
+      for (const s of a.stores) Object.assign(s, { figure: null, count: null, in_total: false, redownloads: null, updates: null, uninstalls: null, days: 0, last_day: null });
+      o.metrics.combined_downloads = { desktop: o.metrics.downloads.unique_downloads, mobile: null, total: null };
+      Object.assign(o.app_kpi, { current: null, compared: null, previous: null, delta_pct: null, through: null, whole: false });
+    });
+    for (const s of Object.values(none.series)) s.x_followers = s.x_impressions = s.app_downloads = [];
+    for (const k of Object.keys(none.app_series)) none.app_series[k] = [];
+    const t = told(none.scopes.public["30"]);
+    for (const width of WIDTHS) {
+      const { page, frame } = await open(browser, width, width === 700 ? "light" : "dark", { overview: none });
+      const v = await look(frame);
+      check(`nothing read, ${width}: X is dashes, never 0`, sameX(v, t.x) && v.tiles.x_followers.val === "—" && v.x.facts.every((f) => f.includes("|—|")) && v.x.engagements === "Total —" && !v.x.promoted, v.x);
+      check(`nothing read, ${width}: mobile is a dash awaiting its first sync, clicks still apart`, v.tiles.app_downloads.val === "—" && v.tiles.app_downloads.sub === "awaiting first sync" && v.stores.length === 7 && v.stores.every((r) => r.endsWith("|awaiting first sync|—|—|—|—")) && v.mix[1] === "Mobile—" && !/%/.test(v.mix.join()) && v.clicksTotal === T.clicksTotal, [v.tiles.app_downloads, v.stores, v.mix]);
+      await press(frame, '[data-metric="app_downloads"]');
+      await pick(frame, "gr-compare", "x_followers");
+      const c = await look(frame);
+      check(`nothing read, ${width}: the charts say so`, c.a.stat === "Total —" && c.a.said === "No store figures in this window · awaiting first sync" && c.b.stat === "Net —" && c.b.said === "No snapshot in this window", [c.a, c.b]);
+      check(`nothing read, ${width}: fits`, (await layout(frame)).over <= 0 && !(await layout(frame)).cut.length, await layout(frame));
+      if (width === 960 || width === 390) await shoot(page, frame, `view-unread-${width}`);
+      await press(frame, '[data-tab="downloads"]');
+      if (width === 960 || width === 390) await shoot(page, frame, `view-unread-downloads-${width}`);
+      await page.close();
+    }
+  },
+  // Figures as long as they may one day be, and in between the widths above.
+  async long(browser) {
+    const big = each(structuredClone(DATA.overview), (o) => {
+      for (const k of o.kpis) if (k.kind === "int") { k.current = k.current === null ? null : 1234567; k.delta_pct = 12345.6; k.dau_avg = 98765.4; k.gained = 123456; k.gained_live = 12345; }
+      o.metrics.downloads.unique_downloads = 1234567; o.metrics.downloads.homebrew_downloads = kpi(o, "downloads").homebrew = 123456;
+      for (const s of o.metrics.app_downloads.stores) if (s.count !== null) Object.assign(s, { count: 1234567, redownloads: 123456, updates: 2345678 });
+      Object.assign(o.metrics.app_downloads, { total: 2469134 }); Object.assign(o.app_kpi, { current: 2469134 }); o.metrics.combined_downloads = { desktop: 1234567, mobile: 2469134, total: 3703701 };
+      for (const s of o.funnel) s.value = 1234567;
+      const w = o.metrics.website, name = "a-rather-long-name-nobody-would-think-of.example.com";
+      for (const r of [...w.inbound_campaigns, ...w.inbound_links]) Object.assign(r, { clicks: 123456, pageviews: 234567, downloads: 34567, email_links: 4567 });
+      for (const [list, key] of [[w.inbound_campaigns, "path"], [w.inbound_links, "slug"], [w.top_referrers, "referrer_host"], [w.top_utm_sources, "utm_source"], [w.top_ctas, "target"], [o.metrics.fleet.version_adoption, "version"], [o.metrics.discovery.search.gsc.top_queries, "query"]]) if (list[0]) list[0][key] = name;
+      o.metrics.downloads.homebrew = [{ cask: "pill", installs_30d: 12345, installs_90d: 123456, installs_365d: 1234567 }];
+    });
+    for (const width of [1100, 900, 830, 760, 640, 560, 340]) {
+      const { page, frame } = await open(browser, width, "dark", { overview: big });
+      for (const tab of TABS) {
+        await press(frame, `[data-tab="${tab}"]`);
+        await sleep(30);
+        const l = await layout(frame);
+        check(`long figures ${width} ${tab}: fits, nothing cut or spilled`, l.over <= 0 && !l.cut.length && !l.spill.length, l);
+        if ((width === 340 || width === 830) && tab !== "fleet") await shoot(page, frame, `view-long-${tab}-${width}`);
+      }
+      await page.close();
+    }
+  },
+};
+
+const work = [...Object.values(CASES), ...MODES.flatMap((m) => WIDTHS.map((w) => (b) => whole(b, m, w)))].reverse();
+await Promise.all(Array.from({ length: +process.env.JOBS || 4 }, async () => {
+  const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  for (let job; (job = work.pop());) await job(browser).catch((e) => check("ran to its end", false, String(e && e.stack || e)));
+  await browser.close();
+}));
 server.close();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

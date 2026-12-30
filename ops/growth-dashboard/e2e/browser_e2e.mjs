@@ -7,7 +7,7 @@
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
 // UNSYNCED (http://127.0.0.1:8603),
-// OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo).
+// OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo), JOBS (4) browsers at once.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -17,9 +17,10 @@ const SEEDED = process.env.SEEDED || "http://127.0.0.1:8601";
 const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
 const UNSYNCED = process.env.UNSYNCED || "http://127.0.0.1:8603";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
-// 1024 and 920 are the narrow two-column band, where cards and the pill.link facts are tightest.
-// 1280 is a laptop, where the header takes its second line.
+// 1024 and 920 are the narrow two-column band, where cards are tightest. 1280 is a laptop, where the
+// header takes its second line.
 const VIEWPORTS = [[1440, 900], [1280, 800], [1024, 900], [920, 900], [834, 1194], [390, 844]];
+const TABS = ["overview", "downloads", "acquisition", "fleet", "social"];
 fs.mkdirSync(OUT, { recursive: true });
 
 let passed = 0, failed = 0;
@@ -29,7 +30,8 @@ function check(name, ok, detail) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const browser = await puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const launch = () => puppeteer.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const browser = await launch();
 const ctx = browser.defaultBrowserContext();
 for (const base of [SEEDED, EMPTY]) {
   await ctx.overridePermissions(base, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
@@ -39,8 +41,8 @@ const DL = path.join(OUT, "downloads");
 fs.mkdirSync(DL, { recursive: true });
 await bcdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: DL, eventsEnabled: true });
 
-async function open(base, theme, [width, height], query = "") {
-  const page = await browser.newPage();
+async function open(base, theme, [width, height], query = "", from = browser) {
+  const page = await from.newPage();
   const log = { console: [], pageerrors: [], failed: [], external: [], requests: [] };
   page.on("console", (m) => { if (m.type() === "error") log.console.push(m.text()); });
   page.on("pageerror", (e) => log.pageerrors.push(String(e)));
@@ -75,183 +77,69 @@ async function overview(page, days) {
   await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false");
 }
 
-// Layout and spacing measurements, in CSS pixels, taken at the top of the page.
+// Layout and spacing measurements, in CSS pixels, of the place that is open.
 async function layout(page) {
   return page.evaluate(() => {
-    const px = (v) => parseFloat(v) || 0;
-    const cs = (n) => getComputedStyle(n);
-    const box = (n) => n.getBoundingClientRect();
-    const shown = (n) => n.getClientRects().length > 0;
-    const r1 = (v) => Math.round(v * 10) / 10;
-    const spread = (a) => (a.length ? r1(Math.max(...a) - Math.min(...a)) : 0);
-    const textBox = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); };
-    const main = document.getElementById("main");
-    const bar = document.querySelector(".bar");
-    const barIn = document.querySelector(".bar-in");
-    const wrapRight = box(barIn).right - px(cs(barIn).paddingRight);
-
-    const pairs = [...document.querySelectorAll(".grid2")].map((g) => {
-      const cards = [...g.children].filter((c) => c.classList.contains("card"));
-      const [a, b] = cards.map(box);
-      const [ha, hb] = cards.map((c) => box(c.querySelector(".card-h")).height);
-      return {
-        cards: cards.map((c) => c.id || c.getAttribute("aria-labelledby")).join("+"),
-        sameRow: Math.abs(a.top - b.top) < 1, dh: r1(Math.abs(a.height - b.height)), dHead: r1(Math.abs(ha - hb)),
-      };
+    const px = (v) => parseFloat(v) || 0, cs = (n) => getComputedStyle(n), box = (n) => n.getBoundingClientRect(), shown = (n) => n.getClientRects().length > 0;
+    const r1 = (v) => Math.round(v * 10) / 10, spread = (a) => (a.length ? r1(Math.max(...a) - Math.min(...a)) : 0), text = (n) => n.textContent.trim();
+    // Where a node's words are drawn, those for screen readers alone left out.
+    const textBox = (n) => { const r = document.createRange(), sr = n.querySelector(":scope > .sr"); r.selectNodeContents(n); if (sr) r.setStartAfter(sr); return r.getBoundingClientRect(); };
+    const all = (sel) => [...document.querySelectorAll(sel)].filter(shown);
+    const main = document.getElementById("main"), barIn = document.querySelector(".bar-in");
+    const wrapLeft = box(barIn).left + px(cs(barIn).paddingLeft), wrapRight = box(barIn).right - px(cs(barIn).paddingRight);
+    // Things that stand in one row, by their tops.
+    const rowsOf = (ns) => Object.values(ns.reduce((by, n) => { (by[Math.round(box(n).top)] ||= []).push(n); return by; }, {}));
+    // Header items share a row when their middles fall inside it.
+    const toolRows = [];
+    all(".brand, .fresh, .tools > *").map((n) => [n, box(n)]).sort((a, b) => a[1].top - b[1].top).forEach(([n, b]) => {
+      const mid = b.top + b.height / 2, row = toolRows.find((r) => mid > r.top && mid < r.bottom);
+      if (row) { row.n++; row.w += b.width; row.mids.push(mid); row.bottom = Math.max(row.bottom, b.bottom); }
+      else toolRows.push({ top: b.top, bottom: b.bottom, n: 1, w: b.width, mids: [mid] });
     });
-
-    // The visible block right before a heading, stepping out of wrappers it opens.
-    // Columns of a .split side by side are never "before" each other; once the split
-    // stacks to one column, the column above is.
-    function before(n) {
-      const card = n.closest(".card");
-      for (let cur = n; cur && cur !== card; cur = cur.parentElement) {
-        if (cur.parentElement && cur.parentElement.classList.contains("split")) {
-          const top = box(cur).top;
-          const above = [...cur.parentElement.children].filter((c) => c !== cur && shown(c) && box(c).bottom <= top + 0.5);
-          if (above.length) return above.reduce((a, b) => (box(b).bottom > box(a).bottom ? b : a));
-          continue;
-        }
-        let p = cur.previousElementSibling;
-        while (p && !shown(p)) p = p.previousElementSibling;
-        if (p) return p;
-      }
-      return null;
-    }
-    const h3 = [...document.querySelectorAll(".card h3")].filter(shown).map((h) => {
-      const p = before(h);
-      return { text: h.textContent.slice(0, 32), lead: !!p && p.classList.contains("card-h"),
-        gap: p ? r1(box(h).top - box(p).bottom) : null, marginTop: px(cs(h).marginTop) };
-    });
-
-    // Per visual KPI row: value and detail tops, and the space under the lowest content
-    // minus the tile's bottom padding (0 means no empty trailing track).
-    const kpiRows = {};
-    document.querySelectorAll(".kpi").forEach((k) => {
-      const key = Math.round(box(k).top);
-      const r = (kpiRows[key] = kpiRows[key] || { v: [], s: [], kids: [], bottom: box(k).bottom, pad: px(cs(k).paddingBottom) });
-      r.v.push(box(k.querySelector(".kpi-value")).top);
-      const sub = k.querySelector(".kpi-sub");
-      if (sub) r.s.push(box(sub).top);
-      [...k.children].filter(shown).forEach((c) => r.kids.push(box(c).bottom));
-    });
-    // How far each row of tiles is from filling the strip's width.
-    const strip = box(document.getElementById("kpis"));
-    const kpiFill = Object.values([...document.querySelectorAll(".kpi")].reduce((rows, k) => {
-      const key = Math.round(box(k).top);
-      (rows[key] = rows[key] || []).push(box(k).right);
-      return rows;
-    }, {})).map((right) => r1(strip.right - Math.max(...right)));
-    const kpi = Object.values(kpiRows).map((r) => ({ value: spread(r.v), sub: spread(r.s), padOff: r1(r.bottom - Math.max(...r.kids) - r.pad) }));
-
-    const bars = [...document.querySelectorAll("ol.bars")].filter(shown).map((ol) => {
-      const dimLbl = ol.querySelector("li.dim .lbl");
-      const tracks = [...ol.querySelectorAll("li:not(.dim) .track")].map(box);
-      const vals = [...ol.querySelectorAll("li:not(.dim) .val")];
-      const gaps = vals.filter((v) => v.querySelector("small")).map((v) => {
-        const t = v.firstChild.nodeType === 3 ? v.firstChild : v.firstElementChild;
-        const r = document.createRange(); r.selectNodeContents(t);
-        return r1(box(v.querySelector("small")).left - r.getBoundingClientRect().right);
-      });
-      // The empty note is clipped when its text is wider than its box (old 30% column),
-      // or when it scrolls inside a block box.
-      const dim = dimLbl ? { clip: r1(textBox(dimLbl).width - box(dimLbl).width),
-        scroll: dimLbl.clientWidth > 0 && dimLbl.scrollWidth > dimLbl.clientWidth } : null;
-      return { id: ol.id, rows: tracks.length, dim,
-        trackL: spread(tracks.map((t) => t.left)), trackR: spread(tracks.map((t) => t.right)),
-        valR: spread(vals.map((v) => textBox(v).right)), minValGap: gaps.length ? Math.min(...gaps) : null };
-    });
-
-    const charts = [...document.querySelectorAll(".chart")].map((c) => {
-      const ticks = [...c.querySelectorAll('text.tick[text-anchor="end"]')].map(box);
-      return ticks.length ? r1(Math.min(...ticks.map((t) => t.left)) - box(c).left) : null;
-    });
-
-    // Vertical centers of header items that share a row, per row.
-    const centerSpread = (sel) => {
-      const rows = [];
-      [...document.querySelectorAll(sel)].filter(shown).map(box).sort((a, b) => a.top - b.top).forEach((b) => {
-        const row = rows.find((r) => b.top < r.bottom - 1);
-        if (row) { row.c.push(b.top + b.height / 2); row.bottom = Math.max(row.bottom, b.bottom); }
-        else rows.push({ bottom: b.bottom, c: [b.top + b.height / 2] });
-      });
-      return rows.map((r) => spread(r.c));
-    };
-
-    const tallHeads = [...document.querySelectorAll(".tbl th")].filter(shown).filter((h) => box(h).height > 36)
-      .map((h) => h.closest("table").id + ":" + h.textContent);
-    const heatTh = document.querySelector("#retention thead th");
-    const facts = [...document.querySelectorAll("#relay-facts > div")].map(box);
-    const factCols = new Set(facts.map((f) => Math.round(f.left))).size;
-    const xFacts = [...document.querySelectorAll("#x-facts > div")].map((d) => [...d.children].map((n) => Math.round(box(n).top)));
-    const factRows = {};
-    document.querySelectorAll("#relay-facts > div").forEach((d) => {
-      const key = Math.round(box(d).top);
-      (factRows[key] = factRows[key] || []).push(box(d.querySelector("dd")).top);
-    });
-
+    const tiles = (id, kids) => rowsOf(all(`#${id} > button`)).map((row) => ({ n: row.length, gap: r1(box(document.getElementById(id)).right - Math.max(...row.map((n) => box(n).right))),
+      ...Object.fromEntries(kids.map((k) => [k, spread(row.map((n) => box(n.querySelector(".k-" + k)).top))])) }));
     return {
-      mainPad: [px(cs(main).paddingTop), px(cs(main).paddingBottom)],
-      barPad: [px(cs(barIn).paddingTop), px(cs(barIn).paddingBottom)],
-      h1Gap: r1(box(document.getElementById("title")).top - box(bar).bottom),
-      wrapRight: r1(wrapRight),
-      barCenters: centerSpread(".brand > *").concat(centerSpread(".tools > *")),
-      // Rows of the header's controls: how many controls each holds and how much of the page's width it takes.
-      toolRows: (() => {
-        const rows = [];
-        [...document.querySelectorAll(".brand, .tools > *")].filter(shown).map((n) => [n, box(n)]).sort((a, b) => a[1].top - b[1].top).forEach(([n, b]) => {
-          const mid = b.top + b.height / 2, row = rows.find((r) => mid > r.top && mid < r.bottom);
-          if (row) { row.n++; row.w += b.width; row.bottom = Math.max(row.bottom, b.bottom); }
-          else rows.push({ top: b.top, bottom: b.bottom, n: 1, w: b.width, brand: n.className === "brand" });
-        });
-        return rows.map((r) => ({ n: r.n, brand: r.brand, share: r1(r.w / (wrapRight - box(barIn).left - px(cs(barIn).paddingLeft))) }));
-      })(),
-      brand: [...document.querySelectorAll(".brand > *")].filter(shown).map((n) => ({ cls: n.className, right: r1(box(n).right) })),
-      pairs, h3,
-      kpi, kpiFill,
-      bars, charts,
-      heatInset: heatTh ? r1(textBox(heatTh).left - box(document.getElementById("ret-h")).left) : null,
-      tallHeads, factCols, factCount: facts.length, factDd: Object.values(factRows).map(spread), xFacts,
+      mainPad: [px(cs(main).paddingTop), px(cs(main).paddingBottom)], barPad: [px(cs(barIn).paddingTop), px(cs(barIn).paddingBottom)],
+      inside: all(".brand, .fresh, .tools > *").every((n) => box(n).left >= wrapLeft - 1 && box(n).right <= wrapRight + 1),
+      toolRows: toolRows.map((r) => ({ n: r.n, share: r1(r.w / (wrapRight - wrapLeft)), mids: spread(r.mids) })),
+      heads: tiles("heads", ["lbl", "fig", "sub"]), pulse: tiles("pulse", ["lbl", "fig", "sub"]),
+      pairs: all(".grid2").map((g) => { const [a, b] = [...g.children].map(box); return { sameRow: Math.abs(a.top - b.top) < 1, dh: r1(Math.abs(a.height - b.height)) }; }),
+      insets: spread(all(".card h2").map((h) => box(h).left - box(h.closest(".card")).left)),
+      bars: all("ol.bars, ol.funnel").map((ol) => {
+        const t = [...ol.querySelectorAll(".track")].map(box);
+        return { id: ol.id, l: spread(t.map((b) => b.left)), r: spread(t.map((b) => b.right)), val: spread([...ol.querySelectorAll(".val, .n")].map((v) => textBox(v).right)) };
+      }),
+      charts: all(".chart svg").map((c) => { const t = [...c.querySelectorAll('text.tick[text-anchor="end"]')].map(box); return t.length ? r1(Math.min(...t.map((b) => b.left)) - box(c.closest(".chart")).left) : null; }),
+      facts: all(".facts").map((f) => ({ id: f.id, cols: new Set([...f.children].map((d) => Math.round(box(d).left))).size, n: f.children.length,
+        level: rowsOf([...f.children]).every((row) => spread(row.map((d) => box(d.querySelector("dd")).top)) <= 1) })),
+      heat: all("#retention thead th").slice(0, 1).map((h) => r1(textBox(h).left - box(document.getElementById("ret-h")).left)),
+      tallHeads: all(".tbl th").filter((h) => box(h).height > 36).map((h) => h.closest("table").id + ":" + text(h)),
+      // Text past its box, or past its card.
+      cut: all("main *, .bar *").filter((n) => n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 1 && cs(n).overflowX === "hidden" && text(n) && !n.matches(".sr, .sr *")).map((n) => n.className + ": " + text(n).slice(0, 40)),
+      spill: all(".card :is(td, th, .stat, dd, .k-val, .val, .n, .conv), .pick-me :is(.k-lbl, .k-val, .k-delta, .k-sub)").filter((n) => !n.matches(".sr, .sr *") && !n.closest(".scroll-x"))
+        .filter((n) => { const w = textBox(n), host = n.closest(".card, .pick-me"); return w.width && w.right > box(host).right - Math.min(px(cs(host).paddingRight), 8) + 1; }).map((n) => text(n).slice(0, 40)),
+      tabs: all("#tabs button").every((b) => box(b).right <= box(document.getElementById("tabs")).right + 1),
+      over: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
     };
   });
 }
 
-function checkLayout(name, [width], L, label, opts = {}) {
-  check(`${name}: main keeps its vertical padding`, L.mainPad[0] >= 18 && L.mainPad[1] >= 40 && L.h1Gap >= 18, { mainPad: L.mainPad, h1Gap: L.h1Gap });
-  check(`${name}: header bar keeps its vertical padding`, L.barPad[0] >= 10 && L.barPad[1] >= 10, L.barPad);
-  check(`${name}: brand stays inside the page padding`,
-    L.brand.every((b) => b.right <= L.wrapRight + 0.5 && b.right <= width - 14), { wrapRight: L.wrapRight, brand: L.brand });
-  check(`${name}: header items share a vertical center per row`, L.barCenters.every((s) => s <= 1), L.barCenters);
-  check(`${name}: no header control is left alone on a line`, L.toolRows.every((r) => r.brand || r.n > 1 || r.share > 0.8), L.toolRows);
-  check(`${name}: header takes ${width > 1400 ? "one line" : width > 600 ? "two lines" : "at most four lines"}`, L.toolRows.length <= (width > 1400 ? 1 : width > 600 ? 2 : 4), L.toolRows);
-  if (width > 900) check(`${name}: paired cards sit side by side`, L.pairs.every((p) => p.sameRow), L.pairs);
-  const rows = L.pairs.filter((p) => p.sameRow);
-  check(`${name}: paired cards share height and header height`, rows.every((p) => p.dh <= 1 && p.dHead <= 1), rows);
-  const lead = L.h3.filter((h) => h.lead), rest = L.h3.filter((h) => !h.lead);
-  check(`${name}: lead subheadings sit evenly under the card header`, lead.length > 0 && lead.every((h) => h.gap >= 10 && h.gap <= 18) && Math.max(...lead.map((h) => h.gap)) - Math.min(...lead.map((h) => h.gap)) <= 1, lead);
-  check(`${name}: later subheadings keep >=16px above them`, rest.length > 0 && rest.every((h) => h.gap >= 16), rest);
-  check(`${name}: every row of KPI tiles is full`, L.kpiFill.length === (width > 760 ? 3 : 5) && L.kpiFill.every((d) => d <= 2), L.kpiFill);
-  check(`${name}: KPI values in a row share one baseline`, L.kpi.every((r) => r.value <= 2), L.kpi);
-  check(`${name}: KPI details in a row share one line`, L.kpi.every((r) => r.sub <= 1), L.kpi);
-  // "All" must leave no empty trailing track; with a change line, a row whose tiles all lack
-  // a detail keeps at most the 4px row gap.
-  check(`${name}: KPI tiles keep their bottom padding`,
-    L.kpi.every((r) => (opts.all ? Math.abs(r.padOff) <= 1 : r.padOff >= -1 && r.padOff <= 5)), L.kpi);
-  const dims = L.bars.filter((b) => b.dim !== null);
-  if (label === "empty") check(`${name}: empty bar lists show their note`, dims.length > 0, L.bars);
-  check(`${name}: empty bar-list note is not clipped`, dims.every((b) => b.dim.clip <= 0.5 && !b.dim.scroll), dims);
-  if (label === "seeded") check(`${name}: bar lists compare several rows`,
-    ["by-os", "by-format", "intensity"].every((id) => ((L.bars.find((b) => b.id === id) || {}).rows || 0) >= 2), L.bars);
-  check(`${name}: bar tracks and values line up in each list`, L.bars.every((b) => b.trackL <= 1 && b.trackR <= 1 && b.valR <= 1), L.bars);
-  check(`${name}: share and count are spaced apart`, L.bars.every((b) => b.minValGap === null || b.minValGap >= 4), L.bars);
-  check(`${name}: chart y ticks start at the card text edge`, L.charts.every((c) => c !== null && c >= -1 && c <= 6), L.charts);
-  check(`${name}: retention table lines up with its heading`, L.heatInset !== null && Math.abs(L.heatInset) <= 1, L.heatInset);
-  check(`${name}: table headings stay on one line`, L.tallHeads.length === 0, L.tallHeads);
-  check(`${name}: pill.link facts fill whole rows`, L.factCols === (width <= 600 ? 2 : 4) && L.factCount % L.factCols === 0, { cols: L.factCols, n: L.factCount });
-  const xRow = (i) => L.xFacts.filter((f) => f[0] === L.xFacts[i][0]);
-  check(`${name}: X facts fill whole rows, their lines level`, L.xFacts.length === 4 && xRow(0).length === (width <= 600 ? 2 : 4) &&
-    L.xFacts.every((f, i) => xRow(i).every((g) => g.join() === f.join())), L.xFacts);
-  check(`${name}: pill.link values in a row share one line`, L.factDd.length > 0 && L.factDd.every((s) => s <= 1), L.factDd);
+function checkLayout(name, [width], L, tab) {
+  check(`${name}: main and the header keep their padding`, L.mainPad[0] >= 12 && L.mainPad[1] >= 40 && L.barPad.every((p) => p >= 10), [L.mainPad, L.barPad]);
+  check(`${name}: header stays inside the page, its items level, none left alone`, L.inside && L.toolRows.every((r) => r.mids <= 1.5 && (r.n > 1 || r.share > 0.3)), [L.inside, L.toolRows]);
+  check(`${name}: header takes ${width > 1320 ? "one line" : width > 600 ? "two lines" : "at most four lines"}`, L.toolRows.length <= (width > 1320 ? 1 : width > 600 ? 2 : 4), L.toolRows);
+  check(`${name}: fits, no text cut or spilled`, L.over <= 0 && !L.cut.length && !L.spill.length && L.tabs, [L.over, L.cut, L.spill, L.tabs]);
+  if (width > 900) check(`${name}: paired cards side by side, as tall as each other`, L.pairs.every((p) => p.sameRow && p.dh <= 1), L.pairs);
+  check(`${name}: headings start on one line`, L.insets <= 1, L.insets);
+  check(`${name}: bars and values line up in each list`, L.bars.every((b) => b.l <= 1 && b.r <= 1 && b.val <= 1), L.bars);
+  check(`${name}: figures in a row of facts are level`, L.facts.every((f) => f.level), L.facts);
+  check(`${name}: table headings stay on one line`, !L.tallHeads.length, L.tallHeads);
+  if (tab === "overview") {
+    check(`${name}: tiles fill their rows, their lines level`, L.heads.map((r) => r.n).join() === (width > 900 ? "4" : "2,2") && L.pulse.map((r) => r.n).join() === (width > 600 ? "5" : "1,1,1,1,1") &&
+      L.heads.concat(L.pulse).every((r) => Math.abs(r.gap) <= 2 && r.lbl <= 1 && r.fig <= 1 && r.sub <= 1), [L.heads, L.pulse]);
+    check(`${name}: chart ticks start at the card's text edge`, L.charts.every((c) => c !== null && c >= -1 && c <= 6), L.charts);
+  }
+  if (tab === "fleet") check(`${name}: retention lines up with its heading, pill.link's facts fill whole rows`, L.heat.every((d) => Math.abs(d) <= 1) && L.facts.every((f) => f.n % f.cols === 0 && f.cols === (width <= 600 ? 2 : 4)), [L.heat, L.facts]);
 }
 
 function clean(name, log) {
@@ -261,220 +149,174 @@ function clean(name, log) {
   check(`${name}: 0 external requests`, log.external.length === 0, log.external);
 }
 
-// --- every theme x viewport, seeded and empty -------------------------------------------
-for (const [label, base] of [["seeded", SEEDED], ["empty", EMPTY]]) {
-  for (const theme of ["dark", "light"]) {
-    for (const vp of VIEWPORTS) {
-      const name = `${label} ${theme} ${vp[0]}x${vp[1]}`;
-      const { page, log } = await open(base, theme, vp);
-      const m = await page.evaluate(() => ({
-        theme: document.documentElement.getAttribute("data-theme"),
-        overflow: document.documentElement.scrollWidth - window.innerWidth,
-        bodyOverflow: document.body.scrollWidth - window.innerWidth,
-        empty: !document.getElementById("empty").hidden,
-        kpis: document.querySelectorAll(".kpi").length,
-        charts: document.querySelectorAll(".chart svg").length,
-        title: document.getElementById("title").textContent,
-        meta: document.getElementById("window-meta").textContent,
-      }));
-      check(`${name}: theme follows the system`, m.theme === theme, m.theme);
-      check(`${name}: no horizontal overflow`, m.overflow <= 0 && m.bodyOverflow <= 0, m);
-      check(`${name}: 9 KPIs and 2 charts`, m.kpis === 9 && m.charts === 2, m);
-      check(`${name}: window ends on the last full day`, m.meta.startsWith("Through 8 Dec 2026 UTC"), m.meta);
-      check(`${name}: empty state ${label === "empty" ? "shown" : "hidden"}`, m.empty === (label === "empty"), m.empty);
-      const L = await layout(page);
-      console.log("measure " + name + " " + JSON.stringify(L));
-      checkLayout(name, vp, L, label);
-      await page.screenshot({ path: path.join(OUT, `${label}-${theme}-${vp[0]}.png`), fullPage: true });
-      clean(name, log);
-      await page.close();
-    }
+// --- every theme x viewport, seeded and empty, every place; Today, Live and All at the narrow sizes ---
+async function sizes([label, base, theme, vp, query], from) {
+  const name = `${label} ${theme} ${vp[0]}${query ? " " + query : ""}`, period = new URLSearchParams(query).get("days") || "30";
+  const { page, log } = await open(base, theme, vp, query, from);
+  const m = await page.evaluate(() => ({
+    theme: document.documentElement.getAttribute("data-theme"), empty: !document.getElementById("empty").hidden, range: document.getElementById("range").textContent,
+    tiles: document.querySelectorAll(".pick-me").length, on: document.querySelectorAll('.pick-me[aria-pressed="true"]').length, fresh: document.getElementById("fresh").textContent,
+  }));
+  check(`${name}: theme follows the system`, m.theme === theme, m.theme);
+  check(`${name}: nine figures, one of them drawn`, m.tiles === 9 && m.on === 1, m);
+  check(`${name}: the days counted`, m.range.includes(period === "today" ? "9 Dec UTC" : query.includes("live") ? "–9 Dec UTC" : "–8 Dec UTC"), m.range);
+  check(`${name}: empty state ${label === "empty" ? "shown" : "hidden"}`, m.empty === (label === "empty"), m.empty);
+  check(`${name}: how fresh it is`, m.fresh === (label === "empty" ? "No store" : "Synced 9 Dec 07:16 UAE"), m.fresh);
+  for (const tab of TABS) {
+    await page.click(`[data-tab="${tab}"]`);
+    const open = await page.evaluate(() => [...document.querySelectorAll("[role=tabpanel]")].filter((p) => !p.hidden).map((p) => p.id).join());
+    check(`${name} ${tab}: opens alone`, open === "p-" + tab, open);
+    checkLayout(`${name} ${tab}`, vp, await layout(page), tab);
+    await page.screenshot({ path: path.join(OUT, `${label}-${query ? query.replace(/\W+/g, "") + "-" : ""}${tab}-${theme}-${vp[0]}.png`), fullPage: true });
   }
+  clean(name, log);
+  await page.close();
+}
+{
+  const jobs = [["seeded", SEEDED], ["empty", EMPTY]].flatMap(([l, b]) => ["dark", "light"].flatMap((t) => VIEWPORTS.map((vp) => [l, b, t, vp, ""])))
+    .concat([[1024, 900], [834, 1194], [390, 844]].flatMap((vp) => ["?days=today", "?days=30&live=1", "?days=all"].map((q) => ["seeded", SEEDED, "dark", vp, q])));
+  await Promise.all(Array.from({ length: +process.env.JOBS || 4 }, async () => {
+    const own = await launch();
+    for (let job; (job = jobs.shift());) await sizes(job, own).catch((e) => check(`${job[0]} ${job[2]} ${job[3][0]} ${job[4]} ran to its end`, false, String(e)));
+    await own.close();
+  }));
 }
 
-// --- Today and Live at the narrow sizes -------------------------------------------------------
-for (const vp of [[1024, 900], [920, 900], [834, 1194], [390, 844]]) {
-  for (const q of ["?days=today", "?days=30&live=1"]) {
-    const name = `seeded dark ${q} ${vp[0]}x${vp[1]}`;
-    const { page, log } = await open(SEEDED, "dark", vp, q);
-    const o = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.querySelectorAll(".kpi-delta").length, document.getElementById("live-state").textContent]);
-    check(`${name}: live, fits, one reference line per KPI`, o[0] <= 0 && o[1] === 9 && o[2].startsWith("Live · synced "), o);
-    checkLayout(name, vp, await layout(page), q.includes("today") ? "today" : "seeded");
-    await page.screenshot({ path: path.join(OUT, `${q.includes("today") ? "today" : "live"}-dark-${vp[0]}.png`), fullPage: true });
-    clean(name, log);
-    await page.close();
-  }
-}
+// Each tile as its figure, what stands beside it and what stands under it.
+const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".pick-me")].map((k) => [k.dataset.metric,
+  [k.querySelector(".k-val").textContent, k.querySelector(".k-delta").textContent.trim(), [...k.querySelectorAll(".k-sub .parts > span")].map((s) => s.textContent.replace(/^ · /, "")).join(" · ")].join("|")])));
 
 // --- A day no sync has reached is unknown, never 0 --------------------------------------------
 {
-  const { page, log } = await open(UNSYNCED, "dark", [1440, 900], "?days=today");
+  const { page, log } = await open(UNSYNCED, "dark", [1440, 900], "?days=today&metric=pageviews");
   const read = () => page.evaluate(() => ({
-    kpis: Array.from(document.querySelectorAll(".kpi")).map((k) => ["value", "delta", "sub"].map((c) => (k.querySelector(".kpi-" + c) || {}).textContent || "")),
-    chip: document.getElementById("live-state").textContent, total: document.querySelector("#trend-a [data-total]").textContent,
-    shown: Array.from(document.querySelectorAll("main > section")).filter((s) => s.getClientRects().length).map((s) => s.getAttribute("aria-label") || s.getAttribute("aria-labelledby")),
-    part: (document.querySelector("#trend-a .line.part") || { getAttribute: () => "" }).getAttribute("points").split(" ").length,
-    tip: (document.querySelector("#trend-a .tip") || {}).textContent,
+    fresh: document.getElementById("fresh").textContent, title: document.getElementById("fresh").title, total: document.getElementById("total-a").textContent,
+    snapshot: !document.getElementById("snapshot").hidden, unsynced: !document.getElementById("unsynced").hidden, panels: [...document.querySelectorAll("[role=tabpanel]")].filter((p) => !p.hidden).length,
+    part: (document.querySelector("#chart-a .line.part") || { getAttribute: () => "" }).getAttribute("points").split(" ").length, tip: (document.querySelector("#chart-a .tip") || {}).textContent,
   }));
-  const u = await read();
-  check("not synced today: unknown, not 0", [0, 1, 2, 3].every((i) => u.kpis[i][0] === "—" && u.kpis[i][2] === "Not synced today") && u.kpis[4][2] === "Not synced today" && u.kpis[5][0] === "28" && u.kpis[5][2] === "Not synced today" && u.kpis[6].join("|") === "1,264|Yesterday —|Not synced today" && u.total === "Today —", u);
-  check("not synced today: says so and when it last was", u.chip === "Not synced today · last 9 Dec 03:16 UTC", u.chip);
-  check("not synced today: only headlines and charts", u.shown.join() === "Headlines,Daily trends", u.shown);
+  const u = await read(), k = await tiles(page);
+  check("not synced today: unknown, not 0", ["visitors", "downloads", "intent"].every((i) => k[i] === "—||Not synced today") && k.installs.endsWith("||Not synced today") && k.stars === "28||Not synced today" &&
+    k.x_followers === "1,264||Not synced today" && k.app_downloads.startsWith("—|") && u.total === "Today —", [k, u.total]);
+  check("not synced today: says so and when it last was", u.fresh === "Not synced today" && u.title.startsWith("Last sync 9 Dec 07:16 UAE"), u);
+  check("not synced today: only headlines and the chart", !u.snapshot && u.panels === 1, u);
   check("not synced today: yesterday's part is dashed, today has no point", u.part === 2, u.part);
-  await page.evaluate(() => document.querySelector("#trend-a svg").focus());
+  await page.evaluate(() => document.querySelector("#chart-a svg").focus());
   check("not synced today: the chart says so", (await read()).tip === "10 Dec not synced—", (await read()).tip);
   await page.screenshot({ path: path.join(OUT, "unsynced-dark-1440.png"), fullPage: true });
+  await page.click('[data-tab="fleet"]');
+  check("not synced today: the other places say so", (await read()).unsynced && (await read()).panels === 0, await read());
   await overview(page, "7");
-  check("other periods: every section is back", (await read()).shown.length > 6, (await read()).shown);
+  check("other periods: every place is back", (await read()).panels === 1 && !(await read()).unsynced, await read());
   clean("unsynced", log);
-  await page.close();
-}
-
-// --- "All": no change line, so each KPI tile uses three rows ---------------------------------
-for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
-  const name = `seeded all dark ${vp[0]}x${vp[1]}`;
-  const { page, log } = await open(SEEDED, "dark", vp, "?days=all");
-  const a = await page.evaluate(() => ({ title: document.getElementById("title").textContent, deltas: document.querySelectorAll(".kpi-delta").length }));
-  check(`${name}: All loaded without change lines`, a.title === "All time" && a.deltas === 0, a);
-  const L = await layout(page);
-  console.log("measure " + name + " " + JSON.stringify(L));
-  checkLayout(name, vp, L, "seeded", { all: true });
-  clean(name, log);
   await page.close();
 }
 
 // --- interactions on the seeded store ------------------------------------------------------
 {
   const { page, log } = await open(SEEDED, "light", [1440, 900]);
-  for (const days of ["today", "7", "30", "90", "all"]) {
-    await overview(page, days);
-    const s = await page.evaluate(() => ({
-      title: document.getElementById("title").textContent,
-      checked: document.querySelector('#period [aria-checked="true"]').dataset.days,
-      deltas: document.querySelectorAll(".kpi-delta").length,
-      url: location.search,
-    }));
-    check(`period ${days}: selected and loaded`, s.checked === days && s.url.includes("days=" + days), s);
-    check(`period ${days}: deltas ${days === "all" ? "hidden" : "shown"}`, days === "all" ? s.deltas === 0 : s.deltas === 9, s.deltas);
-    if (days === "all") checkLayout("period all light 1440x900", [1440, 900], await layout(page), "seeded", { all: true });
-  }
-  await overview(page, "30");
-
-  // Stars synced today: in the headline and the table, named apart, never in the change.
-  const stars = () => page.evaluate(() => {
-    const k = Array.from(document.querySelectorAll(".kpi")).find((x) => x.querySelector(".kpi-label").textContent === "GitHub stars");
-    const cells = (r) => Array.from(r.children).map((c) => c.textContent);
-    return {
-      value: k.querySelector(".kpi-value").textContent, delta: k.querySelector(".kpi-delta b").textContent,
-      sub: k.querySelector(".kpi-sub").textContent,
-      row: cells(document.querySelector("#repos tbody tr")), rate: document.getElementById("star-rate").textContent,
-      total: document.querySelector("#trend-b [data-total]").textContent,
-    };
-  });
-  await page.click('#trend-b [data-series="stars"]');
-  const st = await stars();
-  check("stars: headline is the count synced today", st.value === "28" && st.sub === "+1 in window · +3 today", st);
-  check("stars: the change compares full days only", st.delta === "+150.0%", st);
-  check("stars: table shows the count synced today", st.row.slice(1, 3).join() === "28,15" && st.rate === "0.03 stars/d · +3 today", st);
-  check("stars: chart holds full days only", st.total === "Total 1", st);
-  await page.click('#trend-b [data-series="downloads"]');
-
-  // The X account: the headline as last read, the window's own figures beside it, promotion apart.
-  const xs = () => page.evaluate(() => {
-    const text = (id) => document.getElementById(id).textContent, k = [...document.querySelectorAll(".kpi")].find((n) => n.querySelector(".kpi-label").textContent === "X followers");
-    return { kpi: ["value", "delta", "sub"].map((c) => k.querySelector(".kpi-" + c).textContent).join("|"), synced: text("x-synced"),
-      facts: [...document.querySelectorAll("#x-facts > div")].map((d) => [...d.children].map((n) => n.textContent).join("|")),
-      kinds: [...document.querySelectorAll("#x-kinds li")].map((li) => li.querySelector(".lbl").textContent + " " + (li.querySelector(".val") || { textContent: "" }).textContent).join("|"),
-      share: [...document.querySelectorAll("#x-kinds .track")].map((t) => Math.round(100 * t.querySelector(".fg").getBoundingClientRect().width / t.getBoundingClientRect().width)),
-      engagements: text("x-engagements"), promoted: document.getElementById("x-promoted-wrap").hidden ? "" : text("x-promoted"), foot: text("foot"),
-      a: document.querySelector("#trend-a [data-total]").textContent, b: document.querySelector("#trend-b [data-total]").textContent,
-      name: document.querySelector("#trend-b .chart svg").getAttribute("aria-label"), lines: ["a", "b"].map((t) => document.querySelectorAll(`#trend-${t} .line:not(.part)`).length), part: ["a", "b"].map((t) => document.querySelectorAll(`#trend-${t} .part`).length) };
-  });
-  const chart = async (a, b) => { await page.click(`#trend-a [data-series="${a}"]`); await page.click(`#trend-b [data-series="${b}"]`); await page.evaluate(() => scrollTo(0, 0)); };
-  await chart("x_impressions", "x_followers");
-  const x1 = await xs();
-  check("x: headline as last read, change on full days", x1.kpi === "1,264|+20.0% vs prior 30d|+210 in window · +5 today" && x1.synced === "Last synced 9 Dec 06:05 UTC", x1);
-  check("x: the card gives the window's figures and the days read", x1.facts.join(" / ") === "Followers|1,264|+210 in window · +5 today / Posts|79|+30 in window / Impressions|12,360|Content · 29 of 30 days / Profile visits|174|203 new follows", x1.facts);
-  check("x: engagements by kind, promoted impressions apart", x1.engagements === "Total 580" && x1.kinds === "Likes 232|Replies 87|Reposts 58|Bookmarks 116" && x1.promoted === "33,000 · not in Content" && x1.share.join() === "40,15,10,20", x1);
-  check("x: charts sum impressions, give followers' net change, and break at the day nobody read", x1.a === "Total 12,360" && x1.b === "Net +210" && x1.name.includes(", last 1,259, peak 1,259") && x1.lines.join() === "2,2" && x1.part.join() === "0,0", x1);
-  check("x: the footer says when it was read, and no sync is blamed", x1.foot.includes("X (@pilldotdev) 9 Dec 06:05 UTC") && !/skipped:[^·]*\bx\b/.test(x1.foot), x1.foot);
-  await (await page.$('section[aria-labelledby="x-h"]')).screenshot({ path: path.join(OUT, "x-card.png") });
-  await (await page.$("#trend-b")).screenshot({ path: path.join(OUT, "x-followers-chart.png") });
-  await chart("pageviews", "downloads");
-
-  // Live: today counted in every section, and the change on full days only.
-  const look = () => page.evaluate(() => {
-    const kpis = {};
-    document.querySelectorAll(".kpi").forEach((k) => {
-      const t = (c) => (k.querySelector(c) || {}).textContent || "";
-      kpis[t(".kpi-label")] = [t(".kpi-value"), t(".kpi-delta"), t(".kpi-sub")];
-    });
-    const chip = document.getElementById("live-state"), off = document.querySelector('#mode [data-live="0"]');
-    return {
-      kpis, title: document.getElementById("title").textContent, meta: document.getElementById("window-meta").textContent,
-      chip: chip.textContent, marked: chip.hasAttribute("data-live"), url: location.search, off: off.disabled,
-      on: document.querySelector('#mode [aria-checked="true"]').dataset.live,
-      total: document.querySelector("#trend-a [data-total]").textContent,
-      part: document.querySelectorAll("#trend-a .line.part, #trend-a .dot.part").length,
-      hubs: document.querySelector("#relay-facts dt").textContent, ret: document.getElementById("ret-caption").textContent,
-      search: document.getElementById("search-through").textContent,
-      engines: Array.from(document.querySelectorAll("#engines tbody tr")).map((r) => Array.from(r.children).map((c) => c.textContent).join("|")),
-      over: document.documentElement.scrollWidth - innerWidth,
-    };
-  });
+  const go = (tab) => page.click(`[data-tab="${tab}"]`);
+  // A node's words, its dotted parts put back on one line.
+  const txt = (id) => page.evaluate((i) => { const n = document.getElementById(i), p = [...n.querySelectorAll(".parts > span")]; return p.length ? p.map((s) => s.textContent.replace(/^ · /, "")).join(" · ") : n.textContent; }, id);
   const press = async (sel, want) => {
     await Promise.all([page.waitForResponse((r) => r.url().includes(want) && r.status() === 200), page.click(sel)]);
     await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false");
-    return look();
   };
-  const done = await look();
-  check("complete: no live marks", done.chip === "Complete · synced 9 Dec 03:16 UTC" && !done.marked && done.part === 0 && done.on === "0" && !done.off && done.hubs === "Last full day" && done.meta === "Through 8 Dec 2026 UTC · 30 full days vs 10 Oct–8 Nov", done);
-  const live = await press('#mode [data-live="1"]', "live=1");
-  check("live: ends today and says when it was synced", live.meta === "Through 9 Dec 2026 UTC · 29 full days vs 12 Oct–9 Nov" && live.chip === "Live · synced 9 Dec 03:16 UTC" && live.marked && live.url.includes("live=1"), live);
-  check("live: today is in the figures, not in the change", live.kpis.Pageviews.join("|") === "180|+50.0% vs prior 29d|" && live.kpis["GitHub stars"].join("|") === "28|+150.0% vs prior 29d|+4 in window", live.kpis);
-  check("live: the chart marks today as partial", live.part === 2 && live.total === "Total 180", live);
+  const chart = async (metric, compare) => { await page.select("#metric", metric); await page.select("#compare", compare); };
+  const facts = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} > div`)].map((d) => [...d.children].map((n) => { const p = [...n.querySelectorAll(".parts > span")]; return p.length ? p.map((s) => s.textContent.replace(/^ · /, "")).join(" · ") : n.textContent; }).join("|")), id);
+  const rows = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} tbody tr`)].map((r) => [...r.cells].map((c) => c.textContent).join("|")), id);
+  const list = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} li`)].map((li) => li.querySelector(".lbl, b").textContent + " " + (li.querySelector(".val, .n") || { textContent: "" }).textContent).join("|"), id);
+
+  for (const days of ["today", "7", "30", "90", "all"]) {
+    await overview(page, days);
+    const s = await page.evaluate(() => ({ checked: document.querySelector('#period [aria-checked="true"]').dataset.days, url: location.search, range: document.getElementById("range").textContent }));
+    check(`period ${days}: selected and loaded`, s.checked === days && s.url.includes("days=" + days), s);
+    check(`period ${days}: what a change is against is said once`, days === "all" ? s.range.endsWith("days") : days === "today" ? s.range.endsWith("vs yesterday") : (days === "90" ? /not comparable$/ : /vs \d+/).test(s.range), s.range);
+  }
+  await overview(page, "30");
+
+  // Each tile draws its own days in the chart, and the address keeps which.
+  const drawn = {};
+  for (const m of Object.keys(await tiles(page))) {
+    await page.click(`[data-metric="${m}"]`);
+    drawn[m] = await page.evaluate(() => [document.querySelectorAll('.pick-me[aria-pressed="true"]').length, document.getElementById("metric").value, new URLSearchParams(location.search).get("metric") || "downloads", document.querySelector("#chart-a svg").getAttribute("aria-label")]);
+  }
+  check("tiles: each opens its metric in the chart", Object.entries(drawn).every(([m, d]) => d[0] === 1 && d[1] === m && d[2] === m), drawn);
+  check("tiles: the chart gives the tile's figure", drawn.visitors[3].includes("total 60,") && drawn.downloads[3].includes("total 1,276,") && drawn.app_downloads[3].includes("total 162,") && drawn.intent[3].includes("total 23,"), drawn);
+  await page.keyboard.press("2");
+  check("keys: 2 opens Downloads & Apps, and the address keeps it", (await page.evaluate(() => location.search)).includes("tab=downloads"));
+  await page.focus("#t-downloads");
+  await page.keyboard.press("ArrowRight");
+  check("keys: arrows walk the tabs", await page.evaluate(() => document.activeElement.id === "t-acquisition" && !document.getElementById("p-acquisition").hidden));
+  await go("overview");
+
+  // The days before, set under the window's own; two metrics side by side, read together.
+  await chart("downloads", "prior");
+  const pr = await page.evaluate(() => [document.querySelectorAll("#chart-a .line.prior").length, document.querySelector("#chart-a .name").textContent, document.getElementById("compare").selectedOptions[0].textContent]);
+  check("compare: the days before are a line of their own", pr.join() === "1,prior 30d,vs prior 30d", pr);
+  const tip = (s) => page.evaluate((i) => document.querySelector(`#chart-${i} .tip`).textContent, s);
+  await page.evaluate(() => document.querySelector("#chart-a svg").focus());
+  check("compare: a day is read beside the one before it", (await tip("a")) === "8 Dec08 Nov0", await tip("a"));
+  await chart("visitors", "app_downloads");
+  await page.evaluate(() => document.querySelector("#chart-a svg").focus());
+  await page.keyboard.press("Home");
+  const tops = await page.evaluate(() => ["a", "b"].map((s) => Math.round(document.getElementById("chart-" + s).getBoundingClientRect().top)));
+  check("compare: two charts, level, read at one day", tops[0] === tops[1] && (await tip("a")) === "9 Nov0" && (await tip("b")) === "9 Nov5", [tops, await tip("a"), await tip("b")]);
+  check("mobile: days a store has yet to report are dashed", (await page.evaluate(() => document.querySelectorAll("#chart-b .line.part, #chart-b .dot.part").length)) === 2);
+
+  // Stars synced today: in the headline and the table, named apart.
+  await chart("stars", "none");
+  check("stars: the count synced today, what it gained in its own words", (await tiles(page)).stars === "28||+1 in window · +3 today" && (await txt("total-a")).startsWith("Total 1"), [(await tiles(page)).stars, await txt("total-a")]);
+  await go("social");
+  check("stars: table shows the count synced today", (await rows("repos"))[0].startsWith("pill|28|15|") && (await txt("star-rate")) === "0.03 stars/d · +3 today", [await rows("repos"), await txt("star-rate")]);
+
+  // The X account: as last read, the window's own figures beside it, promotion apart.
+  const x1 = { kpi: (await tiles(page)).x_followers, facts: (await facts("x-facts")).join(" / "), synced: await txt("x-synced"), kinds: await list("x-kinds"), engagements: await txt("x-engagements"), promoted: await txt("x-promoted"), foot: await txt("foot"),
+    share: await page.evaluate(() => [...document.querySelectorAll("#x-kinds .fg")].map((f) => Math.round(parseFloat(f.style.width))).join()) };
+  check("x: headline as last read, change on full days", x1.kpi === "1,264||+210 in window · +5 today" && x1.synced === "Synced 9 Dec 10:05 UAE", x1);
+  check("x: the card gives the window's figures and the days read", x1.facts === "Followers|1,264|+210 in window · +5 today / Posts|79|+30 in window / Impressions|12,360|Content · 29 of 30 days / Profile visits|174|203 new follows", x1.facts);
+  check("x: engagements by kind, promoted impressions apart", x1.engagements === "Total 580" && x1.kinds === "Likes 232|Replies 87|Reposts 58|Bookmarks 116" && x1.promoted === "33,000 · not in Content" && x1.share === "40,15,10,20", x1);
+  check("x: the footer says when it was read, and no sync is blamed", x1.foot.includes("X (@pilldotdev) 9 Dec 10:05 UAE") && !/skipped:[^·]*\bx\b/.test(x1.foot), x1.foot);
+  await (await page.$('section[aria-labelledby="x-h"]')).screenshot({ path: path.join(OUT, "x-card.png") });
+  await go("overview");
   await chart("x_impressions", "x_followers");
-  const x2 = await xs();
-  await chart("pageviews", "downloads");
-  check("live: X counts today, its impressions so far dashed, its followers whole", x2.kpi === "1,264|+19.2% vs prior 29d|+208 in window" && x2.a === "Total 12,124" && x2.b === "Net +208" && x2.part.join() === "2,0", x2);
-  check("live: sections name what they hold", live.hubs === "Today" && live.ret.includes("Rates through 8 Dec 2026") && live.search === "Google to 2 Dec · Bing no data", live);
-  await page.screenshot({ path: path.join(OUT, "live-30-light-1440.png"), fullPage: true });
-  check("search: an engine with no data is unknown, not 0", live.engines[0].startsWith("Google|12|") && live.engines[1] === "Bing|—|—|—|—", live.engines);
-  const now = await press('[data-days="today"]', "days=today");
-  check("search: today is not reported yet, so unknown", now.engines[0] === "Google|—|—|—|—", now.engines);
-  check("today: figures, yesterday for reference, no change", now.title === "Today" && now.kpis.Pageviews.join("|") === "30|Yesterday 0|" && now.kpis["GitHub stars"].join("|") === "28|Yesterday 25|+3 today" && !Object.values(now.kpis).some((k) => k[1].includes("%") && !k[1].startsWith("Yesterday")), now.kpis);
-  check("today: always live, seven days in the chart", now.on === "1" && now.off && now.part === 2 && now.total === "Today 30" && now.over <= 0, now);
-  checkLayout("today light 1440x900", [1440, 900], await layout(page), "today");
-  await page.screenshot({ path: path.join(OUT, "today-light-1440.png"), fullPage: true });
-  const back = await press('[data-days="30"]', "days=30");
-  check("leaving today keeps the chosen mode", back.on === "1" && !back.off && back.marked, back);
+  const xc = await page.evaluate(() => ({ name: document.querySelector("#chart-b svg").getAttribute("aria-label"), lines: ["a", "b"].map((t) => document.querySelectorAll(`#chart-${t} .line:not(.part)`).length).join(), part: document.querySelectorAll("#canvas .part").length }));
+  check("x: charts sum impressions, give followers' net change, and break at the day nobody read", (await txt("total-a")).startsWith("Total 12,360") && (await txt("total-b")) === "Net +210" && xc.name.includes(", last 1,259, peak 1,259") && xc.lines === "2,2" && !xc.part, xc);
+  await page.screenshot({ path: path.join(OUT, "two-charts-light-1440.png") });
+
+  // Live: today counted in every section, and the change on full days only.
+  await chart("pageviews", "prior");
+  await press('#mode [data-live="1"]', "live=1");
+  const lk = await tiles(page), range = await txt("range");
+  check("live: ends today, and says which days a change compares", range === "10 Nov–9 Dec UTC · 29 full days vs 12 Oct–9 Nov" && (await page.evaluate(() => location.search)).includes("live=1"), range);
+  check("live: today is in the figures, not in the change", lk.visitors === "72|+50.0%|Daily unique sum · 180 pageviews" && lk.stars === "28||+4 in window" && (await txt("total-a")).startsWith("Total 180"), [lk, await txt("total-a")]);
+  check("live: the chart marks today as partial", (await page.evaluate(() => document.querySelectorAll("#chart-a .line.part, #chart-a .dot.part").length)) === 2);
+  await chart("x_impressions", "x_followers");
+  check("live: X counts today, its impressions so far dashed, its followers whole", (await txt("total-a")).startsWith("Total 12,124") && (await txt("total-b")) === "Net +208" && (await page.evaluate(() => ["a", "b"].map((s) => document.querySelectorAll(`#chart-${s} .part`).length).join())) === "2,0");
+  check("live: sections name what they hold", (await facts("relay-facts"))[0].startsWith("Today|") && (await txt("ret-caption")).includes("Rates through 8 Dec 2026") && (await txt("search-through")) === "Google to 2 Dec · Bing no data", [await facts("relay-facts"), await txt("ret-caption"), await txt("search-through")]);
+  check("search: an engine with no data is unknown, not 0; AI Overview is a part of Google's", (await rows("engines")).join(" / ") === "Google|12|40|30.0%|9 / of which AI Overview|2|16|12.5%| / Bing|—|—|—|—", await rows("engines"));
+  await press('[data-days="today"]', "days=today");
+  check("search: today is not reported yet, so unknown", (await rows("engines"))[0] === "Google|—|—|—|—", await rows("engines"));
+  const tk = await tiles(page), mode = () => page.evaluate(() => [document.querySelector('#mode [aria-checked="true"]').dataset.live, document.querySelector('#mode [data-live="0"]').disabled].join());
+  check("today: figures, yesterday for reference, no change", tk.visitors === "12|yesterday 0|30 pageviews" && tk.stars === "28||+3 today" && !Object.values(tk).some((k) => k.split("|")[1].includes("%")), tk);
+  check("today: always live", (await mode()) === "1,true", await mode());
+  await press('[data-days="30"]', "days=30");
+  check("leaving today keeps the chosen mode", (await mode()) === "1,false", await mode());
   await press('#mode [data-live="0"]', "days=30");
+  await chart("downloads", "prior");
 
-  const mainText = () => page.evaluate(() => document.getElementById("main").innerText.toLowerCase());
-  check("public scope: no redpill anywhere in the page body", !(await mainText()).includes("redpill"));
+  const mainText = () => page.evaluate(() => document.getElementById("main").textContent.toLowerCase());
+  check("public scope: no redpill in any figure", !(await mainText()).includes("redpill"));
   check("public scope: pill.link caption shown", await page.evaluate(() => !document.getElementById("relay-note").hidden));
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes("scope=all") && r.status() === 200),
-    page.click('[data-scope="all"]'),
-  ]);
-  await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false");
-  check("all scope: redpill rows appear in active installs",
-    await page.evaluate(() => document.getElementById("fleet").innerText.toLowerCase().includes("redpill")));
+  await press('#scope [data-scope="all"]', "scope=all");
+  check("all scope: redpill rows appear in active hubs", (await rows("fleet")).some((r) => r.includes("redpill")));
   check("all scope: pill.link caption hidden", await page.evaluate(() => document.getElementById("relay-note").hidden));
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes("scope=public") && r.status() === 200),
-    page.click('[data-scope="public"]'),
-  ]);
-  await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false");
+  await press('#scope [data-scope="public"]', "scope=public");
 
+  await go("fleet");
   const rateNow = () => page.evaluate(() => document.querySelector("#retention tr.all .cell").textContent);
   const exact = await rateNow();
   await page.click('[data-mode="rate_on_or_after"]');
-  const ret = await page.evaluate(() => ({
-    rate: document.querySelector("#retention tr.all .cell").textContent,
-    on: document.querySelector('[data-mode="rate_on_or_after"]').getAttribute("aria-checked"),
-  }));
-  check("retention toggle: on or after day N", ret.on === "true" && ret.rate !== exact, { exact, ret });
+  check("retention toggle: on or after day N", (await rateNow()) !== exact && (await page.evaluate(() => document.querySelector('[data-mode="rate_on_or_after"]').getAttribute("aria-checked"))) === "true");
   await page.click('[data-mode="rate"]');
   check("retention toggle: back to exact day", (await rateNow()) === exact);
 
@@ -487,13 +329,14 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   const x = await page.evaluate(() => ({
     alerts: window.__alerts,
     scripts: document.querySelectorAll("main script, dialog script").length,
-    referrer: document.getElementById("referrers").innerText,
-    queries: document.getElementById("queries").innerText,
+    referrer: document.getElementById("referrers").textContent,
+    queries: document.getElementById("queries").textContent,
   }));
   check("XSS: no alert ran, no script element injected", x.alerts === 0 && x.scripts === 0, x);
   check("XSS: referrer payload shown as text", x.referrer.includes('<script>alert("xss")</script>'), x.referrer);
   check("XSS: search query payload shown as text", x.queries.includes("<script>alert(1)</script>"), x.queries);
 
+  await go("acquisition");
   // Inbound links: one row per short link, named by its slug, credited by its utm_source.
   const inb = await page.evaluate(() => {
     const t = document.getElementById("inbound");
@@ -501,14 +344,13 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
     const rows = [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent));
     const card = t.closest(".card");
     return { head: [...t.querySelectorAll("thead th")].map((h) => h.textContent), rows,
-      inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5,
-      edge: Math.round(box(t).left - box(document.getElementById("utm")).left) };
+      inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5 };
   });
-  check("inbound: table has its header", inb.head.join("|") === "Link|Clicks|Pageviews|Downloads|Email links", inb.head);
+  check("inbound: table has its header", inb.head.join("|") === "Inbound links|Clicks|Views|/dl|Emails", inb.head);
   check("inbound: /x, /via and /nl rows, no phantom /newsletter row",
     inb.rows.length === 3 && inb.rows[0].join("|") === "/x|1,234|2,048|87|5" && inb.rows[1].join("|") === "/via|42|30|3|0" &&
       inb.rows[2].join("|") === "/nl|9|12|0|0", inb.rows);
-  check("inbound: table sits inside its card, aligned with the UTM table", inb.inside && Math.abs(inb.edge) <= 1, inb);
+  check("inbound: table sits inside its card", inb.inside, inb);
 
   // Inbound campaigns: one row per link and campaign, with its channel.
   const camp = await page.evaluate(() => {
@@ -517,14 +359,13 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
     const card = t.closest(".card");
     return { head: [...t.querySelectorAll("thead th")].map((h) => h.textContent),
       rows: [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent)),
-      inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5,
-      edge: Math.round(box(t).left - box(document.getElementById("inbound")).left) };
+      inside: box(t).left >= box(card).left - 0.5 && box(t).right <= box(card).right + 0.5 };
   });
-  check("inbound campaigns: table has its header", camp.head.join("|") === "Link|Channel|Clicks|Pageviews|Downloads|Email links", camp.head);
+  check("inbound campaigns: table has its header", camp.head.join("|") === "Inbound campaigns|Channel|Clicks|Views|/dl|Emails", camp.head);
   check("inbound campaigns: /x, /via/acme and /nl rows",
     camp.rows.length === 3 && camp.rows[0].join("|") === "/x|X|1,234|2,048|87|5" && camp.rows[1].join("|") === "/via/acme|Partner|42|30|3|0" &&
       camp.rows[2].join("|") === "/nl|newsletter|9|12|0|0", camp.rows);
-  check("inbound campaigns: inside its card, aligned with the inbound table", camp.inside && Math.abs(camp.edge) <= 1, camp);
+  check("inbound campaigns: inside its card", camp.inside, camp);
 
   // Funnel actions: every pair with what happened; one pair with every defined action, zeros included.
   const actions = () => page.evaluate(() => {
@@ -532,7 +373,7 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
     return { head: [...t.querySelectorAll("thead th")].map((h) => h.textContent),
       rows: [...t.querySelectorAll("tbody tr")].map((r) => [...r.cells].map((c) => c.textContent).join("|")),
       totals: Object.fromEntries([...document.querySelectorAll("#fa-totals > div")].map((d) => [d.firstChild.textContent, d.lastChild.textContent])),
-      note: document.getElementById("fa-note").hidden ? "" : document.getElementById("fa-note").textContent,
+      note: document.getElementById("fa-note").hidden ? "" : [...document.querySelectorAll("#fa-note .parts > span")].map((n) => n.textContent.replace(/^ · /, "")).join(" · "),
       inside: box(t.closest(".scroll-x")).left >= box(card).left && box(t.closest(".scroll-x")).right <= box(card).right + 0.5 };
   });
   let fa = await actions();
@@ -567,42 +408,27 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   await (await page.$('section[aria-labelledby="actions-h"]')).screenshot({ path: path.join(OUT, "funnel-actions.png") });
   await page.evaluate(() => { document.querySelector(".bar").style.position = ""; });
 
-  // Counts that once read wrong: a download is a person, GitHub beside it, tunnels per pair.
-  const counts = () => page.evaluate(() => {
-    const facts = (id) => Object.fromEntries([...document.querySelectorAll(`#${id} > div`)].map((d) => [d.querySelector("dt").textContent, d.querySelector("dd").textContent]));
-    const list = (id) => [...document.querySelectorAll(`#${id} li`)].map((li) => li.querySelector(".lbl").textContent + " " + li.querySelector(".val").textContent);
-    const text = (n) => n.textContent.replaceAll("\u00a0", " ");
-    const kpi = [...document.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label").textContent === "Unique downloads");
-    const step = [...document.querySelectorAll("#funnel li")].find((li) => li.querySelector("b").textContent === "Downloads");
-    return {
-      kpi: [kpi.querySelector(".kpi-value").textContent, text(kpi.querySelector(".kpi-sub"))],
-      tab: document.querySelector('#trend-b [data-series="downloads"]').textContent, chart: document.querySelector("#trend-b [data-total]").textContent,
-      chartName: document.querySelector("#trend-b .chart svg").getAttribute("aria-label"),
-      funnel: [step.querySelector(".stage span").textContent, step.querySelector(".n").textContent],
-      card: [document.getElementById("dl-h").textContent, text(document.getElementById("dl-total"))],
-      tarball: document.getElementById("tarball").textContent, format: list("by-format"),
-      relay: facts("relay-facts"), os: list("by-os"), gh: list("gh-files"), page: document.getElementById("main").innerText,
-      stores: [...document.querySelectorAll("#store-clicks .group-h")].map((g) => [...g.children].map((n) => n.textContent).join("|")),
-      intent: text([...document.querySelectorAll(".kpi")].find((k) => k.querySelector(".kpi-label").textContent === "Download intent (website)").querySelector(".kpi-sub")),
-      ghTotal: document.getElementById("gh-files-total").textContent, links: document.getElementById("inbound-campaigns").innerText + document.getElementById("fa-campaign").innerText,
-    };
-  });
-  const c1 = await counts();
-  check("downloads: people, not requests; GitHub and manifests left out", c1.kpi.join("|") === "1,276|Daily unique sum · 6 via Homebrew", c1.kpi);
-  check("downloads: chart, funnel and card give the headline's figure", c1.tab === "Unique downloads" && c1.chart === "Total 1,276" && c1.chartName.startsWith("Unique downloads, 9 Nov to 8 Dec, total 1,276,") &&
-    c1.funnel.join("|") === "Unique downloads|1,276" && c1.card.join("|") === "Unique downloads|Total 1,276 · 6 via Homebrew", c1);
-  check("downloads: split by system and format, no bar above the total", c1.os.join("|") === "Linux 1,234|macOS 36|Windows 9" && c1.format.join("|") === "tar.gz 1,234|dmg 36|zip 9" &&
-    c1.tarball === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", c1);
-  check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206/.test(c1.page) && !c1.page.includes("1,279"), c1.page.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
-  check("downloads: App Store clicks stand apart, in no download figure", c1.stores.join() === ["App Store clicks /dl/ios|57", "F-Droid clicks footer|13", "Xiaomi GetApps clicks footer|2"].map((l) => l + " · not in total").join() && c1.intent.includes(" 12 desktop /dl · "), [c1.stores, c1.intent]);
-  check("downloads: GitHub's files stand apart with their own sum", c1.ghTotal === "17 · not in total" && c1.gh.join("|") === "macOS 11|Linux 6", c1);
-  check("relay: no tunnels per pair in Public", c1.relay["Tunnels per pair"] === "—" && !("Pair to tunnel" in c1.relay), c1.relay);
-  check("inbound: a scanner's probe is no campaign", !c1.links.includes(".env"), c1.links);
-  await (await page.$('article[aria-labelledby="dl-h"]')).screenshot({ path: path.join(OUT, "downloads-card.png") });
+  // Counts that once read wrong: a download is a person, GitHub beside it, tunnels per pair. And the
+  // mobile app's downloads are the stores' own, never the clicks that led there.
+  await go("downloads");
+  const k1 = await tiles(page);
+  check("downloads: people, not requests; GitHub and manifests left out", k1.downloads.startsWith("1,276|") && k1.downloads.endsWith("|Daily unique sum · 6 via Homebrew"), k1.downloads);
+  check("downloads: tile, card, funnel, mix and chart give one figure", (await txt("dl-total")) === "Daily unique sum 1,276 · 6 via Homebrew" && (await list("funnel")).includes("Desktop downloads 1,276|") && (await list("snap-funnel")).includes("Desktop downloads 1,276|") &&
+    (await txt("mix")).startsWith("Desktop1,27688.7%") && (await txt("total-a")).startsWith("Total 1,276 · Peak 1,246 on 3 Dec"), [await txt("dl-total"), await list("funnel"), await txt("mix"), await txt("total-a")]);
+  check("downloads: split by system and format, no bar above the total", (await list("by-os")) === "Linux 1,234|macOS 36|Windows 9" && (await list("by-format")) === "tar.gz 1,234|dmg 36|zip 9" && (await txt("tarball")) === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", [await list("by-os"), await txt("tarball")]);
+  const whole = await page.evaluate(() => document.getElementById("main").textContent);
+  check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279/.test(whole), whole.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
+  check("downloads: GitHub's files stand apart with their own sum", (await txt("gh-files-total")) === "17 · not in total" && (await list("gh-files")) === "macOS 11|Linux 6", await list("gh-files"));
+  check("mobile: the stores' own first-time downloads, F-Droid beside them", k1.app_downloads === "162|complete to 6 Dec|App Store 106 · Play 56 · F-Droid 154 not in total" && (await txt("app-total")) === "First-time 162 · complete to 6 Dec" &&
+    (await txt("mix-apart")) === "F-Droid 154 · not in total" && (await list("mix-mobile")) === "App Store 106|Google Play 56", [k1.app_downloads, await txt("app-total"), await list("mix-mobile")]);
+  const st = await rows("stores");
+  check("mobile: a row for each store, one nobody read is a dash", st.length === 7 && st[0].endsWith("||106|30|160|8 Dec") && st[1].endsWith("||56|—|112|6 Dec") && st[2].includes("not in total") && st[2].endsWith("||154|—|—|8 Dec") && st.slice(3).every((r) => r.endsWith("|awaiting first sync|—|—|—|—")), st);
+  check("mobile: store clicks stand apart, in no download figure", (await facts("clicks")).join() === "App Store /dl/ios|57,F-Droid footer|13,Xiaomi GetApps footer|2" && (await txt("clicks-total")) === "72 clicks · not in total" && k1.intent.includes("12 desktop /dl · "), [await facts("clicks"), k1.intent]);
+  await page.screenshot({ path: path.join(OUT, "downloads-light-1440.png"), fullPage: true });
+  check("relay: no tunnels per pair in Public", (await facts("relay-facts"))[6] === "Tunnels per pair|—", await facts("relay-facts"));
+  check("inbound: a scanner's probe is no campaign", !(await rows("inbound-campaigns")).concat(await txt("fa-campaign")).join().includes(".env"));
   await press('#scope [data-scope="all"]', "scope=all");
-  const c2 = await counts();
-  check("relay: tunnels per pair is a multiple, not a rate", c2.relay["Tunnels per pair"] === "78.9×", c2.relay);
-  await (await page.$('article[aria-labelledby="relay-h"]')).screenshot({ path: path.join(OUT, "relay-card.png") });
+  check("relay: tunnels per pair is a multiple, not a rate", (await facts("relay-facts"))[6] === "Tunnels per pair|78.9×", await facts("relay-facts"));
   await press('#scope [data-scope="public"]', "scope=public");
 
   // Sync now (stub runner on the fixture server)
@@ -612,12 +438,12 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
     page.waitForResponse((r) => r.url().includes("/api/overview") && r.status() === 200),
     page.click("#sync"),
   ]);
-  await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false" && document.getElementById("sync").textContent === "Sync now");
+  await page.waitForFunction(() => document.getElementById("main").getAttribute("aria-busy") === "false" && document.getElementById("sync").textContent === "Sync");
   await sleep(300);
   check("sync: result names the skipped source and survives the reload",
     (await page.evaluate(() => document.getElementById("notice").textContent)) === "Synced · skipped: bing",
     await page.evaluate(() => document.getElementById("notice").textContent));
-  const foot = await page.evaluate(() => document.getElementById("foot").innerText);
+  const foot = await txt("foot");
   check("footer names skipped and failed sources", foot.includes("3 ok") && foot.includes("skipped: bing") && foot.includes("failed: gsc"), foot);
 
   // Investor report drawer
@@ -719,11 +545,10 @@ for (const vp of [[1440, 900], [1024, 900], [390, 844]]) {
   const { page, log } = await open(EMPTY, "dark", [1440, 900]);
   const e = await page.evaluate(() => ({
     banner: document.getElementById("empty").innerText,
-    archive: document.getElementById("archive").textContent,
-    values: Array.from(document.querySelectorAll(".kpi-value")).map((n) => n.textContent),
+    values: Array.from(document.querySelectorAll(".pick-me .k-val")).map((n) => n.textContent),
   }));
   check("empty: banner names both ways to fill the store", e.banner.includes("growth.py snapshot") && e.banner.includes("sync-from-r2"), e.banner);
-  check("empty: KPIs show zeros or dashes", e.values.every((v) => v === "0" || v === "—"), e.values);
+  check("empty: KPIs show zeros or dashes", e.values.length === 9 && e.values.every((v) => v === "0" || v === "—"), e.values);
   await page.click("#open-report");
   await page.waitForFunction(() => document.getElementById("r-frame").srcdoc.length > 1000);
   check("empty: investor preview renders", true);

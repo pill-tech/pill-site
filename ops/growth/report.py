@@ -575,10 +575,25 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "retention": ret,
     }
 
+    # Each headline's own days: a series adds up to the figure it is drawn under.
+    copies = dict(map(tuple, _series(
+        conn, f"SELECT day, SUM(events_count) v FROM wae_site_daily WHERE event = 'copy' AND "
+        f"{INSTALL_COPY} AND day BETWEEN ? AND ? GROUP BY day", w, start, end)))
     series = {
         "pageviews": _series(conn, "SELECT day, SUM(events_count) v FROM wae_site_totals_daily "
                              "WHERE event = 'pageview' AND day BETWEEN ? AND ? GROUP BY day", w,
                              start, end),
+        "visitors": _series(conn, "SELECT day, SUM(unique_sessions) v FROM wae_site_totals_daily "
+                            "WHERE event = 'pageview' AND day BETWEEN ? AND ? GROUP BY day", w,
+                            start, end),
+        "intent": [[d, copies[d] + n] for d, n in _series(
+            conn, "SELECT day, SUM(events_count) v FROM wae_site_totals_daily WHERE event = "
+            "'download' AND day BETWEEN ? AND ? GROUP BY day", w, start, end)],
+        # Hubs that asked for an update that day: over the full days, dau_avg's own sum.
+        "installs": _series(conn, f"SELECT period_key day, SUM(unique_hubs) v FROM "
+                            f"wae_releases_fleet_periods WHERE period_kind = 'day' AND "
+                            f"period_key BETWEEN ? AND ?{chan} GROUP BY period_key", w,
+                            start, end),
         "downloads": [[d, _n(people.get("all", {}).get(d))] for d in db.day_list(start, end)],
         "hubs": _series(conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
                         f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
@@ -735,6 +750,17 @@ def github_live(conn, end, today, since=None):
     return {"from_day": f, "stars_total": sum(repos.values()), "repos": repos,
             "new_stars": _one(conn, "SELECT COUNT(*) FROM gh_stargazers WHERE day BETWEEN "
                               "? AND ?", (f, t))}
+
+
+def search_ai(conn, start, end):
+    """Google's figures from AI Overviews and AI Mode in [start, end], None when no day of it was
+    read for them. They are already inside metrics()'s Google figures: for the founder dashboard
+    alone, as a part of those, never on top."""
+    r = _rows(conn, "SELECT COUNT(*) n, SUM(clicks) c, SUM(impressions) i FROM search_scope_daily "
+              "WHERE engine = 'gsc' AND scope = 'generativeAi' AND day BETWEEN ? AND ?",
+              (_date(start).isoformat(), _date(end).isoformat()))[0]
+    return {"clicks": _n(r["c"]), "impressions": _n(r["i"]),
+            "ctr": ratio(r["c"], r["i"])} if r["n"] else None
 
 
 def _x_rows(conn, end, floor):

@@ -540,7 +540,7 @@ class TestOverview(Base):
     def test_spa_names_todays_stars(self):
         with open(os.path.join(server.STATIC_DIR, "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn('" in window", liveStars(k.gained_live, k.live_from)', js)
+        self.assertIn('signed(k.gained, 0, "") + " in window", liveStars(k.gained_live, k.live_from)', js)
         self.assertIn('from === state.data.today ? " today" : " since " + shortDay(from)', js)
         self.assertIn("k.previous === 0 && k.compared > 0", js)
         self.assertIn("num(live.repos[name]), num(v.stars_gained)", js)
@@ -784,6 +784,20 @@ class TestOverview(Base):
         self.assertIn("since = d.counting_from || d.since", js)
         self.assertIn('"counting since " + longDay(since)', js)
 
+    def test_google_ai_figures_are_inside_its_overall_ones(self):
+        before = server.overview(self.cfg(), "30", "public")
+        self.assertIsNone(before["search_ai"])                   # nobody read them: no 0
+        c = db.open_db(self.path)
+        db.upsert(c, "search_scope_daily", {
+            "day": "2026-12-02", "engine": "gsc", "scope": "generativeAi", "clicks": 2,
+            "impressions": 16, "ctr": 0.125, "position": None})
+        c.commit()
+        c.close()
+        o = server.overview(self.cfg(), "30", "public")
+        self.assertEqual(o["search_ai"], {"clicks": 2, "impressions": 16, "ctr": 0.125})
+        self.assertEqual((o["metrics"], o["funnel"]), (before["metrics"], before["funnel"]))
+        self.assertIsNone(server.overview(self.cfg(), "today", "public")["search_ai"])
+
     def test_spa_shows_an_unreported_engine_as_unknown_not_zero(self):
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             js = f.read()
@@ -1004,8 +1018,8 @@ class TestOverview(Base):
         self.assertLess(html_doc.index('id="utm"'), html_doc.index('id="inbound"'))
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn('table("inbound", ["Link", "Clicks", "Pageviews", "Downloads", '
-                      '"Email links"]', js)
+        # Clicks on /dl for a desktop file: never called downloads.
+        self.assertIn('table("inbound", ["Inbound links", "Clicks", "Views", "/dl", "Emails"]', js)
         self.assertIn("k.email_links_sent", js)
 
     def test_spa_renders_inbound_campaigns_as_text(self):
@@ -1015,8 +1029,8 @@ class TestOverview(Base):
         self.assertLess(html_doc.index('id="inbound"'), html_doc.index('id="inbound-campaigns"'))
         with open(os.path.join(HERE, "static", "app.js"), encoding="utf-8") as f:
             js = f.read()
-        self.assertIn('table("inbound-campaigns", ["Link", "Channel", "Clicks", "Pageviews", '
-                      '"Downloads", "Email links"]', js)
+        self.assertIn('table("inbound-campaigns", ["Inbound campaigns", "Channel", "Clicks", '
+                      '"Views", "/dl", "Emails"]', js)
         self.assertIn("(w.inbound_campaigns || [])", js)
 
     def test_overview_carries_funnel_actions(self):
