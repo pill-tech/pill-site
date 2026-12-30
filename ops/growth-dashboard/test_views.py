@@ -75,6 +75,32 @@ class TestGrowthOverview(Base):
                              generated_at=want["generated_at"])
                     self.assertEqual(o, want, (part, scope, days))
 
+    def test_a_day_no_app_store_was_read_for_is_left_out_and_never_0(self):
+        b = views.growth_overview(self.seeded())
+        for scope in server.SCOPES:
+            got = dict(map(tuple, b["series"][scope]["app_downloads"]))
+            self.assertEqual((got["2026-12-06"], got["2026-12-07"], got.get("2026-12-09")),
+                             (7, 5, None))
+            self.assertNotIn("2026-12-09", got)
+        self.assertEqual(set(b["app_series"]), {f"app_downloads_{s}" for s in report.APP_STORES})
+        self.assertEqual(b["app_series"]["app_downloads_huawei"], [])
+        self.assertIn('/^(x|app)_/.test(key) ? null : 0', self.page())
+        # A store nobody set up is no 0 either.
+        c = db.open_db(self.path)
+        c.execute("DELETE FROM store_daily")
+        c.commit()
+        c.close()
+        b = views.growth_overview(self.cfg())
+        self.assertEqual(b["series"]["public"]["app_downloads"], [])
+        apps = b["scopes"]["public"]["30"]["metrics"]["app_downloads"]
+        self.assertEqual((apps["total"], apps["last_day"], apps["configured_stores"]),
+                         (None, None, []))
+
+    @staticmethod
+    def page():
+        with open(os.path.join(HERE, "view", "growth.html"), encoding="utf-8") as f:
+            return f.read()
+
     def test_nothing_private_leaves(self):
         text = packed(views.growth_overview(self.seeded()))
         self.assertNotRegex(text, server.HEX_RE)

@@ -14,8 +14,8 @@ under Pill's 1 MiB dataset limit, what every window repeats is given once: the s
 status, and each scope's daily series in full (a window's own days are its `trend_window`;
 a day that is not listed is 0, one no sync has reached is null; in server.SPARSE_SERIES, those of
 the X account and the app stores, a day that is not listed is unknown). Campaign rows carry only
-what the View's table shows. The app stores count alike in every scope: their series are given
-once, apart, as `app_series`.
+what the View's table shows. The app stores count alike in every scope: each one's own series is
+given once, apart, in `app_series`.
 """
 import datetime as _dt
 import functools
@@ -87,7 +87,7 @@ def growth_overview(cfg):
             out["live"][scope] = {d: o for d, (o, _series) in live.items()}
             series = {k: [p for p in days if p[1] != (None if k in server.SPARSE_SERIES else 0)]
                       for k, days in live["all"][1].items()}
-            out["app_series"] = {k: series.pop(k) for k in report.APP_SERIES}
+            out["app_series"] = {k: series.pop(k) for k in report.APP_SERIES[1:]}   # [0]: their sum
             out["series"][scope] = series
     finally:
         conn.close()

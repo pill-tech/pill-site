@@ -1197,7 +1197,9 @@ class TestAppDownloads(TmpDir):
     def test_only_first_time_downloads_are_added_up(self):
         m = report.metrics(self.c, "2026-12-01", "2026-12-04")
         apps = m["app_downloads"]
-        self.assertEqual((apps["total"], apps["whole"], apps["through"]), (8, False, "2026-12-01"))
+        self.assertEqual((apps["total"], apps["whole"], apps["through"], apps["last_day"]),
+                         (8, False, "2026-12-01", "2026-12-03"))
+        self.assertEqual(apps["configured_stores"], ["app_store", "google_play", "fdroid"])
         rows = {x["store"]: x for x in apps["stores"]}
         self.assertEqual(rows["app_store"], {
             "store": "app_store", "label": "App Store", "platform": "ios",

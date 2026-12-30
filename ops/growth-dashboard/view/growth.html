@@ -1375,7 +1375,7 @@
         const out = {};
         Object.keys(all).forEach(function (key) {
           const by = new Map(all[key]);
-          const none = key.startsWith("x_") ? null : 0;
+          const none = /^(x|app)_/.test(key) ? null : 0;
           out[key] = days.map(function (day) { return [day, by.has(day) ? by.get(day) : none]; });
         });
         return out;

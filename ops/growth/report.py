@@ -621,8 +621,9 @@ def app_downloads(conn, start, end):
       last_day   the newest day read by the window's end: how fresh the store is
 
     `total` is None when no counted store was read in the window. `whole` says that each of them
-    was read on every day of it, and `through` is the last day all of them reach: after it, a
-    day's sum still lacks a store. Days are each store's own (Pacific Time for Apple and Google).
+    was read on every day of it. `last_day` is the newest day any of them was read, and `through`
+    the last one all of them reach: after it, a day's sum still lacks a store. `configured_stores`
+    are those with a figure of their own, counted or not. Days are each store's own (Pacific Time for Apple and Google).
     """
     s, e = start.isoformat(), end.isoformat()
     span = max((end - start).days + 1, 0)
@@ -656,6 +657,8 @@ def app_downloads(conn, start, end):
     counts = [r["count"] for r in total if r["count"] is not None]
     reach = [r["last_day"] for r in total]
     return {"total": sum(counts) if counts else None, "stores": rows,
+            "configured_stores": [r["store"] for r in rows if r["figure"]],
+            "last_day": max(filter(None, reach), default=None),
             "whole": bool(total) and span > 0 and all(r["days"] == span for r in total),
             "through": min(reach) if reach and None not in reach else None}, series
 
