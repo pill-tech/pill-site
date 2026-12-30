@@ -936,7 +936,7 @@ class TestAppStorePulls(TmpDir):
         import base64
         items = {"pill-apple-appstore-api-key-p8-b64": base64.b64encode(self.ec).decode(),
                  "pill-apple-appstore-api-key-id": "KEYID12345",
-                 "pill-apple-appstore-api-key-issuer-id": "issuer-uuid",
+                 "pill-apple-appstore-api-issuer-id": "issuer-uuid",
                  "pill-apple-appstore-vendor-number": "80000001"}
         asked = []
 

@@ -145,14 +145,13 @@ def main():
                 "day": "2026-12-03", "event": "hub_heartbeat", "intensity_bucket": bucket,
                 "country": "DE", "events_count": n, "unique_hubs": 1,
                 "avg_active_clients": 1, "avg_duration_ms": 0})
-        c.commit()
-        c.close()
         # The footer's links to the stores without a /dl/ address.
         for target, n in (("footer:fdroid", 13), ("footer:getapps", 2)):
             t.db.upsert(c, "wae_site_daily", dict(site, day="2026-12-03", event="outbound",
                                                   target=target, events_count=n,
                                                   unique_sessions=n))
         c.commit()
+        c.close()
         t.app_stores(path)      # the mobile app's downloads, as its stores count them
         t.today_so_far(path)    # a sync part way through today, after the last full day
         if a.mode == "launch":

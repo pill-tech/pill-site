@@ -132,7 +132,7 @@ ASC_APP = "6851017535"                   # the app's Apple Identifier, as in its
 ASC_ACCOUNT = "3GZZD2DPDP"               # the team, as in pill.link's app-site association
 ASC_NAMES = tuple((f"PILL_GROWTH_ASC_{var}", f"pill-apple-appstore-{item}", ASC_ACCOUNT)
                   for var, item in (("KEY_B64", "api-key-p8-b64"), ("KEY_ID", "api-key-id"),
-                                    ("ISSUER_ID", "api-key-issuer-id"),
+                                    ("ISSUER_ID", "api-issuer-id"),
                                     ("VENDOR_NUMBER", "vendor-number")))
 # Apple's product type identifiers of an app itself (in-app purchases have their own).
 ASC_TYPES = {**dict.fromkeys(("1", "1F", "1T", "1E", "1EP", "1EU", "F1"), "first_downloads"),
