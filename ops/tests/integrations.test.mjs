@@ -441,12 +441,22 @@ describe('what the build refuses', {concurrency: 4}, () => {
     refuses(`a badge ${what} by the stylesheet`, /changes a store's badge/, s => s.edit('src/landing/css/site.css', t => t + rule + '\n'));
   refuses('a badge anywhere but in the downloads', /terms\/index\.html: has the Google Play badge 1 times, not 0/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p><img src="/assets/badge-google-play.svg" alt=""></p>')));
   refuses('a form that emails the link', /the emailed link is back/, s => s.edit('src/landing/pages/home/11-download.html', t => t.replace('<p class="dl-help">', '<form action="/a/send-link" method="post"></form><p class="dl-help">')));
+  // Nothing sends the download any more, so no words say so: not on the page, in its structured data or in llms.txt, which take the answer from one source.
+  const FAQ = 'src/landing/pages/home/10-faq.html', SENDS = t => { const n = t.replace('download Pill on your Mac or Linux computer</a> first', 'send the download to your computer</a> first'); assert.notEqual(n, t); return n; };
+  refuses('"send the download to your computer" on the page', /index\.html: offers to send the download/, s => s.edit(FAQ, SENDS));
+  refuses('"send the download to your computer" in llms.txt', /llms\.txt: offers to send the download/, s => s.edit(FAQ, SENDS));
+  refuses('an answer about the phone app that leaves other devices without a way', /and how from another device/, s => s.edit(FAQ, t => t.replace(' If you are on another device now, open pill.dev on that computer.', '')));
+  for (const f of ['01-hero.html', '11-download.html']) {
+    refuses(`badges without what the app needs first (${f})`, /badges are not followed by "Set up Pill on Mac or Linux first/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/\s*<p class="dl-pair">.*?<\/p>/, '')));
+    refuses(`the same line over the badges (${f})`, /badges are not followed by "Set up Pill on Mac or Linux first/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(\s*<div class="dl-stores">[\s\S]*?<\/div>)(\s*<p class="dl-pair">.*?<\/p>)/, '$2$1')));
+  }
   refuses('a download hidden at some width', /hides a download/, s => s.edit('src/landing/css/site.css', t => t + '@media(max-width:599px){.hero .dl-row{display:none}}\n'));
   // The footer has the other stores with the Android app, on every page and by name alone.
   const FOOTER = 'src/landing/partials/footer.html';
   refuses('a footer without F-Droid', /404\.html: no F-Droid link in the footer/, s => s.edit(FOOTER, t => t.replace(/<a [^>]*data-outbound="footer:fdroid">F-Droid<\/a>/, '')));
   refuses('a footer that sends GetApps elsewhere', /index\.html: no Xiaomi GetApps link in the footer/, s => s.edit(FOOTER, t => t.replace('https://global.app.mi.com/details?id=dev.pill.app', 'https://global.app.mi.com/')));
   refuses('a mark on a store in the footer', /a store in the footer carries a mark/, s => s.edit(FOOTER, t => t.replace('>F-Droid</a>', '>F-Droid</a><svg aria-hidden="true"></svg>')));
+  refuses('a notice that calls the App Store a trademark, not a service mark', /404\.html: the footer does not carry the notice/, s => s.edit(FOOTER, t => t.replace('App Store is a service mark of', 'App Store is a trademark of')));
   refuses('a footer without the notice on the two trademarks', /404\.html: the footer does not carry the notice/, s => s.edit(FOOTER, t => t.replace(/\s*<p class="ft-marks">.*?<\/p>/, '')));
   // The app's id in that address is public; an id like it, or the same one in the words, is still refused.
   refuses('an id that only starts like the app', /"dev\.pill\.", which is internal/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p><a href="https://global.app.mi.com/details?id=dev.pill.apple">x</a></p>')));

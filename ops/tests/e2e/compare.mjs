@@ -4,9 +4,9 @@
 //          window, what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck, and every name in
 //          code inside its column, the longest among them, and every command on one line; a picture of each in OUT. Where a page puts its
 //          answer first, a phone's first window holds the install, the whole answer and the link under it, and Pill's facts follow them
-//   act    each install button lands on the download and counts once, by its own name; on a phone it lands on the box that sends the
-//          link to a computer; the link under the answer lands on the choice, clear of the bar, with all of it in view where it is short; a question counts as it opens, once and
-//          by its own name, and not as it closes; Support leads to each page
+//   act    each install button lands on the download and counts once, by its own name; the link under the answer lands on the choice, clear
+//          of the bar, with all of it in view where it is short; a question counts as it opens, once and by its own name, and not as it
+//          closes; Support leads to each page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/compare node ops/tests/e2e/compare.mjs [look] [act]

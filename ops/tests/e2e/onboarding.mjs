@@ -7,6 +7,7 @@
 // Env: NODE_MODULES (where playwright and axe-core are), OUT (screenshots), ENGINE (chromium, or webkit for the look of an iPhone).
 import {createRequire} from 'node:module';
 import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
+import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -48,7 +49,12 @@ const DEVICES = {
   'unknown-narrow': {ua: 'Mozilla/5.0 (KAIOS)', platform: '', touch: 0, size: [390, 844]},
 };
 
-const browser = await engine.launch(ENGINE === 'chromium' ? {args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']} : {});
+// What the routes below do not catch ends here and goes no further: WebKit opens a middle-clicked tab before they hold for it, and on the live site
+// each /dl/ it asked for would be counted as a download.
+const stopped = [], wall = createServer((q, r) => { stopped.push(q.url); r.writeHead(403).end(); });
+wall.on('connect', (q, socket) => { stopped.push(q.url); socket.on('error', () => {}); socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); });
+await new Promise(done => wall.listen(0, '127.0.0.1', done));
+const browser = await engine.launch({proxy: {server: `http://127.0.0.1:${wall.address().port}`}, ...(ENGINE === 'chromium' ? {args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader', '--enable-unsafe-swiftshader']} : {})});
 
 async function open(name, {theme = 'dark', js = true, motion = 'reduce', path = '/', size, scale = 1, without, referer} = {}) {
   const d = DEVICES[name], [width, height] = size || d.size;
@@ -115,6 +121,7 @@ for (const name of Object.keys(DEVICES)) job('sees:' + name, async () => {
     const dose = await page.locator(`${where} .os.dose`).evaluateAll(els => els.map(e => e.dataset.os).join());
     check(`${name}: ${where} fills ${d.dose || 'nothing'}`, dose === (d.dose || ''), dose);
   }
+  if (/^(?:iphone|iphone-320|android)$/.test(name)) check(`${name}: both badges are whole on the first screen`, await page.evaluate(() => scrollY === 0 && [...document.querySelectorAll('.hero .dl-store img')].every(e => e.getBoundingClientRect().bottom <= innerHeight)));
   check(`${name}: nothing asks for an address or offers to send a link`, await page.evaluate(() => !document.querySelector('form[action*="/a/"],input[type=email],[data-send-link],[data-copy-link],[data-share-link]') && !/Email me the link|Send to my computer|Already running|Desktop downloads/i.test(document.body.innerText)));
   check(`${name}: setup help and Discord`, await seen('.dl-help a[href="/support/"]') && await seen('.dl-help a[href="https://pill.dev/discord"]'));
   const fit = await page.evaluate(() => {
@@ -146,8 +153,8 @@ job('badges', async () => {
       const got = await o.page.evaluate(at => {
         const box = e => { const b = e.getBoundingClientRect(); return {l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height}; }, q = s => document.querySelector(`${at} ${s}`);
         const words = e => { const g = document.createRange(); g.selectNodeContents(e); return box(g); };
-        const near = [...document.querySelectorAll(`${at} .os`)].map(box).concat(at === '.hero' ? [words(document.querySelector('.try'))] : [...document.querySelectorAll('.dl-help a')].map(words));
-        return {row: box(q('.dl-row')), pill: box(q('.os')), near, badges: [...document.querySelectorAll(`${at} .dl-store img`)].map(e => ({...box(e), hit: box(e.parentElement), loaded: e.complete && e.naturalWidth > 0,
+        const near = [...document.querySelectorAll(`${at} .os`)].map(box).concat(words(q('.dl-pair')), at === '.hero' ? [words(document.querySelector('.try'))] : [...document.querySelectorAll('.dl-help a')].map(words));
+        return {row: box(q('.dl-row')), pill: box(q('.os')), near, sentences: [...document.querySelectorAll(`${at} .dl-pair>span`)].map(e => { const g = document.createRange(); g.selectNodeContents(e); return new Set([...g.getClientRects()].map(b => Math.round(b.bottom / 8))).size; }), badges: [...document.querySelectorAll(`${at} .dl-store img`)].map(e => ({...box(e), hit: box(e.parentElement), loaded: e.complete && e.naturalWidth > 0,
           plain: [e, e.parentElement, e.parentElement.parentElement].every(x => { const c = getComputedStyle(x); return c.filter === 'none' && c.opacity === '1' && c.transform === 'none' && c.mixBlendMode === 'normal' && c.borderTopWidth === '0px' && c.boxShadow === 'none' && c.backgroundImage === 'none' && c.backgroundColor === 'rgba(0, 0, 0, 0)' && (x === e || c.overflow === 'visible'); })}))};
       }, at);
       const id = `${w}px ${theme} ${at}`, [a, g] = got.badges, same = (x, y, by = 0.6) => Math.abs(x - y) <= by;
@@ -156,10 +163,14 @@ job('badges', async () => {
       check(`${id}: a press reaches 48px or more, and never the other badge's`, a.hit.h >= 48 && g.hit.h >= 48 && a.hit.r <= g.hit.l, [a.hit, g.hit]);
       const gap = (x, y) => Math.max(x.l - y.r, y.l - x.r, x.t - y.b, y.t - x.b), clear = Math.min(gap(a, g), ...got.badges.flatMap(b => got.near.map(n => gap(b, n))));
       check(`${id}: a quarter of their height stays clear around them`, clear >= a.h / 4 - 0.1, {clear, want: a.h / 4});
+      // What the app needs first is read after the badges: beside them, level with their middle, where the row has the room, and under them elsewhere.
+      const [pair, next] = [got.near[2], got.near[3]], beside = got.row.r - got.row.l >= 548;
+      check(`${id}: "Set up Pill on Mac or Linux first" stands ${beside ? 'beside' : 'under'} the badges and over what follows, in one line or two`, (beside ? pair.l >= g.r + a.h / 4 && Math.abs((pair.t + pair.b) / 2 - (a.t + a.b) / 2) <= 1.5 : pair.t >= a.b + a.h / 4) && next.t >= pair.b + 8 && pair.h < 48 && pair.l >= got.row.l - 0.5 && pair.r <= got.row.r + 0.5, {pair, next, row: got.row});
+      check(`${id}: and neither of its sentences is broken`, got.sentences.join() === '1,1', got.sentences);
       if (w >= 600) check(`${id}: they are as tall as the pills over them`, same(a.h, got.pill.h), [a.h, got.pill.h]);
       if (w < 600) check(`${id}: they end on the pills' two edges`, same(a.l, got.pill.l, 1) && same(g.r, got.pill.r, 1), [a.l, g.r, got.pill]);
       const mid = Math.abs((a.l + g.r) / 2 - (got.row.l + got.row.r) / 2);
-      if (at === '.hero' && w <= 900) check(`${id}: they stand in the middle, as the words over them do`, mid <= 1, mid);
+      if (at === '.hero' && w <= 900 && !beside) check(`${id}: they stand in the middle, as the words over them do`, mid <= 1, mid);
       else check(`${id}: they start on the row's left edge`, same(a.l, got.row.l), [a.l, got.row.l]);
       if (at === '#download' && w < 600) check(`${id}: the second link under them starts where the second badge does`, same(got.near.at(-1).l, g.l, 1.5), [got.near.at(-1).l, g.l]);
     }
@@ -200,11 +211,12 @@ job('footer-stores', async () => {
   for (const w of [1920, 1440, 1280, 1241, 1240, 1194, 1150, 1101, 1100, 1024, 834, 761, 760, 390, 360, 320]) {
     const o = await open(w > 760 ? 'windows' : 'iphone', {path: '/support/', size: [w, 900]});
     const [stores, small, get, label, names, marks, base] = await o.page.evaluate(() => ['.ft-stores', '.ft-base small', '.ft-get', '#ft-stores', '.ft-stores>span+span', '.ft-marks', '.ft-base'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height}; }));
+    const longest = await o.page.evaluate(() => { const t = document.querySelector('.ft-marks').firstChild, g = document.createRange(), lines = {}; for (let i = 0; i < t.length; i++) { g.setStart(t, i); g.setEnd(t, i + 1); const y = Math.round(g.getBoundingClientRect().top); lines[y] = (lines[y] || 0) + 1; } return Math.max(...Object.values(lines)); });
     const near = (a, b) => Math.abs(a - b) <= 1;
     const ok = w > 760 ? near(stores.top, small.top) && stores.left - small.right >= 32 && near(stores.right, get.right) : near(stores.left, get.left) && stores.top >= get.bottom && small.top >= stores.bottom;
     check(`footer at ${w}px: the stores stand ${w > 760 ? 'beside the company, ending under the download' : 'between the download and the company'}`, ok, {stores, small, get});
     check(`footer at ${w}px: the stores' names are one line`, names.height < 50 && (w > 1240 ? near(label.top, names.top) : label.top < names.top), {label, names});
-    check(`footer at ${w}px: the notice on Apple's and Google's trademarks is the last line, from edge to edge`, marks.top >= Math.max(small.bottom, stores.bottom) - 0.5 && near(marks.left, base.left) && marks.right <= base.right + 0.5 && marks.height <= (w > 760 ? 56 : 120), {marks, small, stores});
+    check(`footer at ${w}px: the notice on Apple's and Google's trademarks comes last, from the left edge, in lines under 80 characters`, marks.top >= Math.max(small.bottom, stores.bottom) - 0.5 && near(marks.left, base.left) && marks.right <= base.right + 0.5 && marks.height <= (w > 760 ? 92 : 120) && longest < 80, {marks, small, stores, longest});
     await o.ctx.close();
   }
 });
@@ -280,6 +292,14 @@ job('stores', async () => {
   // The answer about the phone app has the same way there, counted by its own name.
   const o = await open('mac'), {page} = o;
   await page.locator('summary[data-track="faq:phones"]').click(); await o.settle();
+  // Nothing on the site sends the download, so the answer says where to get it: on the page, in what search engines read and in llms.txt.
+  const FIRST = 'so download Pill on your Mac or Linux computer first. If you are on another device now, open pill.dev on that computer.', SENT = /send (?:the|a) (?:download|link)/i;
+  const said = {
+    page: (await page.locator('summary[data-track="faq:phones"]+p').innerText()).replace(/\s+/g, ' '),
+    data: await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap(s => { const d = JSON.parse(s.textContent); return d['@graph'] || [d]; }).find(d => d['@type'] === 'FAQPage').mainEntity.find(q => q.name === 'Is there a phone app?').acceptedAnswer.text),
+    llms: readFileSync(join(root, 'public/llms.txt'), 'utf8').split('### Is there a phone app?')[1].split('###')[0],
+  };
+  for (const [where, words] of Object.entries(said)) check(`the answer about the phone app (${where}) says to download Pill on a computer first, and offers to send nothing`, words.includes(FIRST) && !SENT.test(words), words);
   const m = o.mark(), n = o.away.length;
   await page.click('#faq-ios'); await o.settle(); await page.waitForTimeout(80);
   check('the FAQ asks for the App Store by its own name', o.since(m).join() === 'click faq-ios:ios' && o.away.slice(n).join().startsWith('/dl/ios'), [o.since(m), o.away.slice(n)]);
@@ -548,5 +568,7 @@ await Promise.all(Array.from({length: Number(process.env.WORKERS) || 6}, async (
   for (let j; (j = queue.shift());) { try { await j[1](); } catch (e) { check(j[0] + ' ran', false, String(e).slice(0, 400)); } }
 }));
 await browser.close();
+wall.close();
+if (stopped.length) console.log(`${stopped.length} request(s) the routes missed were stopped here: ${[...new Set(stopped)].join(', ')}`);
 console.log(`${ENGINE}: ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);
 process.exit(failures.length ? 1 : 0);

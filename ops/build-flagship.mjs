@@ -354,7 +354,7 @@ const LINUX_CPU = [['x64', 'Intel / AMD 64-bit'], ['arm64', 'ARM64']], LINUX_FIL
 // A store is out once the Worker has its address (wrangler.toml), so a pill is never a link to nowhere, and a badge never stands for an app that is not out.
 const VARS = rd(join(root, 'workers/site-analytics/wrangler.toml'), 'utf8');
 // The other stores with a public page for the Android app: in every page's footer, by name.
-const MARKS = 'Apple, the Apple logo, App Store, iPhone, and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play and the Google Play logo are trademarks of Google LLC.';
+const MARKS = 'Apple, the Apple logo, iPhone, iPad, and macOS are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries. Google Play and the Google Play logo are trademarks of Google LLC.';
 const MORE_STORES = [['footer:fdroid', 'https://fdroid.pill.dev/', 'F-Droid'], ['footer:getapps', 'https://global.app.mi.com/details?id=dev.pill.app', 'Xiaomi GetApps']];
 const STORES = [['ios', 'DL_IOS_URL', 'App Store', 'iPhone and iPad'], ['android', 'DL_ANDROID_URL', 'Google Play', 'Android']]
   .map(([key, name, store, device]) => ({key, store, device, live: new RegExp(`^${name} = "https://`, 'm').test(VARS)}));
@@ -384,6 +384,9 @@ if (!/<span>Stable Hub updates<\/span><b>About every 6 hours<\/b>/.test(home) ||
   const download = (home.match(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) || [])[1] || '';
   for (const m of home.matchAll(/\sclass="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) if (/^(?:ml-|for-(?:phone|desk)$|hero-app$|send-link$)/.test(c)) problems.push(`index.html: class ${c} is left of the emailed link`);
   if (/\/a\/send-link|\bEmail me the link\b|\bSend to my computer\b|\bAlready running\b|type="email"/.test(home)) problems.push('index.html: the emailed link is back; every device gets the same downloads');
+  // Nor does a word of it promise to: the answer about the phone app says where to download Pill, on the page, in its FAQPage and in llms.txt.
+  for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|js|json)$/.test(f) && /\bsend (?:the|a|this|your) (?:download|link)\b/i.test(b.toString())) problems.push(`${f}: offers to send the download, which nothing on the site does`);
+  if (!/so <a href="#download">download Pill on your Mac or Linux computer<\/a> first\. If you are on another device now, open pill\.dev on that computer\./.test(home.replace(/<span class="nm" translate="no">(.*?)<\/span>/g, '$1'))) problems.push('index.html: the answer about the phone app does not say to download Pill on a Mac or Linux computer first, and how from another device');
   if (/\/a\/send-link|can-send/.test(BUNDLES['assets/site.js'])) problems.push('assets/site.js: the emailed link is back');
   const ids = [...home.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   if (twice.length) problems.push(`index.html: an id is used twice: ${twice.join(', ')}`);
@@ -459,6 +462,9 @@ for (const s of STORES) {
     // for what. The hero's carry an id.
     const want = STORES.filter(s => s.live).map(s => badge(s, where === 'hero' ? ` id="hero-${s.key}"` : '')).join(''), got = inside(row, '<div class="dl-stores">').replace(/>\s+</g, '><').trim();
     if (got !== want) problems.push(`index.html: the ${where} stores are not Apple's and Google's own badges, one link each, for the stores workers/site-analytics/wrangler.toml has an address for`);
+    // The app is of no use by itself, so the last thing in the row, read after the badges, says what comes first.
+    const FIRST = 'Set up Pill on Mac or Linux first. Then pair the mobile app.', first = (row.match(/<\/a>\s*<\/div>\s*<p class="dl-pair">(.*)<\/p>\s*$/) || [])[1] || '';
+    if (first.replace(/<[^>]+>/g, '') !== FIRST) problems.push(`index.html: the ${where} badges are not followed by "${FIRST}"`);
     // The Linux packages: a native <details>, shut as written, whose <summary> is the row's second button. It says its own name and state, so it
     // carries no ARIA. Opening it is counted by name (analytics.js counts a <summary> when it opens); each file under it is a plain link that
     // works without script. A file reads the same in both columns, so its full name adds the processor after the words that show.

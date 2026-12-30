@@ -528,8 +528,8 @@ footer{flex-wrap:wrap}
 .ft-base small{display:flex;flex-wrap:wrap;gap:6px 22px;padding-block:12px}
 .ft-stores,.ft-stores>span+span{display:flex;flex-wrap:wrap;gap:0 22px}
 .ft-stores{order:1}
-/* Whose the names and marks on the store badges are: the last and quietest line on the page. */
-.ft-base .ft-marks{order:2;flex-basis:100%;padding-bottom:12px;font-size:13px;font-weight:450;line-height:1.45;color:var(--dim);text-wrap:pretty}
+/* Whose the names and marks on the store badges are: the last and quietest words on the page, in lines short enough to read (under 80 characters). */
+.ft-base .ft-marks{order:2;flex-basis:100%;padding:0 max(0px,100% - 460px) 12px 0;font-size:13px;font-weight:450;line-height:1.45;color:var(--dim);text-wrap:balance}
 .ft-stores>span:first-child{color:var(--dim)}
 .ft-stores :is(a,span:first-child){padding-block:12px}
 @media(hover:hover){.ft-stores a:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}}
@@ -585,6 +585,16 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 .dl-store{flex:none;padding:4px;margin:-4px;border-radius:12px;-webkit-tap-highlight-color:transparent}
 .dl-store img{width:auto;max-width:none;height:var(--badge)}
 .dl-store:focus-visible{outline:2px solid var(--fg);outline-offset:0}
+/* What the app needs first, for whoever is about to take it: two short sentences, each kept whole. Under the badges they stand as far off as the pills
+   over them do; where the row is wide enough they stand beside them instead, level with their middle, in the room the badges leave there. Either way
+   they are outside the quarter the badges keep clear. */
+.dl-pair{grid-column:1/-1;margin-top:6px;font-size:clamp(14px,1.05vw,15px);line-height:1.45;color:var(--dim)}
+.dl-pair>span{display:inline-block}
+@container (min-width:548px){
+  .dl-stores,.dl-pair{grid-row:2}
+  .dl-pair{align-self:center;margin-left:calc(50px*6.62 + 20px);text-align:left}
+  .dl-pair>span{display:block}
+}
 /* The packages: one card, a step of tone off the page, on the row's two edges, A column for each kind of processor,
    three files in each, then how to tell which one it is. The filled button over them is the one dose, so the files are quiet capsules, a step lighter
    than the card in both themes. The card stands nearer its own button than the stores under it, which are not part of the choice.
@@ -638,6 +648,7 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 @media(max-width:900px){
   .hero .dl-row{max-width:var(--row-w);margin-inline:auto}
   .hero .dl-stores{justify-content:center}
+  @container (min-width:548px){.hero .dl-stores{justify-content:flex-start}}
 }
 @media(max-width:600px){.hero .dl-row{margin-top:24px}.intro .actions{margin:8px 0 22px}}
 /* Beside the picture, in a window up to 1060px wide, half the row is too little for Linux: there the halves are two parts and three. */

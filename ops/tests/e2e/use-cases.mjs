@@ -2,8 +2,7 @@
 // policy of its _headers. No request leaves the machine.
 //   look   each page at six sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
 //          window, and what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck; a picture of each in OUT
-//   act    each install button lands on the download and counts once, by its own name; on a phone it lands on the box that sends the
-//          link to a computer; Support leads to the page
+//   act    each install button lands on the download and counts once, by its own name; Support leads to the page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/use-cases node ops/tests/e2e/use-cases.mjs [look] [act]
