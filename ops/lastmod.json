@@ -1,1018 +1,1018 @@
 {
   "home": {
-    "sha": "d29088e6",
+    "sha": "f380776f",
     "date": "2026-12-30"
   },
   "privacy": {
-    "sha": "d1c51fe2",
-    "date": "2026-12-29"
+    "sha": "f26efaf1",
+    "date": "2026-12-30"
   },
   "support": {
-    "sha": "cdbd6288",
+    "sha": "04dfc3f7",
     "date": "2026-12-30"
   },
   "terms": {
-    "sha": "a3813c96",
-    "date": "2026-12-29"
+    "sha": "5a0cf50f",
+    "date": "2026-12-30"
   },
   "use-cases/local-first-ai-workspace": {
-    "sha": "72eda308",
-    "date": "2026-12-28"
+    "sha": "fd78a4d8",
+    "date": "2026-12-30"
   },
   "compare/desktop-agents": {
-    "sha": "280f9151",
-    "date": "2026-12-28"
+    "sha": "099d26d7",
+    "date": "2026-12-30"
   },
   "compare/self-hosted-ai-workspaces": {
-    "sha": "c4c69345",
-    "date": "2026-12-28"
+    "sha": "c19ae6ed",
+    "date": "2026-12-30"
   },
   "compare/agent-workflows": {
-    "sha": "633a576f",
-    "date": "2026-12-28"
+    "sha": "fafbd541",
+    "date": "2026-12-30"
   },
   "compare/open-source-agent-workspaces": {
-    "sha": "59866162",
-    "date": "2026-12-29"
+    "sha": "5c925200",
+    "date": "2026-12-30"
   },
   "architecture": {
-    "sha": "65d1f245",
-    "date": "2026-12-29"
+    "sha": "c39e2dcc",
+    "date": "2026-12-30"
   },
   "integrations": {
-    "sha": "47b1ccda",
-    "date": "2026-12-28"
+    "sha": "448d144b",
+    "date": "2026-12-30"
   },
   "integrations/alpha-vantage": {
-    "sha": "5b576f99",
-    "date": "2026-12-28"
+    "sha": "5d9deb1c",
+    "date": "2026-12-30"
   },
   "integrations/beancount": {
-    "sha": "54afbaee",
-    "date": "2026-12-28"
+    "sha": "f6774714",
+    "date": "2026-12-30"
   },
   "integrations/bigcapital": {
-    "sha": "c5d67662",
-    "date": "2026-12-28"
+    "sha": "bac9b673",
+    "date": "2026-12-30"
   },
   "integrations/brex": {
-    "sha": "345e8eae",
-    "date": "2026-12-28"
+    "sha": "6f040be1",
+    "date": "2026-12-30"
   },
   "integrations/coingecko": {
-    "sha": "b6858daf",
-    "date": "2026-12-28"
+    "sha": "266f1e5e",
+    "date": "2026-12-30"
   },
   "integrations/mustang": {
-    "sha": "27130229",
-    "date": "2026-12-28"
+    "sha": "81ba1115",
+    "date": "2026-12-30"
   },
   "integrations/fred": {
-    "sha": "5102ed0f",
-    "date": "2026-12-28"
+    "sha": "640fdb19",
+    "date": "2026-12-30"
   },
   "integrations/hledger": {
-    "sha": "61844861",
-    "date": "2026-12-28"
+    "sha": "5727ded6",
+    "date": "2026-12-30"
   },
   "integrations/mercury": {
-    "sha": "61a5ccb0",
-    "date": "2026-12-28"
+    "sha": "8f302901",
+    "date": "2026-12-30"
   },
   "integrations/monarch": {
-    "sha": "a99dc074",
-    "date": "2026-12-28"
+    "sha": "1d6fe50c",
+    "date": "2026-12-30"
   },
   "integrations/ramp": {
-    "sha": "f0576336",
-    "date": "2026-12-28"
+    "sha": "76f512c3",
+    "date": "2026-12-30"
   },
   "integrations/edgartools": {
-    "sha": "ac746ba7",
-    "date": "2026-12-28"
+    "sha": "f3d459d0",
+    "date": "2026-12-30"
   },
   "integrations/xero": {
-    "sha": "5f15f8f5",
-    "date": "2026-12-28"
+    "sha": "0bd4b6af",
+    "date": "2026-12-30"
   },
   "integrations/zoho-books": {
-    "sha": "bdbdfe23",
-    "date": "2026-12-28"
+    "sha": "7b988d9e",
+    "date": "2026-12-30"
   },
   "integrations/amplitude": {
-    "sha": "54c67c82",
-    "date": "2026-12-28"
+    "sha": "f76a40a3",
+    "date": "2026-12-30"
   },
   "integrations/attio": {
-    "sha": "13ca3247",
-    "date": "2026-12-28"
+    "sha": "35f5fe44",
+    "date": "2026-12-30"
   },
   "integrations/buffer": {
-    "sha": "208b2e4e",
-    "date": "2026-12-28"
+    "sha": "a128d1b7",
+    "date": "2026-12-30"
   },
   "integrations/close-crm": {
-    "sha": "1eb23257",
-    "date": "2026-12-28"
+    "sha": "85943708",
+    "date": "2026-12-30"
   },
   "integrations/front": {
-    "sha": "597bec09",
-    "date": "2026-12-28"
+    "sha": "97d859c4",
+    "date": "2026-12-30"
   },
   "integrations/google-analytics": {
-    "sha": "c924553c",
-    "date": "2026-12-28"
+    "sha": "b86f4799",
+    "date": "2026-12-30"
   },
   "integrations/google-search-console": {
-    "sha": "8d3e9821",
-    "date": "2026-12-28"
+    "sha": "74102638",
+    "date": "2026-12-30"
   },
   "integrations/growthbook": {
-    "sha": "b7428c67",
-    "date": "2026-12-28"
+    "sha": "be83a00e",
+    "date": "2026-12-30"
   },
   "integrations/help-scout": {
-    "sha": "44f7a3b1",
-    "date": "2026-12-28"
+    "sha": "50ec0cd4",
+    "date": "2026-12-30"
   },
   "integrations/hospitable": {
-    "sha": "d1da5320",
-    "date": "2026-12-28"
+    "sha": "69ea50e0",
+    "date": "2026-12-30"
   },
   "integrations/hubspot": {
-    "sha": "64b73b1b",
-    "date": "2026-12-28"
+    "sha": "5ee2767d",
+    "date": "2026-12-30"
   },
   "integrations/intercom": {
-    "sha": "203694fb",
-    "date": "2026-12-28"
+    "sha": "59cae74b",
+    "date": "2026-12-30"
   },
   "integrations/klaviyo": {
-    "sha": "61f40b64",
-    "date": "2026-12-28"
+    "sha": "8d273073",
+    "date": "2026-12-30"
   },
   "integrations/mixpanel": {
-    "sha": "5f730d63",
-    "date": "2026-12-28"
+    "sha": "1cfee6ed",
+    "date": "2026-12-30"
   },
   "integrations/pandadoc": {
-    "sha": "10968160",
-    "date": "2026-12-28"
+    "sha": "76615a4e",
+    "date": "2026-12-30"
   },
   "integrations/pendo": {
-    "sha": "f589f700",
-    "date": "2026-12-28"
+    "sha": "f80b1e18",
+    "date": "2026-12-30"
   },
   "integrations/pipedrive": {
-    "sha": "35e3ec87",
-    "date": "2026-12-28"
+    "sha": "67c0a642",
+    "date": "2026-12-30"
   },
   "integrations/posthog": {
-    "sha": "dedabf92",
-    "date": "2026-12-28"
+    "sha": "4252e385",
+    "date": "2026-12-30"
   },
   "integrations/pylon": {
-    "sha": "5a953cfe",
-    "date": "2026-12-28"
+    "sha": "2df936f0",
+    "date": "2026-12-30"
   },
   "integrations/resend": {
-    "sha": "d317ec5d",
-    "date": "2026-12-28"
+    "sha": "5628844b",
+    "date": "2026-12-30"
   },
   "integrations/sanity": {
-    "sha": "7f58938d",
-    "date": "2026-12-28"
+    "sha": "95628e7a",
+    "date": "2026-12-30"
   },
   "integrations/statsig": {
-    "sha": "da8cae86",
-    "date": "2026-12-28"
+    "sha": "1e83b6c1",
+    "date": "2026-12-30"
   },
   "integrations/typefully": {
-    "sha": "00395daf",
-    "date": "2026-12-28"
+    "sha": "a9ddf0f7",
+    "date": "2026-12-30"
   },
   "integrations/wp-cli": {
-    "sha": "4e6c0168",
-    "date": "2026-12-28"
+    "sha": "3764732f",
+    "date": "2026-12-30"
   },
   "integrations/zendesk": {
-    "sha": "714b9383",
-    "date": "2026-12-28"
+    "sha": "5a4c87ae",
+    "date": "2026-12-30"
   },
   "integrations/zoho-crm": {
-    "sha": "d02713d6",
-    "date": "2026-12-28"
+    "sha": "a61ca266",
+    "date": "2026-12-30"
   },
   "integrations/zoho-desk": {
-    "sha": "cd0e3d37",
-    "date": "2026-12-28"
+    "sha": "8ef3b74a",
+    "date": "2026-12-30"
   },
   "integrations/amazon-sp": {
-    "sha": "c1238073",
-    "date": "2026-12-28"
+    "sha": "172a6b00",
+    "date": "2026-12-30"
   },
   "integrations/paypal": {
-    "sha": "8ddb27c0",
-    "date": "2026-12-28"
+    "sha": "37d6f1bd",
+    "date": "2026-12-30"
   },
   "integrations/shiphero": {
-    "sha": "f64d9858",
-    "date": "2026-12-28"
+    "sha": "f73555a6",
+    "date": "2026-12-30"
   },
   "integrations/shippo": {
-    "sha": "fd73f478",
-    "date": "2026-12-28"
+    "sha": "f97455da",
+    "date": "2026-12-30"
   },
   "integrations/shopify": {
-    "sha": "5f54ab6c",
-    "date": "2026-12-28"
+    "sha": "2ef6befc",
+    "date": "2026-12-30"
   },
   "integrations/stripe": {
-    "sha": "49a0f897",
-    "date": "2026-12-28"
+    "sha": "1c26b57a",
+    "date": "2026-12-30"
   },
   "integrations/stripe-link": {
-    "sha": "e5432c73",
-    "date": "2026-12-28"
+    "sha": "cb74d9c7",
+    "date": "2026-12-30"
   },
   "integrations/ashby": {
-    "sha": "5e6b8311",
-    "date": "2026-12-28"
+    "sha": "09a9b6f1",
+    "date": "2026-12-30"
   },
   "integrations/bamboohr": {
-    "sha": "6f8c932c",
-    "date": "2026-12-28"
+    "sha": "a8defe8d",
+    "date": "2026-12-30"
   },
   "integrations/deel": {
-    "sha": "52dc67dc",
-    "date": "2026-12-28"
+    "sha": "50fed325",
+    "date": "2026-12-30"
   },
   "integrations/greenhouse": {
-    "sha": "7cab1846",
-    "date": "2026-12-28"
+    "sha": "bd5d429c",
+    "date": "2026-12-30"
   },
   "integrations/gusto": {
-    "sha": "573cce20",
-    "date": "2026-12-28"
+    "sha": "974cc4b0",
+    "date": "2026-12-30"
   },
   "integrations/hibob": {
-    "sha": "85f840ed",
-    "date": "2026-12-28"
+    "sha": "5a48e361",
+    "date": "2026-12-30"
   },
   "integrations/personio": {
-    "sha": "8443782e",
-    "date": "2026-12-28"
+    "sha": "3c06704f",
+    "date": "2026-12-30"
   },
   "integrations/remote-com": {
-    "sha": "24f5280f",
-    "date": "2026-12-28"
+    "sha": "07d3783b",
+    "date": "2026-12-30"
   },
   "integrations/rippling": {
-    "sha": "75b606d0",
-    "date": "2026-12-28"
+    "sha": "fa139394",
+    "date": "2026-12-30"
   },
   "integrations/workable": {
-    "sha": "36221836",
-    "date": "2026-12-28"
+    "sha": "9e1ad04d",
+    "date": "2026-12-30"
   },
   "integrations/alibaba-cloud": {
-    "sha": "052edbbd",
-    "date": "2026-12-28"
+    "sha": "8e5a30cf",
+    "date": "2026-12-30"
   },
   "integrations/argocd": {
-    "sha": "ed0aee66",
-    "date": "2026-12-28"
+    "sha": "ea9abdc6",
+    "date": "2026-12-30"
   },
   "integrations/aws": {
-    "sha": "cb9499bf",
-    "date": "2026-12-28"
+    "sha": "4bdeae65",
+    "date": "2026-12-30"
   },
   "integrations/azure": {
-    "sha": "7a94c4da",
-    "date": "2026-12-28"
+    "sha": "b48ae77d",
+    "date": "2026-12-30"
   },
   "integrations/cloudflare": {
-    "sha": "5b671043",
-    "date": "2026-12-28"
+    "sha": "7bb4c6c1",
+    "date": "2026-12-30"
   },
   "integrations/contabo": {
-    "sha": "127e4112",
-    "date": "2026-12-28"
+    "sha": "f1f73276",
+    "date": "2026-12-30"
   },
   "integrations/digitalocean": {
-    "sha": "dd27d40d",
-    "date": "2026-12-28"
+    "sha": "07f4fa79",
+    "date": "2026-12-30"
   },
   "integrations/docker": {
-    "sha": "040843e8",
-    "date": "2026-12-28"
+    "sha": "e2aabe50",
+    "date": "2026-12-30"
   },
   "integrations/gcp": {
-    "sha": "96b4e810",
-    "date": "2026-12-28"
+    "sha": "b4b3c5b9",
+    "date": "2026-12-30"
   },
   "integrations/helm": {
-    "sha": "75a829ed",
-    "date": "2026-12-28"
+    "sha": "0b692754",
+    "date": "2026-12-30"
   },
   "integrations/hetzner-cloud": {
-    "sha": "78710709",
-    "date": "2026-12-28"
+    "sha": "042d8fe5",
+    "date": "2026-12-30"
   },
   "integrations/hostinger": {
-    "sha": "d3877038",
-    "date": "2026-12-28"
+    "sha": "c00a91be",
+    "date": "2026-12-30"
   },
   "integrations/kubectl": {
-    "sha": "33263e30",
-    "date": "2026-12-28"
+    "sha": "dee04f0e",
+    "date": "2026-12-30"
   },
   "integrations/linode": {
-    "sha": "fc19acf7",
-    "date": "2026-12-28"
+    "sha": "f5271620",
+    "date": "2026-12-30"
   },
   "integrations/opentofu": {
-    "sha": "de9ecfa7",
-    "date": "2026-12-28"
+    "sha": "621fc187",
+    "date": "2026-12-30"
   },
   "integrations/proxmox": {
-    "sha": "9da76cdc",
-    "date": "2026-12-28"
+    "sha": "20d0c06c",
+    "date": "2026-12-30"
   },
   "integrations/vultr": {
-    "sha": "ee0975e5",
-    "date": "2026-12-28"
+    "sha": "d5f090a1",
+    "date": "2026-12-30"
   },
   "integrations/better-stack": {
-    "sha": "d8f45529",
-    "date": "2026-12-28"
+    "sha": "cbc925d7",
+    "date": "2026-12-30"
   },
   "integrations/bruno": {
-    "sha": "302ffc9e",
-    "date": "2026-12-28"
+    "sha": "a12f7dbd",
+    "date": "2026-12-30"
   },
   "integrations/datadog": {
-    "sha": "b161ab9d",
-    "date": "2026-12-28"
+    "sha": "4b04b360",
+    "date": "2026-12-30"
   },
   "integrations/grafana": {
-    "sha": "b327f039",
-    "date": "2026-12-28"
+    "sha": "504982a9",
+    "date": "2026-12-30"
   },
   "integrations/honeycomb": {
-    "sha": "c4b64b71",
-    "date": "2026-12-28"
+    "sha": "7d5bd4c5",
+    "date": "2026-12-30"
   },
   "integrations/incident-io": {
-    "sha": "77786356",
-    "date": "2026-12-28"
+    "sha": "e9ddfbfa",
+    "date": "2026-12-30"
   },
   "integrations/launchdarkly": {
-    "sha": "be40cd4e",
-    "date": "2026-12-28"
+    "sha": "9b64e83a",
+    "date": "2026-12-30"
   },
   "integrations/new-relic": {
-    "sha": "f20ef9df",
-    "date": "2026-12-28"
+    "sha": "b4dbefa3",
+    "date": "2026-12-30"
   },
   "integrations/pagerduty": {
-    "sha": "160d98ef",
-    "date": "2026-12-28"
+    "sha": "bccb258c",
+    "date": "2026-12-30"
   },
   "integrations/playwright": {
-    "sha": "2a83339d",
-    "date": "2026-12-28"
+    "sha": "7c7e3699",
+    "date": "2026-12-30"
   },
   "integrations/rootly": {
-    "sha": "e7c54fd7",
-    "date": "2026-12-28"
+    "sha": "4ed18344",
+    "date": "2026-12-30"
   },
   "integrations/run-cloud": {
-    "sha": "30940fcc",
-    "date": "2026-12-28"
+    "sha": "caddcae2",
+    "date": "2026-12-30"
   },
   "integrations/sentry": {
-    "sha": "8bf16135",
-    "date": "2026-12-28"
+    "sha": "1ee85f84",
+    "date": "2026-12-30"
   },
   "integrations/splunk": {
-    "sha": "d9f3d080",
-    "date": "2026-12-28"
+    "sha": "420e2c57",
+    "date": "2026-12-30"
   },
   "integrations/buildkite": {
-    "sha": "69b2aa91",
-    "date": "2026-12-28"
+    "sha": "4df217ed",
+    "date": "2026-12-30"
   },
   "integrations/circleci": {
-    "sha": "205ce51f",
-    "date": "2026-12-28"
+    "sha": "c015b0fb",
+    "date": "2026-12-30"
   },
   "integrations/forgejo": {
-    "sha": "37d2f4cc",
-    "date": "2026-12-28"
+    "sha": "5431c31b",
+    "date": "2026-12-30"
   },
   "integrations/github": {
-    "sha": "4a3c5cc6",
-    "date": "2026-12-28"
+    "sha": "3fa82619",
+    "date": "2026-12-30"
   },
   "integrations/gitlab": {
-    "sha": "9e7efdc3",
-    "date": "2026-12-28"
+    "sha": "46f25e5f",
+    "date": "2026-12-30"
   },
   "integrations/actionlint": {
-    "sha": "46502da8",
-    "date": "2026-12-28"
+    "sha": "118b512c",
+    "date": "2026-12-30"
   },
   "integrations/appdrop": {
-    "sha": "d18ac5de",
-    "date": "2026-12-28"
+    "sha": "74b36e38",
+    "date": "2026-12-30"
   },
   "integrations/vercel": {
-    "sha": "00c20e2a",
-    "date": "2026-12-28"
+    "sha": "a7a7d577",
+    "date": "2026-12-30"
   },
   "integrations/firebase": {
-    "sha": "2d3a5457",
-    "date": "2026-12-28"
+    "sha": "b12c1683",
+    "date": "2026-12-30"
   },
   "integrations/neon": {
-    "sha": "ba0b7130",
-    "date": "2026-12-28"
+    "sha": "c86717b9",
+    "date": "2026-12-30"
   },
   "integrations/squawk": {
-    "sha": "23438aa7",
-    "date": "2026-12-28"
+    "sha": "7041b02f",
+    "date": "2026-12-30"
   },
   "integrations/supabase": {
-    "sha": "a4456660",
-    "date": "2026-12-28"
+    "sha": "bb210698",
+    "date": "2026-12-30"
   },
   "integrations/australia-legislation": {
-    "sha": "4c85bcca",
-    "date": "2026-12-28"
+    "sha": "e8e41546",
+    "date": "2026-12-30"
   },
   "integrations/biomcp": {
-    "sha": "d8d9ebe4",
-    "date": "2026-12-28"
+    "sha": "51073351",
+    "date": "2026-12-30"
   },
   "integrations/canada-laws": {
-    "sha": "f6f2416f",
-    "date": "2026-12-28"
+    "sha": "94051dab",
+    "date": "2026-12-30"
   },
   "integrations/courtlistener": {
-    "sha": "5eb6b771",
-    "date": "2026-12-28"
+    "sha": "f40ecdea",
+    "date": "2026-12-30"
   },
   "integrations/eur-lex": {
-    "sha": "018f13cb",
-    "date": "2026-12-28"
+    "sha": "2bf43510",
+    "date": "2026-12-30"
   },
   "integrations/european-law": {
-    "sha": "8fbc39b3",
-    "date": "2026-12-28"
+    "sha": "7ca69b39",
+    "date": "2026-12-30"
   },
   "integrations/exa": {
-    "sha": "ba6172d9",
-    "date": "2026-12-28"
+    "sha": "78ff9960",
+    "date": "2026-12-30"
   },
   "integrations/gleif": {
-    "sha": "a43ddf21",
-    "date": "2026-12-28"
+    "sha": "69a861c6",
+    "date": "2026-12-30"
   },
   "integrations/govinfo": {
-    "sha": "a7652380",
-    "date": "2026-12-28"
+    "sha": "152730a0",
+    "date": "2026-12-30"
   },
   "integrations/japan-laws": {
-    "sha": "54527f5c",
-    "date": "2026-12-28"
+    "sha": "4eb00a5b",
+    "date": "2026-12-30"
   },
   "integrations/korea-law": {
-    "sha": "8b03baab",
-    "date": "2026-12-28"
+    "sha": "0846ee9f",
+    "date": "2026-12-30"
   },
   "integrations/citeurl": {
-    "sha": "63fe5c27",
-    "date": "2026-12-28"
+    "sha": "52550e60",
+    "date": "2026-12-30"
   },
   "integrations/openalex": {
-    "sha": "5b39474b",
-    "date": "2026-12-28"
+    "sha": "6f24741e",
+    "date": "2026-12-30"
   },
   "integrations/perplexity": {
-    "sha": "16e89b25",
-    "date": "2026-12-28"
+    "sha": "4b30bc16",
+    "date": "2026-12-30"
   },
   "integrations/quarto": {
-    "sha": "24d899d6",
-    "date": "2026-12-28"
+    "sha": "07bfafec",
+    "date": "2026-12-30"
   },
   "integrations/taiwan-laws": {
-    "sha": "c322fc81",
-    "date": "2026-12-28"
+    "sha": "93d7d62f",
+    "date": "2026-12-30"
   },
   "integrations/tectonic": {
-    "sha": "961c1896",
-    "date": "2026-12-28"
+    "sha": "395f0e42",
+    "date": "2026-12-30"
   },
   "integrations/typst": {
-    "sha": "2ad50aaa",
-    "date": "2026-12-28"
+    "sha": "2be556f6",
+    "date": "2026-12-30"
   },
   "integrations/uk-legislation": {
-    "sha": "0ab16320",
-    "date": "2026-12-28"
+    "sha": "a069bcbb",
+    "date": "2026-12-30"
   },
   "integrations/uruguay-impo": {
-    "sha": "8670ca7b",
-    "date": "2026-12-28"
+    "sha": "f1c29d89",
+    "date": "2026-12-30"
   },
   "integrations/women-business-law": {
-    "sha": "86d184bf",
-    "date": "2026-12-28"
+    "sha": "ab7fe9f6",
+    "date": "2026-12-30"
   },
   "integrations/zotero": {
-    "sha": "185658da",
-    "date": "2026-12-28"
+    "sha": "eb72bd84",
+    "date": "2026-12-30"
   },
   "integrations/dune": {
-    "sha": "64cc2c00",
-    "date": "2026-12-28"
+    "sha": "d038b6ac",
+    "date": "2026-12-30"
   },
   "integrations/huggingface": {
-    "sha": "2307693c",
-    "date": "2026-12-28"
+    "sha": "7473c838",
+    "date": "2026-12-30"
   },
   "integrations/jupyter": {
-    "sha": "41c0ab11",
-    "date": "2026-12-28"
+    "sha": "d05af073",
+    "date": "2026-12-30"
   },
   "integrations/lean4": {
-    "sha": "23a37141",
-    "date": "2026-12-28"
+    "sha": "87795962",
+    "date": "2026-12-30"
   },
   "integrations/duckdb": {
-    "sha": "5b0bc62c",
-    "date": "2026-12-28"
+    "sha": "1ccad6db",
+    "date": "2026-12-30"
   },
   "integrations/marimo": {
-    "sha": "8a916612",
-    "date": "2026-12-28"
+    "sha": "24f45e08",
+    "date": "2026-12-30"
   },
   "integrations/mlflow": {
-    "sha": "9786c65b",
-    "date": "2026-12-28"
+    "sha": "0b7b30f9",
+    "date": "2026-12-30"
   },
   "integrations/ncbi-datasets": {
-    "sha": "248f50fe",
-    "date": "2026-12-28"
+    "sha": "e6b54a71",
+    "date": "2026-12-30"
   },
   "integrations/rcsb-pdb": {
-    "sha": "55b488f9",
-    "date": "2026-12-28"
+    "sha": "427d9d14",
+    "date": "2026-12-30"
   },
   "integrations/samtools": {
-    "sha": "0a731bb9",
-    "date": "2026-12-28"
+    "sha": "c36704a2",
+    "date": "2026-12-30"
   },
   "integrations/seqkit": {
-    "sha": "ad66a6ae",
-    "date": "2026-12-28"
+    "sha": "9f79d452",
+    "date": "2026-12-30"
   },
   "integrations/ffmpeg": {
-    "sha": "7776381c",
-    "date": "2026-12-28"
+    "sha": "98fbfaaf",
+    "date": "2026-12-30"
   },
   "integrations/auto-editor": {
-    "sha": "4a29508a",
-    "date": "2026-12-28"
+    "sha": "94eff44b",
+    "date": "2026-12-30"
   },
   "integrations/opencolorio": {
-    "sha": "78910959",
-    "date": "2026-12-28"
+    "sha": "42e8ff67",
+    "date": "2026-12-30"
   },
   "integrations/comfyui": {
-    "sha": "cef29520",
-    "date": "2026-12-28"
+    "sha": "5dd89502",
+    "date": "2026-12-30"
   },
   "integrations/descript": {
-    "sha": "523d22e4",
-    "date": "2026-12-28"
+    "sha": "ac6320cd",
+    "date": "2026-12-30"
   },
   "integrations/elevenlabs": {
-    "sha": "5ba009bb",
-    "date": "2026-12-28"
+    "sha": "57ad949e",
+    "date": "2026-12-30"
   },
   "integrations/fal-ai": {
-    "sha": "d7cba7f2",
-    "date": "2026-12-28"
+    "sha": "fc0f9d42",
+    "date": "2026-12-30"
   },
   "integrations/frame-io": {
-    "sha": "0e4aacb8",
-    "date": "2026-12-28"
+    "sha": "5552ef24",
+    "date": "2026-12-30"
   },
   "integrations/imagemagick": {
-    "sha": "b90968fc",
-    "date": "2026-12-28"
+    "sha": "969f8b4e",
+    "date": "2026-12-30"
   },
   "integrations/mediainfo": {
-    "sha": "1e253647",
-    "date": "2026-12-28"
+    "sha": "2f7017de",
+    "date": "2026-12-30"
   },
   "integrations/whisper-cpp": {
-    "sha": "7096d5a3",
-    "date": "2026-12-28"
+    "sha": "24a9fa46",
+    "date": "2026-12-30"
   },
   "integrations/opentimelineio": {
-    "sha": "8ca96b7c",
-    "date": "2026-12-28"
+    "sha": "3b13a67c",
+    "date": "2026-12-30"
   },
   "integrations/replicate": {
-    "sha": "9d8808ff",
-    "date": "2026-12-28"
+    "sha": "059f7117",
+    "date": "2026-12-30"
   },
   "integrations/riverside": {
-    "sha": "163b5f8d",
-    "date": "2026-12-28"
+    "sha": "dd18d581",
+    "date": "2026-12-30"
   },
   "integrations/runway": {
-    "sha": "35ac88f6",
-    "date": "2026-12-28"
+    "sha": "05acd83f",
+    "date": "2026-12-30"
   },
   "integrations/vhs": {
-    "sha": "e0759ec5",
-    "date": "2026-12-28"
+    "sha": "bc8b6076",
+    "date": "2026-12-30"
   },
   "integrations/transistor": {
-    "sha": "0ee6ad85",
-    "date": "2026-12-28"
+    "sha": "49e8ea49",
+    "date": "2026-12-30"
   },
   "integrations/blender": {
-    "sha": "b9bac5b3",
-    "date": "2026-12-28"
+    "sha": "6e09a783",
+    "date": "2026-12-30"
   },
   "integrations/cadquery": {
-    "sha": "e6233470",
-    "date": "2026-12-28"
+    "sha": "68184da8",
+    "date": "2026-12-30"
   },
   "integrations/canva": {
-    "sha": "bb2539c2",
-    "date": "2026-12-28"
+    "sha": "77095963",
+    "date": "2026-12-30"
   },
   "integrations/excalidraw": {
-    "sha": "9b0dddba",
-    "date": "2026-12-28"
+    "sha": "ef768bbf",
+    "date": "2026-12-30"
   },
   "integrations/figma": {
-    "sha": "7faa6b19",
-    "date": "2026-12-28"
+    "sha": "5fc63476",
+    "date": "2026-12-30"
   },
   "integrations/figma-code-connect": {
-    "sha": "645675ea",
-    "date": "2026-12-28"
+    "sha": "c72104c0",
+    "date": "2026-12-30"
   },
   "integrations/freecad": {
-    "sha": "09f72c6c",
-    "date": "2026-12-28"
+    "sha": "fe50cc05",
+    "date": "2026-12-30"
   },
   "integrations/gltf-tools": {
-    "sha": "667c1377",
-    "date": "2026-12-28"
+    "sha": "3b51c111",
+    "date": "2026-12-30"
   },
   "integrations/kicad": {
-    "sha": "c8677513",
-    "date": "2026-12-28"
+    "sha": "b5063fd8",
+    "date": "2026-12-30"
   },
   "integrations/miro": {
-    "sha": "2ae1084f",
-    "date": "2026-12-28"
+    "sha": "edb28e61",
+    "date": "2026-12-30"
   },
   "integrations/openscad": {
-    "sha": "963ec196",
-    "date": "2026-12-28"
+    "sha": "678f6410",
+    "date": "2026-12-30"
   },
   "integrations/browser-use-cloud": {
-    "sha": "8ed6ed1b",
-    "date": "2026-12-28"
+    "sha": "e066019e",
+    "date": "2026-12-30"
   },
   "integrations/dia": {
-    "sha": "77afd3fd",
-    "date": "2026-12-28"
+    "sha": "b3f08295",
+    "date": "2026-12-30"
   },
   "integrations/lighthouse": {
-    "sha": "faa55e0c",
-    "date": "2026-12-28"
+    "sha": "5500a93e",
+    "date": "2026-12-30"
   },
   "integrations/agent-browser": {
-    "sha": "865f6f9c",
-    "date": "2026-12-28"
+    "sha": "95cfecfd",
+    "date": "2026-12-30"
   },
   "integrations/webflow": {
-    "sha": "38fceb38",
-    "date": "2026-12-28"
+    "sha": "1dff1b72",
+    "date": "2026-12-30"
   },
   "integrations/your-browser": {
-    "sha": "80a05ce2",
-    "date": "2026-12-28"
+    "sha": "c969a490",
+    "date": "2026-12-30"
   },
   "integrations/apple-calendar": {
-    "sha": "88250c1b",
-    "date": "2026-12-28"
+    "sha": "e193067e",
+    "date": "2026-12-30"
   },
   "integrations/cal-com": {
-    "sha": "51b96c97",
-    "date": "2026-12-28"
+    "sha": "6c18ae9d",
+    "date": "2026-12-30"
   },
   "integrations/calendly": {
-    "sha": "4568105a",
-    "date": "2026-12-28"
+    "sha": "1ccde989",
+    "date": "2026-12-30"
   },
   "integrations/emails": {
-    "sha": "55a20c1d",
-    "date": "2026-12-28"
+    "sha": "17b43109",
+    "date": "2026-12-30"
   },
   "integrations/fastmail": {
-    "sha": "741040b7",
-    "date": "2026-12-28"
+    "sha": "7bbf6e85",
+    "date": "2026-12-30"
   },
   "integrations/google-workspace": {
-    "sha": "e4e17725",
-    "date": "2026-12-28"
+    "sha": "dc312b58",
+    "date": "2026-12-30"
   },
   "integrations/microsoft-365": {
-    "sha": "3084ec4c",
-    "date": "2026-12-28"
+    "sha": "b0243288",
+    "date": "2026-12-30"
   },
   "integrations/zoho-mail": {
-    "sha": "8833a026",
-    "date": "2026-12-28"
+    "sha": "7d930cc8",
+    "date": "2026-12-30"
   },
   "integrations/imessage": {
-    "sha": "4f678a6a",
-    "date": "2026-12-28"
+    "sha": "ae4ef33b",
+    "date": "2026-12-30"
   },
   "integrations/nextcloud-talk": {
-    "sha": "71fd9baf",
-    "date": "2026-12-28"
+    "sha": "dc969c56",
+    "date": "2026-12-30"
   },
   "integrations/slack": {
-    "sha": "522b7a18",
-    "date": "2026-12-28"
+    "sha": "c4d525dd",
+    "date": "2026-12-30"
   },
   "integrations/telegram": {
-    "sha": "f94b9b36",
-    "date": "2026-12-28"
+    "sha": "fe56d0ea",
+    "date": "2026-12-30"
   },
   "integrations/wacli": {
-    "sha": "7d7c1b9f",
-    "date": "2026-12-28"
+    "sha": "138cdb64",
+    "date": "2026-12-30"
   },
   "integrations/zoho-cliq": {
-    "sha": "73d4cee2",
-    "date": "2026-12-28"
+    "sha": "afecd94e",
+    "date": "2026-12-30"
   },
   "integrations/zoom": {
-    "sha": "ac56b045",
-    "date": "2026-12-28"
+    "sha": "e6aeb20a",
+    "date": "2026-12-30"
   },
   "integrations/flighty": {
-    "sha": "de09206d",
-    "date": "2026-12-28"
+    "sha": "cbae661b",
+    "date": "2026-12-30"
   },
   "integrations/google-places": {
-    "sha": "0d8b776b",
-    "date": "2026-12-28"
+    "sha": "479bcc03",
+    "date": "2026-12-30"
   },
   "integrations/inbody": {
-    "sha": "94c755de",
-    "date": "2026-12-28"
+    "sha": "583083d4",
+    "date": "2026-12-30"
   },
   "integrations/kiwi": {
-    "sha": "e74863bc",
-    "date": "2026-12-28"
+    "sha": "6b1f7d3a",
+    "date": "2026-12-30"
   },
   "integrations/uber": {
-    "sha": "8f841c27",
-    "date": "2026-12-28"
+    "sha": "25036de5",
+    "date": "2026-12-30"
   },
   "integrations/whoop": {
-    "sha": "a1f5671f",
-    "date": "2026-12-28"
+    "sha": "74bfdaa9",
+    "date": "2026-12-30"
   },
   "integrations/apple-notes": {
-    "sha": "c2373e8a",
-    "date": "2026-12-28"
+    "sha": "96b1ef2f",
+    "date": "2026-12-30"
   },
   "integrations/box": {
-    "sha": "fd21b1e1",
-    "date": "2026-12-28"
+    "sha": "66502954",
+    "date": "2026-12-30"
   },
   "integrations/confluence": {
-    "sha": "bf482d31",
-    "date": "2026-12-28"
+    "sha": "cc6e91e9",
+    "date": "2026-12-30"
   },
   "integrations/dropbox": {
-    "sha": "9d6410b4",
-    "date": "2026-12-28"
+    "sha": "d8370f79",
+    "date": "2026-12-30"
   },
   "integrations/fathom": {
-    "sha": "3da62209",
-    "date": "2026-12-28"
+    "sha": "d3622b25",
+    "date": "2026-12-30"
   },
   "integrations/fireflies": {
-    "sha": "25f1737c",
-    "date": "2026-12-28"
+    "sha": "6fb15d00",
+    "date": "2026-12-30"
   },
   "integrations/granola": {
-    "sha": "8df4ff64",
-    "date": "2026-12-28"
+    "sha": "307c2f39",
+    "date": "2026-12-30"
   },
   "integrations/notesmd": {
-    "sha": "eb4439f6",
-    "date": "2026-12-28"
+    "sha": "38116b0f",
+    "date": "2026-12-30"
   },
   "integrations/nextcloud-files": {
-    "sha": "f39f5835",
-    "date": "2026-12-28"
+    "sha": "3bf9dd38",
+    "date": "2026-12-30"
   },
   "integrations/notion": {
-    "sha": "de4c181f",
-    "date": "2026-12-28"
+    "sha": "f2078447",
+    "date": "2026-12-30"
   },
   "integrations/readwise": {
-    "sha": "9da47bb0",
-    "date": "2026-12-28"
+    "sha": "f697d6d2",
+    "date": "2026-12-30"
   },
   "integrations/adeu": {
-    "sha": "caf7cde9",
-    "date": "2026-12-28"
+    "sha": "877a2fed",
+    "date": "2026-12-30"
   },
   "integrations/zoho-workdrive": {
-    "sha": "3e8a504e",
-    "date": "2026-12-28"
+    "sha": "6fca3f64",
+    "date": "2026-12-30"
   },
   "integrations/pandoc": {
-    "sha": "8b0f2d35",
-    "date": "2026-12-28"
+    "sha": "3509fcb9",
+    "date": "2026-12-30"
   },
   "integrations/diff-pdf": {
-    "sha": "3a6a86e4",
-    "date": "2026-12-28"
+    "sha": "b587da4c",
+    "date": "2026-12-30"
   },
   "integrations/pdfcpu": {
-    "sha": "c25211f8",
-    "date": "2026-12-28"
+    "sha": "3bc89203",
+    "date": "2026-12-30"
   },
   "integrations/qpdf": {
-    "sha": "2a837f11",
-    "date": "2026-12-28"
+    "sha": "77a9948f",
+    "date": "2026-12-30"
   },
   "integrations/ocrmypdf": {
-    "sha": "c972349e",
-    "date": "2026-12-28"
+    "sha": "1142f0ff",
+    "date": "2026-12-30"
   },
   "integrations/tesseract-ocr": {
-    "sha": "38b184b0",
-    "date": "2026-12-28"
+    "sha": "2edf4c55",
+    "date": "2026-12-30"
   },
   "integrations/betterleaks": {
-    "sha": "d40736d2",
-    "date": "2026-12-28"
+    "sha": "4ac3460a",
+    "date": "2026-12-30"
   },
   "integrations/burp-suite": {
-    "sha": "fce2913a",
-    "date": "2026-12-28"
+    "sha": "555ec2bc",
+    "date": "2026-12-30"
   },
   "integrations/conftest": {
-    "sha": "11e848b9",
-    "date": "2026-12-28"
+    "sha": "c95a8b1e",
+    "date": "2026-12-30"
   },
   "integrations/cosign": {
-    "sha": "94452066",
-    "date": "2026-12-28"
+    "sha": "1fce0a3e",
+    "date": "2026-12-30"
   },
   "integrations/defectdojo": {
-    "sha": "c263ebc6",
-    "date": "2026-12-28"
+    "sha": "61d8804d",
+    "date": "2026-12-30"
   },
   "integrations/dependency-track": {
-    "sha": "26e47f4d",
-    "date": "2026-12-28"
+    "sha": "121295a6",
+    "date": "2026-12-30"
   },
   "integrations/foundry": {
-    "sha": "59d4aed6",
-    "date": "2026-12-28"
+    "sha": "1f9e3f65",
+    "date": "2026-12-30"
   },
   "integrations/scancode-toolkit": {
-    "sha": "74bfe2fb",
-    "date": "2026-12-28"
+    "sha": "0cdff1da",
+    "date": "2026-12-30"
   },
   "integrations/opa": {
-    "sha": "ad12b980",
-    "date": "2026-12-28"
+    "sha": "b91997d1",
+    "date": "2026-12-30"
   },
   "integrations/opengrep": {
-    "sha": "b2310702",
-    "date": "2026-12-28"
+    "sha": "986edbdf",
+    "date": "2026-12-30"
   },
   "integrations/osv-scanner": {
-    "sha": "a3b5a5b7",
-    "date": "2026-12-28"
+    "sha": "7826b18b",
+    "date": "2026-12-30"
   },
   "integrations/prowler": {
-    "sha": "b54459be",
-    "date": "2026-12-28"
+    "sha": "0e541775",
+    "date": "2026-12-30"
   },
   "integrations/trivy": {
-    "sha": "c012d114",
-    "date": "2026-12-28"
+    "sha": "78a1449c",
+    "date": "2026-12-30"
   },
   "integrations/vanta": {
-    "sha": "1f0df029",
-    "date": "2026-12-28"
+    "sha": "0844794b",
+    "date": "2026-12-30"
   },
   "integrations/yara-x": {
-    "sha": "d628d0fa",
-    "date": "2026-12-28"
+    "sha": "5ac36728",
+    "date": "2026-12-30"
   },
   "integrations/zizmor": {
-    "sha": "b7fff619",
-    "date": "2026-12-28"
+    "sha": "9d8d520f",
+    "date": "2026-12-30"
   },
   "integrations/bitwarden": {
-    "sha": "586139d9",
-    "date": "2026-12-28"
+    "sha": "aa8086a7",
+    "date": "2026-12-30"
   },
   "integrations/openbao": {
-    "sha": "e35f57a2",
-    "date": "2026-12-28"
+    "sha": "464b73bf",
+    "date": "2026-12-30"
   },
   "integrations/tailscale": {
-    "sha": "9a88b7c6",
-    "date": "2026-12-28"
+    "sha": "0735ca10",
+    "date": "2026-12-30"
   },
   "integrations/airtable": {
-    "sha": "d484834b",
-    "date": "2026-12-28"
+    "sha": "dae8f220",
+    "date": "2026-12-30"
   },
   "integrations/apple-reminders": {
-    "sha": "1aed6f83",
-    "date": "2026-12-28"
+    "sha": "55695e51",
+    "date": "2026-12-30"
   },
   "integrations/asana": {
-    "sha": "d1e3ea0b",
-    "date": "2026-12-28"
+    "sha": "6a6b34cc",
+    "date": "2026-12-30"
   },
   "integrations/canny": {
-    "sha": "b7ec7c78",
-    "date": "2026-12-28"
+    "sha": "5f3c7f95",
+    "date": "2026-12-30"
   },
   "integrations/clickup": {
-    "sha": "0b639b8a",
-    "date": "2026-12-28"
+    "sha": "e1d53ce3",
+    "date": "2026-12-30"
   },
   "integrations/dovetail": {
-    "sha": "5f282cda",
-    "date": "2026-12-28"
+    "sha": "86d4cf47",
+    "date": "2026-12-30"
   },
   "integrations/jira": {
-    "sha": "d2172722",
-    "date": "2026-12-28"
+    "sha": "39b45ac4",
+    "date": "2026-12-30"
   },
   "integrations/linear": {
-    "sha": "a951b439",
-    "date": "2026-12-28"
+    "sha": "c22aa124",
+    "date": "2026-12-30"
   },
   "integrations/monday-com": {
-    "sha": "601fcbe6",
-    "date": "2026-12-28"
+    "sha": "575f3643",
+    "date": "2026-12-30"
   },
   "integrations/productboard": {
-    "sha": "cdb2a65d",
-    "date": "2026-12-28"
+    "sha": "3a755a10",
+    "date": "2026-12-30"
   },
   "integrations/todoist": {
-    "sha": "a3fe0c79",
-    "date": "2026-12-28"
+    "sha": "50d2c52f",
+    "date": "2026-12-30"
   },
   "integrations/trello": {
-    "sha": "0430e801",
-    "date": "2026-12-28"
+    "sha": "e5038ff3",
+    "date": "2026-12-30"
   },
   "integrations/zoho-projects": {
-    "sha": "ab75d2c3",
-    "date": "2026-12-28"
+    "sha": "1e95817d",
+    "date": "2026-12-30"
   },
   "integrations/quickbooks": {
-    "sha": "843026f4",
-    "date": "2026-12-26"
+    "sha": "bb1818e7",
+    "date": "2026-12-30"
   },
   "integrations/quickbooks/disconnect": {
-    "sha": "e4dc2cc5",
-    "date": "2026-12-26"
+    "sha": "241605ea",
+    "date": "2026-12-30"
   },
   "integrations/quickbooks/reconnect": {
-    "sha": "6e47f83f",
-    "date": "2026-12-26"
+    "sha": "3457506c",
+    "date": "2026-12-30"
   }
 }

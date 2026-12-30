@@ -135,13 +135,14 @@ describe('what is published', {concurrency: true}, () => {
       assert.ok(Object.entries(searchTerms).some(([other, t]) => other !== s && t.includes(w)), `nothing else is found by ${w}`);
     }
   });
-  test('the App Store has the iPhone and iPad app, Google Play and F-Droid the Android one, and the phone app needs a computer', () => {
+  test('the App Store has the iPhone and iPad app, Google Play, GetApps, V-Appstore and F-Droid the Android one, and the phone app needs a computer', () => {
     const home = read('public/index.html'), llms = read('public/llms.txt'), faq = home.match(/data-track="faq:phones"[\s\S]*?<\/details>/)[0], plain = t => t.replace(/<[^>]+>/g, '');
     assert.ok(faq.includes('<a id="faq-ios" href="/dl/ios">App Store</a>') && faq.includes('href="https://fdroid.pill.dev/"') && faq.includes('href="#download"'));
     const told = JSON.parse(home.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'].find(n => n['@type'] === 'FAQPage').mainEntity.find(q => q.name === 'Is there a phone app?').acceptedAnswer.text;
     for (const says of [plain(faq), told, llms.match(/^- The iPhone and iPad app .*$/m)[0]]) {
-      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /iPhone and iPad/, /App Store/, /Google Play/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
-      assert.ok(!/coming soon|on their way|\b1\.0|(?:App Store|Google Play)[^.]*in review/i.test(says), says);
+      for (const w of [/fdroid\.pill\.dev/, /F-Droid or as an APK/, /iPhone and iPad/, /App Store/, /Google Play/, /Xiaomi GetApps/, /vivo V-Appstore/, /companion/, /Mac or Linux computer/]) assert.match(says, w);
+      // Only stores that have the app, and no word on where in the world they sell it.
+      assert.ok(!/coming soon|on their way|\b1\.0|in review|HONOR|Huawei|AppGallery|everywhere|worldwide|every country/i.test(says), says);
     }
     // The steps that pair a phone say where its app comes from, before they need it.
     const steps = read('public/support/index.html').match(/<ol class="doc-steps">([\s\S]*?)<\/ol>/)[1].split('</li>');
@@ -433,6 +434,14 @@ describe('what the build refuses', {concurrency: 4}, () => {
     refuses(`the Apple mark on the App Store pill (${f})`, /App Store pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<a class="dl-store dl-store-live"[^>]*href="\/dl\/ios"[^>]*>)/, '$1<svg aria-hidden="true"><use href="#apple"/></svg>')));
     refuses(`a mark on the Google Play pill (${f})`, /Google Play pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<(?:span class="dl-store"|a class="dl-store dl-store-live"[^>]*href="\/dl\/android"[^>]*)>)/, '$1<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18l16-9z"/></svg>')));
   }
+  // The footer has the other stores with the Android app, on every page and by name alone.
+  const FOOTER = 'src/landing/partials/footer.html';
+  refuses('a footer without F-Droid', /404\.html: no F-Droid link in the footer/, s => s.edit(FOOTER, t => t.replace(/<a [^>]*data-outbound="footer:fdroid">F-Droid<\/a>/, '')));
+  refuses('a footer that sends GetApps elsewhere', /index\.html: no Xiaomi GetApps link in the footer/, s => s.edit(FOOTER, t => t.replace('https://global.app.mi.com/details?id=dev.pill.app', 'https://global.app.mi.com/')));
+  refuses('a mark on a store in the footer', /a store in the footer carries a mark/, s => s.edit(FOOTER, t => t.replace('>F-Droid</a>', '>F-Droid</a><svg aria-hidden="true"></svg>')));
+  // The app's id in that address is public; an id like it, or the same one in the words, is still refused.
+  refuses('an id that only starts like the app', /"dev\.pill\.", which is internal/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p><a href="https://global.app.mi.com/details?id=dev.pill.apple">x</a></p>')));
+  refuses('the app id in the words', /"dev\.pill\.", which is internal/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p>dev.pill.app</p>')));
   refuses('a mark the stylesheet draws on a store', /\.dl-store:before draws a mark on a store/, s => s.edit('src/landing/css/site.css', t => t + '.dl-store:before{content:""}\n'));
   refuses('a second App Store link in the hero', /then the shut \.hero-app without a link/, s => s.edit('src/landing/pages/home/01-hero.html', t => t.replace('<span>Already running Pill?</span> </p>', '<span>Already running Pill?</span> <a href="/dl/ios">App Store</a></p>')));
   refuses('a plugin id in the words', /dev\.pill\./, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].about = 'See dev.pill.github.'; }));

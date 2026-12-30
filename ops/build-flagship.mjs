@@ -353,6 +353,8 @@ const home = OUT['index.html'].toString();
 const LINUX_CPU = [['x64', 'Intel / AMD 64-bit'], ['arm64', 'ARM64']], LINUX_FILE = [['deb', 'Ubuntu / Debian (.deb)'], ['rpm', 'Fedora / RHEL (.rpm)'], ['appimage', 'AppImage']];
 // A store is out once the Worker has its address (wrangler.toml), so a pill is never a link to nowhere, nor "Coming soon" beside a live app.
 const VARS = rd(join(root, 'workers/site-analytics/wrangler.toml'), 'utf8');
+// The other stores with a public page for the Android app: in every page's footer, by name.
+const MORE_STORES = [['footer:fdroid', 'https://fdroid.pill.dev/', 'F-Droid'], ['footer:getapps', 'https://global.app.mi.com/details?id=dev.pill.app', 'Xiaomi GetApps']];
 const STORES = [['ios', 'DL_IOS_URL', 'App Store', 'iPhone and iPad'], ['android', 'DL_ANDROID_URL', 'Google Play', 'Android']]
   .map(([key, name, store, device]) => ({key, store, device, live: new RegExp(`^${name} = "https://`, 'm').test(VARS)}));
 {
@@ -467,6 +469,12 @@ for (const [file, slots] of [['index.html', ['header:github', 'hero:github-relea
 // The same everywhere else: an invite written into a page dies with the invite, so none is, and every page's footer has the address.
 for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|js|json)$/.test(f) && /discord\.gg|discord(?:app)?\.com\/invite/i.test(b.toString())) problems.push(`${f}: names a Discord invite; link https://pill.dev/discord`);
 for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://pill.dev/discord" data-outbound="footer:discord">')) problems.push(`${pg.file}: no Discord link in the footer`);
+// So are the other stores that have the Android app. As on the pills above, a store goes by its name alone: their marks are for their own badges.
+for (const pg of PAGES) {
+  const group = (OUT[pg.file].toString().match(/<div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Other Android stores<\/span>([\s\S]*?)<\/div>/) || [])[1] || '';
+  for (const [slot, url, name] of MORE_STORES) if (!group.includes(`<a href="${url}" data-outbound="${slot}">${name}</a>`)) problems.push(`${pg.file}: no ${name} link in the footer`);
+  if (/<(?:svg|img|picture)\b/.test(group)) problems.push(`${pg.file}: a store in the footer carries a mark; it goes by its name alone`);
+}
 {
   const section = (re) => (home.match(re) || [])[1] || '';
   const parts = { hero: section(/<section class="wrap hero"[^>]*>([\s\S]*?)<\/section>/), download: section(/<section class="block" id="download"[^>]*>([\s\S]*?)<\/section>/) };
@@ -710,8 +718,11 @@ for (const pg of PAGES) {
   const WRAPPER = /\b(?:Baku|BrowserSkill|Comfy CLI|Nextcloud MCP Server|Himalaya)\b/;
   // The engineering essay is about the public source, so it and its drawings may name these three, and nothing else of the list.
   const SOURCE = /~\/\.ssh\b|\bpill-plugin\.json\b|\bHKDF-SHA256\b/g;
+  // The app's own name in an Android store reads like a plugin id. It is public in the one address that needs it, whole, and nowhere else.
+  const STORE_PAGE = /https:\/\/global\.app\.mi\.com\/details\?id=dev\.pill\.app(?=["\s)]|$)/g;
   for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|xml|json|css|js|svg)$/.test(f)) {
-    const t = /^(?:assets\/)?architecture\//.test(f) ? b.toString().replace(SOURCE, '') : b.toString(), m = INSIDE.exec(t) || (/integrations|llms/.test(f) && (WRAPPER.exec(t) || /\b[0-9a-f]{40,64}\b/.exec(t)));
+    const said = b.toString().replace(STORE_PAGE, '');
+    const t = /^(?:assets\/)?architecture\//.test(f) ? said.replace(SOURCE, '') : said, m = INSIDE.exec(t) || (/integrations|llms/.test(f) && (WRAPPER.exec(t) || /\b[0-9a-f]{40,64}\b/.exec(t)));
     if (m) problems.push(`${f}: says "${m[0]}", which is internal to Pill`);
   }
   for (const pg of made) {

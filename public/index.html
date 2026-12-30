@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=e7505859">
+<link rel="stylesheet" href="/assets/site.css?v=f30f1e6d">
 <script defer src="/assets/top.js?v=851113cb"></script>
 <script defer src="/assets/site.js?v=3a84ceea"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
@@ -226,7 +226,7 @@
           "name": "Is there a phone app?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. On iPhone and iPad, get it from the App Store. On Android, get it from Google Play, or from fdroid.pill.dev, through F-Droid or as an APK. The phone app is a companion to Pill on your Mac or Linux computer, where the work runs, so send the download to your computer first. You can also text Pill from iMessage, WhatsApp or Telegram."
+            "text": "Yes. On iPhone and iPad, get it from the App Store. On Android, get it from Google Play, Xiaomi GetApps or vivo V-Appstore, or from fdroid.pill.dev, through F-Droid or as an APK. The phone app is a companion to Pill on your Mac or Linux computer, where the work runs, so send the download to your computer first. You can also text Pill from iMessage, WhatsApp or Telegram."
           }
         }
       ]
@@ -817,7 +817,7 @@
     </details>
     <details class="qa" name="faq">
       <summary data-track="faq:phones">Is there a phone app?</summary>
-      <p>Yes. On iPhone and iPad, get it from the <a id="faq-ios" href="/dl/ios">App Store</a>. On Android, get it from <a id="faq-android" href="/dl/android">Google Play</a>, or from <a href="https://fdroid.pill.dev/">fdroid.pill.dev</a>, through F-Droid or as an APK. The phone app is a companion to <span class="nm" translate="no">Pill</span> on your Mac or Linux computer, where the work runs, so <a href="#download">send the download to your computer</a> first. You can also text <span class="nm" translate="no">Pill</span> from iMessage, WhatsApp or Telegram.</p>
+      <p>Yes. On iPhone and iPad, get it from the <a id="faq-ios" href="/dl/ios">App Store</a>. On Android, get it from <a id="faq-android" href="/dl/android">Google Play</a>, <a href="https://global.app.mi.com/details?id=dev.pill.app">Xiaomi GetApps</a> or vivo V-Appstore, or from <a href="https://fdroid.pill.dev/">fdroid.pill.dev</a>, through F-Droid or as an APK. The phone app is a companion to <span class="nm" translate="no">Pill</span> on your Mac or Linux computer, where the work runs, so <a href="#download">send the download to your computer</a> first. You can also text <span class="nm" translate="no">Pill</span> from iMessage, WhatsApp or Telegram.</p>
     </details>
   </div>
 </section>
@@ -905,7 +905,12 @@
     </div>
   </nav>
   <a class="ft-get" href="#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span></a>
-  <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+  <!-- The App Store and Google Play are in the download itself. Here is every other store with a public page for the Android app, by its name alone:
+       a new one is one more link, once that page is live. -->
+  <div class="ft-base">
+    <div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Other Android stores</span> <span><a href="https://fdroid.pill.dev/" data-outbound="footer:fdroid">F-Droid</a> <a href="https://global.app.mi.com/details?id=dev.pill.app" data-outbound="footer:getapps">Xiaomi GetApps</a></span></div>
+    <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+  </div>
 </footer>
 
 </body>

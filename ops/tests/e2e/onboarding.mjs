@@ -415,6 +415,7 @@ job('links', async () => {
     ['.top .github', 'outbound header:github'], ['.top nav a[href="#projects"]', 'click cta:nav-demo'], ['.top .get', 'click cta:header-download'],
     ['.dl-help a[href="/support/"]', 'click cta:download-support'], ['.dl-help a[href*=discord]', 'outbound download:discord'],
     ['.foot a[href*=github]', 'outbound footer:github'], ['.foot a[href*=discord]', 'outbound footer:discord'], ['.foot a[href*="x.com"]', 'outbound footer:x'],
+    ['.foot a[href*=fdroid]', 'outbound footer:fdroid'], ['.foot a[href*="app.mi.com"]', 'outbound footer:getapps'],
     ['.foot a[href="/support/"]', 'click cta:footer-support'], ['.ft-get', 'click cta:footer-download'], ['#hero-mac', 'click hero-mac:mac'], ['#download .os[data-os=mac]', 'click dl:mac'],
     ['.hero .os[data-os=linux]', 'click cta:hero-linux-options'], ['.hero .pkg-out', 'outbound hero:github-releases'],
     ['#download .os[data-os=linux]', 'click cta:download-linux-options'], ['#download .pkg-out', 'outbound download:github-releases'],

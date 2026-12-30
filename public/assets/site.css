@@ -523,7 +523,26 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 @media(min-width:761px) and (max-width:1240px){.top .github{font-size:0;gap:0;padding:11px}.top .github svg{display:none}}
 @media(max-width:760px){.top .get{display:none}}
 footer{flex-wrap:wrap}
-footer small{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;padding-top:24px;border-top:var(--edge)}
+/* The last band, under a line: who makes Pill, and at its far end, under the download, the other stores that have the Android app. The two share one
+   line of small type, and the stores take one of their own once there are too many of them for that. Up to 1100px their label stands over their names,
+   beside the company's two lines; on a phone they follow the download, and the line comes after them. */
+.ft-base{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 32px;padding-top:12px;margin-bottom:-12px;border-top:var(--edge);font-size:14px}
+.ft-base small{display:flex;flex-wrap:wrap;gap:6px 22px;padding-block:12px}
+.ft-stores,.ft-stores>span+span{display:flex;flex-wrap:wrap;gap:0 22px}
+.ft-stores{order:1}
+.ft-stores>span:first-child{color:var(--dim)}
+.ft-stores :is(a,span:first-child){padding-block:12px}
+@media(hover:hover){.ft-stores a:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}}
+@media(max-width:1100px){
+ .ft-base{row-gap:18px;padding-top:24px}
+ .ft-base small{flex:0 1 400px;padding-block:0}
+ .ft-stores{flex-direction:column}
+ .ft-stores>span:first-child{padding-block:0;margin-bottom:-6px}
+}
+@media(max-width:760px){
+ .ft-base{display:block;margin-bottom:0;padding-top:0;border-top:0}
+ .ft-base small{margin-top:18px;padding-top:24px;border-top:var(--edge)}
+}
 .ft-get{padding-block:12px;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.2em}
 /* Two groups of four: where else Pill is, with its press kit, then its own pages. They stay whole, one under the other where they do not
    fit side by side: between the logo and the download up to 1240px, so the download keeps its place at the end of the row. */

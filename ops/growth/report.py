@@ -113,6 +113,8 @@ FUNNEL_ACTIONS = (
     ("outbound", "download:github-releases", "GitHub Releases mirror", "Download"),
     ("outbound", "download:discord", "Discord", "Download"),
     ("outbound", "footer:discord", "Discord", "Footer"),
+    ("outbound", "footer:fdroid", "F-Droid", "Footer"),
+    ("outbound", "footer:getapps", "Xiaomi GetApps", "Footer"),
     ("outbound", "support:discord", "Discord", "Support"),
     ("outbound", "header:github", "GitHub", "Header"),
     ("outbound", "footer:github", "GitHub", "Footer"),
