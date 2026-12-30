@@ -152,7 +152,7 @@ describe('what is published', {concurrency: true}, () => {
   test('the name of a download button gives no version, which a patch release would leave behind', () => {
     const names = [...read('public/index.html').matchAll(/<a [^>]*href="\/dl\/[^>]*aria-label="([^"]*)"/g)].map(m => m[1]);
     const packages = ['Intel / AMD 64-bit', 'ARM64'].flatMap(cpu => ['Ubuntu / Debian (.deb)', 'Fedora / RHEL (.rpm)', 'AppImage'].map(file => `${file}, ${cpu}`));
-    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages, 'Download Pill for iPhone and iPad, App Store', 'Download Pill for Android, Google Play']);
+    assert.deepEqual([...new Set(names)], ['Download Pill for macOS', ...packages, 'Download on the App Store: Pill for iPhone and iPad', 'Get it on Google Play: Pill for Android']);
     for (const n of names) assert.doesNotMatch(n, /\d+\.\d/);
   });
   test('Slack and Google Workspace say what a sign-in alone does not do before the install, then what is allowed and where it goes', () => {
@@ -425,25 +425,32 @@ describe('what is published', {concurrency: true}, () => {
 });
 
 describe('what the build refuses', {concurrency: 4}, () => {
-  // A store's pill and the Worker's address for it (DL_IOS_URL, DL_ANDROID_URL) are only ever live together.
-  const WRANGLER = 'workers/site-analytics/wrangler.toml';
-  refuses('a link to a store the Worker has no address for', /App Store pill is not <span class="dl-store">, "Coming soon"/, s => s.edit(WRANGLER, t => t.replace('\nDL_IOS_URL =', '\n# DL_IOS_URL =')));
-  refuses('"Coming soon" on a store the Worker sends people to', /App Store pill is not <a class="dl-store dl-store-live"/, s => s.edit('src/landing/pages/home/01-hero.html', t => t.replace('<small>iPhone and iPad</small>', '<small>Coming soon</small>')));
-  // Apple and Google allow their marks on their own badges and on no other button, so no pill of ours carries one, drawn in the page or by the stylesheet.
+  // A store's badge and the Worker's address for it (DL_IOS_URL, DL_ANDROID_URL) are only ever live together.
+  const WRANGLER = 'workers/site-analytics/wrangler.toml', NOT_ITS_BADGE = /stores are not Apple's and Google's own badges/;
+  refuses('a badge for a store the Worker has no address for', NOT_ITS_BADGE, s => s.edit(WRANGLER, t => t.replace('\nDL_IOS_URL =', '\n# DL_IOS_URL =')));
+  // The badges are Apple's and Google's own files, unaltered, with nothing of ours beside, under or over them.
   for (const f of ['01-hero.html', '11-download.html']) {
-    refuses(`the Apple mark on the App Store pill (${f})`, /App Store pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<a class="dl-store dl-store-live"[^>]*href="\/dl\/ios"[^>]*>)/, '$1<svg aria-hidden="true"><use href="#apple"/></svg>')));
-    refuses(`a mark on the Google Play pill (${f})`, /Google Play pill carries a mark/, s => s.edit(`src/landing/pages/home/${f}`, t => t.replace(/(<(?:span class="dl-store"|a class="dl-store dl-store-live"[^>]*href="\/dl\/android"[^>]*)>)/, '$1<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18l16-9z"/></svg>')));
+    const page = change => s => s.edit(`src/landing/pages/home/${f}`, t => { const n = change(t); assert.notEqual(n, t); return n; });
+    refuses(`Google Play before the App Store (${f})`, NOT_ITS_BADGE, page(t => t.replace(/(<a class="dl-store"[^>]*href="\/dl\/ios".*?<\/a>)(\s*)(<a class="dl-store"[^>]*href="\/dl\/android".*?<\/a>)/, '$3$2$1')));
+    refuses(`a mark of ours in a badge's link (${f})`, NOT_ITS_BADGE, page(t => t.replace(/(<a class="dl-store"[^>]*href="\/dl\/ios"[^>]*>)/, '$1<svg aria-hidden="true"><use href="#apple"/></svg>')));
+    refuses(`a pill in a badge's place (${f})`, NOT_ITS_BADGE, page(t => t.replace(/(<a class="dl-store"[^>]*href="\/dl\/android"[^>]*>)<img[^>]*>/, '$1Google Play')));
   }
+  for (const [name, change] of [['app-store', t => t.replace('fill: #fff', 'fill: #ff4019')], ['google-play', t => t.replace('#4285f4', '#121311')]])
+    refuses(`a badge that was changed (${name})`, /is not the .+ badge as it was supplied/, s => s.edit(`src/landing/static/assets/badge-${name}.svg`, t => { const n = change(t); assert.notEqual(n, t); return n; }));
+  for (const [what, rule] of [['recoloured', '.dl-store img{filter:invert(1)}'], ['framed', '.dl-store{border:1px solid}'], ['moved when pointed at', '.dl-store:hover{transform:translateY(-2px)}'], ['drawn on', '.dl-store:before{content:""}'], ['faded', '.dl-stores{opacity:.8}']])
+    refuses(`a badge ${what} by the stylesheet`, /changes a store's badge/, s => s.edit('src/landing/css/site.css', t => t + rule + '\n'));
+  refuses('a badge anywhere but in the downloads', /terms\/index\.html: has the Google Play badge 1 times, not 0/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p><img src="/assets/badge-google-play.svg" alt=""></p>')));
+  refuses('a form that emails the link', /the emailed link is back/, s => s.edit('src/landing/pages/home/11-download.html', t => t.replace('<p class="dl-help">', '<form action="/a/send-link" method="post"></form><p class="dl-help">')));
+  refuses('a download hidden at some width', /hides a download/, s => s.edit('src/landing/css/site.css', t => t + '@media(max-width:599px){.hero .dl-row{display:none}}\n'));
   // The footer has the other stores with the Android app, on every page and by name alone.
   const FOOTER = 'src/landing/partials/footer.html';
   refuses('a footer without F-Droid', /404\.html: no F-Droid link in the footer/, s => s.edit(FOOTER, t => t.replace(/<a [^>]*data-outbound="footer:fdroid">F-Droid<\/a>/, '')));
   refuses('a footer that sends GetApps elsewhere', /index\.html: no Xiaomi GetApps link in the footer/, s => s.edit(FOOTER, t => t.replace('https://global.app.mi.com/details?id=dev.pill.app', 'https://global.app.mi.com/')));
   refuses('a mark on a store in the footer', /a store in the footer carries a mark/, s => s.edit(FOOTER, t => t.replace('>F-Droid</a>', '>F-Droid</a><svg aria-hidden="true"></svg>')));
+  refuses('a footer without the notice on the two trademarks', /404\.html: the footer does not carry the notice/, s => s.edit(FOOTER, t => t.replace(/\s*<p class="ft-marks">.*?<\/p>/, '')));
   // The app's id in that address is public; an id like it, or the same one in the words, is still refused.
   refuses('an id that only starts like the app', /"dev\.pill\.", which is internal/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p><a href="https://global.app.mi.com/details?id=dev.pill.apple">x</a></p>')));
   refuses('the app id in the words', /"dev\.pill\.", which is internal/, s => s.edit('src/landing/pages/terms.html', t => t.replace('</h1>', '</h1><p>dev.pill.app</p>')));
-  refuses('a mark the stylesheet draws on a store', /\.dl-store:before draws a mark on a store/, s => s.edit('src/landing/css/site.css', t => t + '.dl-store:before{content:""}\n'));
-  refuses('a second App Store link in the hero', /then the shut \.hero-app without a link/, s => s.edit('src/landing/pages/home/01-hero.html', t => t.replace('<span>Already running Pill?</span> </p>', '<span>Already running Pill?</span> <a href="/dl/ios">App Store</a></p>')));
   refuses('a plugin id in the words', /dev\.pill\./, s => s.json(DATA + 'manifest.json', o => { o.integrations[0].about = 'See dev.pill.github.'; }));
   refuses('a field of the plugin manifest', /blocked_subcommands/, s => s.json(DATA + 'copy.json', o => { o.prompts.github[0] = 'List blocked_subcommands'; }));
   refuses('the name a program has inside Pill', /"Baku", which is internal/, s => s.json(DATA + 'manifest.json', o => { o.integrations.find(e => e.slug === 'blender').about = 'Runs through Baku.'; }));

@@ -70,6 +70,9 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 - `src/landing/static/assets/pill-press-kit-v1.2.zip` is the press kit: logos, mascot, app icon, product shots and a fact sheet.
   `pill.dev/press-kit`, which the footer links to, is a 302 to the current one in `public/_redirects`. A new version gets a new
   file name and its own rule in `public/_headers`.
+- `src/landing/static/assets/badge-app-store.svg` and `badge-google-play.svg` are Apple's and Google's own store badges, byte for byte as
+  supplied, shown in the home page's two download rows and nowhere else. `BADGES` in `ops/build-flagship.mjs` says where each comes from and
+  holds its hash; `--check` fails if a file, its link or its look is changed. The notice both companies ask for is in the footer.
 - `ops/quickbooks-app-logo-100x100.png` is the app logo uploaded to the Intuit Developer portal (100 by 100,
   drawn from `src/landing/static/icon-512.png`). It is not served by the site.
 - `public/_headers` sets the security headers (HSTS, CSP, X-Frame-Options, ...) and the

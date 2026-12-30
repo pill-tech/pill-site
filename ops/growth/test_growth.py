@@ -2488,6 +2488,8 @@ class TestReport(TmpDir):
         pages = text("public", "index.html") + text("public", "support", "index.html")
         client, schema = text("public", "assets", "analytics.js"), text(
             "workers", "site-analytics", "src", "schema.ts")
+        # The emailed link left the page on 30 December 2026. Its counts up to then are still reported.
+        retired = {"cta:hero-share-link", "cta:download-share-link"}
         for event, target, _a, _p in report.FUNNEL_ACTIONS:
             with self.subTest(target=target):
                 if target.endswith("-email-submit"):
@@ -2501,8 +2503,10 @@ class TestReport(TmpDir):
                 elif event == "click" and re.search(r":(?:ios|android)$", target):
                     name, key = target.split(":")
                     link = (f'id="{name}" href="/dl/{key}"' if name != "dl"
-                            else f'class="dl-store dl-store-live" href="/dl/{key}"')
+                            else f'class="dl-store" href="/dl/{key}"')
                     self.assertEqual(pages.count(link), 1)
+                elif target in retired:
+                    self.assertNotIn(f'data-track="{target}"', pages)
                 elif event in ("click", "outbound") and not re.match(r"(hero-\w+|dl):", target):
                     attr = "data-track" if event == "click" else "data-outbound"
                     self.assertIn(f'{attr}="{target}"', pages)

@@ -182,18 +182,14 @@ async function act() {
       await p.click('#linux-packages > summary');
       assert.equal(await p.locator('#linux-packages .pkg-file:visible').count(), 6);
     });
-  // A phone cannot run Pill, so the download it lands on is the box that sends the link to a computer (src/landing/js/dl.js).
+  // A phone lands on the same downloads as every other device, with neither file filled: Pill runs on neither (src/landing/js/dl.js).
   for (const [device, set] of Object.entries(PHONES)) for (const [path, target, q] of BUTTONS)
     await check(`${target} on ${device}`, set, async (p, events) => {
       await p.goto(SITE + path, {waitUntil: 'networkidle'});
       await p.tap(q);
       await p.waitForURL(SITE + '/#download');
-      await p.waitForFunction(() => document.documentElement.classList.contains('is-phone'));
-      const box = p.locator('#download .ml-box');
-      await box.locator('.ml-in').waitFor({state: 'visible'});
-      await p.waitForFunction(() => { const r = document.querySelector('#download .ml-in').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
-      assert.ok(await box.locator('.ml-go').isVisible() && await p.locator('#download .dl-files').isVisible());
-      for (const q of ['.os[data-os=mac]', '#linux-packages > summary']) assert.ok(await p.locator(`#download ${q}`).isVisible(), q);
+      await p.waitForFunction(() => { const r = document.querySelector('#download .os[data-os=mac]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+      for (const q of ['.os[data-os=mac]', '#linux-packages > summary', '.dl-store[href^="/dl/ios"]', '.dl-store[href^="/dl/android"]']) assert.ok(await p.locator(`#download ${q}`).isVisible(), q);
       assert.equal(await p.locator('#download .os.dose').count(), 0, 'a download is filled in on a phone');
       assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, path]]);
       await p.screenshot({path: join(OUT, `${target.replace(':', '-')}-${device}.png`)});

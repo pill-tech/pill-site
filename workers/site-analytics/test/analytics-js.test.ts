@@ -723,11 +723,7 @@ test("a press on Copy link sends nothing; what came of it does, by fixed names o
   assert.equal(muted.sent.length, 0);
 });
 
-test("the page and the Worker agree on every address, so none is sent only to be refused", () => {
-  const src = readFileSync(new URL("../../../src/landing/js/send-link.js", import.meta.url), "utf8");
-  const code = /const valid=(e=>\{[\s\S]*?\n {2}\});/.exec(src)?.[1];
-  assert.ok(code, "send-link.js has no valid()");
-  const valid = vm.runInNewContext(`(${code})`) as (e: string) => boolean;
+test("the Worker's own address check, which nothing on the page stands in front of any more", () => {
   const long = "a".repeat(64);
   const good = ["a@b.co", "first.last+tag@sub.example.museum", "o'brien@example.ie", "x@xn--p1ai.xn--p1ai", "UPPER@EXAMPLE.COM", `${long}@example.com`];
   const bad = [
@@ -735,8 +731,14 @@ test("the page and the Worker agree on every address, so none is sent only to be
     "a@exa mple.com", "a@-example.com", "a@example-.com", "a@example..com", "a@[127.0.0.1]", '"quoted"@example.com', "\u00fc@example.com", "a@ex\u00e4mple.com",
     `a${long}@example.com`, `a@${"b".repeat(250)}.com`, `a@${"b".repeat(64)}.com`, "a@b.co\nBcc:c@d.co", "a\t@b.co",
   ];
-  for (const e of good) assert.deepEqual([valid(e), validEmail(e) !== undefined], [true, true], e);
-  for (const e of bad) assert.deepEqual([valid(e), validEmail(e) !== undefined], [false, false], JSON.stringify(e));
+  for (const e of good) assert.notEqual(validEmail(e), undefined, e);
+  for (const e of bad) assert.equal(validEmail(e), undefined, JSON.stringify(e));
+});
+
+test("the page no longer asks for an address: the Worker's /a/send-link stands without a form on the site", () => {
+  const home = PUBLIC("index.html"), script = PUBLIC("assets/site.js");
+  assert.doesNotMatch(home, /send-link|type="email"|data-(?:send|copy|share)-link/);
+  assert.doesNotMatch(script, /send-link|email-submit/);
 });
 
 test("Landing pages: every tracked name is clean and known, /dl/ wired, analytics on three pages only", () => {
@@ -745,8 +747,8 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   const track = names("data-track");
   const demo = names("data-demo-track");
   assert.deepEqual(track.sort(), [
-    "cta:download-linux-options", "cta:download-share-link", "cta:download-support", "cta:film-bar-download", "cta:film-direct", "cta:film-end-download", "cta:film-open",
-    "cta:footer-download", "cta:footer-press-kit", "cta:footer-support", "cta:header-download", "cta:hero-linux-options", "cta:hero-share-link", "cta:nav-demo",
+    "cta:download-linux-options", "cta:download-support", "cta:film-bar-download", "cta:film-direct", "cta:film-end-download", "cta:film-open",
+    "cta:footer-download", "cta:footer-press-kit", "cta:footer-support", "cta:header-download", "cta:hero-linux-options", "cta:nav-demo",
     "faq:ai", "faq:ask", "faq:autonomy", "faq:chatbot", "faq:code", "faq:computer-use", "faq:cost", "faq:data", "faq:deliverables", "faq:files", "faq:phones", "faq:secrets", "faq:skills", "faq:stay-on", "faq:tabs", "faq:windows",
   ]);
   // Under the hero, in the order of the page: the six projects, the three ways to work, and the two other things that can be
@@ -763,11 +765,6 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
   assert.deepEqual(names("data-demo-change"), ["dial"]);
   // The download is the same row in the hero and in the download field. Its clicks are named by analytics.js dlName(),
   // from the link's id and its /dl/ path: hero-mac:mac and hero-linux-x64-deb:linux-x64-deb in the hero, dl:mac and dl:linux-x64-deb below.
-  // Both also carry the box that sends the link to a computer, under the slot's own names: nothing in it counts a copy on the press.
-  const slots = ["hero", "download"];
-  assert.deepEqual(names("data-share-link"), slots);
-  assert.deepEqual(names("data-copy-link"), slots);
-  assert.deepEqual(names("data-send-link"), slots);
   assert.deepEqual(names("data-track-copy"), []);
   const outbound = names("data-outbound");
   assert.deepEqual(outbound, ["header:github", "hero:github-releases", "download:github-releases", "download:discord", "footer:github", "footer:discord", "footer:x", "footer:fdroid", "footer:getapps"]);
@@ -792,11 +789,14 @@ test("Landing pages: every tracked name is clean and known, /dl/ wired, analytic
     [...home.matchAll(/href="\/dl\/([^"]*)"/g)].map((m) => m[1]).sort(),
     ["mac", ...packages, "mac", ...packages, "ios", "ios", "ios", "android", "android", "android"].sort(),
   );
-  // The App Store: hero-ios:ios in the hero, dl:ios below, faq-ios:ios in the answer about the phone app.
-  for (const link of ['<a class="dl-store dl-store-live" id="hero-ios" href="/dl/ios"', '<a class="dl-store dl-store-live" href="/dl/ios"', '<a id="faq-ios" href="/dl/ios"']) {
+  // The App Store: hero-ios:ios on its badge in the hero, dl:ios on the one below, faq-ios:ios in the answer about the phone app. Google Play likewise.
+  for (const link of [
+    '<a class="dl-store" id="hero-ios" href="/dl/ios"', '<a class="dl-store" href="/dl/ios"', '<a id="faq-ios" href="/dl/ios"',
+    '<a class="dl-store" id="hero-android" href="/dl/android"', '<a class="dl-store" href="/dl/android"', '<a id="faq-android" href="/dl/android"',
+  ]) {
     assert.equal(home.split(link).length, 2, link);
   }
-  for (const n of ["hero-ios:ios", "dl:ios", "faq-ios:ios"]) assert.equal(cleanTarget(n), n, n);
+  for (const n of ["hero-ios:ios", "dl:ios", "faq-ios:ios", "hero-android:android", "dl:android", "faq-android:android"]) assert.equal(cleanTarget(n), n, n);
   assert.match(home, /<input[^>]*id="dial-in" data-demo-change="dial"/);
   const tag = /<script defer src="\/assets\/analytics\.js\?v=[0-9a-f]{8}"><\/script>/g;
   for (const [p, n] of [["index.html", 1], ["privacy/index.html", 1], ["terms/index.html", 1], ["404.html", 0]] as const) {
