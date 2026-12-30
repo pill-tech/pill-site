@@ -187,20 +187,25 @@ def pull_app_store(ctx, conn, today, days=LOOKBACK):
     pem = _pem(_b64(key, "the App Store Connect key"), "the App Store Connect key")
     now = ctx.now().astimezone(_dt.timezone.utc)
     issued = int(now.timestamp())
-    # Good for ten minutes and for this one report, whatever else the key may do.
-    token = signed_jwt(ctx, "ES256", {
-        "iss": issuer, "iat": issued, "exp": issued + 600, "aud": "appstoreconnect-v1",
-        "scope": ["GET /v1/salesReports"]}, pem, kid)
+
+    def ask(day):
+        query = {"filter[frequency]": "DAILY", "filter[reportType]": "SALES",
+                 "filter[reportSubType]": "SUMMARY", "filter[version]": "1_0",
+                 "filter[vendorNumber]": vendor, "filter[reportDate]": day.isoformat()}
+        # Good for ten minutes and for this one report, whatever else the key may do. Apple holds
+        # a scope to its whole query, written plain.
+        token = signed_jwt(ctx, "ES256", {
+            "iss": issuer, "iat": issued, "exp": issued + 600, "aud": "appstoreconnect-v1",
+            "scope": ["GET /v1/salesReports?" + "&".join(f"{k}={v}" for k, v in query.items())],
+        }, pem, kid)
+        return ctx.request("GET", f"{ASC_API}/v1/salesReports?{urllib.parse.urlencode(query)}",
+                           {"Authorization": f"Bearer {token}", "Accept": "application/a-gzip"},
+                           what="App Store sales report")
     newest = (now + PACIFIC).date() - _dt.timedelta(days=1)
     out = {"days": 0, "last_day": None, "not_published": [], "unknown_types": []}
     for back in range(days):
         day = newest - _dt.timedelta(days=back)
-        r = ctx.request("GET", f"{ASC_API}/v1/salesReports?" + urllib.parse.urlencode({
-            "filter[frequency]": "DAILY", "filter[reportType]": "SALES",
-            "filter[reportSubType]": "SUMMARY", "filter[version]": "1_0",
-            "filter[vendorNumber]": vendor, "filter[reportDate]": day.isoformat()}),
-            {"Authorization": f"Bearer {token}", "Accept": "application/a-gzip"},
-            what="App Store sales report")
+        r = ask(day)
         if r.status == 200:
             figures, unknown = parse_sales(r.body)
             out["unknown_types"] = sorted(set(out["unknown_types"]) | set(unknown))

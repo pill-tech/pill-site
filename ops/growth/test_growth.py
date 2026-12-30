@@ -891,7 +891,9 @@ class TestAppStorePulls(TmpDir):
         now = int(NOW.timestamp())
         self.assertEqual(json.loads(claims), {
             "iss": "issuer-uuid", "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1",
-            "scope": ["GET /v1/salesReports"]})
+            "scope": ["GET /v1/salesReports?" + "&".join(       # Apple wants the whole query
+                f"{k}={v}" for k, v in self.asked[0].items())]})
+        self.assertEqual(len({c[2]["Authorization"] for c in http.calls}), 3)
         self.assertTrue(self.verified(token, self.ec))
         head, claims, sig = token.split(".")
         self.assertFalse(self.verified(".".join((head, claims[::-1], sig)), self.ec))
