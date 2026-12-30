@@ -522,8 +522,8 @@ details[open] summary:after{background-size:100% 1.8px,1.8px 0;transform:rotate(
 @media(max-width:760px){.top .get{display:none}}
 footer{flex-wrap:wrap}
 /* The last band, under a line: who makes Pill, and at its far end, under the download, the other stores that have the Android app. The two share one
-   line of small type, and the stores take one of their own once there are too many of them for that. Up to 1100px their label stands over their names,
-   beside the company's two lines; on a phone they follow the download, and the line comes after them. */
+   line of small type, and the stores take one of their own once there are too many of them for that. Up to 1240px, where the links above stand in two
+   lines, so do both of these: the label over its names, beside the company's. On a phone the stores follow the download, and the line comes after them. */
 .ft-base{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 32px;padding-top:12px;margin-bottom:-12px;border-top:var(--edge);font-size:14px}
 .ft-base small{display:flex;flex-wrap:wrap;gap:6px 22px;padding-block:12px}
 .ft-stores,.ft-stores>span+span{display:flex;flex-wrap:wrap;gap:0 22px}
@@ -531,7 +531,7 @@ footer{flex-wrap:wrap}
 .ft-stores>span:first-child{color:var(--dim)}
 .ft-stores :is(a,span:first-child){padding-block:12px}
 @media(hover:hover){.ft-stores a:hover{text-decoration:underline;text-underline-offset:.2em;text-decoration-color:var(--accent)}}
-@media(max-width:1100px){
+@media(max-width:1240px){
  .ft-base{row-gap:18px;padding-top:24px}
  .ft-base small{flex:0 1 400px;padding-block:0}
  .ft-stores{flex-direction:column}
@@ -581,7 +581,8 @@ html{--row-w:564px;--dl-cols:repeat(2,minmax(0,1fr));--lx-w:calc(50% - 5px);--lx
 :is(.dl-row,.hero-app) .dl-store{min-height:48px;padding:5px .9em;border:var(--edge);background:var(--surface);color:var(--reading);user-select:none}
 .dl-store-t{display:grid;gap:1px;text-align:center}
 .dl-store-t small{font-size:13px;font-weight:500;color:var(--dim);letter-spacing:.01em}
-.dl-store-t b{font-size:15px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.015em}
+/* Two words each, and they must read as two: the space between them gives back what the tight setting takes. */
+.dl-store-t b{font-size:15px;font-weight:600;color:var(--fg);opacity:.88;letter-spacing:-.01em;word-spacing:.07em}
 :is(.dl-row,.hero-app) .dl-store-live{border:1px solid color-mix(in srgb,var(--fg) 52%,transparent);background:none;color:var(--fg);-webkit-tap-highlight-color:transparent;transition:border-color .2s,transform .18s}
 .dl-store-live b{opacity:1}
 .dl-store-live:focus-visible{outline:2px solid var(--fg);outline-offset:2px}

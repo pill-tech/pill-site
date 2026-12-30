@@ -469,9 +469,10 @@ for (const [file, slots] of [['index.html', ['header:github', 'hero:github-relea
 // The same everywhere else: an invite written into a page dies with the invite, so none is, and every page's footer has the address.
 for (const [f, b] of Object.entries(OUT)) if (/\.(?:html|txt|js|json)$/.test(f) && /discord\.gg|discord(?:app)?\.com\/invite/i.test(b.toString())) problems.push(`${f}: names a Discord invite; link https://pill.dev/discord`);
 for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://pill.dev/discord" data-outbound="footer:discord">')) problems.push(`${pg.file}: no Discord link in the footer`);
-// So are the other stores that have the Android app. As on the pills above, a store goes by its name alone: their marks are for their own badges.
+// So are the other stores that have the Android app. Their label names the store they stand beside, since most of these pages name none. As on the
+// pills above, a store goes by its name alone: their marks are for their own badges.
 for (const pg of PAGES) {
-  const group = (OUT[pg.file].toString().match(/<div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Other Android stores<\/span>([\s\S]*?)<\/div>/) || [])[1] || '';
+  const group = (OUT[pg.file].toString().match(/<div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Alternatives to Google Play<\/span>([\s\S]*?)<\/div>/) || [])[1] || '';
   for (const [slot, url, name] of MORE_STORES) if (!group.includes(`<a href="${url}" data-outbound="${slot}">${name}</a>`)) problems.push(`${pg.file}: no ${name} link in the footer`);
   if (/<(?:svg|img|picture)\b/.test(group)) problems.push(`${pg.file}: a store in the footer carries a mark; it goes by its name alone`);
 }

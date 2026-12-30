@@ -407,6 +407,20 @@ for (const [name, want] of [['iphone', 'get'], ['ipad', 'get'], ['windows', 'get
   await o.ctx.close();
 });
 
+// The other Android stores stand beside the company's details at every width above a phone, the last of them ending where the download over it does. They
+// take a line of their own only on a phone, under the download. The widths are those the footer changes at, and what lies between them.
+job('footer-stores', async () => {
+  for (const w of [1920, 1440, 1280, 1241, 1240, 1194, 1150, 1101, 1100, 1024, 834, 761, 760, 390, 360, 320]) {
+    const o = await open(w > 760 ? 'windows' : 'iphone', {path: '/support/', size: [w, 900]});
+    const [stores, small, get, label, names] = await o.page.evaluate(() => ['.ft-stores', '.ft-base small', '.ft-get', '#ft-stores', '.ft-stores>span+span'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height}; }));
+    const near = (a, b) => Math.abs(a - b) <= 1;
+    const ok = w > 760 ? near(stores.top, small.top) && stores.left - small.right >= 32 && near(stores.right, get.right) : near(stores.left, get.left) && stores.top >= get.bottom && small.top >= stores.bottom;
+    check(`footer at ${w}px: the stores stand ${w > 760 ? 'beside the company, ending under the download' : 'between the download and the company'}`, ok, {stores, small, get});
+    check(`footer at ${w}px: the stores' names are one line`, names.height < 50 && (w > 1240 ? near(label.top, names.top) : label.top < names.top), {label, names});
+    await o.ctx.close();
+  }
+});
+
 // 4. Every named way out and jump counts once, a middle-click too, and none names the invite.
 job('links', async () => {
   const o = await open('mac', {path: '/?utm_source=x&utm_medium=social&utm_campaign=launch'}), {page} = o;

@@ -34,8 +34,8 @@ test("https overrides win, and make the stores downloads; malformed or non-https
     url: "https://apps.apple.com/app/id1",
     event: "download",
   });
-  assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill" }), {
-    url: "https://play.google.com/store/apps/details?id=dev.pill",
+  assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill.app" }), {
+    url: "https://play.google.com/store/apps/details?id=dev.pill.app",
     event: "download",
   });
   for (const bad of ["http://releases.pill.dev/pill.dmg", "javascript:alert(1)", "not a url", "https://u:p@evil.example/", "https://u@evil.example/", " "]) {
@@ -61,6 +61,7 @@ test("httpsUrl", () => {
 const WRANGLER = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
 const DL_MAC_URL = /^DL_MAC_URL = "([^"]+)"$/m.exec(WRANGLER)?.[1];
 const DL_IOS_URL = /^DL_IOS_URL = "([^"]+)"$/m.exec(WRANGLER)?.[1];
+const DL_ANDROID_URL = /^DL_ANDROID_URL = "([^"]+)"$/m.exec(WRANGLER)?.[1];
 
 /** Every /dl/ target that is one file: the manifest's os, arch and file ending it must be. */
 const FILES: Readonly<Record<string, readonly [os: string, arch: string, ending: string]>> = {
@@ -96,6 +97,11 @@ test("each installer's fallback is one release's file for its os, arch and forma
 test("/dl/ios is a download from Pill's page on the App Store", () => {
   assert.equal(DL_IOS_URL, "https://apps.apple.com/app/id6851017535");
   assert.deepEqual(resolveTarget("ios", { DL_IOS_URL }), { url: DL_IOS_URL, event: "download" });
+});
+
+test("/dl/android is a download from Pill's page on Google Play", () => {
+  assert.equal(DL_ANDROID_URL, "https://play.google.com/store/apps/details?id=dev.pill.app");
+  assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL }), { url: DL_ANDROID_URL, event: "download" });
 });
 
 test("only the literal names resolve, and no variable moves a Linux file", () => {
