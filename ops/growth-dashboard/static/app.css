@@ -164,6 +164,7 @@ main[data-unsynced] > section[aria-label="Daily trends"] ~ section { display: no
 .group { margin-top: 20px; }
 .group-h { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; }
 .group-h:not(:last-child) { margin-bottom: 8px; }
+.group-h + .group-h { margin-top: 16px; }
 .group-h h3 { margin: 0; }
 .group-h code { font-size: 12px; font-weight: 400; margin-left: 4px; }
 .apart .bars li { color: var(--muted); }
