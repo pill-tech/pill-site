@@ -83,6 +83,8 @@ TABLES = {
     "homebrew_daily": (
         ("day", "cask", "installs_30d", "installs_90d", "installs_365d"),
         ("day", "cask"), "day"),
+    # The app stores (sources.STORES), by the store's own days: a figure is one of
+    # sources.STORE_METRICS. No row is a day or a figure nobody read, never 0.
     "store_daily": (
         ("day", "store", "metric", "value"),
         ("day", "store", "metric"), "day"),
@@ -152,6 +154,8 @@ DATA_ROWS = {
 # Those the site, download, fleet and remote-hub counts come from.
 COUNTED_TABLES = ("wae_site_totals_daily", "wae_releases_daily", "wae_relay_daily",
                   "relay_active_days")
+# Those `growth.py import-*` may add any past day to: every bundle holds all of them.
+IMPORTED_TABLES = ("x_daily", "store_daily")
 # Columns stored as '' (never NULL) when a row or an older bundle leaves them out.
 _DEFAULT_EMPTY = {("wae_relay_daily", "channel"), ("relay_cohorts", "channel"),
                   ("relay_active_days", "channel")}
@@ -767,8 +771,8 @@ BUNDLE_FORMAT = "pill-growth-bundle/1"
 
 
 def export_bundle(conn, since, until, day=None, run=None):
-    """Every row dated within [since, until] in every data table, as plain JSON (of x_daily,
-    every row through `until`: import-x may add any past day, and a year is 365 small rows).
+    """Every row dated within [since, until] in every data table, as plain JSON (of
+    IMPORTED_TABLES, every row through `until`: a year of either is small).
 
     Hub cohort hashes and hashed stargazers are included (the archive is private and the
     rebuild needs them); the star salt (`meta`) and run errors never are.
@@ -778,7 +782,7 @@ def export_bundle(conn, since, until, day=None, run=None):
     for table, (cols, _pk, date_col) in TABLES.items():
         if isinstance(date_col, tuple):  # a period: every one overlapping the range
             where, args = f"{date_col[1]} >= ? AND {date_col[0]} <= ?", (since, until)
-        elif table == "x_daily":
+        elif table in IMPORTED_TABLES:
             where, args = f"{date_col} <= ?", (until,)
         else:
             where, args = f"{date_col} >= ? AND {date_col} <= ?", (since, until)

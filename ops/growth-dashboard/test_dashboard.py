@@ -170,6 +170,25 @@ def put_x(c, row, at):
         dt.datetime(2026, 12, 31, tzinfo=dt.timezone.utc)))
 
 
+def app_stores(path):
+    """What the app stores counted: the App Store every day through the last full one, from
+    2026-11-01 (3 a day, 5 from December, with redownloads and updates); Google Play two days
+    behind it; F-Droid, whose count holds updates too, over the last two weeks."""
+    c = db.open_db(path)
+
+    def put(store, first, last, **figures):
+        for day in db.day_list(first, last):
+            for metric, value in figures.items():
+                db.upsert(c, "store_daily", {"day": day, "store": store, "metric": metric,
+                                             "value": value})
+    put("app_store", "2026-10-01", "2026-11-30", first_downloads=3, redownloads=1, updates=0)
+    put("app_store", "2026-12-01", "2026-12-08", first_downloads=5, redownloads=1, updates=20)
+    put("google_play", "2026-10-01", "2026-12-06", first_downloads=2, updates=4, uninstalls=1)
+    put("fdroid", "2026-11-25", "2026-12-08", unsplit_downloads=11)
+    c.commit()
+    c.close()
+
+
 def star_today(path, total=28, new=3, day="2026-12-09", repo="pill-tech/pill"):
     """What Sync now stores for GitHub: the day's star count and who starred that day."""
     c = db.open_db(path)
@@ -910,7 +929,7 @@ class TestOverview(Base):
     def test_a_store_visit_stands_apart(self):
         """An app store's page opened from pill.dev: its own figure, and no other one moves."""
         was = {d: server.overview(self.cfg(), d, "public") for d in ("7", "30", "today")}
-        app = {"target": "ios", "store": "App Store"}
+        app = {"target": "ios", "id": "app_store", "store": "App Store", "via": "/dl/ios"}
         self.assertEqual(was["30"]["metrics"]["website"]["store_clicks"],
                          [dict(app, clicks=0, sessions=0)])
         c = db.open_db(self.path)
@@ -931,6 +950,52 @@ class TestOverview(Base):
                                  [dict(app, clicks=n, sessions=u)])
                 self.assertEqual((o["kpis"], o["funnel"]), (was[days]["kpis"], was[days]["funnel"]))
         self.assertEqual({k["key"]: k for k in was["30"]["kpis"]}["intent"]["current"], 5 + 12)
+
+    def test_app_downloads_stand_apart_from_the_desktop_ones(self):
+        was = {d: server.overview(self.cfg(), d, "public") for d in ("7", "30", "today")}
+        for o in was.values():                                # nothing read yet: unknown, not 0
+            self.assertEqual((o["app_kpi"]["current"], o["metrics"]["app_downloads"]["total"],
+                              o["metrics"]["combined_downloads"]["total"]), (None, None, None))
+            self.assertEqual({v for _d, v in o["metrics"]["series"]["app_downloads"]}, {None})
+        app_stores(self.path)
+        now = {d: server.overview(self.cfg(), d, "public") for d in was}
+        for d, o in now.items():                              # and no other figure moves
+            self.assertEqual((o["kpis"], o["funnel"], o["metrics"]["downloads"]["unique_downloads"]),
+                             (was[d]["kpis"], was[d]["funnel"],
+                              was[d]["metrics"]["downloads"]["unique_downloads"]))
+        apps = now["7"]["metrics"]["app_downloads"]             # 2026-12-02 to 12-08
+        self.assertEqual((apps["total"], apps["whole"], apps["through"]),
+                         (7 * 5 + 5 * 2, False, "2026-12-06"))
+        by = {x["store"]: x for x in apps["stores"]}
+        self.assertEqual(set(by), set(report.APP_STORES))
+        self.assertEqual(by["fdroid"], {
+            "store": "fdroid", "label": "F-Droid", "platform": "android",
+            "figure": "unsplit_downloads", "count": 77, "in_total": False, "redownloads": None,
+            "updates": None, "uninstalls": None, "days": 7, "last_day": "2026-12-08"})
+        self.assertEqual((by["honor"]["figure"], by["honor"]["count"], by["honor"]["last_day"]),
+                         (None, None, None))
+        series = now["7"]["metrics"]["series"]
+        self.assertEqual([v for _d, v in series["app_downloads"]], [7, 7, 7, 7, 7, 5, 5])
+        self.assertEqual([v for _d, v in series["app_downloads_google_play"]],
+                         [2, 2, 2, 2, 2, None, None])
+        # Google Play is two days behind: no change is shown until it reaches the window's end.
+        k = now["7"]["app_kpi"]
+        self.assertEqual((k["current"], k["previous"], k["delta_pct"], k["whole"]),
+                         (45, None, None, False))
+        self.assertEqual(now["today"]["app_kpi"]["current"], None)
+        c = db.open_db(self.path)
+        for day in ("2026-12-07", "2026-12-08"):
+            db.upsert(c, "store_daily", {"day": day, "store": "google_play",
+                                         "metric": "first_downloads", "value": 2})
+        c.commit()
+        c.close()
+        for live, cur, prev, delta in ((False, 7 * 7, 7 + 6 * 5, 32.4),
+                                       (True, 6 * 7, 2 * 7 + 4 * 5, 23.5)):      # six full days
+            k = server.overview(self.cfg(), "7", "public", live)["app_kpi"]
+            self.assertEqual((k["current"], k["compared"], k["previous"], k["delta_pct"],
+                              k["through"], k["whole"]),
+                             (cur, cur, prev, delta, "2026-12-08", True))
+        self.assertNotIn("app_downloads", [x["key"] for x in now["7"]["kpis"]])
 
     def test_spa_renders_inbound_links_as_text(self):
         with open(os.path.join(HERE, "static", "index.html"), encoding="utf-8") as f:
@@ -1171,6 +1236,13 @@ class TestSourceStatus(Base):
         self.assertNotIn("r.sources", foot)
         self.assertEqual(server.archive_status(db.open_db(self.path), self.cfg())["sources"], [])
 
+    def test_a_store_import_is_no_snapshot(self):
+        daily = ("2026-12-05T03:15", ["github", "wae"], self.HOURLY, {})
+        a, got = self.runs(daily, ("2026-12-12T06:05", ["stores"], {}, {}))
+        self.assertEqual((got["github"], got["stores"]), ("ok", "ok"))
+        self.assertEqual((a["last_run"]["started_at"], a["synced"]["stores"]["day"]),
+                         ("2026-12-05T03:15:00+00:00", "2026-12-12"))
+
     def test_an_x_import_is_no_snapshot(self):
         daily = ("2026-12-05T03:15", ["github", "wae"], dict(self.HOURLY, x="import-x"), {})
         self.assertEqual(self.runs(daily)[1]["x"], "skipped")
@@ -1321,7 +1393,7 @@ class TestLive(Base):
         self.assertIsNone(k["fleet_mau"]["dau_avg"])
         for key, points in o["metrics"]["series"].items():       # no point, not a drop to 0
             self.assertEqual(points[-1], ["2026-12-10", None], key)
-            self.assertEqual(points[-2][1] is None, key in server.X_SERIES, key)
+            self.assertEqual(points[-2][1] is None, key in server.SPARSE_SERIES, key)
         # 2026-12-09 is only partly stored, so it is no reference either.
         self.assertFalse(o["previous_window"]["comparable"])
         self.assertIsNone(k["pageviews"]["previous"])

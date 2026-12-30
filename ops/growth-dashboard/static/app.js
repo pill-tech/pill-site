@@ -189,7 +189,7 @@
     renderFunnel(d.funnel);
     renderWebsite(m.website);
     renderActions(m.website.funnel_actions);
-    renderDownloads(m.downloads, m.fleet, m.website.store_clicks);
+    renderDownloads(m.downloads, m.fleet, m.website.store_clicks, m.app_downloads);
     renderFleet(m.fleet, d.today);
     renderRelay(m.relay, d.live);
     renderRetention(m.relay.retention);
@@ -570,7 +570,7 @@
     fill("fa-note", notes.join(" · ")); $("fa-note").hidden = !notes.length;
   }
 
-  function renderDownloads(dl, f, storeClicks) {
+  function renderDownloads(dl, f, storeClicks, apps) {
     var r = f.tarball_macos_linux_ratio;
     fill("tarball", "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : ""));
     var brew = viaHomebrew(dl.homebrew_downloads);
@@ -585,15 +585,19 @@
     var stores = clear($("store-clicks"));
     storeClicks.forEach(function (s) {
       stores.appendChild(el("div", { class: "group-h" },
-        el("h3", null, s.store + " clicks ", el("code", null, "/dl/" + s.target)),
+        el("h3", null, s.store + " clicks ", el("code", null, s.via)),
         el("span", { class: "card-total" }, num(s.clicks) + " · not in total")));
     });
     $("brew-wrap").hidden = !dl.homebrew.length;
     table("brew", ["Cask", "30 days", "90 days", "365 days"], dl.homebrew.map(function (b) {
       return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)];
     }));
-    $("stores-wrap").hidden = !dl.stores.length;
-    table("stores", ["Store", "Metric", "Value"], dl.stores.map(function (x) { return [x.store, x.metric, num(x.value)]; }));
+    // The mobile app, as its stores count it: never part of the figures above.
+    var read = apps.stores.filter(function (x) { return x.last_day; });
+    $("stores-wrap").hidden = !read.length;
+    table("stores", ["Store", "First-time", "Not split", "Through"], read.map(function (x) {
+      return [x.label, x.in_total ? num(x.count) : "—", x.in_total ? "—" : num(x.count), shortDay(x.last_day)];
+    }));
   }
 
   function renderFleet(f, today) {

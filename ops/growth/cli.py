@@ -7,16 +7,20 @@ import secrets
 import sqlite3
 import sys
 
-from . import aeo, db, investor, r2, report, sources, wae
+from . import aeo, db, investor, r2, report, sources, stores, wae
 from .net import Ctx, GrowthError, NotConfigured, PartialFailure, parse_day, redact
 
-SOURCE_NAMES = ("github", "homebrew", "gsc", "bing", "stores", "x", "wae")
-ALIASES = {"all": SOURCE_NAMES, "search": ("gsc", "bing"), "wae_cohorts": ("wae",)}
+# `stores` is the file import-stores reads; the three stores that can be asked have their own.
+SOURCE_NAMES = ("github", "homebrew", "gsc", "bing", "app_store", "google_play", "fdroid", "stores",
+                "x", "wae")
+ALIASES = {"all": SOURCE_NAMES, "search": ("gsc", "bing"), "wae_cohorts": ("wae",),
+           "apps": ("app_store", "google_play", "fdroid", "stores")}
 BUNDLE_LOOKBACK = 14        # GitHub traffic keeps 14 days: every bundle covers them
 SECRET_ENVS = ("GITHUB_TOKEN", "GH_TOKEN", "PILL_GROWTH_GITHUB_TOKEN", "CLOUDFLARE_API_TOKEN",
                "PILL_GROWTH_CF_TOKEN", "GSC_ACCESS_TOKEN", "GSC_CLIENT_SECRET",
                "GSC_REFRESH_TOKEN", "BING_WEBMASTER_API_KEY", "R2_GROWTH_ACCESS_KEY_ID",
-               "R2_GROWTH_SECRET_ACCESS_KEY")
+               "R2_GROWTH_SECRET_ACCESS_KEY") + tuple(
+                   var for var, _service, _account in stores.ASC_NAMES + stores.PLAY_NAMES)
 
 
 def parse_sources(text):
@@ -27,7 +31,7 @@ def parse_sources(text):
         for n in names:
             if n not in SOURCE_NAMES:
                 raise GrowthError(f"unknown source {part!r}; use all or "
-                                  f"{','.join(SOURCE_NAMES + ('search', 'wae_cohorts'))}")
+                                  f"{','.join(SOURCE_NAMES + ('search', 'apps', 'wae_cohorts'))}")
             if n not in out:
                 out.append(n)
     return out
@@ -97,6 +101,9 @@ def _snapshot(ctx, a, names, repos, casks, path):
         "homebrew": lambda: sources.pull_homebrew(ctx, conn, today, casks),
         "gsc": lambda: sources.pull_gsc(ctx, conn, today, a.gsc_days),
         "bing": lambda: sources.pull_bing(ctx, conn, today),
+        "app_store": lambda: stores.pull_app_store(ctx, conn, today, a.store_days),
+        "google_play": lambda: stores.pull_google_play(ctx, conn, today, a.store_days),
+        "fdroid": lambda: stores.pull_fdroid(ctx, conn, today, a.store_days),
         "stores": lambda: sources.pull_stores(ctx, conn, today),
         "x": lambda: sources.pull_x(ctx, conn),
         "wae": lambda: wae.sync_rollups(conn, wae.from_env(ctx), today, a.wae_days,
@@ -262,29 +269,39 @@ def cmd_investor(ctx, a):
     return 0
 
 
-# --- the X account ----------------------------------------------------------------------
+# --- read in the browser: the X account, the app stores' consoles ---------------------------
 
-def cmd_import_x(ctx, a):
-    """Store an X snapshot (sources.parse_x says what it holds) and a run of source `x`, both
-    or neither. The next snapshot archives it to R2."""
+def _import(ctx, a, source, parse, store):
+    """Store a snapshot file and a run of `source`, both or neither. The next snapshot archives
+    it to R2."""
     if a.file == "-":
         text = sys.stdin.read()
     else:
         with open(os.path.expanduser(a.file), encoding="utf-8") as f:
             text = f.read()
     now = ctx.now().astimezone(_dt.timezone.utc)
-    rows = sources.parse_x(text, now)
+    rows = parse(text, now)
     path = _path(ctx, a)
     with db.write_lock(path):
         conn = db.open_db(path)
         try:
             with conn:
-                out = sources.store_x(conn, rows)
-                db.record_run(conn, _run_id(now), now.isoformat(), ["x"])
+                out = store(conn, rows)
+                db.record_run(conn, _run_id(now), now.isoformat(), [source])
         finally:
             conn.close()
     print(json.dumps(out, indent=2, sort_keys=True))
     return 0
+
+
+def cmd_import_x(ctx, a):
+    """An X snapshot: sources.parse_x says what it holds."""
+    return _import(ctx, a, "x", sources.parse_x, sources.store_x)
+
+
+def cmd_import_stores(ctx, a):
+    """A snapshot of the app stores' figures: sources.parse_stores says what it holds."""
+    return _import(ctx, a, "stores", sources.parse_stores, sources.store_stores)
 
 
 def cmd_own_hubs(ctx, a):
@@ -326,7 +343,13 @@ def cmd_check_config(ctx, a):
     probe("homebrew", lambda: f"public API, casks {','.join(sources.parse_casks(casks))}")
     probe("gsc", lambda: "{} via {}".format(*sources.gsc_config(ctx)))
     probe("bing", lambda: "site {0}, key from {2}".format(*sources.bing_config(ctx)))
-    probe("stores", lambda: "export file " + ("present" if os.path.isfile(
+    probe("app_store", lambda: "Sales and Trends, key from {}".format(
+        stores.app_store_config(ctx)[1]))
+    probe("google_play", lambda: "bulk reports, key from {}".format(
+        stores.google_play_config(ctx)[1]), optional=True)
+    probe("fdroid", lambda: "Cloudflare analytics of {}, token from {}".format(
+        stores.FDROID_HOST, stores.fdroid_config(ctx, refresh=False)[1]))
+    probe("stores", lambda: "snapshot file " + ("present" if os.path.isfile(
         sources.stores_config(ctx)) else "missing"), optional=True)
     probe("x", lambda: "snapshot file " + ("present" if os.path.isfile(
         sources.x_config(ctx)) else "missing"), optional=True)
@@ -491,8 +514,8 @@ def parser():
                                    + ",".join(sources.DEFAULT_REPOS) + ")")
     s.add_argument("--casks", help="comma-separated Homebrew casks (default $PILL_GROWTH_CASKS)")
     s.add_argument("--sources", default="all",
-                   help="all, or a comma list of github,homebrew,search,gsc,bing,stores,x,"
-                        "wae,wae_cohorts")
+                   help="all, or a comma list of github,homebrew,search,gsc,bing,apps,app_store,"
+                        "google_play,fdroid,stores,x,wae,wae_cohorts")
     s.add_argument("--wae-days", type=_days, default=3,
                    help="UTC days of WAE to re-roll up, today included (1..90, default 3)")
     s.add_argument("--gsc-days", type=_whole(1, sources.GSC_MAX_DAYS), metavar="N",
@@ -500,6 +523,10 @@ def parser():
                    help=f"days of Search Console to re-read (1..{sources.GSC_MAX_DAYS}, default "
                         f"{sources.GSC_LOOKBACK}); generative AI data starts "
                         f"{sources.GSC_AI_SINCE.isoformat()}")
+    s.add_argument("--store-days", type=_whole(1, stores.MAX_DAYS), metavar="N",
+                   default=stores.LOOKBACK,
+                   help=f"days of the app stores to re-read (1..{stores.MAX_DAYS}, default "
+                        f"{stores.LOOKBACK}; F-Droid at most {stores.FDROID_MAX_DAYS})")
     s.add_argument("--dry-run", action="store_true",
                    help="pull and compute in memory; write nothing to disk or R2")
     s.add_argument("--no-r2", action="store_true", help="skip the R2 archive upload")
@@ -510,6 +537,12 @@ def parser():
                        help="store a snapshot of the X account, read in the signed-in browser")
     x.add_argument("--file", required=True, metavar="PATH", help="its JSON, or - for stdin")
     x.set_defaults(fn=cmd_import_x)
+
+    y = sub.add_parser("import-stores", parents=[common],
+                       help="store figures of the app stores (" + ", ".join(sources.STORES) +
+                            "), read in their signed-in consoles")
+    y.add_argument("--file", required=True, metavar="PATH", help="their JSON, or - for stdin")
+    y.set_defaults(fn=cmd_import_stores)
 
     w = sub.add_parser("own-hubs", parents=[common],
                        help="list or change our own hubs that report as a release (QA builds) "

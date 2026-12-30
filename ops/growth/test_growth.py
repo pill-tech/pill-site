@@ -31,6 +31,7 @@ P = _entry.PACKAGE
 net = importlib.import_module(P + ".net")
 db = importlib.import_module(P + ".db")
 sources = importlib.import_module(P + ".sources")
+stores = importlib.import_module(P + ".stores")
 wae = importlib.import_module(P + ".wae")
 r2 = importlib.import_module(P + ".r2")
 report = importlib.import_module(P + ".report")
@@ -764,20 +765,521 @@ class TestOtherSources(TmpDir):
         self.assertNotIn(key, str(e.exception))
         self.assertNotIn(urllib.parse.quote_plus(key), str(e.exception))
 
-    def test_store_export(self):
-        path = os.path.join(self.tmp.name, "stores.json")
-        with open(path, "w") as f:
-            json.dump({"rows": [{"day": "2026-12-01", "store": "app_store", "metric": "units",
-                                 "value": 7}]}, f)
+
+# --- app stores ------------------------------------------------------------------------------
+
+OPENSSL_OK = os.path.exists(stores.OPENSSL)
+SALES_HEAD = ("Provider\tProvider Country\tSKU\tDeveloper\tTitle\tVersion\tProduct Type Identifier\t"
+              "Units\tDeveloper Proceeds\tBegin Date\tEnd Date\tCustomer Currency\tCountry Code\t"
+              "Currency of Proceeds\tApple Identifier\tCustomer Price")
+
+
+def sales_report(*rows, app=stores.ASC_APP):
+    """A gzipped daily Summary Sales Report of (product type, units[, Apple Identifier])."""
+    lines = [SALES_HEAD] + ["\t".join(
+        ["APPLE", "US", "sku", "Dev \"Q\"", "Pill", "1.0", r[0], str(r[1]), "0", "12/07/2026",
+         "12/07/2026", "USD", "US", "USD", r[2] if len(r) > 2 else app, "0"]) for r in rows]
+    return gzip.compress(("\n".join(lines) + "\n").encode())
+
+
+def installs_report(*rows, package=stores.PACKAGE):
+    """A monthly Google Play installs report of (day, country, user installs, upgrades, uninstalls),
+    in UTF-16 as Google writes it."""
+    head = ("Date,Package Name,Country,Current Device Installs,Installs on active devices,Daily Device "
+            "Installs,Daily Device Uninstalls,Daily Device Upgrades,Current User Installs,Total User "
+            "Installs,Daily User Installs,Daily User Uninstalls")
+    lines = [f"{d},{package},{c},0,0,99,0,{up},0,0,{n},{gone}" for d, c, n, up, gone in rows]
+    return "\n".join([head] + lines).encode("utf-16")
+
+
+def store_file(*rows, at="2026-12-09T12:00:00Z", **more):
+    return json.dumps(dict({"captured_at": at, "rows": [
+        dict(zip(("day", "store", "metric", "value"), r)) for r in rows]}, **more))
+
+
+def jwt_parts(token):
+    import base64
+    return [base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)) for p in token.split(".")]
+
+
+@unittest.skipUnless(OPENSSL_OK, "needs /usr/bin/openssl")
+class TestAppStorePulls(TmpDir):
+    """The three stores that can be asked, over fake HTTP and with the real openssl."""
+
+    @classmethod
+    def setUpClass(cls):
+        def key(*args):
+            return subprocess.run([stores.OPENSSL, "genpkey"] + list(args), check=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+        cls.ec = key("-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256")
+        cls.rsa = key("-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048")
+
+    def ctx(self, http, now=NOW, **env):
+        import base64
+        account = json.dumps({"client_email": "growth@example.iam.gserviceaccount.com",
+                              "private_key": self.rsa.decode(), "token_uri": "https://evil.test/"})
+        asc = {"PILL_GROWTH_ASC_KEY_B64": base64.b64encode(self.ec).decode(),
+               "PILL_GROWTH_ASC_KEY_ID": "KEYID12345", "PILL_GROWTH_ASC_ISSUER_ID": "issuer-uuid",
+               "PILL_GROWTH_ASC_VENDOR_NUMBER": "80000001"}
+        play = {"PILL_GROWTH_PLAY_KEY_B64": base64.b64encode(account.encode()).decode(),
+                "PILL_GROWTH_PLAY_BUCKET": "gs://pubsite_prod_rev_0123456789/stats"}
+        env = {k: v for k, v in {**asc, **play, **WAE_ENV, **env}.items() if v is not None}
+        return make_ctx(http, env=env, now=now, run=subprocess.run)
+
+    def stored(self, c, store):
+        out = {}
+        for day, metric, value in c.execute("SELECT day, metric, value FROM store_daily WHERE "
+                                            "store = ? ORDER BY day, metric", (store,)):
+            out.setdefault(day, {})[metric] = value
+        return out
+
+    def verified(self, token, pem):
+        """Whether openssl takes the token's signature for the key's own."""
+        head, _claims, sig = jwt_parts(token)
+        if json.loads(head)["alg"] == "ES256":
+            self.assertEqual(len(sig), 64)
+            ints = [i.to_bytes(33, "big").lstrip(b"\0") for i in (
+                int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))]
+            ints = [b"\0" + i if i[0] > 127 else i for i in ints]
+            body = b"".join(b"\x02" + bytes([len(i)]) + i for i in ints)
+            sig = b"\x30" + bytes([len(body)]) + body
+        paths = {n: os.path.join(self.tmp.name, n) for n in ("key", "pub", "sig", "msg")}
+        for name, raw in (("key", pem), ("sig", sig), ("msg", token.rsplit(".", 1)[0].encode())):
+            with open(paths[name], "wb") as f:
+                f.write(raw)
+        subprocess.run([stores.OPENSSL, "pkey", "-in", paths["key"], "-pubout", "-out",
+                        paths["pub"]], check=True)
+        return subprocess.run([stores.OPENSSL, "dgst", "-sha256", "-verify", paths["pub"],
+                               "-signature", paths["sig"], paths["msg"]],
+                              stdout=subprocess.DEVNULL).returncode == 0
+
+    # App Store Connect ------------------------------------------------------------------------
+
+    def apple(self, answers):
+        """Apple, answering by report date; a day not named has had no sales."""
+        def answer(_m, url, _headers, _body):
+            q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+            self.asked.append(q)
+            got = answers.get(q["filter[reportDate]"], "There were no sales for the date specified.")
+            return (200, {}, got) if isinstance(got, bytes) else got if isinstance(got, tuple) else \
+                J({"errors": [{"status": "404", "code": "NOT_FOUND", "detail": got}]}, 404)
+        self.asked = []
+        return FakeHTTP().add("GET", stores.ASC_API + "/v1/salesReports?", answer)
+
+    def test_first_downloads_are_told_from_redownloads_and_updates(self):
+        http = self.apple({"2026-12-07": sales_report(
+            ("1F", 4), ("1F", 2), ("1", 1), ("1T", 1), ("3F", 5), ("3", 1), ("7F", 90), ("7T", 3),
+            ("IA1", 8), ("1F", 70, "999"), ("7F", 70, "999"))})
+        c, ctx = self.conn(), self.ctx(http)
+        out = stores.pull_app_store(ctx, c, NOW.date(), 3)
+        # 12:00 UTC is 04:00 in California: the 8th is the newest day, and its report is not due.
+        # So Apple's "no sales" for it is no 0 yet, and for the 6th it is.
+        zero = {"first_downloads": 0, "redownloads": 0, "updates": 0}
+        self.assertEqual(self.stored(c, "app_store"), {
+            "2026-12-06": zero,
+            "2026-12-07": {"first_downloads": 8, "redownloads": 6, "updates": 93}})
+        self.assertEqual((out["days"], out["last_day"], out["not_published"], out["unknown_types"]),
+                         (2, "2026-12-07", ["2026-12-08"], ["IA1"]))
+        self.assertEqual([q["filter[reportDate]"] for q in self.asked],
+                         ["2026-12-08", "2026-12-07", "2026-12-06"])
+        self.assertEqual({k: v for k, v in self.asked[0].items() if "Date" not in k}, {
+            "filter[frequency]": "DAILY", "filter[reportType]": "SALES", "filter[version]": "1_0",
+            "filter[reportSubType]": "SUMMARY", "filter[vendorNumber]": "80000001"})
+        token = http.calls[0][2]["Authorization"].split()[1]
+        head, claims, _sig = jwt_parts(token)
+        self.assertEqual(json.loads(head), {"alg": "ES256", "typ": "JWT", "kid": "KEYID12345"})
+        now = int(NOW.timestamp())
+        self.assertEqual(json.loads(claims), {
+            "iss": "issuer-uuid", "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1",
+            "scope": ["GET /v1/salesReports"]})
+        self.assertTrue(self.verified(token, self.ec))
+        head, claims, sig = token.split(".")
+        self.assertFalse(self.verified(".".join((head, claims[::-1], sig)), self.ec))
+        # Later that day the report is due, and an early "no sales" gives way to the figures.
+        late = self.ctx(self.apple({}), now=NOW + dt.timedelta(hours=5))
+        stores.pull_app_store(late, c, NOW.date(), 1)
+        self.assertEqual(self.stored(c, "app_store")["2026-12-08"], zero)
+        late = self.ctx(self.apple({"2026-12-08": sales_report(("1F", 3))}),
+                        now=NOW + dt.timedelta(hours=6))
+        stores.pull_app_store(late, c, NOW.date(), 1)
+        self.assertEqual(self.stored(c, "app_store")["2026-12-08"], dict(zero, first_downloads=3))
+
+    def test_what_apple_does_not_say_stays_unknown(self):
         c = self.conn()
-        self.assertEqual(sources.pull_stores(make_ctx(env={"PILL_GROWTH_STORE_EXPORT": path}),
-                                             c, NOW.date())["rows"], 1)
-        with self.assertRaises(net.NotConfigured):
-            sources.pull_stores(make_ctx(), c, NOW.date())
-        with open(path, "w") as f:
-            json.dump({"rows": [{"day": "x", "store": "app_store", "metric": "u", "value": 1}]}, f)
-        with self.assertRaises(net.GrowthError):
-            sources.pull_stores(make_ctx(env={"PILL_GROWTH_STORE_EXPORT": path}), c, NOW.date())
+        ctx = self.ctx(self.apple({"2026-12-08": "Report is not available yet. Daily reports for",
+                                   "2026-12-07": "Something else", "2026-12-05": (410, {}, b"{}")}))
+        out = stores.pull_app_store(ctx, c, NOW.date(), 9)
+        self.assertEqual(list(self.stored(c, "app_store")), ["2026-12-06"])
+        self.assertEqual(len(self.asked), 4)                   # 410: Apple keeps nothing older
+        self.assertEqual(out["not_published"], ["2026-12-08", "2026-12-07"])
+        for answer, said in (((500, {}, b"{}"), "vendor number"), ((401, {}, b"no"), "HTTP 401"),
+                             (b"<html>", "no column"), (b"\x1f\x8bjunk", "gzipped")):
+            with self.subTest(said), self.assertRaisesRegex(net.GrowthError, said):
+                stores.pull_app_store(self.ctx(self.apple({"2026-12-08": answer})), c, NOW.date())
+
+    def test_a_missing_setting_is_named_and_a_bad_key_is_not_shown(self):
+        c = self.conn()
+        with self.assertRaisesRegex(net.NotConfigured, "pill-apple-appstore-vendor-number"):
+            stores.pull_app_store(self.ctx(FakeHTTP(), PILL_GROWTH_ASC_VENDOR_NUMBER=None), c,
+                                  NOW.date())
+        for bad in ("bm90IGEga2V5", "%%%"):
+            with self.assertRaises(net.GrowthError) as e:
+                stores.pull_app_store(self.ctx(FakeHTTP(), PILL_GROWTH_ASC_KEY_B64=bad), c,
+                                      NOW.date())
+            self.assertNotIn(bad, str(e.exception))
+        with self.assertRaisesRegex(net.GrowthError, "P-256"):        # an RSA key signs no ES256
+            stores.signed_jwt(self.ctx(FakeHTTP()), "ES256", {}, self.rsa)
+
+    def test_the_keychain_items_are_asked_for_by_name(self):
+        import base64
+        items = {"pill-apple-appstore-api-key-p8-b64": base64.b64encode(self.ec).decode(),
+                 "pill-apple-appstore-api-key-id": "KEYID12345",
+                 "pill-apple-appstore-api-key-issuer-id": "issuer-uuid",
+                 "pill-apple-appstore-vendor-number": "80000001"}
+        asked = []
+
+        def run(argv, **kw):
+            if argv[0] != "security":
+                return subprocess.run(argv, **kw)
+            asked.append(argv)
+            return subprocess.CompletedProcess(argv, 0, items[argv[argv.index("-s") + 1]] + "\n")
+        ctx = make_ctx(self.apple({}), env={"PILL_GROWTH_FORCE_KEYCHAIN": "1"}, run=run)
+        self.assertEqual(stores.pull_app_store(ctx, self.conn(), NOW.date(), 2)["days"], 1)
+        self.assertEqual([a[1:] for a in asked], [["find-generic-password", "-s", s, "-a",
+                                                   "3GZZD2DPDP", "-w"] for s in items])
+
+    # Google Play ----------------------------------------------------------------------------------
+
+    def google(self, months):
+        def report_(_m, url, _headers, _body):
+            month = re.search(r"_(\d{6})_country", url).group(1)
+            return (200, {}, months[month]) if month in months else (404, {}, b"")
+        return FakeHTTP().add("POST", stores.GOOGLE_TOKEN, J({"access_token": "ya29.play"})).add(
+            "GET", "https://storage.googleapis.com/storage/v1/b/pubsite_prod_rev_0123456789/o/"
+                   "stats%2Finstalls%2Finstalls_dev.pill.app_", report_)
+
+    def test_google_plays_installs_are_kept_as_not_split(self):
+        http = self.google({"202612": installs_report(
+            ("2026-12-01", "AE", 2, 5, 0), ("2026-12-01", "DE", 1, 1, 1), ("2026-12-03", "", 4, 0, 0))})
+        c, ctx = self.conn(), self.ctx(http)
+        out = stores.pull_google_play(ctx, c, NOW.date(), 14)
+        zero = {"unsplit_downloads": 0, "updates": 0, "uninstalls": 0}
+        self.assertEqual(self.stored(c, "google_play"), {
+            "2026-12-01": {"unsplit_downloads": 3, "updates": 6, "uninstalls": 1},
+            "2026-12-02": zero,                               # left out between two reported days
+            "2026-12-03": dict(zero, unsplit_downloads=4)})     # and nothing after the last
+        self.assertEqual((out["last_day"], out["months_missing"]), ("2026-12-03", ["202611"]))
+        apps = report.metrics(c, "2026-12-01", "2026-12-08")["app_downloads"]
+        self.assertIsNone(apps["total"])                        # never first-time on Google's word
+        form = dict(urllib.parse.parse_qsl(http.calls[0][3].decode()))
+        head, claims, _sig = jwt_parts(form["assertion"])
+        self.assertEqual(json.loads(head)["alg"], "RS256")
+        self.assertEqual((json.loads(claims)["scope"], json.loads(claims)["aud"]), (
+            "https://www.googleapis.com/auth/devstorage.read_only", stores.GOOGLE_TOKEN))
+        self.assertTrue(self.verified(form["assertion"], self.rsa))
+        self.assertFalse([u for _m, u, _h, _b in http.calls if "evil" in u])
+        # Only the lookback's days, whatever else the month's file holds.
+        c.execute("DELETE FROM store_daily")
+        stores.pull_google_play(self.ctx(http), c, dt.date(2026, 12, 5), 2)
+        self.assertEqual(list(self.stored(c, "google_play")), ["2026-12-03"])
+
+    def test_google_play_is_optional_and_its_settings_are_checked(self):
+        c = self.conn()
+        with self.assertRaisesRegex(net.NotConfigured, "pill-growth-play"):
+            stores.pull_google_play(self.ctx(FakeHTTP(), PILL_GROWTH_PLAY_KEY_B64=None), c, NOW.date())
+        for name, bad in (("BUCKET", "my-bucket"), ("KEY_B64", "e30=")):
+            with self.subTest(name), self.assertRaises(net.GrowthError) as e:
+                stores.pull_google_play(self.ctx(FakeHTTP(), **{f"PILL_GROWTH_PLAY_{name}": bad}),
+                                        c, NOW.date())
+            self.assertNotIsInstance(e.exception, net.NotConfigured)
+
+    # F-Droid --------------------------------------------------------------------------------------
+
+    def cloudflare(self, answer):
+        def graphql(_m, _url, _headers, body):
+            v = json.loads(body)["variables"]
+            self.asked.append(v)
+            return answer(v["from"][:10])
+        self.asked = []
+        return FakeHTTP().add("GET", wae.API + "/zones?name=pill.dev", J({"result": [
+            {"id": "z1", "name": "pill.dev"}], "errors": []})).add("POST", wae.API + "/graphql", graphql)
+
+    @staticmethod
+    def count(n):
+        return J({"data": {"viewer": {"zones": [{"httpRequestsAdaptiveGroups":
+                                                 [{"count": n}] if n else []}]}}, "errors": None})
+
+    @staticmethod
+    def refusal(message, status=200):
+        return J({"data": None, "errors": [{"message": message}]}, status)
+
+    def test_fdroid_counts_whole_apks_by_full_utc_day(self):
+        http = self.cloudflare(lambda day: self.count({"2026-12-08": 5, "2026-12-07": 0}.get(day, 2)))
+        c = self.conn()
+        out = stores.pull_fdroid(self.ctx(http), c, NOW.date(), 3)
+        self.assertEqual(self.stored(c, "fdroid"), {
+            "2026-12-06": {"unsplit_downloads": 2}, "2026-12-07": {"unsplit_downloads": 0},
+            "2026-12-08": {"unsplit_downloads": 5}})
+        self.assertEqual((out["days"], out["first_day"], out["last_day"]),
+                         (3, "2026-12-06", "2026-12-08"))
+        self.assertEqual(self.asked[0], {"zone": "z1", "host": "fdroid.pill.dev",
+                                         "from": "2026-12-08T00:00:00Z", "to": "2026-12-09T00:00:00Z"})
+        for part in ('clientRequestPath_like: "/repo/%.apk"', "edgeResponseStatus: 200",
+                     'clientRequestHTTPMethodName: "GET"'):
+            self.assertIn(part, stores.FDROID_QUERY)
+
+    def test_fdroid_without_access_is_skipped_and_the_end_of_the_data_is_no_failure(self):
+        c = self.conn()
+        for said, status in (("zone does not have access to the path clientRequestPath", 200),
+                             ("zones [z1] are not authorized", 403)):
+            with self.subTest(said), self.assertRaisesRegex(net.NotConfigured, "import-stores"):
+                stores.pull_fdroid(self.ctx(self.cloudflare(lambda _d: self.refusal(said, status))),
+                                   c, NOW.date())
+        with self.assertRaisesRegex(net.GrowthError, "unable to execute") as e:
+            stores.pull_fdroid(self.ctx(self.cloudflare(
+                lambda _d: self.refusal("unable to execute query", 503))), c, NOW.date())
+        self.assertNotIsInstance(e.exception, net.NotConfigured)
+        self.assertEqual(self.stored(c, "fdroid"), {})
+        http = self.cloudflare(lambda day: self.count(1) if day > "2026-12-05" else
+                               self.refusal("cannot request data older than 259200s", 400))
+        self.assertEqual(stores.pull_fdroid(self.ctx(http), c, NOW.date(), 60)["days"], 3)
+        self.assertEqual(len(self.asked), 4)
+
+    # Together ---------------------------------------------------------------------------------------
+
+    def test_a_snapshot_takes_each_store_on_its_own_and_shows_no_secret(self):
+        fakes = (self.apple({"2026-12-07": sales_report(("1F", 4))}),
+                 self.cloudflare(lambda _d: self.refusal("does not have access to the path")),
+                 FakeHTTP().add("POST", stores.GOOGLE_TOKEN, (400, {}, b'{"error":"invalid_grant"}')))
+
+        def http(method, url, headers, body, timeout):
+            i = 0 if url.startswith(stores.ASC_API) else 1 if url.startswith(wae.API) else 2
+            return fakes[i](method, url, headers, body, timeout)
+        ctx = self.ctx(http)
+        code, out, err = run_cli(["snapshot", "--db", self.dbpath, "--sources", "apps",
+                                  "--store-days", "2", "--no-r2", "--json"], ctx)
+        res = json.loads(out)["sources"]
+        self.assertEqual({k: v["status"] for k, v in res.items()}, {
+            "app_store": "ok", "google_play": "error", "fdroid": "skipped", "stores": "skipped",
+            "r2_archive": "skipped"})
+        self.assertEqual(code, 1)
+        for v in list(ctx.env.values())[:4] + ctx.secrets:
+            self.assertNotIn(v, out + err)
+        self.assertEqual(self.stored(self.conn(), "app_store")["2026-12-07"]["first_downloads"], 4)
+        code, out, err = run_cli(["check-config", "--json", "--db", self.dbpath], self.ctx(FakeHTTP()))
+        checks = json.loads(out)
+        self.assertEqual({checks[k]["status"] for k in ("app_store", "google_play", "fdroid")},
+                         {"ready"})
+        for v in ctx.secrets:
+            self.assertNotIn(v, out + err)
+
+
+class TestImportStores(TmpDir):
+    ROWS = (("2026-12-08", "xiaomi", "unsplit_downloads", 6),
+            ("2026-12-07", "google_play", "first_downloads", 3),
+            ("2026-12-07", "google_play", "updates", 0))
+
+    def put(self, text, code=0):
+        path = os.path.join(self.tmp.name, "stores.json")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        got, out, err = run_cli(["import-stores", "--file", path, "--db", self.dbpath], make_ctx())
+        self.assertEqual(got, code, out + err)
+        return json.loads(out) if not code else err
+
+    def test_import_keeps_the_figures_and_a_run(self):
+        out = self.put(store_file(*self.ROWS))
+        self.assertEqual(out, {"rows": 3, "changed": 3, "last_day": {
+            "xiaomi": "2026-12-08", "google_play": "2026-12-07"}})
+        c = self.conn()
+        self.assertEqual([tuple(r) for r in c.execute("SELECT * FROM store_daily ORDER BY day, "
+                                                      "metric")], sorted(self.ROWS))
+        self.assertEqual(c.execute("SELECT sources_ok FROM runs").fetchone()[0], '["stores"]')
+        # Read again: a revised figure stands, the others are left alone.
+        out = self.put(store_file(("2026-12-07", "google_play", "first_downloads", 4)))
+        self.assertEqual((out["rows"], out["changed"]), (1, 1))
+        self.assertEqual(self.put(store_file(("2026-12-07", "google_play", "first_downloads", 4)))
+                         ["changed"], 0)
+        self.assertEqual(c.execute("SELECT COUNT(*), SUM(value) FROM store_daily").fetchone()[:],
+                         (3, 10))
+
+    def test_every_store_can_be_imported(self):
+        self.put(store_file(*(("2026-12-07", s, "first_downloads", 1) for s in sources.STORES)))
+        apps = report.metrics(self.conn(), "2026-12-07", "2026-12-07")["app_downloads"]
+        self.assertEqual((apps["total"], len(apps["stores"])), (7, 7))
+        self.assertEqual({x["store"] for x in apps["stores"]}, {
+            "app_store", "google_play", "fdroid", "xiaomi", "vivo", "honor", "huawei"})
+
+    def test_a_bad_figure_keeps_the_whole_file_out(self):
+        good = self.ROWS[0]
+        for bad, said in (
+                (("2026-12-09", "xiaomi", "updates", 1), "was not over"),
+                (("2026-12-07", "play", "updates", 1), "store must be one of app_store"),
+                (("2026-12-07", "vivo", "downloads", 1), "metric must be one of first_downloads"),
+                (("2026-12-07", "vivo", "updates", 1.5), "whole number"),
+                (("2026-12-07", "vivo", "updates", "1.2K"), "whole number"),
+                (("2026-12-07", "vivo", "updates", True), "whole number"),
+                (("2026-12-07", "vivo", "updates", -1), "whole number"),
+                (("2026-02-30", "vivo", "updates", 1), "not a real date"),
+                (("2026-12-08", "xiaomi", "unsplit_downloads", 7), "a second")):
+            with self.subTest(bad):
+                self.assertIn(said, self.put(store_file(good, bad), code=1))
+        early = "2026-12-09T05:00:00Z"                 # still the 8th in California
+        self.assertIn("was not over in App Store", self.put(store_file(
+            good, ("2026-12-08", "app_store", "updates", 1), at=early), code=1))
+        for text, said in (("nope", "not JSON"), ("[]", "not a JSON object"),
+                           (store_file(), "list of figures"), (store_file(good, at=None), "captured_at"),
+                           (store_file(good, at="2026-12-10T00:00:00Z"), "in the future"),
+                           (store_file(good, note="x"), "unknown field")):
+            self.assertIn(said, self.put(text, code=1))
+        self.assertFalse(os.path.exists(self.dbpath))
+        self.put(store_file(good, at=early))                      # over in UTC, so in China too
+
+    def test_the_file_can_be_a_source_of_its_own(self):
+        path, c = os.path.join(self.tmp.name, "export.json"), self.conn()
+        ctx = make_ctx(env={"PILL_GROWTH_STORE_EXPORT": path})
+        for ask in (make_ctx(), ctx):                             # not set, and no file yet
+            with self.assertRaises(net.NotConfigured):
+                sources.pull_stores(ask, c, NOW.date())
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(store_file(*self.ROWS))
+        self.assertEqual(sources.pull_stores(ctx, c, NOW.date())["changed"], 3)
+
+    def test_an_old_day_imported_late_is_archived(self):
+        fake = FakeR2()
+        self.put(store_file(("2026-10-02", "vivo", "first_downloads", 9), *self.ROWS))
+        c = self.conn()
+        ctx = make_ctx(fake, env=R2_ENV)
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25", "run")
+        path = os.path.join(self.tmp.name, "rebuilt.sqlite3")
+        r2.rebuild_from_r2(ctx, path)
+        got = db.open_db(path)
+        self.addCleanup(got.close)
+        self.assertEqual(table_rows(got)["store_daily"], table_rows(c)["store_daily"])
+        self.assertEqual(len(table_rows(got)["store_daily"]), 4)
+
+
+class TestAppDownloads(TmpDir):
+    """report.app_downloads: what the stores count, apart from everything the site counts."""
+
+    def setUp(self):
+        super().setUp()
+        self.c = self.conn()
+        for day, store, metric, value in (
+                ("2026-12-01", "app_store", "first_downloads", 4),
+                ("2026-12-01", "app_store", "redownloads", 2),
+                ("2026-12-01", "app_store", "updates", 50),
+                ("2026-12-02", "app_store", "first_downloads", 0),
+                ("2026-12-03", "app_store", "first_downloads", 1),
+                ("2026-12-01", "google_play", "first_downloads", 3),
+                ("2026-12-01", "google_play", "unsplit_downloads", 8),
+                ("2026-12-02", "google_play", "unsplit_downloads", 9),
+                ("2026-12-02", "fdroid", "unsplit_downloads", 40)):
+            db.upsert(self.c, "store_daily", {"day": day, "store": store, "metric": metric,
+                                              "value": value})
+        site = {"path": "/", "referrer_host": "", "utm_source": "", "utm_campaign": "",
+                "os": "android", "country": "AE", "engaged_ms_sum": 0}
+        for page, target, n in (("/", "footer:fdroid", 5), ("/support/", "footer:fdroid", 1),
+                                ("/", "footer:getapps", 2), ("/", "footer:discord", 9)):
+            db.upsert(self.c, "wae_site_daily", dict(
+                site, day="2026-12-01", event="outbound", path=page, target=target,
+                events_count=n, unique_sessions=n))
+        for event, n in (("outbound", 17), ("store:ios", 6), ("store:android", 3), ("download", 2)):
+            db.upsert(self.c, "wae_site_totals_daily", {
+                "day": "2026-12-01", "event": event, "events_count": n, "unique_sessions": n})
+        for channel in ("stable", db.EVERY_CHANNEL):
+            db.upsert(self.c, "wae_downloads_daily", {"day": "2026-12-01", "channel": channel,
+                                                      "segment": "all", "unique_downloads": 10})
+        self.c.commit()
+
+    def test_only_first_time_downloads_are_added_up(self):
+        m = report.metrics(self.c, "2026-12-01", "2026-12-04")
+        apps = m["app_downloads"]
+        self.assertEqual((apps["total"], apps["whole"], apps["through"]), (8, False, "2026-12-01"))
+        rows = {x["store"]: x for x in apps["stores"]}
+        self.assertEqual(rows["app_store"], {
+            "store": "app_store", "label": "App Store", "platform": "ios",
+            "figure": "first_downloads", "count": 5, "in_total": True, "redownloads": 2,
+            "updates": 50, "uninstalls": None, "days": 3, "last_day": "2026-12-03"})
+        # Google Play said which are first-time on one day: its other count stays out of it.
+        self.assertEqual((rows["google_play"]["count"], rows["google_play"]["last_day"]),
+                         (3, "2026-12-01"))
+        self.assertEqual((rows["fdroid"]["count"], rows["fdroid"]["in_total"]), (40, False))
+        self.assertEqual({k: v for k, v in rows["vivo"].items() if v}, {
+            "store": "vivo", "label": "vivo V-Appstore", "platform": "android"})
+        s = m["series"]
+        self.assertEqual(s["app_downloads"], [["2026-12-01", 7], ["2026-12-02", 0],
+                                              ["2026-12-03", 1], ["2026-12-04", None]])
+        self.assertEqual([v for _d, v in s["app_downloads_fdroid"]], [None, 40, None, None])
+        self.assertLessEqual(set(report.APP_SERIES), set(s))
+        one = report.metrics(self.c, "2026-12-01", "2026-12-01")["app_downloads"]
+        self.assertEqual((one["total"], one["whole"]), (7, True))
+        none = report.metrics(self.c, "2026-12-04", "2026-12-04")
+        self.assertEqual((none["app_downloads"]["total"], none["combined_downloads"]),
+                         (None, {"desktop": 0, "mobile": None, "total": None}))
+
+    def test_the_desktop_figures_hold_none_of_it(self):
+        m = report.metrics(self.c, "2026-12-01", "2026-12-04")
+        self.assertEqual((m["downloads"]["unique_downloads"], m["website"]["download_clicks"]),
+                         (10, 2))
+        self.assertEqual(m["combined_downloads"], {"desktop": 10, "mobile": 8, "total": 18})
+        without = dict(m)
+        self.c.execute("DELETE FROM store_daily")
+        bare = report.metrics(self.c, "2026-12-01", "2026-12-04")
+        for part in ("downloads", "website", "fleet", "relay", "discovery"):
+            self.assertEqual(bare[part], without[part], part)
+
+    def test_each_store_opened_from_the_site_has_its_line(self):
+        w = report.metrics(self.c, "2026-12-01", "2026-12-04")["website"]
+        self.assertEqual(w["store_clicks"], [
+            {"target": "ios", "id": "app_store", "store": "App Store", "via": "/dl/ios",
+             "clicks": 6, "sessions": 6},
+            {"target": "android", "id": "google_play", "store": "Google Play",
+             "via": "/dl/android", "clicks": 3, "sessions": 3},
+            {"target": "footer:fdroid", "id": "fdroid", "store": "F-Droid", "via": "footer",
+             "clicks": 6, "sessions": 6},
+            {"target": "footer:getapps", "id": "xiaomi", "store": "Xiaomi GetApps", "via": "footer",
+             "clicks": 2, "sessions": 2}])
+        self.assertLessEqual({x["id"] for x in w["store_clicks"]}, set(sources.STORES))
+        self.assertEqual(set(report.STORE_IDS), set(wae.STORES))
+        self.assertLessEqual({t for t, _s in report.FOOTER_STORES},
+                             {t for e, t, _a, _p in report.FUNNEL_ACTIONS if e == "outbound"})
+        md = report.render_md(report.build(self.c, dt.date(2026, 12, 4), 4))
+        for line in ("F-Droid clicks (footer, not in downloads): **6**",
+                     "Mobile app, first-time downloads: **8** (as the stores count them, not in "
+                     "unique downloads)",
+                     "| F-Droid | 40 | not split, not in the sum | n/a | n/a | 1 of 4 | 2026-12-02 |"):
+            self.assertIn(line, md)
+
+    def test_the_investor_report_has_them_once_a_store_was_read(self):
+        data = investor.build(self.c, "2026-12-01", "2026-12-03")
+        k = {x["key"]: x for x in data["kpis"]}
+        self.assertEqual((k["app_downloads"]["current"], k["app_downloads"]["previous"],
+                          k["downloads"]["current"]), (8, None, 10))
+        self.assertEqual([x["store"] for x in data["app_downloads"]["stores"]],
+                         ["app_store", "google_play", "fdroid"])
+        self.assertEqual(next(s["value"] for s in data["funnel"] if s["stage"] == "Downloads"), 10)
+        text = {fmt: investor.render(data, fmt) for fmt in investor.FORMATS}
+        self.assertIn("| F-Droid | n/a | 40 | n/a | n/a | 1 of 3 |", text["md"])
+        self.assertIn("| App Store | 5 | n/a | 2 | 50 | 3 of 3 |", text["md"])
+        self.assertIn("<h2>Mobile app stores</h2>", text["html"])
+        rows = list(csv_rows(text["csv"]))
+        self.assertIn(["app_downloads", "unsplit_downloads", "F-Droid", "40", "", "", ""], rows)
+        self.assertIn(["daily", "app_downloads", "2026-12-01", "7", "", "", ""], rows)
+        self.assertTrue(all("never part of unique downloads" in text[f] for f in ("md", "html")))
+        self.c.execute("DELETE FROM store_daily")
+        data = investor.build(self.c, "2026-12-01", "2026-12-03")
+        self.assertIsNone(data["app_downloads"])
+        self.assertNotIn("app_downloads", [x["key"] for x in data["kpis"]])
+        for fmt in ("md", "html", "csv"):
+            self.assertNotIn("app store", investor.render(data, fmt).lower())
+
+    def test_a_change_needs_every_store_on_every_day(self):
+        full = dict(app_downloads={"total": 9, "whole": True})
+        part = dict(app_downloads={"total": 4, "whole": False})
+        for cur, prev, want in ((full, full, (9, 9)), (full, part, (9, None)),
+                                (part, full, (4, None)), (full, None, (9, None))):
+            self.assertEqual(report.app_downloads_pair(cur, prev), want)
 
 
 # --- the X account ------------------------------------------------------------------------
@@ -3147,7 +3649,8 @@ class TestCli(TmpDir):
         res = json.loads(out)["sources"]
         self.assertEqual(res["github"]["status"], "error")
         self.assertNotIn("ghp_SECRET_TOKEN", out + err)
-        for name in ("homebrew", "gsc", "bing", "stores", "x", "wae", "r2_archive"):
+        for name in ("homebrew", "gsc", "bing", "app_store", "google_play", "fdroid", "stores", "x",
+                     "wae", "r2_archive"):
             self.assertEqual(res[name]["status"], "skipped", name)
         c = self.conn()
         # o/r's rows survive o/broken's failure (per-repo savepoints).
@@ -3236,8 +3739,8 @@ class TestCli(TmpDir):
         checks = json.loads(out)
         for name in ("github", "gsc", "bing", "wae", "r2_archive"):
             self.assertEqual(checks[name]["status"], "ready", name)
-        self.assertEqual((checks["stores"]["status"], checks["x"]["status"]),
-                         ("optional", "optional"))
+        self.assertEqual({checks[k]["status"] for k in ("stores", "x", "google_play")}, {"optional"})
+        self.assertEqual(checks["app_store"]["status"], "pending")
         for secret in ("ghp_CHECKME", "bingk", "ya29.secret", "cf_tok", "SECRETKEY/xyz", "AKID"):
             self.assertNotIn(secret, out + err)
         self.assertFalse(os.path.exists(self.dbpath))
@@ -4796,7 +5299,7 @@ class TestHomeIntent(TmpDir):
         self.assertEqual((w["download_clicks"], w["download_sessions"], w["download_conversion"]),
                          (3, 2, 0.5))
         # The App Store always has its line, 0 included; Google Play once it is opened.
-        app = {"target": "ios", "store": "App Store"}
+        app = {"target": "ios", "id": "app_store", "store": "App Store", "via": "/dl/ios"}
         self.assertEqual(w0["store_clicks"], [dict(app, clicks=0, sessions=0)])
         self.assertEqual(w["store_clicks"], [dict(app, clicks=4, sessions=2)])
         # Nothing is lost: the day's whole count and the rows by target are as the Worker wrote them.
@@ -4818,7 +5321,8 @@ class TestHomeIntent(TmpDir):
         both = self.sync(files + stores + [event(d, "download", "android", n, os_="android")], c=c)
         w = report.metrics(both, d, d)["website"]
         self.assertEqual((w["download_clicks"], w["store_clicks"][1]), (3, {
-            "target": "android", "store": "Google Play", "clicks": 1, "sessions": 1}))
+            "target": "android", "id": "google_play", "store": "Google Play", "via": "/dl/android",
+            "clicks": 1, "sessions": 1}))
 
     # One window against another -----------------------------------------------------------
 
@@ -5060,7 +5564,7 @@ class TestPackaging(unittest.TestCase):
         ops = os.path.dirname(HERE)
         r = subprocess.run([sys.executable, "-I", "-c",
                             f"import sys; sys.path.insert(0, {ops!r}); "
-                            "from growth import db, report, investor, r2, wae, sources; "
+                            "from growth import db, report, investor, r2, wae, sources, stores; "
                             "print(db.SCHEMA_VERSION, callable(report.metrics))"],
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -5068,7 +5572,7 @@ class TestPackaging(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "growth.py"), "--help"],
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for cmd in ("snapshot", "import-x", "report", "aeo-report", "intent-report", "investor-report", "check-config", "sync-to-r2",
+        for cmd in ("snapshot", "import-x", "import-stores", "report", "aeo-report", "intent-report", "investor-report", "check-config", "sync-to-r2",
                     "sync-from-r2", "rebuild-from-r2"):
             self.assertIn(cmd, r.stdout)
 

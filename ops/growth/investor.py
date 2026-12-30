@@ -47,6 +47,10 @@ X_NOTE = (" X figures are the company account's own. Followers and posts are as 
           "Impressions, profile visits and engagements are those of the Content panel of X's "
           "account analytics, over the days that were read; what X reports as promoted is a "
           "separate count and is not in them.")
+APP_NOTE = (" App downloads are the mobile app's first-time downloads as its app stores count them, "
+            "summed over the days read; redownloads and updates are apart. A store that does not "
+            "say which downloads are first-time is listed with its own count and is not in the "
+            "sum. They are never part of unique downloads.")
 PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads, active installs and "
                "pill.link remote-hub figures. A remote hub that ever reports the internal "
                "dogfood channel is excluded for its whole history; hubs from before the relay "
@@ -101,6 +105,26 @@ def _x_basis(x):
          if x["days_read"] < x["days"] else []))
 
 
+def _app_section(m):
+    """The app stores over a period, or None when none was read in it."""
+    apps = m["app_downloads"]
+    stores = [{k: x[k] for k in ("store", "label", "platform", "figure", "count", "in_total",
+                                 "redownloads", "updates", "days", "last_day")}
+              for x in apps["stores"] if x["days"]]
+    return {"total": apps["total"], "whole": apps["whole"], "days": m["window"]["days"],
+            "stores": stores} if stores else None
+
+
+APP_COLUMNS = ("Store", "First-time downloads", "Not split", "Redownloads", "Updates", "Days read")
+
+
+def _app_rows(a):
+    """The app stores' table, but for its header. A store fills one of the first two columns."""
+    return [[x["label"], _val(x["count"]) if x["in_total"] else "n/a",
+             "n/a" if x["in_total"] else _val(x["count"]), _val(x["redownloads"]),
+             _val(x["updates"]), f"{x['days']} of {a['days']}"] for x in a["stores"]]
+
+
 def build(conn, start, end, scope="public", title=None, note=None, cohort_start=None,
           since=None):
     report.check_scope(scope)
@@ -136,6 +160,9 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
              *both(lambda m: m["discovery"]["x"]["followers_gained"])),
         _kpi("x_impressions", "X impressions",
              *both(lambda m: m["discovery"]["x"]["impressions"]))]
+    apps = _app_section(cur)
+    app_kpis = [] if apps is None or apps["total"] is None else [
+        _kpi("app_downloads", "App downloads (mobile)", *report.app_downloads_pair(cur, prev))]
     d30 = both(lambda m: m["relay"]["retention"]["all"]["d30"]["rate"])
     kpis = [
         _kpi("website_visitor_days", "Website visitor-days",
@@ -146,6 +173,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
              *both(lambda m: m["website"]["install_command_copies"])),
         _kpi("downloads", "Unique downloads",
              *both(lambda m: m["downloads"]["unique_downloads"])),
+        *app_kpis,
         _kpi("install_script_fetches", "Install-script fetches",
              *both(lambda m: m["downloads"]["install_script_fetches"])),
         _kpi("active_installs", "Monthly active installs", *both(lambda m: m["fleet"]["mau_total"])),
@@ -196,14 +224,16 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
                             for x in dl["by_os"]],
         "downloads_by_arch": [{"arch": x["arch"] or "unknown", "downloads": x["downloads"]}
                               for x in dl["by_arch"]],
+        "app_downloads": apps,
         "github": gh,
         "x": x,
         "retention": {"as_of": ret["as_of"], "offsets": ret["offsets"],
                       "cohorts": ret["cohorts"], "all": ret["all"],
                       "excluded_initial_day": ret.get("excluded_initial_day")},
         "series": {"pageviews": cur["series"]["pageviews"],
-                   "downloads": cur["series"]["downloads"]},
-        "methodology": METHODOLOGY + (X_NOTE if x else "") + (" " + PUBLIC_NOTE if scope == "public" else "") + (
+                   "downloads": cur["series"]["downloads"],
+                   **({"app_downloads": cur["series"]["app_downloads"]} if app_kpis else {})},
+        "methodology": METHODOLOGY + (APP_NOTE if apps else "") + (X_NOTE if x else "") + (" " + PUBLIC_NOTE if scope == "public" else "") + (
             f" Hubs first seen on {ret['excluded_initial_day']}, the first day of relay data, "
             f"are left out of retention and new hubs: their real start date is unknown."
             if ret.get("excluded_initial_day") else ""),
@@ -266,6 +296,10 @@ def render_md(data):
         out += ["", "## Unique downloads by platform", "", "| OS | Unique downloads |",
                 "|---|---|"]
         out += [f"| {x['os']} | {_val(x['downloads'])} |" for x in data["downloads_by_os"]]
+    if data["app_downloads"]:
+        out += ["", "## Mobile app stores", "", "| " + " | ".join(APP_COLUMNS) + " |",
+                "|" + "---|" * len(APP_COLUMNS)]
+        out += ["| " + " | ".join(r) + " |" for r in _app_rows(data["app_downloads"])]
     if data["github"]:
         out += ["", "## GitHub", "", "| Repo | Stars | Gained | Views | Clones | Release files |",
                 "|---|---|---|---|---|---|"]
@@ -314,6 +348,10 @@ def render_csv(data):
         wr.writerow(["downloads_by_os", "downloads", x["os"], _csvv(x["downloads"]), "", ""])
     for x in data["downloads_by_arch"]:
         wr.writerow(["downloads_by_arch", "downloads", x["arch"], _csvv(x["downloads"]), "", ""])
+    for a in (data["app_downloads"] or {"stores": ()})["stores"]:
+        for key in ("count", "redownloads", "updates", "days"):
+            wr.writerow(["app_downloads", a["figure"] if key == "count" else key, a["label"],
+                         _csvv(a[key]), "", ""])
     for g in data["github"]:
         for key in ("stars", "stars_gained", "forks", "views", "clones", "release_files"):
             wr.writerow(["github", key, g["repo"], _csvv(g[key]), "", ""])
@@ -455,6 +493,12 @@ def render_html(data):
         f"<td>{_e(report.fmt(g['stars_gained']))}</td><td>{_e(report.fmt(g['views']))}</td>"
         f"<td>{_e(report.fmt(g['clones']))}</td>"
         f"<td>{_e(report.fmt(g['release_files']))}</td></tr>" for g in data["github"])
+    apps = data["app_downloads"]
+    app_section = "" if not apps else (
+        '\n<section><h2>Mobile app stores</h2>\n<table><thead><tr>'
+        + "".join(f"<th>{_e(c)}</th>" for c in APP_COLUMNS) + "</tr></thead><tbody>"
+        + "".join("<tr>" + "".join(f"<td>{_e(c)}</td>" for c in r) + "</tr>"
+                  for r in _app_rows(apps)) + "</tbody></table></section>")
     x, x_section = data["x"], ""
     if x:
         x_section = (
@@ -484,7 +528,7 @@ def render_html(data):
 </div></section>
 <section><h2>Unique downloads by platform</h2><div class="grid2">
 <div>{_bars(data['downloads_by_os'], 'os', 'downloads')}</div>
-<div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>
+<div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>{app_section}
 <section><h2>GitHub</h2>
 <table><thead><tr><th>Repository</th><th>Stars</th><th>Gained</th><th>Views</th><th>Clones</th>
 <th>Release files</th></tr></thead><tbody>{gh_rows or '<tr><td colspan="6" class="muted">No data yet.</td></tr>'}

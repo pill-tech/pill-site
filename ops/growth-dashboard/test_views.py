@@ -26,7 +26,7 @@ def _load(name):
 
 
 views, fixtures = _load("views"), _load("test_dashboard")
-server, db = views.server, views.db
+server, db, report = views.server, views.db, views.report
 TODAY = fixtures.TODAY
 
 
@@ -46,6 +46,7 @@ class Base(fixtures.Base):
         fixtures.seed(self.path)
         fixtures.today_so_far(self.path)
         fixtures.x_snapshots(self.path)
+        fixtures.app_stores(self.path)
         return self.cfg()
 
 
@@ -66,10 +67,10 @@ class TestGrowthOverview(Base):
                                                  for r in site["inbound_campaigns"]]
                     t = o["trend_window"]
                     o["metrics"]["series"] = {
-                        k: [[d, dict(map(tuple, v)).get(d, None if k in server.X_SERIES else 0)]
+                        k: [[d, dict(map(tuple, v)).get(d, None if k in server.SPARSE_SERIES else 0)]
                             for d in
                             (db.day_list(t["start"], t["end"]) if t["start"] <= t["end"] else [])]
-                        for k, v in b["series"][scope].items()}
+                        for k, v in {**b["series"][scope], **b["app_series"]}.items()}
                     o = dict(o, archive_status=b["archive_status"],
                              generated_at=want["generated_at"])
                     self.assertEqual(o, want, (part, scope, days))
@@ -115,13 +116,16 @@ class TestGrowthOverview(Base):
         put("x_daily", [dict({k: 12345 for k in db.X_COUNTERS + db.X_FLOWS}, day=d,
                              handle="pilldotdev", captured_at="2026-12-31T00:00:00Z")
                         for d in days])
+        put("store_daily", [{"day": d, "store": s, "metric": m, "value": 12345} for d in days
+                            for s in report.APP_STORES for m in report.STORE_METRICS])
         db.record_relay_activity(c, [(d, f"{j:016x}") for j in range(30)
                                      for d in days[j * 20::9]])
         c.commit()
         c.close()
         size = len(packed(views.growth_overview(self.cfg())))
         self.assertGreater(size, 200 * 1024)          # a store with something in it
-        self.assertLess(size, 600 * 1024)               # of the 1 MiB Pill allows
+        # Of the 1 MiB Pill allows, with all seven app stores read every day for two years.
+        self.assertLess(size, 750 * 1024)
 
     def test_empty_store(self):
         b = views.growth_overview(self.cfg())
@@ -283,7 +287,8 @@ class TestAction(Base):
             runpy.run_path(os.path.join(HERE, "view_action.py"), run_name="__main__")
         self.assertEqual(done.exception.code, 0)
         self.assertEqual(set(json.loads(out.getvalue())), {
-            "generated_at", "today", "archive_status", "series", "scopes", "live"})
+            "generated_at", "today", "archive_status", "series", "app_series", "scopes",
+            "live"})
 
 
 if __name__ == "__main__":

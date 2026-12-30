@@ -67,6 +67,8 @@ FLOW_KPIS = ("visitor_days", "pageviews", "intent", "downloads")
 SERIES_SOURCE = {"pageviews": "wae", "downloads": "wae", "hubs": "wae", "stars": "github"}
 # The X account's daily series hold a day only when a snapshot has it: any other is None.
 X_SERIES = ("x_followers", "x_impressions")
+# Likewise the app stores': a day no store was read for is unknown, never 0.
+SPARSE_SERIES = X_SERIES + report.APP_SERIES
 SCOPES = ("public", "all")
 REPORT_FORMATS = {
     "html": ("text/html; charset=utf-8", "html"),
@@ -279,9 +281,10 @@ def _json_list(s, default):
 SOURCE_STATUS_DAYS = 2    # covers the daily run, whatever the hourly and partial ones left out
 
 
-def _x_import(run):
-    """Whether a run only brought in an X snapshot (growth.py import-x)."""
-    return _json_list(run["sources_ok"], []) == ["x"] and \
+def _import(run):
+    """Whether a run only brought in what was read in the browser (growth.py import-x, or
+    import-stores)."""
+    return _json_list(run["sources_ok"], []) in (["x"], ["stores"]) and \
         not _json_list(run["sources_skipped"], {}) and not _json_list(run["errors_json"], {})
 
 
@@ -292,7 +295,7 @@ def source_status(runs):
     run may take any subset, so one run's `skipped` often says only what that run was for.
     A source stands as its newest pull of the last SOURCE_STATUS_DAYS left it (ok or
     error), and as skipped when there was none. Those days end on the newest run that is a
-    snapshot: an X import says nothing of the other sources. `runs`: newest first.
+    snapshot: an import says nothing of the other sources. `runs`: newest first.
     """
     stands, skipped, newest = {}, set(), None
     for run in runs:
@@ -302,7 +305,7 @@ def source_status(runs):
             day = _dt.date.fromisoformat(str(run["started_at"])[:10])
         except ValueError:
             continue
-        if not _x_import(run):
+        if not _import(run):
             newest = newest or day
         if newest and (newest - day).days > SOURCE_STATUS_DAYS:
             break
@@ -324,7 +327,7 @@ def archive_status(conn, cfg):
     """
     runs = conn.execute("SELECT started_at, finished_at, sources_ok, sources_skipped, "
                         "errors_json FROM runs ORDER BY started_at DESC").fetchall()
-    last = next((r for r in runs if not _x_import(r)), None)
+    last = next((r for r in runs if not _import(r)), None)
     run = None
     if last:
         ok = _json_list(last["sources_ok"], [])
@@ -487,6 +490,18 @@ def overview_kpis(cur, full, prev, stars, x):
     ]
 
 
+def app_kpi(cur, full, prev):
+    """The mobile app's downloads in the shape of a headline KPI. `through` is the last day every
+    counted store reaches, `whole` whether they were read on all the days compared. Not one of overview_kpis: it is no part of the desktop figures."""
+    compared, previous = (report.app_downloads_pair(full, prev) if full is not None else
+                          (None, prev["app_downloads"]["total"] if prev is not None else None))
+    k = _kpi("app_downloads", "App downloads", compared, previous,
+             through=cur["app_downloads"]["through"],
+             whole=(full or cur)["app_downloads"]["whole"])
+    k.update(current=cur["app_downloads"]["total"], compared=compared)
+    return k
+
+
 def overview_funnel(m):
     """The acquisition-to-remote funnel, composed exactly as investor.build composes it."""
     w = m["website"]
@@ -589,6 +604,7 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         "counting_from": counting_from.isoformat() if counting_from else None,
         "empty": status["db_days"] == 0,
         "kpis": kpis,
+        "app_kpi": app_kpi(cur, full, prev),
         "funnel": overview_funnel(cur),
         "metrics": cur,
         "github_live": stars,

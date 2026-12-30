@@ -12,8 +12,10 @@ is that script, the same for all four. The work is here, where it is tested:
 A View switches windows with no request, so growth_overview holds them all. To stay far
 under Pill's 1 MiB dataset limit, what every window repeats is given once: the store's
 status, and each scope's daily series in full (a window's own days are its `trend_window`;
-a day that is not listed is 0, one no sync has reached is null; in the X account's series, a
-day that is not listed is unknown). Campaign rows carry only what the View's table shows.
+a day that is not listed is 0, one no sync has reached is null; in server.SPARSE_SERIES, those of
+the X account and the app stores, a day that is not listed is unknown). Campaign rows carry only
+what the View's table shows. The app stores count alike in every scope: their series are given
+once, apart, as `app_series`.
 """
 import datetime as _dt
 import functools
@@ -66,9 +68,9 @@ def _now():
 
 def growth_overview(cfg):
     """{scopes: {scope: {days: overview}}, live: the same through today (and `today`),
-    series: {scope: {key: [[day, count], ...]}}, archive_status}."""
+    series: {scope: {key: [[day, count], ...]}}, app_series: {key: likewise}, archive_status}."""
     out = {"generated_at": _now(), "today": cfg.today().isoformat(), "archive_status": None,
-           "series": {}, "scopes": {}, "live": {}}
+           "series": {}, "app_series": {}, "scopes": {}, "live": {}}
     conn = db.open_memory_copy(cfg.db_path)
     try:
         for scope in server.SCOPES:
@@ -83,9 +85,10 @@ def growth_overview(cfg):
             out["scopes"][scope] = {d: window(d, False)[0] for d in server.WINDOWS}
             live = {d: window(d, True) for d in (server.TODAY,) + tuple(server.WINDOWS)}
             out["live"][scope] = {d: o for d, (o, _series) in live.items()}
-            out["series"][scope] = {
-                k: [p for p in days if p[1] != (None if k in server.X_SERIES else 0)]
-                for k, days in live["all"][1].items()}
+            series = {k: [p for p in days if p[1] != (None if k in server.SPARSE_SERIES else 0)]
+                      for k, days in live["all"][1].items()}
+            out["app_series"] = {k: series.pop(k) for k in report.APP_SERIES}
+            out["series"][scope] = series
     finally:
         conn.close()
     return out

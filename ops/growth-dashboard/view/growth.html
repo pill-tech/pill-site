@@ -1049,7 +1049,7 @@
             <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-brew"></table></div>
           </div>
           <div id="gr-stores-wrap" hidden>
-            <h3 class="gr-subh">Stores</h3>
+            <h3 class="gr-subh">Mobile app stores</h3>
             <div class="gr-tbl-wrap"><table class="gr-tbl" id="gr-stores"></table></div>
           </div>
         </article>
@@ -1708,7 +1708,7 @@
           }));
       }
 
-      function renderDownloads(dl, f, storeClicks) {
+      function renderDownloads(dl, f, storeClicks, apps) {
         const r = f.tarball_macos_linux_ratio;
         $("gr-tarball").textContent = "Tarballs · macOS " + num(f.tarball_macos) + " · Linux " + num(f.tarball_linux) + (isNum(r) ? " · ratio " + num(r) : "");
         const brew = viaHomebrew(dl.homebrew_downloads);
@@ -1724,7 +1724,7 @@
         stores.hidden = !(storeClicks || []).length;
         append(stores, (storeClicks || []).map(function (s) {
           return el("div", { class: "gr-group-h" },
-            el("h3", { class: "gr-subh" }, s.store + " clicks ", el("code", { class: "gr-path" }, "/dl/" + s.target)),
+            el("h3", { class: "gr-subh" }, s.store + " clicks ", el("code", { class: "gr-path" }, s.via)),
             el("span", { class: "gr-card-stat" }, num(s.clicks) + " · not in total"));
         }));
         const brewList = dl.homebrew || [];
@@ -1732,11 +1732,12 @@
         renderTable("gr-brew",
           [{ label: "Cask", mono: true }, { label: "30d", num: true }, { label: "90d", num: true }, { label: "365d", num: true }],
           brewList.map(function (b) { return [b.cask, num(b.installs_30d), num(b.installs_90d), num(b.installs_365d)]; }));
-        const storeList = dl.stores || [];
+        // The mobile app, as its stores count it: never part of the figures above.
+        const storeList = ((apps || {}).stores || []).filter(function (x) { return x.last_day; });
         $("gr-stores-wrap").hidden = !storeList.length;
         renderTable("gr-stores",
-          [{ label: "Store" }, { label: "Metric" }, { label: "Value", num: true }],
-          storeList.map(function (x) { return [x.store, x.metric, num(x.value)]; }));
+          [{ label: "Store" }, { label: "First-time", num: true }, { label: "Not split", num: true }, { label: "Through", num: true }],
+          storeList.map(function (x) { return [x.label, x.in_total ? num(x.count) : DASH, x.in_total ? DASH : num(x.count), shortDay(x.last_day)]; }));
       }
 
       function renderFleet(f) {
@@ -1987,7 +1988,7 @@
         renderTrend("b", "gr-chart-b", "gr-total-b", d, state.seriesB);
         renderFunnel(d.funnel);
         renderWebsite(m.website);
-        renderDownloads(m.downloads, m.fleet, m.website.store_clicks);
+        renderDownloads(m.downloads, m.fleet, m.website.store_clicks, m.app_downloads);
         renderFleet(m.fleet);
         renderRelay(m.relay, d.live);
         renderRetention(m.relay.retention);

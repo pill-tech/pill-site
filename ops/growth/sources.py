@@ -1,5 +1,6 @@
-"""Outbound pullers: GitHub, Homebrew, Google Search Console, Bing Webmaster, stores; and
-the X snapshots `growth.py import-x` reads.
+"""Outbound pullers: GitHub, Homebrew, Google Search Console, Bing Webmaster; and what is read in
+the browser: the app stores' figures (`growth.py import-stores`; stores.py pulls those that have an
+API) and the X snapshots (`growth.py import-x`).
 
 Each `pull_*` function reads one source, writes its rows into the store and returns a
 small summary. It raises NotConfigured when the source has no settings yet (the run
@@ -575,43 +576,99 @@ def pull_bing(ctx, conn, today):
     return {"rows": rows_written}
 
 
-# --- App Store Connect / Google Play (schema-ready, pending the mobile launch) --------
+# --- app stores, from their consoles read in the signed-in browser --------------------------
 
-STORES = ("app_store", "google_play")
-METRIC_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+# Where the mobile app is published: key in store_daily -> (name, platform).
+STORES = {"app_store": ("App Store", "ios"), "google_play": ("Google Play", "android"),
+          "fdroid": ("F-Droid", "android"), "xiaomi": ("Xiaomi GetApps", "android"),
+          "vivo": ("vivo V-Appstore", "android"), "honor": ("HONOR App Market", "android"),
+          "huawei": ("Huawei AppGallery", "android")}
+# What store_daily may hold of a store's day, whole numbers all:
+#   first_downloads    people or devices that never had the app before (Apple: first-time
+#                      downloads; Play: "New users"). The one figure added up as app downloads.
+#   unsplit_downloads  what a store counts without saying which are first-time: it may hold
+#                      redownloads and updates, so it stands beside the total and never in it.
+#   redownloads, updates, uninstalls    as the store gives them, each apart.
+STORE_METRICS = ("first_downloads", "unsplit_downloads", "redownloads", "updates", "uninstalls")
+STORE_MOST = 10 ** 9
+# Whose days are Pacific Time dates, over eight hours after the UTC day.
+PACIFIC_STORES = ("app_store", "google_play")
 
 
 def stores_config(ctx):
     path = ctx.getenv("PILL_GROWTH_STORE_EXPORT")
     if not path:
-        # The live APIs need ES256 (App Store Connect) and RS256 (Play) signed JWTs, which
-        # the standard library cannot sign: until the mobile launch, feed an export file.
-        raise NotConfigured("pending mobile launch: set PILL_GROWTH_STORE_EXPORT to a JSON "
-                            "export file")
-    return path
+        raise NotConfigured("comes in with `growth.py import-stores`; or set "
+                            "PILL_GROWTH_STORE_EXPORT to its JSON file")
+    return os.path.expanduser(path.strip())
+
+
+def parse_stores(text, now):
+    """The store_daily rows of a store snapshot, every one checked before any is stored:
+
+        {"captured_at": "2026-12-30T18:00:00Z",
+         "rows": [{"day": "2026-12-28", "store": "google_play", "metric": "first_downloads",
+                   "value": 3}, ...]}
+
+    `store` is a key of STORES, `metric` one of STORE_METRICS, `value` a whole number. A day is
+    taken once it is over where the store counts it. What the console does not show is left out:
+    that is unknown, and 0 means the store said 0.
+    """
+    what = "store snapshot"
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        raise GrowthError(f"{what} is not JSON")
+    _only(data, ("captured_at", "rows"), what)
+    at = _captured_at(data.get("captured_at"), now, what)
+    rows = data.get("rows")
+    if not isinstance(rows, list) or not rows:
+        raise GrowthError(f"{what}: rows must be a list of figures")
+    read = _dt.datetime.fromisoformat(at.replace("Z", "+00:00"))
+    out = {}
+    for i, row in enumerate(rows):
+        where = f"{what} row {i + 1}"
+        _only(row, ("day", "store", "metric", "value"), where)
+        day = parse_day(row.get("day"), f"{where}: day").isoformat()
+        store, metric, value = row.get("store"), row.get("metric"), row.get("value")
+        for name, got, known in (("store", store, STORES), ("metric", metric, STORE_METRICS)):
+            if not isinstance(got, str) or got not in known:
+                raise GrowthError(f"{where}: {name} must be one of {', '.join(known)}")
+        if type(value) is not int or not 0 <= value <= STORE_MOST:
+            raise GrowthError(f"{where}: value must be a whole number, 0 or more")
+        there = read - _dt.timedelta(hours=8 if store in PACIFIC_STORES else 0)
+        if day >= there.date().isoformat():
+            raise GrowthError(f"{where}: {day} was not over in {STORES[store][0]} at captured_at")
+        if out.setdefault((day, store, metric), value) != value:
+            raise GrowthError(f"{where}: a second {metric} for {store} on {day}")
+    return [dict(zip(("day", "store", "metric"), key), value=v) for key, v in out.items()]
+
+
+def store_stores(conn, rows):
+    """Put parse_stores's rows in store_daily, each over what is there: stores revise their last
+    days. What a snapshot leaves out keeps what is stored."""
+    changed, stores = 0, {}
+    for row in rows:
+        have = conn.execute("SELECT value FROM store_daily WHERE day = ? AND store = ? AND "
+                            "metric = ?", (row["day"], row["store"], row["metric"])).fetchone()
+        if have is None or have[0] != row["value"]:
+            db.upsert(conn, "store_daily", row)
+            changed += 1
+        stores[row["store"]] = max(stores.get(row["store"], ""), row["day"])
+    return {"rows": len(rows), "changed": changed, "last_day": stores}
 
 
 def pull_stores(ctx, conn, today):
+    """The snapshot file at PILL_GROWTH_STORE_EXPORT."""
     path = stores_config(ctx)
     try:
-        with open(path) as f:
-            data = json.load(f)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        raise NotConfigured("no store snapshot file at PILL_GROWTH_STORE_EXPORT yet")
     except (OSError, ValueError) as e:
-        raise GrowthError(f"cannot read store export: {type(e).__name__}")
-    n = 0
-    for row in (data.get("rows") if isinstance(data, dict) else None) or []:
-        day, store, metric = str(row.get("day", "")), row.get("store"), str(row.get("metric", ""))
-        if not DAY_RE.match(day) or store not in STORES or not METRIC_RE.match(metric):
-            raise GrowthError(f"bad store export row {json.dumps(row)[:120]}")
-        try:
-            value = float(row.get("value") or 0)
-        except (TypeError, ValueError):
-            raise GrowthError(f"store export row for {day} {store} {metric}: value is not a "
-                              f"number")
-        db.upsert(conn, "store_daily", {"day": day, "store": store, "metric": metric,
-                                        "value": value})
-        n += 1
-    return {"rows": n}
+        raise GrowthError(f"cannot read the store snapshot file: {type(e).__name__}")
+    return store_stores(conn, parse_stores(text, ctx.now()))
 
 
 # --- X (the company account), from snapshots read in the signed-in browser ---------------
@@ -646,16 +703,16 @@ def _only(obj, names, what):
     return obj
 
 
-def _captured_at(v, now):
+def _captured_at(v, now, what="X snapshot"):
     try:
         at = _dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
         at = at.astimezone(_dt.timezone.utc) if at.tzinfo else None
     except (AttributeError, TypeError, ValueError, OverflowError):
         at = None
     if at is None:
-        raise GrowthError("X snapshot: captured_at must be a UTC time like 2026-12-27T06:05:00Z")
+        raise GrowthError(f"{what}: captured_at must be a UTC time like 2026-12-27T06:05:00Z")
     if at > now + X_CLOCK_SKEW:
-        raise GrowthError("X snapshot: captured_at is in the future")
+        raise GrowthError(f"{what}: captured_at is in the future")
     return at.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 

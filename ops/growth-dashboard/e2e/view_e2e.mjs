@@ -143,7 +143,7 @@ function told(o) {
   const words = (...w) => w.filter(Boolean).join(" · "), list = (key, by) => dl[key].map((x) => `${(by === "os" && OS[x.os]) || x[by] || "unknown"} ${num(x.downloads)}`).join("|");
   return { total, brew, sub: words("Daily unique sum", brew), card: words("Total " + total, brew), os: list("by_os", "os"), arch: list("by_arch", "arch"), format: list("by_format", "format"),
     tarball: `Tarballs · macOS ${num(f.tarball_macos)} · Linux ${num(f.tarball_linux)}`, github: `${num(dl.github_release_downloads)} · not in total|${list("github_release_by_os", "os")}`,
-    stores: o.metrics.website.store_clicks.map((s) => `${s.store} clicks /dl/${s.target}|${num(s.clicks)} · not in total`).join(), intent: `${num(o.metrics.website.install_command_copies)} copies · ${num(o.metrics.website.download_clicks)} desktop /dl · ` };
+    stores: o.metrics.website.store_clicks.map((s) => `${s.store} clicks ${s.via}|${num(s.clicks)} · not in total`).join(), intent: `${num(o.metrics.website.install_command_copies)} copies · ${num(o.metrics.website.download_clicks)} desktop /dl · ` };
 }
 // And of the X account. A count nobody read is a dash; how it moved says from which day.
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");

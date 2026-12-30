@@ -40,6 +40,7 @@ from .ghassets import parse_gh_asset
 from .wae import (EXCLUDED_UAS, NON_FLEET_UAS, NON_HUB_UAS, STORES, TO_DATE, download_segments,
                   store_event)
 from .net import GrowthError, parse_day
+from .sources import STORES as APP_STORES, STORE_METRICS
 
 SCOPES = ("public", "all")
 INTERNAL_CHANNEL = "redpill"
@@ -146,6 +147,12 @@ INSTALL_COPY = ("(target LIKE '%install%' OR target LIKE '%brew%' OR "
 # A `download` row of wae_site_daily that is a visit to an app store's page (wae.STORES), so no
 # download of a file: left out wherever those rows are counted as downloads.
 STORE_CLICK = ("(event = 'download' AND target IN (" + ", ".join(f"'{t}'" for t in STORES) + "))")
+# The stores only the site's footer links to: a press on the link (`outbound`), which has no /dl/
+# address of its own. (target, the store's key in APP_STORES)
+FOOTER_STORES = (("footer:fdroid", "fdroid"), ("footer:getapps", "xiaomi"))
+STORE_IDS = {"ios": "app_store", "android": "google_play"}      # wae.STORES, by the same keys
+# The daily series of the app stores: all of them together, then each. A day nobody read is None.
+APP_SERIES = ("app_downloads",) + tuple(f"app_downloads_{s}" for s in APP_STORES)
 # An inbound "campaign" that is a scanner's probe (/github/.env, /x/wp-login.php), never a
 # link someone shared. The site Worker (inbound.ts validCampaign) refuses most of these now;
 # the days it stored before, and what still comes in as ?utm_campaign=, are dropped here.
@@ -409,10 +416,13 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         # Files for a computer. A visit to an app store's page is in none of the three.
         "download_clicks": evn("download"), "download_sessions": evn("download", "sessions"),
         "download_conversion": ratio(evn("download", "sessions"), pv_sessions),
-        # The App Store always has its line; another store once somebody opened its page.
-        "store_clicks": [{"target": t, "store": name, "clicks": evn(store_event(t)),
+        # Looks at a store's page, never installs (app_downloads has those). The App Store always
+        # has its line; another store once somebody opened its page.
+        "store_clicks": [{"target": t, "id": STORE_IDS[t], "store": name, "via": f"/dl/{t}",
+                          "clicks": evn(store_event(t)),
                           "sessions": evn(store_event(t), "sessions")}
-                         for t, name in STORES.items() if t == "ios" or evn(store_event(t))],
+                         for t, name in STORES.items() if t == "ios" or evn(store_event(t))]
+        + footer_store_clicks(conn, s, e),
         "install_sh_fetches": evn("install_sh"), "install_ps1_fetches": evn("install_ps1"),
         # Inbound short links (pill.dev/x, /github...) and emailed download links (site worker).
         # Scanner probes left out, as in the tables below.
@@ -449,8 +459,6 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
     brew = _rows(conn, "SELECT cask, installs_30d, installs_90d, installs_365d FROM "
                  "homebrew_daily h WHERE day = (SELECT MAX(day) FROM homebrew_daily WHERE "
                  "cask = h.cask AND day BETWEEN ? AND ?) ORDER BY cask", w)
-    stores = _rows(conn, "SELECT store, metric, SUM(value) value FROM store_daily WHERE day "
-                   "BETWEEN ? AND ? GROUP BY store, metric ORDER BY store, metric", w)
     gh_by_os = {}
     for r in gh["rows"]:
         gh_by_os[r["os"]] = gh_by_os.get(r["os"], 0) + r["n"]
@@ -476,9 +484,14 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "by_os": split("os"), "by_arch": split("arch"), "by_format": split("format"),
         "by_version": split("version"),
         "homebrew": [dict(r) for r in brew],
-        "stores": [{"store": r["store"], "metric": r["metric"], "value": _n(r["value"])}
-                   for r in stores],
     }
+
+    # The mobile app, as its stores count it: a figure of its own. unique_downloads is people who
+    # fetched a file from releases.pill.dev, which no store does.
+    apps, app_series = app_downloads(conn, start, end)
+    combined = {"desktop": downloads["unique_downloads"], "mobile": apps["total"],
+                "total": None if apps["total"] is None
+                else downloads["unique_downloads"] + apps["total"]}
 
     # 4. Active installed fleet ------------------------------------------------------
     def period(kind):
@@ -573,11 +586,86 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                          "AND ? GROUP BY day", w, start, end),
         # A day nobody read is unknown (None), never 0.
         **{k: [[d, by_day.get(d)] for d in db.day_list(start, end)]
-           for k, by_day in x_series.items()},
+           for k, by_day in {**x_series, **app_series}.items()},
     }
     return {"window": {"start": s, "end": e, "days": days}, "scope": scope,
             "discovery": discovery, "website": website, "downloads": downloads,
-            "fleet": fleet, "relay": relay, "series": series}
+            "app_downloads": apps, "combined_downloads": combined, "fleet": fleet, "relay": relay, "series": series}
+
+
+def footer_store_clicks(conn, s, e):
+    """website.store_clicks's rows of the stores in FOOTER_STORES that were opened. They are
+    `outbound` events too, and in no download figure. `sessions` is added up over pages and
+    referrers, so somebody who pressed one link on two pages is in it twice."""
+    got = {r["target"]: r for r in _rows(
+        conn, "SELECT target, SUM(events_count) n, SUM(unique_sessions) u FROM wae_site_daily "
+        "WHERE event = 'outbound' AND target IN (?, ?) AND day BETWEEN ? AND ? GROUP BY target",
+        tuple(t for t, _store in FOOTER_STORES) + (s, e))}
+    return [{"target": t, "id": store, "store": APP_STORES[store][0], "via": "footer",
+             "clicks": _n(got[t]["n"]), "sessions": _n(got[t]["u"])}
+            for t, store in FOOTER_STORES if t in got and got[t]["n"]]
+
+
+def app_downloads(conn, start, end):
+    """The mobile app's downloads in [start, end] as its stores count them, from store_daily:
+    (figures, {series: {day: count}}).
+
+    Every store of APP_STORES has a row, one nobody read yet included:
+
+      figure     what `count` is: `first_downloads`, or `unsplit_downloads` for a store that does
+                 not say which are first-time (they may hold updates); None when nothing was read
+      count      its sum over the window's days that were read (`days`), None when none was
+      in_total   whether it is in `total`: first-time downloads only
+      redownloads, updates, uninstalls    beside it, as the store gives them, else None
+      last_day   the newest day read by the window's end: how fresh the store is
+
+    `total` is None when no counted store was read in the window. `whole` says that each of them
+    was read on every day of it, and `through` is the last day all of them reach: after it, a
+    day's sum still lacks a store. Days are each store's own (Pacific Time for Apple and Google).
+    """
+    s, e = start.isoformat(), end.isoformat()
+    span = max((end - start).days + 1, 0)
+    known = dict(conn.execute(
+        "SELECT store, MAX(metric = 'first_downloads') FROM store_daily WHERE metric IN "
+        "('first_downloads', 'unsplit_downloads') GROUP BY store").fetchall())
+    last = {(r[0], r[1]): r[2] for r in conn.execute(
+        "SELECT store, metric, MAX(day) FROM store_daily WHERE day <= ? GROUP BY store, metric",
+        (e,))}
+    got, series = {}, {k: {} for k in APP_SERIES}
+    for day, store, metric, value in conn.execute(
+            "SELECT day, store, metric, value FROM store_daily WHERE day BETWEEN ? AND ? "
+            "ORDER BY day", (s, e)):
+        got.setdefault((store, metric), {})[day] = value
+    rows, total = [], []
+    for store, (label, platform) in APP_STORES.items():
+        first = known.get(store)
+        figure = None if first is None else STORE_METRICS[0 if first else 1]
+        by_day = got.get((store, figure), {})
+        beside = {m: got.get((store, m)) for m in STORE_METRICS[2:]}
+        rows.append({
+            "store": store, "label": label, "platform": platform, "figure": figure,
+            "count": _n(sum(by_day.values())) if by_day else None, "in_total": bool(first),
+            **{m: _n(sum(days.values())) if days else None for m, days in beside.items()},
+            "days": len(by_day), "last_day": last.get((store, figure))})
+        series[f"app_downloads_{store}"] = {d: _n(v) for d, v in by_day.items()}
+        if first:
+            total.append(rows[-1])
+            for d, v in by_day.items():
+                series["app_downloads"][d] = _n(series["app_downloads"].get(d, 0) + v)
+    counts = [r["count"] for r in total if r["count"] is not None]
+    reach = [r["last_day"] for r in total]
+    return {"total": sum(counts) if counts else None, "stores": rows,
+            "whole": bool(total) and span > 0 and all(r["days"] == span for r in total),
+            "through": min(reach) if reach and None not in reach else None}, series
+
+
+def app_downloads_pair(cur, prev):
+    """(this window's app downloads, the ones of the window before) to set side by side. The
+    second is None unless the stores were read on every day of both: a day still to come from a
+    store is no fall. Takes two metrics(), `prev` None when there is no comparable window."""
+    apps = cur["app_downloads"]
+    past = prev["app_downloads"] if prev is not None else None
+    return apps["total"], past["total"] if past and apps["whole"] and past["whole"] else None
 
 
 def fleet_period(conn, kind, s, e, chan=""):
@@ -1214,7 +1302,7 @@ def render_md(m):
     if w.get("email_links_sent"):
         out.append(f"Email links sent: **{fmt(w['email_links_sent'])}** "
                    f"({fmt(w['email_link_sessions'])} visitor-days)\n")
-    out += [f"{x['store']} clicks (/dl/{x['target']}, not in downloads): "
+    out += [f"{x['store']} clicks ({x['via']}, not in downloads): "
             f"**{fmt(x['clicks'])}** ({fmt(x['sessions'])} visitor-days)\n"
             for x in w["store_clicks"]]
     if w["top_ctas"]:
@@ -1240,9 +1328,16 @@ def render_md(m):
         out.append(_table(["Cask", "30d", "90d", "365d"], [
             [b["cask"], fmt(b["installs_30d"]), fmt(b["installs_90d"]), fmt(b["installs_365d"])]
             for b in dl["homebrew"]]))
-    if dl["stores"]:
-        out.append(_table(["Store", "Metric", "Value"], [
-            [x["store"], x["metric"], fmt(x["value"])] for x in dl["stores"]]))
+    apps = m["app_downloads"]
+    read = [x for x in apps["stores"] if x["last_day"]]
+    if read:
+        out += [f"Mobile app, first-time downloads: **{fmt(apps['total'])}** (as the stores count "
+                f"them, not in unique downloads)\n", _table(
+                    ["Store", "Downloads", "Counts", "Redownloads", "Updates", "Days read",
+                     "Last day"], [
+                        [x["label"], fmt(x["count"]), "first-time" if x["in_total"] else
+                         "not split, not in the sum", fmt(x["redownloads"]), fmt(x["updates"]),
+                         f"{x['days']} of {win['days']}", x["last_day"]] for x in read])]
 
     out += ["## 4. Active installed fleet", ""]
     chans = sorted(set(f["dau"]) | set(f["wau"]) | set(f["mau"]))
