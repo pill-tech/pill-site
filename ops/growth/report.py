@@ -590,7 +590,8 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
     }
     return {"window": {"start": s, "end": e, "days": days}, "scope": scope,
             "discovery": discovery, "website": website, "downloads": downloads,
-            "app_downloads": apps, "combined_downloads": combined, "fleet": fleet, "relay": relay, "series": series}
+            "app_downloads": apps, "combined_downloads": combined,
+            "fleet": fleet, "relay": relay, "series": series}
 
 
 def footer_store_clicks(conn, s, e):

@@ -492,7 +492,8 @@ def overview_kpis(cur, full, prev, stars, x):
 
 def app_kpi(cur, full, prev):
     """The mobile app's downloads in the shape of a headline KPI. `through` is the last day every
-    counted store reaches, `whole` whether they were read on all the days compared. Not one of overview_kpis: it is no part of the desktop figures."""
+    counted store reaches, `whole` whether they were read on all the days compared. Not one of
+    overview_kpis: it is no part of the desktop figures."""
     compared, previous = (report.app_downloads_pair(full, prev) if full is not None else
                           (None, prev["app_downloads"]["total"] if prev is not None else None))
     k = _kpi("app_downloads", "App downloads", compared, previous,
