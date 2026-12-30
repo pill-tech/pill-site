@@ -19,7 +19,9 @@ the pair-to-tunnel ratio would set channel-filtered tunnels against unfiltered
 redirects: it is None there, and given in `all` only. The relay's never-counted
 channels (`internal`, `dev`) are dropped in every scope.
 
-Dev hubs (`ua_version` 0.1.0) and Pill's own CI (`internal`) never count, in any scope.
+Dev hubs (`ua_version` 0.1.0) and Pill's own CI (`internal`) never count, in any scope. Nor do
+the clicks and downloads our own browser tests left on the live site: they never reach the store
+(wae.TEST_RUNS), and real visits with the same campaign tag do.
 
 since (PILL_GROWTH_SINCE, the public launch day): no daily count before it is read and no
 retention cohort predates it. A previous period that starts before it is not comparable

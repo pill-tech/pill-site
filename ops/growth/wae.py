@@ -69,6 +69,11 @@ what, each pair once. They are counted here and not in SQL so that the total and
 come from the same rows: somebody who fetched ten files is one person in all of them, and no
 split is ever above the total. Only the counts are stored; the hashes go with the read.
 
+Our own browser tests have reached the live site (TEST_RUNS). Their rows are left out of every
+site and releases read of those days, so a re-roll cleans what was stored. A run is known by its
+minutes and the shape of its rows. Its campaign tag alone says nothing: pill.dev/x/launch, a link
+people follow, gives the same one.
+
 Rollups are read one UTC day at a time, paged with a deterministic ORDER BY and
 LIMIT/OFFSET. A day whose last allowed page is still full is never written: the stored
 day stays as it was and the run reports a PartialFailure.
@@ -128,6 +133,15 @@ STORES = {"ios": "App Store", "android": "Google Play"}
 # visits included, is organic.
 PAID_MEDIUMS = ("cpc", "ppc", "cpm", "cpv", "cpa", "display", "banner", "retargeting",
                 "sponsored")
+# The runs of ops/tests/e2e/onboarding.mjs whose clicks were counted, in UTC, from and until.
+# Playwright's WebKit opens a middle-clicked tab before the suite's request blocking applies, so
+# its /dl/ requests left the machine and went on to the file. The page itself was never asked
+# for: no run left a pageview or an `inbound` row. Each window lies within one day.
+TEST_RUNS = (("2026-12-26 09:55:00", "2026-12-26 12:59:00"),
+             ("2026-12-29 17:48:00", "2026-12-29 18:47:00"),
+             ("2026-12-30 13:29:00", "2026-12-30 13:30:00"))
+# The /dl/ targets the suite middle-clicks: the Linux files and the app stores' pages.
+TEST_TARGETS = tuple(t for t in INTENT_FILES if t.startswith("linux-")) + tuple(STORES)
 _MISSING_RE = re.compile(r"(?i)(unknown[ _]table|table\b.{0,120}?(does ?n[o']t exist|not found)|"
                          r"dataset\b.{0,120}?(does ?n[o']t exist|not found))")
 
@@ -179,6 +193,24 @@ def _in(values):
     return "(" + ", ".join(f"'{v}'" for v in values) + ")"
 
 
+# What a test run's rows look like in each dataset. The site's `outbound` is /dl/ios from before
+# it had an address. The releases worker is told no campaign, only what was fetched and by what.
+_TEST_ROWS = {
+    SITE: f"blob1 IN ('download', 'outbound') AND blob3 IN {_in(TEST_TARGETS)} AND "
+          "blob7 = 'launch' AND blob9 = 'linux'",
+    RELEASES: "blob1 = 'artifact_download' AND blob4 = 'linux' AND "
+              "blob6 IN ('deb', 'rpm', 'appimage') AND blob7 = 'browser'",
+}
+
+
+def counted(name, day):
+    """WHERE clause for the rows of dataset `name` on `day` that count: all but the ones our own
+    browser tests left. On a day without a run it is one_day(day) and nothing more."""
+    runs = " OR ".join(f"(timestamp >= toDateTime('{a}') AND timestamp < toDateTime('{b}'))"
+                       for a, b in TEST_RUNS if a[:10] == day)
+    return one_day(day) + (f" AND NOT ({_TEST_ROWS[name]} AND ({runs}))" if runs else "")
+
+
 def _page(limit, offset):
     for v in (limit, offset):
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
@@ -210,13 +242,13 @@ def site_rollup_sql(day, limit=PAGE, offset=0):
     sel, names = _dims(SITE_DIMS)
     return (f"SELECT {sel}, SUM(_sample_interval) AS events_count, "
             f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
-            f"WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+            f"WHERE {counted(SITE, day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
 
 
 def site_sessions_sql(day, limit=PAGE, offset=0):
     sel, names = _dims(SITE_DIMS)
     return (f"SELECT {sel}, COUNT(DISTINCT blob12) AS unique_sessions FROM {dataset(SITE)} "
-            f"WHERE {SALTED} AND {one_day(day)} GROUP BY {names} ORDER BY {names}"
+            f"WHERE {SALTED} AND {counted(SITE, day)} GROUP BY {names} ORDER BY {names}"
             + _page(limit, offset))
 
 
@@ -237,19 +269,19 @@ def site_totals_sql(day, by_event=True, limit=PAGE, offset=0):
     if by_event:
         return (f"SELECT {_total_event()} AS event, SUM(_sample_interval) AS events_count, "
                 f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
-                f"WHERE {one_day(day)} GROUP BY event ORDER BY event" + _page(limit, offset))
+                f"WHERE {counted(SITE, day)} GROUP BY event ORDER BY event" + _page(limit, offset))
     return (f"SELECT SUM(_sample_interval) AS events_count, "
             f"SUM(_sample_interval * double2) AS engaged_ms_sum FROM {dataset(SITE)} "
-            f"WHERE {one_day(day)}" + _page(limit, offset))
+            f"WHERE {counted(SITE, day)}" + _page(limit, offset))
 
 
 def site_total_sessions_sql(day, by_event=True, limit=PAGE, offset=0):
     if by_event:
         return (f"SELECT {_total_event()} AS event, COUNT(DISTINCT blob12) AS unique_sessions "
-                f"FROM {dataset(SITE)} WHERE {SALTED} AND {one_day(day)} GROUP BY event "
+                f"FROM {dataset(SITE)} WHERE {SALTED} AND {counted(SITE, day)} GROUP BY event "
                 f"ORDER BY event" + _page(limit, offset))
     return (f"SELECT COUNT(DISTINCT blob12) AS unique_sessions FROM {dataset(SITE)} "
-            f"WHERE {SALTED} AND {one_day(day)}" + _page(limit, offset))
+            f"WHERE {SALTED} AND {counted(SITE, day)}" + _page(limit, offset))
 
 
 def site_scroll_sql(day, limit=PAGE, offset=0):
@@ -290,7 +322,7 @@ def home_intent_sql(day, split, count):
     if split not in INTENT_SPLITS or count not in INTENT_SETS:
         raise GrowthError(f"bad homepage intent count {split!r}, {count!r}")
     return (f"SELECT {INTENT_SPLITS[split]} AS segment, COUNT(DISTINCT blob12) AS sessions "
-            f"FROM {dataset(SITE)} WHERE blob2 = '/' AND {SALTED} AND {one_day(day)} AND "
+            f"FROM {dataset(SITE)} WHERE blob2 = '/' AND {SALTED} AND {counted(SITE, day)} AND "
             f"{INTENT_SETS[count]} GROUP BY segment ORDER BY segment")
 
 
@@ -299,7 +331,8 @@ def releases_rollup_sql(day, limit=PAGE, offset=0):
     return (f"SELECT {sel}, SUM(_sample_interval) AS events_count, "
             f"COUNT(DISTINCT blob9) AS unique_day_hashes, "
             f"SUM(_sample_interval * double1) AS bytes_sum FROM {dataset(RELEASES)} "
-            f"WHERE {one_day(day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+            f"WHERE {counted(RELEASES, day)} GROUP BY {names} ORDER BY {names}"
+            + _page(limit, offset))
 
 
 def downloads_sql(day, limit=PAGE, offset=0):
@@ -308,8 +341,8 @@ def downloads_sql(day, limit=PAGE, offset=0):
     itself."""
     sel, names = _dims(DOWNLOAD_DIMS)
     return (f"SELECT {sel} FROM {dataset(RELEASES)} WHERE blob1 = 'artifact_download' AND "
-            f"blob6 != 'json' AND blob7 IN {_in(NON_HUB_UAS)} AND blob9 != '' AND {one_day(day)} "
-            f"GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
+            f"blob6 != 'json' AND blob7 IN {_in(NON_HUB_UAS)} AND blob9 != '' AND "
+            f"{counted(RELEASES, day)} GROUP BY {names} ORDER BY {names}" + _page(limit, offset))
 
 
 def download_segments(r):

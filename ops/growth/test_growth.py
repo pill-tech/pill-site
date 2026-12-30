@@ -4919,6 +4919,142 @@ class TestHomeIntent(TmpDir):
         self.assertEqual(run("--baseline", "2026-12-05", "--test", "2026-12-09")[0], 1)
 
 
+class TestOurOwnTestRuns(TmpDir):
+    """What our own browser tests left on the live site never counts, and a real visit with the
+    same campaign tag always does. Every read runs the collector's SQL as written, in SQLite."""
+    NOW = dt.datetime(2026, 12, 31, 12, 0, 0, tzinfo=UTC)
+    # A minute inside each run, and what that run's rows were.
+    RUNS = (("2026-12-26 10:30:00", "download", "hn", "news.ycombinator.com", "linux-x64-deb"),
+            ("2026-12-29 18:00:00", "outbound", "x", "", "ios"),
+            ("2026-12-30 13:29:30", "download", "hn", "news.ycombinator.com", "linux-arm64-rpm"),
+            ("2026-12-30 13:29:20", "download", "x", "", "android"))
+    TESTER, FILES = "f" * 16, ("deb", "rpm", "appimage")
+
+    def row(self, at, name, target="", who=ANN, src="", camp="", ref="", os_="linux", path="/"):
+        view = "unknown" if name in ("download", "outbound", "inbound") else "desktop"
+        blobs = (name, path, target, ref, src, "social", camp, "US", os_, "dark", view, who)
+        return (at, *blobs, 1, 0, 1)
+
+    def leaked(self):
+        """(site rows, releases rows) of the runs: each press asked twice, then got the file."""
+        site = [self.row(at, name, target, self.TESTER, src, "launch", ref)
+                for at, name, src, ref, target in self.RUNS for _ in range(2)]
+        files = [(at,) + fetch(at[:10], self.TESTER, "linux", "x86_64", fmt)[0][1:]
+                 for at, *_rest, target in self.RUNS if target in wae.INTENT_FILES
+                 for fmt in self.FILES]
+        return site, files
+
+    def real(self):
+        """Visitors of every tracked link on the days of the runs and the day between, during a
+        run and after it: they arrive, look, and take a file or open a store."""
+        site, files = [], []
+        for day in ("2026-12-26", "2026-12-27", "2026-12-29", "2026-12-30"):
+            during = next((at for at, *_r in self.RUNS if at[:10] == day), day + " 11:00:00")
+            for i, (slug, camp) in enumerate((("x", "launch"), ("go", "launch"), ("via", "acme"),
+                                              ("github", "launch"), ("x", ""))):
+                for at, who, os_, target in (
+                        (during, f"{i:016x}", "mac", "mac"),
+                        (day + " 21:00:00", f"{i + 8:016x}", "linux", "linux-x64-deb"),
+                        (day + " 21:00:00", f"{i + 8:016x}", "linux", "ios")):
+                    path = f"/{slug}/{camp}" if camp else f"/{slug}"
+                    site += [self.row(at, "inbound", slug, who, slug, camp, os_=os_, path=path),
+                             self.row(at, "pageview", "", who, slug, camp, os_=os_),
+                             self.row(at, "click", f"hero-{target}:{target}", who, slug, camp,
+                                      os_=os_),
+                             self.row(at, "download", target, who, slug, camp, os_=os_)]
+                files += fetch(day, f"{i:016x}")
+                files += [(day + " 21:00:00",) + fetch(day, f"{i + 8:016x}", "linux", "x86_64",
+                                                       "deb")[0][1:]]
+            # During the run: a Linux package by the command line, and the page's own link out.
+            files += [(during,) + fetch(day, DAN, "linux", "x86_64", "deb", "curl")[0][1:]]
+            site += [self.row(during, "outbound", "hero:github-releases", EVE, "x", "launch")]
+        return site, files
+
+    def sync(self, name, site, files):
+        c = db.open_db(os.path.join(self.tmp.name, name + ".sqlite3"))
+        self.addCleanup(c.close)
+        return self.again(c, site, files)
+
+    def again(self, c, site, files):
+        ctx = make_ctx(wae_http(sqlite_wae(site, files)), env=WAE_ENV, now=self.NOW)
+        wae.sync_rollups(c, wae.from_env(ctx), self.NOW.date(), days=7, now_iso="now")
+        c.commit()
+        return c
+
+    def test_a_run_leaves_nothing_and_real_visits_all_stay(self):
+        (site, files), (test_site, test_files) = self.real(), self.leaked()
+        clean = self.sync("clean", site, files)
+        both = self.sync("both", site + test_site, files + test_files)
+        self.assertEqual(table_rows(both), table_rows(clean))
+        for scope in report.SCOPES:
+            for day in ("2026-12-26", "2026-12-27", "2026-12-29", "2026-12-30"):
+                self.assertEqual(report.metrics(both, day, day, scope),
+                                 report.metrics(clean, day, day, scope))
+        # Every real visit is there, those tagged `launch` on the very days of the runs too.
+        w = report.metrics(both, "2026-12-26", "2026-12-30")["website"]
+        links = {r["path"]: (r["clicks"], r["pageviews"], r["downloads"])
+                 for r in w["inbound_campaigns"]}
+        self.assertEqual(links, {p: (12, 12, 8) for p in (
+            "/x/launch", "/go/launch", "/via/acme", "/github/launch", "/x")})
+        self.assertNotIn("hn", {c["source"] for c in w["funnel_actions"]["campaigns"]})
+        self.assertEqual((w["download_clicks"], w["store_clicks"][0]["clicks"],
+                          w["outbound_clicks"], len(w["store_clicks"])), (40, 20, 4, 1))
+        self.assertEqual(report.metrics(both, "2026-12-26", "2026-12-30")["downloads"]
+                         ["unique_downloads"], 4 * 11)
+
+    def test_it_would_show_without_the_filter(self):
+        """The other test means something only if the same rows do change the numbers."""
+        (site, files), (test_site, test_files) = self.real(), self.leaked()
+        with mock.patch.object(wae, "TEST_RUNS", ()):
+            c = self.sync("raw", site + test_site, files + test_files)
+        seen = {}
+        for day in ("2026-12-26", "2026-12-29", "2026-12-30"):
+            m = report.metrics(c, day, day)
+            seen[day] = (m["website"]["download_clicks"], m["website"]["outbound_clicks"],
+                         sum(s["clicks"] for s in m["website"]["store_clicks"]),
+                         m["downloads"]["unique_downloads"])
+        self.assertEqual(seen, {"2026-12-26": (10 + 2, 1, 5, 11 + 1),
+                                "2026-12-29": (10, 1 + 2, 5, 11),
+                                "2026-12-30": (10 + 2, 1, 5 + 2, 11 + 1)})
+        # What was stored before is put right by reading those days again.
+        self.again(c, site + test_site, files + test_files)
+        self.assertEqual(table_rows(c), table_rows(self.sync("clean", site, files)))
+
+    def test_exp_01s_rate_is_the_same_with_and_without_them(self):
+        """A run's browser asked for files and never for the page: P + I - U leaves it out."""
+        (site, files), (test_site, test_files) = self.real(), self.leaked()
+        both = self.sync("both", site + test_site, files + test_files)
+        with mock.patch.object(wae, "TEST_RUNS", ()):
+            raw = self.sync("raw", site + test_site, files + test_files)
+        span = ("2026-12-26", "2026-12-30")
+        self.assertEqual(report.home_intent(both, *span), report.home_intent(raw, *span))
+        intent = ("SELECT intent_sessions FROM wae_home_intent_daily WHERE segment = 'all' AND "
+                  "day = ?")
+        self.assertEqual([c.execute(intent, ("2026-12-26",)).fetchone()[0] for c in (both, raw)],
+                         [10, 11])
+
+    def test_only_the_days_of_a_run_are_read_differently(self):
+        days = {a[:10] for a, _b in wae.TEST_RUNS}
+        self.assertEqual(days, {"2026-12-26", "2026-12-29", "2026-12-30"})
+        for a, b in wae.TEST_RUNS:
+            self.assertRegex(a + b, r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d){2}$")
+            self.assertTrue(a < b and a[:10] == b[:10], (a, b))
+        builders = [wae.site_rollup_sql, wae.site_sessions_sql, wae.releases_rollup_sql,
+                    wae.downloads_sql] + [
+            lambda d, f=f, by=by: f(d, by) for f in (wae.site_totals_sql,
+                                                     wae.site_total_sessions_sql)
+            for by in (True, False)] + [
+            lambda d, s=s, k=k: wae.home_intent_sql(d, s, k)
+            for s in wae.INTENT_SPLITS for k in wae.INTENT_SETS]
+        for day in db.day_list(dt.date(2026, 12, 1), dt.date(2027, 1, 5)):
+            for build in builders:
+                sql = build(day)
+                with mock.patch.object(wae, "TEST_RUNS", ()):
+                    plain = build(day)
+                self.assertEqual(sql != plain, day in days, (day, sql))
+                self.assertEqual(" AND NOT (" in sql, day in days, (day, sql))
+
+
 class TestPackaging(unittest.TestCase):
     def test_importable_as_package_and_runnable_as_script(self):
         ops = os.path.dirname(HERE)
