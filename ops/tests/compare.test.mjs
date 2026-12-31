@@ -142,10 +142,10 @@ const OPEN = {
   ],
 };
 // Four coding tools that run several agents at once, each a different thing: an IDE around other makers' CLIs, a team's workspace, an agent with a
-// harness of its own and a daemon that only advises. Two send telemetry unless told not to, so what is said of each is held to its own pages.
-const MULTI_MEMORY = 'Architecture, multi-CLI workflows and shared memory', MULTI_TOOLS = 'Integrations, extensions and MCP', MULTI_ACCESS = 'Sandboxing, secrets, approvals and project isolation';
+// harness of its own and a daemon that only advises. Three send usage data unless told not to, so what is said of each is held to its own pages.
+const MULTI_MEMORY = 'Architecture, multi-CLI workflows and shared memory', MULTI_TOOLS = 'Integrations, extensions and MCP', MULTI_ACCESS = 'Sandboxing, secrets, approvals and project isolation', MULTI_DATA = 'Telemetry, license, platforms and storage';
 const MULTI = {
-  key: 'compare/multi-agent-coding-workspaces', crumb: 'Compare multi-agent coding workspaces', checked: '31 December 2026', headings: [MULTI_MEMORY, OPEN_MODELS, MULTI_TOOLS, MULTI_ACCESS, DATA],
+  key: 'compare/multi-agent-coding-workspaces', crumb: 'Compare multi-agent coding workspaces', checked: '31 December 2026', headings: [MULTI_MEMORY, OPEN_MODELS, MULTI_TOOLS, MULTI_ACCESS, MULTI_DATA], early: true,
   names: ['Orca', 'Chord', 'OpenCode', 'Substate'], rows: ['Orca', 'Chord', 'OpenCode', 'Substate'],
   hosts: {Orca: ['orca.dev', 'github.com'], Chord: ['chord.xerus.ai'], OpenCode: ['opencode.ai', 'github.com'], Substate: ['substate.dev', 'github.com']},
   buttons: ['cta:compare-multi-agent-install', 'cta:compare-multi-agent-install-end'],
@@ -162,30 +162,33 @@ const MULTI = {
     [MULTI_ACCESS, 'Orca', 'Slack, GitHub, Linear and webhook bot connectors go through Orca Cloud.'],
     [MULTI_ACCESS, 'OpenCode', 'OpenCode does not sandbox the agent'],
     // The relay's words are the ones Legal cleared for 1.0.3.
-    [DATA, 'Pill', 'The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start Pill during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'],
-    [DATA, 'Pill', 'with companion apps for iPhone, iPad and Android on the App Store, Google Play and Pill’s F-Droid repository (the FOSS Android build has no closed-app push notifications or in-app interface updates).'],
-    [DATA, 'Orca', 'with a beta iOS and Android mobile companion over LAN, Tailscale or Orca Relay (which requires an Orca account).'],
+    [MULTI_DATA, 'Pill', 'The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start Pill during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'],
+    [MULTI_DATA, 'Pill', 'with companion apps for iPhone, iPad and Android on the App Store, Google Play and Pill’s F-Droid repository (the FOSS Android build has no closed-app push notifications or in-app interface updates).'],
+    [MULTI_DATA, 'Orca', 'with a beta iOS and Android mobile companion over LAN, Tailscale or Orca Relay (which requires an Orca account).'],
     // Seven days is said of webhook bodies alone.
-    [DATA, 'Orca', '(which can keep recent thread messages, and webhook bodies for up to seven days)'],
-    [DATA, 'Orca', 'Turn it off in Privacy settings or set DO_NOT_TRACK=1 or ORCA_TELEMETRY_DISABLED=1.'],
+    [MULTI_DATA, 'Orca', '(which can keep recent thread messages, and webhook bodies for up to seven days)'],
+    [MULTI_DATA, 'Orca', 'Turn it off in Privacy settings or set DO_NOT_TRACK=1 or ORCA_TELEMETRY_DISABLED=1.'],
     // Where its servers are, Chord's policy does not say; and a diff is synced for shared work alone.
-    [DATA, 'Chord', 'Work items, documents and comments sync to Chord’s servers, along with git state, diffs, lanes and sessions for work you share, and your agents’ plan and permission requests.'],
-    [DATA, 'Chord', 'as of 31 December 2026 its site notes the public download is not yet linked on the page.'],
+    [MULTI_DATA, 'Chord', 'Work items, documents and comments sync to Chord’s servers, along with git state, diffs, lanes and sessions for work you share, and your agents’ plan and permission requests.'],
+    [MULTI_DATA, 'Chord', 'as of 31 December 2026 its site notes the public download is not yet linked on the page.'],
     // It has phone apps too, as Pill and Orca do.
-    [DATA, 'OpenCode', 'with companion apps for iPhone, iPad and Android that steer sessions running on your computer.'],
-    [DATA, 'OpenCode', 'Pill’s default OpenCode harness configuration sets DO_NOT_TRACK=1, disables auto-updates and disables sharing.'],
-    [DATA, 'Substate', 'titles and status lines unless substate titles off is set'],
-    [DATA, 'Substate', 'Local sessions send no analytics'],
+    [MULTI_DATA, 'OpenCode', 'with companion apps for iPhone, iPad and Android that steer sessions running on your computer.'],
+    [MULTI_DATA, 'OpenCode', 'Pill’s default OpenCode harness configuration sets DO_NOT_TRACK=1, disables auto-updates and disables sharing.'],
+    [MULTI_DATA, 'Substate', 'titles and status lines unless substate titles off is set'],
+    // Its privacy page counts a computer without an account too, since after the first look at it.
+    [MULTI_DATA, 'Substate', 'Without an account, the client sends at most one count a day; signed in, it reports login, start and end commands. Turn both off with SUBSTATE_ANALYTICS=0 or DO_NOT_TRACK=1'],
   ],
 };
 const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 const mainOf = html => html.match(/<main[\s\S]*<\/main>/)[0];
 
-for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA]} of [...COMPARED, WORKFLOWS, OPEN, MULTI]) {
+for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA], early} of [...COMPARED, WORKFLOWS, OPEN, MULTI]) {
   const grid = COMPARED.some(c => c.key === KEY);
   const PATH = `/${KEY}/`, URL_ = `https://pill.dev${PATH}`;
-  const page = read(`public${PATH}index.html`), source = read(`src/landing/pages${PATH}index.html`), main = mainOf(page), parts = partsOf(main);
+  const page = read(`public${PATH}index.html`), source = read(`src/landing/pages${PATH}index.html`), main = mainOf(page), all = partsOf(main);
+  // What stands after the choice, a list of other pages, compares nothing.
+  const parts = all.slice(0, all.findIndex(([heading]) => heading === 'When each tool fits best') + 1);
   const one = re => { const all = [...page.matchAll(re)]; assert.equal(all.length, 1, String(re)); return all[0][1]; };
 
   test(`${KEY}: one title, description and canonical address, each short enough to be shown whole`, () => {
@@ -286,7 +289,9 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked =
     assert.deepEqual(found, buttons);
     // One of them is in Signal; the last stands on a line of its own, ahead of what else there is to read.
     assert.equal(main.split('class="button signal"').length, 2);
-    const [, last] = main.match(/<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<dl class="doc-qa"[^>]*>(?:(?!<h2)[\s\S])*<\/article>/);
+    // `early`: under the choice and ahead of the questions, where a phone that came by the link to the choice still sees it.
+    const [, last] = main.match(early ? /<h2 id="best-fit">(?:(?!<h2)[\s\S])*<\/dl>(?:\s*<!--(?:(?!-->)[\s\S])*-->)?\s*<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<h2>Common questions<\/h2>/
+      : /<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<dl class="doc-qa"[^>]*>(?:(?!<h2)[\s\S])*<\/article>/);
     assert.equal(last, buttons[1]);
     const globs = [...read('ops/growth/aeo.py').matchAll(/target GLOB '(cta:\*-install[^']*)'/g)].map(m => new RegExp('^' + m[1].replaceAll('*', '.*') + '$'));
     assert.equal(globs.length, 2);
@@ -622,6 +627,26 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     // Prices move: the one answer that gives any says the day.
     assert.deepEqual(shown.map(([, a]) => a.includes('$')), [false, false, false, true]);
     assert.ok(shown[3][1].includes(`As of ${checked}, OpenCode’s pricing page also lists`));
+  });
+
+  test(`${key}: Recall is only ever promised with Memory on, in the page and in its FAQPage`, () => {
+    // The project's Memory switch stops Recall and nothing else: the wiki, live state and agent board stay.
+    const asked = 'Can these tools run Claude Code, Codex and OpenCode side by side?', words = 'Pill also shares each project’s wiki, live state and agent board across threads and, with Memory on, past conversations through Recall.';
+    const [, , answer] = main.match(/<summary data-track="faq:multi-agent-cli-support">([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>/), given = graph[2].mainEntity.find(q => q.name === asked).acceptedAnswer.text;
+    assert.ok(plain(answer).includes(words));
+    assert.equal(given, plain(answer));
+    const sharing = text.split(/(?<=[.?])\s/).filter(w => /\bRecall\b/.test(w) && !w.includes('keep separate Recall'));
+    assert.equal(sharing.length, 2);
+    for (const w of sharing) assert.match(w, /with memory on,/i);
+  });
+
+  test(`${key}: each row on telemetry opens with what the tool sends by default, and nowhere is one that sends said not to`, () => {
+    const rows = main.split(`<h2>${MULTI_DATA}</h2>`)[1].split('<h2')[0], opens = [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd><b>([\s\S]*?)<\/b>/g)].map(m => [plain(m[1]), plain(m[2])]);
+    assert.deepEqual(opens, [['Pill', 'No telemetry or crash reporting'], ['Orca', 'Usage telemetry on by default'], ['Chord', 'Usage telemetry on by default'], ['OpenCode', 'Desktop crashes may send crash reports'], ['Substate', 'Usage counts on by default']]);
+    assert.equal(rows.split('<b>').length, 6);
+    // The answer names all three, so none is left out of it by naming two.
+    assert.ok(text.includes('Orca and Chord run coding CLIs in git worktrees. Substate warns the agents you already run when their edits overlap. All three send usage data by default.'));
+    assert.doesNotMatch(text, /local sessions send no analytics|no analytics in local/i);
   });
 
   test(`${key}: which are open source and which are not is said before anything else, and what is Pill’s alone is named as Pill’s`, () => {

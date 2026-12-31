@@ -27,13 +27,13 @@ const SUPPORT = '/support/';
 // Each comparison: the name its pictures take, its title, its install buttons (beside the text, then at its end), the longest names in code it gives,
 // and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks. `whole`: a file name
 // that never breaks at its hyphen; `least`, how many names in code it gives, where that is not over twenty; `unlinked`, that Support does not lead to
-// it yet; `first`, that in one column its answer stands ahead of Pill's facts; `questions`, how many it answers at its end, and `opens`, the name each is counted by.
+// it yet; `first`, that in one column its answer stands ahead of Pill's facts; `early`, that its second install stands under the choice, ahead of the questions; `questions`, how many it answers at its end, and `opens`, the name each is counted by.
 const COMPARED = [
   {path: '/compare/desktop-agents/', name: 'compare', h1: 'Compare desktop AI agents', buttons: ['cta:compare-install', 'cta:compare-install-end'], longest: ['DISABLE_ERROR_REPORTING=1', 'GOOSE_TELEMETRY_ENABLED=false']},
   {path: '/compare/self-hosted-ai-workspaces/', name: 'compare-workspaces', h1: 'Compare self-hosted AI workspaces', buttons: ['cta:compare-workspaces-install', 'cta:compare-workspaces-install-end'], longest: ['anythingllm_mcp_servers.json', 'OPENCLAW_NO_AUTO_UPDATE=1', 'AGENT_AUTO_APPROVED_SKILLS', 'update.checkOnStart', 'langfuse.privacy.mode'], pairs: [['update.checkOnStart', 'false'], ['langfuse.privacy.mode', 'metricsOnly']]},
   {path: '/compare/agent-workflows/', name: 'compare-workflows', h1: 'Compare AI agent workflows', buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'], longest: ['orders-export.csv', '@persist'], whole: ['orders-export.csv'], least: 12, unlinked: true, questions: 4, opens: ['faq:workflows-devin', 'faq:workflows-crewai', 'faq:workflows-approval', 'faq:workflows-pricing']},
   {path: '/compare/open-source-agent-workspaces/', name: 'compare-oss-workspaces', h1: 'Compare AI agent workspaces', buttons: ['cta:compare-oss-workspaces-install', 'cta:compare-oss-workspaces-install-end'], longest: ['N8N_WERK_TELEMETRY=0', 'TELEMETRY_DISABLED=1', 'pill-desktop/<version>'], least: 9, unlinked: true, first: true, questions: 4, opens: ['faq:oss-workspaces-claude-cli', 'faq:oss-workspaces-sandboxing', 'faq:oss-workspaces-telemetry', 'faq:oss-workspaces-pricing']},
-  {path: '/compare/multi-agent-coding-workspaces/', name: 'compare-multi-agent', h1: 'Compare multi-agent coding workspaces', buttons: ['cta:compare-multi-agent-install', 'cta:compare-multi-agent-install-end'], longest: ['ORCA_TELEMETRY_DISABLED=1', 'SUBSTATE_ANALYTICS=0', 'substate update --auto off', 'pill-desktop/<version>'], unlinked: true, first: true, questions: 4, opens: ['faq:multi-agent-sandbox', 'faq:multi-agent-telemetry', 'faq:multi-agent-cli-support', 'faq:multi-agent-pricing']},
+  {path: '/compare/multi-agent-coding-workspaces/', name: 'compare-multi-agent', h1: 'Compare multi-agent coding workspaces', buttons: ['cta:compare-multi-agent-install', 'cta:compare-multi-agent-install-end'], longest: ['ORCA_TELEMETRY_DISABLED=1', 'SUBSTATE_ANALYTICS=0', 'substate update --auto off', 'pill-desktop/<version>'], unlinked: true, first: true, early: true, questions: 4, opens: ['faq:multi-agent-sandbox', 'faq:multi-agent-telemetry', 'faq:multi-agent-cli-support', 'faq:multi-agent-pricing']},
 ];
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
@@ -195,7 +195,7 @@ async function act() {
       assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [[target, path]]);
       await p.screenshot({path: join(OUT, `${target.replace(':', '-')}-${device}.png`)});
     });
-  for (const {path, name, first} of COMPARED) for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'laptop', 'tablet', 'phone'].includes(size)))
+  for (const {path, name, first, early} of COMPARED) for (const [size, width, height] of SIZES.filter(([size]) => ['desktop', 'laptop', 'tablet', 'phone'].includes(size)))
     await check(`${name}: the link under the answer on a ${size}`, {viewport: {width, height}}, async (p, events) => {
       await p.goto(SITE + path, {waitUntil: 'networkidle'});
       await p.focus('.doc-b a[href="#best-fit"]');
@@ -207,6 +207,13 @@ async function act() {
       if (first) {
         const end = await p.evaluate(() => Math.round(document.querySelector('#best-fit + dl > dd:last-child').getBoundingClientRect().bottom));
         assert.ok(end <= height, `the last choice ends at ${end}, in a window of ${height}`);
+        if (early) {
+          const button = await p.evaluate(() => { const r = document.querySelector('.doc-b a[data-track]').getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom)}; });
+          assert.ok(button.top > end && button.bottom <= height, `the install is at ${button.top} to ${button.bottom}, under a choice that ends at ${end}, in a window of ${height}`);
+          // The keyboard comes to it next: no choice has a link of its own.
+          await p.keyboard.press('Tab');
+          assert.ok(await p.evaluate(() => document.activeElement.matches('.doc-b a[data-track]')), 'Tab does not lead from the choice to the install');
+        }
       }
       await p.screenshot({path: join(OUT, `${name}-${size}-best-fit.png`)});
     });

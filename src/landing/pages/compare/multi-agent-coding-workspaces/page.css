@@ -6,8 +6,12 @@
   .doc h1{font-size:min(10.4cqi,60px)}
 }
 :is(.doc h1,.doc-note h2,.doc-b .qa summary){text-wrap:balance}
-/* A command, or the compound in the title, stays on one line. */
+/* A command, a compound or a day stays on one line. */
 .one{white-space:nowrap}
+/* The install closes the list of choices, so it stands further from it than one choice does from the next. */
+@media(min-width:600px){
+  .doc-b .doc-qa+.actions{margin-top:28px}
+}
 
 /* In one column the answer comes before Pill's own facts: the title, the install, the answer and the link under it fill a phone's first
    window, and the facts follow. The header and the article step aside (contents), so their parts stand in one column and can change places. */
@@ -38,4 +42,8 @@
 /* Where the names stand over the text and not beside it, they are what the eye looks for down a long column. */
 @container (max-width:599.98px){
   .doc-b .doc-qa dt:not(:first-child){margin-top:22px}
+  /* What a tool sends by default is on the line under its name, and lighter, so the names still lead. */
+  .doc-b .doc-qa dd>b{font-weight:500}
+  /* The choices are short, and stand a little closer: all five and the install under them fit the window a phone lands in. */
+  .doc-b #best-fit+.doc-qa dt:not(:first-child){margin-top:18px}
 }
