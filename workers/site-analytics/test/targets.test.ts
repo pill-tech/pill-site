@@ -1,10 +1,10 @@
 // /dl/<target> destinations, their overrides, and which visits count as downloads.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { httpsUrl, LINUX_PICKER, resolveTarget, TARGETS, withUtm } from "../src/targets.ts";
+import { httpsUrl, LINUX_PICKER, resolveTarget, STORE_DIRECT, STORE_SURFACES, TARGETS, withUtm } from "../src/targets.ts";
 import { type Installer, STABLE } from "./releases-fake.ts";
 
 const RELEASES = "https://github.com/pill-tech/pill/releases/latest";
@@ -31,11 +31,11 @@ test("https overrides win, and make the stores downloads; malformed or non-https
     event: "download",
   });
   assert.deepEqual(resolveTarget("ios", { DL_IOS_URL: "https://apps.apple.com/app/id1" }), {
-    url: "https://apps.apple.com/app/id1",
+    url: "https://apps.apple.com/app/id1?pt=130057360&ct=pill_dev_direct&mt=8",
     event: "download",
   });
   assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill.app" }), {
-    url: "https://play.google.com/store/apps/details?id=dev.pill.app",
+    url: "https://play.google.com/store/apps/details?id=dev.pill.app&referrer=utm_source%3Dpill_dev%26utm_medium%3Dwebsite%26utm_campaign%3Dpill_dev_direct",
     event: "download",
   });
   for (const bad of ["http://releases.pill.dev/pill.dmg", "javascript:alert(1)", "not a url", "https://u:p@evil.example/", "https://u@evil.example/", " "]) {
@@ -94,14 +94,52 @@ test("each installer's fallback is one release's file for its os, arch and forma
   assert.equal(STABLE.installers.length, Object.keys(FILES).length);
 });
 
-test("/dl/ios is a download from Pill's page on the App Store", () => {
-  assert.equal(DL_IOS_URL, "https://apps.apple.com/app/id6851017535");
-  assert.deepEqual(resolveTarget("ios", { DL_IOS_URL }), { url: DL_IOS_URL, event: "download" });
+// ---- The stores: each address carries the page the link was on, for the store's own console ----
+
+/** What every surface is, written out: the addresses the stores are sent. */
+const STORE_URLS: readonly (readonly [page: string | undefined, surface: string])[] = [
+  ["/", "pill_dev_home"],
+  ["/zh/", "pill_dev_zh"],
+  ["/zh-tw/", "pill_dev_zh_tw"],
+  ["/support/", "pill_dev_support"],
+  [undefined, "pill_dev_direct"],
+];
+
+test("/dl/ios is a download from Pill's page on the App Store, by an App Store Connect campaign link", () => {
+  assert.equal(DL_IOS_URL, "https://apps.apple.com/app/apple-store/id6851017535");
+  for (const [page, surface] of STORE_URLS) {
+    const url = `https://apps.apple.com/app/apple-store/id6851017535?pt=130057360&ct=${surface}&mt=8`;
+    assert.deepEqual(resolveTarget("ios", { DL_IOS_URL }, undefined, page), { url, event: "download" }, surface);
+  }
 });
 
-test("/dl/android is a download from Pill's page on Google Play", () => {
+test("/dl/android is a download from Pill's page on Google Play, with a referrer for Play Console", () => {
   assert.equal(DL_ANDROID_URL, "https://play.google.com/store/apps/details?id=dev.pill.app");
-  assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL }), { url: DL_ANDROID_URL, event: "download" });
+  for (const [page, surface] of STORE_URLS) {
+    const url = `https://play.google.com/store/apps/details?id=dev.pill.app&referrer=utm_source%3Dpill_dev%26utm_medium%3Dwebsite%26utm_campaign%3D${surface}`;
+    assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL }, undefined, page), { url, event: "download" }, surface);
+  }
+});
+
+test("a store is told one of a closed list of names, and nothing else goes to a store or anywhere", () => {
+  assert.deepEqual([...Object.entries(STORE_SURFACES), [undefined, STORE_DIRECT]], STORE_URLS.map((s) => [...s]));
+  for (const [, surface] of STORE_URLS) assert.match(surface, /^pill_dev_[a-z_]{1,21}$/, "Apple takes at most 30 characters");
+  // A page with no name of its own, or a path that only looks like one, is told as a direct link.
+  for (const page of ["/zh", "/ZH/", "/privacy/", "/zh/?ct=x", "constructor", "__proto__", ""]) {
+    assert.deepEqual(resolveTarget("ios", { DL_IOS_URL }, undefined, page), resolveTarget("ios", { DL_IOS_URL }), page);
+    assert.deepEqual(resolveTarget("android", { DL_ANDROID_URL }, undefined, page), resolveTarget("android", { DL_ANDROID_URL }), page);
+  }
+  // With no store address, and for everything that is no store, the page changes nothing.
+  for (const target of Object.keys(TARGETS)) assert.deepEqual(resolveTarget(target, {}, undefined, "/zh/"), resolveTarget(target, {}), target);
+  assert.deepEqual(resolveTarget("mac", { DL_MAC_URL }, undefined, "/"), { url: DL_MAC_URL, event: "download" });
+});
+
+test("every page of the site with a store link has its name, and every name a page", () => {
+  const pub = new URL("../../../public/", import.meta.url);
+  const linking = readdirSync(pub, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".html") && /href="(?:https:\/\/pill\.dev)?\/dl\/(?:ios|android)["?#]/.test(readFileSync(new URL(f, pub), "utf8")))
+    .map((f) => `/${f.replace(/index\.html$/, "")}`);
+  assert.deepEqual(linking.sort(), Object.keys(STORE_SURFACES).sort());
 });
 
 test("only the literal names resolve, and no variable moves a Linux file", () => {

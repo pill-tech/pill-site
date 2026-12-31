@@ -293,10 +293,19 @@ async function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: s
   if (request.method !== "GET" && request.method !== "HEAD") return text("method not allowed", 405, { Allow: "GET, HEAD" });
   const target = rest.replace(/\/$/, "").toLowerCase();
   const stable = isRelease(target) ? await stableRelease(env.RELEASES_BUCKET, now, root) : undefined;
-  const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env, stable) : undefined;
-  if (!resolved) return text("not found", 404);
   const url = new URL(request.url);
   const own = [...OWN_HOSTS, url.hostname];
+  const referer = request.headers.get("Referer") ?? "";
+  // The page the click came from, when it is ours (same-origin Referers keep their path).
+  let page: string | undefined;
+  try {
+    const from = new URL(referer);
+    if (own.includes(from.hostname.replace(/^www\./, ""))) page = cleanPath(from.pathname);
+  } catch {
+    // no Referer, or not a URL
+  }
+  const resolved = /^[a-z0-9-]{1,32}$/.test(target) ? resolveTarget(target, env, stable, page) : undefined;
+  if (!resolved) return text("not found", 404);
   const q = url.searchParams;
   // analytics.js appends the tab's stored referrer host as ?ref=. A hand-made link's
   // ?ref=twitter is no host: it becomes utm_source unless utm_source or src is set.
@@ -311,15 +320,6 @@ async function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: s
   // bot, a prefetch or prerender (it may never be opened), or a bare GET from a link
   // scanner or script with neither a Referer nor Sec-Fetch-User: ?1.
   if (request.method === "GET" && !isBot(request) && !isPrefetch(request) && isHumanClick(request)) {
-    const referer = request.headers.get("Referer") ?? "";
-    // The page the click came from, when it is ours (same-origin Referers keep their path).
-    let path = `/dl/${target}`;
-    try {
-      const from = new URL(referer);
-      if (own.includes(from.hostname.replace(/^www\./, ""))) path = cleanPath(from.pathname);
-    } catch {
-      // no Referer, or not a URL
-    }
     record(
       env,
       ctx,
@@ -327,7 +327,7 @@ async function download(request: Request, env: Env, ctx: Ctx, now: Date, rest: s
       {
         // Release files and pages are downloads; the repository and "Coming soon" are not.
         event: resolved.event,
-        path,
+        path: page ?? `/dl/${target}`,
         target,
         referrerHost: refHost || cleanReferrerHost(referer, own),
         utmSource: utm.source,

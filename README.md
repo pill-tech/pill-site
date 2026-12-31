@@ -96,6 +96,9 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
   has not expired (`src/signature.ts`), and only a script whose SHA-256 that manifest gives, so writing to the bucket
   is not enough to move a download. The addresses in `src/targets.ts` and `DL_MAC_URL` in `wrangler.toml` are the
   fallback for when there is no such release. `LIVE_PINS=1 npm test` checks both against what is being served.
+  `/dl/ios` and `/dl/android` add the page the link was on (`STORE_SURFACES` in `src/targets.ts`, a fixed name such as
+  `pill_dev_home`) to the store's address, so App Store Connect and Play Console count installs by page. Nothing about
+  the visitor goes with it.
   When the release keys change, change `PINNED_ROOT` in `src/signature.ts` and deploy the Worker with the first release
   they sign: a release of another root is refused, and every link then uses the fallback.
   `public/assets/analytics.js` is its browser side, loaded on the landing, privacy, support, terms and integration pages (not `404.html` or the QuickBooks pages); `ops/build-flagship.mjs` stamps its `?v=` into each, and

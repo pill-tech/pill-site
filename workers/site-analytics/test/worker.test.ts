@@ -357,24 +357,61 @@ test("/dl/*: external Referer, src as a utm_source fallback, path without a Refe
   assert.equal(blob(h.points[1], 4), "");
 });
 
+const STORES = { DL_IOS_URL: "https://apps.apple.com/app/apple-store/id6851017535", DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill.app" };
+const appStore = (surface: string) => `https://apps.apple.com/app/apple-store/id6851017535?pt=130057360&ct=${surface}&mt=8`;
+const googlePlay = (surface: string) =>
+  `https://play.google.com/store/apps/details?id=dev.pill.app&referrer=utm_source%3Dpill_dev%26utm_medium%3Dwebsite%26utm_campaign%3D${surface}`;
+
 test("/dl/ios and /dl/android: outbound until their store override is set", async () => {
   const plain = harness();
   await plain.run(dl("/dl/ios"));
   await plain.run(dl("/dl/android"));
   assert.deepEqual(plain.points.map((p) => p.indexes[0]), ["outbound", "outbound"]);
-  const live = harness({ DL_IOS_URL: "https://apps.apple.com/app/id6851017535", DL_ANDROID_URL: "https://play.google.com/store/apps/details?id=dev.pill.app" });
-  // The campaign is counted here and never handed on to the store.
+  const live = harness(STORES);
+  // The visit's campaign is counted here and never handed on to the store.
   const r = await live.run(dl("/dl/ios?utm_source=x&utm_campaign=launch"));
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get("location"), "https://apps.apple.com/app/id6851017535");
+  assert.equal(r.headers.get("location"), appStore("pill_dev_direct"));
   assert.equal(blob(live.points[0], 3), "ios");
   assert.equal(blob(live.points[0], 5), "x");
   const play = await live.run(dl("/dl/android?utm_source=x&utm_campaign=launch"));
   assert.equal(play.status, 302);
-  assert.equal(play.headers.get("location"), "https://play.google.com/store/apps/details?id=dev.pill.app");
+  assert.equal(play.headers.get("location"), googlePlay("pill_dev_direct"));
   assert.equal(blob(live.points[1], 3), "android");
   assert.equal(blob(live.points[1], 5), "x");
   assert.deepEqual(live.points.map((p) => p.indexes[0]), ["download", "download"]);
+});
+
+test("/dl/ios and /dl/android tell the store the page of ours the link was on, and nothing about the visit", async () => {
+  const visit = "?ref=news.ycombinator.com&utm_source=hn&utm_medium=social&utm_campaign=launch&ct=mine&pt=1&referrer=mine";
+  for (const [referer, surface, path] of [
+    ["https://pill.dev/", "pill_dev_home", "/"],
+    ["https://pill.dev/zh/?a=b#download", "pill_dev_zh", "/zh/"],
+    ["https://www.pill.dev/zh-tw/", "pill_dev_zh_tw", "/zh-tw/"],
+    ["https://pill.dev/support/", "pill_dev_support", "/support/"],
+    ["https://pill.dev/privacy/", "pill_dev_direct", "/privacy/"],
+    // Another site's page of the same path is no page of ours.
+    ["https://github.com/zh/", "pill_dev_direct", undefined],
+    ["not a url", "pill_dev_direct", undefined],
+  ] as const) {
+    for (const [target, store] of [["ios", appStore], ["android", googlePlay]] as const) {
+      const h = harness(STORES);
+      const r = await h.run(dl(`/dl/${target}${visit}`, { Referer: referer }));
+      assert.equal(r.status, 302, referer);
+      assert.equal(r.headers.get("location"), store(surface), referer);
+      assert.equal(r.headers.get("cache-control"), "no-store");
+      // Our own row is what it always was: the page, the target and the visit's own campaign.
+      assert.equal(h.points.length, 1);
+      assert.deepEqual(h.points[0]?.blobs.slice(0, 7), ["download", path ?? `/dl/${target}`, target, "news.ycombinator.com", "hn", "social", "launch"], referer);
+      // HEAD, a bot and a prefetch are sent to the same address, uncounted.
+      for (const same of [
+        dl(`/dl/${target}`, { Referer: referer }, "HEAD"),
+        dl(`/dl/${target}`, { Referer: referer, "User-Agent": UA.googlebot }),
+        dl(`/dl/${target}`, { Referer: referer, "Sec-Purpose": "prefetch" }),
+      ]) assert.equal((await h.run(same)).headers.get("location"), store(surface), referer);
+      assert.equal(h.points.length, 1);
+    }
+  }
 });
 
 test("/dl/*: a ?ref= that is no hostname becomes utm_source, unless utm_source or src is set", async () => {
