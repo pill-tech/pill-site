@@ -1,0 +1,15 @@
+<!-- macOS is one file. Linux is six, in a native <details> that opens without script; the bare /dl/linux names no file and is never linked. -->
+<div class="files">
+  <a class="btn" {{id mac}}href="/dl/mac" data-os="mac"><svg class="os" aria-hidden="true"><use href="#apple"/></svg>{{mac}}</a>
+  <details class="pkg"{{pkg}}>
+    <summary class="btn" data-os="linux" data-track="cta:{{slot}}-linux-options"><svg class="os" aria-hidden="true"><use href="#linux"/></svg>{{linux}}<svg class="chev" aria-hidden="true"><use href="#chev"/></svg></summary>
+    <div class="pkg-panel">
+      <div class="pkg-cols">
+        {{packages}}
+      </div>
+      <p class="note">{{cpu}}</p>
+      <p class="note">{{appimage}}</p>
+      <a class="link" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="{{slot}}:github-releases">{{mirror}}<svg aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </details>
+</div>

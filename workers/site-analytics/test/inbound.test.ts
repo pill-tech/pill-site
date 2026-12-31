@@ -1,12 +1,13 @@
 // Inbound short links: src/inbound.ts on its own, wrangler.toml's routes under
 // Cloudflare's matching rules, then GET /x, /github, /via and /go end to end, and what a
-// link-preview fetcher gets instead of the redirect.
+// link-preview fetcher gets instead of the redirect. The campaigns that land on /zh/ and /zh-tw/
+// are read against those pages as they are built (public/).
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { INBOUND_LINKS, isUnfurler, resolveInbound } from "../src/inbound.ts";
+import { INBOUND_LINKS, isUnfurler, LOCALIZED_LINKS, resolveInbound } from "../src/inbound.ts";
 import type { DataPoint } from "../src/schema.ts";
 import { type Ctx, type Env, handle, type RateLimit } from "../src/worker.ts";
 import { UA } from "./fixtures.ts";
@@ -171,6 +172,167 @@ test("unknown slugs, deeper paths and bad campaigns resolve to nothing", () => {
   for (const campaign of ["launch", "v1.0_beta-2", "week1", "1.2.3", "a.b-c_d", "envoy", "php-meetup", "json-feed"]) {
     assert.equal(resolveInbound(`/x/${campaign}`, q())?.campaign, campaign, campaign);
   }
+});
+
+// ---- campaigns that land on a Chinese page ----
+
+const ZH = "https://pill.dev/zh/";
+const ZH_TW = "https://pill.dev/zh-tw/";
+// Written out here too, so an entry added, dropped or pointed elsewhere by accident fails.
+const LOCALIZED: readonly (readonly [path: string, page: string, medium: string, hash?: string])[] = [
+  ["/x/zh-cn-launch", ZH, "social"],
+  ["/x/zh-cn-demo", ZH, "social"],
+  ["/x/zh-cn-breakdown", ZH, "social"],
+  ["/x/zh-cn-contrast", ZH, "social"],
+  ["/x/zh-cn-workflow", ZH, "social"],
+  ["/github/zh-readme", ZH, "repo"],
+  ["/go/zh-cn-handoff", ZH, "campaign", "#download"],
+  ["/x/zh-tw-launch", ZH_TW, "social"],
+  ["/x/zh-tw-demo", ZH_TW, "social"],
+  ["/x/zh-tw-breakdown", ZH_TW, "social"],
+  ["/x/zh-tw-contrast", ZH_TW, "social"],
+  ["/x/zh-tw-workflow", ZH_TW, "social"],
+  ["/github/zh-tw-readme", ZH_TW, "repo"],
+  ["/go/zh-tw-handoff", ZH_TW, "campaign", "#download"],
+];
+const parts = (path: string) => path.slice(1).split("/") as [slug: string, campaign: string];
+const landsOn = ([path, page, medium, hash = ""]: (typeof LOCALIZED)[number]) => {
+  const [slug, campaign] = parts(path);
+  return `${page}?utm_source=${slug}&utm_medium=${medium}&utm_campaign=${campaign}${hash}`;
+};
+
+test("the localized links: a closed, frozen list, each a valid lowercase campaign of a real channel, to /zh/ or /zh-tw/ alone", () => {
+  assert.ok(Object.isFrozen(LOCALIZED_LINKS));
+  assert.deepEqual(Object.entries(LOCALIZED_LINKS), LOCALIZED.map(([path, page, , hash = ""]) => [path.slice(1), page + hash]));
+  for (const [key, destination] of Object.entries(LOCALIZED_LINKS)) {
+    const [slug, campaign] = key.split("/") as [string, string];
+    assert.ok(Object.hasOwn(INBOUND_LINKS, slug), key);
+    assert.match(campaign, /^[a-z0-9][a-z0-9-]{0,47}$/, key);
+    // The page is Pages' own: with a Worker route in front of it, a preview would run this Worker again.
+    assert.equal(routed(destination), false, destination);
+    // A link to one script never lands on the other.
+    assert.equal(destination.startsWith(ZH_TW), campaign.startsWith("zh-tw-"), key);
+  }
+});
+
+test("a localized link resolves to its page, on a copy: the channel's own entry never changes", () => {
+  const before = structuredClone(INBOUND_LINKS);
+  for (const entry of LOCALIZED) {
+    const [path, page, , hash = ""] = entry;
+    const [slug, campaign] = parts(path);
+    // As every campaign is: one trailing slash, any case, and the path over ?utm_campaign=.
+    for (const [given, search] of [[path], [`${path}/`], [`/${slug}/${campaign.toUpperCase()}`], [path, "utm_campaign=other&utm_source=evil"]]) {
+      const r = resolveInbound(given ?? "", q(search));
+      assert.equal(r?.location, landsOn(entry), given);
+      assert.equal(r?.path, path, given);
+      assert.equal(r?.campaign, campaign, given);
+      assert.deepEqual(r?.link, { ...INBOUND_LINKS[slug], destination: page + hash }, given);
+      assert.notEqual(r?.link, INBOUND_LINKS[slug], given);
+    }
+  }
+  assert.deepEqual(INBOUND_LINKS, before);
+  // The next request of the same channel is not touched by the last.
+  assert.equal(resolveInbound("/x/launch", q())?.link, INBOUND_LINKS.x);
+});
+
+test("anything not on the list keeps its channel's destination, and nothing in a request picks an address", () => {
+  for (const [path, search] of [
+    ["/x"],
+    ["/x/launch"],
+    ["/x/zh"],
+    ["/x/zh-cn"],
+    ["/x/zh-cn-launch2"],
+    ["/x/zh-cn-handoff"], // a real campaign, of another channel
+    ["/x/zh-readme"],
+    ["/x/zh-hk-launch"],
+    ["/github/zh-cn-launch"],
+    ["/github/zh-cn-readme"],
+    ["/via/zh-cn-launch"],
+    ["/go/zh-readme"],
+    ["/go/constructor"],
+    // Named in the query alone: that is a label, not a link we made.
+    ["/x", "utm_campaign=zh-cn-launch"],
+    ["/x/", "utm_campaign=zh-tw-launch"],
+    ["/go", "utm_campaign=zh-cn-handoff"],
+    ["/x/launch", "destination=https://pill.dev/zh/&utm_campaign=zh-cn-launch"],
+  ]) {
+    const r = resolveInbound(path ?? "", q(search));
+    assert.equal(r?.link.destination, "https://pill.dev/", `${path}?${search ?? ""}`);
+    assert.match(r?.location ?? "", /^https:\/\/pill\.dev\/\?utm_source=/, `${path}?${search ?? ""}`);
+    assert.equal(r?.link, INBOUND_LINKS[path?.split("/")[1] ?? ""], path);
+  }
+  for (const path of [
+    "/x/zh-cn-launch/more",
+    "/x//zh-cn-launch",
+    "/x/zh-cn-launch//",
+    "/x/zh-cn%2Dlaunch",
+    "/x/zh-cn-launch.",
+    "/x/zh-cn-launch.php",
+    "/x/zh-cn-launch" + "a".repeat(40),
+    "/X/zh-cn-launch",
+    "/zh/zh-cn-launch",
+  ]) {
+    assert.equal(resolveInbound(path, q()), undefined, path);
+  }
+  // The pages themselves are no short links.
+  for (const path of ["/zh/", "/zh-tw/", "/zh"]) {
+    assert.equal(resolveInbound(path, q()), undefined, path);
+    assert.equal(routed(`https://pill.dev${path}`), false, path);
+  }
+});
+
+test("a person on a localized link: 302 to the page, one inbound row under the channel and campaign", async () => {
+  const h = harness();
+  for (const entry of LOCALIZED) assertRedirect(await h.run(get(entry[0], { Referer: "https://t.co/abc123" })), landsOn(entry));
+  assert.deepEqual(h.points.map((p) => p.blobs.slice(0, 7)), LOCALIZED.map(([path, , medium]) => {
+    const [slug, campaign] = parts(path);
+    return ["inbound", path, slug, "t.co", slug, medium, campaign];
+  }));
+  assert.equal(h.passed.length, 0);
+});
+
+test("HEAD, bots and prefetches on a localized link: the same 302, not counted", async () => {
+  const h = harness();
+  for (const entry of LOCALIZED) {
+    assertRedirect(await h.run(get(entry[0], {}, "HEAD")), landsOn(entry));
+    assertRedirect(await h.run(get(entry[0], { "User-Agent": UA.googlebot })), landsOn(entry));
+    assertRedirect(await h.run(get(entry[0], { "Sec-Purpose": "prefetch" })), landsOn(entry));
+  }
+  assert.equal(h.points.length, 0);
+});
+
+test("a preview of a localized link is that page's own card, never the English one", async () => {
+  // What Pages serves: the two pages as they are built, and the English home page.
+  const page = (f: string) => readFileSync(new URL(`../../../public/${f}`, import.meta.url), "utf8");
+  const built: Record<string, string> = { "/": page("index.html"), "/zh/": page("zh/index.html"), "/zh-tw/": page("zh-tw/index.html") };
+  const h = harness({}, async (request) => {
+    const html = built[new URL(request.url).pathname];
+    if (!html) return notFound();
+    return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" } });
+  });
+  for (const ua of [UNFURLERS.Twitterbot, UNFURLERS.TelegramBot, UNFURLERS.Discordbot, UNFURLERS.iMessage]) {
+    for (const [path, page_] of LOCALIZED) {
+      const r = await h.run(get(path, { "User-Agent": ua ?? "" }));
+      assert.equal(r.status, 200, path);
+      assert.equal(r.headers.get("x-robots-tag"), null, path);
+      assert.equal(new URL(h.passed.at(-1)?.url ?? "").pathname, new URL(page_).pathname, path);
+      const html = await r.text();
+      const [lang, locale] = page_ === ZH ? ["zh-CN", "zh_CN"] : ["zh-TW", "zh_TW"];
+      for (const tag of [`<html lang="${lang}">`, `<link rel="canonical" href="${page_}">`, `<meta property="og:url" content="${page_}">`, `<meta property="og:locale" content="${locale}">`]) {
+        assert.ok(html.includes(tag), `${path}: ${tag}`);
+      }
+    }
+  }
+  const english = await h.run(get("/x/launch", { "User-Agent": "Twitterbot/1.0" }));
+  assert.ok((await english.text()).includes('<html lang="en">'));
+  assert.equal(h.passed.at(-1)?.url, "https://pill.dev/");
+  assert.equal(h.points.length, 0);
+});
+
+test("a localized page that is not up yet: a preview gets the 302 to it, as any failed preview does", async () => {
+  const h = harness();
+  for (const entry of LOCALIZED) assertRedirect(await h.run(get(entry[0], { "User-Agent": "Twitterbot/1.0" })), landsOn(entry));
+  assert.equal(h.points.length, 0);
 });
 
 // ---- wrangler.toml routes, as Cloudflare matches them ----

@@ -1,0 +1,14 @@
+<!-- The app for a phone, for someone whose hub is running already. Two badges, each its store's own artwork (build-flagship.mjs BADGES), Apple's first, and
+     under them what has to be there first. On a phone or a tablet this comes before anything else in the hero, with its own badge alone, what it says
+     about the app at length, and on Android the other ways to get it: Google Play cannot be reached from everywhere. What to check before installing
+     from those stands after the link to a computer (_page.html), so the two ways to begin stay together in the first window. -->
+<div class="phone">
+  <p class="ask">{{hubLead}}</p>
+  <div class="dl-stores">
+    {{iosBadge}}
+    {{androidBadge}}
+  </div>
+  <p class="dl-pair">{{pairFirst}}</p>
+  {{>others hero}}
+  <p class="note">{{phoneNote}}</p>
+</div>

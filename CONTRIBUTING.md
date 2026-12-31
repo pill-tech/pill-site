@@ -27,6 +27,7 @@ node --test ops/tests/integrations.test.mjs
 node --test ops/tests/use-cases.test.mjs
 node --test ops/tests/compare.test.mjs
 node --test ops/tests/architecture.test.mjs
+node --test ops/tests/zh.test.mjs
 
 # Workers (each folder on its own)
 cd workers/site-analytics && npm ci && npm run typecheck && npm test && npx wrangler deploy --dry-run
@@ -50,6 +51,7 @@ out and the footer, per device) after a change to any of those,
 change to those, `ops/tests/e2e/use-cases.mjs` (the `/use-cases/` pages and `/support/` links)
 and `ops/tests/e2e/compare.mjs` (the `/compare/` pages and `/support/` links) after a change to
 those, `ops/tests/e2e/architecture.mjs` (the `/architecture/` essay) after a change to that page,
+`ops/tests/e2e/zh.mjs` (`/zh/` and `/zh-tw/`, per device) after a change to those,
 `ops/growth-dashboard/e2e/browser_e2e.mjs` after a change to the dashboard, and
 `ops/growth-dashboard/e2e/view_e2e.mjs` after a change to the Growth View (it needs a checkout
 of `pill-tech/pill`). Each file's first lines say how. None reaches the live site or sends an

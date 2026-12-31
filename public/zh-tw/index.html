@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Pill：讓每個專案的多個代理共用上下文與收件匣</title>
+<meta name="description" content="開源、本機優先的多代理工作區，支援 macOS 與 Linux。同一專案的多個代理共用記憶、知識庫與留言板，在收件匣統一核准 PR Diff，無應用遙測。">
+<link rel="canonical" href="https://pill.dev/zh-tw/">
+<link rel="alternate" hreflang="zh-Hans" href="https://pill.dev/zh/">
+<link rel="alternate" hreflang="zh-Hant" href="https://pill.dev/zh-tw/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/zh-tw/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:title" content="Pill：每個專案一套共用上下文的多代理工作區">
+<meta property="og:description" content="開源、本機優先的多代理工作區，支援 macOS 與 Linux。同一專案的多個代理共用記憶、知識庫與留言板，在收件匣統一核准 PR Diff，無應用遙測。">
+<meta property="og:image" content="https://pill.dev/assets/zh-tw/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="一個專案，一套共用上下文。Pill 繁體中文介面裡，「PR 審查」代理已讀取知識庫和留言板上的更新，並核對 PR #218 的 Diff：tax_rate 從小數點後兩位改為四位。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Pill：每個專案一套共用上下文的多代理工作區">
+<meta name="twitter:description" content="開源、本機優先的多代理工作區，支援 macOS 與 Linux。同一專案的多個代理共用記憶、知識庫與留言板，在收件匣統一核准 PR Diff，無應用遙測。">
+<meta name="twitter:image" content="https://pill.dev/assets/zh-tw/og.png">
+<meta name="twitter:image:alt" content="一個專案，一套共用上下文。Pill 繁體中文介面裡，「PR 審查」代理已讀取知識庫和留言板上的更新，並核對 PR #218 的 Diff：tax_rate 從小數點後兩位改為四位。">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/assets/zh.js?v=cea4c84b"></script>
+<link rel="stylesheet" href="/assets/zh.css?v=830d419a">
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f4f1" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://pill.dev/zh-tw/",
+      "url": "https://pill.dev/zh-tw/",
+      "name": "Pill：讓每個專案的多個代理共用上下文與收件匣",
+      "description": "開源、本機優先的多代理工作區，支援 macOS 與 Linux。同一專案的多個代理共用記憶、知識庫與留言板，在收件匣統一核准 PR Diff，無應用遙測。",
+      "inLanguage": "zh-TW",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "about": {
+        "@id": "https://pill.dev/zh-tw/#software"
+      },
+      "breadcrumb": {
+        "@id": "https://pill.dev/zh-tw/#breadcrumb"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://pill.dev/zh-tw/#software",
+      "name": "Pill",
+      "description": "開源、本機優先的多代理工作區，支援 macOS 與 Linux。同一專案的多個代理共用記憶、知識庫與留言板，在收件匣統一核准 PR Diff，無應用遙測。",
+      "url": "https://pill.dev/zh-tw/",
+      "inLanguage": "zh-TW",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "macOS, Linux",
+      "license": "https://opensource.org/licenses/MIT",
+      "downloadUrl": "https://pill.dev/zh-tw/#download",
+      "image": "https://pill.dev/assets/zh-tw/og.png",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/zh-tw/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Pill",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "繁體中文",
+          "item": "https://pill.dev/zh-tw/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-zh">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" class="icons">
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v9q0 2 2 2"/></symbol>
+  <symbol id="apple" viewBox="2 2.5 19.2 19.2"><path d="M16.365 12.64c-.02-2.09 1.71-3.1 1.79-3.15-.98-1.43-2.5-1.62-3.04-1.64-1.29-.13-2.53.76-3.19.76-.66 0-1.68-.74-2.76-.72-1.42.02-2.73.83-3.46 2.1-1.48 2.57-.38 6.38 1.06 8.46.7 1.02 1.54 2.16 2.64 2.12 1.06-.04 1.46-.68 2.74-.68 1.28 0 1.64.68 2.76.66 1.14-.02 1.86-1.04 2.56-2.06.81-1.18 1.14-2.32 1.16-2.38-.03-.01-2.23-.86-2.26-3.47zM14.28 6.53c.59-.71.98-1.7.87-2.69-.85.03-1.88.57-2.48 1.28-.54.63-1.02 1.64-.89 2.6.95.07 1.91-.48 2.5-1.19z"/></symbol>
+  <symbol id="linux" viewBox="0 0 24 24"><path d="M12 1.6C14.3 1.6 15.6 3.4 15.6 5.6C15.6 6.9 15.9 7.9 16.6 8.9C18.1 11 19.6 13 19.6 15.6C19.6 17.6 18.8 19 17.6 19.9C16.4 20.8 14.4 21.2 12 21.2C9.6 21.2 7.6 20.8 6.4 19.9C5.2 19 4.4 17.6 4.4 15.6C4.4 13 5.9 11 7.4 8.9C8.1 7.9 8.4 6.9 8.4 5.6C8.4 3.4 9.7 1.6 12 1.6ZM4.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM12.6 21.3a3.4 1.5 0 1 1 6.8 0a3.4 1.5 0 1 1-6.8 0ZM8.4 15.2a3.6 5 0 1 0 7.2 0a3.6 5 0 1 0-7.2 0ZM9.45 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM12.25 5.4a1.15 1.5 0 1 0 2.3 0a1.15 1.5 0 1 0-2.3 0ZM10.1 7.8a1.9 .95 0 1 0 3.8 0a1.9 .95 0 1 0-3.8 0Z"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V3.4M7.8 7.4 12 3.2l4.2 4.2M8 11H6.4A2.4 2.4 0 0 0 4 13.4v5.2A2.4 2.4 0 0 0 6.4 21h11.2a2.4 2.4 0 0 0 2.4-2.4v-5.2a2.4 2.4 0 0 0-2.4-2.4H16"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+</svg>
+<a class="skip" href="#main">跳至主要內容</a>
+<header class="top">
+  <a class="brand" href="/zh-tw/" aria-label="pill.dev 繁體中文首頁"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <div class="sheet" id="sheet">
+    <nav aria-label="主導覽" id="nav">
+      <a href="#workflow">工作流程</a>
+      <a href="#download">安裝</a>
+      <a href="#privacy">隱私與安全</a>
+      <a href="https://github.com/pill-tech/pill" data-outbound="header:github">GitHub</a>
+    </nav>
+    <nav class="langs" aria-label="語言切換"><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/zh-tw/" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">繁體中文</a><a href="/" hreflang="en" lang="en">English</a></nav>
+  </div>
+  <div class="tools">
+    <a class="get" href="#download" data-track="cta:header-download">下載</a>
+    <button class="icon js" id="theme" type="button" aria-label="切換外觀">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="sheet" aria-label="選單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+<main id="main">
+  <section class="wrap hero" aria-labelledby="title">
+    <h1 id="title"><span class="ph">一個專案，</span><span class="ph">一套共用上下文。</span></h1>
+    <p class="lead">在 macOS 或 Linux 上執行本機中樞，讓同一專案的多個代理平行協作、自動修正 PR Diff，並送進收件匣等你核准。介面原生支援繁體中文，提示詞可自由使用中文、英文或<span class="nb">中英混寫。</span></p>
+    <div class="act">
+      <div class="away" data-slot="hero" data-url="https://pill.dev/go/zh-tw-handoff" data-ok="已複製，貼到你的 Mac 或 Linux 電腦開啟。" data-denied="無法複製，請選取下方連結。" data-title="Pill（macOS / Linux）" data-text="在 Mac 或 Linux 電腦上下載 Pill">
+  <p class="ask for-any">請在 Mac 或 Linux 電腦上安裝 <span class="nm" translate="no">Pill</span>。</p>
+  <p class="ask for-phone"><span class="cl">還<span class="nb">沒有中樞？</span></span><span class="cl">把電腦端安裝連結傳到你的 Mac 或 Linux：</span></p>
+  <div class="away-row">
+    <button class="btn away-copy" type="button" data-done="已複製"><svg aria-hidden="true"><use href="#link"/></svg><span>複製電腦端安裝連結</span></button>
+    <button class="btn away-share" type="button" data-track="cta:hero-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>分享</span></button>
+  </div>
+  <p class="say" role="status" aria-live="polite"></p>
+  <input class="away-url" type="text" value="https://pill.dev/go/zh-tw-handoff" aria-label="電腦端安裝連結" readonly hidden><button class="link more" type="button" aria-expanded="false" aria-controls="files-hero">仍要查看 macOS 與 Linux 安裝檔<svg class="chev" aria-hidden="true"><use href="#chev"/></svg></button>
+</div>
+      <div class="files-in" id="files-hero">
+        <div class="files">
+  <a class="btn" id="hero-mac" href="/dl/mac" data-os="mac"><svg class="os" aria-hidden="true"><use href="#apple"/></svg>下載 macOS 版</a>
+  <details class="pkg">
+    <summary class="btn" data-os="linux" data-track="cta:hero-linux-options"><svg class="os" aria-hidden="true"><use href="#linux"/></svg>選擇 Linux 套件<svg class="chev" aria-hidden="true"><use href="#chev"/></svg></summary>
+    <div class="pkg-panel">
+      <div class="pkg-cols">
+        <div class="pkg-arch" role="group" aria-labelledby="hero-linux-x64-h"><p class="pkg-h" id="hero-linux-x64-h">Intel / AMD 64 位元</p><a class="pkg-file" id="hero-linux-x64-deb" href="/dl/linux-x64-deb" aria-label="Ubuntu / Debian (.deb)，Intel / AMD 64 位元"><span>Ubuntu / Debian <span>(.deb)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" id="hero-linux-x64-rpm" href="/dl/linux-x64-rpm" aria-label="Fedora / RHEL (.rpm)，Intel / AMD 64 位元"><span>Fedora / RHEL <span>(.rpm)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" id="hero-linux-x64-appimage" href="/dl/linux-x64-appimage" aria-label="AppImage，Intel / AMD 64 位元"><span>AppImage</span><svg aria-hidden="true"><use href="#down"/></svg></a></div><div class="pkg-arch" role="group" aria-labelledby="hero-linux-arm64-h"><p class="pkg-h" id="hero-linux-arm64-h">ARM64</p><a class="pkg-file" id="hero-linux-arm64-deb" href="/dl/linux-arm64-deb" aria-label="Ubuntu / Debian (.deb)，ARM64"><span>Ubuntu / Debian <span>(.deb)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" id="hero-linux-arm64-rpm" href="/dl/linux-arm64-rpm" aria-label="Fedora / RHEL (.rpm)，ARM64"><span>Fedora / RHEL <span>(.rpm)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" id="hero-linux-arm64-appimage" href="/dl/linux-arm64-appimage" aria-label="AppImage，ARM64"><span>AppImage</span><svg aria-hidden="true"><use href="#down"/></svg></a></div>
+      </div>
+      <p class="note"><span class="cl">執行 <code translate="no">uname -m</code> 確認架構：</span><span class="cl"><code translate="no">x86_64</code> 選 Intel / AMD 64 位元，</span><span class="cl"><code translate="no">aarch64</code> 或 <code translate="no">arm64</code> 選 ARM64。</span></p>
+      <p class="note"><span class="cl">AppImage 執行前須先加上執行權限：</span><span class="cl"><code translate="no">chmod +x ./Pill-*.AppImage</code></span></p>
+      <a class="link" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="hero:github-releases">GitHub Releases 鏡像<svg aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </details>
+</div>
+        <p class="note mac-only"><span class="cl">通用 .dmg（Apple Silicon 與 Intel）。</span><span class="cl">開啟後將 <span class="nm" translate="no">Pill</span> 拖進「應用程式」資料夾。</span></p>
+      </div>
+      <p class="note verify" id="hero-verify"><span class="cl">若透過 <span class="nb">F-Droid</span> 或 APK 安裝，</span><span class="cl">請先於該頁核對套件庫指紋與 <span class="nb">SHA-256 校驗碼</span>；</span><span class="cl"><span class="nb">F-Droid</span> 版本不含<span class="nb">推播通知。</span></span></p>
+      <noscript><p class="note plain"><span class="cl">目前裝置無法<span class="nb">直接安裝？</span></span><span class="cl">請在 Mac 或 Linux 電腦上開啟 <b>pill.dev/go/zh-tw-handoff</b>。</span></p></noscript>
+      <div class="phone">
+  <p class="ask">已在 Mac 或 Linux 上執行中樞？</p>
+  <div class="dl-stores">
+    <a class="dl-store for-ios" id="hero-ios" href="/dl/ios" aria-label="前往 App Store 下載 Pill（iPhone 與 iPad）"><img src="/assets/badge-app-store.svg" alt="前往 App Store 下載" width="120" height="40"></a>
+    <a class="dl-store for-android" id="hero-android" href="/dl/android" aria-label="前往 Google Play 下載 Pill（Android）"><img src="/assets/badge-google-play.svg" alt="前往 Google Play 下載" width="135" height="40"></a>
+  </div>
+  <p class="dl-pair"><span>先在 Mac 或 Linux 上安裝 <span class="nm" translate="no">Pill</span>，</span><span>再配對行動版 App。</span></p>
+  <div class="others" role="group" aria-labelledby="hero-others">
+  <p id="hero-others">Google Play 以外的下載方式</p>
+  <div><a href="https://fdroid.pill.dev/" data-outbound="download:fdroid-zh-tw" aria-describedby="hero-verify">官方 F-Droid 套件庫 / APK</a> <a href="https://global.app.mi.com/details?id=dev.pill.app" data-outbound="download:getapps-zh-tw">Xiaomi GetApps</a></div>
+</div>
+  <p class="note"><span class="cl">先在 Mac 或 Linux 上安裝並執行中樞，</span><span class="cl">再配對使用；</span><span class="cl">行動版 App 本身不<span class="nb">執行代理。</span></span></p>
+</div>
+      <p class="account"><span class="cl">接上你現有的模型帳號或 API Key，</span><span class="cl">一個<span class="nb">就能開始。</span></span></p>
+    </div>
+    <p class="facts"><span>開源 MIT</span><span class="sep" aria-hidden="true">/</span><span>本機自託管</span><span class="sep" aria-hidden="true">/</span><span>macOS 與 Linux</span></p>
+    <div class="shots">
+      <figure class="shot-d"><img class="shot on-dark" src="/assets/zh-tw/s02-desktop-dark.webp" width="1440" height="900" alt="Pill 繁體中文桌機端介面：帳單匯出服務專案左側欄收件匣顯示單色計數 1；中間「後端實作」對話串含已完成的「PR 審查」協作卡片，右側「PR 審查」對話串呈現更新後的 PR #218 Diff 與等待核准的請求。" loading="lazy" decoding="async"><img class="shot on-light" src="/assets/zh-tw/s02-desktop-light.webp" width="1440" height="900" alt="Pill 繁體中文桌機端介面：帳單匯出服務專案左側欄收件匣顯示單色計數 1；中間「後端實作」對話串含已完成的「PR 審查」協作卡片，右側「PR 審查」對話串呈現更新後的 PR #218 Diff 與等待核准的請求。" loading="lazy" decoding="async"><figcaption><span class="cl">桌機端：</span><span class="cl">同一專案內雙對話串同步規格變更，</span><span class="cl">自動修正 PR Diff 並送進收件匣<span class="nb">等待核准。</span></span></figcaption></figure>
+      <figure class="shot-m"><img class="shot on-dark" src="/assets/zh-tw/s04-mobile-dark.webp" width="390" height="844" alt="Pill 繁體中文手機收件匣介面：顯示單筆等待核准的請求卡片與 PR Diff 摘要，頂部提供延後時鐘圖示，底部提供核准、拒絕與用文字回答操作。" loading="lazy" decoding="sync"><img class="shot on-light" src="/assets/zh-tw/s04-mobile-light.webp" width="390" height="844" alt="Pill 繁體中文手機收件匣介面：顯示單筆等待核准的請求卡片與 PR Diff 摘要，頂部提供延後時鐘圖示，底部提供核准、拒絕與用文字回答操作。" loading="lazy" decoding="sync"><figcaption><span class="cl">行動端配對：</span><span class="cl">在手機收件匣查看 Diff 摘要，</span><span class="cl">直接核准<span class="nb">或先延後。</span></span></figcaption></figure>
+      <details class="shot-more"><summary class="link">查看桌機端完整介面<svg class="chev" aria-hidden="true"><use href="#chev"/></svg></summary><figure><img class="shot on-dark" src="/assets/zh-tw/s02-desktop-dark.webp" width="1440" height="900" alt="Pill 繁體中文桌機端介面：帳單匯出服務專案左側欄收件匣顯示單色計數 1；中間「後端實作」對話串含已完成的「PR 審查」協作卡片，右側「PR 審查」對話串呈現更新後的 PR #218 Diff 與等待核准的請求。" loading="lazy" decoding="async"><img class="shot on-light" src="/assets/zh-tw/s02-desktop-light.webp" width="1440" height="900" alt="Pill 繁體中文桌機端介面：帳單匯出服務專案左側欄收件匣顯示單色計數 1；中間「後端實作」對話串含已完成的「PR 審查」協作卡片，右側「PR 審查」對話串呈現更新後的 PR #218 Diff 與等待核准的請求。" loading="lazy" decoding="async"><figcaption><span class="cl">桌機端：</span><span class="cl">同一專案內雙對話串同步規格變更，</span><span class="cl">自動修正 PR Diff 並送進收件匣<span class="nb">等待核准。</span></span></figcaption></figure></details>
+    </div>
+  </section>
+
+  <section class="wrap block" id="workflow" aria-labelledby="flow">
+    <h2 id="flow"><span class="ph">改一次規格，</span><span class="ph">不必逐個視窗傳話</span></h2>
+    <svg class="lane across" viewBox="0 0 1260 180" aria-hidden="true"><path class="q" d="M66 60h.01M90 60h.01M112 120H542M606 60H924"/><path class="i d4" d="M146 60h.01"/><path class="i d4" d="M170 60h.01"/><path class="i d4" d="M194 60h.01"/><path class="i d4" d="M218 60h.01"/><path class="i run" pathLength="1" d="M250 60H512C584 60 568 120 640 120H874C936 120 922 90 984 90H1012"/><rect class="dock" x="1044" y="50" width="166" height="80" rx="40"/><path class="dose" d="M1084 90H1120"/></svg>
+    <svg class="lane short" viewBox="0 0 630 180" aria-hidden="true"><path class="q" d="M50 60h.01M74 60h.01M66 120H232M330 60H420"/><path class="i d4" d="M114 60h.01"/><path class="i d4" d="M138 60h.01"/><path class="i d4" d="M162 60h.01"/><path class="i d4" d="M186 60h.01"/><path class="i run" pathLength="1" d="M216 60H232C296 60 282 120 346 120H358C412 120 398 90 446 90H452"/><rect class="dock" x="480" y="50" width="116" height="80" rx="40"/><path class="dose" d="M518 90H538"/></svg>
+    <div class="flow">
+      <ol class="beats">
+        <li class="beat"><div class="say-it"><h3><span><span class="ph">同一專案</span><span class="ph">共用上下文</span></span></h3><p>在「後端實作」對話串裡把 <code translate="no">tax_rate</code> 精度從 2 位改成 4 位，變更會直接寫入當前專案的知識庫與留言板。每個專案彼此隔離，不與其他專案混<span class="nb">用上下文。</span></p></div></li>
+        <li class="beat"><div class="say-it"><h3><span><span class="ph">平行代理</span><span class="ph">自動修正 PR Diff</span></span></h3><p>旁邊的「PR 審查」對話串不需你重新貼上規格，直接讀取新規範並依小數點後四位核對交付成果與 PR Diff；完成後在主對話串顯示「已完成」狀態，相關討論可在獨立的代理動<span class="nb">態頁查看。</span></p></div><div class="proof"><div class="at-wide"><img class="shot on-dark" src="/assets/zh-tw/s02-diff-dark.webp" width="444" height="400" alt="Pill 繁體中文 PR #218 Diff 細節：export.py 將 tax_rate 從 .2f 改為 .4f。" loading="lazy" decoding="sync"><img class="shot on-light" src="/assets/zh-tw/s02-diff-light.webp" width="444" height="400" alt="Pill 繁體中文 PR #218 Diff 細節：export.py 將 tax_rate 從 .2f 改為 .4f。" loading="lazy" decoding="sync"></div><div class="at-narrow"><img class="shot on-dark" src="/assets/zh-tw/s02-diff-narrow-dark.webp" width="334" height="162" alt="Pill 繁體中文 PR #218 Diff 細節：export.py 將 tax_rate 從 .2f 改為 .4f。" loading="lazy" decoding="sync"><img class="shot on-light" src="/assets/zh-tw/s02-diff-narrow-light.webp" width="334" height="162" alt="Pill 繁體中文 PR #218 Diff 細節：export.py 將 tax_rate 從 .2f 改為 .4f。" loading="lazy" decoding="sync"></div></div></li>
+        <li class="beat"><div class="say-it"><h3><span><span class="ph">收件匣</span><span class="ph">統一核准或延後</span></span></h3><p>高風險改動不會靜默執行。需要決定的事項會以結構化請求進入收件匣，標明是否影響進度；你可以直接核准、拒絕，或先延<span class="nb">後再處理。</span></p></div><div class="proof"><img class="shot on-dark" src="/assets/zh-tw/s03-ask-dark.webp" width="444" height="400" alt="Pill 繁體中文桌機端收件匣請求內容：合併 PR #218 等待核准，列出原因、tax_rate 從 .2f 改為 .4f 的 Diff 摘要與復原方式。" loading="lazy" decoding="sync"><img class="shot on-light" src="/assets/zh-tw/s03-ask-light.webp" width="444" height="400" alt="Pill 繁體中文桌機端收件匣請求內容：合併 PR #218 等待核准，列出原因、tax_rate 從 .2f 改為 .4f 的 Diff 摘要與復原方式。" loading="lazy" decoding="sync"></div></li>
+      </ol>
+      <div class="reply"><h3><span class="ph">繁中介面，</span><span class="ph">回覆語言不鎖死</span></h3><p>在「設定 → 語言」切換原生繁體中文後，代理仍會依你的輸入語言自然回覆。中文看選單、英文寫 commit 或中英混寫除錯，都能<span class="nb">順手對答。</span></p></div>
+    </div>
+  </section>
+
+  <section class="field block" id="download" aria-labelledby="get">
+    <div class="wrap">
+      <div class="dl-head"><h2 id="get" tabindex="-1">下載 <span class="nm" translate="no">Pill</span></h2><p class="facts"><span>免費</span><span class="sep" aria-hidden="true">/</span><span>開源 MIT</span><span class="sep" aria-hidden="true">/</span><span>自託管</span></p></div>
+      <div class="dl">
+        <div class="dl-app" id="desktop-downloads">
+          <div class="away" data-slot="download" data-url="https://pill.dev/go/zh-tw-handoff" data-ok="已複製，貼到你的 Mac 或 Linux 電腦開啟。" data-denied="無法複製，請選取下方連結。" data-title="Pill（macOS / Linux）" data-text="在 Mac 或 Linux 電腦上下載 Pill">
+  <p class="ask for-any">請在 Mac 或 Linux 電腦上安裝 <span class="nm" translate="no">Pill</span>。</p>
+  <p class="ask for-phone"><span class="cl">還<span class="nb">沒有中樞？</span></span><span class="cl">把電腦端安裝連結傳到你的 Mac 或 Linux：</span></p>
+  <div class="away-row">
+    <button class="btn away-copy" type="button" data-done="已複製"><svg aria-hidden="true"><use href="#link"/></svg><span>複製電腦端安裝連結</span></button>
+    <button class="btn away-share" type="button" data-track="cta:download-share-link" hidden><svg aria-hidden="true"><use href="#share"/></svg><span>分享</span></button>
+  </div>
+  <p class="say" role="status" aria-live="polite"></p>
+  <input class="away-url" type="text" value="https://pill.dev/go/zh-tw-handoff" aria-label="電腦端安裝連結" readonly hidden>
+</div>
+          <div class="files">
+  <a class="btn" href="/dl/mac" data-os="mac"><svg class="os" aria-hidden="true"><use href="#apple"/></svg>下載 macOS 版</a>
+  <details class="pkg" id="linux-packages">
+    <summary class="btn" data-os="linux" data-track="cta:download-linux-options"><svg class="os" aria-hidden="true"><use href="#linux"/></svg>選擇 Linux 套件<svg class="chev" aria-hidden="true"><use href="#chev"/></svg></summary>
+    <div class="pkg-panel">
+      <div class="pkg-cols">
+        <div class="pkg-arch" role="group" aria-labelledby="download-linux-x64-h"><p class="pkg-h" id="download-linux-x64-h">Intel / AMD 64 位元</p><a class="pkg-file" href="/dl/linux-x64-deb" aria-label="Ubuntu / Debian (.deb)，Intel / AMD 64 位元"><span>Ubuntu / Debian <span>(.deb)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" href="/dl/linux-x64-rpm" aria-label="Fedora / RHEL (.rpm)，Intel / AMD 64 位元"><span>Fedora / RHEL <span>(.rpm)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" href="/dl/linux-x64-appimage" aria-label="AppImage，Intel / AMD 64 位元"><span>AppImage</span><svg aria-hidden="true"><use href="#down"/></svg></a></div><div class="pkg-arch" role="group" aria-labelledby="download-linux-arm64-h"><p class="pkg-h" id="download-linux-arm64-h">ARM64</p><a class="pkg-file" href="/dl/linux-arm64-deb" aria-label="Ubuntu / Debian (.deb)，ARM64"><span>Ubuntu / Debian <span>(.deb)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" href="/dl/linux-arm64-rpm" aria-label="Fedora / RHEL (.rpm)，ARM64"><span>Fedora / RHEL <span>(.rpm)</span></span><svg aria-hidden="true"><use href="#down"/></svg></a><a class="pkg-file" href="/dl/linux-arm64-appimage" aria-label="AppImage，ARM64"><span>AppImage</span><svg aria-hidden="true"><use href="#down"/></svg></a></div>
+      </div>
+      <p class="note"><span class="cl">執行 <code translate="no">uname -m</code> 確認架構：</span><span class="cl"><code translate="no">x86_64</code> 選 Intel / AMD 64 位元，</span><span class="cl"><code translate="no">aarch64</code> 或 <code translate="no">arm64</code> 選 ARM64。</span></p>
+      <p class="note"><span class="cl">AppImage 執行前須先加上執行權限：</span><span class="cl"><code translate="no">chmod +x ./Pill-*.AppImage</code></span></p>
+      <a class="link" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="download:github-releases">GitHub Releases 鏡像<svg aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </details>
+</div>
+          <p class="note"><span class="cl">通用 .dmg（Apple Silicon 與 Intel）。</span><span class="cl">開啟後將 <span class="nm" translate="no">Pill</span> 拖進「應用程式」資料夾。</span></p>
+          <div class="cmd" data-cmd="brew" data-ok="已複製 Homebrew 指令。" data-denied="無法複製，請手動選取並複製指令。">
+  <code translate="no" tabindex="-1"><span class="nb">brew</span> <span class="nb">install</span> <span class="nb">--cask</span> <span class="nb">pill-tech/tap/pill</span></code>
+  <button class="cmd-copy js" type="button" data-done="已複製"><svg aria-hidden="true"><use href="#copy"/></svg><span>複製 Homebrew 指令</span></button>
+  <p class="say" role="status" aria-live="polite"></p>
+</div>
+          <a class="link" href="https://github.com/pill-tech/pill/releases/latest" data-outbound="download:github-releases">GitHub Releases 鏡像<svg aria-hidden="true"><use href="#out"/></svg></a>
+          <noscript><p class="note plain"><span class="cl">目前裝置無法<span class="nb">直接安裝？</span></span><span class="cl">請在 Mac 或 Linux 電腦上開啟 <b>pill.dev/go/zh-tw-handoff</b>。</span></p></noscript>
+        </div>
+        <section class="dl-cli" aria-labelledby="cli">
+          <h3 id="cli">透過終端機安裝</h3>
+          <div class="cmd" data-cmd="cli" data-ok="已複製指令。" data-denied="無法複製，請手動選取並複製指令。">
+  <code translate="no" tabindex="-1"><span class="nb">curl</span> <span class="nb">--proto</span> <span class="nb">'=https'</span> <span class="nb">--tlsv1.2</span> <span class="nb">-fsSL</span> <span class="nb">https://pill.dev/install.sh</span> <span class="nb">| bash</span></code>
+  <button class="cmd-copy js" type="button" data-done="已複製"><svg aria-hidden="true"><use href="#copy"/></svg><span>複製指令</span></button>
+  <p class="say" role="status" aria-live="polite"></p>
+</div>
+          <p class="note"><span class="cl">執行後可選擇桌機應用、</span><span class="cl">常駐中樞或加入現有中樞；</span><span class="cl">加上 <code translate="no">-s -- --hub</code> 可直接設定為背景<span class="nb">常駐服務。</span></span></p>
+          <a class="link" href="/install.sh" data-track="cta:download-read-sh">查看安裝指令碼</a>
+        </section>
+        <div class="dl-phone">
+          <div class="dl-lead"><p class="ask">已在 Mac 或 Linux 上執行中樞？</p><p class="note"><span class="cl">先在 Mac 或 Linux 上安裝並執行中樞，</span><span class="cl">再配對使用；</span><span class="cl">行動版 App 本身不<span class="nb">執行代理。</span></span></p></div>
+          <section class="dl-ios" aria-labelledby="ios">
+            <h3 id="ios">iPhone 與 iPad 配對用戶端</h3>
+            <div class="dl-stores"><a class="dl-store for-ios" href="/dl/ios" aria-label="前往 App Store 下載 Pill（iPhone 與 iPad）"><img src="/assets/badge-app-store.svg" alt="前往 App Store 下載" width="120" height="40"></a></div>
+          </section>
+          <section class="dl-android" aria-labelledby="android">
+            <h3 id="android">Android 配對用戶端</h3>
+            <div class="dl-stores"><a class="dl-store for-android" href="/dl/android" aria-label="前往 Google Play 下載 Pill（Android）"><img src="/assets/badge-google-play.svg" alt="前往 Google Play 下載" width="135" height="40"></a></div>
+            <div class="others" role="group" aria-labelledby="download-others">
+  <p id="download-others">Google Play 以外的下載方式</p>
+  <div><a href="https://fdroid.pill.dev/" data-outbound="download:fdroid-zh-tw" aria-describedby="download-verify">官方 F-Droid 套件庫 / APK</a> <a href="https://global.app.mi.com/details?id=dev.pill.app" data-outbound="download:getapps-zh-tw">Xiaomi GetApps</a></div>
+</div>
+            <p class="note" id="download-verify"><span class="cl">若透過 <span class="nb">F-Droid</span> 或 APK 安裝，</span><span class="cl">請先於該頁核對套件庫指紋與 <span class="nb">SHA-256 校驗碼</span>；</span><span class="cl"><span class="nb">F-Droid</span> 版本不含<span class="nb">推播通知。</span></span></p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap block privacy" id="privacy" aria-labelledby="yours">
+    <h2 id="yours"><span class="ph">本機執行，</span><span class="ph">邊界透明</span></h2>
+    <dl><div><dt>自託管中樞與專案隔離</dt><dd>對話串紀錄、專案記憶、知識庫與交付成果留在你的機器上，不同專案互不混用。敏感金鑰密封在保險庫（keys.db）中，不<span class="nb">寫入對話。</span></dd></div><div><dt>零應用遙測</dt><dd>應用程式內無統計 SDK、無當機回報。預設僅檢查自身與已安裝引擎 CLI 的更新，並按需求下載隔離 VM 等<span class="nb">必要元件。</span></dd></div><div><dt>所選模型商接收提示詞</dt><dd>你送給代理的提示詞與上下文會傳送至你設定的模型服務商或 API 端點。<span class="nm" translate="no">Pill</span> 不內含免費模型額度，也不承諾離線<span class="nb">本機推論。</span></dd></div><div><dt>可核驗的網路清單</dt><dd>完整對外網路清單公開於 <a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md" data-outbound="privacy:security">SECURITY.md (English)</a>。本網站僅採用無 Cookie 的隱私保護統計，不追蹤<span class="nb">個人身分。</span></dd></div></dl>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a class="brand" href="/zh-tw/" aria-label="pill.dev 繁體中文首頁"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+    <nav aria-label="頁尾導覽">
+      <div>
+        <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+        <a href="https://github.com/pill-tech/pill/releases/latest" data-outbound="footer:github-releases">Releases</a>
+        <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord (English)</a>
+        <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+      </div>
+      <div>
+        <a href="/integrations/">整合目錄 (English)</a>
+        <a href="/support/" data-track="cta:footer-support">支援 (English)</a>
+        <a href="/privacy/">隱私權政策 (English)</a>
+        <a href="/terms/">使用條款 (English)</a>
+        <a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md" data-outbound="footer:security">安全清單 SECURITY.md (English)</a>
+      </div>
+      <div class="langs"><a href="/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/zh-tw/" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">繁體中文</a><a href="/" hreflang="en" lang="en">English</a></div>
+    </nav>
+    <a class="link ft-get" href="#download" data-track="cta:footer-download">下載 <span class="nm" translate="no">Pill</span></a>
+    <div class="ft-base">
+      <div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Google Play 以外的下載方式</span> <span><a href="https://fdroid.pill.dev/" data-outbound="footer:fdroid">F-Droid</a> <a href="https://global.app.mi.com/details?id=dev.pill.app" data-outbound="footer:getapps">Xiaomi GetApps</a></span></div>
+      <small lang="en">© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+      <p class="ft-marks" lang="en">Apple, the Apple logo, iPhone, iPad, and macOS are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries. Google Play and the Google Play logo are trademarks of Google LLC.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

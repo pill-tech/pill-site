@@ -1016,4 +1016,12 @@
     <loc>https://pill.dev/integrations/quickbooks/reconnect/</loc>
     <lastmod>2026-12-30</lastmod>
   </url>
+  <url>
+    <loc>https://pill.dev/zh/</loc>
+    <lastmod>2026-12-30</lastmod>
+  </url>
+  <url>
+    <loc>https://pill.dev/zh-tw/</loc>
+    <lastmod>2026-12-30</lastmod>
+  </url>
 </urlset>

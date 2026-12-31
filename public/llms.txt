@@ -54,6 +54,8 @@ Pill is made by Pill Technologies OÜ, Tallinn, Estonia. The website is pill.dev
 - [iPhone and iPad app](https://pill.dev/dl/ios): Pill on the App Store
 - [Android app (Google Play)](https://pill.dev/dl/android): Pill on Google Play
 - [Android app (F-Droid and APK)](https://fdroid.pill.dev/): Pill's F-Droid repository and direct APK
+- [简体中文](https://pill.dev/zh/): what Pill is, how it works, and the download, in Simplified Chinese
+- [繁體中文](https://pill.dev/zh-tw/): the same in Traditional Chinese
 - [Local-first AI workspace](https://pill.dev/use-cases/local-first-ai-workspace/): what your Hub stores, what AI providers receive, how agents share project memory, and how projects stay separate and when they can share work
 - [Compare desktop AI agents](https://pill.dev/compare/desktop-agents/): how Pill compares with Claude Desktop, Claude Code, Cursor (now Grok Build) and Goose across shared memory, AI models, MCP integrations, approvals, licensing and telemetry
 - [Compare self-hosted AI workspaces](https://pill.dev/compare/self-hosted-ai-workspaces/): how Pill compares with OpenClaw, AnythingLLM and LibreChat across shared memory, AI models, MCP integrations, approvals, storage and telemetry

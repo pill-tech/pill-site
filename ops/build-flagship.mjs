@@ -16,6 +16,7 @@ import {dirname, join, relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {esc, integrations} from './integrations-pages.mjs';
+import {check as checkLocales, locales} from './locale-pages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src/landing');
@@ -56,6 +57,12 @@ const guarded = (dir, files) => "(function(){'use strict';\n" + HELPERS + 'try{\
 // templates by ops/integrations-pages.mjs. Their stylesheet and the directory's script are files of their own, which no other page loads.
 const DATA = f => JSON.parse(read(`data/integrations-${f}.json`));
 const INT = integrations({manifest: DATA('manifest'), icons: DATA('icons'), copy: DATA('copy'), hub: read('pages/integrations/index.html'), detail: read('pages/integrations/_detail.html')});
+// /zh/ and /zh-tw/ (ops/locale-pages.mjs) load a stylesheet and a script of their own, and none of the files above.
+const LOCALES = locales({
+  words: ['zh-cn', 'zh-tw'].map(f => JSON.parse(read(`locales/${f}.json`))),
+  parts: Object.fromEntries(['page', 'files', 'away', 'phone', 'others', 'cmd'].map(f => [f, read(`pages/zh/_${f}.html`)])),
+  file: p => existsSync(join(src, 'static', p)) ? rd(join(src, 'static', p)) : undefined,
+});
 const BUNDLES = {
   'assets/site.css': face + '\n' + cat('css', CSS),
   'assets/site.js': JS.map(g => guarded('js', g)).join(''),
@@ -65,6 +72,8 @@ const BUNDLES = {
   // The engineering essay's own stylesheet and script, which no other page loads: a change to them moves no other page.
   'assets/architecture.css': read('css/architecture.css'),
   'assets/architecture.js': guarded('js', ['architecture.js']),
+  'assets/zh.css': read('css/zh.css'),
+  'assets/zh.js': iife('js', ['zh.js']),
   'assets/integrations.svg': INT.sprite,
   'assets/integrations.json': INT.index,
 };
@@ -125,6 +134,7 @@ const PAGES = [
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
   {key: 'integrations/quickbooks/disconnect', file: 'integrations/quickbooks/disconnect/index.html', title: 'Disconnect QuickBooks Online: Pill', crumb: 'Disconnect QuickBooks', desc: 'How to disconnect QuickBooks Online from Pill, in Pill or in QuickBooks.'},
   {key: 'integrations/quickbooks/reconnect', file: 'integrations/quickbooks/reconnect/index.html', title: 'Connect or reconnect QuickBooks Online: Pill', crumb: 'Connect or reconnect QuickBooks', desc: 'How to connect QuickBooks Online to Pill, or sign in again when access has ended.'},
+  ...LOCALES.pages,
   {key: '404', file: '404.html', title: 'Page not found: Pill', desc: 'This page does not exist.', noindex: true},
 ];
 // The pages above a page, nearest last: /integrations/quickbooks/ for /integrations/quickbooks/disconnect/.
@@ -167,6 +177,17 @@ function graph(pg, url) {
       offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher: {'@id': ORG_ID}},
     faqPage(FAQ, SITE + '/'),
   ];
+  if (pg.locale) return [
+    {'@type': 'WebPage', '@id': url, url, name: pg.title, description: pg.desc, inLanguage: pg.locale.lang, isPartOf: {'@id': SITE_ID}, publisher: {'@id': ORG_ID}, about: {'@id': url + '#software'}, breadcrumb: {'@id': url + '#breadcrumb'}},
+    {'@type': 'SoftwareApplication', '@id': url + '#software', name: 'Pill', description: pg.desc, url, inLanguage: pg.locale.lang,
+      applicationCategory: 'BusinessApplication', operatingSystem: 'macOS, Linux',
+      license: 'https://opensource.org/licenses/MIT', downloadUrl: url + '#download', image: pg.locale.cardImage ?? OG.image,
+      offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'}, publisher: {'@id': ORG_ID}},
+    {'@type': 'BreadcrumbList', '@id': url + '#breadcrumb', itemListElement: [
+      {'@type': 'ListItem', position: 1, name: 'Pill', item: SITE + '/'},
+      {'@type': 'ListItem', position: 2, name: pg.crumb, item: url},
+    ]},
+  ];
   // The directory lists every integration. A page of one says what it is about, and its steps as a HowTo, word for word as it shows them.
   const list = {'@type': 'ItemList', '@id': url + '#list', numberOfItems: INT.count, itemListElement: (pg.items || []).map((e, i) => ({'@type': 'ListItem', position: i + 1, name: e.name, url: `${url}${e.slug}/`}))};
   const extra = pg.ig === 'hub' ? {'@type': 'CollectionPage', mainEntity: list}
@@ -201,7 +222,7 @@ const drawn = Object.entries(DRAWN).map(([k, f]) => [`{{${k}}}`, esc(text(read(`
 
 const pageUrl = pg => SITE + '/' + pg.file.replace(/index\.html$/, '');
 function page(pg) {
-  const ogTitle = pg.key === 'home' ? 'Pill' : pg.title;
+  const L = pg.locale, ogTitle = L ? L.card : pg.key === 'home' ? 'Pill' : pg.title, ogImage = L?.cardImage ?? OG.image, ogAlt = L ? esc(L.cardAlt) : OG.alt;
   const url = pageUrl(pg);
   const fill = s => {
     let t = counted(s, pg.essay ? SHIPPED : INT).replaceAll('{{p}}', '/').replaceAll('{{sprite}}', versioned('assets/integrations.svg')).replaceAll('{{index}}', versioned('assets/integrations.json'));
@@ -215,6 +236,9 @@ function page(pg) {
   const nav = fill(keep(read('partials/header.html')).replaceAll('{{i}}', home ? '/integrations/' : '#integrations').replaceAll('{{h}}', home));
   const body = fill(keep(bare(pg.body ?? source(pg.key))));
   const foot = fill(keep(read('partials/footer.html')).replaceAll('{{h}}', home));
+  // A page in Chinese is one template with its own bar and footer. Its script comes first and is not deferred: it names the device before the
+  // page is drawn, so the first button is the right one from the first frame.
+  const [ground, paper] = L ? ['#121311', '#f4f4f1'] : ['#0d0e0e', '#f9f8f4'];
   const head = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
@@ -223,25 +247,29 @@ function page(pg) {
     `<title>${esc(pg.title)}</title>`,
     `<meta name="description" content="${esc(pg.desc)}">`,
     pg.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
+    ...(L ? L.alternates.map(([lang, href]) => `<link rel="alternate" hreflang="${lang}" href="${href}">`) : []),
     `<meta property="og:type" content="${pg.essay ? 'article' : 'website'}">`,
     `<meta property="og:url" content="${url}">`,
     '<meta property="og:site_name" content="Pill">',
-    '<meta property="og:locale" content="en_US">',
+    `<meta property="og:locale" content="${L ? L.og : 'en_US'}">`,
+    ...(L ? L.ogOther.map(o => `<meta property="og:locale:alternate" content="${o}">`) : []),
     `<meta property="og:title" content="${esc(ogTitle)}">`,
     `<meta property="og:description" content="${esc(pg.desc)}">`,
-    `<meta property="og:image" content="${OG.image}">`,
+    `<meta property="og:image" content="${ogImage}">`,
     `<meta property="og:image:width" content="${OG.width}">`,
     `<meta property="og:image:height" content="${OG.height}">`,
-    `<meta property="og:image:alt" content="${OG.alt}">`,
+    `<meta property="og:image:alt" content="${ogAlt}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:site" content="@pilldotdev">',
     `<meta name="twitter:title" content="${esc(ogTitle)}">`,
     `<meta name="twitter:description" content="${esc(pg.desc)}">`,
-    `<meta name="twitter:image" content="${OG.image}">`,
-    `<meta name="twitter:image:alt" content="${OG.alt}">`,
+    `<meta name="twitter:image" content="${ogImage}">`,
+    `<meta name="twitter:image:alt" content="${ogAlt}">`,
     '<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>',
-    `<link rel="stylesheet" href="/assets/site.css?v=${sha(BUNDLES['assets/site.css'])}">`,
-    `<script defer src="/assets/top.js?v=${sha(BUNDLES['assets/top.js'])}"></script>`,
+    ...(L ? [`<script src="${versioned('assets/zh.js')}"></script>`, `<link rel="stylesheet" href="${versioned('assets/zh.css')}">`] : [
+      `<link rel="stylesheet" href="/assets/site.css?v=${sha(BUNDLES['assets/site.css'])}">`,
+      `<script defer src="/assets/top.js?v=${sha(BUNDLES['assets/top.js'])}"></script>`,
+    ]),
     // A page's few rules of its own (page.css beside it), where one in site.css would move the ?v= on every page.
     pg.css ? `<style>\n${read(`pages/${pg.key}/page.css`).replace(/[ \t]*\/\*[\s\S]*?\*\/\n?/g, '').trim()}\n</style>` : '',
     pg.ig ? `<link rel="stylesheet" href="${versioned('assets/integrations.css')}">` : '',
@@ -255,11 +283,13 @@ function page(pg) {
     '<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">',
     '<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">',
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
-    '<link rel="manifest" href="/manifest.webmanifest">',
-    '<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">',
-    '<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">',
+    // The manifest is in English and starts at /: a page in Chinese saved to a home screen without one opens at its own address.
+    L ? '' : '<link rel="manifest" href="/manifest.webmanifest">',
+    `<meta name="theme-color" content="${ground}" media="(prefers-color-scheme: dark)">`,
+    `<meta name="theme-color" content="${paper}" media="(prefers-color-scheme: light)">`,
     pg.noindex ? '' : ld(pg, url),
   ].filter(Boolean).join('\n');
+  if (L) return `<!doctype html>\n<html lang="${L.lang}">\n<head>\n${head}\n</head>\n<body class="p-zh">\n${keep(pg.body).trim()}\n</body>\n</html>\n`;
   return `<!doctype html>\n<html lang="en">\n<head>\n${head}\n</head>\n<body class="p-${pg.key.replaceAll('/', '-')}">\n${nav}\n${body}\n${foot}\n</body>\n</html>\n`;
 }
 
@@ -274,7 +304,8 @@ for (const pg of PAGES) OUT[pg.file] = Buffer.from(page(pg));
 // For crawlers. The sitemap names every indexed page with the day its built HTML last changed.
 // Those days are kept in ops/lastmod.json beside a hash of the page: a build that changes a page gives it today's
 // date (UTC), and --check fails while the file is behind, so a date is never guessed and never goes stale.
-const INDEXED = PAGES.filter(pg => !pg.noindex);
+// A staged page is built but not announced yet, so none of this names it (ops/locale-pages.mjs).
+const INDEXED = PAGES.filter(pg => !pg.noindex && !pg.staged);
 const LEDGER = join(root, 'ops/lastmod.json');
 const ledger = existsSync(LEDGER) ? JSON.parse(rd(LEDGER, 'utf8')) : {};
 const today = new Date().toISOString().slice(0, 10);
@@ -297,7 +328,7 @@ const faqMd = FAQ.map(f => `### ${f.q}\n\n${f.a}`).join('\n\n');
 OUT['llms.txt'] = Buffer.from(counted(read('llms.md')).replace('<!--FAQ-->', () => faqMd).replace('<!--INTEGRATIONS-->', () => INT.llms));
 
 // What must hold of what ships, checked before anything is written.
-const problems = [];
+const problems = [...LOCALES.problems, ...checkLocales(LOCALES.pages, pg => OUT[pg.file].toString(), ['index.html', 'sitemap.xml', 'llms.txt', 'robots.txt'].map(f => [f, OUT[f].toString()]))];
 // Cloudflare Pages serves no file of 25 MiB or more (its per-file limit): every file it would be sent, built or
 // hand-written, stays under it, so a heavier film fails here and not halfway through a deploy.
 const MAX_FILE = 25 * 1024 * 1024;
@@ -408,9 +439,9 @@ if (/href="mailto:\?/.test(home)) problems.push('index.html: a mailto: link with
   for (const m of css.matchAll(/([^{}]*)\{[^{}]*display:none/g)) if (/\.(?:os-ico|pkg-chev)(?![\w-])/.test(m[1])) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} hides a mark of the row`);
   if (!/\.dl-row \.os \.os-ico\{[^}]*fill:currentColor;stroke:none/.test(css)) problems.push('assets/site.css: the platform marks must be solid (fill:currentColor; stroke:none)');
   // A badge is shown as it was supplied: sized by its height alone, and never recoloured, reshaped, cropped, moved, faded or framed, on hover either.
-  for (const m of css.matchAll(/([^{}]*\.dl-stores?(?![\w-])[^{}]*)\{([^{}]*)\}/g)) {
+  for (const [f, sheet] of [['assets/site.css', css], ['assets/zh.css', BUNDLES['assets/zh.css'].replace(/\/\*[\s\S]*?\*\//g, '')]]) for (const m of sheet.matchAll(/([^{}]*\.dl-stores?(?![\w-])[^{}]*)\{([^{}]*)\}/g)) {
     const bad = m[2].match(/(?:^|[;{]\s*)((?:-webkit-)?(?:filter|backdrop-filter|mix-blend-mode|opacity|transform|translate|scale|rotate|animation|transition|mask|clip-path|content|background|border(?!-radius)|box-shadow|object-fit|object-position|aspect-ratio|overflow)[a-z-]*):|url\(/);
-    if (bad) problems.push(`assets/site.css: ${m[1].trim().split('\n').pop()} changes a store's badge (${bad[1] || 'url()'})`);
+    if (bad) problems.push(`${f}: ${m[1].trim().split('\n').pop()} changes a store's badge (${bad[1] || 'url()'})`);
   }
   has(/\.dl-stores\{--badge:50px;--clear:calc\(var\(--badge\)\/4\);[^}]*gap:var\(--clear\)/, 'the badges must stand a quarter of their height apart, and as tall as the pills');
   has(/\.dl-store img\{width:auto;max-width:none;height:var\(--badge\)\}/, 'both badges must be sized by one height');
@@ -429,13 +460,15 @@ for (const pg of PAGES) if (!OUT[pg.file].toString().includes('<a href="https://
 // So are the other stores that have the Android app. Their label names the store they stand beside, since most of these pages name none.
 // They go by their names alone: no mark, and no badge. Under them, once on every page, is the notice Apple and Google ask for beside their badges.
 for (const pg of PAGES) {
-  const group = (OUT[pg.file].toString().match(/<div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Alternatives to Google Play<\/span>([\s\S]*?)<\/div>/) || [])[1] || '';
+  // A page in another language says it in its own (ops/locale-pages.mjs); the notice is in English on every page, and there it is marked as such.
+  const others = pg.locale?.others ?? 'Alternatives to Google Play', marks = `<p class="ft-marks"${pg.locale ? ' lang="en"' : ''}>${MARKS}</p>`;
+  const group = (OUT[pg.file].toString().split(`<div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">${others}</span>`)[1] || '').split('</div>')[0];
   for (const [slot, url, name] of MORE_STORES) if (!group.includes(`<a href="${url}" data-outbound="${slot}">${name}</a>`)) problems.push(`${pg.file}: no ${name} link in the footer`);
   if (/<(?:svg|img|picture)\b/.test(group)) problems.push(`${pg.file}: a store in the footer carries a mark; it goes by its name alone`);
-  const html = OUT[pg.file].toString(), said = html.replaceAll('<span class="nm" translate="no">', '').split(`<p class="ft-marks">${MARKS}</p>`).length - 1;
+  const html = OUT[pg.file].toString(), said = html.replaceAll('<span class="nm" translate="no">', '').split(marks).length - 1;
   if (said !== 1) problems.push(`${pg.file}: the footer does not carry the notice on Apple's and Google's trademarks once`);
-  // The badges are the home page's downloads and nothing else.
-  for (const s of STORES) { const n = html.split(BADGES[s.key].file).length - 1, want = pg.file === 'index.html' && s.live ? 2 : 0; if (n !== want) problems.push(`${pg.file}: has the ${s.store} badge ${n} times, not ${want}`); }
+  // The badges are the downloads of the home page, in each of its languages, and nothing else.
+  for (const s of STORES) { const n = html.split(BADGES[s.key].file).length - 1, want = (pg.key === 'home' || pg.locale) && s.live ? 2 : 0; if (n !== want) problems.push(`${pg.file}: has the ${s.store} badge ${n} times, not ${want}`); }
 }
 for (const s of STORES) {
   const got = createHash('sha256').update(OUT[BADGES[s.key].file] || '').digest('hex');
@@ -618,6 +651,7 @@ for (const pg of PAGES) {
   try { data = JSON.parse(blocks[0][1]); } catch (e) { problems.push(`${pg.file}: JSON-LD does not parse: ${e.message}`); continue; }
   const types = (data['@graph'] || []).map(n => n['@type']);
   const want = pg.key === 'home' ? ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage'] : pg.article ? ['TechArticle', 'BreadcrumbList', 'FAQPage'] : pg.essay ? ['TechArticle', 'BreadcrumbList']
+    : pg.locale ? ['WebPage', 'SoftwareApplication', 'BreadcrumbList']
     : pg.ig === 'hub' ? ['CollectionPage', 'BreadcrumbList'] : pg.ig ? ['WebPage', 'BreadcrumbList', 'HowTo'] : ['WebPage', 'BreadcrumbList'];
   if (data['@context'] !== 'https://schema.org' || types.join() !== want.join()) problems.push(`${pg.file}: JSON-LD @graph is ${types.join(', ')}, wants ${want.join(', ')}`);
   const by = t => data['@graph'].find(n => n['@type'] === t);

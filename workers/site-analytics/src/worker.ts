@@ -465,8 +465,8 @@ const UNFURL_HEADERS: Readonly<Record<string, string>> = Object.freeze({
  * the redirect.
  */
 async function landingPage(request: Request, destination: string, pages: PassThrough): Promise<Response | undefined> {
-  // The destination is pill.dev's "/", which has no Worker route: this reaches Pages
-  // without running the Worker again.
+  // The destination is pill.dev's "/", "/zh/" or "/zh-tw/", none of which has a Worker
+  // route: this reaches Pages without running the Worker again.
   const upstreamRequest = new Request(destination, {
     method: request.method,
     headers: { Accept: "text/html", "User-Agent": request.headers.get("User-Agent") ?? "" },

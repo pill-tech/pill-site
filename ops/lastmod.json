@@ -1014,5 +1014,13 @@
   "integrations/quickbooks/reconnect": {
     "sha": "84f6792c",
     "date": "2026-12-30"
+  },
+  "zh": {
+    "sha": "50e1a82e",
+    "date": "2026-12-30"
+  },
+  "zh-tw": {
+    "sha": "eb19a700",
+    "date": "2026-12-30"
   }
 }
