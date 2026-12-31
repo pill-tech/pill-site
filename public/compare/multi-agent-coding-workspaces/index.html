@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Pill vs Orca, Chord, OpenCode and Substate</title>
+<meta name="description" content="Compare Pill, Orca, Chord, OpenCode and Substate across multi-CLI workflows, shared memory, MCP, sandboxing, platforms and telemetry.">
+<link rel="canonical" href="https://pill.dev/compare/multi-agent-coding-workspaces/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pill.dev/compare/multi-agent-coding-workspaces/">
+<meta property="og:site_name" content="Pill">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Pill vs Orca, Chord, OpenCode and Substate">
+<meta property="og:description" content="Compare Pill, Orca, Chord, OpenCode and Substate across multi-CLI workflows, shared memory, MCP, sandboxing, platforms and telemetry.">
+<meta property="og:image" content="https://pill.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@pilldotdev">
+<meta name="twitter:title" content="Pill vs Orca, Chord, OpenCode and Substate">
+<meta name="twitter:description" content="Compare Pill, Orca, Chord, OpenCode and Substate across multi-CLI workflows, shared memory, MCP, sandboxing, platforms and telemetry.">
+<meta name="twitter:image" content="https://pill.dev/assets/og.png">
+<meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
+<link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=baaceb56">
+<script defer src="/assets/top.js?v=851113cb"></script>
+<style>
+@media(min-width:900px){
+  .doc-h{container-type:inline-size}
+  .doc h1{font-size:min(10.4cqi,60px)}
+}
+:is(.doc h1,.doc-note h2,.doc-b .qa summary){text-wrap:balance}
+.one{white-space:nowrap}
+
+@media(max-width:899px){
+  .doc{display:flex;flex-direction:column;align-items:stretch;container-type:inline-size}
+  .doc-h,.doc-b{display:contents;container-type:normal}
+  .doc-b>*{order:2}
+  .doc-b>.doc-note,.doc-b>.doc-note+p{order:0}
+  .doc-b>.doc-note{margin-top:clamp(28px,4.4vw,40px)}
+  .doc .facts{order:1;margin-top:clamp(20px,3vw,28px)}
+  .doc h1{font-size:6vw}
+}
+@media(min-width:600px) and (max-width:899px){
+  .doc .lede{max-width:none}
+  .lede .rest{display:block}
+}
+@media(min-width:720px) and (max-width:899px){
+  .doc .facts{grid-auto-flow:column;grid-template:auto auto/none;grid-auto-columns:auto;gap:2px 24px;justify-content:space-between}
+}
+@media(max-width:639px){
+  .doc h1{font-size:clamp(28px,8.8vw,36px)}
+}
+@media(max-width:599px){
+  .doc{padding-top:32px}
+}
+@container (max-width:599.98px){
+  .doc-b .doc-qa dt:not(:first-child){margin-top:22px}
+}
+</style>
+<script defer src="/assets/analytics.js?v=953fe65c"></script>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://pill.dev/compare/multi-agent-coding-workspaces/#article",
+      "url": "https://pill.dev/compare/multi-agent-coding-workspaces/",
+      "mainEntityOfPage": "https://pill.dev/compare/multi-agent-coding-workspaces/",
+      "headline": "Compare multi-agent coding workspaces: Pill vs Orca, Chord, OpenCode and Substate",
+      "description": "Compare Pill, Orca, Chord, OpenCode and Substate across multi-CLI workflows, shared memory, MCP, sandboxing, platforms and telemetry.",
+      "inLanguage": "en",
+      "datePublished": "2026-12-31",
+      "dateModified": "2026-12-31",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "publisher": {
+        "@id": "https://pill.dev/#organization"
+      },
+      "about": [
+        {
+          "@id": "https://pill.dev/#software"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "Orca",
+          "url": "https://orca.dev/"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "Chord",
+          "url": "https://chord.xerus.ai/"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "OpenCode",
+          "url": "https://opencode.ai/"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "name": "Substate",
+          "url": "https://substate.dev/"
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://pill.dev/compare/multi-agent-coding-workspaces/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://pill.dev/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare multi-agent coding workspaces",
+          "item": "https://pill.dev/compare/multi-agent-coding-workspaces/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://pill.dev/compare/multi-agent-coding-workspaces/#faq",
+      "url": "https://pill.dev/compare/multi-agent-coding-workspaces/",
+      "isPartOf": {
+        "@id": "https://pill.dev/#website"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Which of these multi-agent coding workspaces actually sandbox agents?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pill runs work directly in a folder, in an Isolated VM (libkrun) on your machine where the harness holds no credentials, or in a cloud Sandbox. Orca’s docs warn that a git worktree is an isolated checkout rather than a security sandbox and launch supported CLIs with permission-bypass flags by default. Chord separates lanes with git worktrees without a documented OS or microVM sandbox. OpenCode’s security policy says OpenCode does not sandbox the agent and recommends Docker or a VM. Substate is an advisory daemon with no sandboxing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which tools send usage telemetry by default?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Orca sends product-usage telemetry to PostHog Cloud (US) by default in packaged desktop builds until you turn it off in Privacy settings or set DO_NOT_TRACK=1 or ORCA_TELEMETRY_DISABLED=1. Chord sends anonymous usage data through PostHog by default until you turn it off in Privacy settings. Substate sends no analytics in local-only mode, but hosted CLI commands report counts to PostHog EU unless you set SUBSTATE_ANALYTICS=0 or DO_NOT_TRACK=1. OpenCode’s desktop app may send crash reports on crashes, and opencode.ai collects first-party web analytics. Pill apps have zero telemetry or crash reporting, and stable Hubs let you turn off automatic update checks."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can these tools run Claude Code, Codex and OpenCode side by side?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pill, Orca and Chord can all run Claude Code, Codex and OpenCode side by side in separate git worktrees; Pill also shares project wiki, live state, agent board and Recall across threads. Substate works alongside existing agents such as Claude Code and Codex through a background skill without wrapping their interface. OpenCode runs its own coding agent harness rather than orchestrating external CLIs, connecting directly to model providers and subscriptions instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are Pill, Orca, Chord, OpenCode and Substate licensed and priced?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pill, Orca and OpenCode are free under the MIT License; with all three you bring your own AI accounts or API keys and pay providers directly. As of 31 December 2026, OpenCode’s pricing page also lists optional OpenCode Go plans ($10/mo for Go and $40/mo for Go Plus), with Go Teams at $20/member/mo, for open-weight models. Substate’s local client is Apache 2.0 while its hosted server is closed source; it is free during alpha, with the first 200 accounts that connect an agent free for life. Chord is proprietary, with a Free tier for up to five seats, paid per-seat Pro up to 50 seats and Custom plans above 50."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="p-compare-multi-agent-coding-workspaces">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="/" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49"></a>
+  <!-- The section links are anchors on the home page and links back to it from every other page. On a phone they sit behind #menu (top.js). -->
+  <nav aria-label="Main" id="nav">
+    <a href="/#projects" data-track="cta:nav-demo">Demo</a>
+    <a href="/#mind">How it works</a>
+    <a href="/integrations/">Integrations</a>
+    <a href="/#privacy">Privacy</a>
+  </nav>
+  <div class="tools">
+    <a class="github" aria-label="GitHub" href="https://github.com/pill-tech/pill" data-outbound="header:github"><img class="mono" src="/assets/github.svg" alt="" width="20" height="20">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    <a class="get" href="/#download" data-track="cta:header-download">Download</a>
+    <!-- Light or dark for this visit only: top.js sets data-theme on <html>, and nothing is stored. -->
+    <button class="icon js" id="theme" type="button" aria-label="Change appearance">
+      <svg class="on-light" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2 9 9 0 1 0 20.8 14.4Z"/></svg>
+      <svg class="on-dark" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button class="icon js" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
+  </div>
+</header>
+
+<main id="main" class="doc">
+  <header class="doc-h">
+    <h1>Compare <span class="one">multi-agent</span> coding workspaces</h1>
+    <p class="lede"><span class="nm" translate="no">Pill</span>, Orca and OpenCode are open source. <span class="rest">Substate’s server is closed. Chord is proprietary.</span></p>
+    <p class="actions" style="margin-top:clamp(22px,2.2vw,32px)"><a class="button signal" style="text-decoration:none" href="/#download" data-track="cta:compare-multi-agent-install">Get <span class="nm" translate="no">Pill</span> for Mac or Linux</a></p>
+    <dl class="facts">
+      <dt>Product</dt><dd><b><span class="nm" translate="no">Pill</span></b></dd>
+      <dt>License</dt><dd>MIT, free and open source</dd>
+      <dt>Platforms</dt><dd>macOS and Linux</dd>
+      <dt>App telemetry</dt><dd>Zero</dd>
+      <dt>Integrations</dt><dd>240 setup guides</dd>
+    </dl>
+  </header>
+  <article class="doc-b">
+    <section class="doc-note" aria-labelledby="direct-answer">
+      <h2 id="direct-answer">How does <span class="nm" translate="no">Pill</span> compare to Orca, Chord, OpenCode and Substate?</h2>
+      <p><span class="nm" translate="no">Pill</span> is an MIT workspace where Claude Code, Codex, OpenCode and Pi share project memory, with Isolated VMs and zero app telemetry. Orca (MIT) and Chord (proprietary) run CLIs in worktrees with PostHog telemetry on by default. OpenCode (MIT) runs its own harness with no agent sandbox. Substate coordinates worktree agents via a daemon.</p>
+    </section>
+    <p style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 24px;max-width:none;margin-top:11px"><a style="padding-block:9px" href="#best-fit">See when each tool fits best</a><span style="font-size:var(--small);color:var(--dim)">Checked 31 December 2026</span></p>
+
+    <h2>Architecture, multi-CLI workflows and shared memory</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Self-hosted Hub on your computer with desktop, web, iPhone, iPad and Android clients. Each project has its own wiki for settled decisions, live state for current work and an agent board for coordination. With Memory on, agents can also search past conversations through Recall. Claude Code, Codex, OpenCode and Pi run side by side in parallel threads, in git worktrees, local Isolated VMs or optional cloud Sandboxes. You work in Discussions and Inbox.</dd>
+      <dt>Orca</dt><dd>Open-source desktop IDE that runs Claude Code, Codex, Cursor CLI, Gemini CLI, OpenCode, Pi and other CLIs side by side in git worktrees. It works locally, over SSH, on self-hosted <a href="https://orca.dev/docs/ways-to-run">Remote Orca Servers</a> or in experimental Cloud VMs configured via <code translate="no">orca.yaml</code>. Orca preserves repository <a href="https://orca.dev/docs/agents/hooks-memory"><code translate="no">CLAUDE.md</code> and <code translate="no">AGENTS.md</code> files</a> rather than maintaining a shared project database across agents. Its Bots feature adds scheduled automations and chat connectors.</dd>
+      <dt>Chord</dt><dd>Proprietary multiplayer desktop workspace that requires sign-in before first use (<a href="https://chord.xerus.ai/docs">Chord docs</a>). It works with 25 coding agent CLIs (six in native chat, including Claude Code, Codex and OpenCode; the rest in its built-in terminal). Agents run locally in git worktree lanes while work items, live co-edited plans, line comments and drift warnings sync to Chord’s servers for your team.</dd>
+      <dt>OpenCode</dt><dd>Open-source coding agent with its own harness rather than a wrapper around other coding CLIs (<a href="https://opencode.ai/docs">OpenCode docs</a>). It ships as a terminal interface, a Rust desktop app, an embedded web UI and a Docker image backed by a shared local background service. Work runs in sessions, git worktrees and custom subagents, with Code Mode for programmatic tool calls.</dd>
+      <dt>Substate</dt><dd>Early-alpha background daemon and agent skill, not a workspace UI (<a href="https://substate.dev/docs">Substate docs</a>). It watches git worktrees on your machine and wakes existing coding agents through a blocking <code translate="no" class="one">substate watch</code> task when line edits overlap, a build fails or a shared key changes. Local sessions stay in memory without an account; signing in adds a web dashboard and cross-machine sync.</dd>
+    </dl>
+
+    <h2>AI models, subscriptions and pricing</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Free under the MIT License. Bring supported AI accounts (such as Claude, ChatGPT or Gemini), add API keys or route through a gateway you choose. Each role in a project can run its own model and harness, picked for what that model does best. You pay your providers for any paid services you use.</dd>
+      <dt>Orca</dt><dd>Free under the <a href="https://github.com/stablyai/orca/blob/main/LICENSE">MIT License</a>. You sign in to your own CLI subscriptions and API keys (including Claude, Codex, Google and local endpoints) and pay those providers directly. Orca also offers custom enterprise rollout and support by inquiry.</dd>
+      <dt>Chord</dt><dd>Proprietary. <a href="https://chord.xerus.ai/#pricing">Chord’s pricing</a> includes every feature on every tier: Free covers up to five seats, Pro is billed per seat monthly or yearly for up to 50 seats (listed as “Price at launch” on the site), and Custom covers larger teams. Agents run on your own accounts and keys; Team Pulse summaries use your own OpenRouter key.</dd>
+      <dt>OpenCode</dt><dd>Free under the <a href="https://github.com/anomalyco/opencode/blob/dev/LICENSE">MIT License</a>. Connect <a href="https://opencode.ai/docs/providers">model providers</a> directly with API keys, local runtimes such as Ollama, or plans including ChatGPT, Google AI and GitHub Copilot. Anomaly also sells optional OpenCode Go subscriptions for curated open-weight models and OpenCode Console for hosted team controls.</dd>
+      <dt>Substate</dt><dd>The local Rust client and daemon are open source under the <a href="https://github.com/substate-dev/substate-client/blob/main/LICENSE">Apache License 2.0</a>; the <a href="https://github.com/substate-dev/substate-client">hosted service at substate.dev is not open source</a>. Substate is free during alpha, and its homepage states the first 200 accounts that connect an agent stay free for life. You pay your own coding agents’ providers directly.</dd>
+    </dl>
+
+    <h2>Integrations, extensions and MCP</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Opt-in catalog of open-source CLI tools, local Model Context Protocol (MCP) servers and hosted MCP servers, with <a href="/integrations/">240 setup guides</a>. A project reaches an account only through a grant you give it, at an access tier you choose. Your Hub encrypts the credentials it stores. Some integrations, such as AWS IAM Identity Center and PlanetScale, keep their browser sign-in tokens in a private file on the connected machine instead.</dd>
+      <dt>Orca</dt><dd>Add an <a href="https://orca.dev/docs/agents/mcp-servers">MCP server once per host</a> from a built-in catalog or custom config, sign in once, and share it across installed agents on that machine or server. Orca also supports plugins, skills catalogs, GitHub, Linear and Jira drawers, and Slack, Discord, Telegram, Feishu or Lark, and iMessage connectors for Bots.</dd>
+      <dt>Chord</dt><dd>Add an MCP server once and Chord writes it into each supported agent’s own config file. Work items link to GitHub pull requests, Linear, Jira and Confluence, and can install skills from public catalogs or jump from any lane into editors such as VS Code, Cursor or Zed.</dd>
+      <dt>OpenCode</dt><dd>Connects local and remote <a href="https://opencode.ai/docs/mcp-servers">MCP servers</a> with OAuth sign-in, plus Markdown agents, skills, plugins and custom commands. Organizations using OpenCode Console can also connect third-party services such as Slack, GitHub, Google Workspace and Microsoft 365 for hosted agents.</dd>
+      <dt>Substate</dt><dd>Local mode uses a small in-memory key-value store and Git observation with no external integrations. On <a href="https://substate.dev/">substate.dev</a>, signed-in workspaces add read-only GitHub repository links (pushes, checks, reviews and merge queue), CI and Sentry signals, cloud agent keys and code comments shared across sessions.</dd>
+    </dl>
+
+    <h2>Sandboxing, secrets, approvals and project isolation</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>Separate projects keep separate Recall, wiki, board, roles and integration grants. A sealed compartment separates its projects from every project outside it in both directions. Run work directly in a folder, in an Isolated VM (<code translate="no">libkrun</code>) on your machine or in a cloud Sandbox. In an Isolated VM, the harness holds no credentials; the connected node injects them on outbound provider requests. Set project rules for decisions you want brought to Inbox, and set how often each role asks before acting. Asks wait for your decision; Notices deliver finished work.</dd>
+      <dt>Orca</dt><dd>By default, Orca launches supported CLIs with permission-bypass flags, and its <a href="https://orca.dev/docs/agents/supported">supported agents guide</a> warns that a worktree is an isolated checkout, not a security sandbox. Project secrets resolve from your OS keychain, AWS Secrets Manager or 1Password into <a href="https://orca.dev/docs/model/secrets-and-environment">process environment variables</a> on the host. Bots default to full access (switchable to ask for approval), and Slack, GitHub, Linear and webhook <a href="https://orca.dev/docs/bots/security">bot connectors</a> go through Orca Cloud.</dd>
+      <dt>Chord</dt><dd>Git worktree lanes separate files between parallel sessions without an OS or microVM sandbox documented, and Chord copies <code translate="no">.env*</code> and <code translate="no">.envrc</code> files into each new lane by default. Chat agents surface tool permission cards and plan approvals. Turning on the per-work-item agent-driving switch lets teammates with edit access prompt your local agent and answer its permission prompts remotely.</dd>
+      <dt>OpenCode</dt><dd>OpenCode’s <a href="https://github.com/anomalyco/opencode/blob/dev/SECURITY.md">security policy</a> states plainly that OpenCode does not sandbox the agent: ordered <code translate="no">allow</code>, <code translate="no">ask</code> and <code translate="no">deny</code> permission rules are a UX control, not a security boundary, and the docs recommend Docker or a VM for isolation. Managed <a href="https://opencode.ai/docs/policies">policies</a> can enforce binary <code translate="no">allow</code> or <code translate="no">deny</code> rules over user config, though they do not sandbox plugin code.</dd>
+      <dt>Substate</dt><dd>No sandboxing or permission enforcement. Substate coordinates agents that are already running on your machine using advisory warnings, so an agent can still modify any file its own runtime allows or ignore a warning.</dd>
+    </dl>
+
+    <h2>License, platforms, storage and telemetry</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt><span class="nm" translate="no">Pill</span></dt><dd>MIT License. Runs on macOS and Linux (Windows isn’t supported yet), with companion apps for iPhone, iPad and Android on the App Store, Google Play and <a href="https://fdroid.pill.dev/"><span class="nm" translate="no">Pill</span>’s F-Droid repository</a> (the FOSS Android build has no closed-app push notifications or in-app interface updates). Your Hub holds conversations, shared memory and the credentials you save there. Your AI provider receives prompts and context, which can include files and tool results. Connected apps and cloud Sandboxes receive data for tasks you run through them.
+        <p><span class="nm" translate="no">Pill</span> apps have no telemetry or crash reporting. By default the stable Hub checks for updates at startup and about every six hours, or sooner while a check fails. You can turn off automatic Hub checks. The desktop app checks at launch and about hourly, retrying every five minutes after a failed check. Its <span style="white-space:nowrap">User-Agent</span> identifies the desktop release (<code translate="no" style="white-space:nowrap">pill-desktop/&lt;version&gt;</code>), without an account or device ID. App Store and Google Play builds also check for signed interface updates (<code translate="no" style="white-space:nowrap">pill-mobile/&lt;version&gt;</code>).</p>
+        <p>The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start <span class="nm" translate="no">Pill</span> during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit. <span class="nm" translate="no">Pill</span> counts downloads, update checks and relay activity as described in the <a href="/privacy/">privacy policy</a>.</p></dd>
+      <dt>Orca</dt><dd>MIT License. Runs on macOS, Windows (x64 and ARM64) and Linux, with a beta <a href="https://orca.dev/docs/mobile">iOS and Android mobile companion</a> over LAN, Tailscale or Orca Relay (which requires an Orca account). Worktrees and chats stay local unless you use SSH, Remote Servers, Cloud VMs or Orca Cloud bot connectors (which can keep recent thread messages, and webhook bodies for up to seven days).
+        <p>Packaged desktop builds send <a href="https://orca.dev/docs/telemetry">product-usage telemetry to PostHog Cloud (US)</a> by default under random installation and session IDs, excluding code, prompts and repo names. Turn it off in Privacy settings or set <code translate="no">DO_NOT_TRACK=1</code> or <code translate="no">ORCA_TELEMETRY_DISABLED=1</code>.</p></dd>
+      <dt>Chord</dt><dd>Proprietary (<a href="https://chord.xerus.ai/terms">Chord terms</a>). Desktop app for macOS on Apple Silicon, Windows (x64) and Linux (x64), with no mobile app listed; as of 31 December 2026 its <a href="https://chord.xerus.ai/changelog">site notes</a> the public download is not yet linked on the page. Repositories, worktrees and agent session history stay on your machine. Work items, documents and comments sync to Chord’s servers, along with git state, diffs, lanes and sessions for work you share, and your agents’ plan and permission requests.
+        <p>Chord sends anonymous usage data through PostHog by default (<a href="https://chord.xerus.ai/privacy">Chord privacy policy</a>). Turn it off under Anonymous usage data in General Privacy settings.</p></dd>
+      <dt>OpenCode</dt><dd>MIT License. Runs on macOS, Windows and Linux as a TUI, Rust desktop app, local web UI or Docker container, with <a href="https://opencode.ai/mobile">companion apps for iPhone, iPad and Android</a> that steer sessions running on your computer. When you sign in to your own AI provider, sign-in tokens stay in OpenCode’s local data folder and prompts go straight from your device to that provider. Optional OpenCode Console hosted agents store session content and sandbox files for 30 days after last activity (90 days for connected email messages).
+        <p>The <a href="https://opencode.ai/legal/privacy-policy">privacy policy</a> notes that desktop crashes may send crash reports to Anomaly’s error-monitoring provider, and <code translate="no">opencode.ai</code> collects first-party web analytics. <span class="nm" translate="no">Pill</span>’s default OpenCode harness configuration sets <code translate="no">DO_NOT_TRACK=1</code>, disables auto-updates and disables sharing.</p></dd>
+      <dt>Substate</dt><dd>Local CLI and daemon are Apache 2.0; the hosted service is closed source. Runs on macOS (Apple Silicon) and Linux (x86-64); native Windows is not supported yet (WSL works on the WSL filesystem). Local sessions stay in memory and clear when the daemon stops. Signed-in sessions send metadata (session IDs, titles and status lines unless <code translate="no" class="one">substate titles off</code> is set, repo labels, branch names, file paths, line ranges, keys and comments), never file contents, diffs or prompts.
+        <p>Local sessions send no analytics, though starting a session checks GitHub for updates at most once a day unless you run <code translate="no" class="one">substate update --auto off</code>. Hosted CLI commands report usage counts to PostHog EU unless you set <code translate="no">SUBSTATE_ANALYTICS=0</code> or <code translate="no">DO_NOT_TRACK=1</code> (<a href="https://substate.dev/privacy">Substate privacy</a>); server-side signup and first-connection counts stay on.</p></dd>
+    </dl>
+
+    <h2 id="best-fit">When each tool fits best</h2>
+    <dl class="doc-qa" style="text-wrap:pretty">
+      <dt>Choose <span class="nm" translate="no">Pill</span></dt><dd>When you want Claude Code, Codex, OpenCode and Pi sharing one project’s memory, with local Isolated VMs, Inbox approvals and zero app telemetry.</dd>
+      <dt>Choose Orca</dt><dd>When you want an open-source multi-CLI worktree IDE on macOS, Windows and Linux with SSH servers and chat-connected Bots.</dd>
+      <dt>Choose Chord</dt><dd>When a small team wants live co-edited plans, shared work items and remote agent driving around local git worktree lanes.</dd>
+      <dt>Choose OpenCode</dt><dd>When you want a standalone MIT coding agent across TUI, Rust desktop and web UI, and can supply your own container or VM sandbox.</dd>
+      <dt>Choose Substate</dt><dd>When you want to keep your current terminal agents untouched and only add a background daemon to warn on overlapping worktree edits.</dd>
+    </dl>
+
+    <h2>Common questions</h2>
+    <div class="faq-list" style="margin-top:18px">
+      <details class="qa" name="compare-faq">
+        <summary data-track="faq:multi-agent-sandbox">Which of these multi-agent coding workspaces actually sandbox agents?</summary>
+        <p><span class="nm" translate="no">Pill</span> runs work directly in a folder, in an Isolated VM (<code translate="no">libkrun</code>) on your machine where the harness holds no credentials, or in a cloud Sandbox. Orca’s docs warn that a git worktree is an isolated checkout rather than a security sandbox and launch supported CLIs with permission-bypass flags by default. Chord separates lanes with git worktrees without a documented OS or microVM sandbox. OpenCode’s security policy says OpenCode does not sandbox the agent and recommends Docker or a VM. Substate is an advisory daemon with no sandboxing.</p>
+      </details>
+      <details class="qa" name="compare-faq">
+        <summary data-track="faq:multi-agent-telemetry">Which tools send usage telemetry by default?</summary>
+        <p>Orca sends product-usage telemetry to PostHog Cloud (US) by default in packaged desktop builds until you turn it off in Privacy settings or set <code translate="no">DO_NOT_TRACK=1</code> or <code translate="no">ORCA_TELEMETRY_DISABLED=1</code>. Chord sends anonymous usage data through PostHog by default until you turn it off in Privacy settings. Substate sends no analytics in local-only mode, but hosted CLI commands report counts to PostHog EU unless you set <code translate="no">SUBSTATE_ANALYTICS=0</code> or <code translate="no">DO_NOT_TRACK=1</code>. OpenCode’s desktop app may send crash reports on crashes, and <code translate="no">opencode.ai</code> collects first-party web analytics. <span class="nm" translate="no">Pill</span> apps have zero telemetry or crash reporting, and stable Hubs let you turn off automatic update checks.</p>
+      </details>
+      <details class="qa" name="compare-faq">
+        <summary data-track="faq:multi-agent-cli-support">Can these tools run Claude Code, Codex and OpenCode side by side?</summary>
+        <p><span class="nm" translate="no">Pill</span>, Orca and Chord can all run Claude Code, Codex and OpenCode side by side in separate git worktrees; <span class="nm" translate="no">Pill</span> also shares project wiki, live state, agent board and Recall across threads. Substate works alongside existing agents such as Claude Code and Codex through a background skill without wrapping their interface. OpenCode runs its own coding agent harness rather than orchestrating external CLIs, connecting directly to model providers and subscriptions instead.</p>
+      </details>
+      <details class="qa" name="compare-faq" style="border-bottom:0">
+        <summary data-track="faq:multi-agent-pricing">How are <span class="nm" translate="no">Pill</span>, Orca, Chord, OpenCode and Substate licensed and priced?</summary>
+        <p><span class="nm" translate="no">Pill</span>, Orca and OpenCode are free under the MIT License; with all three you bring your own AI accounts or API keys and pay providers directly. As of 31 December 2026, <a href="https://opencode.ai/pricing">OpenCode’s pricing page</a> also lists optional OpenCode Go plans ($10/mo for Go and $40/mo for Go Plus), with <a href="https://opencode.ai/docs/console/go">Go Teams</a> at $20/member/mo, for open-weight models. Substate’s local client is Apache 2.0 while its hosted server is closed source; it is free during alpha, with the first 200 accounts that connect an agent free for life. Chord is proprietary, with a Free tier for up to five seats, paid per-seat Pro up to 50 seats and Custom plans above 50.</p>
+      </details>
+    </div>
+
+    <h2>Run <span class="nm" translate="no">Pill</span> on your own computer</h2>
+    <p class="actions" style="margin-top:20px"><a class="button" style="text-decoration:none" href="/#download" data-track="cta:compare-multi-agent-install-end">Get <span class="nm" translate="no">Pill</span> for Mac or Linux</a></p>
+    <dl class="doc-qa" style="margin-top:28px;text-wrap:pretty">
+      <dt><a href="/compare/desktop-agents/">Compare desktop AI agents</a></dt><dd><span class="nm" translate="no">Pill</span> alongside Claude Desktop, Claude Code, Cursor (Grok Build) and Goose</dd>
+      <dt><a href="/compare/self-hosted-ai-workspaces/">Compare <span style="white-space:nowrap">self-hosted</span> AI workspaces</a></dt><dd><span class="nm" translate="no">Pill</span> alongside OpenClaw, AnythingLLM and LibreChat</dd>
+      <dt><a href="/use-cases/local-first-ai-workspace/">Local-first AI workspace</a></dt><dd>What your Hub stores, what AI providers receive and how projects stay separate</dd>
+      <dt><a href="/integrations/">Integrations</a></dt><dd>Setup and access details for 240 integrations</dd>
+      <dt><a href="/privacy/">Privacy policy</a></dt><dd>What <span class="nm" translate="no">Pill</span> counts, update checks and the optional pill.link relay</dd>
+    </dl>
+  </article>
+</main>
+
+<footer class="foot">
+  <a href="/" class="brand" aria-label="pill.dev home"><img class="on-dark" src="/assets/pill-dev-lockup-on-dark.svg" alt="pill.dev" width="150" height="49" loading="lazy"><img class="on-light" src="/assets/pill-dev-lockup-on-light.svg" alt="pill.dev" width="150" height="49" loading="lazy"></a>
+  <nav aria-label="Footer">
+    <div>
+      <a href="https://github.com/pill-tech/pill" data-outbound="footer:github">GitHub</a>
+      <a href="https://pill.dev/discord" data-outbound="footer:discord">Discord</a>
+      <a href="https://x.com/pilldotdev" data-outbound="footer:x">@pilldotdev on X</a>
+      <a href="/press-kit" data-track="cta:footer-press-kit">Press kit</a>
+    </div>
+    <div>
+      <a href="/integrations/">Integrations</a>
+      <a href="/support/" data-track="cta:footer-support">Support</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+    </div>
+  </nav>
+  <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span></a>
+  <!-- The App Store and Google Play are in the download itself, by their own badges. Here is every other store with a public page for the Android app, by
+       its name alone: a new one is one more link, once that page is live. The last line is the notice those two badges ask for. -->
+  <div class="ft-base">
+    <div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Alternatives to Google Play</span> <span><a href="https://fdroid.pill.dev/" data-outbound="footer:fdroid">F-Droid</a> <a href="https://global.app.mi.com/details?id=dev.pill.app" data-outbound="footer:getapps">Xiaomi GetApps</a></span></div>
+    <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+    <p class="ft-marks">Apple, the Apple logo, iPhone, iPad, and macOS are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries. Google Play and the Google Play logo are trademarks of Google LLC.</p>
+  </div>
+</footer>
+
+</body>
+</html>

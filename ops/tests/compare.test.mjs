@@ -141,11 +141,48 @@ const OPEN = {
     [DATA, 'Pi Roam', 'By default, conversations, documents and credentials are stored on the machine that runs your Pi. Requests to a model go to the provider you choose.'],
   ],
 };
+// Four coding tools that run several agents at once, each a different thing: an IDE around other makers' CLIs, a team's workspace, an agent with a
+// harness of its own and a daemon that only advises. Two send telemetry unless told not to, so what is said of each is held to its own pages.
+const MULTI_MEMORY = 'Architecture, multi-CLI workflows and shared memory', MULTI_TOOLS = 'Integrations, extensions and MCP', MULTI_ACCESS = 'Sandboxing, secrets, approvals and project isolation';
+const MULTI = {
+  key: 'compare/multi-agent-coding-workspaces', crumb: 'Compare multi-agent coding workspaces', checked: '31 December 2026', headings: [MULTI_MEMORY, OPEN_MODELS, MULTI_TOOLS, MULTI_ACCESS, DATA],
+  names: ['Orca', 'Chord', 'OpenCode', 'Substate'], rows: ['Orca', 'Chord', 'OpenCode', 'Substate'],
+  hosts: {Orca: ['orca.dev', 'github.com'], Chord: ['chord.xerus.ai'], OpenCode: ['opencode.ai', 'github.com'], Substate: ['substate.dev', 'github.com']},
+  buttons: ['cta:compare-multi-agent-install', 'cta:compare-multi-agent-install-end'],
+  leads: ['/#download', '/integrations/', '/privacy/', '/use-cases/local-first-ai-workspace/', '/compare/desktop-agents/', '/compare/self-hosted-ai-workspaces/'],
+  said: [
+    [MULTI_MEMORY, 'Pill', 'Each project has its own wiki for settled decisions, live state for current work and an agent board for coordination. With Memory on, agents can also search past conversations through Recall.'],
+    [MULTI_MEMORY, 'Chord', 'It works with 25 coding agent CLIs (six in native chat, including Claude Code, Codex and OpenCode; the rest in its built-in terminal).'],
+    [MULTI_MEMORY, 'Substate', 'Early-alpha background daemon and agent skill, not a workspace UI'],
+    [MULTI_TOOLS, 'Pill', 'Your Hub encrypts the credentials it stores. Some integrations, such as AWS IAM Identity Center and PlanetScale, keep their browser sign-in tokens in a private file on the connected machine instead.'],
+    [MULTI_TOOLS, 'Orca', 'Slack, Discord, Telegram, Feishu or Lark, and iMessage connectors for Bots.'],
+    [MULTI_ACCESS, 'Pill', 'A sealed compartment separates its projects from every project outside it in both directions.'],
+    [MULTI_ACCESS, 'Pill', 'In an Isolated VM, the harness holds no credentials; the connected node injects them on outbound provider requests.'],
+    // Not every connector: Telegram connects from the computer itself (orca.dev/docs/bots/connectors).
+    [MULTI_ACCESS, 'Orca', 'Slack, GitHub, Linear and webhook bot connectors go through Orca Cloud.'],
+    [MULTI_ACCESS, 'OpenCode', 'OpenCode does not sandbox the agent'],
+    // The relay's words are the ones Legal cleared for 1.0.3.
+    [DATA, 'Pill', 'The optional pill.link relay is off until you turn it on, in the app or in the terminal, where pressing Start Pill during first-time setup turns it on after saying so on screen (with other options in Advanced settings). Traffic between your phone or browser and your Hub is end-to-end encrypted. Temporary file download links use HTTPS and the relay can read those files in transit.'],
+    [DATA, 'Pill', 'with companion apps for iPhone, iPad and Android on the App Store, Google Play and Pill’s F-Droid repository (the FOSS Android build has no closed-app push notifications or in-app interface updates).'],
+    [DATA, 'Orca', 'with a beta iOS and Android mobile companion over LAN, Tailscale or Orca Relay (which requires an Orca account).'],
+    // Seven days is said of webhook bodies alone.
+    [DATA, 'Orca', '(which can keep recent thread messages, and webhook bodies for up to seven days)'],
+    [DATA, 'Orca', 'Turn it off in Privacy settings or set DO_NOT_TRACK=1 or ORCA_TELEMETRY_DISABLED=1.'],
+    // Where its servers are, Chord's policy does not say; and a diff is synced for shared work alone.
+    [DATA, 'Chord', 'Work items, documents and comments sync to Chord’s servers, along with git state, diffs, lanes and sessions for work you share, and your agents’ plan and permission requests.'],
+    [DATA, 'Chord', 'as of 31 December 2026 its site notes the public download is not yet linked on the page.'],
+    // It has phone apps too, as Pill and Orca do.
+    [DATA, 'OpenCode', 'with companion apps for iPhone, iPad and Android that steer sessions running on your computer.'],
+    [DATA, 'OpenCode', 'Pill’s default OpenCode harness configuration sets DO_NOT_TRACK=1, disables auto-updates and disables sharing.'],
+    [DATA, 'Substate', 'titles and status lines unless substate titles off is set'],
+    [DATA, 'Substate', 'Local sessions send no analytics'],
+  ],
+};
 const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 const mainOf = html => html.match(/<main[\s\S]*<\/main>/)[0];
 
-for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA]} of [...COMPARED, WORKFLOWS, OPEN]) {
+for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked = '26 December 2026', headings = [MEMORY, MODELS, TOOLS, ACCESS, DATA]} of [...COMPARED, WORKFLOWS, OPEN, MULTI]) {
   const grid = COMPARED.some(c => c.key === KEY);
   const PATH = `/${KEY}/`, URL_ = `https://pill.dev${PATH}`;
   const page = read(`public${PATH}index.html`), source = read(`src/landing/pages${PATH}index.html`), main = mainOf(page), parts = partsOf(main);
@@ -455,9 +492,9 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     assert.doesNotMatch(text, /Credentials stay encrypted|encrypted credentials/i);
   });
 
-  test(`${key}: its few rules of its own are in its head, and no other page has any`, () => {
+  test(`${key}: its few rules of its own are in its head, and only the other late comparison has any`, () => {
     const styled = readdirSync(join(root, 'public'), {recursive: true}).filter(f => f.endsWith('.html') && read(join('public', f)).includes('<style'));
-    assert.deepEqual(styled, [`${key}/index.html`]);
+    assert.deepEqual(styled.toSorted(), [MULTI, OPEN].map(c => `${c.key}/index.html`));
     assert.ok(page.indexOf('<link rel="stylesheet"') < page.indexOf('<style>') && page.indexOf('</style>') < page.indexOf('</head>'));
   });
 
@@ -514,5 +551,132 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
     const at = `/${key}/`, naming = readdirSync(join(root, 'public'), {recursive: true}).filter(f => /\.(?:html|txt|xml|json|webmanifest)$/.test(f) && read(join('public', f)).includes(at));
     assert.deepEqual(naming.toSorted(), [`${key}/index.html`, 'sitemap.xml']);
     assert.equal(read('public/sitemap.xml').split(`<loc>${URL_}</loc>`).length, 2);
+  });
+}
+
+// The multi-agent comparison by itself.
+{
+  const SOURCES = [
+    'https://chord.xerus.ai/#pricing',
+    'https://chord.xerus.ai/changelog',
+    'https://chord.xerus.ai/docs',
+    'https://chord.xerus.ai/privacy',
+    'https://chord.xerus.ai/terms',
+    'https://github.com/anomalyco/opencode/blob/dev/LICENSE',
+    'https://github.com/anomalyco/opencode/blob/dev/SECURITY.md',
+    'https://github.com/stablyai/orca/blob/main/LICENSE',
+    'https://github.com/substate-dev/substate-client',
+    'https://github.com/substate-dev/substate-client/blob/main/LICENSE',
+    'https://opencode.ai/docs',
+    'https://opencode.ai/docs/console/go',
+    'https://opencode.ai/docs/mcp-servers',
+    'https://opencode.ai/docs/policies',
+    'https://opencode.ai/docs/providers',
+    'https://opencode.ai/legal/privacy-policy',
+    'https://opencode.ai/mobile',
+    'https://opencode.ai/pricing',
+    'https://orca.dev/docs/agents/hooks-memory',
+    'https://orca.dev/docs/agents/mcp-servers',
+    'https://orca.dev/docs/agents/supported',
+    'https://orca.dev/docs/bots/security',
+    'https://orca.dev/docs/mobile',
+    'https://orca.dev/docs/model/secrets-and-environment',
+    'https://orca.dev/docs/telemetry',
+    'https://orca.dev/docs/ways-to-run',
+    'https://substate.dev/',
+    'https://substate.dev/docs',
+    'https://substate.dev/privacy',
+  ];
+  const {key, crumb, checked, names} = MULTI, URL_ = `https://pill.dev/${key}/`;
+  const TITLE = 'Pill vs Orca, Chord, OpenCode and Substate', DESC = 'Compare Pill, Orca, Chord, OpenCode and Substate across multi-CLI workflows, shared memory, MCP, sandboxing, platforms and telemetry.';
+  const page = read(`public/${key}/index.html`), source = read(`src/landing/pages/${key}/index.html`), main = mainOf(page), text = plain(main);
+  const graph = JSON.parse(page.match(/<script type="application\/ld\+json">\n([\s\S]*?)\n<\/script>/)[1])['@graph'];
+
+  test(`${key}: search results and shared links show the same title and description`, () => {
+    const meta = name => { const all = [...page.matchAll(new RegExp(`<meta (?:name|property)="${name}" content="([^"]+)">`, 'g'))]; assert.equal(all.length, 1, name); return all[0][1]; };
+    assert.ok(page.includes(`<title>${TITLE}</title>`));
+    for (const name of ['og:title', 'twitter:title']) assert.equal(meta(name), TITLE);
+    for (const name of ['description', 'og:description', 'twitter:description']) assert.equal(meta(name), DESC);
+    assert.equal(plain(main.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]), crumb);
+  });
+
+  test(`${key}: JSON-LD names the article, the way to it from Home, and the tools it compares`, () => {
+    assert.deepEqual(graph.map(n => n['@type']), ['TechArticle', 'BreadcrumbList', 'FAQPage']);
+    const [article, trail] = graph;
+    assert.deepEqual([article.url, article.headline, article.description], [URL_, `${crumb}: ${TITLE}`, DESC]);
+    assert.deepEqual(article.about, [{'@id': 'https://pill.dev/#software'}, ...[['Orca', 'https://orca.dev/'], ['Chord', 'https://chord.xerus.ai/'], ['OpenCode', 'https://opencode.ai/'], ['Substate', 'https://substate.dev/']].map(([name, url]) => ({'@type': 'SoftwareApplication', name, url}))]);
+    const day = new Date(article.dateModified + 'T00:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+    assert.equal(day, checked);
+    assert.ok(article.datePublished <= article.dateModified);
+    assert.deepEqual(trail.itemListElement.map(i => [i.position, i.name, i.item]), [[1, 'Home', 'https://pill.dev/'], [2, crumb, URL_]]);
+  });
+
+  test(`${key}: four questions, one open at a time, each counted by a name of its own, and FAQPage gives them word for word`, () => {
+    const found = [...main.matchAll(/<details class="qa" name="compare-faq"[^>]*>\s*<summary data-track="([^"]+)">([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)], shown = found.map(m => [plain(m[2]), plain(m[3])]);
+    assert.deepEqual(found.map(m => m[1]), ['sandbox', 'telemetry', 'cli-support', 'pricing'].map(n => `faq:multi-agent-${n}`));
+    assert.equal(main.split('<details').length, 5);
+    assert.equal(graph[2].url, URL_);
+    assert.deepEqual(graph[2].mainEntity.map(q => [q.name, q.acceptedAnswer.text]), shown);
+    // Each is asked of every tool, so each answer names every tool.
+    for (const [q, a] of shown) { assert.ok(q.endsWith('?') && !/[<>]|&\w+;/.test(q + a), q); for (const name of ['Pill', ...names]) assert.ok(a.includes(name), `${q}: ${name}`); }
+    // Prices move: the one answer that gives any says the day.
+    assert.deepEqual(shown.map(([, a]) => a.includes('$')), [false, false, false, true]);
+    assert.ok(shown[3][1].includes(`As of ${checked}, OpenCode’s pricing page also lists`));
+  });
+
+  test(`${key}: which are open source and which are not is said before anything else, and what is Pill’s alone is named as Pill’s`, () => {
+    const header = main.match(/<header class="doc-h">([\s\S]*?)<\/header>/)[1], facts = header.match(/<dl class="facts">([\s\S]*?)<\/dl>/)[1];
+    assert.equal(plain(header.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]), 'Pill, Orca and OpenCode are open source. Substate’s server is closed. Chord is proprietary.');
+    // In one column the facts stand after the link under the answer, so a link among them would be out of the keyboard's order.
+    assert.deepEqual([...facts.matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map(m => plain(m[1])), ['Product', 'License', 'Platforms', 'App telemetry', 'Integrations']);
+    assert.equal(plain(facts.match(/<dt>Product<\/dt><dd>([\s\S]*?)<\/dd>/)[1]), 'Pill');
+    assert.doesNotMatch(facts, /<a\b/);
+    assert.equal(main.split('>Get <span class="nm" translate="no">Pill</span> for Mac or Linux</a>').length, 3);
+  });
+
+  test(`${key}: twenty-nine of the makers’ own pages, nine for Orca, five for Chord, ten for OpenCode and five for Substate`, () => {
+    const away = [...main.matchAll(/<a href="(https:[^"]+)">/g)].map(m => m[1]).filter(u => !new URL(u).hostname.endsWith('pill.dev'));
+    assert.deepEqual(away.toSorted(), SOURCES.toSorted());
+  });
+
+  test(`${key}: its rules of its own are in its head, after the stylesheet`, () => {
+    assert.ok(page.indexOf('<link rel="stylesheet"') < page.indexOf('<style>') && page.indexOf('</style>') < page.indexOf('</head>'));
+  });
+
+  test(`${key}: its count is of the setup guides here, not of what a release ships, and it promises nothing it cannot keep`, () => {
+    const count = JSON.parse(read('src/landing/data/integrations-manifest.json')).integrations.length;
+    for (const w of [`${count} setup guides`, `Setup and access details for ${count} integrations`]) assert.ok(text.includes(w), w);
+    assert.doesNotMatch(text, /\d+ (?:built[- ]in|opt-in)/);
+    assert.ok(!page.includes('{{'));
+    assert.ok(!/\b\d+ (?:setup guides|integrations|built[- ]in|opt-in)/.test(source), 'a count is typed in by hand');
+    assert.ok(text.includes('Runs on macOS and Linux (Windows isn’t supported yet)') && main.includes('href="https://fdroid.pill.dev/"'));
+    assert.ok(plain(read('public/privacy/index.html')).includes('file download links are not end-to-end encrypted'));
+    // The relay is told of in full, once, and otherwise only named in the link to the privacy policy.
+    assert.equal(text.split('pill.link').length, 3);
+    // The house style has no em dash, and no maker's name carries a mark.
+    assert.doesNotMatch(text, /[—™®!]/);
+    assert.doesNotMatch(text, /coming soon|\bPill v?\d|off by default|\b(?:best-in-class|seamless|effortless|powerful|revolutionary|game-chang\w+|unlock|supercharge|spyware|spying|secretly)\b/i);
+    // The product is Pill. In lower case it is only ever an address, or the name one of its apps gives itself.
+    assert.doesNotMatch(text, /\bpill\b(?!\.(?:dev|link)|-(?:desktop|mobile)\/)/);
+    // What was wrong in a draft of it: where Chord's servers are, that all of Orca's connectors use its cloud, and that Orca has no phone app.
+    assert.doesNotMatch(text, /Chord’s US servers|chat connectors route|no mobile companion/i);
+    assert.ok(!/<(?:script|style|iframe|img|form|table)\b/.test(main));
+  });
+
+  test(`${key}: a person works in Discussions and Inbox, and roles follow what a model is good at`, () => {
+    const ours = [plain(main.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]), DESC, ...partsOf(main).flatMap(([, rows]) => rows.filter(([name]) => /^(?:Choose )?Pill$/.test(name)).map(([, words]) => words)), ...graph[2].mainEntity.map(q => q.acceptedAnswer.text)];
+    assert.equal(ours.length, 2 + 6 + 4);
+    for (const words of ours) {
+      assert.doesNotMatch(words, /\b(?:record|note|add|log|file|write|post|put)\b[^.]{0,60}\b(?:on|in|to) the (?:project |agent )?(?:board|wiki)\b/i);
+      assert.doesNotMatch(words, /\b(?:developers?|testers?|writers?|QA)\b|\b(?:writing|developer|project) roles?\b/i);
+    }
+  });
+
+  test(`${key}: in the sitemap, and nowhere else until 9 January 2027`, () => {
+    // As the two before it: then Support and llms.txt take all three in, and each leads to the others.
+    const at = `/${key}/`, naming = readdirSync(join(root, 'public'), {recursive: true}).filter(f => /\.(?:html|txt|xml|json|webmanifest)$/.test(f) && read(join('public', f)).includes(at));
+    assert.deepEqual(naming.toSorted(), [`${key}/index.html`, 'sitemap.xml']);
+    assert.equal(read('public/sitemap.xml').split(`<loc>${URL_}</loc>`).length, 2);
+    for (const c of [WORKFLOWS, OPEN]) assert.ok(!main.includes(`/${c.key}/`), c.key);
   });
 }

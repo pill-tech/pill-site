@@ -1,0 +1,41 @@
+/* Only what this page has of its own; the rest is pages.css. The build writes it into the page's head. */
+/* The title is two lines, "Compare multi-agent" and "coding workspaces". Beside the text it takes its size from its own column (the first line is
+   9.3 times as wide as the type is high), so that line fits whole at every window and the column beside the text fits a laptop's. */
+@media(min-width:900px){
+  .doc-h{container-type:inline-size}
+  .doc h1{font-size:min(10.4cqi,60px)}
+}
+:is(.doc h1,.doc-note h2,.doc-b .qa summary){text-wrap:balance}
+/* A command, or the compound in the title, stays on one line. */
+.one{white-space:nowrap}
+
+/* In one column the answer comes before Pill's own facts: the title, the install, the answer and the link under it fill a phone's first
+   window, and the facts follow. The header and the article step aside (contents), so their parts stand in one column and can change places. */
+@media(max-width:899px){
+  .doc{display:flex;flex-direction:column;align-items:stretch;container-type:inline-size}
+  .doc-h,.doc-b{display:contents;container-type:normal}
+  .doc-b>*{order:2}
+  .doc-b>.doc-note,.doc-b>.doc-note+p{order:0}
+  .doc-b>.doc-note{margin-top:clamp(28px,4.4vw,40px)}
+  .doc .facts{order:1;margin-top:clamp(20px,3vw,28px)}
+  .doc h1{font-size:6vw}
+}
+/* Room for a sentence to a line: the open ones, then the others. */
+@media(min-width:600px) and (max-width:899px){
+  .doc .lede{max-width:none}
+  .lede .rest{display:block}
+}
+/* Room for the facts side by side, each under its label. */
+@media(min-width:720px) and (max-width:899px){
+  .doc .facts{grid-auto-flow:column;grid-template:auto auto/none;grid-auto-columns:auto;gap:2px 24px;justify-content:space-between}
+}
+@media(max-width:639px){
+  .doc h1{font-size:clamp(28px,8.8vw,36px)}
+}
+@media(max-width:599px){
+  .doc{padding-top:32px}
+}
+/* Where the names stand over the text and not beside it, they are what the eye looks for down a long column. */
+@container (max-width:599.98px){
+  .doc-b .doc-qa dt:not(:first-child){margin-top:22px}
+}
