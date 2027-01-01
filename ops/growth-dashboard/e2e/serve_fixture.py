@@ -8,6 +8,7 @@ store with Google Play as far as the App Store, but for one day in the middle no
 store on 6 January, where installs are counted across months since the 4th but December still leads,
 and `across` on 12 February, where that count leads. `presync` is New Year's Day before its first
 sync, and `halfread` the day before, without the month's count of hubs and with no relay ever read.
+`closing` is 31 January and `unclosed` 1 February, both last synced on the 30th: January is not over.
 
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602
@@ -18,6 +19,8 @@ sync, and `halfread` the day before, without the month's count of hubs and with 
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode across --port 8607
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode presync --port 8608
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode halfread --port 8609
+    python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode closing --port 8610
+    python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unclosed --port 8611
 
 Runs until killed. Never point it at a real store. With `--view-data PATH` it serves nothing:
 it writes what the Growth View reads over the same store, for view_e2e.mjs, and stops.
@@ -53,12 +56,14 @@ def stub_sync(*_args):
 def view_data(cfg):
     """The View's dataset, and what its report action answers for the last 30 full days."""
     views = load("views")
-    start, end = (cfg.today() - dt.timedelta(days=n) for n in (30, 1))
+    overview = views.growth_overview(cfg)
+    end = dt.date.fromisoformat(overview["scopes"]["public"]["30"]["through_day"])
+    start = end - dt.timedelta(days=29)
 
     def report(fmt):
         return views.server.investor_report(cfg, views.server.report_params(
             {"from": start.isoformat(), "to": end.isoformat(), "format": fmt}))
-    return {"overview": views.growth_overview(cfg), "report": {
+    return {"overview": overview, "report": {
         "ok": True, "from": start.isoformat(), "to": end.isoformat(), "md": report("md"),
         "json_text": report("json"), "csv_rows": list(csv.reader(report("csv").splitlines()))}}
 
@@ -66,15 +71,18 @@ def view_data(cfg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=("seeded", "empty", "unsynced", "launch", "gap", "rollover",
-                                       "catchup", "across", "presync", "halfread"), required=True)
+                                       "catchup", "across", "presync", "halfread", "closing",
+                                       "unclosed"), required=True)
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--view-data", metavar="PATH")
     a = ap.parse_args()
     t = load("test_dashboard")
     path = os.path.join(tempfile.mkdtemp(prefix="growth-e2e-"), "growth.sqlite3")
     later = {"rollover": t.NEW_YEAR, "catchup": t.CATCHING_UP, "across": t.ACROSS,
-             "presync": t.NEW_YEAR, "halfread": t.LAST_DAY}
-    stores = {"rollover": t.rollover, "presync": t.before_the_first_sync, "halfread": t.half_read}
+             "presync": t.NEW_YEAR, "halfread": t.LAST_DAY, "closing": t.CLOSING,
+             "unclosed": t.UNCLOSED}
+    stores = {"rollover": t.rollover, "presync": t.before_the_first_sync, "halfread": t.half_read,
+              "closing": t.still_open, "unclosed": t.still_open}
     if a.mode in stores:
         stores[a.mode](path)
     elif a.mode in later:

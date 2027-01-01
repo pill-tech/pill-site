@@ -791,7 +791,9 @@ def month_installs(conn, first, end, full_end, floor=None, chan=""):
     """The hubs the update checker confirmed in the calendar month starting on `first`, no day
     after `end` counted. `chan` is metrics()'s channel filter, `floor` the day counting starts.
 
-      period_end    the last day counted; `complete` once that is the month's own last
+      period_end    the last day counted
+      complete      whether that is the month's own last, and was read in full (`full_end`): a month
+                    is not over on its last day, nor after it while that day is still to be read
       total         distinct hubs seen in the month
       active        those of them seen on `active_day`, the last day any hub was
       inactive      the rest: seen earlier in the month, not on that day
@@ -802,10 +804,11 @@ def month_installs(conn, first, end, full_end, floor=None, chan=""):
     """
     table = "wae_releases_fleet_periods"
     last = min(_month_end(first), end)
+    over = last == _month_end(first) and last <= full_end
     lo, hi = max(filter(None, (first, floor))).isoformat(), last.isoformat()
     if lo > hi:                             # all of it from before counting started
         return {"period": hi[:7], "period_start": first.isoformat(), "period_end": hi,
-                "complete": last == _month_end(first), "total": None, "active": None,
+                "complete": over, "total": None, "active": None,
                 "inactive": None, "active_day": None, "avg_daily": None, "by_channel": {}}
     active_day = _one(conn, f"SELECT MAX(period_key) FROM {table} WHERE period_kind = 'day' AND "
                       f"period_key BETWEEN ? AND ?", (lo, hi)) or None
@@ -827,7 +830,7 @@ def month_installs(conn, first, end, full_end, floor=None, chan=""):
     hubs = _one(conn, f"SELECT SUM(unique_hubs) FROM {table} WHERE period_kind = 'day' AND "
                 f"period_key BETWEEN ? AND ?{chan}", (lo, full.isoformat()))
     return {"period": first.isoformat()[:7], "period_start": first.isoformat(), "period_end": hi,
-            "complete": last == _month_end(first), "total": total, "active": active,
+            "complete": over, "total": total, "active": active,
             "inactive": _less(total, active), "active_day": active_day,
             "avg_daily": round(hubs / days, 1) if days > 0 and active_day else None,
             "by_channel": by_channel}
@@ -838,7 +841,8 @@ def confirmed_installs(conn, start, end, full_end, floor=None, chan=""):
 
       confirmed      month_installs of the month that holds `end`
       prior_month    the month just before it, when counting reaches back that far, else None
-      months         every month the window touches and the one before `end`'s, newest first
+      months         every month the window touches and the one before `end`'s, newest first, and
+                     on to the last one that is over, which may have to lead
       lead           the period of the one to lead with (lead_month)
       cumulative     cumulative_installs: the count across months, or None
       baseline       the last whole month before `cumulative` began, as in `months`, when counting
@@ -850,14 +854,15 @@ def confirmed_installs(conn, start, end, full_end, floor=None, chan=""):
     firsts = [end.replace(day=1)]
     while start <= end and data:
         before = (firsts[-1] - _dt.timedelta(days=1)).replace(day=1)
-        if _month_end(before) < oldest or (len(firsts) > 1 and _month_end(before) < start):
+        if _month_end(before) < oldest or (len(firsts) > 1 and _month_end(before) < start
+                                           and _month_end(firsts[-1]) <= full_end):
             break
         firsts.append(before)
     months = [month_installs(conn, first, end, full_end, floor, chan) for first in firsts]
     confirmed = months[0]
     months = [{k: v for k, v in m.items() if k != "by_channel"} for m in months]
     prior = months[1] if len(months) > 1 and months[1]["total"] is not None else None
-    lead = lead_month(confirmed, prior)
+    lead = lead_month(months)
     ever, baseline = cumulative_installs(conn, end, lead["total"], floor, chan), None
     if ever:
         before = _date(ever["since_day"]).replace(day=1) - _dt.timedelta(days=1)
@@ -899,12 +904,17 @@ def cumulative_installs(conn, end, lead, floor=None, chan=""):
     return dict(out, leads=total >= (lead or 0))
 
 
-def lead_month(confirmed, prior):
-    """Which of the two months a headline leads with: the running one once it has reached the
-    month before, however long that takes, and that one until then. A month that is over leads."""
-    behind = prior is not None and prior["total"] is not None and (
-        confirmed["total"] is None or confirmed["total"] < prior["total"])
-    return prior if behind and not confirmed["complete"] else confirmed
+def lead_month(months):
+    """Which of `months`, newest first, a headline leads with: one that is over leads, and one that
+    is not once it has reached the one that led before it, however long that takes. Until a month's
+    last day is read in full, the new one begun or not, that is still the one before."""
+    now, older = months[0], months[1:]
+    if now["complete"] or not older:
+        return now
+    before = lead_month(older)
+    behind = before["total"] is not None and (
+        now["total"] is None or now["total"] < before["total"])
+    return before if behind else now
 
 
 def confirmed_lead(fleet):

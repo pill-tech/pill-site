@@ -9,12 +9,14 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode across --port 8607 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode presync --port 8608 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode halfread --port 8609 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode closing --port 8610 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unclosed --port 8611 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
 // UNSYNCED (http://127.0.0.1:8603), GAP (http://127.0.0.1:8604), ROLLOVER (http://127.0.0.1:8605),
 // CATCHUP (http://127.0.0.1:8606), ACROSS (http://127.0.0.1:8607), PRESYNC (http://127.0.0.1:8608),
-// HALFREAD (http://127.0.0.1:8609),
+// HALFREAD (http://127.0.0.1:8609), CLOSING (http://127.0.0.1:8610), UNCLOSED (http://127.0.0.1:8611),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo), JOBS (4) browsers at once.
 import fs from "node:fs";
 import os from "node:os";
@@ -30,6 +32,8 @@ const CATCHUP = process.env.CATCHUP || "http://127.0.0.1:8606";
 const ACROSS = process.env.ACROSS || "http://127.0.0.1:8607";
 const PRESYNC = process.env.PRESYNC || "http://127.0.0.1:8608";
 const HALFREAD = process.env.HALFREAD || "http://127.0.0.1:8609";
+const CLOSING = process.env.CLOSING || "http://127.0.0.1:8610";
+const UNCLOSED = process.env.UNCLOSED || "http://127.0.0.1:8611";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 // 1024 and 920 are the narrow two-column band, where cards are tightest. 1280 is a laptop, where the
 // header takes its second line.
@@ -567,7 +571,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
 }
 
 // --- New Year's Day: the update checker's hash is new, and December still leads ------------------------
-for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 390], ["light", 390], ["dark", 340]]) {
+for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 960], ["light", 960], ["dark", 390], ["light", 390], ["dark", 340]]) {
   const { page, log } = await open(ROLLOVER, theme, [width, 900], "?days=30&live=1&metric=installs");
   const split = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} > div:not(.share)`)].map((n) => [...n.children].map((c) => c.textContent.trim()).join("|")).join(), id);
   const rows = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} tbody tr`)].map((tr) => [...tr.children].map((c) => c.textContent.trim()).join("|")).join(), id);
@@ -633,10 +637,10 @@ for (const [base, name0, want] of [
 
 // --- what was not read is a dash, in the place of no other figure ------------------------------------
 for (const [base, name0, want] of [
-  // Before the year's first sync: January's column has nothing of December's, which still leads.
-  [PRESYNC, "before the first sync", { tile: /^32\|in Dec 2026\|5 active · 27 inactive$/, hubs: "Channel|Daily|Weekly|Jan so far|Avg/d,stable|5|15|—|8.2", split: "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec", bars: "1,1", remote: /^14\|/, relay: /^Today\|—,Weekly\|9,Monthly\|14,Daily average\|2\.3,New hubs\|14,Tunnels\|0,/ }],
+  // Before the year's first sync: January's column has nothing of December's, which still leads, its last day not read in full.
+  [PRESYNC, "before the first sync", { tile: /^32\|in Dec so far\|5 active · 27 inactive$/, hubs: "Channel|Daily|Weekly|Jan so far|Avg/d,stable|5|15|—|8.2", split: "Confirmed|32|in Dec so far,Active|5|on 31 Dec,Inactive|27|earlier in Dec", bars: "1,1", remote: /^14\|/, relay: /^Today\|—,Weekly\|9,Monthly\|14,Daily average\|2\.3,New hubs\|14,Tunnels\|0,/ }],
   // The hubs of each day without the month's: how many are inactive is not known, nor is anything of the relay.
-  [HALFREAD, "half read", { tile: /^—\|in Dec 2026\|5 active$/, hubs: "Channel|Daily|Weekly|Dec 2026|Avg/d,stable|5|14|—|8.2", split: "Confirmed|—|in Dec 2026,Active|5|on 31 Dec,Inactive|—|earlier in Dec", bars: "0,0", remote: /^—\|/, relay: /^(\w[\w ]*\|—,?){8}$/ }]]) {
+  [HALFREAD, "half read", { tile: /^—\|in Dec so far\|5 active$/, hubs: "Channel|Daily|Weekly|Dec so far|Avg/d,stable|5|14|—|8.2", split: "Confirmed|—|in Dec so far,Active|5|on 31 Dec,Inactive|—|earlier in Dec", bars: "0,0", remote: /^—\|/, relay: /^(\w[\w ]*\|—,?){8}$/ }]]) {
   for (const [theme, width] of [["light", 1440], ["dark", 390]]) {
     const { page, log } = await open(base, theme, [width, 900], "?days=30&live=1&metric=installs");
     const name = `${name0} ${theme} ${width}`;
@@ -655,6 +659,63 @@ for (const [base, name0, want] of [
     clean(name, log);
     await page.close();
   }
+}
+
+// --- January's last day, and the day after it, neither synced: January is not over, so December leads ----
+for (const [base, name0, live] of [
+  [CLOSING, "closing", { rows: "Jan 2027 so far|31|1330 Jan|18|9,Dec 2026|32|5|27|7.7,Since 4 Jan|28|18in 7d|10|—", hubs: "Channel|Daily|Weekly|Jan so far|Avg/d,stable|13|15|31|9.2" }],
+  [UNCLOSED, "unclosed", { rows: "Feb 2027 so far|—|—|—|—,Jan 2027 so far|31|1330 Jan|18|9,Dec 2026|32|5|27|7.7,Since 4 Jan|28|17in 7d|11|—", hubs: "Channel|Daily|Weekly|Feb so far|Avg/d,stable|13|15|—|9.4" }]]) {
+  const full = { rows: "Jan 2027 so far|31|15|16|9,Dec 2026|32|5|27|7.7,Since 4 Jan|28|19in 7d|9|—", hubs: "Channel|Daily|Weekly|Jan so far|Avg/d,stable|15|15|31|8.9" };
+  for (const [theme, width] of [["light", 1440], ["dark", 960], ["light", 960], ["dark", 390]]) {
+    for (const [query, want] of [["?days=30&metric=installs", full], ["?days=30&live=1&metric=installs", live]]) {
+      const { page, log } = await open(base, theme, [width, 900], query);
+      const mode = want === full ? "complete" : "live", name = `${name0} ${theme} ${width} ${mode}`, shot = (what) => page.screenshot({ path: path.join(OUT, `${name0}-${what}-${mode}-${theme}-${width}.png`), fullPage: true });
+      const lines = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((n) => [...n.children].map((c) => c.textContent.trim()).join("|")).join(), sel);
+      const tile = (await tiles(page)).installs;
+      check(`${name}: December leads, January so far beside it`, tile === "32|in Dec 2026|5 active · 27 inactive · 31 in Jan so far", tile);
+      check(`${name}: the funnel has the same figure`, (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel li")].map((n) => n.querySelector(".stage").textContent + " " + n.querySelector(".n").textContent + " " + n.querySelector(".unit").textContent))).includes("Confirmed installs 32 in Dec"));
+      checkLayout(`${name} overview`, [width], await layout(page), "overview");
+      await shot("overview");
+      await page.click('[data-tab="fleet"]');
+      const split = await lines("#confirmed-now > div:not(.share)"), rows = await lines("#months tbody tr"), hubs = await lines("#fleet tr");
+      check(`${name}: December's active and inactive`, split === "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec", split);
+      check(`${name}: the months, on to the one that is over`, rows === want.rows, rows);
+      check(`${name}: the hubs under the month they are of`, hubs === want.hubs, hubs);
+      checkLayout(`${name} fleet`, [width], await layout(page), "fleet");
+      await shot("fleet");
+      if (want === live) {
+        await page.click('[data-tab="overview"]');
+        await overview(page, "today");
+        const today = (await tiles(page)).installs;
+        check(`${name}: Today is not synced, and December's count is under it`, today === "—||Not synced today · 32 confirmed in Dec", today);
+      }
+      clean(name, log);
+      await page.close();
+    }
+  }
+}
+
+// --- the places: no tab is cut for the days counted, be they of two years, at any width around where they part ---
+for (const [base, name0] of [[ROLLOVER, "rollover"], [CLOSING, "closing"]]) {
+  const { page, log } = await open(base, "dark", [1440, 900], "?days=30&live=1");
+  // The longest the days can get: a year's, set against the year before.
+  const LONGEST = ["28 Dec 2026–28 Nov 2027 UTC", "364 full days vs 30 Dec 2025–28 Nov 2026"];
+  for (const days of ["30", "7", "90", "365", "all", "longest"]) {
+    if (days === "longest") await page.evaluate((t) => document.querySelectorAll("#range .parts > span").forEach((n, i) => { n.lastChild.textContent = t[i]; }), LONGEST);
+    else if (days !== "30") await overview(page, days);
+    for (const width of [901, 920, 960, 1024, 1100, 1101, 1180, 1440]) {
+      await page.setViewport({ width, height: 900, deviceScaleFactor: 1, hasTouch: width < 1000 });
+      const s = await page.evaluate(() => {
+        const box = (id) => document.getElementById(id).getBoundingClientRect(), t = box("tabs"), r = box("range"), host = document.querySelector(".places").getBoundingClientRect(), strip = document.getElementById("tabs");
+        return { cut: strip.scrollWidth - strip.clientWidth, whole: [...strip.children].every((b) => b.getBoundingClientRect().right <= Math.min(t.right, host.right) + 1), apart: r.top >= t.bottom - 1 || r.left >= t.right + 23,
+          inside: r.right <= host.right + 1, lines: new Set([...document.querySelectorAll("#range .parts > span")].map((n) => Math.round(n.getBoundingClientRect().top))).size, text: document.getElementById("range").textContent };
+      });
+      check(`places ${name0} ${days} ${width}: every tab whole, the days clear of them`, s.cut <= 0 && s.whole && s.apart && s.inside && s.lines <= (days === "longest" && width > 1100 && width < 1109 ? 2 : 1), s);
+    }
+    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+  }
+  clean(`places ${name0}`, log);
+  await page.close();
 }
 
 // --- a store that reaches the last day but was not read on one in the middle -----------------------

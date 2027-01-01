@@ -9,7 +9,8 @@
 // And once more on `--mode launch`: days with no history, the X account read once, a store still to report;
 // and on `--mode gap`: a store that reaches the last day, but was not read on one in the middle; and on
 // `--mode rollover`: New Year's Day, where the update checker's monthly count starts over; `--mode catchup` and
-// `--mode across`: installs counted across months too, beside the month that leads and then in its place.
+// `--mode across`: installs counted across months too, beside the month that leads and then in its place; `--mode closing`
+// and `--mode unclosed`: a month whose last day is still to be read, so that the one before it leads.
 // DATA is {overview, report?}: what `views.py growth_overview` prints, and a report action's answer. Env:
 // HTML (the page to draw, view/growth.html by default), OUT (<os tmpdir>/pill-growth-view) for pictures, JOBS (4)
 // browsers at once, RUNTIME a runtime.js built before (with its frame.html beside it) in place of PILL.
@@ -250,15 +251,16 @@ const count = (m, what = "") => (m && m.total !== null ? `${num(m.total)}${what}
 const unitsOf = (o) => `clicks + views|visitor-days|copies + clicks|daily uniques|${installs(o).unit}|monthly`;
 const rest = (m, key) => (m[key] === null ? "" : `${num(m[key])} ${key}${key === "active" && m.active_day !== m.period_end ? " on " + day(m.active_day) : ""}`);
 function installs(o, data = DATA.overview) {
-  const f = o.metrics.fleet, now = f.confirmed, back = f.prior_month && f.lead === f.prior_month.period, lead = back ? f.prior_month : now, other = back ? now : f.prior_month, r = o.metrics.relay.confirmed_all_time;
+  const f = o.metrics.fleet, now = f.confirmed, back = f.prior_month && f.lead === f.prior_month.period, other = back ? now : f.prior_month, r = o.metrics.relay.confirmed_all_time;
   const ever = f.cumulative, top = ever && ever.leads, since = ever && `since ${day(ever.since_day)}${ever.since_day.slice(0, 4) === o.today.slice(0, 4) ? "" : " " + ever.since_day.slice(0, 4)}`;
   const all = () => `${num(ever.total)} confirmed ${since}`;
-  const before = data.fleet_months[o.scope].filter((m) => m.period < now.period).filter((m, i) => !i || m.period_end >= o.window.start);
+  const before = data.fleet_months[o.scope].filter((m) => m.period < now.period).filter((m, i, all) => !i || !all[i - 1].complete || m.period_end >= o.window.start);
+  const lead = [now, ...before].find((m) => m.period === f.lead);
   // What is no month of the window stands under them: the count across months until it leads, then the month before it began.
   const base = top ? f.baseline : null, row = (m, tag) => `${MONTHS[+m.period.slice(5) - 1]} ${m.period.slice(0, 4)}${tag}|${known(m.total)}|${known(m.active)}${m.active_day && m.active_day !== m.period_end ? day(m.active_day) : ""}|${known(m.inactive)}|${m.avg_daily === null ? "—" : one(m.avg_daily)}`;
   return { lead: top ? { total: ever.total, active: ever.active_7d, inactive: ever.inactive_7d } : lead, label: o.days === "today" ? "Active hubs" : "Confirmed installs", val: known(o.days === "today" ? kpi(o, "fleet_mau").dau_avg : top ? ever.total : lead.total), delta: o.days === "today" ? null : top ? since : inMonth(lead),
     title: ever ? BY_ADDRESS : "", by: ever ? BY_ADDRESS : "Resets monthly",
-    sub: top ? (o.days !== "today" ? words(`${num(ever.active_7d)} active in 7d`, `${num(ever.inactive_7d)} inactive`, count(now)) : words(all(), ever.inactive_1d ? `${num(ever.inactive_1d)} inactive` : "", count(now)))
+    sub: o.days === "today" && !o.synced_today ? words("Not synced today", top ? all() : count(lead, " confirmed")) : top ? (o.days !== "today" ? words(`${num(ever.active_7d)} active in 7d`, `${num(ever.inactive_7d)} inactive`, count(now)) : words(all(), ever.inactive_1d ? `${num(ever.inactive_1d)} inactive` : "", count(now)))
       : o.days !== "today" ? words(rest(lead, "active"), rest(lead, "inactive"), count(other)) : words(count(now, " confirmed"), now.active_day === o.window.end && now.inactive ? rest(now, "inactive") : "", count(f.prior_month)),
     now: top ? [`Confirmed${num(ever.total)}since ${day(ever.since_day)} ${ever.since_day.slice(0, 4)}`, `Active${num(ever.active_7d)}last 7 days`, `Inactive${num(ever.inactive_7d)}over 7 days ago`] : [`Confirmed${known(lead.total)}${inMonth(lead)}`, `Active${known(lead.active)}${lead.active_day ? "on " + day(lead.active_day) : ""}`, `Inactive${known(lead.inactive)}${lead.active_day ? "earlier in " + MONTHS[+lead.period.slice(5) - 1] : ""}`],
     months: [...[now, ...before].filter((m) => !base || m.period !== base.period).map((m) => row(m, m.complete ? "" : " so far")), ...(base ? [row(base, " baseline")] : ever && !top ? [`${since.replace("since", "Since")}|${num(ever.total)}|${num(ever.active_7d)}in 7d|${num(ever.inactive_7d)}|—`] : [])],
@@ -378,7 +380,9 @@ async function whole(browser, mode, width) {
   check(`${name}: neither picker is ever empty`, [v, a2, pr, t].every((s) => s.picks.every(Boolean)) && pr.picks[1] === (p.comparable ? `vs prior ${p.days}d` : "Compare"), [v, a2, pr, t].map((s) => s.picks));
   const hubs = kpi(now, "fleet_mau");
   check(`${name}: Today leads with today's hubs, the month's under them`, sameInstalls(t, installs(now)) && t.tiles.installs.delta === (hubs.dau_avg_previous === null ? "" : `yesterday ${one(hubs.dau_avg_previous)}`), [t.tiles.installs, installs(now)]);
-  check(`${name}: Today has yesterday beside it`, sameDesktop(t, tn) && t.tiles.downloads.delta === (y === null ? "" : `yesterday ${num(y)}`) && t.a.stat === `Today ${tn.total}` && t.range.endsWith("vs yesterday"), [t.tiles.downloads, t.a.stat, t.range]);
+  // Before its first sync nothing under the chart is shown, and the downloads are unknown.
+  const desktop = now.synced_today ? sameDesktop(t, tn) : t.tiles.downloads.val === "—" && t.tiles.downloads.sub === "Not synced today" && !t.snapshot;
+  check(`${name}: Today has yesterday beside it`, desktop && t.tiles.downloads.delta === (y === null ? "" : `yesterday ${num(y)}`) && t.a.stat === `Today ${now.synced_today ? tn.total : "—"}` && t.range.endsWith("vs yesterday"), [t.tiles.downloads, t.a.stat, t.range]);
   check(`${name}: Today's stores and X, unknown is no 0`, sameApp(t, tn) && sameX(t, tn.x) && (now.metrics.app_downloads.total !== null || t.tiles.app_downloads.val === "—"), [t.tiles.app_downloads, tn.app, t.x, tn.x]);
   check(`${name}: Today fits`, (await layout(frame)).over <= 0 && !(await layout(frame)).cut.length, await layout(frame));
   await shoot(page, frame, `view-today-${mode}-${width}`);

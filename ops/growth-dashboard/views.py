@@ -17,7 +17,7 @@ the X account and the app stores, a day that is not listed is unknown). Campaign
 what the View's table shows. The app stores count alike in every scope: each one's own series is
 given once, apart, in `app_series`. So is each calendar month's confirmed installs, by scope, in
 `fleet_months`: a window's own are its `confirmed`, then the months before that one which the window
-touches, the one just before it always.
+touches, the one just before it always, and on to the last one that is over.
 """
 import datetime as _dt
 import functools

@@ -2597,6 +2597,31 @@ class TestFleetPeriods(TmpDir):
                       "'2027-01-03' WHERE period_key = '2027-01'", (n,))
             self.assertEqual(self.months(c, "2026-12-20", "2027-01-03")["lead"], lead, n)
 
+    def test_a_month_is_over_once_its_last_day_was_read_in_full(self):
+        c = self.conn()
+        self.month(c, "2026-12", 32, [("2026-12-31", 5)])
+        self.month(c, "2027-01", 31, [("2027-01-30", 2)])
+        c.execute("UPDATE wae_releases_fleet_periods SET updated_at = '2027-01-30'")
+        # `end` is the day a live window runs to, `full` the last day read in full by then.
+        for end, full, over, listed in (
+                ("2027-01-31", "2027-01-29", False, ["2027-01", "2026-12"]),
+                ("2027-01-31", "2027-01-30", False, ["2027-01", "2026-12"]),
+                ("2027-02-01", "2027-01-30", False, ["2027-02", "2027-01", "2026-12"]),
+                ("2027-03-02", "2027-01-30", False, ["2027-03", "2027-02", "2027-01", "2026-12"]),
+                ("2027-01-31", "2027-01-31", True, ["2027-01", "2026-12"]),
+                ("2027-02-01", "2027-01-31", True, ["2027-02", "2027-01"])):
+            f = self.months(c, (dt.date.fromisoformat(end) - dt.timedelta(days=6)).isoformat(), end,
+                            full_end=full)
+            months = {m["period"]: m for m in f["months"]}
+            self.assertEqual((list(months), months["2027-01"]["complete"], f["lead"]),
+                             (listed, over, "2027-01" if over else "2026-12"), (end, full))
+            self.assertEqual(report.confirmed_lead(f)["total"], 31 if over else 32, (end, full))
+        # Still open, it leads once it has reached December.
+        c.execute("UPDATE wae_releases_fleet_periods SET unique_hubs = 32 WHERE period_key = '2027-01'")
+        for end in ("2027-01-31", "2027-02-01"):
+            f = self.months(c, "2027-01-26", end, full_end="2027-01-30")
+            self.assertEqual((f["lead"], report.confirmed_lead(f)["complete"]), ("2027-01", False), end)
+
     def test_a_month_nobody_read_yet_never_shows_the_one_before(self):
         """1 January before the year's first sync: 32 was December's, and no count of January's."""
         c, w = self.conn(), ("2026-12-25", "2027-01-01")

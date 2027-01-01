@@ -2288,21 +2288,21 @@
       }
 
       // The hubs the update checker confirmed, a calendar month at a time: their hash is new each month,
-      // so months are never added up. `lead` is the one a headline stands on: the month before, until the
-      // running one has reached it. `other` stands beside it.
+      // so months are never added up. `lead` is the one a headline stands on: the last one that is over, until
+      // a later one has reached it. `other` stands beside it: the running one, or the month before that.
       function installMonths(d) {
         const f = d.metrics.fleet;
         if (!f.confirmed) return null;     // a dataset from before these
         const back = !!f.prior_month && f.lead === f.prior_month.period;
-        return { now: f.confirmed, before: f.prior_month, lead: back ? f.prior_month : f.confirmed, other: back ? f.confirmed : f.prior_month };
+        return { now: f.confirmed, before: f.prior_month, lead: monthsOf(d).find(function (x) { return x.period === f.lead; }), other: back ? f.confirmed : f.prior_month };
       }
 
-      // The window's months, newest first. Those that are over are the same in every window, so the dataset
-      // holds them once: the window's own are those it touches, and the one before its last.
+      // The window's months, newest first. Those before its last are the same in every window, so the dataset
+      // holds them once: the window's own are those it touches, the one before its last, and on to one that is over.
       function monthsOf(d) {
         const now = d.metrics.fleet.confirmed;
         const closed = ((state.bundle.fleet_months || {})[d.scope] || []).filter(function (x) { return x.period < now.period; });
-        return [now].concat(closed.filter(function (x, i) { return !i || x.period_end >= d.window.start; }));
+        return [now].concat(closed.filter(function (x, i) { return !i || !closed[i - 1].complete || x.period_end >= d.window.start; }));
       }
 
       // The same hubs across months, by a hash that does not rotate; null before there was one. It starts

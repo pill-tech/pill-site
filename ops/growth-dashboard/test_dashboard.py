@@ -401,6 +401,16 @@ def across_months(path, today):
     c.close()
 
 
+# January's last day, and the day after it: neither has been synced yet, nor was the 31st ever.
+CLOSING, UNCLOSED = dt.date(2027, 1, 31), dt.date(2027, 2, 1)
+
+
+def still_open(path):
+    """The store of CLOSING and UNCLOSED, last synced on 30 January: 31 hubs in January so far, one
+    fewer than in December, which is over and so still leads."""
+    across_months(path, dt.date(2027, 1, 30))
+
+
 def file_state(path):
     with open(path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
@@ -1802,6 +1812,41 @@ class TestInstallsAcrossMonths(Base):
             (32, "2026-12", None), (32, "2026-12", None), (32, "2026-12", None),
             (32, "2027-01", None), (33, "2027-01", None), (33, None, "2027-01-04"),
             (41, None, "2027-01-04")])
+
+    def test_december_leads_until_january_has_reached_it_or_was_read_to_its_end(self):
+        """Its last day, and the day after that before the sync that reads it in full, close nothing."""
+        jan30, jan31, feb1 = (dt.date(2027, 1, 30), CLOSING, UNCLOSED)
+        december, so_far, over = ((32, "2026-12", None, "Update checker · Dec 2026"),
+                                  (32, "2027-01", None, "Update checker · Jan 2027 so far"),
+                                  (31, "2027-01", None, "Update checker · Jan 2027"))
+        for synced, today, count, want in (
+                (jan30, jan31, 31, december),               # not synced on its last day
+                (jan31, jan31, 31, december),               # synced part way through it
+                (jan31, jan31, 32, so_far),                 # and by then as many as in December
+                (jan30, feb1, 31, december),                # its last day never synced
+                (jan31, feb1, 31, december),                # nor since that day ended
+                (jan31, feb1, 32, so_far),
+                (feb1, feb1, 31, over)):                    # read to its end: lower, and it leads
+            case = (synced, today, count)
+            path = self.path + "-".join(map(str, case))
+            across_months(path, synced)
+            c = db.open_db(path)
+            c.execute("UPDATE wae_releases_fleet_periods SET unique_hubs = ? WHERE channel = 'stable' "
+                      "AND period_kind IN ('month', 'month_to') AND period_start = '2027-01-01'",
+                      (count,))
+            c.commit()
+            c.close()
+            for days, live in (("7", True), ("7", False), ("30", True), ("30", False), ("all", True),
+                               ("all", False), ("today", True)):
+                o = server.overview(self.cfg(today=today, env=LAUNCH_ENV, db_path=path), days,
+                                    "public", live)
+                f = o["metrics"]["fleet"]
+                months = {m["period"]: m for m in f["months"]}
+                self.assertEqual(self.headline(o), want, (case, days, live))
+                self.assertEqual(f["baseline"], self.december(o))
+                self.assertEqual((months["2027-01"]["total"], months["2027-01"]["complete"]),
+                                 (count, want == over), (case, days, live))
+                self.assertIn(f["lead"], months)
 
     def test_before_the_days_first_sync_nobody_is_called_inactive_today(self):
         across_months(self.path, ACROSS)

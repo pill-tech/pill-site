@@ -53,7 +53,17 @@ class Base(fixtures.Base):
 class TestGrowthOverview(Base):
     def test_every_window_is_the_dashboards_own(self):
         """Put back together as the View does, each window is server.overview's answer."""
-        cfg = self.seeded()
+        self.hold_to_the_dashboard(self.seeded())
+
+    def test_nor_do_they_differ_while_the_month_before_is_still_open(self):
+        fixtures.still_open(self.path)
+        december, january = ("2026-12", 32, True), ("2027-01", 31, False)
+        for today, want in ((fixtures.CLOSING, [december]), (fixtures.UNCLOSED, [january, december])):
+            b = self.hold_to_the_dashboard(self.cfg(today=today, env=fixtures.LAUNCH_ENV))
+            self.assertEqual([(m["period"], m["total"], m["complete"])
+                              for m in b["fleet_months"]["public"]], want)
+
+    def hold_to_the_dashboard(self, cfg):
         b = views.growth_overview(cfg)
         self.assertEqual(set(b["scopes"]["public"]), set(server.WINDOWS))
         self.assertEqual(set(b["live"]["public"]), {"today"} | set(server.WINDOWS))
@@ -79,7 +89,8 @@ class TestGrowthOverview(Base):
                     before = [x for x in b["fleet_months"][scope]
                               if x["period"] < f["confirmed"]["period"]]
                     f["months"] = [f["confirmed"]] + [
-                        x for i, x in enumerate(before) if not i or x["period_end"] >= start]
+                        x for i, x in enumerate(before) if not i or not before[i - 1]["complete"]
+                        or x["period_end"] >= start]
                     t = o["trend_window"]
                     o["metrics"]["series"] = {
                         k: [[d, dict(map(tuple, v)).get(d, None if k in server.SPARSE_SERIES else 0)]
@@ -89,6 +100,7 @@ class TestGrowthOverview(Base):
                     o = dict(o, archive_status=b["archive_status"],
                              generated_at=want["generated_at"])
                     self.assertEqual(o, want, (part, scope, days))
+        return b
 
     def test_each_series_adds_up_to_the_headline_it_is_drawn_under(self):
         b = views.growth_overview(self.seeded())

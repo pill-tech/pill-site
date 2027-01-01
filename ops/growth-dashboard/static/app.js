@@ -379,11 +379,11 @@
   }
 
   // The hubs the update checker confirmed, a calendar month at a time: their hash is new each month,
-  // so months are never added up. `lead` is the one a headline stands on: the month before, until the
-  // running one has reached it. `other` stands beside it.
+  // so months are never added up. `lead` is the one a headline stands on: the last one that is over, until
+  // a later one has reached it. `other` stands beside it: the running one, or the month before that.
   function installMonths(d) {
     var f = d.metrics.fleet, back = !!f.prior_month && f.lead === f.prior_month.period;
-    return { now: f.confirmed, before: f.prior_month, lead: back ? f.prior_month : f.confirmed, other: back ? f.confirmed : f.prior_month };
+    return { now: f.confirmed, before: f.prior_month, lead: d.metrics.fleet.months.find(function (x) { return x.period === f.lead; }), other: back ? f.confirmed : f.prior_month };
   }
   // The same hubs across months, by a hash that does not rotate; null before there was one. It starts
   // near 0, so it leads the month only once it has reached it: until then only the table of months has it.
