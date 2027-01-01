@@ -33,7 +33,8 @@ holding the launch day still counts hubs active earlier in that week or month.
 Confirmed installs (`fleet.confirmed`, `prior_month`, `months`): hubs whose update checker
 asked releases.pill.dev, in one calendar month. The hash that tells them apart is new each
 month, so months are never added up, and a new one starts near 0. `fleet.lead` names the
-month to lead with (lead_month), so a headline does not fall with the turn of the month.
+month to lead with (lead_month): the month before, until the running one has reached it, so a
+headline does not fall while a month fills up.
 
 `fleet.cumulative` counts the same hubs across months, by a hash that does not rotate, from the
 first day there was one (`since_day`). It starts near 0 too, so it takes the headline over from
@@ -175,8 +176,6 @@ PROBE_RE = re.compile(
 # EXP-01's stop rules: the relative lift to reach, and the fewest full days on each side.
 INTENT_TARGET_LIFT = 0.15
 INTENT_MIN_DAYS = 7
-# A month with fewer days counted than this has not seen most of its hubs yet (lead_month).
-EARLY_DAYS = 7
 SINCE_ENV = "PILL_GROWTH_SINCE"
 
 
@@ -529,7 +528,8 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         "dau": dau, "wau": wau, "mau": mau, "dau_avg": dau_avg,
         "dau_total": _sum_known(v["installs"] for v in dau.values()),
         "wau_total": _sum_known(v["installs"] for v in wau.values()),
-        "mau_total": _sum_known(v["installs"] for v in mau.values()),
+        "mau_total": _sum_known(v["installs"] for v in mau.values()) if _month_read(
+            conn, end) else None,
         "dau_avg_total": round(sum(dau_avg.values()), 1),
         "version_adoption_day": last_check,
         "version_adoption": [{"version": r["version"] or "unknown", "channel": r["channel"],
@@ -583,20 +583,27 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
         return _one(conn, f"SELECT COUNT(DISTINCT a.hub_cohort_hash) FROM relay_active_days a "
                     f"WHERE a.day BETWEEN ? AND ? AND {hub_ok}", (first.isoformat(), e))
 
-    # Nothing ever read of the relay is unknown, not 0.
-    ever, week, day = (None,) * 3 if db.first_relay_day(conn) is None else (
-        hubs_ever(None), hubs_ever(end - _dt.timedelta(days=6)), hubs_ever(end))
+    # Nothing ever read of the relay is unknown, not 0. Read with nobody on it, it is 0.
+    unread = db.first_relay_day(conn) is None and not _one(
+        conn, "SELECT EXISTS (SELECT 1 FROM wae_relay_daily)")
+
+    def read(n):
+        return None if unread else n
+
+    ever, week, day = map(read, (
+        hubs_ever(None), hubs_ever(end - _dt.timedelta(days=6)), hubs_ever(end)))
     relay = {
-        "hubs_dau": hubs_since(1), "hubs_wau": hubs_since(7), "hubs_mau": hubs_since(30),
+        "hubs_dau": read(hubs_since(1)), "hubs_wau": read(hubs_since(7)),
+        "hubs_mau": read(hubs_since(30)),
         # A hub keeps its cohort hash from month to month, so these do not start over. Whatever
         # the window, they count from counting's own start through its last day.
         "confirmed_all_time": {
             "since": floor.isoformat() if floor else None, "total": ever,
             "active_7d": week, "inactive_7d": _less(ever, week),
             "active_1d": day, "inactive_1d": _less(ever, day)},
-        "hubs_dau_avg": round(hub_days / per_day, 1),
-        "new_hubs": new_hubs,
-        "tunnels_opened": rn("tunnel_open"), "pair_redirects": rn("pair_redirect"),
+        "hubs_dau_avg": read(round(hub_days / per_day, 1)),
+        "new_hubs": read(new_hubs),
+        "tunnels_opened": read(rn("tunnel_open")), "pair_redirects": read(rn("pair_redirect")),
         # Tunnels opened per pair redirect: a multiple, not a rate (one pairing opens many).
         # Redirects carry no hub channel: a public ratio would mix bases (see the module doc).
         "pair_to_tunnel": (None if scope == "public"
@@ -626,8 +633,9 @@ def metrics(conn, start, end, scope="all", cohort_start=None, since=None, full_e
                             f"period_key BETWEEN ? AND ?{chan} GROUP BY period_key", w,
                             start, end),
         "downloads": [[d, _n(people.get("all", {}).get(d))] for d in db.day_list(start, end)],
-        "hubs": _series(conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
-                        f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end),
+        "hubs": [[d, read(n)] for d, n in _series(
+            conn, f"SELECT a.day day, COUNT(*) v FROM relay_active_days a WHERE "
+            f"a.day BETWEEN ? AND ? AND {hub_ok} GROUP BY a.day", w, start, end)],
         "stars": _series(conn, "SELECT day, COUNT(*) v FROM gh_stargazers WHERE day BETWEEN ? "
                          "AND ? GROUP BY day", w, start, end),
         # A day nobody read is unknown (None), never 0.
@@ -720,7 +728,9 @@ def app_downloads_pair(cur, prev):
 
 def fleet_period(conn, kind, s, e, chan=""):
     """{channel: {installs, period}} of the day, week or month that holds the window's last
-    day `e`, counting no day after it. `chan` is metrics()'s channel filter.
+    day `e`, counting no day after it. `chan` is metrics()'s channel filter. With no row for that
+    day or week, the latest in the window stands in. Never for a month, which is shown by its
+    name: another's count under it would be wrong, so there is none.
 
     An open week or month is stored whole through its last sync, days after `e` included.
     Unless that sync was no later than `e`, what counts is its count to date
@@ -732,7 +742,8 @@ def fleet_period(conn, kind, s, e, chan=""):
     table = "wae_releases_fleet_periods"
     rows = _rows(conn, f"SELECT * FROM {table} WHERE period_kind = ? AND period_start = (SELECT "
                  f"MAX(period_start) FROM {table} WHERE period_kind = ? AND period_start <= ? "
-                 f"AND period_end >= ?) ORDER BY channel", (kind, kind, e, s))
+                 f"AND period_end >= ?) ORDER BY channel",
+                 (kind, kind, e, e if kind == "month" else s))
     if not rows:
         return {}
     key, first, last = (rows[0][k] for k in ("period_key", "period_start", "period_end"))
@@ -762,6 +773,13 @@ def fleet_period(conn, kind, s, e, chan=""):
 def _less(total, part):
     """What is left of `total` without `part`; None when either is unknown."""
     return None if total is None or part is None else total - part
+
+
+def _month_read(conn, day):
+    """Whether the month that holds `day` is stored, on any channel. One that is not is unknown,
+    one stored for another channel alone is 0."""
+    return bool(_one(conn, "SELECT COUNT(*) FROM wae_releases_fleet_periods WHERE period_kind = "
+                     "'month' AND period_key = ?", (day.isoformat()[:7],)))
 
 
 def _month_end(day):
@@ -794,16 +812,14 @@ def month_installs(conn, first, end, full_end, floor=None, chan=""):
                                f"'day' AND period_key = ?{chan}", (active_day,)).fetchall())
     month = {c: v["installs"] for c, v in
              fleet_period(conn, "month", first.isoformat(), hi, chan).items()}
-    # A month stored for another channel alone is 0 here. One not stored at all is unknown.
-    known = _one(conn, f"SELECT COUNT(*) FROM {table} WHERE period_kind = 'month' AND "
-                 f"period_key = ?", (first.isoformat()[:7],))
     by_channel = {}
     for c in sorted(set(month) | set(on_day)):
         total, active = month.get(c), on_day.get(c, 0) if active_day else None
         if total is not None and active is not None:
             active = min(active, total)     # both are estimates: a part is never above its whole
         by_channel[c] = {"total": total, "active": active, "inactive": _less(total, active)}
-    total = _sum_known(v["total"] for v in by_channel.values()) if known else None
+    total = _sum_known(v["total"] for v in by_channel.values()) if _month_read(
+        conn, first) else None
     active = _sum_known(v["active"] for v in by_channel.values()) if active_day else None
     full = min(last, full_end)
     days = (full - _date(lo)).days + 1
@@ -876,12 +892,11 @@ def cumulative_installs(conn, end, lead, floor=None, chan=""):
 
 
 def lead_month(confirmed, prior):
-    """Which of the two months a headline leads with. The running one, but in its first days
-    (EARLY_DAYS): until it has passed the month before, or had the days to, that one leads."""
-    early = not confirmed["complete"] and int(confirmed["period_end"][8:]) < EARLY_DAYS
+    """Which of the two months a headline leads with: the running one once it has reached the
+    month before, however long that takes, and that one until then. A month that is over leads."""
     behind = prior is not None and prior["total"] is not None and (
         confirmed["total"] is None or confirmed["total"] < prior["total"])
-    return prior if early and behind else confirmed
+    return prior if behind and not confirmed["complete"] else confirmed
 
 
 def confirmed_lead(fleet):

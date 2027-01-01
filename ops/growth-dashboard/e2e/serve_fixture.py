@@ -6,7 +6,8 @@ from two days ago, and the X account was read for the first time this morning. `
 store with Google Play as far as the App Store, but for one day in the middle nobody read it on.
 `rollover` is another store: New Year's Day (2027-01-01), a week after the launch. `catchup` is that
 store on 6 January, where installs are counted across months since the 4th but December still leads,
-and `across` on 12 February, where that count leads.
+and `across` on 12 February, where that count leads. `presync` is New Year's Day before its first
+sync, and `halfread` the day before, without the month's count of hubs and with no relay ever read.
 
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602
@@ -15,6 +16,8 @@ and `across` on 12 February, where that count leads.
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode rollover --port 8605
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode catchup --port 8606
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode across --port 8607
+    python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode presync --port 8608
+    python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode halfread --port 8609
 
 Runs until killed. Never point it at a real store. With `--view-data PATH` it serves nothing:
 it writes what the Growth View reads over the same store, for view_e2e.mjs, and stops.
@@ -63,15 +66,17 @@ def view_data(cfg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=("seeded", "empty", "unsynced", "launch", "gap", "rollover",
-                                       "catchup", "across"), required=True)
+                                       "catchup", "across", "presync", "halfread"), required=True)
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--view-data", metavar="PATH")
     a = ap.parse_args()
     t = load("test_dashboard")
     path = os.path.join(tempfile.mkdtemp(prefix="growth-e2e-"), "growth.sqlite3")
-    later = {"rollover": t.NEW_YEAR, "catchup": t.CATCHING_UP, "across": t.ACROSS}
-    if a.mode == "rollover":
-        t.rollover(path)
+    later = {"rollover": t.NEW_YEAR, "catchup": t.CATCHING_UP, "across": t.ACROSS,
+             "presync": t.NEW_YEAR, "halfread": t.LAST_DAY}
+    stores = {"rollover": t.rollover, "presync": t.before_the_first_sync, "halfread": t.half_read}
+    if a.mode in stores:
+        stores[a.mode](path)
     elif a.mode in later:
         t.across_months(path, later[a.mode])
     elif a.mode != "empty":

@@ -318,6 +318,33 @@ def rollover(path):
     c.close()
 
 
+def before_the_first_sync(path):
+    """New Year's Day again, before the year's first sync: December is stored, January is not."""
+    rollover(path)
+    c = db.open_db(path)
+    for table, col in (("wae_releases_fleet_periods", "period_start"), ("wae_releases_daily", "day"),
+                       ("relay_active_days", "day")):
+        c.execute(f"DELETE FROM {table} WHERE {col} >= '2027-01-01'")
+    c.execute("UPDATE runs SET started_at = '2026-12-31T20:00:00+00:00'")
+    c.commit()
+    c.close()
+
+
+LAST_DAY = dt.date(2026, 12, 31)
+
+
+def half_read(path):
+    """That store on LAST_DAY, where the hubs of each day were read but not the month's, and nothing
+    of the relay ever was."""
+    before_the_first_sync(path)
+    c = db.open_db(path)
+    c.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind IN ('month', 'month_to')")
+    for table in ("relay_active_days", "relay_cohorts", "wae_relay_daily"):
+        c.execute(f"DELETE FROM {table}")
+    c.commit()
+    c.close()
+
+
 CATCHING_UP, ACROSS = dt.date(2027, 1, 6), dt.date(2027, 2, 12)
 
 
@@ -1650,14 +1677,7 @@ class TestConfirmedInstalls(Base):
         self.assertNotIn("redpill", json.dumps(self.at("30", "public", True)["metrics"]["fleet"]))
 
     def test_before_the_first_sync_of_the_year_january_is_unknown(self):
-        rollover(self.path)
-        c = db.open_db(self.path)
-        for table, col in (("wae_releases_fleet_periods", "period_start"),
-                           ("wae_releases_daily", "day"), ("relay_active_days", "day")):
-            c.execute(f"DELETE FROM {table} WHERE {col} >= '2027-01-01'")
-        c.execute("UPDATE runs SET started_at = '2026-12-31T20:00:00+00:00'")
-        c.commit()
-        c.close()
+        before_the_first_sync(self.path)
         for days in ("today", "7"):
             o = self.at(days, live=True)
             f = o["metrics"]["fleet"]
@@ -1665,9 +1685,24 @@ class TestConfirmedInstalls(Base):
             self.assertEqual([f["confirmed"][k] for k in ("total", "active", "inactive")],
                              [None] * 3)
             self.assertEqual((f["lead"], self.fleet_kpi(o)["current"]), ("2026-12", 32))
+            # Nor does its column of Active hubs have December's.
+            self.assertEqual((f["mau"], f["mau_total"]), ({}, None))
             ever = o["metrics"]["relay"]["confirmed_all_time"]
             self.assertEqual((ever["total"], ever["active_1d"], ever["inactive_1d"]),
                              (14, None, None))
+            # Nobody has looked today yet: how many remote hubs there are is no 0 either.
+            self.assertIsNone(o["metrics"]["relay"]["hubs_dau"])
+        self.assertEqual(self.at("7")["metrics"]["relay"]["hubs_dau"], 0)
+
+    def test_what_was_half_read_is_unknown_and_what_was_not_read_too(self):
+        half_read(self.path)
+        o = self.at("7", live=True, today=LAST_DAY)
+        now, relay = o["metrics"]["fleet"]["confirmed"], o["metrics"]["relay"]
+        self.assertEqual([now[k] for k in ("total", "active", "inactive")], [None, 5, None])
+        self.assertIsNone(self.fleet_kpi(o)["current"])
+        kpis, steps = ({k["key"]: k for k in o["kpis"]}, {s["stage"]: s for s in o["funnel"]})
+        self.assertEqual([kpis["remote_mau"]["current"], steps["Remote"]["value"],
+                          relay["hubs_dau_avg"], relay["confirmed_all_time"]["total"]], [None] * 4)
 
     def test_remote_hubs_of_all_time(self):
         rollover(self.path)
@@ -1723,7 +1758,7 @@ class TestInstallsAcrossMonths(Base):
                 "active_7d": 21, "inactive_7d": 20, "active_30d": 39, "inactive_30d": 2,
                 "leads": True})
             self.assertEqual((f["lead"], f["confirmed"]["total"], f["prior_month"]["total"]),
-                             ("2027-02", 25, 33))
+                             ("2027-01", 25, 33))
         # Today leads with today's hubs, and yesterday's for reference.
         k = TestConfirmedInstalls.fleet_kpi(o)
         self.assertEqual((k["dau_avg"], k["dau_avg_previous"]), (18, 20))
@@ -1731,6 +1766,20 @@ class TestInstallsAcrossMonths(Base):
                          ["total"], 47)
         public = json.dumps(self.at("30", "public", True, ACROSS)["metrics"]["fleet"])
         self.assertNotIn("redpill", public)
+
+    def test_the_headline_never_falls_while_months_fill_up(self):
+        """The fall of 1 January, 32 to 3, on any later day either."""
+        seen = []
+        for n, day in enumerate(("01-06", "01-07", "01-20", "01-31", "02-01", "02-04", "02-12")):
+            path, today = f"{self.path}-{n}", dt.date.fromisoformat("2027-" + day)
+            across_months(path, today)
+            o = server.overview(self.cfg(today=today, env=LAUNCH_ENV, db_path=path), "30", "public",
+                                True)
+            seen.append(self.headline(o)[:3])
+        self.assertEqual(seen, [
+            (32, "2026-12", None), (32, "2026-12", None), (32, "2026-12", None),
+            (32, "2027-01", None), (33, "2027-01", None), (33, None, "2027-01-04"),
+            (41, None, "2027-01-04")])
 
     def test_before_the_days_first_sync_nobody_is_called_inactive_today(self):
         across_months(self.path, ACROSS)

@@ -7,11 +7,14 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode rollover --port 8605 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode catchup --port 8606 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode across --port 8607 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode presync --port 8608 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode halfread --port 8609 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
 // UNSYNCED (http://127.0.0.1:8603), GAP (http://127.0.0.1:8604), ROLLOVER (http://127.0.0.1:8605),
-// CATCHUP (http://127.0.0.1:8606), ACROSS (http://127.0.0.1:8607),
+// CATCHUP (http://127.0.0.1:8606), ACROSS (http://127.0.0.1:8607), PRESYNC (http://127.0.0.1:8608),
+// HALFREAD (http://127.0.0.1:8609),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo), JOBS (4) browsers at once.
 import fs from "node:fs";
 import os from "node:os";
@@ -25,6 +28,8 @@ const GAP = process.env.GAP || "http://127.0.0.1:8604";
 const ROLLOVER = process.env.ROLLOVER || "http://127.0.0.1:8605";
 const CATCHUP = process.env.CATCHUP || "http://127.0.0.1:8606";
 const ACROSS = process.env.ACROSS || "http://127.0.0.1:8607";
+const PRESYNC = process.env.PRESYNC || "http://127.0.0.1:8608";
+const HALFREAD = process.env.HALFREAD || "http://127.0.0.1:8609";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 // 1024 and 920 are the narrow two-column band, where cards are tightest. 1280 is a laptop, where the
 // header takes its second line.
@@ -618,6 +623,32 @@ for (const [base, name0, want] of [
     const today = (await tiles(page)).installs;
     check(`${name}: Today leads with today's hubs`, today === want.today, today);
     await shot("today");
+    clean(name, log);
+    await page.close();
+  }
+}
+
+// --- what was not read is a dash, in the place of no other figure ------------------------------------
+for (const [base, name0, want] of [
+  // Before the year's first sync: January's column has nothing of December's, which still leads.
+  [PRESYNC, "before the first sync", { tile: /^32\|in Dec 2026\|5 active · 27 inactive$/, hubs: "Channel|Daily|Weekly|Jan so far|Avg/d,stable|5|15|—|8.2", split: "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec", bars: "1,1", remote: /^14\|/, relay: /^Today\|—,Weekly\|9,Monthly\|14,Daily average\|2\.3,New hubs\|14,Tunnels\|0,/ }],
+  // The hubs of each day without the month's: how many are inactive is not known, nor is anything of the relay.
+  [HALFREAD, "half read", { tile: /^—\|in Dec 2026\|5 active$/, hubs: "Channel|Daily|Weekly|Dec 2026|Avg/d,stable|5|14|—|8.2", split: "Confirmed|—|in Dec 2026,Active|5|on 31 Dec,Inactive|—|earlier in Dec", bars: "0,0", remote: /^—\|/, relay: /^(\w[\w ]*\|—,?){8}$/ }]]) {
+  for (const [theme, width] of [["light", 1440], ["dark", 390]]) {
+    const { page, log } = await open(base, theme, [width, 900], "?days=30&live=1&metric=installs");
+    const name = `${name0} ${theme} ${width}`;
+    const lines = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((n) => [...n.children].map((c) => c.textContent.trim()).join("|")).join(), sel);
+    const t = await tiles(page);
+    check(`${name}: the headline is what is known`, want.tile.test(t.installs) && want.remote.test(t.hubs), [t.installs, t.hubs]);
+    checkLayout(`${name} overview`, [width], await layout(page), "overview");
+    await page.click('[data-tab="fleet"]');
+    const hubs = await lines("#fleet tr"), split = await lines("#confirmed-now > div:not(.share)"), relay = await lines("#relay-facts > div");
+    const bars = await page.evaluate(() => ["confirmed-now", "relay-ever"].map((id) => document.querySelectorAll(`#${id} .share`).length).join());
+    check(`${name}: a month's column holds that month alone`, hubs === want.hubs, hubs);
+    check(`${name}: a bar only where the whole and both parts are known`, split === want.split && bars === want.bars, [split, bars]);
+    check(`${name}: the relay's counts are all known, or none is`, want.relay.test(relay), relay);
+    checkLayout(`${name} fleet`, [width], await layout(page), "fleet");
+    await page.screenshot({ path: path.join(OUT, `${name0.replaceAll(" ", "-")}-fleet-${theme}-${width}.png`), fullPage: true });
     clean(name, log);
     await page.close();
   }

@@ -595,6 +595,7 @@ def overview(cfg, days_key, scope, live=False, conn=None):
         for ever in (cur["relay"]["confirmed_all_time"], cur["fleet"]["cumulative"]):
             if ever:
                 ever.update(active_1d=None, inactive_1d=None)
+        cur["relay"]["hubs_dau"] = None
     if days_key == TODAY:
         by_key = {k["key"]: k for k in kpis}
         if not synced_today:

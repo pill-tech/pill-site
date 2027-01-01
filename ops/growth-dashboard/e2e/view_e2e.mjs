@@ -129,7 +129,7 @@ const look = (frame) => frame.evaluate(() => {
     fresh: text($("gr-fresh")), range: parts($("gr-range")), tab: document.querySelector("#gr-tabs [aria-selected=true]").dataset.tab,
     panels: [...document.querySelectorAll("[role=tabpanel]")].filter((p) => !p.hidden).map((p) => p.id.slice(5)), snapshot: !$("gr-snapshot").hidden, unsynced: !$("gr-unsynced").hidden,
     funnel: bars("gr-funnel"), snap: bars("gr-snap-funnel"), mix: [...document.querySelectorAll("#gr-mix .gr-mix-i")].map(text), share: document.querySelectorAll("#gr-mix .gr-share > span").length,
-    confirmed: [...document.querySelectorAll("#gr-confirmed-now .gr-mix-i")].map(text), confirmedBy: text(document.getElementById("gr-confirmed-by")), installsTitle: document.querySelector('[data-metric="installs"]').title, months: rows("gr-months"), ever: [...document.querySelectorAll("#gr-relay-ever .gr-mix-i")].map(text),
+    confirmed: [...document.querySelectorAll("#gr-confirmed-now .gr-mix-i")].map(text), confirmedBy: text(document.getElementById("gr-confirmed-by")), installsTitle: document.querySelector('[data-metric="installs"]').title, months: rows("gr-months"), hubs: rows("gr-fleet"), relay: facts("gr-relay-facts"), bars: ["gr-confirmed-now", "gr-relay-ever"].map((id) => document.querySelectorAll(`#${id} .gr-share`).length).join(), ever: [...document.querySelectorAll("#gr-relay-ever .gr-mix-i")].map(text),
     split: ["gr-confirmed-now", "gr-relay-ever"].map((id) => [...document.querySelectorAll(`#${id} .gr-share > span`)].map((n) => parseFloat(n.style.flexGrow))), units: [...document.querySelectorAll("#gr-snap-funnel .gr-bar-unit")].map(text).join("|"), steps: text($("gr-funnel")) + text($("gr-snap-funnel")), mixLists: [bars("gr-mix-desktop"), bars("gr-mix-mobile")], mixApart: $("gr-mix-apart").hidden ? "" : parts($("gr-mix-apart")),
     app: parts($("gr-app-total")), stores: rows("gr-stores"), storeInk: [...document.querySelectorAll("#gr-stores tr")].filter((tr) => tr.querySelector(".gr-fill")).map((tr) => [tr.hasAttribute("data-apart"), getComputedStyle(tr.querySelector(".gr-fill")).backgroundColor]),
     clicks: facts("gr-clicks"), clicksTotal: parts($("gr-clicks-total")),
@@ -256,7 +256,7 @@ function installs(o, data = DATA.overview) {
   const before = data.fleet_months[o.scope].filter((m) => m.period < now.period).filter((m, i) => !i || m.period_end >= o.window.start);
   return { lead: top ? { total: ever.total, active: ever.active_7d, inactive: ever.inactive_7d } : lead, label: o.days === "today" ? "Active hubs" : "Confirmed installs", val: known(o.days === "today" ? kpi(o, "fleet_mau").dau_avg : top ? ever.total : lead.total), delta: o.days === "today" ? null : top ? since : inMonth(lead),
     title: ever ? BY_ADDRESS : "", by: ever ? BY_ADDRESS : "Resets monthly",
-    sub: top ? (o.days !== "today" ? words(`${num(ever.active_7d)} active in 7 d`, `${num(ever.inactive_7d)} inactive`, count(lead)) : words(all(" confirmed"), ever.inactive_1d ? `${num(ever.inactive_1d)} inactive` : "", count(lead)))
+    sub: top ? (o.days !== "today" ? words(`${num(ever.active_7d)} active in 7 d`, `${num(ever.inactive_7d)} inactive`, count(now)) : words(all(" confirmed"), ever.inactive_1d ? `${num(ever.inactive_1d)} inactive` : "", count(now)))
       : o.days !== "today" ? words(rest(lead, "active"), rest(lead, "inactive"), count(other), all()) : words(count(now, " confirmed"), now.active_day === o.window.end && now.inactive ? rest(now, "inactive") : "", count(f.prior_month), all()),
     now: top ? [`Confirmed${num(ever.total)}since ${day(ever.since_day)} ${ever.since_day.slice(0, 4)}`, `Active${num(ever.active_7d)}last 7 days`, `Inactive${num(ever.inactive_7d)}over 7 days`] : [`Confirmed${known(lead.total)}${inMonth(lead)}`, `Active${known(lead.active)}${lead.active_day ? "on " + day(lead.active_day) : ""}`, `Inactive${known(lead.inactive)}${lead.active_day ? "earlier in " + MONTHS[+lead.period.slice(5) - 1] : ""}`],
     months: (ever ? [`${since.replace("since", "Since")}|${num(ever.total)}|${num(ever.active_7d)}in 7 d|${num(ever.inactive_7d)}|—`] : []).concat([now, ...before].map((m) => `${MONTHS[+m.period.slice(5) - 1]} ${m.period.slice(0, 4)}${m.complete ? "" : " so far"}|${known(m.total)}|${known(m.active)}${m.active_day && m.active_day !== m.period_end ? day(m.active_day) : ""}|${known(m.inactive)}|${m.avg_daily === null ? "—" : one(m.avg_daily)}`)),
@@ -484,6 +484,28 @@ const CASES = {
     const u = await look(e.frame);
     check("today before its first sync: the other places say so", u.unsynced && !u.panels.length, u.panels);
     await e.page.close();
+  },
+  // A month not read, or read in part, and a relay never read: dashes, in the place of no other figure.
+  async unknown(browser) {
+    const shown = async (what, change, test) => {
+      for (const [width, mode] of [[960, "light"], [390, "dark"]]) {
+        const { page, frame } = await open(browser, width, mode, { overview: each(structuredClone(DATA.overview), change) });
+        await press(frame, '[data-tab="fleet"]');
+        const v = await look(frame), l = await layout(frame);
+        check(`${what} ${width}`, test(v) && !/undefined|NaN|null/.test(v.page) && l.over <= 0 && !l.cut.length && !l.spill.length, [v.hubs, v.confirmed, v.bars, v.ever, v.relay, v.tiles.hubs, l]);
+        await page.close();
+      }
+    };
+    await shown("another month's count is not put under this month's name", (o) => { const f = o.metrics.fleet; for (const c of Object.keys(f.mau)) f.mau[c].period = "2020-01"; f.mau_total = null; },
+      (v) => v.hubs.length > 0 && v.hubs.every((r) => { const [name, daily, , of] = r.split("|"), f = month.metrics.fleet; return of === "—" && daily === known(name === "Total" ? f.dau_total : f.dau[name] ? f.dau[name].installs : null); }));
+    await shown("active without a total: the figure, and no bar it would fill", (o) => {
+      const f = o.metrics.fleet, m = f.confirmed; Object.assign(m, { total: null, active: 3, inactive: null }); Object.assign(f, { prior_month: null, cumulative: null, lead: m.period }); kpi(o, "fleet_mau").current = null; },
+      (v) => v.confirmed.map((t) => t.replace(/^(Confirmed|Active|Inactive)(—|3).*/, "$1$2")).join() === "Confirmed—,Active3,Inactive—" && v.bars.startsWith("0,"));
+    await shown("a relay never read: no 0 beside what is unknown", (o) => {
+      const r = o.metrics.relay, none = (x, keys) => { for (const k of keys) x[k] = null; };
+      none(r, ["hubs_dau", "hubs_wau", "hubs_mau", "hubs_dau_avg", "new_hubs", "tunnels_opened", "pair_redirects", "pair_to_tunnel", "devices_per_hub"]); none(r.confirmed_all_time, Object.keys(r.confirmed_all_time));
+      none(kpi(o, "remote_mau"), ["current", "compared", "previous", "delta_pct", "devices_per_hub"]); },
+      (v) => v.relay.length === 8 && v.relay.every((t) => t.endsWith("|—")) && v.ever.every((t) => t.includes("—")) && v.bars.endsWith(",0") && v.tiles.hubs.val === "—");
   },
   // A dataset from before a figure this page shows: still drawn, and read again as the View opens.
   async older(browser) {

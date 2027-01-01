@@ -2583,16 +2583,42 @@ class TestFleetPeriods(TmpDir):
         c = self.conn()
         self.month(c, "2026-12", 32, [("2026-12-31", 5)])
         self.month(c, "2027-01", 20, [(f"2027-01-0{d}", 2) for d in range(1, 9)])
+        # 20 in January are no reason to fall from 32, be it the 1st or the 30th. Over, it leads.
         for end, lead in (("2026-12-31", "2026-12"), ("2027-01-01", "2026-12"),
-                          ("2027-01-06", "2026-12"), ("2027-01-07", "2027-01")):
+                          ("2027-01-07", "2026-12"), ("2027-01-30", "2026-12"),
+                          ("2027-01-31", "2027-01")):
             c.execute("UPDATE wae_releases_fleet_periods SET updated_at = ? WHERE period_key = "
                       "'2027-01'", (end,))
             f = self.months(c, "2026-12-20", end)
             self.assertEqual((f["lead"], report.confirmed_lead(f)["period"]), (lead, lead), end)
-        # Past the month before already: no need to wait.
-        c.execute("UPDATE wae_releases_fleet_periods SET unique_hubs = 33, updated_at = "
-                  "'2027-01-03' WHERE period_key = '2027-01'")
-        self.assertEqual(self.months(c, "2026-12-20", "2027-01-03")["lead"], "2027-01")
+        # It leads from the day it has reached the month before, however early.
+        for n, lead in ((31, "2026-12"), (32, "2027-01"), (33, "2027-01")):
+            c.execute("UPDATE wae_releases_fleet_periods SET unique_hubs = ?, updated_at = "
+                      "'2027-01-03' WHERE period_key = '2027-01'", (n,))
+            self.assertEqual(self.months(c, "2026-12-20", "2027-01-03")["lead"], lead, n)
+
+    def test_a_month_nobody_read_yet_never_shows_the_one_before(self):
+        """1 January before the year's first sync: 32 was December's, and no count of January's."""
+        c, w = self.conn(), ("2026-12-25", "2027-01-01")
+        kw = {"since": "2026-12-25", "full_end": "2026-12-31"}
+        self.month(c, "2026-12", 32, [("2026-12-31", 5)])
+        self.month(c, "2026-12", 4, [("2026-12-31", 1)], "redpill")
+        for scope, december, daily in (("public", 32, 5), ("all", 36, 6)):
+            f = self.months(c, *w, scope, **kw)
+            self.assertEqual((f["mau"], f["mau_total"], f["confirmed"]["total"]), ({}, None, None))
+            self.assertEqual((f["lead"], f["prior_month"]["total"], f["dau_total"]),
+                             ("2026-12", december, daily), scope)
+        md = report.render_md(report.build(c, dt.date(2027, 1, 1), 8, "public"))
+        self.assertIn("| stable | 5 | n/a | n/a | 0.6 |", md)
+        # After it, January's own. A month only a dogfood hub was in is a whole 0 in public.
+        self.month(c, "2027-01", 1, [("2027-01-01", 1)], "redpill")
+        f = self.months(c, *w, **kw)
+        self.assertEqual((f["mau"], f["mau_total"], f["confirmed"]["total"]), ({}, 0, 0))
+        self.month(c, "2027-01", 3, [("2027-01-01", 3)])
+        f = self.months(c, *w, **kw)
+        self.assertEqual((f["mau"], f["mau_total"]),
+                         ({"stable": {"installs": 3, "period": "2027-01"}}, 3))
+        self.assertEqual((f["lead"], f["prior_month"]["total"]), ("2026-12", 32))
 
     def test_confirmed_installs_never_make_up_a_0(self):
         c = self.conn()
@@ -3364,6 +3390,36 @@ class TestRemoteHubsOfAllTime(TmpDir):
         db.set_own_hubs(c, ["b" * 16])
         self.assertEqual(self.ever(c, "2026-12-25", "2026-12-31")["total"], 1)
 
+    COUNTS = ("hubs_dau", "hubs_wau", "hubs_mau", "hubs_dau_avg", "new_hubs", "tunnels_opened",
+              "pair_redirects")
+
+    def counts(self, c, start, end):
+        """Every count and average of the relay, and the days of its series, as one set."""
+        m = report.metrics(c, start, end, "all")
+        ever = m["relay"]["confirmed_all_time"]
+        return {m["relay"][k] for k in self.COUNTS} | {ever[k] for k in ever if k != "since"} | {
+            n for _d, n in m["series"]["hubs"]}
+
+    def test_a_relay_nobody_read_is_unknown_everywhere_and_one_read_is_0(self):
+        c, w = self.conn(), ("2026-12-25", "2026-12-31")
+        db.upsert(c, "gh_repo_daily", {"day": "2026-12-26", "repo": "o/r", "stars": 1})
+        self.assertEqual(self.counts(c, *w), {None})
+        text = report.render_md(report.build(c, dt.date(2026, 12, 31), 7, "all"))
+        self.assertIn("| n/a | n/a | n/a | n/a | n/a | n/a | n/a |", text)
+        data = investor.build(c, *w)
+        self.assertIsNone({k["key"]: k for k in data["kpis"]}["remote_hubs"]["current"])
+        for fmt in investor.FORMATS:
+            self.assertNotIn("None", investor.render(data, fmt), fmt)
+        # Read, with a hub connected all day that nobody used: nobody, which is not unknown.
+        db.upsert(c, "wae_relay_daily", {
+            "day": "2026-12-26", "event": "hub_online", "intensity_bucket": "", "country": "DE",
+            "events_count": 1, "unique_hubs": 1, "avg_active_clients": 0, "avg_duration_ms": 0})
+        self.assertEqual(self.counts(c, *w), {0})
+        # A quiet window after a busy one keeps its zeros, beside all there ever were.
+        db.record_relay_activity(c, [("2026-11-01", "a" * 16, "stable")])
+        self.assertEqual(self.counts(c, *w), {0, 1})
+        self.assertEqual(self.ever(c, *w, "all")["total"], 1)
+
 
 class TestPartialDay(TmpDir):
     """metrics(full_end=): a window that runs into a day still being collected."""
@@ -3511,11 +3567,23 @@ class TestInvestor(TmpDir):
             "updated_at": "x"})
         for start, end, label, want in (
                 ("2026-11-01", "2026-11-30", "Confirmed installs, 2026-11", (12, 10)),
-                # A running month against a whole one, and a month against itself: no change.
-                ("2026-11-03", "2026-11-12", "Confirmed installs, 2026-11 to date", (7, None)),
-                ("2026-11-24", "2026-11-30", "Confirmed installs, 2026-11", (12, None))):
-            k = {x["key"]: x for x in investor.build(c, start, end)["kpis"]}["active_installs"]
+                # A running month behind the one before leaves it in front. A month against
+                # itself: no change.
+                ("2026-11-03", "2026-11-12", "Confirmed installs, 2026-10", (10, None)),
+                # The week before, October still led: two whole months again.
+                ("2026-11-24", "2026-11-30", "Confirmed installs, 2026-11", (12, 10))):
+            data = investor.build(c, start, end)
+            k = {x["key"]: x for x in data["kpis"]}["active_installs"]
             self.assertEqual((k["label"], (k["current"], k["previous"])), (label, want))
+            step = {s["stage"]: s for s in data["funnel"]}["Active fleet"]
+            self.assertEqual((step["detail"], step["value"]),
+                             (label[0].lower() + label[1:], want[0]))
+        # Once it has reached it, the running one leads: part of a month, so no change either.
+        c.execute("UPDATE wae_releases_fleet_periods SET unique_hubs = 10 WHERE period_kind = "
+                  "'month_to'")
+        k = {x["key"]: x for x in investor.build(c, "2026-11-03", "2026-11-12")["kpis"]}
+        self.assertEqual([k["active_installs"][x] for x in ("label", "current", "previous")],
+                         ["Confirmed installs, 2026-11 to date", 10, None])
 
     def test_retention_change_is_in_points(self):
         k = investor._kpi("hub_d30", "Hub D30 retention", 0.452, 0.42, "pct")

@@ -2287,8 +2287,8 @@
       }
 
       // The hubs the update checker confirmed, a calendar month at a time: their hash is new each month,
-      // so months are never added up. `lead` is the one a headline stands on: in a month's first days
-      // still the month before. `other` stands beside it.
+      // so months are never added up. `lead` is the one a headline stands on: the month before, until the
+      // running one has reached it. `other` stands beside it.
       function installMonths(d) {
         const f = d.metrics.fleet;
         if (!f.confirmed) return null;     // a dataset from before these
@@ -2335,10 +2335,10 @@
         const part = function (x, key) { return isNum(x[key]) ? num(x[key]) + " " + key + (key === "active" && x.active_day !== x.period_end ? " on " + shortDay(x.active_day) : "") : ""; };
         const all = function (what) { return ever ? num(ever.total) + what + " " + sinceDay(ever, d) : ""; };
         // Today leads with today's hubs: of the month's, or of all of them, those and the rest.
-        if (d.days !== "today") return leads ? [num(ever.active_7d) + " active in 7 d", num(ever.inactive_7d) + " inactive", count(m.lead, "")]
+        if (d.days !== "today") return leads ? [num(ever.active_7d) + " active in 7 d", num(ever.inactive_7d) + " inactive", count(m.now, "")]
           : [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, ""), all("")];
         if (!d.synced_today) return ["Not synced today", leads ? all(" confirmed") : count(m.lead, " confirmed")];
-        return leads ? [all(" confirmed"), ever.inactive_1d ? num(ever.inactive_1d) + " inactive" : "", count(m.lead, "")]
+        return leads ? [all(" confirmed"), ever.inactive_1d ? num(ever.inactive_1d) + " inactive" : "", count(m.now, "")]
           : [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, ""), all("")];
       }
 
@@ -2809,7 +2809,8 @@
         }));
       }
 
-      // A whole and its two parts, each [name, count, what it is], over the bar they share.
+      // A whole and its two parts, each [name, count, what it is], over the bar they share. One of them
+      // unknown, there is no bar: the part that is known would fill it.
       function renderSplit(id, cells) {
         const host = clear($(id));
         cells.forEach(function (c, i) {
@@ -2818,7 +2819,7 @@
             el("div", { class: "gr-fig" }, el("span", { class: "gr-val", "data-empty": isNum(c[1]) ? null : "", "data-long": num(c[1]).length > 6 ? "" : null }, num(c[1]))),
             el("div", { class: "gr-sub" }, c[2])));
         });
-        host.appendChild(shareBar([cells[1][1], cells[2][1]]));
+        if (cells.every(function (c) { return isNum(c[1]); })) host.appendChild(shareBar([cells[1][1], cells[2][1]]));
       }
 
       // --- Overview: desktop beside mobile ---
@@ -2952,7 +2953,11 @@
         ["dau", "wau", "mau", "dau_avg"].forEach(function (k) { Object.keys(f[k] || {}).forEach(function (c) { chans[c] = 1; }); });
         const names = Object.keys(chans).sort();
         const rows = names.map(function (c) {
-          const g = function (k) { return f[k] && f[k][c] ? num(f[k][c].installs) : DASH; };
+          // The month's column has its name: another month's count is not its own.
+          const g = function (k) {
+            const v = f[k] && f[k][c];
+            return v && (k !== "mau" || !f.confirmed || v.period === f.confirmed.period) ? num(v.installs) : DASH;
+          };
           return [c, g("dau"), g("wau"), g("mau"), num(f.dau_avg && f.dau_avg[c])];
         });
         if (names.length > 1) rows.push({ total: true, cells: ["Total", num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)] });
