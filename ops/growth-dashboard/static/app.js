@@ -44,7 +44,7 @@
   // The tiles: the metric each draws, and the headline it shows. What a name leaves out where there is
   // little room is in braces: read out, not drawn.
   var HEADS = [["visitors", "visitor_days", "Visitors"], ["downloads", "downloads", "Desktop downloads"],
-    ["app_downloads", "app_downloads", "Mobile {app }downloads"], ["installs", "fleet_mau", "Monthly active hubs"]];
+    ["app_downloads", "app_downloads", "Mobile {app }downloads"], ["installs", "fleet_mau", "Confirmed installs"]];
   var PULSE = [["stars", "stars", "GitHub stars"], ["x_followers", "x_followers", "X followers"], ["hubs", "remote_mau", "Remote hubs"],
     ["retention", "hub_d30", "{Hub }D30 retention"], ["intent", "intent", "Website intent{ to download}"]];
 
@@ -226,6 +226,7 @@
     renderFunnel("funnel", d.funnel, true);
     renderWebsite(m.website);
     renderActions(m.website.funnel_actions);
+    renderConfirmed(d);
     renderFleet(m.fleet, d.today);
     renderRelay(m.relay, d.live);
     renderRetention(m.relay.retention);
@@ -377,23 +378,40 @@
     return list.concat(a.stores.filter(function (s) { return !s.in_total && isNum(s.count); }).map(function (s) { return storeName(s) + " " + num(s.count) + " not in total"; }));
   }
 
+  // The hubs the update checker confirmed, a calendar month at a time: their hash is new each month,
+  // so months are never added up. `lead` is the one a headline stands on: in a month's first days still
+  // the month before. `other` stands beside it.
+  function installMonths(d) {
+    var f = d.metrics.fleet, back = !!f.prior_month && f.lead === f.prior_month.period;
+    return { now: f.confirmed, before: f.prior_month, lead: back ? f.prior_month : f.confirmed, other: back ? f.confirmed : f.prior_month };
+  }
+  // "in Dec 2026", of a month still running "in Jan so far". Never the bare month beside a count:
+  // "32 Dec" and "Jan 3" are dates.
+  function inMonth(m, brief) {
+    var name = monthName(m.period);
+    return "in " + (m.complete && !brief ? name : name.split(" ")[0]) + (m.complete ? "" : " so far");
+  }
+  function monthSub(d) {
+    var m = installMonths(d);
+    function count(x, what) { return x && isNum(x.total) ? num(x.total) + what + " " + inMonth(x, true) : ""; }
+    // Active on the last day counted, or on the day it names.
+    function part(x, key) { return isNum(x[key]) ? num(x[key]) + " " + key + (key === "active" && x.active_day !== x.period_end ? " on " + shortDay(x.active_day) : "") : ""; }
+    // Today leads with today's hubs: of the month's, those and the rest.
+    if (d.days !== "today") return [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, "")];
+    if (!d.synced_today) return ["Not synced today", count(m.lead, " confirmed")];
+    return [count(m.now, " confirmed"), m.now.active_day === d.window.end ? part(m.now, "inactive") : "", count(m.before, "")];
+  }
+
   function tileSub(k, d) {
     var today = d.days === "today";
+    if (k.key === "fleet_mau") return monthSub(d);
     if (k.key === "app_downloads") return appSub(d);
     if (k.key === "x_followers") return [xFollowersSub(k, d)];
-    if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return ["Not synced today"];
+    if (today && (k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return ["Not synced today"];
     switch (k.key) {
       // Each person once a day: a longer period adds its days up.
       case "visitor_days": return [today ? "" : "Daily unique sum", num(kpiOf(d, "pageviews").current) + " pageviews"];
       case "downloads": return [today ? "" : "Daily unique sum", viaHomebrew(k.homebrew)];
-      // Today leads with today's hubs. Else the month's, and the change beside the daily count it is of:
-      // calendar months cannot be compared, the averages of two equal windows can.
-      case "fleet_mau":
-        var month = k.mau_period ? monthName(k.mau_period) : "";
-        if (today) return [num(k.current) + (month ? " in " + month : " monthly")];
-        var change = d.days === "all" ? "" : k.dau_avg_previous === 0 && k.dau_avg > 0 ? "+" + num(k.dau_avg) + " new"
-          : isNum(k.dau_avg_delta_pct) ? signed(k.dau_avg_delta_pct, digits(k.dau_avg_delta_pct), "%") : "";
-        return [month, el("span", null, num(k.dau_avg) + " avg/d", change ? [" ", el(/^0/.test(change) ? "span" : "b", null, change)] : null)];
       case "intent": return [num(k.install_copies) + (k.install_copies === 1 ? " copy" : " copies"), num(k.download_clicks) + " desktop /dl", pct(k.download_conversion) + " conv",
         k.email_links_sent > 0 ? num(k.email_links_sent) + " emailed" : ""];
       case "stars": return today ? [signed(k.gained, 0, "") + " today"] : [signed(k.gained, 0, "") + " in window", liveStars(k.gained_live, k.live_from)];
@@ -406,7 +424,8 @@
   // Counts as of now, and shares of the last month: what moved is under the figure, in words.
   var STANDING = ["fleet_mau", "stars", "x_followers", "hub_d30"];
 
-  // Beside the figure: its change; of part of a day, yesterday; of stores not all read, that it is a part.
+  // Beside the figure: its change; of part of a day, yesterday; of stores not all read, that it is a part;
+  // of confirmed installs, the month they are of.
   function tileDelta(k, d) {
     if (d.days === "today") { // part of a day has no fair change: yesterday, for reference
       var before = k.key === "fleet_mau" ? k.dau_avg_previous : k.previous;
@@ -414,6 +433,7 @@
       return !isNum(before) || late || STANDING.indexOf(k.key) >= 0 && k.key !== "fleet_mau" ? null : "yesterday " + num(before);
     }
     if (k.key === "app_downloads" && appLack(d) && !(d.live && isNum(k.delta_pct))) return lackWord(d);
+    if (k.key === "fleet_mau") return inMonth(installMonths(d).lead);
     if (d.days === "all") return null; // no earlier period to compare with
     var c = STANDING.indexOf(k.key) >= 0 && k.key !== "hub_d30" ? null : deltaOf(k);
     return c && el(/^0/.test(c.text) ? "span" : "b", null, c.text);
@@ -539,7 +559,13 @@
       var net = kpiOf(d, key).gained;
       return [el("span", null, today ? "Today " : "Net ", el("b", null, isNum(net) ? signed(net, 0, "") : DASH))];
     }
-    if (key === "installs" && !today) return [el("span", null, "Daily average ", el("b", null, num(kpiOf(d, "fleet_mau").dau_avg))), peak];
+    // Calendar months cannot be compared, the daily averages of two equal windows can.
+    if (key === "installs" && !today) {
+      var k = kpiOf(d, "fleet_mau");
+      var change = d.days === "all" ? "" : k.dau_avg_previous === 0 && k.dau_avg > 0 ? "+" + num(k.dau_avg) + " new"
+        : isNum(k.dau_avg_delta_pct) ? signed(k.dau_avg_delta_pct, digits(k.dau_avg_delta_pct), "%") : "";
+      return [el("span", null, "Daily average ", el("b", null, num(k.dau_avg)), change ? " " + change : null), peak];
+    }
     var total = el("span", null, today ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(sum)));
     // Of days not all read, how many were: the highest of the rest is no peak.
     if (key === "app_downloads" && sum !== null && appLack(d)) return [total].concat(appWords(d));
@@ -808,7 +834,7 @@
     t.appendChild(thead); t.appendChild(tbody);
   }
 
-  var STEPS = { Downloads: "Desktop downloads", "Active fleet": "Active hubs", Remote: "Remote hubs" };
+  var STEPS = { Downloads: "Desktop downloads", "Active fleet": "Confirmed installs", Remote: "Remote hubs" };
   function renderFunnel(id, steps, details) {
     var list = clear($(id));
     var max = Math.max.apply(null, steps.map(function (s) { return s.value || 0; }).concat([1]));
@@ -891,6 +917,24 @@
     clear($("fa-note")).appendChild(parts(notes)); $("fa-note").hidden = !notes.length;
   }
 
+  // Two counts as parts of one bar.
+  function shareBar(counts) {
+    return el("div", { class: "share", "aria-hidden": "true" }, counts.map(function (n, i) {
+      return n > 0 ? el("span", { "data-b": i ? "" : null, style: { flex: n + " 1 0px" } }) : null;
+    }));
+  }
+  // A whole and its two parts, each [name, count, what it is], over the bar they share.
+  function renderSplit(id, cells) {
+    var host = clear($(id));
+    cells.forEach(function (c, i) {
+      host.appendChild(el("div", null,
+        el("div", { class: "k-lbl" }, i ? el("span", { class: "key", "data-b": i > 1 ? "" : null, "aria-hidden": "true" }) : null, el("b", null, c[0])),
+        el("div", { class: "k-fig" }, el("span", { class: "k-val", "data-empty": isNum(c[1]) ? null : "", "data-long": num(c[1]).length > 6 ? "" : null }, num(c[1]))),
+        el("div", { class: "k-sub" }, c[2])));
+    });
+    host.appendChild(shareBar([cells[1][1], cells[2][1]]));
+  }
+
   // Desktop beside mobile: downloads, not people, so always the two of them.
   function renderMix(d) {
     var dl = d.metrics.downloads, a = d.metrics.app_downloads, both = d.metrics.combined_downloads, host = clear($("mix"));
@@ -902,11 +946,7 @@
         el("div", { class: "k-fig" }, el("span", { class: "k-val", "data-empty": isNum(m[2]) ? null : "" }, num(m[2])),
           el("span", { class: "k-delta" }, !isNum(m[2]) ? null : whole ? pct(m[2] / both.total) : i ? lackWord(d) : null))));
     });
-    if (whole) {
-      host.appendChild(el("div", { class: "share", "aria-hidden": "true" }, [both.desktop, both.mobile].map(function (n, i) {
-        return n > 0 ? el("span", { "data-b": i ? "" : null, style: { flex: n + " 1 0px" } }) : null;
-      })));
-    }
+    if (whole) host.appendChild(shareBar([both.desktop, both.mobile]));
     // One scale for both lists: a bar is as long as its count, whichever side it stands on.
     var read = a.stores.filter(function (s) { return isNum(s.count); }), counted = read.filter(function (s) { return s.in_total; });
     var max = Math.max.apply(null, dl.by_os.map(function (x) { return x.downloads; }).concat(counted.map(function (s) { return s.count; }), [1]));
@@ -966,6 +1006,16 @@
     }));
   }
 
+  function renderConfirmed(d) {
+    var m = installMonths(d), on = m.lead.active_day;
+    renderSplit("confirmed-now", [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
+      ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
+    table("months", ["Month", "Confirmed", "Active", "Inactive", "Avg/d"], d.metrics.fleet.months.map(function (x) {
+      return [[monthName(x.period), el("small", null, "to " + shortDay(x.period_end))], num(x.total),
+        [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
+    }));
+  }
+
   function renderFleet(f, today) {
     var chans = {};
     ["dau", "wau", "mau", "dau_avg"].forEach(function (k) { Object.keys(f[k] || {}).forEach(function (c) { chans[c] = 1; }); });
@@ -988,6 +1038,10 @@
       ["Daily average", num(r.hubs_dau_avg)], ["New hubs", num(r.new_hubs)], ["Tunnels", num(r.tunnels_opened)],
       ["Tunnels per pair", times(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
     ]);
+    // A remote hub keeps its hash from month to month: these never start over.
+    var ever = r.confirmed_all_time;
+    renderSplit("relay-ever", [["Total", ever.total, ever.since ? "since " + longDay(ever.since) : "all-time"],
+      ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]);
     var total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
     bars("intensity", (r.intensity || []).map(function (x) {
       return { bucket: x.bucket, windows: x.windows, share: total ? x.windows / total : 0 };

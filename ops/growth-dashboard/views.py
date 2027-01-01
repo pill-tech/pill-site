@@ -15,7 +15,9 @@ status, and each scope's daily series in full (a window's own days are its `tren
 a day that is not listed is 0, one no sync has reached is null; in server.SPARSE_SERIES, those of
 the X account and the app stores, a day that is not listed is unknown). Campaign rows carry only
 what the View's table shows. The app stores count alike in every scope: each one's own series is
-given once, apart, in `app_series`.
+given once, apart, in `app_series`. So is each calendar month's confirmed installs, by scope, in
+`fleet_months`: a window's own are its `confirmed`, then the months before that one which the window
+touches, the one just before it always.
 """
 import datetime as _dt
 import functools
@@ -68,20 +70,28 @@ def _now():
 
 def growth_overview(cfg):
     """{scopes: {scope: {days: overview}}, live: the same through today (and `today`),
-    series: {scope: {key: [[day, count], ...]}}, app_series: {key: likewise}, archive_status}."""
+    series: {scope: {key: [[day, count], ...]}}, app_series: {key: likewise},
+    fleet_months: {scope: [month, ...]}, newest first, archive_status}."""
     out = {"generated_at": _now(), "today": cfg.today().isoformat(), "archive_status": None,
-           "series": {}, "app_series": {}, "scopes": {}, "live": {}}
+           "series": {}, "app_series": {}, "fleet_months": {}, "scopes": {}, "live": {}}
     conn = db.open_memory_copy(cfg.db_path)
     try:
         for scope in server.SCOPES:
+            months = {}                                          # closed: the same in each window
+
             def window(days, live):
                 o = server.overview(cfg, days, scope, live, conn)
                 out["archive_status"] = o.pop("archive_status")
                 o.pop("previous_series")                         # its days are in `series`
                 site = o["metrics"]["website"]
-                site.pop("funnel_actions")                       # the View has no such table
+                site.pop("funnel_actions")                       # the View has no such tables
+                site.pop("top_utm_campaigns")
+                o["metrics"]["downloads"].pop("by_version")
                 site["inbound_campaigns"] = [{f: r[f] for f in CAMPAIGN_FIELDS}
                                              for r in site["inbound_campaigns"]]
+                fleet = o["metrics"]["fleet"]
+                months.update((m["period"], m) for m in fleet.pop("months")[1:])
+                fleet["confirmed"].pop("by_channel")             # nor a split of these
                 return o, o["metrics"].pop("series")
             out["scopes"][scope] = {d: window(d, False)[0] for d in server.WINDOWS}
             live = {d: window(d, True) for d in (server.TODAY,) + tuple(server.WINDOWS)}
@@ -90,6 +100,7 @@ def growth_overview(cfg):
                       for k, days in live["all"][1].items()}
             out["app_series"] = {k: series.pop(k) for k in report.APP_SERIES[1:]}   # [0]: their sum
             out["series"][scope] = series
+            out["fleet_months"][scope] = [months[p] for p in sorted(months, reverse=True)]
     finally:
         conn.close()
     return out

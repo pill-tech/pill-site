@@ -4,11 +4,13 @@ clock (today 2026-12-09), and a stub sync runner, so nothing touches the network
 `unsynced` is the seeded store the morning after, before that day's first sync. `launch` counts
 from two days ago, and the X account was read for the first time this morning. `gap` is the seeded
 store with Google Play as far as the App Store, but for one day in the middle nobody read it on.
+`rollover` is another store: New Year's Day (2027-01-01), a week after the launch.
 
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode seeded --port 8601
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603
     python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode gap --port 8604
+    python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode rollover --port 8605
 
 Runs until killed. Never point it at a real store. With `--view-data PATH` it serves nothing:
 it writes what the Growth View reads over the same store, for view_e2e.mjs, and stops.
@@ -56,13 +58,16 @@ def view_data(cfg):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=("seeded", "empty", "unsynced", "launch", "gap"), required=True)
+    ap.add_argument("--mode", choices=("seeded", "empty", "unsynced", "launch", "gap", "rollover"),
+                    required=True)
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--view-data", metavar="PATH")
     a = ap.parse_args()
     t = load("test_dashboard")
     path = os.path.join(tempfile.mkdtemp(prefix="growth-e2e-"), "growth.sqlite3")
-    if a.mode != "empty":
+    if a.mode == "rollover":
+        t.rollover(path)
+    elif a.mode != "empty":
         t.seed(path)
         c = t.db.open_db(path)
         t.db.upsert(c, "wae_site_daily", {
@@ -165,8 +170,9 @@ def main():
             t.x_first_read(path)
         else:
             t.x_snapshots(path)     # and the X account, read this morning
-    day = dt.date(2026, 12, 10 if a.mode == "unsynced" else 9)
-    env = {"PILL_GROWTH_SINCE": "2026-12-07"} if a.mode == "launch" else {}
+    day = t.NEW_YEAR if a.mode == "rollover" else dt.date(2026, 12, 10 if a.mode == "unsynced" else 9)
+    env = {"PILL_GROWTH_SINCE": "2026-12-07"} if a.mode == "launch" else \
+        t.LAUNCH_ENV if a.mode == "rollover" else {}
     cfg = t.server.Config(db_path=path, env=env, today=day,
                           sync_runner=stub_sync, r2_probe=lambda: True, port=a.port)
     if a.view_data:

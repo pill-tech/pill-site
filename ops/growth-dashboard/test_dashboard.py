@@ -233,6 +233,91 @@ def today_so_far(path, day="2026-12-09"):
     c.close()
 
 
+NEW_YEAR = dt.date(2027, 1, 1)
+LAUNCH_ENV = {"PILL_GROWTH_SINCE": "2026-12-25"}
+
+
+def rollover(path):
+    """New Year's Day, a week after the launch on 2026-12-25, synced at 03:15 UTC. The update
+    checker's hash is new each month: December confirmed 32 hubs (5 of them on its last day) and
+    January 3 so far; 4 and 1 more on `redpill`. 14 remote hubs in all, 9 of them in the last 7
+    days and 2 today; one more is a dogfood hub, and one was last seen before the launch."""
+    c = db.open_db(path)
+    week = db.day_list("2026-12-25", "2026-12-31")
+    days = week + ["2027-01-01"]
+    for i, day in enumerate(days):
+        last = day == "2027-01-01"
+        views = 24 if last else 260 - 20 * i
+        for event, n, people in (("pageview", views, views // 3), ("*", views + 30, views // 3),
+                                 ("download", views // 10, views // 12)):
+            db.upsert(c, "wae_site_totals_daily", {"day": day, "event": event, "events_count": n,
+                                                   "unique_sessions": people, "engaged_ms_sum": 0})
+        site = {"day": day, "path": "/", "target": "", "referrer_host": "", "utm_source": "",
+                "utm_campaign": "", "os": "macos", "country": "US", "engaged_ms_sum": 0}
+        db.upsert(c, "wae_site_daily", dict(site, event="pageview", referrer_host="t.co",
+                                            utm_source="x", events_count=views,
+                                            unique_sessions=views // 3))
+        db.upsert(c, "wae_site_daily", dict(site, event="copy", target="install-command",
+                                            events_count=2, unique_sessions=2))
+        people = 3 if last else 34 - 3 * i
+        db.upsert(c, "wae_releases_daily", {
+            "day": day, "kind": "artifact_download", "channel": "stable", "version": "1.0.0",
+            "os": "linux", "arch": "x86_64", "format": "deb", "ua_version": "browser",
+            "country": "US", "events_count": 4 * people, "unique_day_hashes": people,
+            "bytes_sum": 0})
+        count_downloads(c, day, {"all": people, "os:linux": people - 1, "os:macos": 2,
+                                 "arch:x86_64": people - 1, "arch:aarch64": 2,
+                                 "format:deb": people - 1, "format:dmg": 2, "version:1.0.0": people})
+        for version, n in (("1.0.1", 3 if last else 2 + i // 3), ("1.0.0", 0 if last else 3)):
+            if n:
+                db.upsert(c, "wae_releases_daily", {
+                    "day": day, "kind": "channel_check", "channel": "stable", "version": "",
+                    "os": "", "arch": "", "format": "json", "ua_version": version, "country": "US",
+                    "events_count": 4 * n, "unique_day_hashes": n, "bytes_sum": 0})
+        star_rows = 2 if last else 9 - i
+        for j in range(star_rows):
+            db.upsert(c, "gh_stargazers", {"repo": "pill-tech/pill", "day": day,
+                                           "login_hash": f"{day}{j}".ljust(32, "e"),
+                                           "starred_at": f"{day}T01:0{j}:00Z"})
+        db.upsert(c, "gh_repo_daily", {"day": day, "repo": "pill-tech/pill", "forks": 4,
+                                       "stars": 100 + sum(9 - k for k in range(min(i, 6) + 1))
+                                       + (2 if last else 0), "watchers": 9, "open_issues": 1,
+                                       "subscribers": 3})
+        if not last:
+            db.upsert(c, "store_daily", {"day": day, "store": "app_store",
+                                         "metric": "first_downloads", "value": 12 - i})
+    hubs = {"2026-12-25": 11, "2026-12-26": 9, "2026-12-27": 8, "2026-12-28": 8,
+            "2026-12-29": 7, "2026-12-30": 6, "2026-12-31": 5, "2027-01-01": 3}
+    fleet = [("day", d, d, d, "stable", n) for d, n in hubs.items()]
+    fleet += [("day", d, d, d, "redpill", 1) for d in hubs]
+    fleet += [("week", "2026-W52", "2026-12-21", "2026-12-27", "stable", 21),
+              ("week", "2026-W53", "2026-12-28", "2027-01-03", "stable", 15),
+              ("week_to", "2026-12-31", "2026-12-28", "2026-12-31", "stable", 14),
+              ("month", "2026-12", "2026-12-01", "2026-12-31", "stable", 32),
+              ("month", "2026-12", "2026-12-01", "2026-12-31", "redpill", 4),
+              ("month_to", "2026-12-31", "2026-12-01", "2026-12-31", "stable", 32),
+              ("month", "2027-01", "2027-01-01", "2027-01-31", "stable", 3),
+              ("month", "2027-01", "2027-01-01", "2027-01-31", "redpill", 1),
+              ("month_to", "2027-01-01", "2027-01-01", "2027-01-01", "stable", 3),
+              ("month_to", "2027-01-01", "2027-01-01", "2027-01-01", "redpill", 1)]
+    for kind, key, start, end, chan, n in fleet:
+        db.upsert(c, "wae_releases_fleet_periods", {
+            "period_kind": kind, "period_key": key, "channel": chan, "unique_hubs": n,
+            "period_start": start, "period_end": end, "updated_at": "2027-01-01T03:15:00Z"})
+    hub = lambda j: f"{j:x}".rjust(2, "0") * 8  # noqa: E731
+    # 0-4 on launch day alone; 5-13 on 29 December, 5 and 6 today too.
+    db.record_relay_activity(
+        c, [("2026-12-25", hub(j), "stable") for j in range(5)]
+        + [("2026-12-29", hub(j), "stable") for j in range(5, 14)]
+        + [("2027-01-01", hub(j), "stable") for j in (5, 6)]
+        + [("2026-12-30", hub(40), "redpill"), ("2026-12-20", hub(41), "stable")])
+    db.start_run(c, "20270101T031500Z-aaaaaa", "2027-01-01T03:15:00+00:00")
+    db.finish_run(c, "20270101T031500Z-aaaaaa", "2027-01-01T03:16:00+00:00",
+                  ["github", "wae", "r2_archive"], {}, {})
+    c.commit()
+    c.close()
+
+
 def file_state(path):
     with open(path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
@@ -568,7 +653,7 @@ class TestOverview(Base):
         # Website intent and unique downloads are separate, labelled KPIs.
         self.assertEqual((k["intent"]["label"], k["downloads"]["label"], k["fleet_mau"]["label"]),
                          ("Download intent (website)", "Unique downloads",
-                          "Monthly active installs"))
+                          "Confirmed installs"))
         self.assertEqual(k["intent"]["current"], 5 + 12)
         # 30 from releases.pill.dev. The 6 installable GitHub assets (checksums, manifests,
         # VM images and signatures are not even those) are named, never added.
@@ -1466,6 +1551,86 @@ class TestLive(Base):
             o = server.overview(self.cfg(), days, "public", live=True)
             self.assertTrue(o["empty"])
             self.assertFalse(o["synced_today"])
+
+
+class TestConfirmedInstalls(Base):
+    """The turn of a month, where the update checker's hash starts over."""
+
+    def at(self, days, scope="public", live=False, today=NEW_YEAR):
+        return server.overview(self.cfg(today=today, env=LAUNCH_ENV), days, scope, live)
+
+    @staticmethod
+    def fleet_kpi(o):
+        return {k["key"]: k for k in o["kpis"]}["fleet_mau"]
+
+    def test_new_years_day_still_leads_with_december(self):
+        rollover(self.path)
+        for days, live in (("7", True), ("30", True), ("all", True), ("today", True),
+                           ("30", False), ("all", False)):
+            o = self.at(days, live=live)
+            f, k = o["metrics"]["fleet"], self.fleet_kpi(o)
+            self.assertEqual((k["label"], k["current"], k["mau_period"], f["lead"]),
+                             ("Confirmed installs", 32, "2026-12", "2026-12"), (days, live))
+            step = {s["stage"]: s for s in o["funnel"]}["Active fleet"]
+            self.assertEqual((step["value"], step["detail"]), (32, "Update checker · Dec 2026"))
+            if live:
+                now, before = f["confirmed"], f["prior_month"]
+                self.assertEqual((now["period"], now["total"], now["active"], now["inactive"]),
+                                 ("2027-01", 3, 3, 0))
+                self.assertEqual((before["period"], before["total"], before["active"],
+                                  before["inactive"], before["active_day"]),
+                                 ("2026-12", 32, 5, 27, "2026-12-31"))
+                self.assertEqual([m["period"] for m in f["months"]], ["2027-01", "2026-12"])
+            else:               # complete: December is the window's own month, over
+                self.assertEqual((f["confirmed"]["period"], f["confirmed"]["complete"],
+                                  f["prior_month"]), ("2026-12", True, None))
+
+    def test_scopes_keep_the_dogfood_hubs_apart(self):
+        rollover(self.path)
+        for scope, want in (("public", (3, 32)), ("all", (4, 36))):
+            f = self.at("30", scope, True)["metrics"]["fleet"]
+            self.assertEqual((f["confirmed"]["total"], f["prior_month"]["total"]), want)
+            self.assertEqual("redpill" in f["confirmed"]["by_channel"], scope == "all")
+        self.assertNotIn("redpill", json.dumps(self.at("30", "public", True)["metrics"]["fleet"]))
+
+    def test_before_the_first_sync_of_the_year_january_is_unknown(self):
+        rollover(self.path)
+        c = db.open_db(self.path)
+        for table, col in (("wae_releases_fleet_periods", "period_start"),
+                           ("wae_releases_daily", "day"), ("relay_active_days", "day")):
+            c.execute(f"DELETE FROM {table} WHERE {col} >= '2027-01-01'")
+        c.execute("UPDATE runs SET started_at = '2026-12-31T20:00:00+00:00'")
+        c.commit()
+        c.close()
+        for days in ("today", "7"):
+            o = self.at(days, live=True)
+            f = o["metrics"]["fleet"]
+            self.assertFalse(o["synced_today"])
+            self.assertEqual([f["confirmed"][k] for k in ("total", "active", "inactive")],
+                             [None] * 3)
+            self.assertEqual((f["lead"], self.fleet_kpi(o)["current"]), ("2026-12", 32))
+            ever = o["metrics"]["relay"]["confirmed_all_time"]
+            self.assertEqual((ever["total"], ever["active_1d"], ever["inactive_1d"]),
+                             (14, None, None))
+
+    def test_remote_hubs_of_all_time(self):
+        rollover(self.path)
+        live = self.at("7", live=True)["metrics"]["relay"]["confirmed_all_time"]
+        self.assertEqual(live, {"since": "2026-12-25", "total": 14, "active_7d": 9,
+                                "inactive_7d": 5, "active_1d": 2, "inactive_1d": 12})
+        # The window does not change what all time is.
+        self.assertEqual(self.at("today")["metrics"]["relay"]["confirmed_all_time"], live)
+        self.assertEqual(self.at("30", "all", True)["metrics"]["relay"]["confirmed_all_time"]
+                         ["total"], 15)
+
+    def test_the_investor_report_leads_with_the_whole_month(self):
+        rollover(self.path)
+        params = server.report_params({"from": "2026-12-26", "to": "2027-01-01", "format": "md"})
+        md = server.investor_report(self.cfg(today=NEW_YEAR, env=LAUNCH_ENV), params)
+        self.assertIn("| Confirmed installs, 2026-12 | 32 | n/a | n/a |", md)
+        self.assertIn("**Active fleet**: 32 (confirmed installs, 2026-12)", md)
+        self.assertIn("| 2027-01 to date | 3 | 3 | 0 | 2027-01-01 |", md)
+        self.assertIn("| 2026-12 | 32 | 5 | 27 | 2026-12-31 | 7.7 |", md)
 
 
 class TestX(Base):

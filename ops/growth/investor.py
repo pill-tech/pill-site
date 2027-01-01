@@ -51,6 +51,10 @@ APP_NOTE = (" App downloads are the mobile app's first-time downloads as its app
             "summed over the days read; redownloads and updates are apart. A store that does not "
             "say which downloads are first-time is listed with its own count and is not in the "
             "sum. They are never part of unique downloads.")
+CONFIRMED_NOTE = (" Confirmed installs are hubs whose update checker asked releases.pill.dev in a "
+                  "calendar month: active ones did on the last day counted, inactive ones only "
+                  "earlier in it. Their hash is new each month, so months are never added up. "
+                  "Until a new month has 7 days counted, or more installs, the month before leads.")
 PUBLIC_NOTE = ("Internal dogfood builds are excluded from downloads, active installs and "
                "pill.link remote-hub figures. A remote hub that ever reports the internal "
                "dogfood channel is excluded for its whole history; hubs from before the relay "
@@ -125,6 +129,28 @@ def _app_rows(a):
              _val(x["updates"]), f"{x['days']} of {a['days']}"] for x in a["stores"]]
 
 
+def _confirmed_kpi(cur, prev):
+    """Confirmed installs of the month that leads (report.lead_month), named with it. The change
+    is between two whole calendar months: no month is set against itself or a part of one."""
+    lead = report.confirmed_lead(cur["fleet"])
+    before = report.confirmed_lead(prev["fleet"]) if prev is not None else None
+    fair = before and lead["complete"] and before["complete"] and before["period"] < lead["period"]
+    return _kpi("active_installs", f"Confirmed installs, {_month(lead)}", lead["total"],
+                before["total"] if fair else None)
+
+
+def _month(m):
+    return m["period"] + ("" if m["complete"] else " to date")
+
+
+CONFIRMED_COLUMNS = ("Month", "Confirmed", "Active", "Inactive", "Active on", "Avg daily")
+
+
+def _confirmed_rows(months):
+    return [[_month(m), _val(m["total"]), _val(m["active"]), _val(m["inactive"]),
+             m["active_day"] or "n/a", _val(m["avg_daily"])] for m in months]
+
+
 def build(conn, start, end, scope="public", title=None, note=None, cohort_start=None,
           since=None):
     report.check_scope(scope)
@@ -176,7 +202,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         *app_kpis,
         _kpi("install_script_fetches", "Install-script fetches",
              *both(lambda m: m["downloads"]["install_script_fetches"])),
-        _kpi("active_installs", "Monthly active installs", *both(lambda m: m["fleet"]["mau_total"])),
+        _confirmed_kpi(cur, prev),
         _kpi("daily_active_installs", "Avg daily active installs",
              *both(lambda m: m["fleet"]["dau_avg_total"])),
         _kpi("github_stars", "GitHub stars", *both(lambda m: m["discovery"]["stars_total"])),
@@ -186,6 +212,10 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         _kpi("hub_d30", "Hub D30 retention", d30[0], d30[1], "pct"),
     ]
     w, dl = cur["website"], cur["downloads"]
+    lead = report.confirmed_lead(cur["fleet"])
+    months = [{k: m[k] for k in ("period", "complete", "total", "active", "inactive", "active_day",
+                                 "avg_daily")}
+              for m in cur["fleet"]["months"] if m["total"] is not None]
     funnel = [
         {"stage": "Discovery", "detail": "search clicks + GitHub views",
          "value": _search_clicks(cur) + _gh_views(cur)},
@@ -194,8 +224,8 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
          "value": w["install_command_copies"] + w["download_clicks"]},
         {"stage": "Downloads", "detail": "unique downloads, hub auto-updates left out",
          "value": dl["unique_downloads"]},
-        {"stage": "Active fleet", "detail": "monthly active installs",
-         "value": cur["fleet"]["mau_total"]},
+        {"stage": "Active fleet", "detail": f"confirmed installs, {_month(lead)}",
+         "value": lead["total"]},
         {"stage": "Remote", "detail": "monthly active pill.link hubs",
          "value": cur["relay"]["hubs_mau"]},
     ]
@@ -225,6 +255,7 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         "downloads_by_arch": [{"arch": x["arch"] or "unknown", "downloads": x["downloads"]}
                               for x in dl["by_arch"]],
         "app_downloads": apps,
+        "confirmed_installs": months,
         "github": gh,
         "x": x,
         "retention": {"as_of": ret["as_of"], "offsets": ret["offsets"],
@@ -233,7 +264,8 @@ def build(conn, start, end, scope="public", title=None, note=None, cohort_start=
         "series": {"pageviews": cur["series"]["pageviews"],
                    "downloads": cur["series"]["downloads"],
                    **({"app_downloads": cur["series"]["app_downloads"]} if app_kpis else {})},
-        "methodology": METHODOLOGY + (APP_NOTE if apps else "") + (X_NOTE if x else "") + (" " + PUBLIC_NOTE if scope == "public" else "") + (
+        "methodology": METHODOLOGY + (CONFIRMED_NOTE if months else "") + (
+            APP_NOTE if apps else "") + (X_NOTE if x else "") + (" " + PUBLIC_NOTE if scope == "public" else "") + (
             f" Hubs first seen on {ret['excluded_initial_day']}, the first day of relay data, "
             f"are left out of retention and new hubs: their real start date is unknown."
             if ret.get("excluded_initial_day") else ""),
@@ -300,6 +332,10 @@ def render_md(data):
         out += ["", "## Mobile app stores", "", "| " + " | ".join(APP_COLUMNS) + " |",
                 "|" + "---|" * len(APP_COLUMNS)]
         out += ["| " + " | ".join(r) + " |" for r in _app_rows(data["app_downloads"])]
+    if data["confirmed_installs"]:
+        out += ["", "## Confirmed installs by month", "",
+                "| " + " | ".join(CONFIRMED_COLUMNS) + " |", "|" + "---|" * len(CONFIRMED_COLUMNS)]
+        out += ["| " + " | ".join(r) + " |" for r in _confirmed_rows(data["confirmed_installs"])]
     if data["github"]:
         out += ["", "## GitHub", "", "| Repo | Stars | Gained | Views | Clones | Release files |",
                 "|---|---|---|---|---|---|"]
@@ -352,6 +388,9 @@ def render_csv(data):
         for key in ("count", "redownloads", "updates", "days"):
             wr.writerow(["app_downloads", a["figure"] if key == "count" else key, a["label"],
                          _csvv(a[key]), "", ""])
+    for m in data["confirmed_installs"]:
+        for key in ("total", "active", "inactive", "active_day", "avg_daily"):
+            wr.writerow(["confirmed_installs", key, m["period"], _csvv(m[key]), "", ""])
     for g in data["github"]:
         for key in ("stars", "stars_gained", "forks", "views", "clones", "release_files"):
             wr.writerow(["github", key, g["repo"], _csvv(g[key]), "", ""])
@@ -499,6 +538,12 @@ def render_html(data):
         + "".join(f"<th>{_e(c)}</th>" for c in APP_COLUMNS) + "</tr></thead><tbody>"
         + "".join("<tr>" + "".join(f"<td>{_e(c)}</td>" for c in r) + "</tr>"
                   for r in _app_rows(apps)) + "</tbody></table></section>")
+    months = data["confirmed_installs"]
+    confirmed_section = "" if not months else (
+        '\n<section><h2>Confirmed installs by month</h2>\n<table><thead><tr>'
+        + "".join(f"<th>{_e(c)}</th>" for c in CONFIRMED_COLUMNS) + "</tr></thead><tbody>"
+        + "".join("<tr>" + "".join(f"<td>{_e(c)}</td>" for c in r) + "</tr>"
+                  for r in _confirmed_rows(months)) + "</tbody></table></section>")
     x, x_section = data["x"], ""
     if x:
         x_section = (
@@ -528,7 +573,7 @@ def render_html(data):
 </div></section>
 <section><h2>Unique downloads by platform</h2><div class="grid2">
 <div>{_bars(data['downloads_by_os'], 'os', 'downloads')}</div>
-<div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>{app_section}
+<div>{_bars(data['downloads_by_arch'], 'arch', 'downloads')}</div></div></section>{app_section}{confirmed_section}
 <section><h2>GitHub</h2>
 <table><thead><tr><th>Repository</th><th>Stars</th><th>Gained</th><th>Views</th><th>Clones</th>
 <th>Release files</th></tr></thead><tbody>{gh_rows or '<tr><td colspan="6" class="muted">No data yet.</td></tr>'}

@@ -729,6 +729,12 @@
       gap: 10px 32px;
     }
 
+    /* A whole and its two parts. */
+    .gr-mix[data-n="3"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 20px;
+    }
+
     .gr-mix-i {
       min-width: 0;
     }
@@ -1418,6 +1424,30 @@
       }
     }
 
+    /* Three figures side by side: long ones smaller, so none runs into the next. */
+    @container u-page (max-width: 860px) {
+      .gr-mix[data-n="3"] {
+        column-gap: 12px;
+      }
+      .gr-mix[data-n="3"] .gr-val[data-long] {
+        font-size: 15px;
+      }
+    }
+
+    /* Five columns of months: closer on a phone, and on the narrowest (under 360, less the page's own
+       padding) without the average. */
+    @container u-page (max-width: 620px) {
+      html[data-frame] #gr-months :is(th, td):not(:first-child) {
+        padding-inline-start: 8px;
+      }
+    }
+
+    @container u-page (max-width: 327px) {
+      html[data-frame] #gr-months :is(th, td):last-child {
+        display: none;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .gr-shell *,
       .gr-shell *::after {
@@ -1664,6 +1694,17 @@
       </div>
 
       <div class="gr-place" role="tabpanel" id="gr-p-fleet" aria-labelledby="gr-t-fleet" hidden>
+        <section class="gr-card u-panel" id="gr-confirmed" aria-labelledby="gr-confirmed-h">
+          <header class="gr-card-h">
+            <h2 id="gr-confirmed-h">Confirmed installs <small>update checker</small></h2>
+            <span class="gr-stat">Calendar month</span>
+          </header>
+          <div class="gr-cols">
+            <div class="gr-mix" data-n="3" id="gr-confirmed-now"></div>
+            <table class="u-table gr-tbl" id="gr-months"></table>
+          </div>
+        </section>
+
         <div class="gr-two">
           <section class="gr-card u-panel" aria-labelledby="gr-fleet-h">
             <header class="gr-card-h">
@@ -1698,6 +1739,10 @@
             <span class="gr-stat" id="gr-relay-note" hidden><span class="gr-parts"><span>Excl. tagged dev/Redpill</span><span><i> · </i>Tunnels per pair in All</span></span></span>
           </header>
           <dl class="gr-facts" id="gr-relay-facts"></dl>
+          <div id="gr-relay-ever-wrap">
+            <div class="gr-subh"><h3>Confirmed remote hubs, all-time</h3></div>
+            <div class="gr-mix" data-n="3" id="gr-relay-ever"></div>
+          </div>
           <div>
             <div class="gr-subh"><h3>Heartbeat intensity</h3></div>
             <ol class="gr-bars" id="gr-intensity"></ol>
@@ -1812,7 +1857,7 @@
         { metric: "visitors", kpi: "visitor_days", label: "Visitors" },
         { metric: "downloads", kpi: "downloads", label: "Desktop downloads" },
         { metric: "app_downloads", kpi: "app_downloads", label: "Mobile {app }downloads" },
-        { metric: "installs", kpi: "fleet_mau", label: "Monthly active hubs" }
+        { metric: "installs", kpi: "fleet_mau", label: "Confirmed installs" }
       ];
       const PULSE = [
         { metric: "stars", kpi: "stars", label: "GitHub stars" },
@@ -1999,7 +2044,7 @@
       function isCurrent(b) {
         const o = b && b.live && b.live.public && b.live.public.today;
         return !!o && "unique_downloads" in o.metrics.downloads && "x_live" in o && "store_clicks" in o.metrics.website &&
-          !!o.app_kpi && !!o.metrics.app_downloads && !!b.series && "visitors" in b.series.public;
+          !!o.app_kpi && !!o.metrics.app_downloads && !!o.metrics.fleet.confirmed && !!b.series && "visitors" in b.series.public && !!b.fleet_months;
       }
 
       // Today is always live; the other periods end on the last full day unless asked.
@@ -2199,22 +2244,53 @@
         return list.concat((a.stores || []).filter(function (s) { return !s.in_total && isNum(s.count); }).map(function (s) { return storeName(s) + " " + num(s.count) + " not in total"; }));
       }
 
+      // The hubs the update checker confirmed, a calendar month at a time: their hash is new each month,
+      // so months are never added up. `lead` is the one a headline stands on: in a month's first days
+      // still the month before. `other` stands beside it.
+      function installMonths(d) {
+        const f = d.metrics.fleet;
+        if (!f.confirmed) return null;     // a dataset from before these
+        const back = !!f.prior_month && f.lead === f.prior_month.period;
+        return { now: f.confirmed, before: f.prior_month, lead: back ? f.prior_month : f.confirmed, other: back ? f.confirmed : f.prior_month };
+      }
+
+      // The window's months, newest first. Those that are over are the same in every window, so the dataset
+      // holds them once: the window's own are those it touches, and the one before its last.
+      function monthsOf(d) {
+        const now = d.metrics.fleet.confirmed;
+        const closed = ((state.bundle.fleet_months || {})[d.scope] || []).filter(function (x) { return x.period < now.period; });
+        return [now].concat(closed.filter(function (x, i) { return !i || x.period_end >= d.window.start; }));
+      }
+
+      // "in Dec 2026", of a month still running "in Jan so far". Never the bare month beside a count:
+      // "32 Dec" and "Jan 3" are dates.
+      function inMonth(m, brief) {
+        const name = monthName(m.period);
+        return "in " + (m.complete && !brief ? name : name.split(" ")[0]) + (m.complete ? "" : " so far");
+      }
+
+      function monthSub(d) {
+        const m = installMonths(d);
+        if (!m) return [];
+        const count = function (x, what) { return x && isNum(x.total) ? num(x.total) + what + " " + inMonth(x, true) : ""; };
+        // Active on the last day counted, or on the day it names.
+        const part = function (x, key) { return isNum(x[key]) ? num(x[key]) + " " + key + (key === "active" && x.active_day !== x.period_end ? " on " + shortDay(x.active_day) : "") : ""; };
+        // Today leads with today's hubs: of the month's, those and the rest.
+        if (d.days !== "today") return [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, "")];
+        if (!d.synced_today) return ["Not synced today", count(m.lead, " confirmed")];
+        return [count(m.now, " confirmed"), m.now.active_day === d.window.end ? part(m.now, "inactive") : "", count(m.before, "")];
+      }
+
       function tileSub(k, d) {
         const today = d.days === "today";
+        if (k.key === "fleet_mau") return monthSub(d);
         if (k.key === "app_downloads") return appSub(d);
         if (k.key === "x_followers") return [xFollowersSub(k, d)];
-        if (today && (k.key === "fleet_mau" ? k.dau_avg : k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return ["Not synced today"];
+        if (today && (k.key === "stars" ? k.gained : k.key === "hub_d30" ? 0 : k.current) === null) return ["Not synced today"];
         switch (k.key) {
           // Each person once a day: a longer period adds its days up.
           case "visitor_days": return [today ? "" : "Daily unique sum", num(kpiOf(d, "pageviews").current) + " pageviews"];
           case "downloads": return [today ? "" : "Daily unique sum", viaHomebrew(k.homebrew)];
-          // Today leads with today's hubs. Else the month's, and the change beside the daily count it is of.
-          case "fleet_mau": {
-            const month = k.mau_period ? monthName(k.mau_period) : "";
-            if (today) return [num(k.current) + (month ? " in " + month : " monthly")];
-            const c = d.days === "all" ? null : changeOf(k.dau_avg, k.dau_avg_previous, k.dau_avg_delta_pct, "%");
-            return [month, el("span", null, num(k.dau_avg) + " avg/d", c ? [" ", el(/^0/.test(c.text) ? "span" : "b", null, c.text)] : null)];
-          }
           case "intent": return [num(k.install_copies) + (k.install_copies === 1 ? " copy" : " copies"), num(k.download_clicks) + " desktop /dl", pct(k.download_conversion) + " conv",
             k.email_links_sent > 0 ? num(k.email_links_sent) + " emailed" : ""];
           case "stars": return today ? [signed(k.gained, 0, "") + " today"] : [signed(k.gained || 0, 0, "") + " in window", liveStars(k.gained_live, k.live_from, d)];
@@ -2228,7 +2304,7 @@
       const STANDING = ["fleet_mau", "stars", "x_followers", "hub_d30"];
 
       // Beside the figure: its change; of part of a day, yesterday; of stores not all read, that it is
-      // a part.
+      // a part; of confirmed installs, the month they are of.
       function tileDelta(k, d) {
         if (d.days === "today") {
           const before = k.key === "fleet_mau" ? k.dau_avg_previous : k.previous;
@@ -2236,6 +2312,7 @@
           return !isNum(before) || late || STANDING.includes(k.key) && k.key !== "fleet_mau" ? null : ["yesterday ", el("span", null, num(before))];
         }
         if (k.key === "app_downloads" && appLack(d) && !(d.live && isNum(k.delta_pct))) return [lackWord(d)];
+        if (k.key === "fleet_mau") return installMonths(d) && [inMonth(installMonths(d).lead)];
         if (d.days === "all" || STANDING.includes(k.key) && k.key !== "hub_d30") return null;
         const c = deltaOf(k);
         return c && [el(/^0/.test(c.text) ? "span" : "b", null, c.text)];
@@ -2272,7 +2349,7 @@
           val.toggleAttribute("data-long", value.length > 7);
           const delta = clear(node.querySelector(".gr-delta"));
           append(delta, tileDelta(k, d));
-          delta.title = delta.firstChild && against ? against : "";
+          delta.title = delta.firstChild && against && k.key !== "fleet_mau" ? against : "";
           clear(node.querySelector(".gr-sub")).appendChild(parts(tileSub(k, d)));
           const spark = node.querySelector(".gr-spark");
           if (spark) renderSpark(t.metric, spark, d);
@@ -2385,7 +2462,12 @@
           const net = kpiOf(d, key).gained;
           return [el("span", null, today ? "Today " : "Net ", el("b", null, isNum(net) ? signed(net, 0, "") : DASH))];
         }
-        if (key === "installs" && !today) return [el("span", null, "Daily average ", el("b", null, num(kpiOf(d, "fleet_mau").dau_avg))), peak];
+        // Calendar months cannot be compared, the daily averages of two equal windows can.
+        if (key === "installs" && !today) {
+          const k = kpiOf(d, "fleet_mau");
+          const c = d.days === "all" ? null : changeOf(k.dau_avg, k.dau_avg_previous, k.dau_avg_delta_pct, "%");
+          return [el("span", null, "Daily average ", el("b", null, num(k.dau_avg)), c ? " " + c.text : null), peak];
+        }
         const total = el("span", null, today ? "Today " : key === "hubs" ? "Hub-days " : "Total ", el("b", null, num(sum)));
         const said = function (words) { return words.filter(Boolean).map(function (w) { return el("span", null, el("i", null, " · "), w); }); };
         // Of days not all read, how many were: the highest of the rest is no peak.
@@ -2596,7 +2678,7 @@
         const list = clear($(id));
         const max = Math.max.apply(null, (steps || []).map(function (s) { return s.value || 0; }).concat([1]));
         (steps || []).forEach(function (s) {
-          const name = s.stage === "Downloads" ? "Desktop downloads" : s.stage === "Active fleet" ? "Active hubs" : s.stage === "Remote" ? "Remote hubs" : s.stage;
+          const name = s.stage === "Downloads" ? "Desktop downloads" : s.stage === "Active fleet" ? "Confirmed installs" : s.stage === "Remote" ? "Remote hubs" : s.stage;
           list.appendChild(el("li", { class: "gr-bar" },
             el("span", { class: "gr-bar-lbl" }, name, full ? el("small", null, parts([s.detail])) : null),
             track((s.value || 0) / max),
@@ -2654,6 +2736,28 @@
         });
       }
 
+      // Two counts as parts of one bar.
+      function shareBar(counts) {
+        return el("div", { class: "gr-share", "aria-hidden": "true" }, counts.map(function (n, i) {
+          if (!(n > 0)) return null;
+          const s = el("span", { "data-b": i ? "" : null });
+          s.style.flex = n + " 1 0px";
+          return s;
+        }));
+      }
+
+      // A whole and its two parts, each [name, count, what it is], over the bar they share.
+      function renderSplit(id, cells) {
+        const host = clear($(id));
+        cells.forEach(function (c, i) {
+          host.appendChild(el("div", { class: "gr-mix-i" },
+            el("div", { class: "gr-lbl" }, i ? el("span", { class: "gr-key", "data-b": i > 1 ? "" : null, "aria-hidden": "true" }) : null, el("b", null, c[0])),
+            el("div", { class: "gr-fig" }, el("span", { class: "gr-val", "data-empty": isNum(c[1]) ? null : "", "data-long": num(c[1]).length > 6 ? "" : null }, num(c[1]))),
+            el("div", { class: "gr-sub" }, c[2])));
+        });
+        host.appendChild(shareBar([cells[1][1], cells[2][1]]));
+      }
+
       // --- Overview: desktop beside mobile ---
       function renderMix(d) {
         const dl = d.metrics.downloads;
@@ -2668,14 +2772,7 @@
             el("div", { class: "gr-fig" }, el("span", { class: "gr-val", "data-empty": isNum(m[2]) ? null : "" }, num(m[2])),
               el("span", { class: "gr-delta" }, !isNum(m[2]) ? null : whole ? pct(m[2] / both.total) : m[3] ? lackWord(d) : null))));
         });
-        if (whole) {
-          host.appendChild(el("div", { class: "gr-share", "aria-hidden": "true" }, [both.desktop, both.mobile].map(function (n, i) {
-            if (!(n > 0)) return null;
-            const s = el("span", { "data-b": i ? "" : null });
-            s.style.flex = n + " 1 0px";
-            return s;
-          })));
-        }
+        if (whole) host.appendChild(shareBar([both.desktop, both.mobile]));
         // One scale for both lists: a bar is as long as its count, whichever side it stands on.
         const stores = (a.stores || []).filter(function (s) { return isNum(s.count); });
         const counted = stores.filter(function (s) { return s.in_total; });
@@ -2768,6 +2865,21 @@
       }
 
       // --- Fleet & Retention ---
+      function renderConfirmed(d) {
+        const m = installMonths(d);
+        $("gr-confirmed").hidden = !m;
+        if (!m) return;
+        const on = m.lead.active_day;
+        renderSplit("gr-confirmed-now", [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
+          ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
+        renderTable("gr-months",
+          [{ label: "Month", cls: "gr-store" }, { label: "Confirmed", num: true }, { label: "Active", num: true }, { label: "Inactive", num: true }, { label: "Avg/d", num: true }],
+          monthsOf(d).map(function (x) {
+            return [[monthName(x.period), el("small", null, "to " + shortDay(x.period_end))], num(x.total),
+              [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
+          }));
+      }
+
       function renderFleet(f, d) {
         const chans = {};
         ["dau", "wau", "mau", "dau_avg"].forEach(function (k) { Object.keys(f[k] || {}).forEach(function (c) { chans[c] = 1; }); });
@@ -2792,6 +2904,11 @@
           [live ? "Today" : "Last full day", num(r.hubs_dau)], ["Weekly", num(r.hubs_wau)], ["Monthly", num(r.hubs_mau)], ["Daily average", num(r.hubs_dau_avg)],
           ["New hubs", num(r.new_hubs)], ["Tunnels", num(r.tunnels_opened)], ["Tunnels per pair", times(r.pair_to_tunnel)], ["Devices per hub", num(r.devices_per_hub)]
         ]);
+        // A remote hub keeps its hash from month to month: these never start over.
+        const ever = r.confirmed_all_time;
+        $("gr-relay-ever-wrap").hidden = !ever;
+        if (ever) renderSplit("gr-relay-ever", [["Total", ever.total, ever.since ? "since " + longDay(ever.since) : "all-time"],
+          ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]);
         const total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
         renderBars("gr-intensity", (r.intensity || []).map(function (x) {
           return { bucket: x.bucket, windows: x.windows, share: total ? x.windows / total : 0 };
@@ -2992,6 +3109,7 @@
         renderDownloads(m.downloads, m.fleet);
         renderFunnel("gr-funnel", d.funnel, true);
         renderWebsite(m.website);
+        renderConfirmed(d);
         renderFleet(m.fleet, d);
         renderRetention(m.relay.retention);
         renderRelay(m.relay, d.live);

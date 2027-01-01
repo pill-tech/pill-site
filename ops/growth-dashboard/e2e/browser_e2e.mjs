@@ -4,10 +4,11 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode empty --port 8602 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode gap --port 8604 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode rollover --port 8605 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
-// UNSYNCED (http://127.0.0.1:8603), GAP (http://127.0.0.1:8604),
+// UNSYNCED (http://127.0.0.1:8603), GAP (http://127.0.0.1:8604), ROLLOVER (http://127.0.0.1:8605),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo), JOBS (4) browsers at once.
 import fs from "node:fs";
 import os from "node:os";
@@ -18,6 +19,7 @@ const SEEDED = process.env.SEEDED || "http://127.0.0.1:8601";
 const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
 const UNSYNCED = process.env.UNSYNCED || "http://127.0.0.1:8603";
 const GAP = process.env.GAP || "http://127.0.0.1:8604";
+const ROLLOVER = process.env.ROLLOVER || "http://127.0.0.1:8605";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 // 1024 and 920 are the narrow two-column band, where cards are tightest. 1280 is a laptop, where the
 // header takes its second line.
@@ -197,7 +199,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
     part: (document.querySelector("#chart-a .line.part") || { getAttribute: () => "" }).getAttribute("points").split(" ").length, tip: (document.querySelector("#chart-a .tip") || {}).textContent,
   }));
   const u = await read(), k = await tiles(page);
-  check("not synced today: unknown, not 0", ["visitors", "downloads", "intent"].every((i) => k[i] === "—||Not synced today") && k.installs === "—||Not synced today" && k.stars === "28||Not synced today" &&
+  check("not synced today: unknown, not 0", ["visitors", "downloads", "intent"].every((i) => k[i] === "—||Not synced today") && k.installs === "—||Not synced today · 12 confirmed in Dec so far" && k.stars === "28||Not synced today" &&
     k.x_followers === "1,264||Not synced today" && k.app_downloads.startsWith("—|") && u.total === "Today —", [k, u.total]);
   check("not synced today: says so and when it last was", u.fresh === "Not synced today" && u.title.startsWith("Last sync 9 Dec 07:16 UAE"), u);
   check("not synced today: only headlines and the chart", !u.snapshot && u.panels === 1, u);
@@ -299,7 +301,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   await press('[data-days="today"]', "days=today");
   check("search: today is not reported yet, so unknown", (await rows("engines"))[0] === "Google|—|—|—|—", await rows("engines"));
   const tk = await tiles(page), mode = () => page.evaluate(() => [document.querySelector('#mode [aria-checked="true"]').dataset.live, document.querySelector('#mode [data-live="0"]').disabled].join());
-  check("today: leads with today's hubs, the month's under them", tk.installs === "4|yesterday 0|12 in Dec 2026" && (await page.evaluate(() => document.querySelector('[data-metric="installs"] .k-lbl').textContent)) === "Active hubs", tk.installs);
+  check("today: leads with today's hubs, the month's under them", tk.installs === "4|yesterday 0|12 confirmed in Dec so far · 8 inactive · 10 in Nov" && (await page.evaluate(() => document.querySelector('[data-metric="installs"] .k-lbl').textContent)) === "Active hubs", tk.installs);
   check("today: figures, yesterday for reference, no change", tk.visitors === "12|yesterday 0|30 pageviews" && tk.stars === "28||+3 today" && !Object.values(tk).some((k) => k.split("|")[1].includes("%")), tk);
   check("today: always live", (await mode()) === "1,true", await mode());
   await press('[data-days="30"]', "days=30");
@@ -420,7 +422,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
     (await txt("mix")) === "Desktop daily unique1,276Mobile first-time162Partial" && (await txt("total-a")).startsWith("Total 1,276 · Peak 1,246 on 3 Dec"), [await txt("dl-total"), await list("funnel"), await txt("mix"), await txt("total-a")]);
   check("downloads: split by system and format, no bar above the total", (await list("by-os")) === "Linux 1,234|macOS 36|Windows 9" && (await list("by-format")) === "tar.gz 1,234|dmg 36|zip 9" && (await txt("tarball")) === "Tarballs · macOS 0 · Linux 1,234 · ratio 0", [await list("by-os"), await txt("tarball")]);
   const whole = await page.evaluate(() => document.getElementById("main").textContent);
-  check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279/.test(whole), whole.match(/.{20}(Fetches|Confirmed|Up to|4,996|4,936|5,206|1,279).{20}/));
+  check("downloads: no count of requests anywhere on the page", !/Fetches|Confirmed downloads|Up to|4,996|4,936|5,206|1,279/.test(whole), whole.match(/.{20}(Fetches|Confirmed downloads|Up to|4,996|4,936|5,206|1,279).{20}/));
   check("downloads: GitHub's files stand apart with their own sum", (await txt("gh-files-total")) === "17 · not in total" && (await list("gh-files")) === "macOS 11|Linux 6", await list("gh-files"));
   check("mobile: the stores' own first-time downloads, F-Droid beside them", k1.app_downloads === "162|Partial|App Store 106 · Play 56 (28/30 d) · F-Droid 154 not in total" && (await txt("app-total")) === "First-time 162 · Partial · 28/30 days complete" &&
     (await txt("mix-apart")) === "F-Droid 154 · not in total" && (await list("mix-mobile")) === "App Store 106|Google Play 56", [k1.app_downloads, await txt("app-total"), await list("mix-mobile")]);
@@ -428,7 +430,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   check("mobile: a row for each store, one nobody read is a dash", st.length === 7 && st[0] === "App StoreiOS · 30/30 PT days · first-time||106|30|160|8 Dec" && st[1] === "Google PlayAndroid · 28/30 PT days · first-time||56|—|112|6 Dec2d behind" &&
     st[2] === "F-DroidAndroid · 14/30 UTC days · may include updates · not in total||154|—|—|8 Dec" && st.slice(3).every((r) => r.endsWith("|Awaiting sync")), st);
   check("funnel: six counts of six things, no share of one another", (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel .unit")].map((n) => n.textContent).join("|"))) === "clicks + views|visitor-days|copies + clicks|daily uniques|monthly|monthly" && !/[%×]/.test((await txt("funnel")) + (await txt("snap-funnel"))), [await txt("funnel"), await txt("snap-funnel")]);
-  check("hubs: the month's, and the change beside the daily average it is of", k1.installs === "12||Dec 2026 · 0.2 avg/d +100%", k1.installs);
+  check("confirmed installs: the month's, active and inactive, the month before beside it", k1.installs === "12|in Dec so far|6 active on 2 Dec · 6 inactive · 10 in Nov", k1.installs);
   check("mobile: store clicks stand apart, in no download figure", (await facts("clicks")).join() === "App Store /dl/ios|57,F-Droid footer|13,Xiaomi GetApps footer|2" && (await txt("clicks-total")) === "72 clicks · not in total" && k1.intent.includes("12 desktop /dl · "), [await facts("clicks"), k1.intent]);
   await page.screenshot({ path: path.join(OUT, "downloads-light-1440.png"), fullPage: true });
   check("relay: no tunnels per pair in Public", (await facts("relay-facts"))[6] === "Tunnels per pair|—", await facts("relay-facts"));
@@ -554,10 +556,36 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   await page.close();
 }
 
+// --- New Year's Day: the update checker's hash is new, and December still leads ------------------------
+for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 390], ["light", 390], ["dark", 340]]) {
+  const { page, log } = await open(ROLLOVER, theme, [width, 900], "?days=30&live=1&metric=installs");
+  const split = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} > div:not(.share)`)].map((n) => [...n.children].map((c) => c.textContent.trim()).join("|")).join(), id);
+  const rows = (id) => page.evaluate((i) => [...document.querySelectorAll(`#${i} tbody tr`)].map((tr) => [...tr.children].map((c) => c.textContent.trim()).join("|")).join(), id);
+  const name = `rollover ${theme} ${width}`, shot = (what) => page.screenshot({ path: path.join(OUT, `rollover-${what}-${theme}-${width}.png`), fullPage: true });
+  const live = (await tiles(page)).installs;
+  check(`${name}: December leads, January beside it`, live === "32|in Dec 2026|5 active · 27 inactive · 3 in Jan so far", live);
+  check(`${name}: the funnel has the same figure`, (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel li")].map((n) => n.querySelector(".stage").textContent + " " + n.querySelector(".n").textContent))).includes("Confirmed installs 32"));
+  checkLayout(`${name} overview`, [width], await layout(page), "overview");
+  await shot("overview");
+  await page.click('[data-tab="fleet"]');
+  check(`${name}: both months in the table, no average without a full day`, (await rows("months")) === "Jan 2027to 1 Jan|3|3|0|—,Dec 2026to 31 Dec|32|5|27|7.7", await rows("months"));
+  check(`${name}: active and inactive, and the day that tells them apart`, (await split("confirmed-now")) === "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec", await split("confirmed-now"));
+  check(`${name}: remote hubs of all time do not start over`, (await split("relay-ever")) === "Total|14|since 25 Dec 2026,Active|9|last 7 days,Inactive|5|over 7 days", await split("relay-ever"));
+  checkLayout(`${name} fleet`, [width], await layout(page), "fleet");
+  await shot("fleet");
+  await page.click('[data-tab="overview"]');
+  await overview(page, "today");
+  const today = (await tiles(page)).installs;
+  check(`${name}: Today leads with today's hubs, both months under them`, today === "3|yesterday 5|3 confirmed in Jan so far · 0 inactive · 32 in Dec", today);
+  await shot("today");
+  clean(name, log);
+  await page.close();
+}
+
 // --- a store that reaches the last day but was not read on one in the middle -----------------------
 for (const width of [1440, 390]) {
   const { page, log } = await open(GAP, "dark", [width, 844], "?metric=app_downloads&compare=none");
-  const got = async () => ({ tile: (await tiles(page)).app_downloads, total: await page.evaluate(() => document.getElementById("app-total").textContent), mix: await page.evaluate(() => document.getElementById("mix").textContent), share: await page.evaluate(() => document.querySelectorAll(".share").length),
+  const got = async () => ({ tile: (await tiles(page)).app_downloads, total: await page.evaluate(() => document.getElementById("app-total").textContent), mix: await page.evaluate(() => document.getElementById("mix").textContent), share: await page.evaluate(() => document.querySelectorAll("#mix .share").length),
     lines: await page.evaluate(() => [document.querySelectorAll("#chart-a .line:not(.part)").length, document.querySelectorAll("#chart-a .line.part").length, document.querySelectorAll("#chart-a .dot.part").length].join()) });
   const s = await got();
   check(`gap ${width}: Partial, with the days read of the store that lacks one`, s.tile === "164|Partial|App Store 106 · Play 58 (29/30 d) · F-Droid 154 not in total" && s.total === "First-time 164 · Partial · 29/30 days complete" && !s.share && !/%/.test(s.mix), s);

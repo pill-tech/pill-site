@@ -428,16 +428,17 @@ def _kpi(key, label, cur, prev, kind="int", **extra):
 
 
 def fleet_kpi(cur, full, prev):
-    """Monthly active installs come from calendar-month buckets, so a 7-day window would
-    compare a month with itself and a 30-day one this month-to-date with a whole month.
-    The figure is shown with its month and no change; the comparable change is the
-    average daily active installs over the two equal windows (none without `full` or
-    `prev`: no full day, or no comparable previous window)."""
+    """Confirmed installs: the hubs the update checker saw in a calendar month. The figure is
+    the month's that leads (report.lead_month), shown with its month and no change: a 7-day
+    window would compare a month with itself and a 30-day one this month-to-date with a whole
+    month. Its active and inactive, and the month beside it, are in metrics.fleet. The
+    comparable change is the average daily active installs over the two equal windows (none
+    without `full` or `prev`: no full day, or no comparable previous window)."""
     f = cur["fleet"]
     pdau = prev["fleet"]["dau_avg_total"] if prev is not None else None
-    periods = sorted({v.get("period") for v in f["mau"].values() if v.get("period")})
-    return _kpi("fleet_mau", "Monthly active installs", f["mau_total"], None,
-                compared=None, mau_period=periods[-1] if periods else None,
+    lead = report.confirmed_lead(f)
+    return _kpi("fleet_mau", "Confirmed installs", lead["total"], None,
+                compared=None, mau_period=lead["period"],
                 dau_avg=f["dau_avg_total"], dau_avg_previous=pdau,
                 dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pdau)
                 if full is not None else None, previous=None, delta_pct=None)
@@ -506,7 +507,8 @@ def app_kpi(cur, full, prev):
 
 def overview_funnel(m):
     """The acquisition-to-remote funnel, composed exactly as investor.build composes it."""
-    w = m["website"]
+    w, lead = m["website"], report.confirmed_lead(m["fleet"])
+    month = _dt.date.fromisoformat(lead["period_start"]).strftime("%b %Y")
     return [
         {"stage": "Discovery", "detail": "Search clicks · GitHub views",
          "value": investor._search_clicks(m) + investor._gh_views(m)},
@@ -515,8 +517,8 @@ def overview_funnel(m):
          "value": w["install_command_copies"] + w["download_clicks"]},
         {"stage": "Downloads", "detail": "Unique downloads",
          "value": m["downloads"]["unique_downloads"]},
-        {"stage": "Active fleet", "detail": "Monthly active installs",
-         "value": m["fleet"]["mau_total"]},
+        {"stage": "Active fleet", "value": lead["total"],
+         "detail": f"Update checker · {month}" + ("" if lead["complete"] else " so far")},
         {"stage": "Remote", "detail": "Monthly active pill.link hubs",
          "value": m["relay"]["hubs_mau"]},
     ]
@@ -583,6 +585,8 @@ def overview(cfg, days_key, scope, live=False, conn=None):
             known = max(synced_day[source], full_end.isoformat())
             cur["series"][key] = [[d, v if d <= known else None]
                                   for d, v in cur["series"][key]]
+    if live and not synced_today:              # no remote hub seen today is not none there
+        cur["relay"]["confirmed_all_time"].update(active_1d=None, inactive_1d=None)
     if days_key == TODAY:
         by_key = {k["key"]: k for k in kpis}
         if not synced_today:

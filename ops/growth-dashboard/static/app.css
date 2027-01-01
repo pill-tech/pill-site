@@ -275,6 +275,7 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 /* What a step counts, beside its count: each step has its own. */
 .funnel .unit { margin-left: -6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .mix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 36px; }
+.mix[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 20px; } /* a whole and its two parts */
 .mix .k-val { font-size: 24px; line-height: 32px; }
 .mix .k-lbl b { font-weight: 500; color: var(--text); }
 .mix .key { display: inline-block; width: 8px; height: 8px; margin-right: 7px; background: var(--text); }
@@ -364,6 +365,9 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
   .drawer-body { grid-template-columns: 300px 1fr; }
 }
 @media (max-width: 900px) {
+  /* Three figures side by side: long ones smaller, so none runs into the next. */
+  .mix[data-n="3"] { column-gap: 12px; }
+  .mix[data-n="3"] .k-val[data-long] { font-size: 16px; }
   .grid2, .cols-3 { grid-template-columns: 1fr; }
   .heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pulse { grid-template-columns: 1fr 1.1fr 1.05fr 1.4fr 1.55fr; }

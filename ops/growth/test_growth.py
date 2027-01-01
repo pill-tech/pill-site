@@ -2531,6 +2531,108 @@ class TestFleetPeriods(TmpDir):
             investor.render(d, fmt)
         self.assertIsNone({k["key"]: k for k in d["kpis"]}["active_installs"]["current"])
 
+    def months(self, c, start, end, scope="public", **kw):
+        return report.metrics(c, start, end, scope, **kw)["fleet"]
+
+    def test_confirmed_installs_over_the_turn_of_the_month(self):
+        c = self.conn()
+        checks = LAUNCH_CHECKS + [("2026-12-31", "stable", "1.0.0", h) for h in ("s1", "s2", "n1")] \
+            + [("2027-01-01", "stable", "1.0.0", "s1"), ("2027-01-01", "redpill", "1.0.0", "r1")]
+        self.sync(c, "2027-01-01", days=9, answer=lambda sql: launch_answer(sql, checks))
+        since = {"since": "2026-12-25"}
+        f = self.months(c, "2026-12-26", "2027-01-01", **since)
+        december = f["prior_month"]
+        # 8 by the 26th, and one more on the 31st.
+        self.assertEqual((december["total"], december["active"], december["inactive"],
+                          december["active_day"], december["complete"]),
+                         (9, 3, 6, "2026-12-31", True))
+        self.assertEqual((f["confirmed"]["total"], f["confirmed"]["active"],
+                          f["confirmed"]["inactive"], f["confirmed"]["period_end"],
+                          f["confirmed"]["complete"]), (1, 1, 0, "2027-01-01", False))
+        self.assertEqual((f["lead"], f["cumulative"]), ("2026-12", None))
+        self.assertEqual(f["months"], [{k: v for k, v in f["confirmed"].items()
+                                        if k != "by_channel"}, december])
+        # A month with no full day yet has no daily average; December's runs from the launch.
+        last = self.months(c, "2026-12-26", "2027-01-01", full_end="2026-12-31", **since)
+        self.assertEqual([m["avg_daily"] for m in last["months"]], [None, round((7 + 2 + 3) / 7, 1)])
+        # The scopes, and the channels that add up.
+        every = self.months(c, "2026-12-26", "2027-01-01", "all", **since)["confirmed"]
+        self.assertEqual(every["by_channel"], {
+            "redpill": {"total": 1, "active": 1, "inactive": 0},
+            "stable": {"total": 1, "active": 1, "inactive": 0}})
+        self.assertEqual((every["total"], every["active"]), (2, 2))
+        # Nothing reaches back before counting started, nor is counted in a window before it.
+        self.assertIsNone(self.months(c, "2026-12-25", "2026-12-31", **since)["prior_month"])
+        gone = self.months(c, "2026-12-01", "2026-12-20", **since)
+        self.assertEqual([gone["confirmed"][k] for k in ("total", "active", "inactive")], [None] * 3)
+        self.assertEqual((len(gone["months"]), gone["prior_month"]), (1, None))
+
+    def month(self, c, key, n, days=(), chan="stable"):
+        first = dt.date.fromisoformat(key + "-01")
+        rows = [("month", key, first.isoformat(), report._month_end(first).isoformat(), n)]
+        for kind, k, a, b, v in rows + [("day", d, d, d, v) for d, v in days]:
+            db.upsert(c, "wae_releases_fleet_periods", {
+                "period_kind": kind, "period_key": k, "channel": chan, "unique_hubs": v,
+                "period_start": a, "period_end": b, "updated_at": b})
+
+    def test_which_month_leads(self):
+        c = self.conn()
+        self.month(c, "2026-12", 32, [("2026-12-31", 5)])
+        self.month(c, "2027-01", 20, [(f"2027-01-0{d}", 2) for d in range(1, 9)])
+        for end, lead in (("2026-12-31", "2026-12"), ("2027-01-01", "2026-12"),
+                          ("2027-01-06", "2026-12"), ("2027-01-07", "2027-01")):
+            c.execute("UPDATE wae_releases_fleet_periods SET updated_at = ? WHERE period_key = "
+                      "'2027-01'", (end,))
+            f = self.months(c, "2026-12-20", end)
+            self.assertEqual((f["lead"], report.confirmed_lead(f)["period"]), (lead, lead), end)
+        # Past the month before already: no need to wait.
+        c.execute("UPDATE wae_releases_fleet_periods SET unique_hubs = 33, updated_at = "
+                  "'2027-01-03' WHERE period_key = '2027-01'")
+        self.assertEqual(self.months(c, "2026-12-20", "2027-01-03")["lead"], "2027-01")
+
+    def test_confirmed_installs_never_make_up_a_0(self):
+        c = self.conn()
+        blank = self.months(c, "2026-12-01", "2026-12-08")
+        self.assertEqual([blank["confirmed"][k] for k in (
+            "period", "total", "active", "inactive", "active_day", "avg_daily")],
+            ["2026-12", None, None, None, None, None])
+        self.assertEqual((blank["lead"], blank["prior_month"]), ("2026-12", None))
+        # The month's count alone: who was there on a day is not known, nor who was not.
+        self.month(c, "2026-12", 12)
+        f = self.months(c, "2026-12-01", "2026-12-31")["confirmed"]
+        self.assertEqual((f["total"], f["active"], f["inactive"]), (12, None, None))
+        # A day with a download and no hub says nothing of hubs.
+        db.upsert(c, "wae_releases_daily", {
+            "day": "2026-12-30", "kind": "artifact_download", "channel": "stable", "version": "1",
+            "os": "", "arch": "", "format": "dmg", "ua_version": "browser", "country": "",
+            "events_count": 1, "unique_day_hashes": 1, "bytes_sum": 0})
+        self.assertEqual(self.months(c, "2026-12-01", "2026-12-31")["confirmed"], f)
+        # Only a dogfood hub came on the last day: in `public` that is a whole 0.
+        self.month(c, "2026-12", 1, [("2026-12-30", 1)], "redpill")
+        for scope, want in (("public", (12, 0, 12)), ("all", (13, 1, 12))):
+            f = self.months(c, "2026-12-01", "2026-12-31", scope)["confirmed"]
+            self.assertEqual((f["total"], f["active"], f["inactive"]), want, scope)
+            self.assertEqual(f["active_day"], "2026-12-30")
+        # A day above its month (both are estimates) leaves nobody inactive, never less.
+        self.month(c, "2026-12", 12, [("2026-12-31", 14)])
+        f = self.months(c, "2026-12-01", "2026-12-31")["confirmed"]
+        self.assertEqual((f["total"], f["active"], f["inactive"]), (12, 12, 0))
+        # A day without its month: the month is unknown.
+        c.execute("DELETE FROM wae_releases_fleet_periods WHERE period_kind = 'month'")
+        f = self.months(c, "2026-12-01", "2026-12-31")["confirmed"]
+        self.assertEqual((f["total"], f["active"], f["inactive"]), (None, 14, None))
+
+    def test_a_long_window_lists_every_month_it_touches(self):
+        c = self.conn()
+        for key, n in (("2026-09", 4), ("2026-10", 6), ("2026-12", 9)):
+            self.month(c, key, n)
+        f = self.months(c, "2026-08-01", "2026-12-31")
+        self.assertEqual([(m["period"], m["total"]) for m in f["months"]],
+                         [("2026-12", 9), ("2026-11", None), ("2026-10", 6), ("2026-09", 4)])
+        self.assertIsNone(f["prior_month"])           # November was not read
+        self.assertEqual([m["period"] for m in self.months(c, "2026-12-20", "2026-12-31")["months"]],
+                         ["2026-12", "2026-11"])
+
     def test_reset_and_replay_keep_counts_to_date(self):
         c = self.conn()
         self.sync(c, "2026-12-26")
@@ -3219,6 +3321,46 @@ class TestSiteCounts(TmpDir):
         self.assertEqual(report.inbound_links(c, "2026-12-25", "2026-12-25"), [])
 
 
+class TestRemoteHubsOfAllTime(TmpDir):
+    """relay.confirmed_all_time: a remote hub's hash outlives the month."""
+
+    def ever(self, c, start, end, scope="public", **kw):
+        return report.metrics(c, start, end, scope, **kw)["relay"]["confirmed_all_time"]
+
+    def test_each_hub_counts_once_from_the_launch_on(self):
+        c = self.conn()
+        a, b, old, dog, late = ("a" * 16, "b" * 16, "c" * 16, "d" * 16, "e" * 16)
+        db.record_relay_activity(c, [
+            ("2026-12-20", old, "stable"), ("2026-12-25", a, "stable"), ("2026-12-26", a, "stable"),
+            ("2026-12-26", b, ""), ("2027-01-02", b, "stable"), ("2027-01-02", dog, "redpill"),
+            ("2026-12-27", dog, ""), ("2027-01-05", late, "stable")])
+        since = {"since": "2026-12-25"}
+        want = {"since": "2026-12-25", "total": 2, "active_7d": 1, "inactive_7d": 1,
+                "active_1d": 1, "inactive_1d": 1}
+        for start in ("2026-12-25", "2027-01-02"):              # whatever the window
+            self.assertEqual(self.ever(c, start, "2027-01-02", **since), want)
+        # The dogfood hub counts in `all`, on its untagged day too, and once.
+        self.assertEqual(self.ever(c, "2027-01-02", "2027-01-02", "all", **since)["total"], 3)
+        # Without a launch day, from the first one there is.
+        self.assertEqual(self.ever(c, "2027-01-02", "2027-01-02")["total"], 3)
+        # The last 7 days never reach back before counting started.
+        first = self.ever(c, "2026-12-25", "2026-12-26", **since)
+        self.assertEqual((first["total"], first["active_7d"], first["active_1d"]), (2, 2, 2))
+        for end in ("2026-12-25", "2026-12-31", "2027-01-05"):
+            x = self.ever(c, "2026-12-25", end, "all", **since)
+            self.assertGreaterEqual(x["total"], x["active_7d"])
+            self.assertGreaterEqual(x["active_7d"], x["active_1d"])
+            self.assertEqual(x["total"], x["active_7d"] + x["inactive_7d"])
+
+    def test_our_own_hubs_and_an_unread_relay(self):
+        c = self.conn()
+        self.assertEqual(self.ever(c, "2026-12-25", "2026-12-31"), dict.fromkeys(
+            ("since", "total", "active_7d", "inactive_7d", "active_1d", "inactive_1d")))
+        db.record_relay_activity(c, [("2026-12-26", "a" * 16), ("2026-12-26", "b" * 16)])
+        db.set_own_hubs(c, ["b" * 16])
+        self.assertEqual(self.ever(c, "2026-12-25", "2026-12-31")["total"], 1)
+
+
 class TestPartialDay(TmpDir):
     """metrics(full_end=): a window that runs into a day still being collected."""
 
@@ -3318,6 +3460,11 @@ class TestInvestor(TmpDir):
         self.assertEqual((k["downloads"]["current"], k["downloads"]["delta_pct"]), (30, 50.0))
         self.assertEqual((k["active_installs"]["current"], k["active_installs"]["delta_pct"]),
                          (12, 20.0))
+        self.assertEqual(k["active_installs"]["label"], "Confirmed installs, 2026-11")
+        # No day of either month has its hubs counted: how many were active is not known.
+        self.assertEqual([(m["period"], m["total"], m["active"], m["inactive"], m["active_day"])
+                          for m in data["confirmed_installs"]],
+                         [("2026-11", 12, None, None, None), ("2026-10", 10, None, None, None)])
         self.assertEqual(k["new_stars"]["current"], 1)
         every = investor.build(c, "2026-11-01", "2026-11-30", "all")
         ke = {x["key"]: x for x in every["kpis"]}
@@ -3344,11 +3491,27 @@ class TestInvestor(TmpDir):
         self.assertEqual(rows[0], ["section", "metric", "dimension", "current", "previous",
                                    "delta_pct", "delta_pp"])
         self.assertIn(["kpi", "pageviews", "", "150", "100", "50.0", ""], rows)
+        self.assertIn(["confirmed_installs", "total", "2026-11", "12", "", "", ""], rows)
+        self.assertIn("<h2>Confirmed installs by month</h2>", html_doc)
         self.assertTrue(all(len(r) == 7 for r in rows))
         md = investor.render(data, "md")
         self.assertIn("| Pageviews | 150 | 100 | +50.0% |", md)
         self.assertIn("| Website visitor-days | 60 | 40 | +50.0% |", md)
         self.assertIn("Install-script fetches", md)
+
+    def test_confirmed_installs_are_compared_over_whole_months_only(self):
+        c = self.seed()
+        db.upsert(c, "wae_releases_fleet_periods", {
+            "period_kind": "month_to", "period_key": "2026-11-12", "channel": "stable",
+            "unique_hubs": 7, "period_start": "2026-11-01", "period_end": "2026-11-12",
+            "updated_at": "x"})
+        for start, end, label, want in (
+                ("2026-11-01", "2026-11-30", "Confirmed installs, 2026-11", (12, 10)),
+                # A running month against a whole one, and a month against itself: no change.
+                ("2026-11-03", "2026-11-12", "Confirmed installs, 2026-11 to date", (7, None)),
+                ("2026-11-24", "2026-11-30", "Confirmed installs, 2026-11", (12, None))):
+            k = {x["key"]: x for x in investor.build(c, start, end)["kpis"]}["active_installs"]
+            self.assertEqual((k["label"], (k["current"], k["previous"])), (label, want))
 
     def test_retention_change_is_in_points(self):
         k = investor._kpi("hub_d30", "Hub D30 retention", 0.452, 0.42, "pct")

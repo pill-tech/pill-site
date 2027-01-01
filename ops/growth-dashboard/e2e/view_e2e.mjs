@@ -7,7 +7,8 @@
 //   npm i --no-save puppeteer@26.0.0 esbuild@0.25.0
 //   PILL=../pill DATA=/tmp/view.json node ops/growth-dashboard/e2e/view_e2e.mjs
 // And once more on `--mode launch`: days with no history, the X account read once, a store still to report;
-// and on `--mode gap`: a store that reaches the last day, but was not read on one in the middle.
+// and on `--mode gap`: a store that reaches the last day, but was not read on one in the middle; and on
+// `--mode rollover`: New Year's Day, where the update checker's monthly count starts over.
 // DATA is {overview, report?}: what `views.py growth_overview` prints, and a report action's answer. Env:
 // HTML (the page to draw, view/growth.html by default), OUT (<os tmpdir>/pill-growth-view) for pictures, JOBS (4)
 // browsers at once, RUNTIME a runtime.js built before (with its frame.html beside it) in place of PILL.
@@ -126,7 +127,9 @@ const look = (frame) => frame.evaluate(() => {
     metric: $("gr-metric").value, compare: $("gr-compare").value, picks: ["gr-metric", "gr-compare"].map((id) => text($(id).selectedOptions[0])), a: chart("a"), b: chart("b"),
     fresh: text($("gr-fresh")), range: parts($("gr-range")), tab: document.querySelector("#gr-tabs [aria-selected=true]").dataset.tab,
     panels: [...document.querySelectorAll("[role=tabpanel]")].filter((p) => !p.hidden).map((p) => p.id.slice(5)), snapshot: !$("gr-snapshot").hidden, unsynced: !$("gr-unsynced").hidden,
-    funnel: bars("gr-funnel"), snap: bars("gr-snap-funnel"), mix: [...document.querySelectorAll(".gr-mix-i")].map(text), share: document.querySelectorAll(".gr-share > span").length, units: [...document.querySelectorAll("#gr-snap-funnel .gr-bar-unit")].map(text).join("|"), steps: text($("gr-funnel")) + text($("gr-snap-funnel")), mixLists: [bars("gr-mix-desktop"), bars("gr-mix-mobile")], mixApart: $("gr-mix-apart").hidden ? "" : parts($("gr-mix-apart")),
+    funnel: bars("gr-funnel"), snap: bars("gr-snap-funnel"), mix: [...document.querySelectorAll("#gr-mix .gr-mix-i")].map(text), share: document.querySelectorAll("#gr-mix .gr-share > span").length,
+    confirmed: [...document.querySelectorAll("#gr-confirmed-now .gr-mix-i")].map(text), months: rows("gr-months"), ever: [...document.querySelectorAll("#gr-relay-ever .gr-mix-i")].map(text),
+    split: ["gr-confirmed-now", "gr-relay-ever"].map((id) => [...document.querySelectorAll(`#${id} .gr-share > span`)].map((n) => parseFloat(n.style.flexGrow))), units: [...document.querySelectorAll("#gr-snap-funnel .gr-bar-unit")].map(text).join("|"), steps: text($("gr-funnel")) + text($("gr-snap-funnel")), mixLists: [bars("gr-mix-desktop"), bars("gr-mix-mobile")], mixApart: $("gr-mix-apart").hidden ? "" : parts($("gr-mix-apart")),
     app: parts($("gr-app-total")), stores: rows("gr-stores"), storeInk: [...document.querySelectorAll("#gr-stores tr")].filter((tr) => tr.querySelector(".gr-fill")).map((tr) => [tr.hasAttribute("data-apart"), getComputedStyle(tr.querySelector(".gr-fill")).backgroundColor]),
     clicks: facts("gr-clicks"), clicksTotal: parts($("gr-clicks-total")),
     dl: parts($("gr-dl-total")), os: bars("gr-by-os"), arch: bars("gr-by-arch"), format: bars("gr-by-format"), tarball: parts($("gr-tarball")), github: [parts($("gr-gh-files-total")), bars("gr-gh-files")],
@@ -153,7 +156,11 @@ const layout = (frame) => frame.evaluate(() => {
       r.selectNodeContents(n);
       const w = r.getBoundingClientRect();
       return w.width && (w.right > c.right - Math.min(pad, 8) + 1 || w.left < c.left - 10);
-    }).map((n) => text(n).slice(0, 40)),
+    }).concat([...document.querySelectorAll(".gr-mix-i .gr-val")].filter(shown).filter((n) => {   // nor a figure past its own column
+      const r = document.createRange();
+      r.selectNodeContents(n);
+      return r.getBoundingClientRect().width > box(n.closest(".gr-mix-i")).width + 1;
+    })).map((n) => text(n).slice(0, 40)),
     level: level(".gr-head", ".gr-val") && level(".gr-head", ".gr-sub") && level(".gr-beat", ".gr-val") && level(".gr-fact", "dd"), inset: new Set(heads).size <= 1,
     tracks: [...document.querySelectorAll(".gr-bars")].filter(shown).every((ol) => { const t = [...ol.querySelectorAll(".gr-track")].map((n) => box(n)); return !t.length || (Math.max(...t.map((b) => b.left)) - Math.min(...t.map((b) => b.left)) <= 1 && Math.max(...t.map((b) => b.right)) - Math.min(...t.map((b) => b.right)) <= 1); }),
     tabs: (() => { const s = box(document.getElementById("gr-tabs")); return [...document.querySelectorAll("#gr-tabs button")].every((b) => box(b).left >= s.left - 1 && box(b).right <= s.right + 1); })(),
@@ -221,11 +228,26 @@ const sameApp = (v, t) => v.tiles.app_downloads.val === t.app.val && v.tiles.app
   (t.whole ? v.share > 0 && v.mix.every((m) => m.endsWith("%")) : !v.share && !/%/.test(v.mix.join()) && v.mix[1] === t.mix[1] + t.app.lack) && (t.app.lack !== "Partial" || v.tiles.app_downloads.delta === "Partial") && !/complete to/.test(v.page);
 const sameDesktop = (v, t) => v.tiles.downloads.val === t.total && v.tiles.downloads.sub === t.dlSub && v.dl === t.dl && v.mix[0].startsWith(t.mix[0]) && v.funnel.includes(`Desktop downloads ${t.total}|`) && v.snap.includes(`Desktop downloads ${t.total}|`) &&
   v.os === t.os && v.mixLists[0] === t.os && v.arch === t.arch && v.format === t.format && v.tarball.startsWith(t.tarball);
-const REQUESTS = /\bFetches\b|Confirmed|Up to |, up to/;             // how a count of requests was once named
-const LABELS = "Visitors|Desktop downloads|Mobile app downloads|Monthly active hubs|GitHub stars|X followers|Remote hubs|Hub D30 retention|Website intent to download";
-const DRAWN = "Visitors|Desktop downloads|Mobile downloads|Monthly active hubs|GitHub stars|X followers|Remote hubs|D30 retention|Website intent";
+const REQUESTS = /\bFetches\b|Confirmed downloads|Up to |, up to/;             // how a count of requests was once named
+const LABELS = "Visitors|Desktop downloads|Mobile app downloads|Confirmed installs|GitHub stars|X followers|Remote hubs|Hub D30 retention|Website intent to download";
+const DRAWN = "Visitors|Desktop downloads|Mobile downloads|Confirmed installs|GitHub stars|X followers|Remote hubs|D30 retention|Website intent";
 const UNITS = "clicks + views|visitor-days|copies + clicks|daily uniques|monthly|monthly";
 const month = DATA.overview.scopes.public["30"], live30 = DATA.overview.live.public["30"], now = DATA.overview.live.public.today, T = told(month);
+// Confirmed installs, a calendar month at a time: the month that leads, the one beside it, and the table.
+const inMonth = (m, brief) => `in ${MONTHS[+m.period.slice(5) - 1]}${m.complete ? (brief ? "" : " " + m.period.slice(0, 4)) : " so far"}`;
+const count = (m, what = "") => (m && m.total !== null ? `${num(m.total)}${what} ${inMonth(m, true)}` : "");
+const rest = (m, key) => (m[key] === null ? "" : `${num(m[key])} ${key}${key === "active" && m.active_day !== m.period_end ? " on " + day(m.active_day) : ""}`);
+function installs(o, data = DATA.overview) {
+  const f = o.metrics.fleet, now = f.confirmed, back = f.prior_month && f.lead === f.prior_month.period, lead = back ? f.prior_month : now, other = back ? now : f.prior_month, r = o.metrics.relay.confirmed_all_time;
+  const before = data.fleet_months[o.scope].filter((m) => m.period < now.period).filter((m, i) => !i || m.period_end >= o.window.start);
+  return { lead, label: o.days === "today" ? "Active hubs" : "Confirmed installs", val: known(o.days === "today" ? kpi(o, "fleet_mau").dau_avg : lead.total), delta: o.days === "today" ? null : inMonth(lead),
+    sub: o.days !== "today" ? words(rest(lead, "active"), rest(lead, "inactive"), count(other)) : words(count(now, " confirmed"), now.active_day === o.window.end ? rest(now, "inactive") : "", count(f.prior_month)),
+    now: [`Confirmed${known(lead.total)}${inMonth(lead)}`, `Active${known(lead.active)}${lead.active_day ? "on " + day(lead.active_day) : ""}`, `Inactive${known(lead.inactive)}${lead.active_day ? "earlier in " + MONTHS[+lead.period.slice(5) - 1] : ""}`],
+    months: [now, ...before].map((m) => `${MONTHS[+m.period.slice(5) - 1]} ${m.period.slice(0, 4)}to ${day(m.period_end)}|${known(m.total)}|${known(m.active)}${m.active_day && m.active_day !== m.period_end ? day(m.active_day) : ""}|${known(m.inactive)}|${m.avg_daily === null ? "—" : one(m.avg_daily)}`),
+    ever: [`Total${known(r.total)}${r.since ? `since ${day(r.since)} ${r.since.slice(0, 4)}` : "all-time"}`, `Active${known(r.active_7d)}last 7 days`, `Inactive${known(r.inactive_7d)}over 7 days`] };
+}
+const sameInstalls = (v, t) => v.tiles.installs.label === t.label && v.tiles.installs.val === t.val && (t.delta === null || v.tiles.installs.delta === t.delta) && v.tiles.installs.sub === t.sub &&
+  v.confirmed.join() === t.now.join() && v.months.join() === t.months.join() && v.ever.join() === t.ever.join() && v.funnel.includes(`Confirmed installs ${known(t.lead.total)}|`) && v.snap.includes(`Confirmed installs ${known(t.lead.total)}|`);
 // What the page's chart says of a metric over a window: its figure, held to the dataset's own days.
 function stat(o, key, data = DATA.overview) {
   const own = daysOf(data, o, key), sum = own.length ? own.reduce((n, p) => n + p[1], 0) : ["x_impressions", "app_downloads"].includes(key) ? null : 0;
@@ -245,11 +267,16 @@ async function whole(browser, mode, width) {
   check(`${name}: GitHub's files and store clicks stand apart`, v.github.join() === T.github.join() && v.clicks.join() === T.clicks.join() && v.clicksTotal === T.clicksTotal && v.tiles.intent.sub === T.intent, [v.github, v.clicks, v.clicksTotal, v.tiles.intent.sub, T.intent]);
   check(`${name}: X is the dataset's in the tile, the card and the footer`, sameX(v, T.x), [v.tiles.x_followers, v.x, T.x]);
   check(`${name}: no count of requests, no figure never read as 0`, !REQUESTS.test(v.page) && !/undefined|NaN|null/.test(v.page), v.page.match(/.{30}(undefined|NaN|null).{10}/));
-  check(`${name}: the other headlines`, v.tiles.visitors.val === num(kpi(month, "visitor_days").current) && v.tiles.installs.val === known(kpi(month, "fleet_mau").current) && v.tiles.installs.sub.includes(`${one(kpi(month, "fleet_mau").dau_avg)} avg/d`) && v.tiles.installs.delta === "" &&
+  check(`${name}: the other headlines`, v.tiles.visitors.val === num(kpi(month, "visitor_days").current) && v.tiles.installs.val === known(kpi(month, "fleet_mau").current) &&
     v.tiles.hubs.val === known(kpi(month, "remote_mau").current) && v.tiles.retention.val === pct(kpi(month, "hub_d30").current) && v.tiles.stars.val === known(kpi(month, "stars").current), v.tiles);
+  const I = installs(month), R = month.metrics.relay.confirmed_all_time;
+  check(`${name}: confirmed installs are one figure everywhere, active and inactive add up to it`, sameInstalls(v, I) && (I.lead.active === null || I.lead.active + I.lead.inactive === I.lead.total) && (R.total === null || R.active_7d + R.inactive_7d === R.total) &&
+    v.split.join("/") === [[I.lead.active, I.lead.inactive], [R.active_7d, R.inactive_7d]].map((s) => s.filter((n) => n > 0).join()).join("/"), [v.tiles.installs, v.confirmed, v.months, v.ever, v.split, I]);
   const p = month.previous_window, since = month.counting_from || month.since;
   check(`${name}: what a change is against is said once`, v.range.endsWith(p.comparable ? `vs ${day(p.start)}–${day(p.end)}` : `counting since ${day(since)} ${since.slice(0, 4)}`) && !/not comparable|vs prior/.test(Object.values(v.tiles).map((t) => t.delta).join()), v.range);
-  check(`${name}: UAE time`, v.fresh === "Synced " + uae(DATA.overview.archive_status.synced.wae.at), v.fresh);
+  // A sync of the very day this runs on is named by its time alone.
+  const synced = DATA.overview.archive_status.synced.wae.at, uaeDay = (t) => new Date(+new Date(t) + 4 * 36e5).toISOString().slice(0, 10), brief = uae(synced).slice(uaeDay(synced) === uaeDay(Date.now()) ? -9 : 0);
+  check(`${name}: UAE time`, v.fresh === "Synced " + brief, [v.fresh, brief]);
   const ai = month.search_ai, eng = v.engines.join(" / ");
   check(`${name}: Google's AI Overview is a part of Google's figures`, eng.includes(`of which AI Overview|${ai ? `${num(ai.clicks)}|${num(ai.impressions)}|${pct(ai.ctr)}` : "—|—|—"}|`), eng);
   check(`${name}: tiles fill their rows`, v.tileRows["gr-heads"].join() === (width > 900 ? "4" : "2,2") && v.tileRows["gr-pulse"].join() === (width > 652 ? "5" : "2,2,1") && v.tileGap.every((d) => Math.abs(d) <= 1), [v.tileRows, v.tileGap]);
@@ -262,6 +289,10 @@ async function whole(browser, mode, width) {
     check(`${name} ${tab}: fits, nothing cut or spilled`, l.over <= 0 && !l.cut.length && !l.spill.length && !l.clash.length && l.tabs, l);
     check(`${name} ${tab}: figures level, bars and headings on one line`, l.level && l.inset && l.tracks, l);
     check(`${name} ${tab}: every name on one line, whole`, !l.named.length, l.named);
+    if (tab === "fleet") {
+      const cols = await frame.evaluate(() => [...document.querySelectorAll("#gr-months th")].filter((n) => n.getClientRects().length).map((n) => n.textContent).join());
+      check(`${name} fleet: every column of the months is seen, the average where there is room`, cols === "Month,Confirmed,Active,Inactive" + (width > 360 ? ",Avg/d" : ""), cols);
+    }
     if (width === 960) check(`${name} ${tab}: within two screens`, l.height <= 1700, l.height);
     if (width < 600) check(`${name} ${tab}: controls a finger wide`, l.tap >= 44, l.tap);
     await shoot(page, frame, `view-${tab}-${mode}-${width}`);
@@ -323,7 +354,7 @@ async function whole(browser, mode, width) {
   const t = await look(frame), tn = told(now), y = kpi(now, "downloads").previous;
   check(`${name}: neither picker is ever empty`, [v, a2, pr, t].every((s) => s.picks.every(Boolean)) && pr.picks[1] === (p.comparable ? `vs prior ${p.days}d` : "Compare"), [v, a2, pr, t].map((s) => s.picks));
   const hubs = kpi(now, "fleet_mau");
-  check(`${name}: Today leads with today's hubs, the month's under them`, t.tiles.installs.label === "Active hubs" && t.tiles.installs.val === known(hubs.dau_avg) && t.tiles.installs.delta === (hubs.dau_avg_previous === null ? "" : `yesterday ${one(hubs.dau_avg_previous)}`) && t.tiles.installs.sub.startsWith(`${known(hubs.current)} in `), t.tiles.installs);
+  check(`${name}: Today leads with today's hubs, the month's under them`, sameInstalls(t, installs(now)) && t.tiles.installs.delta === (hubs.dau_avg_previous === null ? "" : `yesterday ${one(hubs.dau_avg_previous)}`), [t.tiles.installs, installs(now)]);
   check(`${name}: Today has yesterday beside it`, sameDesktop(t, tn) && t.tiles.downloads.delta === (y === null ? "" : `yesterday ${num(y)}`) && t.a.stat === `Today ${tn.total}` && t.range.endsWith("vs yesterday"), [t.tiles.downloads, t.a.stat, t.range]);
   check(`${name}: Today's stores and X, unknown is no 0`, sameApp(t, tn) && sameX(t, tn.x) && (now.metrics.app_downloads.total !== null || t.tiles.app_downloads.val === "—"), [t.tiles.app_downloads, tn.app, t.x, tn.x]);
   check(`${name}: Today fits`, (await layout(frame)).over <= 0 && !(await layout(frame)).cut.length, await layout(frame));
@@ -331,7 +362,13 @@ async function whole(browser, mode, width) {
   await press(frame, '#gr-period [data-days="30"]');
   await press(frame, '#gr-mode [data-live="1"]');
   const lv = await look(frame);
-  check(`${name}: Live runs through today`, sameDesktop(lv, told(live30)) && sameApp(lv, told(live30)) && lv.range.includes(`${+now.today.slice(8)} Dec UTC`) && (live30.previous_window.comparable ? lv.range.includes(`${live30.previous_window.days} full days vs`) : true), [lv.range, lv.tiles.downloads]);
+  check(`${name}: Live runs through today`, sameDesktop(lv, told(live30)) && sameApp(lv, told(live30)) && new RegExp(`${day(now.today)}( \\d{4})? UTC`).test(lv.range) && sameInstalls(lv, installs(live30)) && (live30.previous_window.comparable ? lv.range.includes(`${live30.previous_window.days} full days vs`) : true), [lv.range, lv.tiles.downloads]);
+  await shoot(page, frame, `view-live-${mode}-${width}`);
+  await press(frame, '[data-tab="fleet"]');
+  const lf = await layout(frame);
+  check(`${name}: Live's months fit, level`, lf.over <= 0 && !lf.cut.length && !lf.spill.length && lf.level, lf);
+  await shoot(page, frame, `view-live-fleet-${mode}-${width}`);
+  await press(frame, '[data-tab="overview"]');
   await press(frame, '#gr-mode [data-live="0"]');
 
   if (DATA.report) {
@@ -435,6 +472,7 @@ const CASES = {
       ["the App Store's clicks", (o) => { delete o.metrics.website.store_clicks; }],
       ["the X account", (o) => { delete o.metrics.discovery.x; delete o.x_live; o.kpis = o.kpis.filter((k) => k.key !== "x_followers"); }],
       ["the app stores", (o) => { delete o.app_kpi; delete o.metrics.app_downloads; delete o.metrics.combined_downloads; }, (d) => { delete d.app_series; for (const s of Object.values(d.series)) delete s.app_downloads; }],
+      ["confirmed installs", (o) => { for (const k of ["confirmed", "prior_month", "lead", "cumulative"]) delete o.metrics.fleet[k]; delete o.metrics.relay.confirmed_all_time; }, (d) => { delete d.fleet_months; }],
       ["the tiles' own days", () => {}, (d) => { for (const s of Object.values(d.series)) for (const k of ["visitors", "intent", "installs"]) delete s[k]; }]]) {
       const data = each(structuredClone(DATA.overview), change);
       if (whole) whole(data);
@@ -678,12 +716,15 @@ const CASES = {
       for (const s of o.metrics.app_downloads.stores) if (s.count !== null) Object.assign(s, { count: 1234567, redownloads: 123456, updates: 2345678 });
       Object.assign(o.metrics.app_downloads, { total: 2469134 }); Object.assign(o.app_kpi, { current: 2469134 }); o.metrics.combined_downloads = { desktop: 1234567, mobile: 2469134, total: 3703701 };
       for (const s of o.funnel) s.value = 1234567;
+      for (const m of [o.metrics.fleet.confirmed, o.metrics.fleet.prior_month]) if (m) Object.assign(m, { total: 1234567, active: 234567, inactive: 1000000, avg_daily: 98765.4 });
+      Object.assign(o.metrics.relay.confirmed_all_time, { total: 1234567, active_7d: 234567, inactive_7d: 1000000 });
       const w = o.metrics.website, name = "a-rather-long-name-nobody-would-think-of.example.com";
       for (const r of [...w.inbound_campaigns, ...w.inbound_links]) Object.assign(r, { clicks: 123456, pageviews: 234567, downloads: 34567, email_links: 4567 });
       for (const [list, key] of [[w.inbound_campaigns, "path"], [w.inbound_links, "slug"], [w.top_referrers, "referrer_host"], [w.top_utm_sources, "utm_source"], [w.top_ctas, "target"], [o.metrics.fleet.version_adoption, "version"], [o.metrics.discovery.search.gsc.top_queries, "query"]]) if (list[0]) list[0][key] = name;
       o.metrics.downloads.homebrew = [{ cask: "pill", installs_30d: 12345, installs_90d: 123456, installs_365d: 1234567 }];
     });
-    for (const width of [1100, 900, 830, 760, 640, 560, 340]) {
+    for (const list of Object.values(big.fleet_months)) for (const m of list) Object.assign(m, { total: 1234567, active: 234567, inactive: 1000000, avg_daily: 98765.4 });
+    for (const width of [1100, 900, 830, 760, 640, 560, 390, 375, 340]) {
       const { page, frame } = await open(browser, width, "dark", { overview: big });
       for (const tab of TABS) {
         await press(frame, `[data-tab="${tab}"]`);

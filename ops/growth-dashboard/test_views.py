@@ -70,8 +70,16 @@ class TestGrowthOverview(Base):
                             span["start"], span["end"])], (part, scope, days, k))
                     site = want["metrics"]["website"]
                     site.pop("funnel_actions")
+                    site.pop("top_utm_campaigns")
+                    want["metrics"]["downloads"].pop("by_version")
                     site["inbound_campaigns"] = [{f: r[f] for f in views.CAMPAIGN_FIELDS}
                                                  for r in site["inbound_campaigns"]]
+                    f, start = o["metrics"]["fleet"], o["window"]["start"]
+                    want["metrics"]["fleet"]["confirmed"].pop("by_channel")
+                    before = [x for x in b["fleet_months"][scope]
+                              if x["period"] < f["confirmed"]["period"]]
+                    f["months"] = [f["confirmed"]] + [
+                        x for i, x in enumerate(before) if not i or x["period_end"] >= start]
                     t = o["trend_window"]
                     o["metrics"]["series"] = {
                         k: [[d, dict(map(tuple, v)).get(d, None if k in server.SPARSE_SERIES else 0)]
@@ -168,11 +176,20 @@ class TestGrowthOverview(Base):
                         for d in days])
         put("store_daily", [{"day": d, "store": s, "metric": m, "value": 12345} for d in days
                             for s in report.APP_STORES for m in report.STORE_METRICS])
+        put("wae_releases_fleet_periods", [
+            {"period_kind": k, "period_key": key, "channel": ch, "unique_hubs": 12345,
+             "period_start": a, "period_end": b, "updated_at": "2026-12-09T03:15:00Z"}
+            for ch in ("stable", "redpill") for k, key, a, b in
+            [("day", d, d, d) for d in days] + sorted({
+                ("month", d[:7], d[:7] + "-01", report._month_end(
+                    dt.date.fromisoformat(d)).isoformat()) for d in days})])
         db.record_relay_activity(c, [(d, f"{j:016x}") for j in range(30)
                                      for d in days[j * 20::9]])
         c.commit()
         c.close()
-        size = len(packed(views.growth_overview(self.cfg())))
+        b = views.growth_overview(self.cfg())
+        self.assertGreaterEqual(len(b["fleet_months"]["public"]), 23)
+        size = len(packed(b))
         self.assertGreater(size, 200 * 1024)          # a store with something in it
         # Of the 1 MiB Pill allows, with all seven app stores read every day for two years.
         self.assertLess(size, 850 * 1024)
@@ -202,7 +219,7 @@ class TestGrowthView(Base):
             self.assertIn('downloads: { label: "Desktop downloads"', self.pages[name], name)
             self.assertIn('app_downloads: { label: "Mobile app downloads"', self.pages[name], name)
         for name, page in self.pages.items():
-            for gone in ("Confirmed", "Fetches", "Unique, up to", "Up to ", "unique_max",
+            for gone in ("Confirmed downloads", "Fetches", "Unique, up to", "Up to ", "unique_max",
                          "total_downloads", "downloads_by_source"):
                 self.assertNotIn(gone, page, name)
 
@@ -273,6 +290,30 @@ class TestGrowthView(Base):
         self.assertIn(["2026-12-03", 5], b["series"]["public"]["app_downloads"])
         o = server.overview(self.cfg(), "30", "public")["metrics"]["series"]
         self.assertIn(["2026-12-03", None], [list(p) for p in o["app_downloads_google_play"]])
+
+    def test_confirmed_installs_read_only_what_the_dataset_has_and_say_the_same(self):
+        fixtures.rollover(self.path)
+        b = views.growth_overview(self.cfg(today=fixtures.NEW_YEAR, env=fixtures.LAUNCH_ENV))
+        m = b["live"]["public"]["7"]["metrics"]
+        month, ever = set(b["fleet_months"]["public"][0]), set(m["relay"]["confirmed_all_time"])
+        said = {}
+        for name in ("view/growth.html", "static/app.js"):
+            sub = self.section(name, "installMonths", "tileSub")
+            card = self.section(name, "renderConfirmed", "renderFleet")
+            relay = self.section(name, "renderRelay", "retentionTier" if name.startswith("view")
+                                 else "renderRetention")
+            self.assertLessEqual(set(re.findall(r"\bf\.(\w+)", sub)), set(m["fleet"]), name)
+            self.assertLessEqual(set(re.findall(r"\b(?:x|m|m\.lead|m\.now)\.(\w+)", sub + card)),
+                                 month | {"lead", "other", "now", "before"}, name)
+            self.assertLessEqual(set(re.findall(r"\bever\.(\w+)", relay)), ever, name)
+            said[name] = [re.findall(r'"([^"]*)"', re.sub(r"(gr-|u-)", "", t))
+                          for t in (sub[sub.index("function inMonth"):sub.index("function monthSub")],)]
+            said[name].append(re.findall(r'\["(Confirmed|Active|Inactive|Total)", ([\w.]+)', card + relay))
+        self.assertEqual(said["view/growth.html"], said["static/app.js"])
+        for page in ("view/growth.html", "static/index.html"):
+            text = self.pages[page]
+            self.assertIn("Confirmed installs <small>update checker</small>", text, page)
+            self.assertIn("<h3>Confirmed remote hubs, all-time</h3>", text, page)
 
     def test_the_view_keeps_to_kit_2(self):
         page = self.pages["view/growth.html"]
@@ -405,7 +446,7 @@ class TestAction(Base):
         self.assertEqual(done.exception.code, 0)
         self.assertEqual(set(json.loads(out.getvalue())), {
             "generated_at", "today", "archive_status", "series", "app_series", "scopes",
-            "live"})
+            "live", "fleet_months"})
 
 
 if __name__ == "__main__":
