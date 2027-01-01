@@ -34,6 +34,13 @@ Confirmed installs (`fleet.confirmed`, `prior_month`, `months`): hubs whose upda
 asked releases.pill.dev, in one calendar month. The hash that tells them apart is new each
 month, so months are never added up, and a new one starts near 0. `fleet.lead` names the
 month to lead with (lead_month), so a headline does not fall with the turn of the month.
+
+`fleet.cumulative` counts the same hubs across months, by a hash that does not rotate, from the
+first day there was one (`since_day`). It starts near 0 too, so it takes the headline over from
+the month only once it has reached it (`leads`; installs_lead).
+
+Every one of these hashes is of an address: a hub whose address changes counts again, and leaves
+an inactive one behind, and the hubs behind one address count once. Say so where they are shown.
 """
 import datetime as _dt
 import json
@@ -816,8 +823,7 @@ def confirmed_installs(conn, start, end, full_end, floor=None, chan=""):
       prior_month    the month just before it, when counting reaches back that far, else None
       months         every month the window touches and the one before `end`'s, newest first
       lead           the period of the one to lead with (lead_month)
-      cumulative     None: kept for a count across months, in the shape of `confirmed`, once the
-                     releases worker has a hash that outlives one
+      cumulative     cumulative_installs: the count across months, or None
     """
     data = _one(conn, "SELECT MIN(period_start) FROM wae_releases_fleet_periods WHERE "
                 "period_kind IN ('day', 'month')") or None
@@ -832,8 +838,41 @@ def confirmed_installs(conn, start, end, full_end, floor=None, chan=""):
     confirmed = months[0]
     months = [{k: v for k, v in m.items() if k != "by_channel"} for m in months]
     prior = months[1] if len(months) > 1 and months[1]["total"] is not None else None
+    lead = lead_month(confirmed, prior)
     return {"confirmed": confirmed, "prior_month": prior, "months": months,
-            "lead": lead_month(confirmed, prior)["period"], "cumulative": None}
+            "lead": lead["period"],
+            "cumulative": cumulative_installs(conn, end, lead["total"], floor, chan)}
+
+
+def cumulative_installs(conn, end, lead, floor=None, chan=""):
+    """The hubs the update checker confirmed across months, through `end`. None when it cannot be
+    told: no lasting hash by then, or `end` so long ago that its days are purged (db.FLEET_KEEP_DAYS).
+
+      since_day      the first day counted
+      total          distinct hashes since then, those purged since included (fleet_retired_totals)
+      active_Nd      those seen in the last N days (1, 7 and 30), `end` included
+      inactive_Nd    the rest
+      leads          whether it is the headline: its total has reached `lead`, the leading month's
+
+    A hash that was ever on the dogfood channel is out of the public scope whole, as on the relay.
+    """
+    since = max(filter(None, (_date(db.fleet_since(conn)), floor)), default=None)
+    if not db.fleet_since(conn) or end < since:
+        return None
+    e, windows = end.isoformat(), {n: max(end - _dt.timedelta(days=n - 1), since).isoformat()
+                                   for n in (1, 7, 30)}
+    if windows[30] < (db.fleet_kept_from(conn) or ""):
+        return None
+    total = _one(conn, f"SELECT COUNT(*) FROM fleet_cohorts WHERE first_seen_day <= ? AND "
+                 f"last_seen_day >= ?{chan}", (e, since.isoformat())) + _one(
+        conn, f"SELECT SUM(retired_hubs) FROM fleet_retired_totals WHERE 1{chan}")
+    out = {"since_day": since.isoformat(), "total": total}
+    for n, first in windows.items():
+        active = _one(conn, f"SELECT COUNT(DISTINCT cohort_hash) FROM fleet_active_days WHERE day "
+                      f"BETWEEN ? AND ? AND cohort_hash IN (SELECT cohort_hash FROM fleet_cohorts "
+                      f"WHERE 1{chan})", (first, e))
+        out.update({f"active_{n}d": active, f"inactive_{n}d": total - active})
+    return dict(out, leads=total >= (lead or 0))
 
 
 def lead_month(confirmed, prior):
@@ -848,6 +887,13 @@ def lead_month(confirmed, prior):
 def confirmed_lead(fleet):
     """The month metrics()'s `fleet` leads with."""
     return next(m for m in fleet["months"] if m["period"] == fleet["lead"])
+
+
+def installs_lead(fleet):
+    """What the dashboard's headline of confirmed installs stands on: fleet.cumulative once it
+    leads, else the leading month."""
+    ever = fleet["cumulative"]
+    return ever if ever and ever["leads"] else confirmed_lead(fleet)
 
 
 def github_live(conn, end, today, since=None):
@@ -1501,6 +1547,14 @@ def render_md(m):
             [x["period"] + ("" if x["complete"] else " to date"), fmt(x["total"]),
              fmt(x["active"]), fmt(x["inactive"]), x["active_day"] or "n/a", fmt(x["avg_daily"])]
             for x in f["months"]])]
+    ever = f["cumulative"]
+    if ever:
+        out += [f"Confirmed installs across months, since {ever['since_day']} (by IP address: a "
+                f"changed one counts again, a shared one once):", "", _table(
+                    ["Seen in the last", "Confirmed", "Active", "Inactive"], [
+                        [label, fmt(ever["total"]), fmt(ever[f"active_{n}d"]),
+                         fmt(ever[f"inactive_{n}d"])]
+                        for n, label in ((1, "day"), (7, "7 days"), (30, "30 days"))])]
     if f["version_adoption"]:
         out += [f"Version adoption ({f['version_adoption_day']}):", "", _table(
             ["Version", "Channel", "Installs"],

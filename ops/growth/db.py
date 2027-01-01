@@ -9,6 +9,9 @@ Public API (also used by ops/growth-dashboard):
     replace_search_pages(conn, day, engine, scope, rows)
     replace_relay_day(conn, day, hubs) recompute_relay_cohorts(conn) pick_channel(channels)
     own_hubs(conn) set_own_hubs(conn, hubs)
+    replace_fleet_day(conn, day, hubs) recompute_fleet_cohorts(conn) fleet_since(conn)
+    purge_stale_fleet_cohorts(conn, today) purge_kept_copies(path, today)
+    export_fleet(conn) restore_fleet(conn, state, today) strip_fleet_hashes(conn)
     prune_before(conn, before) enforce_reset(conn) reset_before(conn) clear_reset(conn)
     export_bundle(conn, since, until) apply_bundle(conn, bundle)
     retention(conn, as_of, cohort_since, cohort_until, offsets, exclude_first_day,
@@ -21,6 +24,7 @@ would overwrite each other).
 """
 import contextlib
 import datetime as _dt
+import glob
 import json
 import os
 import re
@@ -30,7 +34,7 @@ import urllib.parse
 
 from .net import GrowthError, days_between
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 RETENTION_OFFSETS = (1, 7, 30, 90, 180, 365)
 # The relay's release channel (pill_relay_analytics blob5): '' from hubs that predate the
 # field, else the hub's update channel. A hub reporting several on one day is stored once,
@@ -140,6 +144,20 @@ TABLES = {
     "x_daily": (
         ("day", "handle") + X_COUNTERS + X_FLOWS + ("source_panel", "captured_at"),
         ("day", "handle"), "day"),
+    # Hubs across months (v7): the releases worker's blob13, a keyed hash of the address a Hub's
+    # update check came from, which does not rotate. It tells addresses apart, not Hubs: one whose
+    # address changes is counted again, and Hubs behind one address are one. The hash, UTC days
+    # and the release channel, and nothing else, ever (Pill Legal). See "Hubs across months".
+    "fleet_active_days": (
+        ("day", "cohort_hash", "channel"),
+        ("day", "cohort_hash"), "day"),
+    "fleet_cohorts": (
+        ("cohort_hash", "first_seen_day", "last_seen_day", "channel"),
+        ("cohort_hash",), "last_seen_day"),
+    # How many were purged from fleet_cohorts so far, by channel: a count, kept for good.
+    "fleet_retired_totals": (
+        ("channel", "retired_hubs", "updated_at"),
+        ("channel",), "updated_at"),
 }
 # The tables whose days say how far back the store reaches, each with what makes a row hold
 # something. A daily snapshot (stars, assets, casks) always does. A flow read back over a
@@ -156,9 +174,17 @@ COUNTED_TABLES = ("wae_site_totals_daily", "wae_releases_daily", "wae_relay_dail
                   "relay_active_days")
 # Those `growth.py import-*` may add any past day to: every bundle holds all of them.
 IMPORTED_TABLES = ("x_daily", "store_daily")
+# Those a bundle never holds. A bundle is kept for good and a hash only 12 months, so the archive
+# has them in objects each run replaces (r2.py).
+FLEET_HASH_TABLES = ("fleet_active_days", "fleet_cohorts")
+FLEET_TABLES = FLEET_HASH_TABLES + ("fleet_retired_totals",)
 # Columns stored as '' (never NULL) when a row or an older bundle leaves them out.
 _DEFAULT_EMPTY = {("wae_relay_daily", "channel"), ("relay_cohorts", "channel"),
-                  ("relay_active_days", "channel")}
+                  ("relay_active_days", "channel"), ("fleet_active_days", "channel"),
+                  ("fleet_cohorts", "channel")}
+_NOT_NULL = {("fleet_cohorts", "first_seen_day"): "", ("fleet_cohorts", "last_seen_day"): "",
+             ("fleet_retired_totals", "retired_hubs"): " DEFAULT 0",
+             ("fleet_retired_totals", "updated_at"): ""}
 
 _TYPES = {
     "stars": "INTEGER", "forks": "INTEGER", "watchers": "INTEGER", "open_issues": "INTEGER",
@@ -170,6 +196,7 @@ _TYPES = {
     "depth": "INTEGER", "unique_day_hashes": "INTEGER", "bytes_sum": "REAL",
     "view_sessions": "INTEGER", "intent_sessions": "INTEGER", "either_sessions": "INTEGER",
     "complete": "INTEGER", "unique_downloads": "INTEGER", "unique_hubs": "INTEGER",
+    "retired_hubs": "INTEGER",
     "avg_active_clients": "REAL", "avg_duration_ms": "REAL",
     **{c: "INTEGER" for c in X_COUNTERS + X_FLOWS if c != "impressions"},
 }
@@ -182,6 +209,8 @@ def _create(table, name=None):
         t = _TYPES.get(c, "TEXT")
         if (table, c) in _DEFAULT_EMPTY:
             defs.append(f"{c} {t} NOT NULL DEFAULT ''")
+        elif (table, c) in _NOT_NULL:
+            defs.append(f"{c} {t} NOT NULL{_NOT_NULL[table, c]}")
         else:
             defs.append(f"{c} {t}" + (" NOT NULL" if c in pk else ""))
     return (f"CREATE TABLE IF NOT EXISTS {name or table} ({', '.join(defs)}, "
@@ -220,6 +249,8 @@ V4_TABLES = ("wae_home_intent_daily",)
 V5_TABLES = ("wae_downloads_daily",)
 # v6: the X account (a new table only).
 V6_TABLES = ("x_daily",)
+# v7: Hubs across months (new tables only).
+V7_TABLES = FLEET_TABLES
 
 MIGRATIONS = {
     1: [
@@ -237,6 +268,8 @@ MIGRATIONS = {
     4: [_create(t) for t in V4_TABLES],
     5: [_create(t) for t in V5_TABLES],
     6: [_create(t) for t in V6_TABLES],
+    7: [_create(t) for t in V7_TABLES] + [
+        "CREATE INDEX IF NOT EXISTS fleet_active_hub ON fleet_active_days (cohort_hash, day)"],
 }
 
 
@@ -280,6 +313,9 @@ def open_db(path):
         if path != ":memory:":
             conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA foreign_keys=ON")
+        # A deleted row's bytes go with it. SQLite otherwise leaves them in the file's free
+        # space, which a backup copies.
+        conn.execute("PRAGMA secure_delete=ON")
         return migrate(conn)
     except sqlite3.DatabaseError as e:
         raise GrowthError(f"cannot open database {path}: {e}")
@@ -607,6 +643,171 @@ def record_relay_activity(conn, pairs):
                      + _COHORT_CHANNEL_MERGE, (h, day, ch))
 
 
+# --- Hubs across months ------------------------------------------------------------
+#
+# Pill Legal's rule, and what pill.dev/privacy/ says: a hash is kept for 12 months and no longer,
+# in this store and in the R2 archive alike. A day's activity goes once it is older than that, and
+# a hash once its last check is, counted into fleet_retired_totals in the same step. So the total
+# never falls, and no hash is needed for it. purge_stale_fleet_cohorts does it, on every sync,
+# snapshot, archive run and restore; r2.py keeps the archive to it.
+#
+# A hash purged and seen again is new: nothing is left to know it by.
+
+FLEET_KEEP_DAYS = 365
+FLEET_SINCE_KEY = "fleet_since"              # the first day a hash was ever stored
+FLEET_KEPT_FROM_KEY = "fleet_kept_from"      # the day before which the last purge left nothing
+FLEET_FORMAT = "pill-growth-fleet/1"
+
+
+def fleet_since(conn):
+    """The first day the releases worker's lasting hash was seen on, or None: no data yet. It
+    stays when that day's rows are purged."""
+    return meta_get(conn, FLEET_SINCE_KEY)
+
+
+def fleet_kept_from(conn):
+    """The first day whose Hubs are still told apart, as of the last purge, or None."""
+    return meta_get(conn, FLEET_KEPT_FROM_KEY)
+
+
+def replace_fleet_day(conn, day, hubs):
+    """Swap the Hubs that checked for updates on `day` for `hubs`, (hash, channel) pairs, each
+    once under pick_channel. Call recompute_fleet_cohorts, then purge_stale_fleet_cohorts.
+
+    Anything but a hash is refused: an address must never get in here."""
+    hubs = collapse_hubs(hubs)
+    if not all(_HUB_RE.fullmatch(h) for h in hubs):
+        raise GrowthError(f"{day}: a Hub's cohort hash is not 16 lowercase hex digits")
+    conn.execute("DELETE FROM fleet_active_days WHERE day = ?", (day,))
+    conn.executemany("INSERT INTO fleet_active_days (day, cohort_hash, channel) VALUES (?, ?, ?)",
+                     [(day, h, ch) for h, ch in sorted(hubs.items())])
+
+
+def recompute_fleet_cohorts(conn):
+    """Rebuild fleet_cohorts from the stored active days: first and last one, and the channel as
+    in recompute_relay_cohorts (`redpill` if it ever was, else its latest one).
+
+    A hash first seen before the days kept (purged, or pruned by a reset) keeps that first day
+    and its channel. With no day left at all, a re-read took the only recent one away: its last
+    day is then that first one, and the purge retires it.
+    """
+    cut = max(filter(None, (fleet_kept_from(conn), reset_before(conn))), default="")
+    kept = conn.execute("SELECT cohort_hash, first_seen_day, channel FROM fleet_cohorts WHERE "
+                        "first_seen_day < ?", (cut,)).fetchall()
+    conn.execute("DELETE FROM fleet_cohorts")
+    conn.execute(
+        "INSERT INTO fleet_cohorts (cohort_hash, first_seen_day, last_seen_day, channel) "
+        "SELECT a.cohort_hash, MIN(a.day), MAX(a.day), "
+        "CASE WHEN MAX(a.channel = 'redpill') = 1 THEN 'redpill' ELSE COALESCE("
+        "(SELECT b.channel FROM fleet_active_days b WHERE b.cohort_hash = a.cohort_hash "
+        "AND b.channel != '' ORDER BY b.day DESC LIMIT 1), '') END "
+        "FROM fleet_active_days a GROUP BY a.cohort_hash")
+    conn.executemany(
+        "INSERT INTO fleet_cohorts (cohort_hash, first_seen_day, last_seen_day, channel) "
+        "VALUES (?, ?, ?, ?) ON CONFLICT(cohort_hash) DO UPDATE SET "
+        "first_seen_day = MIN(first_seen_day, excluded.first_seen_day), "
+        "channel = CASE WHEN excluded.channel = 'redpill' OR fleet_cohorts.channel = '' "
+        "THEN excluded.channel ELSE fleet_cohorts.channel END",
+        [(h, first, first, ch) for h, first, ch in kept])
+    first = conn.execute("SELECT MIN(first_seen_day) FROM fleet_cohorts").fetchone()[0]
+    if first and first < (fleet_since(conn) or "9999"):
+        meta_set(conn, FLEET_SINCE_KEY, first)
+
+
+def purge_stale_fleet_cohorts(conn, today):
+    """Drop what is over 12 months old on `today` (UTC): active days, and hashes last seen before
+    then, counted by channel into fleet_retired_totals. All of it or none (a savepoint), so a
+    hash is never both counted and kept, nor lost uncounted. A second run finds nothing.
+
+    Returns {"before", "active_days", "retired"}: the first day kept, and what went."""
+    today = _as_date(today)
+    cutoff = (today - _dt.timedelta(days=FLEET_KEEP_DAYS)).isoformat()
+    conn.execute("SAVEPOINT fleet_purge")
+    try:
+        days = conn.execute("DELETE FROM fleet_active_days WHERE day < ?", (cutoff,)).rowcount
+        gone = conn.execute("SELECT channel, COUNT(*) FROM fleet_cohorts WHERE last_seen_day < ? "
+                            "GROUP BY channel", (cutoff,)).fetchall()
+        for channel, n in gone:
+            conn.execute("INSERT INTO fleet_retired_totals (channel, retired_hubs, updated_at) "
+                         "VALUES (?, ?, ?) ON CONFLICT(channel) DO UPDATE SET retired_hubs = "
+                         "retired_hubs + excluded.retired_hubs, updated_at = excluded.updated_at",
+                         (channel, n, today.isoformat()))
+        conn.execute("DELETE FROM fleet_cohorts WHERE last_seen_day < ?", (cutoff,))
+        if cutoff > (fleet_kept_from(conn) or ""):
+            meta_set(conn, FLEET_KEPT_FROM_KEY, cutoff)
+    except BaseException:
+        conn.execute("ROLLBACK TO fleet_purge")
+        conn.execute("RELEASE fleet_purge")
+        raise
+    conn.execute("RELEASE fleet_purge")
+    return {"before": cutoff, "active_days": days, "retired": sum(n for _c, n in gone)}
+
+
+def purge_kept_copies(path, today):
+    """The same purge in every store a restore set aside beside `path` (r2.install_db_file keeps
+    each for good). Returns how many it changed."""
+    changed = 0
+    for copy in sorted(glob.glob(glob.escape(path) + ".pre-restore-*")):
+        if copy.endswith(("-wal", "-shm", "-journal")):
+            continue
+        conn = sqlite3.connect(copy)
+        try:
+            if conn.execute("PRAGMA user_version").fetchone()[0] < 7:
+                continue                     # from before there was any hash to purge
+            conn.execute("PRAGMA secure_delete=ON")
+            with conn:
+                out = purge_stale_fleet_cohorts(conn, today)
+            changed += bool(out["active_days"] or out["retired"])
+        except sqlite3.DatabaseError as e:
+            raise GrowthError(f"cannot purge {copy}: {e}; delete it if it is not needed")
+        finally:
+            conn.close()
+    return changed
+
+
+def export_fleet(conn):
+    """The three fleet tables whole, as plain JSON: what the archive's one rolling object holds
+    (r2.FLEET_KEY). Purge first."""
+    return {"format": FLEET_FORMAT, "schema_version": SCHEMA_VERSION, "since": fleet_since(conn),
+            "kept_from": fleet_kept_from(conn), "tables": {t: {
+                "columns": list(TABLES[t][0]),
+                "rows": [list(r) for r in conn.execute(
+                    f"SELECT {', '.join(TABLES[t][0])} FROM {t} ORDER BY {', '.join(TABLES[t][1])}")]}
+                for t in FLEET_TABLES}}
+
+
+def restore_fleet(conn, state, today):
+    """Put an export_fleet back in place of what is stored, then purge it as of `today`.
+
+    Never merged: a hash and the count it was retired into are one state, and adding an older
+    one to a newer could count a Hub in both. So however often, or however late, a state is put
+    back, each Hub in it counts once."""
+    if not isinstance(state, dict) or state.get("format") != FLEET_FORMAT:
+        raise GrowthError("not a pill-growth fleet state")
+    with conn:
+        conn.execute("DELETE FROM meta WHERE key IN (?, ?)", (FLEET_SINCE_KEY, FLEET_KEPT_FROM_KEY))
+        for t in FLEET_TABLES:
+            body = (state.get("tables") or {}).get(t) or {}
+            conn.execute(f"DELETE FROM {t}")
+            for r in body.get("rows") or []:
+                upsert(conn, t, dict(zip(body.get("columns") or [], r)))
+        for key, name in ((FLEET_SINCE_KEY, "since"), (FLEET_KEPT_FROM_KEY, "kept_from")):
+            if state.get(name):
+                meta_set(conn, key, state[name])
+        purge_stale_fleet_cohorts(conn, today)
+
+
+def strip_fleet_hashes(conn):
+    """Leave no hash in this copy of the store (one the archive keeps for good), only the counts
+    of those retired. Without the hashes a total cannot be told, so it no longer claims to
+    know since when it counts. Rewrites the file: no deleted row stays in its free space."""
+    with conn:
+        for t in FLEET_HASH_TABLES:
+            conn.execute(f"DELETE FROM {t}")
+        conn.execute("DELETE FROM meta WHERE key IN (?, ?)", (FLEET_SINCE_KEY, FLEET_KEPT_FROM_KEY))
+    conn.execute("VACUUM")
+
+
 # --- launch reset ------------------------------------------------------------------
 
 RESET_KEY = "reset_before"
@@ -631,7 +832,8 @@ def prune_before(conn, before):
     Day tables lose their earlier days; a fleet period goes only when it ended before the
     cutoff (one that spans it is a live bucket the next snapshot re-rolls); relay cohorts
     are rebuilt from the active days left, hubs first seen before the cutoff keeping that
-    day (see recompute_relay_cohorts). The cutoff is kept in `meta` (the later of this
+    day (see recompute_relay_cohorts). A fleet cohort goes when it was last seen before the
+    cutoff, and a count of retired ones when all of them were. The cutoff is kept in `meta` (the later of this
     one and any earlier; clear_reset drops it), so enforce_reset can apply it after later
     snapshots and a bundle replay. Runs and meta stay. Returns the rows deleted per table.
     """
@@ -644,7 +846,10 @@ def prune_before(conn, before):
         if table == "relay_cohorts":
             continue
         col = date_col[1] if isinstance(date_col, tuple) else date_col
-        deleted[table] = conn.execute(f"DELETE FROM {table} WHERE {col} < ?", (before,)).rowcount
+        # What was retired on a day was last seen over FLEET_KEEP_DAYS before it.
+        cut = before if table != "fleet_retired_totals" else (
+            _as_date(before) + _dt.timedelta(days=FLEET_KEEP_DAYS + 1)).isoformat()
+        deleted[table] = conn.execute(f"DELETE FROM {table} WHERE {col} < ?", (cut,)).rowcount
     had = conn.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0]
     recompute_relay_cohorts(conn)
     deleted["relay_cohorts"] = had - conn.execute("SELECT COUNT(*) FROM relay_cohorts").fetchone()[0]
@@ -774,12 +979,15 @@ def export_bundle(conn, since, until, day=None, run=None):
     """Every row dated within [since, until] in every data table, as plain JSON (of
     IMPORTED_TABLES, every row through `until`: a year of either is small).
 
-    Hub cohort hashes and hashed stargazers are included (the archive is private and the
-    rebuild needs them); the star salt (`meta`) and run errors never are.
+    Remote hubs' cohort hashes and hashed stargazers are included (the archive is private and
+    the rebuild needs them); the star salt (`meta`) and run errors never are. Nor is any of
+    FLEET_TABLES: a bundle is never written again, so a hash in one would outlive its 12 months.
     """
     out = {"format": BUNDLE_FORMAT, "day": day or until, "since": since, "until": until,
            "schema_version": SCHEMA_VERSION, "run": run, "tables": {}}
     for table, (cols, _pk, date_col) in TABLES.items():
+        if table in FLEET_TABLES:
+            continue
         if isinstance(date_col, tuple):  # a period: every one overlapping the range
             where, args = f"{date_col[1]} >= ? AND {date_col[0]} <= ?", (since, until)
         elif table in IMPORTED_TABLES:
@@ -806,14 +1014,15 @@ def apply_bundle(conn, bundle):
     """Upsert a bundle's rows (replaying bundles oldest first rebuilds the store).
 
     Rolled-up WAE days, and a day's search pages per engine and scope, are replaced whole,
-    so a later bundle's fuller day wins.
+    so a later bundle's fuller day wins. Rows of FLEET_TABLES are never taken from one
+    (restore_fleet puts those back).
     """
     if not isinstance(bundle, dict) or bundle.get("format") != BUNDLE_FORMAT:
         raise GrowthError("not a pill-growth bundle")
     tables = bundle.get("tables") or {}
     with conn:
         for table, body in tables.items():
-            if table not in TABLES:
+            if table not in TABLES or table in FLEET_TABLES:
                 continue  # a newer writer's table: ignored, not fatal
             cols = body.get("columns") or []
             known = set(TABLES[table][0])

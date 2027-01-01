@@ -134,6 +134,14 @@ def _snapshot(ctx, a, names, repos, casks, path):
     with conn:
         pruned = {k: v for k, v in db.enforce_reset(conn).items() if v}
     reset_day = db.reset_before(conn)
+    # Nor is a Hub's hash kept over 12 months, whether or not Cloudflare answered this time.
+    try:
+        with conn:
+            db.purge_stale_fleet_cohorts(conn, today)
+        if not a.dry_run:
+            db.purge_kept_copies(path, today)
+    except (GrowthError, sqlite3.Error) as e:
+        results["fleet_purge"] = {"status": "error", "error": _err(e)}
 
     lookback = max(BUNDLE_LOOKBACK, a.gsc_days, min(a.wae_days, wae.WAE_SAFE_DAYS) - 1)
     since = (today - _dt.timedelta(days=lookback)).isoformat()

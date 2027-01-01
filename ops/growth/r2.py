@@ -5,11 +5,19 @@ Layout in the private bucket (default `pill-growth-archive`):
                                               later runs the same day replace it, past
                                               days are never written again
     v1/sqlite/growth-latest.sqlite3.gz        consistent backup (sqlite3 backup API)
+    v1/fleet/fleet-latest.json.gz             Hubs across months (db.export_fleet), for a
+                                              rebuild: no bundle has them
     v1/sqlite/growth-YYYY-MM.sqlite3.gz       monthly checkpoint (last run of the month wins)
     v1/sqlite/pre-launch-<UTC stamp>.sqlite3.gz  the whole store before archive-and-reset
     v1/manifest.json                          days archived, SHA-256 of every object,
                                               the reset cutoff (`reset_before`) and our
                                               own hubs, never counted (`own_hubs`)
+
+A Hub's lasting hash is kept here for 12 months, as in the store (Pill Legal; "Hubs across
+months" in db.py). What holds one is purged first and replaced by every run: the two `-latest`
+objects, no others. What is kept for good never has one: a bundle leaves those tables out, and
+a checkpoint and a pre-launch copy are stripped of them (db.strip_fleet_hashes). A collector
+that stops running purges nothing: to retire it, delete the two `-latest` objects too.
 
 Credentials: the environment first: R2_GROWTH_ENDPOINT, R2_GROWTH_ACCESS_KEY_ID,
 R2_GROWTH_SECRET_ACCESS_KEY (R2_GROWTH_BUCKET optional). Only on macOS, and only for the
@@ -42,6 +50,7 @@ DEFAULT_BUCKET = "pill-growth-archive"
 KEYCHAIN_SERVICE = "pill-growth-r2"
 MANIFEST_KEY = "v1/manifest.json"
 LATEST_SQLITE_KEY = "v1/sqlite/growth-latest.sqlite3.gz"
+FLEET_KEY = "v1/fleet/fleet-latest.json.gz"
 SNAPSHOT_PREFIX = "v1/snapshots/"
 MAX_UNZIPPED = 1 << 30          # 1 GiB: refuse a gzip bomb
 BUCKET_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$")
@@ -216,8 +225,9 @@ def snapshot_key(day):
     return f"{SNAPSHOT_PREFIX}{d:%Y}/{d:%m}/{d.isoformat()}.json.gz"
 
 
-def sqlite_backup_bytes(conn):
-    """A consistent copy of the open database, gzipped (sqlite3 backup API)."""
+def sqlite_backup_bytes(conn, for_good=False):
+    """A consistent copy of the open database, gzipped (sqlite3 backup API). `for_good`: one
+    that is never replaced, so without any Hub's lasting hash."""
     fd, tmp = tempfile.mkstemp(prefix="pill-growth-backup-", suffix=".sqlite3")
     os.close(fd)
     try:
@@ -225,6 +235,8 @@ def sqlite_backup_bytes(conn):
         try:
             conn.backup(dest)
             dest.execute("PRAGMA journal_mode=DELETE")
+            if for_good:
+                db.strip_fleet_hashes(dest)
         finally:
             dest.close()
         with open(tmp, "rb") as f:
@@ -250,8 +262,27 @@ def load_manifest(r2):
     return m
 
 
+def _put_latest(r2, conn, manifest, today, now):
+    """Replace the two objects that hold Hubs' lasting hashes, once what is over 12 months old
+    is purged: the SQLite backup and the fleet state. Returns the backup's (SHA-256, bytes)."""
+    with conn:
+        db.purge_stale_fleet_cohorts(conn, today)
+    backup = sqlite_backup_bytes(conn)
+    digest = sha256(backup)
+    r2.put(LATEST_SQLITE_KEY, backup, "application/gzip", digest)
+    manifest["sqlite"]["latest"] = {"key": LATEST_SQLITE_KEY, "sha256": digest,
+                                    "bytes": len(backup), "updated_at": now,
+                                    "schema_version": db.SCHEMA_VERSION}
+    fleet = gz(json.dumps(db.export_fleet(conn), sort_keys=True, separators=(",", ":")).encode())
+    r2.put(FLEET_KEY, fleet, "application/gzip", sha256(fleet))
+    manifest["fleet"] = {"key": FLEET_KEY, "sha256": sha256(fleet), "bytes": len(fleet),
+                         "updated_at": now}
+    return digest, len(backup)
+
+
 def archive_run(ctx, conn, today, since, run_id=None, r2=None):
-    """Upload today's bundle (rows dated since..today), the SQLite backup and the manifest."""
+    """Upload today's bundle (rows dated since..today), the SQLite backup, the fleet state, the
+    month's checkpoint and the manifest."""
     r2 = r2 or R2(ctx, config(ctx))
     day = today.isoformat()
     manifest = load_manifest(r2)
@@ -269,15 +300,13 @@ def archive_run(ctx, conn, today, since, run_id=None, r2=None):
     now = ctx.now().astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     manifest["snapshots"][day] = {"key": key, "sha256": digest, "bytes": len(body),
                                   "since": bundle["since"], "updated_at": now}
-    backup = sqlite_backup_bytes(conn)
-    bdigest = sha256(backup)
-    r2.put(LATEST_SQLITE_KEY, backup, "application/gzip", bdigest)
+    bdigest, _bytes = _put_latest(r2, conn, manifest, today, now)
     monthly = f"v1/sqlite/growth-{today:%Y-%m}.sqlite3.gz"
-    r2.put(monthly, backup, "application/gzip", bdigest)
-    entry = {"sha256": bdigest, "bytes": len(backup), "updated_at": now,
-             "schema_version": db.SCHEMA_VERSION}
-    manifest["sqlite"]["latest"] = dict(entry, key=LATEST_SQLITE_KEY)
-    manifest["sqlite"].setdefault("monthly", {})[f"{today:%Y-%m}"] = dict(entry, key=monthly)
+    checkpoint = sqlite_backup_bytes(conn, for_good=True)
+    r2.put(monthly, checkpoint, "application/gzip", sha256(checkpoint))
+    manifest["sqlite"].setdefault("monthly", {})[f"{today:%Y-%m}"] = {
+        "key": monthly, "sha256": sha256(checkpoint), "bytes": len(checkpoint),
+        "updated_at": now, "schema_version": db.SCHEMA_VERSION}
     _note_reset(manifest, db.reset_before(conn))
     _note_own_hubs(manifest, conn)
     manifest["updated_at"] = now
@@ -308,7 +337,8 @@ def pre_launch_key(stamp):
 
 
 def archive_pre_launch(ctx, conn, before, r2=None):
-    """Upload the whole store, as it is, before archive-and-reset prunes it.
+    """Upload the whole store, as it is but for Hubs' lasting hashes, before archive-and-reset
+    prunes it.
 
     The manifest lists it under sqlite.pre_launch and records `reset_before`, so a later
     rebuild-from-r2 prunes the days the old bundles still hold.
@@ -317,7 +347,7 @@ def archive_pre_launch(ctx, conn, before, r2=None):
     manifest = load_manifest(r2)
     stamp = _stamp(ctx)
     key = pre_launch_key(stamp)
-    backup = sqlite_backup_bytes(conn)
+    backup = sqlite_backup_bytes(conn, for_good=True)
     digest = sha256(backup)
     r2.put(key, backup, "application/gzip", digest)
     now = ctx.now().astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -337,20 +367,15 @@ def refresh_latest(ctx, conn, r2=None):
     restore made before the next snapshot gets the pruned store, not the old one."""
     r2 = r2 or R2(ctx, config(ctx))
     manifest = load_manifest(r2)
-    backup = sqlite_backup_bytes(conn)
-    digest = sha256(backup)
-    r2.put(LATEST_SQLITE_KEY, backup, "application/gzip", digest)
     now = ctx.now().astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    manifest["sqlite"]["latest"] = {"key": LATEST_SQLITE_KEY, "sha256": digest,
-                                    "bytes": len(backup), "updated_at": now,
-                                    "schema_version": db.SCHEMA_VERSION}
+    digest, size = _put_latest(r2, conn, manifest, ctx.today(), now)
     _note_reset(manifest, db.reset_before(conn))
     _note_own_hubs(manifest, conn)
     manifest["updated_at"] = now
     manifest["format"] = "pill-growth-manifest/1"
     r2.put(MANIFEST_KEY, json.dumps(manifest, sort_keys=True, indent=1).encode(),
            "application/json")
-    return {"key": LATEST_SQLITE_KEY, "sha256": digest, "bytes": len(backup)}
+    return {"key": LATEST_SQLITE_KEY, "sha256": digest, "bytes": size}
 
 
 def clear_reset(ctx, r2=None):
@@ -444,7 +469,8 @@ def _stamp(ctx):
 
 
 def sync_from_r2(ctx, path, r2=None):
-    """Download the latest SQLite backup, check its SHA-256 and swap it in atomically."""
+    """Download the latest SQLite backup, check its SHA-256 and swap it in atomically. What is
+    over 12 months old of Hubs by now is purged first."""
     r2 = r2 or R2(ctx, config(ctx))
     manifest = load_manifest(r2)
     latest = manifest["sqlite"].get("latest") or {}
@@ -456,19 +482,21 @@ def sync_from_r2(ctx, path, r2=None):
     try:
         with open(tmp, "wb") as f:
             f.write(raw)
-        if isinstance(before, str) and before:
-            # A backup made before an archive-and-reset still holds pre-launch days.
-            _check_db_file(tmp)
-            conn = db.open_db(tmp)
-            try:
-                with conn:
+        _check_db_file(tmp)
+        conn = db.open_db(tmp)
+        try:
+            with conn:
+                db.purge_stale_fleet_cohorts(conn, ctx.today())
+                # A backup made before an archive-and-reset still holds pre-launch days.
+                if isinstance(before, str) and before:
                     db.enforce_reset(conn, before)
-                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-                conn.execute("PRAGMA journal_mode=DELETE")
-            finally:
-                conn.close()
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            conn.execute("PRAGMA journal_mode=DELETE")
+        finally:
+            conn.close()
         with db.write_lock(path):
             kept = install_db_file(tmp, path, _stamp(ctx))
+            db.purge_kept_copies(path, ctx.today())
     finally:
         for p in (tmp, tmp + "-wal", tmp + "-shm"):
             if os.path.exists(p):
@@ -478,7 +506,8 @@ def sync_from_r2(ctx, path, r2=None):
 
 
 def rebuild_from_r2(ctx, path, r2=None):
-    """Rebuild the store from scratch by replaying every archived daily bundle, oldest first."""
+    """Rebuild the store from scratch by replaying every archived daily bundle, oldest first,
+    then the fleet state no bundle holds (an archive from before schema v7 has none)."""
     r2 = r2 or R2(ctx, config(ctx))
     manifest = load_manifest(r2)
     by_key = {v.get("key"): v.get("sha256") for v in manifest["snapshots"].values()}
@@ -498,6 +527,13 @@ def rebuild_from_r2(ctx, path, r2=None):
                 except (ValueError, UnicodeDecodeError):
                     raise GrowthError(f"R2 bundle {key} is not JSON")
                 rows += db.apply_bundle(conn, bundle)
+            if manifest.get("fleet"):
+                body = gunzip(_verified(r2, FLEET_KEY, manifest["fleet"].get("sha256")))
+                try:
+                    state = json.loads(body.decode())
+                except (ValueError, UnicodeDecodeError):
+                    raise GrowthError(f"R2 object {FLEET_KEY} is not JSON")
+                db.restore_fleet(conn, state, ctx.today())
             # Bundles archived before an archive-and-reset still hold pre-launch days.
             before = manifest.get("reset_before")
             if isinstance(before, str) and before:
@@ -512,6 +548,7 @@ def rebuild_from_r2(ctx, path, r2=None):
             conn.close()
         with db.write_lock(path):
             kept = install_db_file(tmp, path, _stamp(ctx))
+            db.purge_kept_copies(path, ctx.today())
     finally:
         for p in (tmp, tmp + "-wal", tmp + "-shm"):
             if os.path.exists(p):

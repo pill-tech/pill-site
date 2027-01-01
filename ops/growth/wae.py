@@ -10,7 +10,8 @@ pill_site_analytics      index1=event
 pill_releases_analytics  index1=kind
     blob1 kind  blob2 channel  blob3 version  blob4 os  blob5 arch  blob6 format
     blob7 ua_version  blob8 country  blob9 day_hash  blob10 week_hash  blob11 month_hash
-    blob12 artifact_name                             double1 bytes  double2 status_code
+    blob12 artifact_name  blob13 cohort_hash ('' but for a Hub's update check, and on every
+    row from before it)                              double1 bytes  double2 status_code
 pill_relay_analytics     index1=event
     blob1 event  blob2 hub_cohort_hash  blob3 intensity_bucket  blob4 country
     blob5 channel ('' from hubs that predate it)
@@ -36,6 +37,11 @@ The week and month active counts are stored twice. The calendar bucket ('week', 
 is re-rolled whole on every sync, so while it is open it holds today too. The count to
 date ('week_to', 'month_to', keyed by day) runs from the bucket's start through that one
 day, so a report that ends on a full day never picks up hubs first seen after it.
+
+The day, week and month hashes rotate, so those counts start over. cohort_hash (blob13) does
+not: fleet_pairs_sql reads which were seen on a day, under the same filters, and the store keeps
+each for 12 months (db.purge_stale_fleet_cohorts). Like the others it is a hash of an address. A
+Hub whose address changes is counted again, and the Hubs behind one address are one.
 
 A relay hub is active on a UTC day when a device opened a tunnel to it (`tunnel_open`), when
 it sent a `hub_heartbeat`, or when it went offline with traffic no heartbeat had reported (a
@@ -380,6 +386,14 @@ def fleet_period_sql(period_kind, start, end_ex, limit=PAGE, offset=0):
             + _page(limit, offset))
 
 
+def fleet_pairs_sql(day, limit=PAGE, offset=0):
+    """The (cohort hash, channel) pairs of the Hubs that checked for an update on `day`. Nothing
+    else of a row is read: the store may hold no more of a Hub than these."""
+    return (f"SELECT blob13 AS cohort_hash, blob2 AS channel FROM {dataset(RELEASES)} "
+            f"WHERE {_fleet_where('blob13')} AND {one_day(day)} "
+            f"GROUP BY cohort_hash, channel ORDER BY cohort_hash, channel" + _page(limit, offset))
+
+
 def _not_own(own):
     return f" AND blob2 NOT IN {_in(own)}" if own else ""
 
@@ -621,6 +635,22 @@ def _sync_releases(conn, client, span, floor, now_iso):
             "fleet_periods": periods}
 
 
+def _sync_fleet(conn, client, span, floor, now_iso):
+    """Replace each day's Hubs (each once, under db.pick_channel of the channels it checked that
+    day), then rebuild their cohorts. sync_rollups purges what is over 12 months old."""
+    truncated, n = [], 0
+    for d in span:
+        rows, t = paged(client, lambda lim, off: fleet_pairs_sql(d, lim, off))
+        if t:
+            truncated.append(d)
+            continue
+        hubs = db.collapse_hubs((_s(r.get("cohort_hash")), _s(r.get("channel"))) for r in rows)
+        db.replace_fleet_day(conn, d, hubs.items())
+        n += len(hubs)
+    db.recompute_fleet_cohorts(conn)
+    return {"days": len(span) - len(truncated), "truncated_days": truncated, "fleet_pairs": n}
+
+
 def _sync_downloads(conn, client, span, floor, now_iso):
     """Count each day's unique downloads, by channel and segment. A day the releases rollup
     holds nothing for gets no row: not counted, rather than 0."""
@@ -686,6 +716,8 @@ def sync_rollups(conn, client, today, days=3, now_iso=None):
     dataset WAE does not have yet is skipped, a failing one is rolled back alone, a
     truncated day is left as stored. Raises PartialFailure (with the per-dataset status)
     when anything failed or was truncated, NotConfigured when no dataset exists yet.
+
+    Hubs not seen for 12 months are purged last, whatever became of the datasets.
     """
     check_days(days)
     floor = today - _dt.timedelta(days=WAE_SAFE_DAYS - 1)
@@ -694,7 +726,8 @@ def sync_rollups(conn, client, today, days=3, now_iso=None):
     now_iso = now_iso or today.isoformat()
     status, problems = {"since": start.isoformat(), "until": today.isoformat()}, []
     for name, fn in (("site", _sync_site), ("home_intent", _sync_home_intent),
-                     ("releases", _sync_releases), ("downloads", _sync_downloads),
+                     ("releases", _sync_releases), ("fleet", _sync_fleet),
+                     ("downloads", _sync_downloads),
                      ("relay", _sync_relay)):
         sp = f"wae_{name}"
         conn.execute(f"SAVEPOINT {sp}")
@@ -715,6 +748,7 @@ def sync_rollups(conn, client, today, days=3, now_iso=None):
             msg = str(e) if isinstance(e, GrowthError) else type(e).__name__
             status[name] = {"status": "error", "error": msg}
             problems.append(f"{name}: {msg}")
+    status["fleet"]["purged"] = db.purge_stale_fleet_cohorts(conn, today)
     if all(status[n]["status"] == "skipped" for n in ("site", "releases", "relay")):
         raise NotConfigured("no WAE dataset exists yet")
     if problems:

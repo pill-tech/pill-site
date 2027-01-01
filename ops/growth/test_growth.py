@@ -95,7 +95,8 @@ class TmpDir(unittest.TestCase):
         return c
 
 
-LATER_TABLES = db.V3_TABLES + db.V4_TABLES + db.V5_TABLES + db.V6_TABLES     # not in a v2 store
+LATER_TABLES = (db.V3_TABLES + db.V4_TABLES + db.V5_TABLES + db.V6_TABLES   # not in a v2 store
+                + db.V7_TABLES)
 
 
 def table_rows(conn, skip=()):
@@ -551,10 +552,10 @@ class TestGhAssets(TmpDir):
 
 
 def fetch(day, who, os_="macos", arch="universal", fmt="dmg", ua="browser", channel="stable",
-          version="1.0.0", kind="artifact_download", times=1):
+          version="1.0.0", kind="artifact_download", times=1, cohort=""):
     """`times` requests for one file, as the releases worker writes them."""
     return [(day + " 12:00:00", kind, channel, version, os_, arch, fmt, ua, "US", who, "", "",
-             f"Pill.{fmt}", 1000, 200, 1)] * times
+             f"Pill.{fmt}", cohort, 1000, 200, 1)] * times
 
 
 ANN, BEN, CAT, DAN, EVE = (c * 16 for c in "abcde")
@@ -1548,7 +1549,7 @@ class TestX(TmpDir):
             old.execute("DROP TABLE x_daily")               # v1's step builds today's tables
             db.upsert(old, "homebrew_daily", {"day": "2026-12-01", "cask": "pill"})
             old.commit()
-            tables = {k: v for k, v in db.TABLES.items() if k != "x_daily"}
+            tables = {k: v for k, v in db.TABLES.items() if k not in db.V6_TABLES + db.V7_TABLES}
             with mock.patch.object(db, "TABLES", tables):
                 bundle = json.loads(json.dumps(db.export_bundle(old, "2026-12-01", "2026-12-08")))
         self.put({"2026-12-08": self.CONTENT})
@@ -2172,6 +2173,9 @@ def _wae_rows(sql):
                  "format": f, "ua_version": ua, "country": "US", "events_count": str(n),
                  "unique_day_hashes": str(u), "bytes_sum": "1000"}
                 for k, c, v, o, f, ua, n, u in RELEASE_ROWS]
+    if "blob13 AS cohort_hash" in sql:
+        return [{"cohort_hash": f"{i:016x}", "channel": "redpill" if i < 3 else "stable"}
+                for i in range(1, 8)]
     if "COUNT(DISTINCT blob9) AS unique_hubs" in sql:
         return [{"channel": "redpill", "unique_hubs": "3"},
                 {"channel": "stable", "unique_hubs": "40"}]
@@ -5198,10 +5202,11 @@ def sqlite_wae(events=(), fetches=()):
     mem = sqlite3.connect(":memory:")
     mem.row_factory = sqlite3.Row
     mem.create_function("toDateTime", 1, lambda s: s)
-    for table, rows in (("pill_site_analytics", events), ("pill_releases_analytics", fetches)):
+    for table, blobs, rows in (("pill_site_analytics", 12, events),
+                               ("pill_releases_analytics", 13, fetches)):
         mem.execute(f"CREATE TABLE {table} (timestamp, " + ", ".join(
-            f"blob{i}" for i in range(1, 13)) + ", double1, double2, _sample_interval)")
-        mem.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * 16)})", rows)
+            f"blob{i + 1}" for i in range(blobs)) + ", double1, double2, _sample_interval)")
+        mem.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * (blobs + 4))})", rows)
 
     def answer(sql):
         if "FROM pill_relay_analytics" in sql:
@@ -5398,7 +5403,7 @@ class TestHomeIntent(TmpDir):
         with mock.patch.object(db, "SCHEMA_VERSION", 3):
             make_v2_store(self.dbpath)
             old = db.open_db(self.dbpath)
-            later = db.V4_TABLES + db.V5_TABLES + db.V6_TABLES
+            later = db.V4_TABLES + db.V5_TABLES + db.V6_TABLES + db.V7_TABLES
             for t in later:
                 old.execute(f"DROP TABLE IF EXISTS {t}")
             old.commit()
@@ -5724,6 +5729,497 @@ class TestOurOwnTestRuns(TmpDir):
                     plain = build(day)
                 self.assertEqual(sql != plain, day in days, (day, sql))
                 self.assertEqual(" AND NOT (" in sql, day in days, (day, sql))
+
+
+# --- Hubs across months (schema v7) ------------------------------------------------------------
+
+def hub(n):
+    return f"{n:04x}" * 4
+
+
+class TestHubsAcrossMonths(TmpDir):
+    """fleet_active_days, fleet_cohorts and fleet_retired_totals: what the releases worker's
+    lasting hash (blob13) is read into, kept for 12 months in the store and in R2, and counted."""
+    D1, D2, D3 = "2027-01-04", "2027-01-05", "2027-01-06"
+    TODAY = dt.date(2027, 1, 6)
+
+    def setUp(self):
+        super().setUp()
+        connect = sqlite3.connect
+
+        def plain(*a, **kw):
+            """SQLite as most builds have it: a deleted row's bytes stay (Debian's zeroes them)."""
+            c = connect(*a, **kw)
+            try:
+                c.execute("PRAGMA secure_delete=OFF")
+            except sqlite3.DatabaseError:       # no database: the code under test finds out
+                pass
+            return c
+        patch = mock.patch.object(sqlite3, "connect", plain)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def check(self, day, who, channel="stable", ua="1.0.0", kind="channel_check"):
+        return fetch(day, "d" * 16, "unknown", "unknown", "json", ua, channel, "", kind, cohort=who)
+
+    def sync(self, c, rows, today=None, days=3):
+        today = today or self.TODAY
+        ctx = make_ctx(wae_http(sqlite_wae(fetches=rows)), env=WAE_ENV)
+        try:
+            return wae.sync_rollups(c, wae.from_env(ctx), today, days=days)
+        finally:
+            c.commit()
+
+    def put(self, c, days, today=None):
+        """Store {day: [(hash, channel), ...]} as a sync would, and purge as of `today`."""
+        with c:
+            for day, hubs in days.items():
+                db.replace_fleet_day(c, day, hubs)
+            db.recompute_fleet_cohorts(c)
+            if today:
+                db.purge_stale_fleet_cohorts(c, today)
+
+    def rows(self, c, table):
+        return table_rows(c)[table]
+
+    def retired(self, c):
+        return {ch: n for ch, n, _at in self.rows(c, "fleet_retired_totals")}
+
+    def ever(self, c, end, scope="public", start=None, **kw):
+        return report.metrics(c, start or end, end, scope, **kw)["fleet"]["cumulative"]
+
+    # The schema ---------------------------------------------------------------------------------
+
+    def test_the_tables_hold_a_hash_days_and_a_channel_and_nothing_else(self):
+        c = self.conn()
+        got = {t: [(r[1], r[2], r[3], r[4], r[5]) for r in c.execute(f"PRAGMA table_info({t})")]
+               for t in db.V7_TABLES}
+        self.assertEqual(got, {
+            "fleet_active_days": [("day", "TEXT", 1, None, 1), ("cohort_hash", "TEXT", 1, None, 2),
+                                  ("channel", "TEXT", 1, "''", 0)],
+            "fleet_cohorts": [("cohort_hash", "TEXT", 1, None, 1),
+                              ("first_seen_day", "TEXT", 1, None, 0),
+                              ("last_seen_day", "TEXT", 1, None, 0), ("channel", "TEXT", 1, "''", 0)],
+            "fleet_retired_totals": [("channel", "TEXT", 1, None, 1),
+                                     ("retired_hubs", "INTEGER", 1, "0", 0),
+                                     ("updated_at", "TEXT", 1, None, 0)]})
+        # Nor is anything else of a row asked for, and never an address stored for a hash.
+        sql = wae.fleet_pairs_sql(self.D1, 50, 100)
+        self.assertEqual(sql.split(" FROM ")[0], "SELECT blob13 AS cohort_hash, blob2 AS channel")
+        self.assertTrue(sql.endswith("GROUP BY cohort_hash, channel ORDER BY cohort_hash, channel "
+                                     "LIMIT 50 OFFSET 100"))
+        for only in ("blob1 IN ('channel_check', 'whats_new_check')", "blob13 != ''",
+                     "'mobile', '0.1.0', 'internal')", "(blob2 = 'redpill' OR blob7 NOT LIKE "
+                     "'%-redpill%')", "timestamp < toDateTime('2027-01-05 00:00:00')"):
+            self.assertIn(only, sql)
+        for bad in ("203.0.113.7", "2001:db8::", "A" * 16, "a" * 15, "a" * 64):
+            with self.assertRaises(net.GrowthError) as e:
+                db.replace_fleet_day(c, self.D1, [(hub(1), "stable"), (bad, "stable")])
+            self.assertNotIn(bad, str(e.exception))
+        self.assertEqual(self.rows(c, "fleet_active_days"), [])
+
+    def v6_store(self):
+        with mock.patch.object(db, "SCHEMA_VERSION", 6):
+            c = db.open_db(self.dbpath)
+            for t in db.V7_TABLES:                         # v1's step builds today's tables
+                c.execute(f"DROP TABLE {t}")
+            seeded_rows = [("2026-12-31", "stable", 5), ("2026-12-31", "redpill", 2)]
+            for day, ch, n in seeded_rows:
+                db.upsert(c, "wae_releases_fleet_periods", {
+                    "period_kind": "day", "period_key": day, "channel": ch, "unique_hubs": n,
+                    "period_start": day, "period_end": day, "updated_at": day})
+            db.record_relay_activity(c, [("2026-12-31", "a" * 16, "stable")])
+            db.upsert(c, "x_daily", {"day": "2026-12-31", "handle": db.X_HANDLE, "followers": 9})
+            db.star_salt(c)
+            c.commit()
+            rows = table_rows(c, skip=db.V7_TABLES)
+            schema = dict(c.execute("SELECT name, sql FROM sqlite_master"))
+            c.close()
+        return rows, schema
+
+    def test_a_v6_store_migrates_and_none_of_it_changes(self):
+        rows, schema = self.v6_store()
+        mem = db.open_memory_copy(self.dbpath)                  # the dashboard: the copy only
+        self.assertEqual(self.rows(mem, "fleet_cohorts"), [])
+        self.assertIsNone(self.ever(mem, self.D1))
+        mem.close()
+        raw = sqlite3.connect(self.dbpath)
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 6)
+        raw.close()
+        c = self.conn()
+        self.assertEqual(c.execute("PRAGMA user_version").fetchone()[0], 7)
+        self.assertEqual(table_rows(c, skip=db.V7_TABLES), rows)
+        now = dict(c.execute("SELECT name, sql FROM sqlite_master"))
+        self.assertEqual({k: now[k] for k in schema}, schema)   # every old table, index and key
+        added = {k for k in now if k not in schema and not k.startswith("sqlite_")}
+        self.assertEqual(added, set(db.V7_TABLES) | {"fleet_active_hub"})
+
+    def test_a_failed_migration_leaves_the_v6_store_whole(self):
+        rows, schema = self.v6_store()
+        with mock.patch.dict(db.MIGRATIONS, {7: db.MIGRATIONS[7] + ["SELECT * FROM nowhere"]}):
+            with self.assertRaises(net.GrowthError):
+                db.open_db(self.dbpath)
+        raw = sqlite3.connect(self.dbpath)
+        self.addCleanup(raw.close)
+        self.assertEqual(raw.execute("PRAGMA user_version").fetchone()[0], 6)
+        self.assertEqual(dict(raw.execute("SELECT name, sql FROM sqlite_master")), schema)
+        self.assertEqual(table_rows(raw, skip=db.V7_TABLES), rows)
+
+    # What a sync stores -------------------------------------------------------------------------
+
+    def test_only_a_hubs_own_checks_with_a_hash_are_stored(self):
+        c, d = self.conn(), self.D2
+        out = self.sync(c, self.check(d, hub(1)) + self.check(d, hub(1)) * 3
+                        + self.check(d, hub(2), "redpill", "1.0.1-redpill.6")
+                        + self.check(d, hub(3), ua="hub", kind="whats_new_check")
+                        + self.check(d, hub(4), "")
+                        + self.check(d, "")                                   # from before blob13
+                        + self.check(d, hub(5), ua="1.0.1-redpill.6")         # an upgrade-path test
+                        + [r for i, ua in enumerate(wae.NON_FLEET_UAS + wae.EXCLUDED_UAS)
+                           for r in self.check(d, hub(16 + i), ua=ua)]
+                        + fetch(d, "d" * 16, ua="1.0.0", cohort=hub(6))       # a download
+                        + self.check("2027-01-07", hub(7)))                   # not in the span
+        self.assertEqual(out["fleet"], {
+            "status": "ok", "days": 3, "truncated_days": [], "fleet_pairs": 4,
+            "purged": {"before": "2026-01-06", "active_days": 0, "retired": 0}})
+        self.assertEqual(self.rows(c, "fleet_active_days"), [
+            (d, hub(1), "stable"), (d, hub(2), "redpill"), (d, hub(3), "stable"), (d, hub(4), "")])
+        self.assertEqual(self.rows(c, "fleet_cohorts"), [
+            (hub(1), d, d, "stable"), (hub(2), d, d, "redpill"), (hub(3), d, d, "stable"),
+            (hub(4), d, d, "")])
+        self.assertEqual(db.fleet_since(c), d)
+
+    def test_no_hash_yet_is_no_count(self):
+        c = self.conn()
+        out = self.sync(c, self.check(self.D1, "") + self.check(self.D2, ""))
+        self.assertEqual((out["fleet"]["status"], out["fleet"]["fleet_pairs"]), ("ok", 0))
+        self.assertIsNone(db.fleet_since(c))
+        for scope in report.SCOPES:
+            self.assertIsNone(self.ever(c, self.D3, scope))
+        self.assertNotIn("across months", report.render_md(report.build(c, self.TODAY, 7, "public")))
+
+    def test_one_channel_a_day_and_redpill_for_good(self):
+        c = self.conn()
+        rows = (self.check(self.D1, hub(1), "") + self.check(self.D1, hub(1), "stable")
+                + self.check(self.D2, hub(1), "stable")
+                + self.check(self.D1, hub(2), "stable") + self.check(self.D1, hub(2), "redpill")
+                + self.check(self.D2, hub(2), "stable")
+                + self.check(self.D1, hub(3), "stable") + self.check(self.D2, hub(3), "")
+                + self.check(self.D1, hub(4), "stable") + self.check(self.D2, hub(4), "preview"))
+        self.sync(c, rows)
+        self.assertEqual(dict((h, ch) for d, h, ch in self.rows(c, "fleet_active_days")
+                              if d == self.D1),
+                         {hub(1): "stable", hub(2): "redpill", hub(3): "stable", hub(4): "stable"})
+        self.assertEqual({r[0]: r[3] for r in self.rows(c, "fleet_cohorts")},
+                         {hub(1): "stable", hub(2): "redpill", hub(3): "stable", hub(4): "preview"})
+        # Out of the public scope whole: on its stable day too.
+        public, every = self.ever(c, self.D2), self.ever(c, self.D2, "all")
+        self.assertEqual((public["total"], public["active_1d"]), (3, 3))
+        self.assertEqual((every["total"], every["active_1d"]), (4, 4))
+
+    def test_a_day_read_again_is_replaced_and_a_cut_off_one_is_not(self):
+        c = self.conn()
+        rows = self.check(self.D1, hub(1)) + self.check(self.D1, hub(2)) + self.check(self.D2, hub(2))
+        self.sync(c, rows)
+        before = {t: self.rows(c, t) for t in db.V7_TABLES}
+        self.sync(c, rows)                                                    # the same again
+        self.assertEqual({t: self.rows(c, t) for t in db.V7_TABLES}, before)
+        self.sync(c, rows[1:])                                                # the first one is gone
+        self.assertEqual(self.rows(c, "fleet_cohorts"), [(hub(2), self.D1, self.D2, "stable")])
+        self.assertEqual(db.fleet_since(c), self.D1)
+        kept = self.rows(c, "fleet_active_days")
+        crowd = [r for i in range(20, 26) for r in self.check(self.D1, hub(i))]
+        with mock.patch.object(wae, "PAGE", 2), mock.patch.object(wae, "MAX_PAGES", 2):
+            with self.assertRaises(net.PartialFailure) as e:
+                self.sync(c, rows[1:] + crowd)
+        self.assertEqual(e.exception.summary["fleet"]["truncated_days"], [self.D1])
+        self.assertEqual(self.rows(c, "fleet_active_days"), kept)
+
+    # 12 months ------------------------------------------------------------------------------------
+
+    def test_a_year_and_a_day_later_a_hash_is_gone_and_still_counted(self):
+        c = self.conn()
+        self.put(c, {"2027-01-04": [(hub(1), "stable"), (hub(2), "redpill"), (hub(3), "stable")],
+                     "2027-01-05": [(hub(4), "stable")], "2027-06-01": [(hub(3), "stable")]})
+        every = [self.ever(c, "2027-06-01", s)["total"] for s in report.SCOPES]
+        self.assertEqual(every, [3, 4])
+        # Exactly 365 days old: kept, to the day.
+        out = db.purge_stale_fleet_cohorts(c, dt.date(2028, 1, 4))
+        self.assertEqual(out, {"before": "2027-01-04", "active_days": 0, "retired": 0})
+        out = db.purge_stale_fleet_cohorts(c, dt.date(2028, 1, 5))
+        self.assertEqual(out, {"before": "2027-01-05", "active_days": 3, "retired": 2})
+        self.assertEqual(self.rows(c, "fleet_active_days"), [
+            ("2027-01-05", hub(4), "stable"), ("2027-06-01", hub(3), "stable")])
+        # Seen since: it stays, with the first day it ever had.
+        self.assertEqual(self.rows(c, "fleet_cohorts"), [
+            (hub(3), "2027-01-04", "2027-06-01", "stable"),
+            (hub(4), "2027-01-05", "2027-01-05", "stable")])
+        self.assertEqual(self.rows(c, "fleet_retired_totals"), [
+            ("redpill", 1, "2028-01-05"), ("stable", 1, "2028-01-05")])
+        for _again in range(3):
+            self.assertEqual(db.purge_stale_fleet_cohorts(c, dt.date(2028, 1, 5))["retired"], 0)
+        c.commit()
+        for scope, total in zip(report.SCOPES, every):
+            x = self.ever(c, "2028-01-05", scope)
+            self.assertEqual((x["since_day"], x["total"], x["active_30d"], x["inactive_30d"]),
+                             ("2027-01-04", total, 0, total), scope)
+        # And when nobody is left at all.
+        db.purge_stale_fleet_cohorts(c, dt.date(2029, 1, 5))
+        self.assertEqual((self.rows(c, "fleet_cohorts"), self.retired(c)),
+                         ([], {"redpill": 1, "stable": 3}))
+        self.assertEqual(self.ever(c, "2029-01-05")["total"], 3)
+
+    def test_a_purge_that_fails_halfway_changes_nothing(self):
+        c = self.conn()
+        self.put(c, {"2027-01-04": [(hub(1), "stable"), (hub(2), "redpill")]})
+        before = {t: self.rows(c, t) for t in db.V7_TABLES}
+        for when in ("DELETE ON fleet_cohorts", "INSERT ON fleet_retired_totals"):
+            c.execute(f"CREATE TRIGGER boom BEFORE {when} BEGIN SELECT RAISE(FAIL, 'disk'); END")
+            with self.assertRaises(sqlite3.Error):
+                db.purge_stale_fleet_cohorts(c, dt.date(2028, 2, 1))
+            self.assertFalse(c.in_transaction)
+            self.assertEqual({t: self.rows(c, t) for t in db.V7_TABLES}, before, when)
+            c.execute("DROP TRIGGER boom")
+        self.assertEqual(db.purge_stale_fleet_cohorts(c, dt.date(2028, 2, 1))["retired"], 2)
+
+    def test_it_runs_on_every_sync_and_snapshot_whatever_else_fails(self):
+        old = {"2025-12-01": [(hub(1), "stable")]}
+        gone = ([], [], {"stable": 1})
+
+        def state(c):
+            return (self.rows(c, "fleet_active_days"), self.rows(c, "fleet_cohorts"), self.retired(c))
+        c = self.conn()
+        self.put(c, old)
+        self.sync(c, [])
+        self.assertEqual(state(c), gone)
+        # Cloudflare has nothing to say of releases: its step is rolled back, the purge is not.
+        broken = db.open_db(os.path.join(self.tmp.name, "broken.sqlite3"))
+        self.addCleanup(broken.close)
+        self.put(broken, old)
+        ctx = make_ctx(wae_http(lambda sql: (500, b"no") if "pill_releases" in sql else []),
+                       env=WAE_ENV)
+        with self.assertRaises(net.PartialFailure) as e:
+            wae.sync_rollups(broken, wae.from_env(ctx), self.TODAY)
+        self.assertEqual(e.exception.summary["fleet"]["status"], "error")
+        self.assertEqual(state(broken), gone)
+        # A snapshot that asked Cloudflare nothing, and the copy a restore once set aside.
+        path = os.path.join(self.tmp.name, "quiet", "growth.sqlite3")
+        for p in (path, path + ".pre-restore-20270101T000000Z"):
+            q = db.open_db(p)
+            self.put(q, old)
+            q.close()
+        with open(path + ".pre-restore-20260101T000000Z", "wb"):       # an empty file is no store
+            pass
+        code, out, err = run_cli(["snapshot", "--db", path, "--sources", "stores", "--no-r2"],
+                                 make_ctx(now=dt.datetime(2027, 1, 6, 12, tzinfo=UTC)))
+        self.assertEqual(code, 0, out + err)
+        for p in (path, path + ".pre-restore-20270101T000000Z"):
+            q = db.open_db(p)
+            self.assertEqual(state(q), gone, p)
+            q.close()
+            with open(p, "rb") as f:
+                self.assertNotIn(hub(1).encode(), f.read(), p)         # nor left in free space
+        # A copy that cannot be purged is an error, not a shrug.
+        with open(path + ".pre-restore-20250101T000000Z", "wb") as f:
+            f.write(b"not a database" * 100)
+        code, out, _err = run_cli(["snapshot", "--db", path, "--sources", "stores", "--no-r2",
+                                   "--json"], make_ctx(now=dt.datetime(2027, 1, 6, 13, tzinfo=UTC)))
+        self.assertEqual(code, 1)
+        self.assertIn("cannot purge", json.loads(out)["sources"]["fleet_purge"]["error"])
+
+    def test_a_late_reread_of_the_only_recent_day(self):
+        """A hash over a year old whose one recent day is read away again was last seen then."""
+        c = self.conn()
+        self.put(c, {"2027-01-04": [(hub(1), "stable")], "2028-01-20": [(hub(1), "stable")]},
+                 dt.date(2028, 1, 21))
+        self.assertEqual(self.rows(c, "fleet_cohorts"),
+                         [(hub(1), "2027-01-04", "2028-01-20", "stable")])
+        self.put(c, {"2028-01-20": []}, dt.date(2028, 1, 21))
+        self.assertEqual((self.rows(c, "fleet_cohorts"), self.retired(c)), ([], {"stable": 1}))
+
+    # The archive ----------------------------------------------------------------------------------
+
+    def hashes_in(self, fake):
+        """{object: the hashes of 1..9 anywhere in its bytes, unzipped}, those with any."""
+        out = {}
+        for key, (body, _sha) in fake.objects.items():
+            raw = gzip.decompress(body) if key.endswith(".gz") else body
+            found = {n for n in range(1, 10) if hub(n).encode() in raw}
+            if found:
+                out[key] = found
+        return out
+
+    def test_r2_keeps_no_hash_over_12_months_in_any_object(self):
+        fake, c = FakeR2(), self.conn()
+        ctx = make_ctx(fake, env=R2_ENV)
+        latest = {r2.LATEST_SQLITE_KEY, r2.FLEET_KEY}
+
+        def run(day, hubs):
+            self.put(c, {day: [(hub(n), "redpill" if n == 2 else "stable") for n in hubs]})
+            ctx.now_box[0] = dt.datetime.fromisoformat(day + "T12:00:00+00:00")
+            # The widest bundle there is: everything dated through the day.
+            r2.archive_run(ctx, c, ctx.today(), "0000-01-01", "run")
+        run("2027-01-04", [1, 2, 3])
+        run("2027-01-31", [3])
+        self.assertEqual(self.hashes_in(fake), dict.fromkeys(latest, {1, 2, 3}))
+        r2.archive_pre_launch(ctx, c, "2020-01-01")
+        run("2027-07-01", [4])
+        self.assertEqual(self.hashes_in(fake), dict.fromkeys(latest, {1, 2, 3, 4}))
+        run("2028-01-05", [5])                          # 1 and 2 were last seen 366 days ago
+        self.assertEqual(self.hashes_in(fake), dict.fromkeys(latest, {3, 4, 5}))
+        run("2028-02-01", [5])
+        self.assertEqual(self.hashes_in(fake), dict.fromkeys(latest, {4, 5}))
+        kinds = {re.sub(r"\d[\dTZ-]+\.", "*.", k.rsplit("/", 1)[1]) for k in fake.objects}
+        self.assertEqual(kinds, {"*.json.gz", "growth-latest.sqlite3.gz", "growth-*.sqlite3.gz",
+                                 "pre-launch-*.sqlite3.gz", "fleet-latest.json.gz", "manifest.json"})
+        for key, (body, _sha) in fake.objects.items():
+            if key.startswith(r2.SNAPSHOT_PREFIX):
+                self.assertFalse(set(json.loads(gzip.decompress(body))["tables"]) & set(db.V7_TABLES))
+        # Nothing in the rolling state is dated before the cutoff, and the count is all there.
+        state = json.loads(gzip.decompress(fake.objects[r2.FLEET_KEY][0]))
+        self.assertEqual(state["kept_from"], "2027-02-01")
+        days = [r[0] for r in state["tables"]["fleet_active_days"]["rows"]]
+        self.assertEqual(min(days), "2027-07-01")
+        self.assertEqual(state["tables"]["fleet_retired_totals"]["rows"],
+                         [["redpill", 1, "2028-01-05"], ["stable", 2, "2028-02-01"]])
+        # A month's checkpoint has the count of those retired, and no total it cannot back.
+        path = os.path.join(self.tmp.name, "checkpoint.sqlite3")
+        with open(path, "wb") as f:
+            f.write(gzip.decompress(fake.objects["v1/sqlite/growth-2028-02.sqlite3.gz"][0]))
+        old = db.open_db(path)
+        self.addCleanup(old.close)
+        self.assertEqual(self.retired(old), {"redpill": 1, "stable": 2})
+        self.assertIsNone(self.ever(old, "2028-02-01", "all"))
+
+    def test_restored_or_rebuilt_however_late_each_hub_counts_once(self):
+        fake, c = FakeR2(), self.conn()
+        ctx = make_ctx(fake, env=R2_ENV)
+        self.put(c, {"2027-01-04": [(hub(1), "stable"), (hub(2), "redpill")],
+                     "2028-01-20": [(hub(3), "stable")]}, dt.date(2028, 1, 20))
+        self.assertEqual(self.retired(c), {"redpill": 1, "stable": 1})
+        ctx.now_box[0] = dt.datetime(2028, 1, 20, 12, tzinfo=UTC)
+        r2.archive_run(ctx, c, ctx.today(), "2028-01-01", "run")
+        want = {t: self.rows(c, t) for t in db.V7_TABLES}
+        path = os.path.join(self.tmp.name, "restored", "growth.sqlite3")
+        for when, kept in (("2028-01-20", want), ("2028-01-20", want), ("2029-02-01", {
+                "fleet_active_days": [], "fleet_cohorts": [],
+                "fleet_retired_totals": [("redpill", 1, "2028-01-20"), ("stable", 2, "2029-02-01")]})):
+            for restore in (r2.sync_from_r2, r2.rebuild_from_r2):
+                ctx.now_box[0] = dt.datetime.fromisoformat(when + "T12:00:00+00:00")
+                restore(ctx, path)
+                got = db.open_db(path)
+                self.assertEqual({t: self.rows(got, t) for t in db.V7_TABLES}, kept, (when, restore))
+                self.assertEqual(self.ever(got, when, "all")["total"], 3)
+                self.assertEqual(db.fleet_since(got), "2027-01-04")
+                got.close()
+        # The copies those restores set aside are held to it too.
+        aside = [n for n in os.listdir(os.path.dirname(path)) if ".pre-restore-" in n]
+        self.assertGreater(len(aside), 1)
+        for name in aside:
+            with open(os.path.join(os.path.dirname(path), name), "rb") as f:
+                self.assertNotIn(hub(3).encode(), f.read(), name)
+
+    def test_an_older_state_replaces_and_never_adds(self):
+        c = self.conn()
+        self.put(c, {"2027-01-04": [(hub(1), "stable"), (hub(2), "stable")]}, dt.date(2027, 1, 4))
+        old = json.loads(json.dumps(db.export_fleet(c)))
+        self.put(c, {"2028-01-20": [(hub(3), "stable")]}, dt.date(2028, 1, 20))
+        self.assertEqual(self.retired(c), {"stable": 2})
+        for _again in range(2):                            # the two are retired here: not twice
+            db.restore_fleet(c, old, dt.date(2028, 1, 20))
+            self.assertEqual((self.rows(c, "fleet_cohorts"), self.retired(c)), ([], {"stable": 2}))
+        with self.assertRaises(net.GrowthError):
+            db.restore_fleet(c, {"format": db.BUNDLE_FORMAT}, self.TODAY)
+        # A bundle that has such rows all the same is not where they are taken from.
+        db.apply_bundle(c, {"format": db.BUNDLE_FORMAT, "tables": {
+            t: old["tables"][t] for t in db.V7_TABLES}})
+        self.assertEqual((self.rows(c, "fleet_cohorts"), self.retired(c)), ([], {"stable": 2}))
+
+    def test_an_archive_from_before_it_still_restores(self):
+        fake, c = FakeR2(), self.conn()
+        ctx = make_ctx(fake, env=R2_ENV)
+        seeded(c)
+        r2.archive_run(ctx, c, NOW.date(), "2026-11-25")
+        manifest = json.loads(fake.objects[r2.MANIFEST_KEY][0])
+        del manifest["fleet"], fake.objects[r2.FLEET_KEY]
+        fake.objects[r2.MANIFEST_KEY] = (json.dumps(manifest).encode(), None)
+        path = os.path.join(self.tmp.name, "rebuilt.sqlite3")
+        r2.rebuild_from_r2(ctx, path)
+        got = db.open_db(path)
+        self.addCleanup(got.close)
+        self.assertEqual(table_rows(got, skip=db.V7_TABLES), table_rows(c, skip=db.V7_TABLES))
+        self.assertEqual(self.rows(got, "fleet_cohorts"), [])
+
+    def test_a_reset_drops_who_was_not_seen_since(self):
+        c = self.conn()
+        self.put(c, {"2027-01-04": [(hub(1), "stable"), (hub(2), "redpill")],
+                     "2027-01-05": [(hub(2), "stable")]})
+        with c:
+            db.prune_before(c, "2027-01-05")
+        self.assertEqual(self.rows(c, "fleet_cohorts"), [(hub(2), self.D1, self.D2, "redpill")])
+        self.put(c, {"2027-01-06": [(hub(2), "stable")]})       # a later sync forgets none of it
+        self.assertEqual(self.rows(c, "fleet_cohorts"), [(hub(2), self.D1, self.D3, "redpill")])
+        self.assertEqual(self.ever(c, self.D3, "all")["since_day"], "2027-01-05")
+        # The cutoff is applied again after every snapshot: it never takes those retired since.
+        db.purge_stale_fleet_cohorts(c, dt.date(2028, 2, 1))
+        with c:
+            db.enforce_reset(c)
+        self.assertEqual(self.retired(c), {"redpill": 1})
+        with c:
+            db.prune_before(c, "2027-02-01")                    # all of them were seen before this
+        self.assertEqual(self.retired(c), {})
+
+    # The count ------------------------------------------------------------------------------------
+
+    def test_active_and_inactive_over_three_spans(self):
+        c = self.conn()
+        self.put(c, {"2027-01-04": [(hub(n), "stable") for n in (1, 2, 3, 4)] + [(hub(9), "redpill")],
+                     "2027-01-20": [(hub(2), "stable")], "2027-02-08": [(hub(3), "stable")],
+                     "2027-02-12": [(hub(4), ""), (hub(5), "stable")]})
+        want = {"since_day": "2027-01-04", "total": 5, "active_1d": 2, "inactive_1d": 3,
+                "active_7d": 3, "inactive_7d": 2, "active_30d": 4, "inactive_30d": 1, "leads": True}
+        for start in ("2027-02-12", "2027-01-01"):                  # whatever the window
+            self.assertEqual(self.ever(c, "2027-02-12", start=start), want)
+        self.assertEqual(self.ever(c, "2027-02-12", "all")["total"], 6)
+        # A window that ends earlier counts nobody first seen after it.
+        self.assertEqual(self.ever(c, "2027-02-11"), dict(
+            want, total=4, active_1d=0, inactive_1d=4, active_7d=1, inactive_7d=3, active_30d=2,
+            inactive_30d=2))
+        self.assertIsNone(self.ever(c, "2027-01-03"))               # before the first
+        md = report.render_md(report.build(c, dt.date(2027, 2, 12), 7, "public"))
+        self.assertIn("since 2027-01-04 (by IP address: a changed one counts again, a shared one "
+                      "once)", md)
+        self.assertIn("| 7 days | 5 | 3 | 2 |", md)
+        for text in (md, report.render_json(report.build(c, dt.date(2027, 2, 12), 7, "all"))):
+            self.assertNotRegex(text, "|".join(hub(n) for n in range(1, 10)))
+        # So long ago that its days are purged: unknown, where the recent end still counts.
+        db.purge_stale_fleet_cohorts(c, dt.date(2028, 1, 21))
+        self.assertIsNone(self.ever(c, "2027-02-12"))
+        self.assertEqual(self.ever(c, "2028-01-21")["total"], 5)
+
+    def test_it_leads_once_it_has_reached_the_month(self):
+        """It starts near 0: taking over at once would be the very fall lead_month is there for."""
+        c = self.conn()
+        for key, n in (("2026-12", 4), ("2027-01", 2)):
+            first = dt.date.fromisoformat(key + "-01")
+            db.upsert(c, "wae_releases_fleet_periods", {
+                "period_kind": "month", "period_key": key, "channel": "stable", "unique_hubs": n,
+                "period_start": first.isoformat(), "updated_at": "2027-01-04",
+                "period_end": report._month_end(first).isoformat()})
+        seen = []
+        for day, n in (("2027-01-04", 2), ("2027-01-05", 3), ("2027-01-06", 4)):
+            self.put(c, {day: [(hub(i), "stable") for i in range(1, n + 1)]})
+            c.execute("UPDATE wae_releases_fleet_periods SET updated_at = ? WHERE period_key = "
+                      "'2027-01'", (day,))
+            f = report.metrics(c, "2026-12-31", day, "public")["fleet"]
+            lead = report.installs_lead(f)
+            self.assertEqual(f["lead"], "2026-12")
+            seen.append((f["cumulative"]["total"], f["cumulative"]["leads"], lead["total"],
+                         lead.get("period")))
+        self.assertEqual(seen, [(2, False, 4, "2026-12"), (3, False, 4, "2026-12"), (4, True, 4, None)])
+        # A month nobody read holds nothing back.
+        c.execute("DELETE FROM wae_releases_fleet_periods")
+        self.assertTrue(self.ever(c, "2027-01-04")["leads"])
 
 
 class TestPackaging(unittest.TestCase):
