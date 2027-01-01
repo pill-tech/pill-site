@@ -9,8 +9,10 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export const day = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 /** Kept on one line. */
 const whole = s => s.replaceAll(' ', '\u00a0');
-/** The same for each figure and its unit in a sentence. */
-const units = s => s.replace(/(\d) (?=(?:s|ms|GB|vCPU)\b)/g, '$1\u00a0');
+/** The same for each figure and its unit in a sentence, and a day and its month. */
+const units = s => s.replace(/(\d) (?=(?:s|ms|GB|vCPU|January)\b)/g, '$1\u00a0');
+/** And for a rate, which a browser would part at its hyphen. Takes escaped text. */
+const rates = s => s.replace(/\bGi?B-month\b/g, '<span class="sb-unit">$&</span>');
 const sorted = runs => [...runs].sort((a, b) => a - b);
 /** The middle run, or halfway between the middle two. */
 export const median = runs => { const s = sorted(runs), n = s.length; return (s[Math.ceil(n / 2) - 1] + s[Math.floor(n / 2)]) / 2; };
@@ -67,7 +69,7 @@ export function sandboxes({html, data: D, has = () => true}) {
       plugin_note: `${plugins.ranked ? 'Quickest first, every sandbox the same size.' : 'Listed A to Z. This is not a ranking.'} ${plugins.caveat}`,
     },
     PRICE: {
-      date: whole(day(pricing.date)), size: pricing.size, light: pricing.light, hours: first,
+      date: whole(day(pricing.date)), size: pricing.size, light: units(pricing.light), hours: first,
       use_names: D.providers.filter(p => p.price.terms.some(t => t.light)).map(p => p.name).sort().join(' and '),
       hours_min: pricing.hours.min, hours_max: pricing.hours.max, hours_step: pricing.hours.step,
       scale_mid: usd(scaleFor(Math.max(...D.providers.map(p => monthly(p.price, first)))) / 2).replace('.00', ''), scale_max: usd(scaleFor(Math.max(...D.providers.map(p => monthly(p.price, first))))).replace('.00', ''),
@@ -140,7 +142,7 @@ export function sandboxes({html, data: D, has = () => true}) {
         ${rows.map(({p, cost}) => `<li data-busy="${hourly(p.price).toFixed(6)}" data-light="${hourly(p.price, true).toFixed(6)}" data-fee="${p.price.fee ?? 0}" data-credit="${p.price.credit ?? 0}" style="--w:${(cost / most).toFixed(4)}"><p class="sb-who"><b>${p.name}</b>${notes(p.price)}</p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">${usd(cost)}</b></p></li>`).join('\n        ')}
       </ol>`;
     })(),
-    BILLS: table('sb-idle', 'How each provider bills, and what a stopped sandbox costs', ['Provider', 'Bills on', 'While stopped'], [...D.providers].sort((a, b) => a.name.localeCompare(b.name)).map(p => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Bills on', esc(p.price.bills))}${cell('While stopped', esc(p.idle))}</tr>`)),
+    BILLS: table('sb-idle', 'How each provider bills, and what a stopped sandbox costs', ['Provider', 'Bills on', 'While stopped'], [...D.providers].sort((a, b) => a.name.localeCompare(b.name)).map(p => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Bills on', esc(p.price.bills))}${cell('While stopped', rates(esc(p.idle)))}</tr>`)),
     // A film each, FILM and its name in capitals. It is the landscape cut with the browser's own controls; sandboxes.js puts one large button on its
     // picture, and on a phone changes it for the upright cut, as the landscape one's small words would be five pixels tall there.
     ...Object.fromEntries(D.films.map(({id, label, seconds: length}) => {

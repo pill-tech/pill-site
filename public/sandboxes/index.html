@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=baaceb56">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/sandboxes.css?v=3713b0e6">
+<link rel="stylesheet" href="/assets/sandboxes.css?v=d72f03ff">
 <script defer src="/assets/sandboxes.js?v=a7bdaa3c"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -355,7 +355,7 @@
           <label><input type="radio" name="load" value="busy" data-demo-change="sandbox-load" checked><span>Fully busy</span></label>
           <label><input type="radio" name="load" value="light" data-demo-change="sandbox-load"><span>Light use</span></label>
         </fieldset>
-        <p class="sb-note js">Light is example maths: 25% CPU and 4 GB held. It lowers only those that bill actual use: boxd.sh and sprites.dev.</p>
+        <p class="sb-note js">Light is example maths: 25% CPU and 4 GB held. It lowers only those that bill actual use: boxd.sh and sprites.dev.</p>
         <label class="sb-plan js"><input type="checkbox" id="sb-plan" data-demo-track="sandboxes:plan-costs"><span aria-hidden="true"></span>Add monthly plan fees and credit</label>
         <dl class="sb-tell">
           <div><dt>Cloud range</dt><dd class="sb-num" id="sb-range">$3.40 to $47.59</dd></div>
@@ -396,15 +396,15 @@
 <table class="sb-t sb-idle" role="table"><caption class="vh">How each provider bills, and what a stopped sandbox costs</caption>
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Provider</th><th scope="col" role="columnheader">Bills on</th><th scope="col" role="columnheader">While stopped</th></tr></thead>
 <tbody role="rowgroup">
-<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Bills on">Allocated memory while active, CPU included</td><td role="cell" data-l="While stopped">No compute charge on standby. Snapshots $0.20 per GB-month</td></tr>
+<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Bills on">Allocated memory while active, CPU included</td><td role="cell" data-l="While stopped">No compute charge on standby. Snapshots $0.20 per <span class="sb-unit">GB-month</span></td></tr>
 <tr role="row"><th scope="row" role="rowheader">boat.dev</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Stopped disk is free for at least 14 days. Extra snapshots $0.0448 each per day</td></tr>
-<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Bills on">Actual use</td><td role="cell" data-l="While stopped">Written disk only when hibernated, about $0.070 per GB-month</td></tr>
-<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Bills on">The larger of guarantee and use, on demand</td><td role="cell" data-l="While stopped">Disk and saved memory, about $0.079 per GB-month</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Bills on">Actual use</td><td role="cell" data-l="While stopped">Written disk only when hibernated, about $0.070 per <span class="sb-unit">GB-month</span></td></tr>
+<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Bills on">The larger of guarantee and use, on demand</td><td role="cell" data-l="While stopped">Disk and saved memory, about $0.079 per <span class="sb-unit">GB-month</span></td></tr>
 <tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">No paused-storage charge listed</td></tr>
-<tr role="row"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Snapshots free. Disk $0.08 per GiB-month past the 200 GiB in Pro</td></tr>
-<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Bills on">The larger of request and use</td><td role="cell" data-l="While stopped"><span class="nm" translate="no">Pill</span> cannot wake a stopped one. Volumes $0.09 per GiB-month after 1 TiB free</td></tr>
-<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Snapshot storage, about $0.0073 per GB-month</td></tr>
-<tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Bills on">Actual use</td><td role="cell" data-l="While stopped">Cold storage, about $0.020 per GB-month</td></tr>
+<tr role="row"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Snapshots free. Disk $0.08 per <span class="sb-unit">GiB-month</span> past the 200 GiB in Pro</td></tr>
+<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Bills on">The larger of request and use</td><td role="cell" data-l="While stopped"><span class="nm" translate="no">Pill</span> cannot wake a stopped one. Volumes $0.09 per <span class="sb-unit">GiB-month</span> after 1 TiB free</td></tr>
+<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Snapshot storage, about $0.0073 per <span class="sb-unit">GB-month</span></td></tr>
+<tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Bills on">Actual use</td><td role="cell" data-l="While stopped">Cold storage, about $0.020 per <span class="sb-unit">GB-month</span></td></tr>
 </tbody></table>
     </details>
   </section>
@@ -525,7 +525,7 @@ pill-hub cmd sandbox_provider.add \
         <dl class="sb-out">
 <div><dt>Command times</dt><dd>Through a plugin, each command starts a new process and opens new connections from Warsaw. That says little about the provider, so no exec column is shown.</dd></div>
 <div><dt>blaxel.ai wake</dt><dd>Our account cannot archive a sandbox, which Blaxel turns on by request, so we could not validate what we timed.</dd></div>
-<div><dt>Earlier cloud runs</dt><dd>We first timed the plugins from Dubai at mixed sizes, then from Warsaw with 2 vCPU and 4 GB, and boat.dev through the hub. The run of 1 January 2027 replaces them all, so no cloud time mixes two days.</dd></div>
+<div><dt>Earlier cloud runs</dt><dd>We first timed the plugins from Dubai at mixed sizes, then from Warsaw with 2 vCPU and 4 GB, and boat.dev through the hub. The run of 1 January 2027 replaces them all, so no cloud time mixes two days.</dd></div>
 <div><dt>Runs that queued</dt><dd>Four hub runs waited or were stopped because our own servers were full. They measure our load, not a start.</dd></div>
 <div><dt>Warm-ups</dt><dd>One start per provider came first and is not counted. morph.so also makes a base for each new size, which took about 24 s before the run.</dd></div>
         </dl>

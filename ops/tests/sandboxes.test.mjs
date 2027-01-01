@@ -257,6 +257,9 @@ test('the films are the polished V2 cuts, routing first, and the words beside ea
   // the wrong plan for instabox.sh, so it must never come back.
   const cuts = {'failover.mp4': '8f77bfcb142c4ad1e23d4631de238b70caa8666504681e58c426b6fbc621f289', 'failover-tall.mp4': '4e3f61c3e98661c7998ac5dd46e8b4490c435417dd011b1392fb70bf5e3b7116', 'starts.mp4': 'a5ce93df3d7db7a69461de853a004b44702eb10d181cd56347cce2cb2e280b17', 'starts-tall.mp4': 'e2ce256352c65d97fed4bee16ceb6ef8dc13f00450a6f4f847b24305efacb751'};
   for (const [f, want] of Object.entries(cuts)) assert.equal(sha(`public/assets/sandboxes/${f}`), want, f);
+  // The starts film opens on nine full bars. As a still they say that nine providers are equal, so its picture is its results instead.
+  const results = {'starts.webp': '52990b91aceeeb4898a07c957dbfa11611c801c139c3dbe48674add485ba047f', 'starts-tall.webp': '722142521e11de4e066d147157a589ba7e1024efd1cc01893531920314f2350c'};
+  for (const [f, want] of Object.entries(results)) assert.equal(sha(`public/assets/sandboxes/${f}`), want, f);
   assert.deepEqual(readdirSync(join(root, 'public/assets/sandboxes')).sort(), D.films.flatMap(({id}) => ['-tall.mp4', '-tall.webp', '.mp4', '.webp'].map(end => id + end)).sort());
   const action = part('in-action'), says = plain(action);
   // Each can be played without script, asks for nothing until then, and makes no sound by itself.

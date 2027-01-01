@@ -82,7 +82,7 @@
 .running>.sb-lane i:last-child{width:max(var(--h),calc(var(--m)*var(--p,0)*100%))}
 .running .sb-took>span{opacity:0}
 /* Each figure stands where its value falls: the first and the last inside the ends, the rest centred. */
-.sb-axis{position:relative;height:1.3em;margin-top:12px;font:500 var(--micro)/1.3 var(--mono);letter-spacing:-.03em}
+.sb-axis{position:relative;height:1.3em;margin-top:12px;font:500 var(--micro)/1.3 var(--mono);letter-spacing:-.03em;word-spacing:-.32em}
 .sb-axis span{position:absolute;left:calc(var(--at)*100%);translate:-50%}
 .sb-axis span:first-child{translate:0}
 .sb-axis span:last-child{translate:-100%;white-space:nowrap}
@@ -101,8 +101,10 @@
 .sb-plug b.sb-num{font-size:var(--base)}
 .sb-plug small{font-variant-numeric:tabular-nums}
 .sb-t.sb-plug :is(th,td){padding-block:11px}
-/* Beside its notes the plate is taller than the table, so the rows share the height. */
-@media(min-width:1100px){.sb-t.sb-plug tbody :is(th,td){padding-block:14px}.sb-plug{flex:1}}
+/* Beside its notes the plate is taller than the table, so the rows share the height, and the medians are as large as the page's other figures in a row. */
+@media(min-width:1100px){.sb-t.sb-plug tbody :is(th,td){padding-block:12px}.sb-plug{flex:1}.sb-plug b.sb-num{font-size:var(--h3);line-height:1.1;letter-spacing:-.06em}
+  /* Its second line stands in the room below it, so its row is no taller than the rest. */
+  .sb-plug .sb-q+small{margin-bottom:-1.35em}}
 /* What has to be read with the times stands beside them, under what was timed. The table is as tall as both. */
 #plugins,.sb-show{grid-template-rows:auto 1fr}
 #plugins .sb-plate{grid-area:1/2/span 2}
@@ -113,6 +115,8 @@
 /* Figures stand on the right of their column, so their points line up. */
 .sb-plug tr>:nth-child(n+3):not(:last-child){text-align:right}
 .sb-plug tr>:nth-child(5){padding-left:clamp(14px,2.4vw,40px)}
+/* One reason is longer than any time. On two lines it leaves the column as wide as its figures. */
+@media(min-width:700px){.sb-plug .sb-q+small{max-width:8.5em;margin-left:auto;text-wrap:balance}}
 .sb .sb-plug .sb-un td{color:var(--dim);text-align:left}
 .sb-un th{color:var(--dim)}
 
@@ -132,6 +136,8 @@
 .sb-gpu{white-space:nowrap}
 .sb-yes{width:22px;height:22px;stroke-width:2.6;color:var(--fg)}
 .sb-no{display:block;width:12px;height:2.6px;margin-left:5px;border-radius:9px;background:var(--mid);opacity:.7}
+/* Under ticks a dash is centred on them. In a column of words or prices it starts where they do. */
+.sb-gpus .sb-no,.sb-caps td:is([data-l=GPUs],[data-l=macOS]) .sb-no{margin-left:0}
 .sb-caps th button{display:inline-flex;align-items:flex-end;gap:6px;margin:-10px -8px;padding:10px 8px;border-radius:10px;font-weight:inherit;color:inherit;text-align:inherit}
 .sb-caps th button svg{flex:none;width:14px;height:14px;margin-bottom:3px;stroke-width:2.4;opacity:0;transition:transform .2s,opacity .2s}
 .sb-caps th[aria-sort] button{color:var(--fg);font-weight:600}
@@ -209,6 +215,7 @@
 .sb-det summary{font-size:1em;font-weight:600}
 .sb-idle,.sb-ran{margin:4px 0 0}
 .sb-det .sb-note{margin-top:14px}
+.sb-unit{white-space:nowrap}
 .sb-t.sb-ran code{font-size:max(13px,.94em);color:var(--reading)}
 
 /* A film stands where a test's results stand, with its words on the left. Both films are on the brand's Paper, which is close to the page in the light
@@ -223,8 +230,8 @@
 .sb-frame video::-webkit-media-controls-panel{filter:invert(1)}
 .sb-frame.tall video{aspect-ratio:1080/1552;object-fit:cover;object-position:50% 67.4%}
 .sb-film figcaption{margin-top:14px;max-width:46em;font-size:var(--small);line-height:1.45;color:var(--reading);text-wrap:pretty}
-/* All of the picture is the button. Its mark stands in the corner both films leave bare as they open: at the top right, where the first bar begins at a
-   fifth of the height, and below the last line of the upright cut. It is sized by the film, so it stays clear of both at any width. */
+/* All of the picture is the button. Its mark stands in the corner both pictures leave bare: at the top right, where the first bar begins at a fifth of
+   the height, and below the last line of the upright cut. It is sized by the film, so it stays clear of both at any width. */
 .sb-play{position:absolute;inset:var(--mat);display:flex;align-items:flex-start;justify-content:flex-end;width:auto;padding:clamp(7px,3cqw - 6px,26px);border-radius:var(--in)}
 .sb-play>span{display:flex;align-items:center;gap:.45em;min-height:clamp(34px,6.2cqw,54px);padding:0 1.15em 0 .85em;border-radius:999px;background:#121311;color:#f4f4f1;font-size:var(--small);font-weight:600;transition:transform .18s}
 .sb-play svg{width:1.4em;height:1.4em;fill:currentColor;stroke-width:1.6}
@@ -313,6 +320,7 @@
   .sb-caps .sb-none{display:none}
   /* What it has, then what it is, then its size and price on a line of their own. */
   .sb-caps tbody td:has(span:not(.vh)){order:1}
+  .sb-caps tbody td:is([data-l=Threads],[data-l=GPUs]):has(span:not(.vh)){grid-column:1}
   .sb .sb-caps tbody td:nth-last-child(-n+2){order:2}
   .sb-caps tbody td:nth-last-child(2){grid-column:1}
   .sb-caps .sb-yes{width:18px;height:18px}
