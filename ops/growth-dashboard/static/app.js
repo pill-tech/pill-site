@@ -18,7 +18,7 @@
   // Whose days a store counts in, where it is known. The page's own are UTC.
   var STORE_DAYS = { app_store: "PT", google_play: "PT", fdroid: "UTC" };
   // What each step of the funnel counts: six counts of different things, never shares of one.
-  var UNITS = { Discovery: "clicks + views", Website: "visitor-days", Intent: "copies + clicks", Downloads: "daily uniques", "Active fleet": "monthly", Remote: "monthly" };
+  var UNITS = { Discovery: "clicks + views", Website: "visitor-days", Intent: "copies + clicks", Downloads: "daily uniques", Remote: "monthly" };
   // What the chart draws, as the Growth View names it. level: a count as of each day, whose change is
   // its net, never a sum.
   var METRICS = {
@@ -219,11 +219,11 @@
     $("empty").hidden = !d.empty;
     renderTiles(d);
     renderCanvas(d);
-    renderFunnel("snap-funnel", d.funnel, false);
+    renderFunnel("snap-funnel", d, false);
     renderMix(d);
     renderApps(d);
     renderDownloads(m.downloads, m.fleet);
-    renderFunnel("funnel", d.funnel, true);
+    renderFunnel("funnel", d, true);
     renderWebsite(m.website);
     renderActions(m.website.funnel_actions);
     renderConfirmed(d);
@@ -399,7 +399,7 @@
     // Today leads with today's hubs: of the month's, those and the rest.
     if (d.days !== "today") return [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, "")];
     if (!d.synced_today) return ["Not synced today", count(m.lead, " confirmed")];
-    return [count(m.now, " confirmed"), m.now.active_day === d.window.end ? part(m.now, "inactive") : "", count(m.before, "")];
+    return [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, "")];
   }
 
   function tileSub(k, d) {
@@ -835,15 +835,15 @@
   }
 
   var STEPS = { Downloads: "Desktop downloads", "Active fleet": "Confirmed installs", Remote: "Remote hubs" };
-  function renderFunnel(id, steps, details) {
-    var list = clear($(id));
+  function renderFunnel(id, d, details) {
+    var list = clear($(id)), steps = d.funnel;
     var max = Math.max.apply(null, steps.map(function (s) { return s.value || 0; }).concat([1]));
     steps.forEach(function (s) {
       list.appendChild(el("li", null,
         el("span", { class: "stage" }, el("b", null, STEPS[s.stage] || s.stage), details ? el("span", null, parts([s.detail])) : null),
         track((s.value || 0) / max),
         el("span", { class: "n" }, num(s.value)),
-        details ? null : el("span", { class: "unit" }, UNITS[s.stage])));
+        details ? null : el("span", { class: "unit" }, s.stage === "Active fleet" ? inMonth(installMonths(d).lead, true) : UNITS[s.stage])));
     });
   }
 
@@ -1011,7 +1011,7 @@
     renderSplit("confirmed-now", [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
       ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
     table("months", ["Month", "Confirmed", "Active", "Inactive", "Avg/d"], d.metrics.fleet.months.map(function (x) {
-      return [[monthName(x.period), el("small", null, "to " + shortDay(x.period_end))], num(x.total),
+      return [[monthName(x.period), x.complete ? null : el("small", null, " so far")], num(x.total),
         [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
     }));
   }
@@ -1025,7 +1025,8 @@
       return [c, g("dau"), g("wau"), g("mau"), num(f.dau_avg && f.dau_avg[c])];
     });
     if (names.length > 1) rows.push([el("b", null, "Total"), num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)]);
-    table("fleet", ["Channel", "Daily", "Weekly", "Monthly", "Avg/d"], rows);
+    // The month by its name: a new one has fewer hubs than the week it starts in.
+    table("fleet", ["Channel", "Daily", "Weekly", inMonth(f.confirmed).replace("in ", ""), "Avg/d"], rows);
     $("adoption-date").textContent = f.version_adoption_day ? longDay(f.version_adoption_day) + (f.version_adoption_day === today ? " so far" : "") : "";
     table("adoption", ["Version", "Channel", "Hubs"], f.version_adoption.map(function (v) {
       return [v.version, v.channel, num(v.installs)];
@@ -1040,7 +1041,7 @@
     ]);
     // A remote hub keeps its hash from month to month: these never start over.
     var ever = r.confirmed_all_time;
-    renderSplit("relay-ever", [["Total", ever.total, ever.since ? "since " + longDay(ever.since) : "all-time"],
+    renderSplit("relay-ever", [["All-time", ever.total, ever.since ? "since " + longDay(ever.since) : ""],
       ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]);
     var total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
     bars("intensity", (r.intensity || []).map(function (x) {

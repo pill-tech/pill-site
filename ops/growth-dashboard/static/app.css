@@ -282,6 +282,10 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .mix .key[data-b], .share > [data-b] { background: var(--muted); }
 .share { grid-column: 1 / -1; display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(var(--ink-rgb), 0.07); }
 .share > span { min-width: 3px; background: var(--text); }
+/* Who is no longer active: a tone of its own between the ink and the card, 3:1 or more from both in Dark and in
+   Light. The second ink alone is too near the first on Paper. */
+.mix[data-n="3"] :is(.key, .share > span)[data-b] { background: color-mix(in srgb, var(--muted) 72%, var(--surface)); }
+.cols > :is(.mix[data-n="3"], #relay-facts) { padding-top: 5px; } /* beside a table: names on the line of its own */
 
 /* Tables --------------------------------------------------------------------------------- */
 .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -296,11 +300,14 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .tbl .dim, .tbl .dim td { color: var(--muted); }
 .tbl td small { display: block; font-size: 12px; color: var(--muted); }
 .tbl .bar-cell { width: 28%; }
+#months td { vertical-align: baseline; } /* a day under a figure leaves the row on one line */
+#months td:first-child small { display: inline; white-space: nowrap; } /* a month still running says so */
 
 /* Facts: a figure under its name, parted by room alone. */
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
 .facts-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 5px; }
 .facts-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#relay-facts { column-gap: 12px; }
 #clicks { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 36px; } /* on the columns of the card under it */
 .facts div { min-width: 0; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 2px; } /* a wrapped label never pushes its value below the row */
 .facts dt { font-size: 13px; line-height: 1.35; color: var(--muted); }
@@ -368,7 +375,7 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
   /* Three figures side by side: long ones smaller, so none runs into the next. */
   .mix[data-n="3"] { column-gap: 12px; }
   .mix[data-n="3"] .k-val[data-long] { font-size: 16px; }
-  .grid2, .cols-3 { grid-template-columns: 1fr; }
+  .grid2, .cols-3, .cols[data-wide] { grid-template-columns: 1fr; }
   .heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pulse { grid-template-columns: 1fr 1.1fr 1.05fr 1.4fr 1.55fr; }
   .beat .k-sub { font-size: 11px; line-height: 16px; }

@@ -193,7 +193,7 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
 
   <div class="place" role="tabpanel" id="p-fleet" aria-labelledby="t-fleet" hidden>
     <section class="card" id="confirmed" aria-labelledby="confirmed-h">
-      <header class="card-h"><h2 id="confirmed-h">Confirmed installs <small>update checker</small></h2><span class="stat">Calendar month</span></header>
+      <header class="card-h"><h2 id="confirmed-h">Confirmed installs <small>update checker</small></h2><span class="stat">Resets monthly</span></header>
       <div class="cols">
         <div class="mix" data-n="3" id="confirmed-now"></div>
         <table class="tbl" id="months"></table>
@@ -225,10 +225,9 @@ python3 -I ops/growth/growth.py sync-from-r2</code></pre>
 
     <section class="card" aria-labelledby="relay-h">
       <header class="card-h"><h2 id="relay-h">Remote hubs <small>pill.link</small></h2></header>
-      <dl class="facts" id="relay-facts"></dl>
-      <div>
-        <div class="subh"><h3>Confirmed remote hubs, all-time</h3></div>
-        <div class="mix" data-n="3" id="relay-ever"></div>
+      <div class="cols" data-wide>
+        <div class="mix" data-n="3" id="relay-ever" role="group" aria-label="Remote hubs, all-time"></div>
+        <dl class="facts" id="relay-facts"></dl>
       </div>
       <div><div class="subh"><h3>Heartbeat intensity</h3></div><ol class="bars" id="intensity"></ol></div>
       <p class="caption" id="relay-note" hidden>Excl. tagged pre-release and dev hubs · Untagged history counted until upgrade · Tunnels per pair in All scope</p>

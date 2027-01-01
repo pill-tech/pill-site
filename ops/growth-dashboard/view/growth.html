@@ -781,6 +781,17 @@
       background: var(--u-text-2);
     }
 
+    /* Who is no longer active: a tone of its own between the ink and the card, 3:1 or more from both in
+       Dark and in Light. The second ink alone is too near the first on Paper. */
+    .gr-mix[data-n="3"] :is(.gr-key, .gr-share > span)[data-b] {
+      background: color-mix(in srgb, var(--u-text-2) 72%, var(--u-panel));
+    }
+
+    /* Beside a table or facts: its names on the line of theirs. */
+    .gr-cols > .gr-mix[data-n="3"] {
+      padding-top: 5px;
+    }
+
     /* Tables: the kit's, set closer, their words on the card's own edges. The first column's head
        is the table's name, so they stay tables on a phone, where the kit would drop it. */
     html[data-frame] .gr-tbl.u-table {
@@ -877,6 +888,24 @@
       color: var(--u-text-2);
     }
 
+    /* A month is one line, its figures on the line of its name. A day under one of them has its own room. */
+    html[data-frame] #gr-months td {
+      padding-block: 6px 7px;
+      vertical-align: baseline;
+    }
+
+    html[data-frame="phone"] #gr-months td {
+      padding-block: 8px 9px;
+    }
+
+    /* One still running says so, beside its name. */
+    .gr-month > small {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--u-text-2);
+      white-space: nowrap;
+    }
+
     .gr-tbl.u-table tr[data-apart] > td {
       color: var(--u-text-2);
     }
@@ -930,6 +959,11 @@
     .gr-cols > .gr-facts {
       padding-top: 5px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gr-cols > #gr-relay-facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 12px;
     }
 
     .gr-fact {
@@ -1282,7 +1316,8 @@
       .gr-cols {
         grid-template-columns: minmax(0, 1fr);
       }
-      .gr-facts {
+      .gr-facts,
+      .gr-cols > #gr-relay-facts {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px 16px;
       }
@@ -1409,8 +1444,16 @@
       #gr-ret-mode > button {
         font-size: 13px;
       }
+      /* A whole 100.0% inside its cell, down to the narrowest phone. */
       .gr-heat :is(th, td) {
-        padding-inline: 6px;
+        padding-inline: 3px;
+      }
+      .gr-heat td {
+        font-size: 11px;
+        letter-spacing: -0.02em;
+      }
+      .gr-heat th:nth-child(2) {
+        width: 14%;
       }
       .gr-heat [data-void] {
         display: none;
@@ -1697,7 +1740,7 @@
         <section class="gr-card u-panel" id="gr-confirmed" aria-labelledby="gr-confirmed-h">
           <header class="gr-card-h">
             <h2 id="gr-confirmed-h">Confirmed installs <small>update checker</small></h2>
-            <span class="gr-stat">Calendar month</span>
+            <span class="gr-stat">Resets monthly</span>
           </header>
           <div class="gr-cols">
             <div class="gr-mix" data-n="3" id="gr-confirmed-now"></div>
@@ -1738,10 +1781,9 @@
             <h2 id="gr-relay-h">Remote hubs <small>pill.link</small></h2>
             <span class="gr-stat" id="gr-relay-note" hidden><span class="gr-parts"><span>Excl. tagged dev/Redpill</span><span><i> · </i>Tunnels per pair in All</span></span></span>
           </header>
-          <dl class="gr-facts" id="gr-relay-facts"></dl>
-          <div id="gr-relay-ever-wrap">
-            <div class="gr-subh"><h3>Confirmed remote hubs, all-time</h3></div>
-            <div class="gr-mix" data-n="3" id="gr-relay-ever"></div>
+          <div class="gr-cols" data-wide>
+            <div class="gr-mix" data-n="3" id="gr-relay-ever" role="group" aria-label="Remote hubs, all-time"></div>
+            <dl class="gr-facts" id="gr-relay-facts"></dl>
           </div>
           <div>
             <div class="gr-subh"><h3>Heartbeat intensity</h3></div>
@@ -1827,7 +1869,7 @@
       // Whose days a store counts in, where it is known. The page's own are UTC.
       const STORE_DAYS = { app_store: "PT", google_play: "PT", fdroid: "UTC" };
       // What each step of the funnel counts: six counts of different things, never shares of one.
-      const UNITS = { Discovery: "clicks + views", Website: "visitor-days", Intent: "copies + clicks", Downloads: "daily uniques", "Active fleet": "monthly", Remote: "monthly" };
+      const UNITS = { Discovery: "clicks + views", Website: "visitor-days", Intent: "copies + clicks", Downloads: "daily uniques", Remote: "monthly" };
 
       // What the chart draws. `level`: a count as of each day, whose change is its net, never a sum.
       const METRICS = {
@@ -2278,7 +2320,7 @@
         // Today leads with today's hubs: of the month's, those and the rest.
         if (d.days !== "today") return [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, "")];
         if (!d.synced_today) return ["Not synced today", count(m.lead, " confirmed")];
-        return [count(m.now, " confirmed"), m.now.active_day === d.window.end ? part(m.now, "inactive") : "", count(m.before, "")];
+        return [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, "")];
       }
 
       function tileSub(k, d) {
@@ -2674,8 +2716,10 @@
         return el("span", { class: "gr-track", "aria-hidden": "true" }, w > 0 ? fill : null);
       }
 
-      function renderFunnel(id, steps, full) {
+      function renderFunnel(id, d, full) {
         const list = clear($(id));
+        const steps = d.funnel;
+        const m = installMonths(d);
         const max = Math.max.apply(null, (steps || []).map(function (s) { return s.value || 0; }).concat([1]));
         (steps || []).forEach(function (s) {
           const name = s.stage === "Downloads" ? "Desktop downloads" : s.stage === "Active fleet" ? "Confirmed installs" : s.stage === "Remote" ? "Remote hubs" : s.stage;
@@ -2683,7 +2727,7 @@
             el("span", { class: "gr-bar-lbl" }, name, full ? el("small", null, parts([s.detail])) : null),
             track((s.value || 0) / max),
             el("span", { class: "gr-bar-val" }, num(s.value)),
-            full ? null : el("span", { class: "gr-bar-unit" }, UNITS[s.stage])));
+            full ? null : el("span", { class: "gr-bar-unit" }, s.stage === "Active fleet" ? m && inMonth(m.lead, true) : UNITS[s.stage])));
         });
       }
 
@@ -2873,9 +2917,9 @@
         renderSplit("gr-confirmed-now", [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
           ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
         renderTable("gr-months",
-          [{ label: "Month", cls: "gr-store" }, { label: "Confirmed", num: true }, { label: "Active", num: true }, { label: "Inactive", num: true }, { label: "Avg/d", num: true }],
+          [{ label: "Month", cls: "gr-month" }, { label: "Confirmed", num: true }, { label: "Active", num: true }, { label: "Inactive", num: true }, { label: "Avg/d", num: true }],
           monthsOf(d).map(function (x) {
-            return [[monthName(x.period), el("small", null, "to " + shortDay(x.period_end))], num(x.total),
+            return [[monthName(x.period), x.complete ? null : el("small", null, " so far")], num(x.total),
               [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
           }));
       }
@@ -2889,11 +2933,13 @@
           return [c, g("dau"), g("wau"), g("mau"), num(f.dau_avg && f.dau_avg[c])];
         });
         if (names.length > 1) rows.push({ total: true, cells: ["Total", num(f.dau_total), num(f.wau_total), num(f.mau_total), num(f.dau_avg_total)] });
+        // The month by its name: a new one has fewer hubs than the week it starts in.
+        const month = f.confirmed ? inMonth(f.confirmed).replace("in ", "") : "Monthly";
         renderTable("gr-fleet",
-          [{ label: "Channel" }, { label: "Daily", num: true }, { label: "Weekly", num: true }, { label: "Monthly", num: true }, { label: "Avg/d", num: true }], rows);
+          [{ label: "Channel" }, { label: "Daily", num: true }, { label: "Weekly", num: true }, { label: month, num: true }, { label: "Avg/d", num: true }], rows);
 
         $("gr-adoption-date").textContent = f.version_adoption_day
-          ? longDay(f.version_adoption_day) + (f.version_adoption_day === d.today ? " · so far" : "") : "";
+          ? longDay(f.version_adoption_day) + (f.version_adoption_day === d.today ? " so far" : "") : "";
         renderTable("gr-adoption",
           [{ label: "Version", mono: true }, { label: "Channel" }, { label: "Hubs", num: true }],
           (f.version_adoption || []).map(function (v) { return [v.version, v.channel, num(v.installs)]; }));
@@ -2906,8 +2952,8 @@
         ]);
         // A remote hub keeps its hash from month to month: these never start over.
         const ever = r.confirmed_all_time;
-        $("gr-relay-ever-wrap").hidden = !ever;
-        if (ever) renderSplit("gr-relay-ever", [["Total", ever.total, ever.since ? "since " + longDay(ever.since) : "all-time"],
+        $("gr-relay-ever").hidden = !ever;
+        if (ever) renderSplit("gr-relay-ever", [["All-time", ever.total, ever.since ? "since " + longDay(ever.since) : ""],
           ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]);
         const total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
         renderBars("gr-intensity", (r.intensity || []).map(function (x) {
@@ -3103,11 +3149,11 @@
         $("gr-relay-note").hidden = d.scope !== "public";
         renderTiles(d);
         renderCanvas(d);
-        renderFunnel("gr-snap-funnel", d.funnel, false);
+        renderFunnel("gr-snap-funnel", d, false);
         renderMix(d);
         renderApps(d);
         renderDownloads(m.downloads, m.fleet);
-        renderFunnel("gr-funnel", d.funnel, true);
+        renderFunnel("gr-funnel", d, true);
         renderWebsite(m.website);
         renderConfirmed(d);
         renderFleet(m.fleet, d);

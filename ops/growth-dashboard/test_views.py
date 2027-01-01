@@ -270,8 +270,12 @@ class TestGrowthView(Base):
             self.assertEqual(got[0], got[1], name)
         # Every step of the funnel names its own unit, and none is a share of the one before.
         o = server.overview(self.cfg(), "30", "public")
+        # Confirmed installs' is the month they are of, in the headline's own words.
         for step in o["funnel"]:
-            self.assertRegex(view, r"UNITS = \{.*" + step["stage"] + r'"?: "')
+            if step["stage"] != "Active fleet":
+                self.assertRegex(view, r"UNITS = \{.*" + step["stage"] + r'"?: "')
+        for page in (view, app):
+            self.assertRegex(page, r's\.stage === "Active fleet" \? [^:]*inMonth\([^:]*lead, true\) : UNITS\[')
         for name, page in self.pages.items():
             self.assertNotIn("vs step before", page, name)
             self.assertNotIn("complete to ", page, name)
@@ -308,12 +312,12 @@ class TestGrowthView(Base):
             self.assertLessEqual(set(re.findall(r"\bever\.(\w+)", relay)), ever, name)
             said[name] = [re.findall(r'"([^"]*)"', re.sub(r"(gr-|u-)", "", t))
                           for t in (sub[sub.index("function inMonth"):sub.index("function monthSub")],)]
-            said[name].append(re.findall(r'\["(Confirmed|Active|Inactive|Total)", ([\w.]+)', card + relay))
+            said[name].append(re.findall(r'\["(Confirmed|Active|Inactive|All-time)", ([\w.]+)', card + relay))
         self.assertEqual(said["view/growth.html"], said["static/app.js"])
         for page in ("view/growth.html", "static/index.html"):
             text = self.pages[page]
             self.assertIn("Confirmed installs <small>update checker</small>", text, page)
-            self.assertIn("<h3>Confirmed remote hubs, all-time</h3>", text, page)
+            self.assertIn('role="group" aria-label="Remote hubs, all-time"', text, page)
 
     def test_the_view_keeps_to_kit_2(self):
         page = self.pages["view/growth.html"]

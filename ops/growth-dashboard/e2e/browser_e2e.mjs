@@ -429,7 +429,7 @@ const tiles = (page) => page.evaluate(() => Object.fromEntries([...document.quer
   const st = await rows("stores");
   check("mobile: a row for each store, one nobody read is a dash", st.length === 7 && st[0] === "App StoreiOS · 30/30 PT days · first-time||106|30|160|8 Dec" && st[1] === "Google PlayAndroid · 28/30 PT days · first-time||56|—|112|6 Dec2d behind" &&
     st[2] === "F-DroidAndroid · 14/30 UTC days · may include updates · not in total||154|—|—|8 Dec" && st.slice(3).every((r) => r.endsWith("|Awaiting sync")), st);
-  check("funnel: six counts of six things, no share of one another", (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel .unit")].map((n) => n.textContent).join("|"))) === "clicks + views|visitor-days|copies + clicks|daily uniques|monthly|monthly" && !/[%×]/.test((await txt("funnel")) + (await txt("snap-funnel"))), [await txt("funnel"), await txt("snap-funnel")]);
+  check("funnel: six counts of six things, no share of one another", (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel .unit")].map((n) => n.textContent).join("|"))) === "clicks + views|visitor-days|copies + clicks|daily uniques|in Dec so far|monthly" && !/[%×]/.test((await txt("funnel")) + (await txt("snap-funnel"))), [await txt("funnel"), await txt("snap-funnel")]);
   check("confirmed installs: the month's, active and inactive, the month before beside it", k1.installs === "12|in Dec so far|6 active on 2 Dec · 6 inactive · 10 in Nov", k1.installs);
   check("mobile: store clicks stand apart, in no download figure", (await facts("clicks")).join() === "App Store /dl/ios|57,F-Droid footer|13,Xiaomi GetApps footer|2" && (await txt("clicks-total")) === "72 clicks · not in total" && k1.intent.includes("12 desktop /dl · "), [await facts("clicks"), k1.intent]);
   await page.screenshot({ path: path.join(OUT, "downloads-light-1440.png"), fullPage: true });
@@ -564,19 +564,21 @@ for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 390], ["
   const name = `rollover ${theme} ${width}`, shot = (what) => page.screenshot({ path: path.join(OUT, `rollover-${what}-${theme}-${width}.png`), fullPage: true });
   const live = (await tiles(page)).installs;
   check(`${name}: December leads, January beside it`, live === "32|in Dec 2026|5 active · 27 inactive · 3 in Jan so far", live);
-  check(`${name}: the funnel has the same figure`, (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel li")].map((n) => n.querySelector(".stage").textContent + " " + n.querySelector(".n").textContent))).includes("Confirmed installs 32"));
+  check(`${name}: the funnel has the same figure`, (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel li")].map((n) => n.querySelector(".stage").textContent + " " + n.querySelector(".n").textContent + " " + n.querySelector(".unit").textContent))).includes("Confirmed installs 32 in Dec"));
   checkLayout(`${name} overview`, [width], await layout(page), "overview");
   await shot("overview");
   await page.click('[data-tab="fleet"]');
-  check(`${name}: both months in the table, no average without a full day`, (await rows("months")) === "Jan 2027to 1 Jan|3|3|0|—,Dec 2026to 31 Dec|32|5|27|7.7", await rows("months"));
+  check(`${name}: both months in the table, no average without a full day`, (await rows("months")) === "Jan 2027 so far|3|3|0|—,Dec 2026|32|5|27|7.7", await rows("months"));
+  // Three hubs in the month, fifteen in the week it starts in: the column says which month.
+  check(`${name}: the hubs of a month not a day old are under its name`, (await page.evaluate(() => [...document.querySelectorAll("#fleet th")].map((n) => n.textContent).join("|"))) === "Channel|Daily|Weekly|Jan so far|Avg/d" && (await rows("fleet")) === "stable|3|15|3|7.7", await rows("fleet"));
   check(`${name}: active and inactive, and the day that tells them apart`, (await split("confirmed-now")) === "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec", await split("confirmed-now"));
-  check(`${name}: remote hubs of all time do not start over`, (await split("relay-ever")) === "Total|14|since 25 Dec 2026,Active|9|last 7 days,Inactive|5|over 7 days", await split("relay-ever"));
+  check(`${name}: remote hubs of all time do not start over`, (await split("relay-ever")) === "All-time|14|since 25 Dec 2026,Active|9|last 7 days,Inactive|5|over 7 days", await split("relay-ever"));
   checkLayout(`${name} fleet`, [width], await layout(page), "fleet");
   await shot("fleet");
   await page.click('[data-tab="overview"]');
   await overview(page, "today");
   const today = (await tiles(page)).installs;
-  check(`${name}: Today leads with today's hubs, both months under them`, today === "3|yesterday 5|3 confirmed in Jan so far · 0 inactive · 32 in Dec", today);
+  check(`${name}: Today leads with today's hubs, both months under them`, today === "3|yesterday 5|3 confirmed in Jan so far · 32 in Dec", today);
   await shot("today");
   clean(name, log);
   await page.close();
