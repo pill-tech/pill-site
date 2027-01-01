@@ -139,6 +139,8 @@ test('the three speed tests stay apart, and the cloud plugins are listed, never 
   // Where it was run from, who that may favour, and what is not the provider's doing stand beside the times.
   assert.match(plain(tests[2]), /called from Warsaw Listed A to Z\. This is not a ranking\. At least four of the nine ran their sandboxes in the US.*ran in a boat\.dev sandbox, which may favour boat\.dev/);
   for (const w of ['looks for a finished start every 2 s, the others every 1 s', 'Its only size with 2 vCPU has 8 GB', 'a 4 GB template we built', 'No other fell by more than 0.16 s',
+    // A place is one sandbox's, and two providers' changed between the run and the check after it.
+    'Where one warm-up sandbox per provider reached the internet from, not all ten runs', 'in a later check modal.com’s was in Chicago and instabox.sh’s in France',
     // Never instabox.sh's times without these beside them, nor a cause we do not know.
     'Its API is the furthest from Warsaw: 191 ms to connect, against 1 to 119 ms for the others', 'we cannot explain the rest', 'It ran on its Free plan, on 1 January']) assert.ok(plain(tests[2]).includes(w), w);
   // The cloud rows of the earlier tests are withdrawn: no cloud provider stands in the hub's chart, nor a time from Dubai anywhere.
