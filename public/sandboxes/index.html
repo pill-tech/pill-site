@@ -26,7 +26,7 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=baaceb56">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/sandboxes.css?v=d4819b0a">
+<link rel="stylesheet" href="/assets/sandboxes.css?v=3713b0e6">
 <script defer src="/assets/sandboxes.js?v=a7bdaa3c"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -227,14 +227,15 @@
     <div class="sb-test" id="plugins">
       <div class="sb-say">
         <h3>Cloud plugins, called from Warsaw</h3>
-        <p>Listed A to Z. This is not a ranking. At least four of the nine ran their sandboxes in the US, so distance is part of each time. The test itself ran in a boat.dev sandbox, which may favour boat.dev.</p>
+        <p>Listed A to Z. This is not a ranking. Five of the nine had their sandbox in the US when we looked, so distance is part of each time. The test itself ran in a boat.dev sandbox, which may favour boat.dev.</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd><code translate="no">create</code> is called, or <code translate="no">resume</code> for a wake</dd></div>
           <div><dt>Clock stops</dt><dd><code translate="no">echo ok</code> returns</dd></div>
           <div><dt>Runner</dt><dd>A boat.dev sandbox, 4c/8G, on OVH’s network</dd></div>
-          <div><dt>Size</dt><dd>2 vCPU and 4 GB, but 8 GB at boxd.sh</dd></div>
+          <div><dt>Size</dt><dd>4 vCPU and 8 GB, but 16 GB at boxd.sh</dd></div>
           <div><dt>Sample</dt><dd>10 cold starts and 10 wakes each</dd></div>
-          <div><dt>Dates</dt><dd>30 Dec 2026, but instabox.sh on 1 Jan 2027</dd></div>
+          <div><dt>Date</dt><dd>1 Jan 2027, 10:22 to 10:51 UTC</dd></div>
+          <div><dt>Accounts</dt><dd>On paid terms at all nine</dd></div>
           <div><dt>Shown</dt><dd>Median, then fastest to slowest</dd></div>
         </dl>
       </div>
@@ -242,23 +243,23 @@
 <table class="sb-t sb-plug" role="table"><caption class="vh">Cold start and wake of each cloud plugin: the median, then fastest to slowest</caption>
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Provider</th><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader">Cold start</th><th scope="col" role="columnheader">Wake</th><th scope="col" role="columnheader">Location</th></tr></thead>
 <tbody role="rowgroup">
-<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.37 s</b><small>2.11 to 3.12</small></td><td role="cell" data-l="Wake"><span class="sb-q">Not validated</span><small>Tested tier cannot archive</small></td><td role="cell" data-l="Location">Portland, US</td></tr>
-<tr role="row"><th scope="row" role="rowheader">boat.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.79 s</b><small>2.71 to 3.21</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.74 s</b><small>0.63 to 0.84</small></td><td role="cell" data-l="Location">France</td></tr>
-<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Size">2c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">0.57 s</b><small>0.50 to 0.79</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.38 s</b><small>0.30 to 1.66</small></td><td role="cell" data-l="Location">Frankfurt, DE</td></tr>
-<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.37 s</b><small>2.18 to 2.84</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.40 s</b><small>1.22 to 1.72</small></td><td role="cell" data-l="Location">Not known</td></tr>
-<tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">1.13 s</b><small>1.10 to 1.19</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.89 s</b><small>0.74 to 1.00</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
-<tr role="row"><th scope="row" role="rowheader">instabox.sh<small>1 Jan 2027</small></th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">9.40 s</b><small>5.88 to 13.38</small></td><td role="cell" data-l="Wake"><b class="sb-num">10.52 s</b><small>7.58 to 11.17</small></td><td role="cell" data-l="Location">Frankfurt, DE</td></tr>
-<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">6.26 s</b><small>4.53 to 11.53</small></td><td role="cell" data-l="Wake"><span class="sb-q">No wake</span></td><td role="cell" data-l="Location">Amsterdam, NL</td></tr>
-<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.09 s</b><small>1.96 to 3.34</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.74 s</b><small>1.51 to 1.91</small></td><td role="cell" data-l="Location">Chicago, US</td></tr>
-<tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.71 s</b><small>2.32 to 3.10</small></td><td role="cell" data-l="Wake"><b class="sb-num">2.61 s</b><small>2.55 to 2.94</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.61 s</b><small>2.07 to 3.26</small></td><td role="cell" data-l="Wake"><span class="sb-q">Not validated</span><small>Our account cannot archive</small></td><td role="cell" data-l="Location">Portland, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boat.dev</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.87 s</b><small>2.82 to 3.09</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.70 s</b><small>0.56 to 0.86</small></td><td role="cell" data-l="Location">France</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Size">4c/16G</td><td role="cell" data-l="Cold start"><b class="sb-num">0.54 s</b><small>0.47 to 0.65</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.34 s</b><small>0.28 to 0.46</small></td><td role="cell" data-l="Location">Amsterdam, NL</td></tr>
+<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.44 s</b><small>2.37 to 2.87</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.30 s</b><small>1.13 to 1.49</small></td><td role="cell" data-l="Location">Not known</td></tr>
+<tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">1.25 s</b><small>0.95 to 1.34</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.88 s</b><small>0.80 to 0.92</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">10.78 s</b><small>6.45 to 14.64</small></td><td role="cell" data-l="Wake"><b class="sb-num">10.61 s</b><small>7.48 to 11.21</small></td><td role="cell" data-l="Location">Newark, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">5.13 s</b><small>3.91 to 6.49</small></td><td role="cell" data-l="Wake"><span class="sb-q">No wake</span></td><td role="cell" data-l="Location">Paris, FR</td></tr>
+<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.34 s</b><small>2.08 to 2.78</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.75 s</b><small>1.57 to 1.98</small></td><td role="cell" data-l="Location">Chicago, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Size">4c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.55 s</b><small>2.43 to 3.33</small></td><td role="cell" data-l="Wake"><b class="sb-num">2.54 s</b><small>2.36 to 3.10</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
 </tbody></table>
       </div>
       <dl class="sb-beside">
-<div><dt>boat.dev</dt><dd>Its plugin looks for a finished start every 2 s, the others every 1 s. With all of them at 250 ms, its median cold start fell from 2.79 to 1.59 s. No other fell by more than 0.16 s.</dd></div>
-<div><dt>boxd.sh</dt><dd>Its only size with 2 vCPU has 8 GB. Its wakes come in two groups: six took 0.30 to 0.40 s and four took 1.34 to 1.66 s.</dd></div>
-<div><dt>e2b.dev</dt><dd>It ran a 4 GB template we built. Its stock one has 0.5 GB.</dd></div>
-<div><dt>instabox.sh</dt><dd>Its API is the furthest from Warsaw: 191 ms to connect, against 1 to 119 ms for the others. That is only part of its time, and we cannot explain the rest. It ran on its Free plan, on 1 January.</dd></div>
-<div><dt>Location</dt><dd>Where one warm-up sandbox per provider reached the internet from, not all ten runs. It can change: in a later check modal.com’s was in Chicago and instabox.sh’s in France.</dd></div>
+<div><dt>boat.dev</dt><dd><span class="nm" translate="no">Pill</span>’s plugin looks for a finished start every 2 s here, and every 1 s at the others. With all of them at 250 ms, its median cold start fell from 2.87 to 1.39 s. No other fell by more than 0.17 s.</dd></div>
+<div><dt>boxd.sh</dt><dd>It has no size with 4 vCPU and 8 GB: <span class="nm" translate="no">Pill</span> offers 2 vCPU with 8 GB, then 4 vCPU with 16 GB. We took the 16 GB, twice the memory of the others.</dd></div>
+<div><dt>e2b.dev</dt><dd>It ran a template we built with 4 vCPU and 8 GB. Its stock one has 2 vCPU and 0.5 GB.</dd></div>
+<div><dt>instabox.sh</dt><dd>Its API is the furthest from Warsaw: 190 ms to connect, against 1 to 119 ms for the others. That is only part of its time, and we cannot explain the rest.</dd></div>
+<div><dt>Location</dt><dd>Where one warm-up sandbox per provider reached the internet from, not all ten runs. It can change: the same day we also saw instabox.sh in Frankfurt and St. Louis, and modal.com in Chicago and London.</dd></div>
       </dl>
     </div>
   </section>
@@ -366,7 +367,7 @@
         <p class="sb-basis"><b class="sb-use">Compute only, before plan fees</b><b class="sb-with">With plan fees and monthly credit</b><span>A month</span></p>
 <ol class="sb-costs" data-scales="5 10 20 30 40 50 75 100 150 200 250 300 400 500">
         <li class="sb-own" style="--w:0"><p class="sb-who"><b>Local Isolated VM</b><span>Your own machine</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$0.00</b></p></li>
-        <li data-busy="0.034000" data-light="0.034000" data-fee="20" data-credit="20" style="--w:0.0680"><p class="sb-who"><b>instabox.sh</b><span class="sb-use">Pro is $20 a month, all of it credit. Free has one machine</span><span class="sb-with">Pro plan: $20 fee, $20 credit</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$3.40</b></p></li>
+        <li data-busy="0.034000" data-light="0.034000" data-fee="20" data-credit="20" style="--w:0.0680"><p class="sb-who"><b>instabox.sh</b><span class="sb-use">Pro is $20 a month, all of it credit</span><span class="sb-with">Pro plan: $20 fee, $20 credit</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$3.40</b></p></li>
         <li data-busy="0.036000" data-light="0.036000" data-fee="20" data-credit="20" style="--w:0.0720"><p class="sb-who"><b>boat.dev</b><span class="sb-use">Plans start at $20 a month, all of it VM time</span><span class="sb-with">Smallest plan: $20 fee, $20 credit</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$3.60</b></p></li>
         <li data-busy="0.200000" data-light="0.200000" data-fee="0" data-credit="0" style="--w:0.4000"><p class="sb-who"><b>morph.so</b><span>Credits are bought first. <span class="nm" translate="no">Pill</span>’s 4 vCPU size here is 4c/16G</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$20.00</b></p></li>
         <li data-busy="0.300000" data-light="0.103000" data-fee="0" data-credit="0" style="--w:0.6000"><p class="sb-who"><b>boxd.sh</b><span><span class="nm" translate="no">Pill</span>’s 4 vCPU size here is 4c/16G</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$30.00</b></p></li>
@@ -400,7 +401,7 @@
 <tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Bills on">Actual use</td><td role="cell" data-l="While stopped">Written disk only when hibernated, about $0.070 per GB-month</td></tr>
 <tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Bills on">The larger of guarantee and use, on demand</td><td role="cell" data-l="While stopped">Disk and saved memory, about $0.079 per GB-month</td></tr>
 <tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">No paused-storage charge listed</td></tr>
-<tr role="row"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" data-l="Bills on">Machine size while running. Free runs one 4c/8G machine at $0, with a card on file</td><td role="cell" data-l="While stopped">Snapshots free. Disk $0.08 per GiB-month past the 200 GiB in Pro</td></tr>
+<tr role="row"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Snapshots free. Disk $0.08 per GiB-month past the 200 GiB in Pro</td></tr>
 <tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Bills on">The larger of request and use</td><td role="cell" data-l="While stopped"><span class="nm" translate="no">Pill</span> cannot wake a stopped one. Volumes $0.09 per GiB-month after 1 TiB free</td></tr>
 <tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Bills on">Machine size while running</td><td role="cell" data-l="While stopped">Snapshot storage, about $0.0073 per GB-month</td></tr>
 <tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Bills on">Actual use</td><td role="cell" data-l="While stopped">Cold storage, about $0.020 per GB-month</td></tr>
@@ -409,7 +410,7 @@
   </section>
 
   <section id="in-action" class="sb-sec">
-    <div class="sb-h"><h2>Sandboxes in action</h2><p>Two films, 19 seconds each. One shows where <span class="nm" translate="no">Pill</span> sends new work, the other replays the nine cloud starts.</p></div>
+    <div class="sb-h"><h2>Sandboxes in action</h2><p>Two short films. One shows where a new thread goes when a provider is full, the other replays the nine cloud starts.</p></div>
 
     <div class="sb-test sb-show" id="failover">
       <div class="sb-say">
@@ -417,8 +418,8 @@
         <p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p>
       </div>
       <figure class="sb-film">
-        <div class="sb-frame"><video src="/assets/sandboxes/failover.mp4" poster="/assets/sandboxes/failover.webp" data-tall="/assets/sandboxes/failover-tall.mp4" data-tall-poster="/assets/sandboxes/failover-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Film: five agents, four sandbox slots, and where the fifth one starts"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-failover"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Film: five agents, four sandbox slots, and where the fifth one starts. </span>19 s</span></button></div>
-        <figcaption>Proxmox is full with four threads, so the fifth agent starts on boat.dev, the next in order. A separate GPU job goes to Modal, where GPUs are allowed. The providers and their limits are an example.</figcaption>
+        <div class="sb-frame"><video src="/assets/sandboxes/failover.mp4" poster="/assets/sandboxes/failover.webp" data-tall="/assets/sandboxes/failover-tall.mp4" data-tall-poster="/assets/sandboxes/failover-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Film: a provider is full, and a new agent starts on the backup you picked"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-failover"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Film: a provider is full, and a new agent starts on the backup you picked. </span>12 s</span></button></div>
+        <figcaption>Proxmox is full with four threads. boat.dev is dragged above Modal, so the fifth agent starts on boat.dev, and the four stay where they are. The list is the one in Settings, Places. Its order and its limit of four are an example.</figcaption>
       </figure>
       <dl class="sb-terms sb-rules">
         <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
@@ -433,13 +434,15 @@
         <h3>Nine cloud starts, at real speed</h3>
         <p>Each bar runs for as long as that provider’s median cold start took from Warsaw.</p>
         <dl class="sb-how">
-          <div><dt>Thin line</dt><dd>Fastest to slowest of 10</dd></div>
+          <div><dt>Black bar</dt><dd>Started, and its first command is back</dd></div>
+          <div><dt>Grey bar</dt><dd>Still starting. The film’s clock stops at 10 s, before instabox.sh’s median of 10.78 s</dd></div>
           <div><dt>Order</dt><dd>A to Z, not a ranking</dd></div>
-          <div><dt>Dates</dt><dd>30 Dec 2026, but instabox.sh on 1 Jan 2027</dd></div>
+          <div><dt>Size</dt><dd>4 vCPU and 8 GB, but 16 GB at boxd.sh</dd></div>
+          <div><dt>Sample</dt><dd>10 cold starts each, 1 Jan 2027</dd></div>
         </dl>
       </div>
       <figure class="sb-film">
-        <div class="sb-frame"><video src="/assets/sandboxes/starts.mp4" poster="/assets/sandboxes/starts.webp" data-tall="/assets/sandboxes/starts-tall.mp4" data-tall-poster="/assets/sandboxes/starts-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Film: the median cold start of nine cloud sandboxes, at real speed"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-starts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Film: the median cold start of nine cloud sandboxes, at real speed. </span>19 s</span></button></div>
+        <div class="sb-frame"><video src="/assets/sandboxes/starts.mp4" poster="/assets/sandboxes/starts.webp" data-tall="/assets/sandboxes/starts-tall.mp4" data-tall-poster="/assets/sandboxes/starts-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Film: the median cold start of nine cloud sandboxes, at real speed"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-starts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Film: the median cold start of nine cloud sandboxes, at real speed. </span>16 s</span></button></div>
         <figcaption>Replayed from <a href="#plugins">the cloud plugin test</a>. Read the notes there before you compare two providers.</figcaption>
       </figure>
     </div>
@@ -493,14 +496,14 @@ pill-hub cmd sandbox_provider.add \
       <div>
         <h3>What we ran</h3>
         <dl class="sb-how">
-          <div><dt>When</dt><dd>30 Dec 2026. Local and hub tests 10:51 to 11:05 UTC, plugins 12:08 to 12:31 UTC</dd></div>
-          <div><dt>Later</dt><dd>instabox.sh on 1 Jan 2027, 00:22 to 00:39 UTC. boat.dev and boxd.sh ran again beside it, and their median cold starts came within 0.05 s of their first. The table keeps their first runs</dd></div>
+          <div><dt>When</dt><dd>Local and hub tests 30 Dec 2026, 10:51 to 11:05 UTC. Plugins 1 Jan 2027, 10:22 to 10:51 UTC</dd></div>
+          <div><dt>Check</dt><dd>Straight after the plugins, 10:51 to 11:08 UTC: 5 cold starts each with every plugin looking every 250 ms. It explains the table and does not replace it</dd></div>
           <div><dt>Release</dt><dd><span class="nm" translate="no">Pill</span> v1.0.3 (<code translate="no">f62830b1</code>) for the local and plugin tests, a pre-release build of <span class="nm" translate="no">Pill</span> 1.0.4 (<code translate="no">888096df</code>) for the hub test</dd></div>
           <div><dt>From</dt><dd>Local test on an M4 Max MacBook Pro, plugin test in Warsaw from a boat.dev sandbox, 4c/8G, on OVH’s network</dd></div>
           <div><dt>Order</dt><dd>One run at a time, in both the hub and the plugin test, with the targets taking turns</dd></div>
           <div><dt>Rest</dt><dd>Each plugin’s sandbox slept 45 seconds or more before its wake</dd></div>
           <div><dt>Median</dt><dd>The middle run, or halfway between the middle two</dd></div>
-          <div><dt>Image</dt><dd>Each provider’s default, but at e2b.dev a 4 GB template of our own</dd></div>
+          <div><dt>Image</dt><dd>Each provider’s default, but at e2b.dev a template of our own</dd></div>
         </dl>
         <h3>One plugin run, step by step</h3>
         <p>An outline of what we timed, the same for each plugin. A run makes a real sandbox, so your provider may charge for it.</p>
@@ -521,8 +524,8 @@ pill-hub cmd sandbox_provider.add \
         <h3>What we left out, and why</h3>
         <dl class="sb-out">
 <div><dt>Command times</dt><dd>Through a plugin, each command starts a new process and opens new connections from Warsaw. That says little about the provider, so no exec column is shown.</dd></div>
-<div><dt>blaxel.ai wake</dt><dd>The tier we tested cannot archive a sandbox, so we could not validate what we timed.</dd></div>
-<div><dt>Earlier cloud runs</dt><dd>The same morning we timed the plugins from Dubai, five runs each at mixed sizes, and boat.dev through the hub. The run from Warsaw replaces both.</dd></div>
+<div><dt>blaxel.ai wake</dt><dd>Our account cannot archive a sandbox, which Blaxel turns on by request, so we could not validate what we timed.</dd></div>
+<div><dt>Earlier cloud runs</dt><dd>We first timed the plugins from Dubai at mixed sizes, then from Warsaw with 2 vCPU and 4 GB, and boat.dev through the hub. The run of 1 January 2027 replaces them all, so no cloud time mixes two days.</dd></div>
 <div><dt>Runs that queued</dt><dd>Four hub runs waited or were stopped because our own servers were full. They measure our load, not a start.</dd></div>
 <div><dt>Warm-ups</dt><dd>One start per provider came first and is not counted. morph.so also makes a base for each new size, which took about 24 s before the run.</dd></div>
         </dl>
@@ -531,6 +534,23 @@ pill-hub cmd sandbox_provider.add \
         <p class="sb-note">Prices come from <a href="https://boat.dev/pricing" data-outbound="sandboxes:price-source">boat.dev</a>, <a href="https://instabox.sh/docs/account/pricing.md" data-outbound="sandboxes:price-source">instabox.sh</a>, <a href="https://www.daytona.com/pricing.md" data-outbound="sandboxes:price-source">daytona.io</a>, <a href="https://e2b.dev/pricing" data-outbound="sandboxes:price-source">e2b.dev</a>, <a href="https://boxd.sh/pricing" data-outbound="sandboxes:price-source">boxd.sh</a>, <a href="https://fly.io/sprites/" data-outbound="sandboxes:price-source">sprites.dev</a>, <a href="https://modal.com/pricing" data-outbound="sandboxes:price-source">modal.com</a>, <a href="https://blaxel.ai/pricing" data-outbound="sandboxes:price-source">blaxel.ai</a>, <a href="https://cloud.morph.so/web/subscribe" data-outbound="sandboxes:price-source">morph.so</a>, <a href="https://www.hetzner.com/dedicated-rootserver/ax102/" data-outbound="sandboxes:price-source">Hetzner</a>.</p>
       </div>
     </div>
+    <details class="sb-det">
+      <summary data-track="faq:sandboxes-sizes">The size each cloud gave us, and the terms we paid on</summary>
+<table class="sb-t sb-ran" role="table"><caption class="vh">The size asked of each cloud, the size it gave, and the terms of our account</caption>
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Provider</th><th scope="col" role="columnheader">Asked for</th><th scope="col" role="columnheader">Got</th><th scope="col" role="columnheader">Read from</th><th scope="col" role="columnheader">Paid terms</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">blaxel.ai</th><td role="cell" data-l="Asked for"><code translate="no">--size large</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Tier 1, bought credit</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boat.dev</th><td role="cell" data-l="Asked for"><code translate="no">--size default</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Monthly plan</td></tr>
+<tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Asked for"><code translate="no">--size medium</code></td><td role="cell" data-l="Got">4 vCPU, 16 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Pay as you go</td></tr>
+<tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Asked for"><code translate="no">--size large</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">cgroup limits, inside</td><td role="cell" data-l="Paid terms">Starter at $0 a month, card on file</td></tr>
+<tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Asked for"><code translate="no">--size default</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Hobby at $0 a month, card on file</td></tr>
+<tr role="row"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" data-l="Asked for"><code translate="no">--size default</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Monthly plan, Pro</td></tr>
+<tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Asked for"><code translate="no">--size large</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">Its own list</td><td role="cell" data-l="Paid terms">Starter, pay as you go</td></tr>
+<tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Asked for"><code translate="no">--vcpu 4 --ram-gb 8</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Developer, bought credit</td></tr>
+<tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Asked for"><code translate="no">--size default</code></td><td role="cell" data-l="Got">4 vCPU, 8 GB</td><td role="cell" data-l="Read from">nproc and memory, inside</td><td role="cell" data-l="Paid terms">Fly.io Developer, pay as you go</td></tr>
+</tbody></table>
+      <p class="sb-note">modal.com shows its host’s numbers inside a sandbox, so its size is from its own list. <span class="nm" translate="no">Pill</span>’s named size with 4 vCPU has 16 GB at morph.so too, so there we asked by number.</p>
+    </details>
   </section>
 
   <section id="setup" class="sb-sec sb-set">

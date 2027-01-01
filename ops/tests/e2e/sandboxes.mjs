@@ -1,5 +1,5 @@
 // Browser test of /sandboxes/, read from public/ as if at https://pill.dev, with the policy of its _headers. No request leaves the machine.
-//   look   the page at seven sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
+//   look   the page at eight sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
 //          or fewer, never two Signal buttons in one window; a picture of the whole page and of the first screen for each in OUT
 //   act    a start plays back in the time it was measured at; the filters keep the providers that have everything asked for; the table sorts; the costs
 //          are the JSON's own sums at any hours, load and plan, a bar is as long as its cost and nothing at $0; on a phone, by touch, the controls say what
@@ -57,17 +57,17 @@ const check = async (name, options, run) => {
 const all = async (jobs, width = 4) => { await Promise.all(Array.from({length: width}, async () => { for (let j; (j = jobs.shift());) await check(...j); })); };
 const open = (p, hash = '') => p.goto(SITE + PATH + hash, {waitUntil: 'load'}).then(() => p.evaluate(() => document.fonts.ready.then(() => 0)));
 
-const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['phone', 390, 844], ['small-phone', 320, 640]];
+const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['wide-phone', 480, 900], ['phone', 390, 844], ['small-phone', 320, 640]];
 const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'].flatMap(colorScheme => [
   [`${size}-${colorScheme}`, {viewport: {width, height}, colorScheme}, async p => {
     await open(p);
     await p.screenshot({path: join(OUT, `${size}-${colorScheme}-fold.jpg`), type: 'jpeg', quality: 82});
-    await p.evaluate(() => { document.querySelector('.sb-det').open = true; });
+    await p.evaluate(() => { for (const d of document.querySelectorAll('.sb-det')) d.open = true; });
     await p.screenshot({path: join(OUT, `${size}-${colorScheme}.jpg`), type: 'jpeg', quality: 78, fullPage: true});
     await p.evaluate(() => Promise.all([...document.querySelectorAll('.sb-frame video')].map(v => { const i = new Image(); i.src = v.poster; return i.decode(); })));
     // Parts of the page by themselves, without the bar that would stand over them.
     await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.top').style.visibility = 'hidden'; });
-    for (const id of ['plugins', 'in-action', 'plugin-api', 'methodology']) await p.locator(`#${id}`).screenshot({path: join(OUT, `${size}-${colorScheme}-${id}.jpg`), type: 'jpeg', quality: 82});
+    for (const id of ['plugins', 'cost-explorer', 'in-action', 'plugin-api', 'methodology']) await p.locator(`#${id}`).screenshot({path: join(OUT, `${size}-${colorScheme}-${id}.jpg`), type: 'jpeg', quality: 82});
     await p.evaluate(() => { document.querySelector('.top').style.visibility = ''; });
     const got = await p.evaluate(() => {
       const E = document.documentElement, seen = e => e.getClientRects().length > 0 && !e.closest('.live,.vh,thead');
@@ -78,27 +78,36 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         small: main.filter(e => !e.closest('svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.textContent.slice(0, 30)),
         tall: main.filter(e => /^H[123]$/.test(e.tagName) && lines(e) > 2).map(e => `${lines(e)}: ${e.textContent}`),
         past: main.filter(e => !e.closest('pre,svg') && e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.tagName}.${e.className}`),
-        // The button of a film covers none of the words in its picture, which end at 1604 of 1920 in the upright cut and leave the corner free in the other.
-        covers: [...document.querySelectorAll('.sb-frame.tall')].filter(f => { const r = f.getBoundingClientRect(), b = f.querySelector('.sb-play>span').getBoundingClientRect(), k = r.width / 1080; return b.top < r.top + (1604 - .71 * (1920 - r.height / k)) * k + 4; }).length,
         // A number and its unit, a price or a clock is never broken over two lines, nor cut by its cell.
         broken: main.filter(e => e.matches('.sb-num,.sb-cost b') && new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1).map(e => e.textContent),
         cut: main.filter(e => e.matches('td,th,dd,.sb-pill p,.sb-who,.sb-took') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => `${e.className || e.tagName}: ${e.textContent.trim().slice(0, 40)}`),
         press: main.filter(e => e.matches('button,.button,summary,input:not([type=radio],[type=checkbox])')).filter(e => { const r = e.getBoundingClientRect(); return r.height < (e.closest('th') ? 24 : 44); }).map(e => e.textContent.slice(0, 20)),
         // The cut each film has here, and the shape of its frame.
-        films: [...document.querySelectorAll('.sb-frame')].map(f => { const v = f.querySelector('video'), r = f.getBoundingClientRect(); return [v.src.split('/').pop(), v.poster.split('/').pop(), (r.width / r.height).toFixed(2), v.controls]; }),
+        films: [...document.querySelectorAll('.sb-frame')].map(f => { const v = f.querySelector('video'), r = v.getBoundingClientRect(); return [v.src.split('/').pop(), v.poster.split('/').pop(), (r.width / r.height).toFixed(2), v.controls]; }),
         signal: signal.length,
       };
     });
     assert.ok(got.over <= 0, `${got.over}px wider than the window`);
     for (const k of ['small', 'tall', 'past', 'broken', 'cut', 'press']) assert.deepEqual(got[k], [], k);
-    assert.deepEqual(got.films, D.films.map(({id}) => width < 480 ? [`${id}-tall.mp4`, `${id}-tall.webp`, '0.62', false] : [`${id}.mp4`, `${id}.webp`, '1.78', false]));
-    assert.equal(got.covers, 0, 'a film’s button stands on its words');
+    assert.deepEqual(got.films, D.films.map(({id}) => width < 480 ? [`${id}-tall.mp4`, `${id}-tall.webp`, '0.70', false] : [`${id}.mp4`, `${id}.webp`, '1.78', false]));
+    // The button of a film stands on bare ground: under it and 3px round it, the picture as it is drawn here has one colour. And the frame cuts nothing off.
+    const under = await p.evaluate(() => Promise.all([...document.querySelectorAll('.sb-frame')].map(async f => {
+      const v = f.querySelector('video'), r = v.getBoundingClientRect(), b = f.querySelector('.sb-play>span').getBoundingClientRect(), i = new Image();
+      i.src = v.poster;
+      await i.decode();
+      const k = r.width / i.naturalWidth, top = parseFloat(getComputedStyle(v).objectPosition.split(' ')[1]) / 100 * (i.naturalHeight - r.height / k), c = Object.assign(document.createElement('canvas'), {width: i.naturalWidth, height: i.naturalHeight}), g = c.getContext('2d', {willReadFrequently: true});
+      g.drawImage(i, 0, 0);
+      const drawn = (x, y, w, h) => { const d = g.getImageData(Math.round(x), Math.round(y), Math.round(w), Math.round(h)).data, far = [0, 1, 2].map(n => { let lo = 255, hi = 0; for (let at = n; at < d.length; at += 4) { lo = Math.min(lo, d[at]); hi = Math.max(hi, d[at]); } return hi - lo; }); return Math.max(...far); };
+      const cut = i.naturalHeight - r.height / k - top;
+      return {name: v.poster.split('/').pop(), button: drawn((b.left - r.left - 3) / k, (b.top - r.top - 3) / k + top, (b.width + 6) / k, (b.height + 6) / k), above: top > 1 ? drawn(0, 0, i.naturalWidth, top) : 0, below: cut > 1 ? drawn(0, i.naturalHeight - cut, i.naturalWidth, cut) : 0};
+    })));
+    for (const u of under) assert.ok(u.button <= 12 && u.above <= 12 && u.below <= 12, `a film’s button or frame is on its picture: ${JSON.stringify(u)}`);
     assert.equal(got.signal, 1, 'one Signal button on the page');
   }],
   // axe-core is a script of its own, which the page's policy would refuse.
   [`${size}-${colorScheme}: axe`, {viewport: {width, height}, colorScheme, bypassCSP: true}, async p => {
     await open(p);
-    await p.evaluate(() => { document.querySelector('.sb-det').open = true; });
+    await p.evaluate(() => { for (const d of document.querySelectorAll('.sb-det')) d.open = true; });
     await p.evaluate(AXE);
     const {violations} = await p.evaluate(() => axe.run(document, {resultTypes: ['violations']}));
     assert.deepEqual(violations.map(v => `${v.id} (${v.impact}) at ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`), []);

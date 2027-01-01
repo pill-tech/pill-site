@@ -101,7 +101,8 @@
 .sb-plug b.sb-num{font-size:var(--base)}
 .sb-plug small{font-variant-numeric:tabular-nums}
 .sb-t.sb-plug :is(th,td){padding-block:11px}
-@media(min-width:1100px){.sb-t.sb-plug tbody :is(th,td){padding-block:14px}}
+/* Beside its notes the plate is taller than the table, so the rows share the height. */
+@media(min-width:1100px){.sb-t.sb-plug tbody :is(th,td){padding-block:14px}.sb-plug{flex:1}}
 /* What has to be read with the times stands beside them, under what was timed. The table is as tall as both. */
 #plugins,.sb-show{grid-template-rows:auto 1fr}
 #plugins .sb-plate{grid-area:1/2/span 2}
@@ -206,27 +207,31 @@
 .sb-server .sb-note{margin-top:24px}
 .sb-det{margin-top:clamp(20px,2vw,32px)}
 .sb-det summary{font-size:1em;font-weight:600}
-.sb-idle{margin:4px 0 0}
+.sb-idle,.sb-ran{margin:4px 0 0}
+.sb-det .sb-note{margin-top:14px}
+.sb-t.sb-ran code{font-size:max(13px,.94em);color:var(--reading)}
 
-/* A film stands where a test's results stand, with its words on the left. Its ground is the films' own ink in either theme, so none shows an edge. */
+/* A film stands where a test's results stand, with its words on the left. Both films are on the brand's Paper, which is close to the page in the light
+   theme, so each has a mat of the plates' tone round it. Its own ground is kept behind it, so nothing shows while it loads. */
 .sb-show .sb-film{grid-area:1/2/span 2}
-.sb-film{margin:0}
-.sb-frame{position:relative;aspect-ratio:16/9;border-radius:var(--rad);background:#121311;overflow:hidden}
-.sb-frame video{display:block;width:100%;height:100%}
-/* The upright cut keeps its words clear of a feed's own, above and below. Here there is no feed: that air is left out above, and below only the
-   button's is kept, so it never covers the last line. */
-.sb-frame.tall{aspect-ratio:1080/1740}
-.sb-frame.tall video{object-fit:cover;object-position:50% 71%}
+.sb-film{margin:0;container-type:inline-size}
+.sb-frame{--mat:clamp(6px,1.5cqw,16px);--in:clamp(12px,2.2cqw,20px);position:relative;padding:var(--mat);border-radius:calc(var(--in) + var(--mat));background:var(--control)}
+.sb-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:var(--in);background:#f3f3f0;overflow:hidden}
+/* The upright cut keeps its words clear of a feed's own, above and below. Here there is no feed: of 1920 lines this shows 248 to 1800. Its words and
+   characters stand between 312 and 1598 in both films, and the rest is the button's. */
+/* Chromium darkens the foot of a film under its white controls, a black band on a light one. Turned over, they are dark on a light fade. */
+.sb-frame video::-webkit-media-controls-panel{filter:invert(1)}
+.sb-frame.tall video{aspect-ratio:1080/1552;object-fit:cover;object-position:50% 67.4%}
 .sb-film figcaption{margin-top:14px;max-width:46em;font-size:var(--small);line-height:1.45;color:var(--reading);text-wrap:pretty}
-/* All of the picture is the button. Its mark stands in the corner both films leave empty. */
-.sb-play{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;width:100%;padding:clamp(16px,2vw,28px);border-radius:inherit}
-.sb-play>span{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px 0 15px;border-radius:999px;background:#f4f4f1;color:#121311;font-size:var(--small);font-weight:600;transition:transform .18s}
-.sb-play svg{width:22px;height:22px;fill:currentColor;stroke-width:1.6}
+/* All of the picture is the button. Its mark stands in the corner both films leave bare as they open: at the top right, where the first bar begins at a
+   fifth of the height, and below the last line of the upright cut. It is sized by the film, so it stays clear of both at any width. */
+.sb-play{position:absolute;inset:var(--mat);display:flex;align-items:flex-start;justify-content:flex-end;width:auto;padding:clamp(7px,3cqw - 6px,26px);border-radius:var(--in)}
+.sb-play>span{display:flex;align-items:center;gap:.45em;min-height:clamp(34px,6.2cqw,54px);padding:0 1.15em 0 .85em;border-radius:999px;background:#121311;color:#f4f4f1;font-size:var(--small);font-weight:600;transition:transform .18s}
+.sb-play svg{width:1.4em;height:1.4em;fill:currentColor;stroke-width:1.6}
 .sb-play:focus-visible{outline-offset:-6px}
 .playing>.sb-play{display:none}
-/* On the upright cut it is smaller. */
-.tall>.sb-play{padding:14px}
-.tall>.sb-play>span{min-height:44px;padding:0 17px 0 12px}
+.tall>.sb-play{align-items:flex-end;padding:12px}
+.tall>.sb-play>span{min-height:40px}
 @media(hover:hover){.sb-play:hover>span{transform:scale(1.06)}}
 .sb-rules{margin:0}
 @media(min-width:1100px){.sb-rules{grid-template-columns:minmax(0,1fr);gap:16px}}
@@ -349,11 +354,11 @@
   .sb-est{gap:28px}
   .sb-heads p{display:flex;gap:18px}
   .sb-who>span{display:block}
-  .sb-idle,.sb-idle :is(tbody,tr,th,td),.sb-cmds,.sb-cmds :is(tbody,tr,th,td){display:block;width:auto}
-  :is(.sb-idle,.sb-cmds) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  :is(.sb-idle,.sb-cmds) tr{padding-block:12px}
-  .sb :is(.sb-idle,.sb-cmds) tr>*{padding:0}
-  .sb-idle td::before{content:attr(data-l) ": ";color:var(--dim)}
+  .sb-idle,.sb-idle :is(tbody,tr,th,td),.sb-ran,.sb-ran :is(tbody,tr,th,td),.sb-cmds,.sb-cmds :is(tbody,tr,th,td){display:block;width:auto}
+  :is(.sb-idle,.sb-ran,.sb-cmds) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  :is(.sb-idle,.sb-ran,.sb-cmds) tr{padding-block:12px}
+  .sb :is(.sb-idle,.sb-ran,.sb-cmds) tr>*{padding:0}
+  :is(.sb-idle,.sb-ran) td::before{content:attr(data-l) ": ";color:var(--dim)}
   .sb-cmds td{margin-top:4px}
   .sb-steps li{grid-template-columns:minmax(0,1fr)}
   .sb-tell #sb-moved{min-height:2.84em}

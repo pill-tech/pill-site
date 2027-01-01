@@ -47,24 +47,23 @@ export function sandboxes({html, data: D, has = () => true}) {
   const {local, hub, plugins, pricing} = D, timed = Object.values(plugins.results).filter(r => r.cold), cold = timed.map(r => r.cold), wakes = timed.flatMap(r => r.wake ? [r.wake] : []);
   // The order by speed is a claim of its own, made by hand: one size for all is needed for it and never enough.
   if (plugins.ranked && !plugins.uniform) throw new Error('sandboxes: the plugins are ranked, and their sandboxes are not one size');
-  // A provider timed on a later day says so in its own row, and wherever the day is given.
-  const {later} = plugins, late = later.providers.map(id => by[id].name).join(', ');
-  for (const id of later.providers) if (!plugins.results[id]?.cold) throw new Error(`sandboxes: ${id} has a later day and no runs`);
-  // How far the providers that were timed on both days moved between them, rounded up to a twentieth of a second.
-  const laterWithin = (Math.ceil(Math.max(...Object.entries(later.again).map(([id, runs]) => Math.abs(median(runs) - median(plugins.results[id].cold)))) / 50) / 20).toFixed(2);
+  // The film's clock stops at `clock_s`. A median past it is not shown finishing there, so the words beside the film name it and give its time.
+  const reel = D.films.find(f => f.clock_s), past = Object.entries(plugins.results).filter(([, r]) => r.cold && median(r.cold) > reel.clock_s * 1000).map(([id, r]) => `${by[id].name}’s median of ${seconds(median(r.cold))} s`).sort();
+  const stretch = (m, zone = D.measured.zone) => `${m.from} to ${m.to} ${zone}`;
   const costs = [...D.providers].map(p => monthly(p.price, pricing.hours.default)).sort((a, b) => a - b);
   const server = pricing.server, each = running => (server.eur_month / server.hours_month / running).toFixed(3);
   const first = pricing.hours.default;
 
   const VALUES = {
     BENCH: {
-      date: whole(day(D.measured.date)), date_iso: D.measured.date, window: `${D.measured.from} to ${D.measured.to} ${D.measured.zone}`,
-      local_runs: counts([local.first_command, local.restart, local.second_command]), hub_runs: counts(hub.targets.map(t => t.trials)), cold_runs: counts(cold), wake_runs: counts(wakes), plugin_window: `${plugins.measured.from} to ${plugins.measured.to} ${D.measured.zone}`, plugin_dates: `${whole(day(D.measured.date))}, but ${late} on ${whole(day(later.date))}`,
-      later: whole(day(later.date)), later_names: late, later_window: `${later.from} to ${later.to} ${D.measured.zone}`, later_again: Object.keys(later.again).map(id => by[id].name).sort().join(' and '), later_within: laterWithin, rest: plugins.rest_s, release: D.release.version, commit: D.release.commit, api: D.release.plugin_api,
+      date: whole(day(D.measured.date)), date_iso: D.measured.date, window: stretch(D.measured),
+      local_runs: counts([local.first_command, local.restart, local.second_command]), hub_runs: counts(hub.targets.map(t => t.trials)), cold_runs: counts(cold), wake_runs: counts(wakes), plugin_window: stretch(plugins.measured), plugin_date: whole(day(plugins.measured.date)),
+      even_window: stretch(plugins.even_poll), even_ms: plugins.even_poll.ms, even_runs: counts(Object.values(plugins.even_poll.cold)), rest: plugins.rest_s, release: D.release.version, commit: D.release.commit, api: D.release.plugin_api,
       names: D.providers.map(p => p.name).sort().join(', '), poll_ms: plugins.poll_ms, extra_commands: plugins.extra_commands,
       local_first: seconds(median(local.first_command)), local_first_ms: median(local.first_command), local_machine: local.machine, local_machine_short: local.machine_short, local_build: local.build,
       hub_build: hub.build_label, hub_commit: hub.commit, hub_build_first: hub.build_label[0].toUpperCase() + hub.build_label.slice(1), hub_accuracy: hub.accuracy_s,
-      plugin_build: plugins.build, plugin_origin: plugins.origin, plugin_runner: plugins.runner, plugin_runner_first: plugins.runner[0].toUpperCase() + plugins.runner.slice(1), plugin_size: plugins.size_label,
+      plugin_build: plugins.build, plugin_origin: plugins.origin, plugin_runner: plugins.runner, plugin_runner_first: plugins.runner[0].toUpperCase() + plugins.runner.slice(1), plugin_size: units(plugins.size_label),
+      film_grey: units(`Still starting.${past.length ? ` The film’s clock stops at ${reel.clock_s} s, before ${past.join(' and ')}` : ''}`),
       plugin_note: `${plugins.ranked ? 'Quickest first, every sandbox the same size.' : 'Listed A to Z. This is not a ranking.'} ${plugins.caveat}`,
     },
     PRICE: {
@@ -111,12 +110,17 @@ export function sandboxes({html, data: D, has = () => true}) {
       const usual = Math.max(...timed.map(e => e.r.cold.length));
       const time = (runs, tag, why) => `<${tag} class="sb-num">${seconds(median(runs))} s</${tag}><small>${seconds(fastest(runs))} to ${seconds(slowest(runs))}${runs.length < usual ? ` of ${runs.length}` : ''}${why ? `. ${esc(why)}` : ''}</small>`;
       return table('sb-plug', 'Cold start and wake of each cloud plugin: the median, then fastest to slowest', ['Provider', 'Size', 'Cold start', 'Wake', 'Location'], [
-        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}${later.providers.includes(p.id) ? `<small>${whole(day(later.date))}</small>` : ''}</th>${cell('Size', r.size)}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}${cell('Location', esc(r.seen))}</tr>`),
+        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Size', r.size)}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}${cell('Location', esc(r.seen))}</tr>`),
         ...rest.map(({p, r}) => `<tr role="row" class="sb-un"><th scope="row" role="rowheader">${p.name}</th><td role="cell" colspan="4">${esc(r.unmeasured)}</td></tr>`),
       ]);
     })(),
     // What has to be read beside the times.
     PLUGNOTES: plugins.notes.map(([what, note]) => `<div><dt>${esc(what)}</dt><dd>${esc(units(note))}</dd></div>`).join('\n'),
+    // What was asked of each provider and what it gave: read inside its sandboxes where they say, and the terms of the account that paid.
+    RANON: table('sb-ran', 'The size asked of each cloud, the size it gave, and the terms of our account', ['Provider', 'Asked for', 'Got', 'Read from', 'Paid terms'], Object.entries(plugins.results).filter(([, r]) => r.cold).sort(([a], [b]) => by[a].name.localeCompare(by[b].name)).map(([id, r]) => {
+      const [vcpu, gb] = r.size.match(/\d+/g);
+      return `<tr role="row"><th scope="row" role="rowheader">${by[id].name}</th>${cell('Asked for', `<code>${esc(r.asked)}</code>`)}${cell('Got', whole(`${vcpu} vCPU, ${gb} GB`))}${cell('Read from', esc(r.read))}${cell('Paid terms', esc(r.terms))}</tr>`;
+    })),
     // What each provider can do. The filters read a row's data-has.
     CAPS: table('sb-caps', 'What each cloud provider can do in Pill', [['Provider', 'name'], 'Threads', 'Wakes', 'Isolated', 'Timed end', 'Warm bases', 'Self-hosted', 'GPUs', 'macOS', ['Largest named size', 'size'], [`${pricing.size} ${whole('an hour')}`, 'price']], [...D.providers].sort((a, b) => a.name.localeCompare(b.name)).map(p => {
       const has = [p.threads && 'threads', p.wake && 'wake', p.isolated && 'isolated', p.gpus.length && 'gpus', p.macos && 'macos', p.own && 'own', p.warm && 'warm', p.ttl && 'ttl'].filter(Boolean);
@@ -152,7 +156,7 @@ export function sandboxes({html, data: D, has = () => true}) {
     .replace(/<!--([A-Z]+)-->/g, (m, k) => { if (!(k in PARTS)) throw new Error(`sandboxes: nothing is drawn for ${m}`); used.add(k); return PARTS[k]; })
     .replace(/\[(BENCH|PRICE):([a-z0-9_]+)\]/g, (m, set, k) => { if (VALUES[set][k] === undefined) throw new Error(`sandboxes: ${m} has no value`); return esc(String(VALUES[set][k])); });
   for (const k of Object.keys(PARTS)) if (!used.has(k)) throw new Error(`sandboxes: the page has no place for <!--${k}-->`);
-  return {body, date: D.measured.date, until: later.date, release: D.release};
+  return {body, date: D.measured.date, until: [D.measured.date, plugins.measured.date].sort().at(-1), release: D.release};
 }
 /** A value the page asks for and nothing gave it, in any spelling. */
 export const UNBOUND = /\[(?:BENCH|PRICE):[^\]]*\]?/;
