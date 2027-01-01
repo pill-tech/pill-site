@@ -88,8 +88,15 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
     What a reader needs beside the times goes in `plugins.caveat` and `plugins.notes`, and the tests hold those words to the trials. Set `plugins.uniform`
     to `true` when every sandbox was the same size. The list stays A to Z and says it is no ranking until `plugins.ranked` is `true` as well,
     which is a decision of its own and needs one size for all;
-  - name a finished film's `video` and `poster` under `films`, and it takes the place of the still drawn there;
-  - redraw its share card (`src/landing/static/sandboxes/og.png`, from `ops/og/sandboxes.html`) if the local median or its count changed.
+  - name the providers timed on a later day under `plugins.later`, with that day's runs of two others, which say whether the days can share a table.
+
+  Its two films are in `src/landing/static/assets/sandboxes/`: for each `id` under `films`, the landscape cut (`id.mp4`), the upright one that a phone
+  gets (`id-tall.mp4`) and a picture of each (`.webp`). They are the signed-off files of `pill-tech/marketing`, `campaigns/exp-10-sandboxes/videos`, and
+  the tests hold them to their SHA-256. The words beside a film describe what it shows, so change both together. Pages keeps `/assets/` for an
+  hour: give a new cut a new name. The share card (`src/landing/static/sandboxes/og.png`) is the campaign's Graphic A, `graphics/a-hero` in the same
+  folder; its alternative text is in `ops/build-flagship.mjs`.
+
+  Set `published` on the page in `ops/build-flagship.mjs` with the release that takes it live.
 
   Its stylesheet and script are files of their own, so a change to them moves no other page. The short links to it are
   `CAMPAIGN_DESTINATIONS` in `workers/site-analytics/src/inbound.ts`: deploy the site before the Worker, or they lead to a page that is not there yet.

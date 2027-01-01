@@ -103,7 +103,7 @@
 .sb-t.sb-plug :is(th,td){padding-block:11px}
 @media(min-width:1100px){.sb-t.sb-plug tbody :is(th,td){padding-block:14px}}
 /* What has to be read with the times stands beside them, under what was timed. The table is as tall as both. */
-#plugins{grid-template-rows:auto 1fr}
+#plugins,.sb-show{grid-template-rows:auto 1fr}
 #plugins .sb-plate{grid-area:1/2/span 2}
 .sb-beside{grid-column:1;display:grid;align-content:start;gap:12px;margin:0;font-size:var(--small);line-height:1.45}
 .sb-beside div{display:grid;grid-template-columns:6.6em minmax(0,1fr);gap:0 14px}
@@ -208,23 +208,28 @@
 .sb-det summary{font-size:1em;font-weight:600}
 .sb-idle{margin:4px 0 0}
 
-/* Two 16:9 places for the films. The still in each is drawn in the page's own colours. */
-.sb-films{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,3vw,48px) clamp(20px,2.2vw,36px)}
+/* A film stands where a test's results stand, with its words on the left. Its ground is the films' own ink in either theme, so none shows an edge. */
+.sb-show .sb-film{grid-area:1/2/span 2}
 .sb-film{margin:0}
-.sb-frame{aspect-ratio:16/9;border-radius:var(--rad);background:var(--surface);overflow:hidden}
-.sb-frame :is(video,svg){display:block;width:100%;height:100%;object-fit:cover}
-.sb-film figcaption{margin-top:14px;max-width:40em;font-size:var(--small);line-height:1.45;color:var(--reading);text-wrap:pretty}
-.sb-frame text{fill:var(--fg);stroke:none;font:500 31px "Instrument Sans",sans-serif;letter-spacing:-.02em}
-.sb-frame .b{font-weight:600}
-.sb-frame .on text{fill:var(--bg)}
-.sb-frame path{fill:none;stroke-width:84}
-.sb-frame .k{stroke:var(--track)}
-.sb-frame .f{stroke:var(--fg)}
-.sb-frame path.t{stroke-width:14;stroke:var(--fg)}
-.sb-frame path.q{stroke:var(--mid)}
-.sb-frame rect{stroke:none}
-.sb-frame .r{fill:var(--track)}
-.sb-frame .s{fill:var(--fg)}
+.sb-frame{position:relative;aspect-ratio:16/9;border-radius:var(--rad);background:#121311;overflow:hidden}
+.sb-frame video{display:block;width:100%;height:100%}
+/* The upright cut keeps its words clear of a feed's own, above and below. Here there is no feed: that air is left out above, and below only the
+   button's is kept, so it never covers the last line. */
+.sb-frame.tall{aspect-ratio:1080/1740}
+.sb-frame.tall video{object-fit:cover;object-position:50% 71%}
+.sb-film figcaption{margin-top:14px;max-width:46em;font-size:var(--small);line-height:1.45;color:var(--reading);text-wrap:pretty}
+/* All of the picture is the button. Its mark stands in the corner both films leave empty. */
+.sb-play{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;width:100%;padding:clamp(16px,2vw,28px);border-radius:inherit}
+.sb-play>span{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px 0 15px;border-radius:999px;background:#f4f4f1;color:#121311;font-size:var(--small);font-weight:600;transition:transform .18s}
+.sb-play svg{width:22px;height:22px;fill:currentColor;stroke-width:1.6}
+.sb-play:focus-visible{outline-offset:-6px}
+.playing>.sb-play{display:none}
+/* On the upright cut it is smaller. */
+.tall>.sb-play{padding:14px}
+.tall>.sb-play>span{min-height:44px;padding:0 17px 0 12px}
+@media(hover:hover){.sb-play:hover>span{transform:scale(1.06)}}
+.sb-rules{margin:0}
+@media(min-width:1100px){.sb-rules{grid-template-columns:minmax(0,1fr);gap:16px}}
 
 /* The protocol: what is run, and what comes back. */
 .sb-api{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px var(--lane);align-items:start}
@@ -278,7 +283,7 @@
   .sb-terms,.sb-server dl{grid-template-columns:1fr 1fr}
   .sb-api{grid-template-columns:minmax(0,1fr)}
   .sb-test{grid-template-columns:minmax(0,1fr)}
-  #plugins .sb-plate{grid-area:auto}
+  #plugins .sb-plate,.sb-show .sb-film{grid-area:auto}
   .sb-say .sb-how{grid-template-columns:1fr 1fr;gap:12px 32px}
 }
 @media(max-width:899px){
@@ -289,7 +294,6 @@
   .sb-pill p{font-size:var(--h3)}
   .sb-pill b{font-size:clamp(46px,8vw,72px)}
   .sb-ask{position:static}
-  .sb-films{grid-template-columns:minmax(0,1fr)}
   .sb-filter{flex-direction:column;align-items:flex-start}
   /* Each provider becomes a block that lists what it has. */
   .sb-caps,.sb-caps :is(tbody,tr,th,td){display:block;width:auto}

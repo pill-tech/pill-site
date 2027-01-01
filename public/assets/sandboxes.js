@@ -120,6 +120,33 @@ try{
     work();
   }
 
+  // The films. Each opens on a picture with one large button, plays once, and goes back to the picture. On a phone it is the upright cut.
+  {
+    const narrow=matchMedia('(max-width:479px)');
+    $$('.sb-frame').forEach(box=>{
+      const film=$('video',box),go=$('.sb-play',box),{tall,tallPoster}=film.dataset,wide=film.getAttribute('src'),picture=film.poster;
+      const fit=()=>{
+        const up=narrow.matches;
+        if(up===box.classList.contains('tall')||box.classList.contains('playing'))return;
+        box.classList.toggle('tall',up);
+        film.poster=up?tallPoster:picture;
+        film.src=up?tall:wide;
+      };
+      film.controls=false;
+      fit();
+      narrow.addEventListener('change',fit);
+      go.addEventListener('click',()=>{box.classList.add('playing');film.controls=true;film.focus();film.play().catch(()=>{})});
+      film.addEventListener('ended',()=>{
+        const held=document.activeElement===film;
+        box.classList.remove('playing');
+        film.controls=false;
+        film.load();
+        fit();
+        if(held)go.focus();
+      });
+    });
+  }
+
   // Copy. Where the clipboard is refused, the text is selected, ready for the keyboard.
   $$('.sb-code').forEach(box=>{
     const button=$('button',box),[label,say]=$$('span',button),was=label.textContent;

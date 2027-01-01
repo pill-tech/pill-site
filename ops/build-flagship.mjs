@@ -66,7 +66,7 @@ const LOCALES = locales({
 });
 // The sandbox field report: its page and the one file of measurements it is filled from (ops/sandboxes-page.mjs).
 const SBX_DATA = read('pages/sandboxes/data/benchmarks.json');
-const SBX = sandboxes({html: read('pages/sandboxes/index.html'), data: JSON.parse(SBX_DATA)});
+const SBX = sandboxes({html: read('pages/sandboxes/index.html'), data: JSON.parse(SBX_DATA), has: p => existsSync(join(src, 'static', p))});
 const BUNDLES = {
   'assets/site.css': face + '\n' + cat('css', CSS),
   'assets/site.js': JS.map(g => guarded('js', g)).join(''),
@@ -138,9 +138,9 @@ const PAGES = [
     article: {headline: 'Compare multi-agent coding workspaces: Pill vs Orca, Chord, OpenCode and Substate', date: '2026-12-31', about: [{name: 'Orca', url: 'https://orca.dev/'}, {name: 'Chord', url: 'https://chord.xerus.ai/'}, {name: 'OpenCode', url: 'https://opencode.ai/'}, {name: 'Substate', url: 'https://substate.dev/'}]}},
   // `published` is the day it goes live (YYYY-MM-DD), for the article's structured data. It is set with the release that takes it live.
   {key: 'architecture', file: 'architecture/index.html', title: 'Pill architecture: local-first hub, libkrun microVMs', crumb: 'Architecture', desc: 'How Pill splits a single-writer SQLite hub from Rust nodes, isolates agents in zero-credential libkrun microVMs and signs releases on hardware YubiKeys.', analytics: true, essay: true, published: '2026-12-29'},
-  // Its own share card, stylesheet and script, and its words from SBX. deferLlms: out of llms.txt until 9 January 2027, as the comparisons are.
+  // Its own share card, stylesheet and script, and its words from SBX. `published` is set with its release, as the architecture page's is. deferLlms: out of llms.txt until 9 January 2027, as the comparisons are.
   {key: 'sandboxes', file: 'sandboxes/index.html', title: 'Pill sandboxes: start times, prices and an open plugin API', crumb: 'Sandboxes', desc: 'Measured start times, the cost of 100 agent-hours and what each of nine cloud sandbox providers can do in Pill, beside local microVMs and your own servers.', analytics: true, deferLlms: true, sandboxes: true, body: SBX.body,
-    og: {image: 'https://pill.dev/sandboxes/og.png', width: '1200', height: '630', alt: 'Pill: One workspace, every sandbox. A pill filled to its end, reading 0.63 s for the first command of a local Isolated VM: the median of 5 runs on an M4 Max MacBook Pro.'}},
+    og: {image: 'https://pill.dev/sandboxes/og.png', width: '1200', height: '630', alt: 'One workspace, every sandbox. A Pill hub starts agents on your own machine, or through sandbox:auto on your servers and nine clouds.'}},
   ...INT.pages,
   // Intuit's app listing opens these three around a QuickBooks sign-in, so none of them loads the analytics script.
   {key: 'integrations/quickbooks', file: 'integrations/quickbooks/index.html', title: 'QuickBooks Online: Pill', crumb: 'QuickBooks Online', desc: 'Connect QuickBooks Online to Pill: how sign-in works, what Pill can reach, and where your data goes.'},
@@ -215,10 +215,10 @@ function graph(pg, url) {
   // The field report is an article about a dataset: every run behind it, in one file beside the page.
   if (pg.sandboxes) return [
     {'@type': 'TechArticle', '@id': url + '#article', url, mainEntityOfPage: url, headline: 'One workspace, every sandbox', description: pg.desc, inLanguage: 'en',
-      datePublished: SBX.date, dateModified: SBX.date, isPartOf: {'@id': SITE_ID}, author: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE}, publisher: {'@id': ORG_ID},
+      ...(pg.published && {datePublished: pg.published}), dateModified: SBX.until, isPartOf: {'@id': SITE_ID}, author: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE}, publisher: {'@id': ORG_ID},
       image: pg.og.image, isAccessibleForFree: true, about: {'@id': SITE + '/#software'}, mainEntity: {'@id': url + '#data'}},
-    {'@type': 'Dataset', '@id': url + '#data', name: 'Pill sandbox start times and prices', description: `Start times of cloud, self-hosted and local sandboxes measured in Pill on ${SBX.date}, with list prices and capabilities for nine cloud providers.`, url: url + '#benchmarks',
-      dateModified: SBX.date, temporalCoverage: SBX.date, version: SBX.release.version, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true, creator: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE},
+    {'@type': 'Dataset', '@id': url + '#data', name: 'Pill sandbox start times and prices', description: `Start times of cloud, self-hosted and local sandboxes measured in Pill from ${SBX.date} to ${SBX.until}, with list prices and capabilities for nine cloud providers.`, url: url + '#benchmarks',
+      dateModified: SBX.until, temporalCoverage: `${SBX.date}/${SBX.until}`, version: SBX.release.version, license: 'https://opensource.org/licenses/MIT', isAccessibleForFree: true, creator: {'@type': 'Organization', '@id': ORG_ID, name: org.name, url: SITE},
       variableMeasured: ['Cold start', 'Wake', 'Hourly price', 'Largest size'], distribution: {'@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: url + 'benchmarks.json'}},
     trail,
   ];

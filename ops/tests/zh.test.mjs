@@ -174,7 +174,7 @@ test('each page shows its two captures and two details of them, one of each them
   }
 });
 
-const HEAVY = readdirSync(join(root, 'public/assets')).filter(f => /\.(?:zip|mp4)$/.test(f));
+const HEAVY = readdirSync(join(root, 'public/assets'), {recursive: true}).filter(f => /\.(?:zip|mp4)$/.test(f));
 /** A copy of the site with these files put in and those left out, built. */
 async function build(files, {without = [], staged} = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'pill-zh-'));
@@ -182,7 +182,7 @@ async function build(files, {without = [], staged} = {}) {
     await Promise.all(['src', 'public', 'ops'].map(part => cp(join(root, part), join(dir, part), {recursive: true, filter: f => !/ops\/(?:growth|growth-dashboard|tests)$|\.(?:zip|mp4)$/.test(f)})));
     // The build asks the Worker's settings which stores are out.
     await cp(join(root, 'workers/site-analytics/wrangler.toml'), join(dir, 'workers/site-analytics/wrangler.toml'));
-    // The press kits and the film are 37 MB that no check here reads: a stand-in each, so the addresses that lead to them still do.
+    // The press kits and the films are 60 MB that no check here reads: a stand-in each, so the addresses that lead to them still do.
     for (const f of HEAVY) for (const to of [ASSETS, 'public/assets']) writeFileSync(join(dir, to, f), '');
     for (const f of without) for (const at of [ASSETS, 'public/assets']) rmSync(join(dir, at, f));
     for (const [f, b] of Object.entries(files)) writeFileSync(join(dir, ASSETS, f), b);

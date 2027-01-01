@@ -16,18 +16,18 @@
 <meta property="og:image" content="https://pill.dev/sandboxes/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Pill: One workspace, every sandbox. A pill filled to its end, reading 0.63 s for the first command of a local Isolated VM: the median of 5 runs on an M4 Max MacBook Pro.">
+<meta property="og:image:alt" content="One workspace, every sandbox. A Pill hub starts agents on your own machine, or through sandbox:auto on your servers and nine clouds.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@pilldotdev">
 <meta name="twitter:title" content="Pill sandboxes: start times, prices and an open plugin API">
 <meta name="twitter:description" content="Measured start times, the cost of 100 agent-hours and what each of nine cloud sandbox providers can do in Pill, beside local microVMs and your own servers.">
 <meta name="twitter:image" content="https://pill.dev/sandboxes/og.png">
-<meta name="twitter:image:alt" content="Pill: One workspace, every sandbox. A pill filled to its end, reading 0.63 s for the first command of a local Isolated VM: the median of 5 runs on an M4 Max MacBook Pro.">
+<meta name="twitter:image:alt" content="One workspace, every sandbox. A Pill hub starts agents on your own machine, or through sandbox:auto on your servers and nine clouds.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=73720caf">
+<link rel="stylesheet" href="/assets/site.css?v=baaceb56">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/sandboxes.css?v=03eb7ca1">
-<script defer src="/assets/sandboxes.js?v=b8aec92c"></script>
+<link rel="stylesheet" href="/assets/sandboxes.css?v=d4819b0a">
+<script defer src="/assets/sandboxes.js?v=a7bdaa3c"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -49,8 +49,7 @@
       "headline": "One workspace, every sandbox",
       "description": "Measured start times, the cost of 100 agent-hours and what each of nine cloud sandbox providers can do in Pill, beside local microVMs and your own servers.",
       "inLanguage": "en",
-      "datePublished": "2026-12-30",
-      "dateModified": "2026-12-30",
+      "dateModified": "2027-01-01",
       "isPartOf": {
         "@id": "https://pill.dev/#website"
       },
@@ -76,10 +75,10 @@
       "@type": "Dataset",
       "@id": "https://pill.dev/sandboxes/#data",
       "name": "Pill sandbox start times and prices",
-      "description": "Start times of cloud, self-hosted and local sandboxes measured in Pill on 2026-12-30, with list prices and capabilities for nine cloud providers.",
+      "description": "Start times of cloud, self-hosted and local sandboxes measured in Pill from 2026-12-30 to 2027-01-01, with list prices and capabilities for nine cloud providers.",
       "url": "https://pill.dev/sandboxes/#benchmarks",
-      "dateModified": "2026-12-30",
-      "temporalCoverage": "2026-12-30",
+      "dateModified": "2027-01-01",
+      "temporalCoverage": "2026-12-30/2027-01-01",
       "version": "v1.0.3",
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
@@ -151,7 +150,7 @@
     <h1><span>One workspace,</span> <span>every sandbox</span></h1>
     <div class="sb-lead">
       <p><span class="nm" translate="no">Pill</span> is an open-source workspace for AI agents. Run them in isolated Linux microVMs on your own machine, with nine cloud providers, or on your own servers. Here is how fast they start, what each can do and what 100&nbsp;hours cost.</p>
-      <p class="actions"><a class="button signal" href="/#download" data-track="cta:sandboxes-download">Download <span class="nm" translate="no">Pill</span></a><a class="button" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
+      <p class="actions"><a class="button signal" href="/#download" data-track="cta:sandboxes-install">Download <span class="nm" translate="no">Pill</span></a><a class="button" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
     </div>
     <figure class="sb-start" data-ms="626">
       <div class="sb-pill" aria-hidden="true"><p><span>Local Isolated VM</span><b><span class="sb-clock">0.63</span> s</b></p><p class="sb-over"><span>Local Isolated VM</span><b><span class="sb-clock">0.63</span> s</b></p></div>
@@ -197,7 +196,7 @@
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd>Job is requested</dd></div>
           <div><dt>Clock stops</dt><dd>First line runs in a new sandbox</dd></div>
-          <div><dt>Hub</dt><dd><span class="nm" translate="no">Pill</span> 1.0.4-redpill.6 (888096df)</dd></div>
+          <div><dt>Hub</dt><dd>A pre-release build of <span class="nm" translate="no">Pill</span> 1.0.4</dd></div>
           <div><dt>Sample</dt><dd>5 cold starts each, 30 Dec 2026</dd></div>
           <div><dt>Accuracy</dt><dd>To about 0.15 s</dd></div>
         </dl>
@@ -228,13 +227,14 @@
     <div class="sb-test" id="plugins">
       <div class="sb-say">
         <h3>Cloud plugins, called from Warsaw</h3>
-        <p>Listed A to Z. This is not a ranking. At least four of the eight ran their sandboxes in the US, so distance is part of each time. The test itself ran in a boat.dev sandbox, which may favour boat.dev.</p>
+        <p>Listed A to Z. This is not a ranking. At least four of the nine ran their sandboxes in the US, so distance is part of each time. The test itself ran in a boat.dev sandbox, which may favour boat.dev.</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd><code translate="no">create</code> is called, or <code translate="no">resume</code> for a wake</dd></div>
           <div><dt>Clock stops</dt><dd><code translate="no">echo ok</code> returns</dd></div>
           <div><dt>Runner</dt><dd>A boat.dev sandbox, 4c/8G, on OVH’s network</dd></div>
           <div><dt>Size</dt><dd>2 vCPU and 4 GB, but 8 GB at boxd.sh</dd></div>
-          <div><dt>Sample</dt><dd>10 cold starts and 10 wakes each, 30 Dec 2026</dd></div>
+          <div><dt>Sample</dt><dd>10 cold starts and 10 wakes each</dd></div>
+          <div><dt>Dates</dt><dd>30 Dec 2026, but instabox.sh on 1 Jan 2027</dd></div>
           <div><dt>Shown</dt><dd>Median, then fastest to slowest</dd></div>
         </dl>
       </div>
@@ -247,16 +247,17 @@
 <tr role="row"><th scope="row" role="rowheader">boxd.sh</th><td role="cell" data-l="Size">2c/8G</td><td role="cell" data-l="Cold start"><b class="sb-num">0.57 s</b><small>0.50 to 0.79</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.38 s</b><small>0.30 to 1.66</small></td><td role="cell" data-l="Location">Frankfurt, DE</td></tr>
 <tr role="row"><th scope="row" role="rowheader">daytona.io</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.37 s</b><small>2.18 to 2.84</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.40 s</b><small>1.22 to 1.72</small></td><td role="cell" data-l="Location">Not known</td></tr>
 <tr role="row"><th scope="row" role="rowheader">e2b.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">1.13 s</b><small>1.10 to 1.19</small></td><td role="cell" data-l="Wake"><b class="sb-num">0.89 s</b><small>0.74 to 1.00</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
+<tr role="row"><th scope="row" role="rowheader">instabox.sh<small>1 Jan 2027</small></th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">9.40 s</b><small>5.88 to 13.38</small></td><td role="cell" data-l="Wake"><b class="sb-num">10.52 s</b><small>7.58 to 11.17</small></td><td role="cell" data-l="Location">Frankfurt, DE</td></tr>
 <tr role="row"><th scope="row" role="rowheader">modal.com</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">6.26 s</b><small>4.53 to 11.53</small></td><td role="cell" data-l="Wake"><span class="sb-q">No wake</span></td><td role="cell" data-l="Location">Amsterdam, NL</td></tr>
 <tr role="row"><th scope="row" role="rowheader">morph.so</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.09 s</b><small>1.96 to 3.34</small></td><td role="cell" data-l="Wake"><b class="sb-num">1.74 s</b><small>1.51 to 1.91</small></td><td role="cell" data-l="Location">Chicago, US</td></tr>
 <tr role="row"><th scope="row" role="rowheader">sprites.dev</th><td role="cell" data-l="Size">2c/4G</td><td role="cell" data-l="Cold start"><b class="sb-num">2.71 s</b><small>2.32 to 3.10</small></td><td role="cell" data-l="Wake"><b class="sb-num">2.61 s</b><small>2.55 to 2.94</small></td><td role="cell" data-l="Location">Virginia, US</td></tr>
-<tr role="row" class="sb-un"><th scope="row" role="rowheader">instabox.sh</th><td role="cell" colspan="4">Not measured yet. Our test account could not start a sandbox that day</td></tr>
 </tbody></table>
       </div>
       <dl class="sb-beside">
-<div><dt>boat.dev</dt><dd>Its plugin looks for a finished start every 2 s, the others every 1 s. With all of them at 250 ms, its median cold start fell from 2.79 to 1.59 s. No other moved by more than 0.22 s.</dd></div>
+<div><dt>boat.dev</dt><dd>Its plugin looks for a finished start every 2 s, the others every 1 s. With all of them at 250 ms, its median cold start fell from 2.79 to 1.59 s. No other fell by more than 0.16 s.</dd></div>
 <div><dt>boxd.sh</dt><dd>Its only size with 2 vCPU has 8 GB. Its wakes come in two groups: six took 0.30 to 0.40 s and four took 1.34 to 1.66 s.</dd></div>
 <div><dt>e2b.dev</dt><dd>It ran a 4 GB template we built. Its stock one has 0.5 GB.</dd></div>
+<div><dt>instabox.sh</dt><dd>Its API is the furthest from Warsaw: 191 ms to connect, against 1 to 119 ms for the others. That is only part of its time, and we cannot explain the rest. It ran on its Free plan, on 1 January.</dd></div>
 <div><dt>Location</dt><dd>Where one warm-up sandbox reached the internet from. We did not look at each one.</dd></div>
       </dl>
     </div>
@@ -408,25 +409,40 @@
   </section>
 
   <section id="in-action" class="sb-sec">
-    <div class="sb-h"><h2>How <span class="nm" translate="no">Pill</span> routes sandboxes</h2><p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p></div>
-    <div class="sb-films">
-<figure class="sb-film" id="film-failover"><div class="sb-frame"><svg viewBox="0 0 800 450" role="img" aria-label="A full provider passes a heavy job to the next one"><path class="t q" d="M262 157H300C340 157 330 85 372 85H396"/><path class="t" d="M262 157H300C340 157 330 225 372 225H404"/><path class="t" d="M262 365H404"/>
-    <rect class="r" x="410" y="37" width="350" height="96" rx="48"/><rect class="s" x="410" y="177" width="350" height="96" rx="48"/><rect class="s" x="410" y="317" width="350" height="96" rx="48"/>
-    <rect class="r" x="40" y="117" width="222" height="80" rx="40"/><rect class="r" x="40" y="325" width="222" height="80" rx="40"/>
-    <text x="151" y="168" text-anchor="middle">Rust tests</text><text x="151" y="376" text-anchor="middle">H100 job</text>
-    <text x="446" y="96" class="b">Your cluster</text><text x="724" y="96" text-anchor="end">Full</text>
-    <g class="on"><text x="446" y="236" class="b">boat.dev</text><text x="724" y="236" text-anchor="end">Runs</text><text x="446" y="376" class="b">modal.com</text><text x="724" y="376" text-anchor="end">Runs</text></g></svg></div><figcaption>The first provider is full, so the job goes to the next. A GPU job goes to a provider that has one.</figcaption></figure>
-<figure class="sb-film" id="film-run"><div class="sb-frame"><svg viewBox="0 0 800 450" role="img" aria-label="What one benchmark run times: a cold start, a stop and a wake"><path class="k" d="M645 95A65 65 0 0 1 645 225H155A65 65 0 0 0 155 355"/><path class="f" d="M90 95H640"/><path class="f" d="M160 355H710"/>
-    <g class="on"><text x="84" y="106">create</text><text x="365" y="106" class="b" text-anchor="middle">Cold start</text><text x="652" y="106" text-anchor="end">echo ok</text>
-    <text x="154" y="366">resume</text><text x="435" y="366" class="b" text-anchor="middle">Wake</text><text x="716" y="366" text-anchor="end">echo ok</text></g>
-    <text x="400" y="236" text-anchor="middle">stopped</text></svg></div><figcaption>One run of the plugin test. Cold start is create to the first command, and wake is resume to the next.</figcaption></figure>
+    <div class="sb-h"><h2>Sandboxes in action</h2><p>Two films, 19 seconds each. One shows where <span class="nm" translate="no">Pill</span> sends new work, the other replays the nine cloud starts.</p></div>
+
+    <div class="sb-test sb-show" id="failover">
+      <div class="sb-say">
+        <h3>When a provider is full</h3>
+        <p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p>
+      </div>
+      <figure class="sb-film">
+        <div class="sb-frame"><video src="/assets/sandboxes/failover.mp4" poster="/assets/sandboxes/failover.webp" data-tall="/assets/sandboxes/failover-tall.mp4" data-tall-poster="/assets/sandboxes/failover-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Film: five agents, four sandbox slots, and where the fifth one starts"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-failover"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Film: five agents, four sandbox slots, and where the fifth one starts. </span>19 s</span></button></div>
+        <figcaption>Proxmox is full with four threads, so the fifth agent starts on boat.dev, the next in order. A separate GPU job goes to Modal, where GPUs are allowed. The providers and their limits are an example.</figcaption>
+      </figure>
+      <dl class="sb-terms sb-rules">
+        <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
+        <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
+        <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
+        <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
+      </dl>
     </div>
-    <dl class="sb-terms">
-      <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
-      <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
-      <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
-      <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
-    </dl>
+
+    <div class="sb-test sb-show" id="starts">
+      <div class="sb-say">
+        <h3>Nine cloud starts, at real speed</h3>
+        <p>Each bar runs for as long as that provider’s median cold start took from Warsaw.</p>
+        <dl class="sb-how">
+          <div><dt>Thin line</dt><dd>Fastest to slowest of 10</dd></div>
+          <div><dt>Order</dt><dd>A to Z, not a ranking</dd></div>
+          <div><dt>Dates</dt><dd>30 Dec 2026, but instabox.sh on 1 Jan 2027</dd></div>
+        </dl>
+      </div>
+      <figure class="sb-film">
+        <div class="sb-frame"><video src="/assets/sandboxes/starts.mp4" poster="/assets/sandboxes/starts.webp" data-tall="/assets/sandboxes/starts-tall.mp4" data-tall-poster="/assets/sandboxes/starts-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Film: the median cold start of nine cloud sandboxes, at real speed"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-starts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Film: the median cold start of nine cloud sandboxes, at real speed. </span>19 s</span></button></div>
+        <figcaption>Replayed from <a href="#plugins">the cloud plugin test</a>. Read the notes there before you compare two providers.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="plugin-api" class="sb-sec">
@@ -451,7 +467,8 @@
           <pre translate="no" tabindex="0" aria-label="Test and attach a plugin"><code translate="no"><span># Check its answers. This makes no sandbox</span>
 pill-hub plugin test ./pill-sandbox-proxmox
 
-<span># Run all six for real. This can cost money</span>
+<span># Run all six for real, on a new sandbox
+# It asks first, as this can cost money</span>
 pill-hub plugin test ./pill-sandbox-proxmox --live
 
 <span># Attach it on a hub with no paired device yet</span>
@@ -477,7 +494,8 @@ pill-hub cmd sandbox_provider.add \
         <h3>What we ran</h3>
         <dl class="sb-how">
           <div><dt>When</dt><dd>30 Dec 2026. Local and hub tests 10:51 to 11:05 UTC, plugins 12:08 to 12:31 UTC</dd></div>
-          <div><dt>Release</dt><dd><span class="nm" translate="no">Pill</span> v1.0.3 (<code translate="no">f62830b1</code>) for the local and plugin tests, <span class="nm" translate="no">Pill</span> 1.0.4-redpill.6 (888096df) for the hub test</dd></div>
+          <div><dt>Later</dt><dd>instabox.sh on 1 Jan 2027, 00:22 to 00:39 UTC. boat.dev and boxd.sh ran again beside it, and their median cold starts came within 0.05 s of their first. The table keeps their first runs</dd></div>
+          <div><dt>Release</dt><dd><span class="nm" translate="no">Pill</span> v1.0.3 (<code translate="no">f62830b1</code>) for the local and plugin tests, a pre-release build of <span class="nm" translate="no">Pill</span> 1.0.4 (<code translate="no">888096df</code>) for the hub test</dd></div>
           <div><dt>From</dt><dd>Local test on an M4 Max MacBook Pro, plugin test in Warsaw from a boat.dev sandbox, 4c/8G, on OVH’s network</dd></div>
           <div><dt>Order</dt><dd>One run at a time, in both the hub and the plugin test, with the targets taking turns</dd></div>
           <div><dt>Rest</dt><dd>Each plugin’s sandbox slept 45 seconds or more before its wake</dd></div>
@@ -522,7 +540,7 @@ pill-hub cmd sandbox_provider.add \
       <li><h3>Add a cloud provider, if you want one</h3><p>Open Settings, Places, Cloud sandboxes, then Add cloud sandboxes. Pick one of the nine and paste your key.</p></li>
       <li><h3>Put several in order</h3><p>Drag providers into the order you want, turn on Use for heavy jobs, and set each one’s limits.</p></li>
     </ol>
-    <p class="actions"><a class="button" href="/#download" data-track="cta:sandboxes-download-end">Download <span class="nm" translate="no">Pill</span></a></p>
+    <p class="actions"><a class="button" href="/#download" data-track="cta:sandboxes-install-end">Download <span class="nm" translate="no">Pill</span></a></p>
   </section>
 </main>
 
@@ -543,11 +561,12 @@ pill-hub cmd sandbox_provider.add \
     </div>
   </nav>
   <a class="ft-get" href="/#download" data-track="cta:footer-download">Download <span class="nm" translate="no">Pill</span></a>
-  <!-- The App Store and Google Play are in the download itself. Here is every other store with a public page for the Android app, by its name alone:
-       a new one is one more link, once that page is live. -->
+  <!-- The App Store and Google Play are in the download itself, by their own badges. Here is every other store with a public page for the Android app, by
+       its name alone: a new one is one more link, once that page is live. The last line is the notice those two badges ask for. -->
   <div class="ft-base">
     <div class="ft-stores" role="group" aria-labelledby="ft-stores"><span id="ft-stores">Alternatives to Google Play</span> <span><a href="https://fdroid.pill.dev/" data-outbound="footer:fdroid">F-Droid</a> <a href="https://global.app.mi.com/details?id=dev.pill.app" data-outbound="footer:getapps">Xiaomi GetApps</a></span></div>
     <small>© 2026 Pill Technologies OÜ <span>Registry code 17658519</span> <span>Ahtri tn 12, 15551 Tallinn, Estonia</span></small>
+    <p class="ft-marks">Apple, the Apple logo, iPhone, iPad, and macOS are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries. Google Play and the Google Play logo are trademarks of Google LLC.</p>
   </div>
 </footer>
 

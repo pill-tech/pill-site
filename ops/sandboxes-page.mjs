@@ -40,27 +40,18 @@ const scaleFor = most => SCALES.find(s => s >= most) ?? most;
 const YES = '<svg class="sb-yes" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.6 4.6L19 7.4"/></svg><span class="vh">Yes</span>';
 const NO = '<span class="sb-no" aria-hidden="true"></span><span class="vh">No</span>';
 
-/** The stills that stand in a film's place until it is rendered. Words are 31 of 800 wide, so they stay readable on a phone. */
-const STILLS = {
-  // One run as a single pill stroke: out, asleep on the way back, and out again.
-  run: `<path class="k" d="M645 95A65 65 0 0 1 645 225H155A65 65 0 0 0 155 355"/><path class="f" d="M90 95H640"/><path class="f" d="M160 355H710"/>
-    <g class="on"><text x="84" y="106">create</text><text x="365" y="106" class="b" text-anchor="middle">Cold start</text><text x="652" y="106" text-anchor="end">echo ok</text>
-    <text x="154" y="366">resume</text><text x="435" y="366" class="b" text-anchor="middle">Wake</text><text x="716" y="366" text-anchor="end">echo ok</text></g>
-    <text x="400" y="236" text-anchor="middle">stopped</text>`,
-  failover: `<path class="t q" d="M262 157H300C340 157 330 85 372 85H396"/><path class="t" d="M262 157H300C340 157 330 225 372 225H404"/><path class="t" d="M262 365H404"/>
-    <rect class="r" x="410" y="37" width="350" height="96" rx="48"/><rect class="s" x="410" y="177" width="350" height="96" rx="48"/><rect class="s" x="410" y="317" width="350" height="96" rx="48"/>
-    <rect class="r" x="40" y="117" width="222" height="80" rx="40"/><rect class="r" x="40" y="325" width="222" height="80" rx="40"/>
-    <text x="151" y="168" text-anchor="middle">Rust tests</text><text x="151" y="376" text-anchor="middle">H100 job</text>
-    <text x="446" y="96" class="b">Your cluster</text><text x="724" y="96" text-anchor="end">Full</text>
-    <g class="on"><text x="446" y="236" class="b">boat.dev</text><text x="724" y="236" text-anchor="end">Runs</text><text x="446" y="376" class="b">modal.com</text><text x="724" y="376" text-anchor="end">Runs</text></g>`,
-};
-
-/** `html` is the page as written, `data` the parsed JSON. Gives the page's <main> and what its structured data says. */
-export function sandboxes({html, data: D}) {
+/** `html` is the page as written, `data` the parsed JSON, and `has` says whether a file is among the site's own. Gives the page's <main> and what its
+    structured data says. */
+export function sandboxes({html, data: D, has = () => true}) {
   const by = Object.fromEntries(D.providers.map(p => [p.id, p]));
   const {local, hub, plugins, pricing} = D, timed = Object.values(plugins.results).filter(r => r.cold), cold = timed.map(r => r.cold), wakes = timed.flatMap(r => r.wake ? [r.wake] : []);
   // The order by speed is a claim of its own, made by hand: one size for all is needed for it and never enough.
   if (plugins.ranked && !plugins.uniform) throw new Error('sandboxes: the plugins are ranked, and their sandboxes are not one size');
+  // A provider timed on a later day says so in its own row, and wherever the day is given.
+  const {later} = plugins, late = later.providers.map(id => by[id].name).join(', ');
+  for (const id of later.providers) if (!plugins.results[id]?.cold) throw new Error(`sandboxes: ${id} has a later day and no runs`);
+  // How far the providers that were timed on both days moved between them, rounded up to a twentieth of a second.
+  const laterWithin = (Math.ceil(Math.max(...Object.entries(later.again).map(([id, runs]) => Math.abs(median(runs) - median(plugins.results[id].cold)))) / 50) / 20).toFixed(2);
   const costs = [...D.providers].map(p => monthly(p.price, pricing.hours.default)).sort((a, b) => a - b);
   const server = pricing.server, each = running => (server.eur_month / server.hours_month / running).toFixed(3);
   const first = pricing.hours.default;
@@ -68,10 +59,11 @@ export function sandboxes({html, data: D}) {
   const VALUES = {
     BENCH: {
       date: whole(day(D.measured.date)), date_iso: D.measured.date, window: `${D.measured.from} to ${D.measured.to} ${D.measured.zone}`,
-      local_runs: counts([local.first_command, local.restart, local.second_command]), hub_runs: counts(hub.targets.map(t => t.trials)), cold_runs: counts(cold), wake_runs: counts(wakes), plugin_window: `${plugins.measured.from} to ${plugins.measured.to} ${D.measured.zone}`, rest: plugins.rest_s, release: D.release.version, commit: D.release.commit, api: D.release.plugin_api,
+      local_runs: counts([local.first_command, local.restart, local.second_command]), hub_runs: counts(hub.targets.map(t => t.trials)), cold_runs: counts(cold), wake_runs: counts(wakes), plugin_window: `${plugins.measured.from} to ${plugins.measured.to} ${D.measured.zone}`, plugin_dates: `${whole(day(D.measured.date))}, but ${late} on ${whole(day(later.date))}`,
+      later: whole(day(later.date)), later_names: late, later_window: `${later.from} to ${later.to} ${D.measured.zone}`, later_again: Object.keys(later.again).map(id => by[id].name).sort().join(' and '), later_within: laterWithin, rest: plugins.rest_s, release: D.release.version, commit: D.release.commit, api: D.release.plugin_api,
       names: D.providers.map(p => p.name).sort().join(', '), poll_ms: plugins.poll_ms, extra_commands: plugins.extra_commands,
       local_first: seconds(median(local.first_command)), local_first_ms: median(local.first_command), local_machine: local.machine, local_machine_short: local.machine_short, local_build: local.build,
-      hub_build: hub.build, hub_accuracy: hub.accuracy_s,
+      hub_build: hub.build_label, hub_commit: hub.commit, hub_build_first: hub.build_label[0].toUpperCase() + hub.build_label.slice(1), hub_accuracy: hub.accuracy_s,
       plugin_build: plugins.build, plugin_origin: plugins.origin, plugin_runner: plugins.runner, plugin_runner_first: plugins.runner[0].toUpperCase() + plugins.runner.slice(1), plugin_size: plugins.size_label,
       plugin_note: `${plugins.ranked ? 'Quickest first, every sandbox the same size.' : 'Listed A to Z. This is not a ranking.'} ${plugins.caveat}`,
     },
@@ -119,7 +111,7 @@ export function sandboxes({html, data: D}) {
       const usual = Math.max(...timed.map(e => e.r.cold.length));
       const time = (runs, tag, why) => `<${tag} class="sb-num">${seconds(median(runs))} s</${tag}><small>${seconds(fastest(runs))} to ${seconds(slowest(runs))}${runs.length < usual ? ` of ${runs.length}` : ''}${why ? `. ${esc(why)}` : ''}</small>`;
       return table('sb-plug', 'Cold start and wake of each cloud plugin: the median, then fastest to slowest', ['Provider', 'Size', 'Cold start', 'Wake', 'Location'], [
-        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Size', r.size)}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}${cell('Location', esc(r.seen))}</tr>`),
+        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}${later.providers.includes(p.id) ? `<small>${whole(day(later.date))}</small>` : ''}</th>${cell('Size', r.size)}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}${cell('Location', esc(r.seen))}</tr>`),
         ...rest.map(({p, r}) => `<tr role="row" class="sb-un"><th scope="row" role="rowheader">${p.name}</th><td role="cell" colspan="4">${esc(r.unmeasured)}</td></tr>`),
       ]);
     })(),
@@ -145,15 +137,12 @@ export function sandboxes({html, data: D}) {
       </ol>`;
     })(),
     BILLS: table('sb-idle', 'How each provider bills, and what a stopped sandbox costs', ['Provider', 'Bills on', 'While stopped'], [...D.providers].sort((a, b) => a.name.localeCompare(b.name)).map(p => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Bills on', esc(p.price.bills))}${cell('While stopped', esc(p.idle))}</tr>`)),
-    // A film's 16:9 place. Until its file is named in the JSON, a still drawn in the page's own colours stands there.
-    FILMS: D.films.map(f => {
-      if (f.video && !f.poster) throw new Error(`sandboxes: the film "${f.id}" has no poster`);
-      if (!f.video && !STILLS[f.still]) throw new Error(`sandboxes: no still "${f.still}"`);
-      const inside = f.video
-        ? `<video src="${esc(f.video)}" poster="${esc(f.poster)}" width="1920" height="1080" controls muted loop playsinline preload="none" aria-label="${esc(f.label)}"></video>`
-        : `<svg viewBox="0 0 800 450" role="img" aria-label="${esc(f.label)}">${STILLS[f.still]}</svg>`;
-      return `<figure class="sb-film" id="film-${f.id}"><div class="sb-frame">${inside}</div><figcaption>${esc(f.caption)}</figcaption></figure>`;
-    }).join('\n'),
+    // A film each, FILM and its name in capitals. It is the landscape cut with the browser's own controls; sandboxes.js puts one large button on its
+    // picture, and on a phone changes it for the upright cut, as the landscape one's small words would be five pixels tall there.
+    ...Object.fromEntries(D.films.map(({id, label, seconds: length}) => {
+      const at = end => { const f = `assets/sandboxes/${id}${end}`; if (!has(f)) throw new Error(`sandboxes: the film "${id}" has no ${f}`); return `/${f}`; };
+      return [`FILM${id.toUpperCase()}`, `        <div class="sb-frame"><video src="${at('.mp4')}" poster="${at('.webp')}" data-tall="${at('-tall.mp4')}" data-tall-poster="${at('-tall.webp')}" width="1920" height="1080" controls muted playsinline preload="none" aria-label="${esc(label)}"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-${id}"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. ${esc(label)}. </span>${length} s</span></button></div>`];
+    })),
     LEFTOUT: D.left_out.map(([what, why]) => `<div><dt>${esc(what)}</dt><dd>${esc(units(why))}</dd></div>`).join('\n'),
     SOURCES: D.sources.map(([name, url]) => `<a href="${esc(url)}" data-outbound="sandboxes:price-source">${esc(name)}</a>`).join(', '),
   };
@@ -163,7 +152,7 @@ export function sandboxes({html, data: D}) {
     .replace(/<!--([A-Z]+)-->/g, (m, k) => { if (!(k in PARTS)) throw new Error(`sandboxes: nothing is drawn for ${m}`); used.add(k); return PARTS[k]; })
     .replace(/\[(BENCH|PRICE):([a-z0-9_]+)\]/g, (m, set, k) => { if (VALUES[set][k] === undefined) throw new Error(`sandboxes: ${m} has no value`); return esc(String(VALUES[set][k])); });
   for (const k of Object.keys(PARTS)) if (!used.has(k)) throw new Error(`sandboxes: the page has no place for <!--${k}-->`);
-  return {body, date: D.measured.date, release: D.release};
+  return {body, date: D.measured.date, until: later.date, release: D.release};
 }
 /** A value the page asks for and nothing gave it, in any spelling. */
 export const UNBOUND = /\[(?:BENCH|PRICE):[^\]]*\]?/;

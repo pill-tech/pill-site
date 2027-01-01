@@ -4,10 +4,12 @@
 //   act    a start plays back in the time it was measured at; the filters keep the providers that have everything asked for; the table sorts; the costs
 //          are the JSON's own sums at any hours, load and plan, a bar is as long as its cost and nothing at $0; on a phone, by touch, the controls say what
 //          they changed beside themselves; the first screen has its links in sight; the short links' anchors land; what is copied is what is shown; the download is counted
-//          once; without script and with reduced motion nothing is missing
+//          once; a film plays at a press, in the cut that fits the window, and goes back to its picture; without script and with reduced motion nothing
+//          is missing
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
 //   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/sandboxes node ops/tests/e2e/sandboxes.mjs [look] [act]
+// Playwright's Chromium cannot decode the films (H.264). To see them play, install Google Chrome (playwright install chrome) and set CHANNEL=chrome.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {existsSync, mkdirSync, readFileSync, statSync} from 'node:fs';
@@ -25,7 +27,7 @@ const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'a
 const SITE = 'https://pill.dev', PATH = '/sandboxes/', D = JSON.parse(readFileSync(join(pub, 'sandboxes/benchmarks.json'), 'utf8'));
 const TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json'};
 const CSP = /^\s*Content-Security-Policy:\s*(.*)$/m.exec(readFileSync(join(pub, '_headers'), 'utf8'))[1];
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHANNEL ? {channel: process.env.CHANNEL} : {});
 const failures = [];
 let passed = 0;
 const check = async (name, options, run) => {
@@ -37,7 +39,12 @@ const check = async (name, options, run) => {
     let file = join(pub, decodeURIComponent(url.pathname));
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
     if (!existsSync(file)) return r.fulfill({status: 404, body: 'not found'});
-    return r.fulfill({status: 200, headers: {'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-security-policy': CSP}, body: readFileSync(file)});
+    const headers = {'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-security-policy': CSP}, body = readFileSync(file);
+    // A film is asked for in parts, as Cloudflare Pages serves it.
+    const part = /^bytes=(\d+)-(\d*)$/.exec(r.request().headers().range || '');
+    if (!part) return r.fulfill({status: 200, headers, body});
+    const from = +part[1], to = Math.min(part[2] ? +part[2] : body.length - 1, body.length - 1);
+    return r.fulfill({status: 206, headers: {...headers, 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${body.length}`}, body: body.subarray(from, to + 1)});
   });
   // analytics.js counts nothing for a browser that says it is automated. Without a beacon it falls back to fetch, whose body can be read here.
   await context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', {get: () => false}); Navigator.prototype.sendBeacon = () => false; });
@@ -57,6 +64,11 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
     await p.screenshot({path: join(OUT, `${size}-${colorScheme}-fold.jpg`), type: 'jpeg', quality: 82});
     await p.evaluate(() => { document.querySelector('.sb-det').open = true; });
     await p.screenshot({path: join(OUT, `${size}-${colorScheme}.jpg`), type: 'jpeg', quality: 78, fullPage: true});
+    await p.evaluate(() => Promise.all([...document.querySelectorAll('.sb-frame video')].map(v => { const i = new Image(); i.src = v.poster; return i.decode(); })));
+    // Parts of the page by themselves, without the bar that would stand over them.
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.top').style.visibility = 'hidden'; });
+    for (const id of ['plugins', 'in-action', 'plugin-api', 'methodology']) await p.locator(`#${id}`).screenshot({path: join(OUT, `${size}-${colorScheme}-${id}.jpg`), type: 'jpeg', quality: 82});
+    await p.evaluate(() => { document.querySelector('.top').style.visibility = ''; });
     const got = await p.evaluate(() => {
       const E = document.documentElement, seen = e => e.getClientRects().length > 0 && !e.closest('.live,.vh,thead');
       const lines = e => { const boxes = []; for (const t = document.createTreeWalker(e, 4), r = document.createRange(); t.nextNode();) { r.selectNodeContents(t.currentNode); boxes.push(...r.getClientRects()); } let n = 0, last = -99; for (const y of boxes.filter(b => b.width > 1).map(b => b.bottom).sort((a, b) => a - b)) { if (y - last > 12) n++; last = y; } return n; };
@@ -66,18 +78,21 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         small: main.filter(e => !e.closest('svg') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.textContent.slice(0, 30)),
         tall: main.filter(e => /^H[123]$/.test(e.tagName) && lines(e) > 2).map(e => `${lines(e)}: ${e.textContent}`),
         past: main.filter(e => !e.closest('pre,svg') && e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.tagName}.${e.className}`),
+        // The button of a film covers none of the words in its picture, which end at 1604 of 1920 in the upright cut and leave the corner free in the other.
+        covers: [...document.querySelectorAll('.sb-frame.tall')].filter(f => { const r = f.getBoundingClientRect(), b = f.querySelector('.sb-play>span').getBoundingClientRect(), k = r.width / 1080; return b.top < r.top + (1604 - .71 * (1920 - r.height / k)) * k + 4; }).length,
         // A number and its unit, a price or a clock is never broken over two lines, nor cut by its cell.
         broken: main.filter(e => e.matches('.sb-num,.sb-cost b') && new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1).map(e => e.textContent),
         cut: main.filter(e => e.matches('td,th,dd,.sb-pill p,.sb-who,.sb-took') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => `${e.className || e.tagName}: ${e.textContent.trim().slice(0, 40)}`),
         press: main.filter(e => e.matches('button,.button,summary,input:not([type=radio],[type=checkbox])')).filter(e => { const r = e.getBoundingClientRect(); return r.height < (e.closest('th') ? 24 : 44); }).map(e => e.textContent.slice(0, 20)),
-        // A drawing's words, as large as they come out here.
-        drawn: Math.min(...[...document.querySelectorAll('.sb-frame svg')].map(s => parseFloat(getComputedStyle(s.querySelector('text')).fontSize) * s.getBoundingClientRect().width / 800)),
+        // The cut each film has here, and the shape of its frame.
+        films: [...document.querySelectorAll('.sb-frame')].map(f => { const v = f.querySelector('video'), r = f.getBoundingClientRect(); return [v.src.split('/').pop(), v.poster.split('/').pop(), (r.width / r.height).toFixed(2), v.controls]; }),
         signal: signal.length,
       };
     });
     assert.ok(got.over <= 0, `${got.over}px wider than the window`);
     for (const k of ['small', 'tall', 'past', 'broken', 'cut', 'press']) assert.deepEqual(got[k], [], k);
-    assert.ok(got.drawn >= (width < 390 ? 10 : 13), `a drawing's words come out at ${got.drawn.toFixed(1)}px`);
+    assert.deepEqual(got.films, D.films.map(({id}) => width < 480 ? [`${id}-tall.mp4`, `${id}-tall.webp`, '0.62', false] : [`${id}.mp4`, `${id}.webp`, '1.78', false]));
+    assert.equal(got.covers, 0, 'a film’s button stands on its words');
     assert.equal(got.signal, 1, 'one Signal button on the page');
   }],
   // axe-core is a script of its own, which the page's policy would refuse.
@@ -224,6 +239,39 @@ const act = () => all([
     // The tags leave the address bar and the section stays in it.
     assert.equal(p.url(), `${SITE}${PATH}#${id}`);
   }])),
+  ...[['failover', DESKTOP], ['starts', PHONE]].map(([id, options]) => [`the film "${id}" plays at a press and goes back to its picture, at ${options.viewport.width}`, options, async (p, events) => {
+    await open(p);
+    const n = D.films.findIndex(f => f.id === id), box = p.locator('.sb-frame').nth(n), state = () => box.evaluate(f => { const v = f.querySelector('video'); return {cut: v.src.split('/').pop(), controls: v.controls, muted: v.muted, paused: v.paused, at: v.currentTime, ready: v.readyState, button: f.querySelector('.sb-play').getClientRects().length > 0, error: v.error?.message ?? null}; });
+    assert.deepEqual(await state(), {cut: options === PHONE ? `${id}-tall.mp4` : `${id}.mp4`, controls: false, muted: true, paused: true, at: 0, ready: 0, button: true, error: null});
+    await box.scrollIntoViewIfNeeded();
+    await box.locator('.sb-play').click();
+    assert.deepEqual(events.filter(e => e.event === 'demo').map(e => e.target).filter(t => t.includes(':play-')), [`sandboxes:play-${id}`]);
+    const plays = await p.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.64002a, mp4a.40.2"') !== '');
+    if (!plays) { assert.ok(!process.env.CHANNEL, 'this browser should play H.264'); const s = await state(); assert.ok(s.controls && !s.button); return; }
+    await p.waitForFunction(n => document.querySelectorAll('.sb-frame video')[n].currentTime > 1.5, n);
+    const on = await state();
+    assert.ok(on.controls && on.muted && !on.paused && !on.button && !on.error, JSON.stringify(on));
+    await box.screenshot({path: join(OUT, `film-${id}-playing.jpg`), type: 'jpeg', quality: 82});
+    const [w, h, length] = await box.evaluate(f => { const v = f.querySelector('video'); return [v.videoWidth, v.videoHeight, v.duration]; });
+    assert.deepEqual([w, h], options === PHONE ? [1080, 1920] : [1920, 1080]);
+    assert.equal(Math.round(length), D.films[n].seconds);
+    await box.evaluate(f => { const v = f.querySelector('video'); v.currentTime = v.duration - .4; });
+    await p.waitForFunction(n => document.querySelectorAll('.sb-frame .sb-play')[n].getClientRects().length > 0, n);
+    const end = await state();
+    assert.ok(!end.controls && end.paused && end.at === 0 && end.button, JSON.stringify(end));
+    // It can be played again, and the other one was never asked for.
+    await box.locator('.sb-play').click();
+    await p.waitForFunction(n => document.querySelectorAll('.sb-frame video')[n].currentTime > .3, n);
+    assert.equal(await p.evaluate(n => document.querySelectorAll('.sb-frame video')[1 - n].readyState, n), 0);
+  }]),
+  ['turning a phone changes the cut of a film that is not playing', PHONE, async p => {
+    await open(p);
+    const cuts = () => p.evaluate(() => [...document.querySelectorAll('.sb-frame video')].map(v => v.src.split('/').pop()));
+    assert.deepEqual(await cuts(), ['failover-tall.mp4', 'starts-tall.mp4']);
+    await p.setViewportSize({width: 844, height: 390});
+    await p.waitForFunction(() => !document.querySelector('.sb-frame.tall'));
+    assert.deepEqual(await cuts(), ['failover.mp4', 'starts.mp4']);
+  }],
   ['what is copied is what is shown', {...DESKTOP, permissions: ['clipboard-read', 'clipboard-write']}, async (p, events) => {
     await open(p);
     const boxes = await p.locator('.sb-code').count();
@@ -241,7 +289,7 @@ const act = () => all([
     await p.evaluate(() => document.addEventListener('click', e => e.preventDefault(), {once: true}));
     await p.click('.sb-lead .button.signal');
     await p.waitForTimeout(200);
-    assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [['cta:sandboxes-download', PATH]]);
+    assert.deepEqual(events.filter(e => e.event === 'click').map(e => [e.target, e.path]), [['cta:sandboxes-install', PATH]]);
     await p.click('.sb-lead .button.signal');
     await p.waitForURL(SITE + '/#download');
   }]),
@@ -251,6 +299,7 @@ const act = () => all([
     assert.equal(await p.locator('.sb-caps tbody tr:visible').count(), D.providers.length);
     assert.deepEqual(await p.locator('.sb-costs li:visible').count(), D.providers.length + 1);
     assert.ok(await p.locator('.sb-pill .sb-over').isVisible());
+    assert.equal(await p.locator('.sb-frame video[controls]:visible').count(), D.films.length);
     await p.screenshot({path: join(OUT, 'no-script.jpg'), type: 'jpeg', quality: 70, fullPage: true});
   }],
   ['with motion, everything comes to rest whole', {...DESKTOP, reducedMotion: 'no-preference', colorScheme: 'dark'}, async p => {

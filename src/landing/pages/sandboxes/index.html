@@ -1,14 +1,15 @@
 <!-- The sandbox field report (EXP-10). Every time, capability and price is in data/benchmarks.json beside this file, and ops/sandboxes-page.mjs puts
      them in: a new round of measurements changes that file alone. Checked against the public v1.0.3 of pill-tech/pill (f62830b1): its plugin
      specification, crates/proto/src/places.rs and the words of Settings, Places.
-     The plugin times are pill-tech/marketing campaigns/exp-10-sandboxes/benchmarks/results-us-eu-n10-part1.json, trial by trial.
-     The three speed tests are never drawn on one scale: each starts and stops its clock at another point. The cloud plugins are listed, not ranked. -->
+     The plugin times are pill-tech/marketing campaigns/exp-10-sandboxes/benchmarks/results-us-eu-n10-final.json, trial by trial.
+     The three speed tests are never drawn on one scale: each starts and stops its clock at another point. The cloud plugins are listed, not ranked.
+     The films are the landscape and upright cuts of pill-tech/marketing campaigns/exp-10-sandboxes/videos, byte for byte. What is said beside them describes what they show. -->
 <main id="main" class="doc sb">
   <header class="sb-top">
     <h1><span>One workspace,</span> <span>every sandbox</span></h1>
     <div class="sb-lead">
       <p>Pill is an open-source workspace for AI agents. Run them in isolated Linux microVMs on your own machine, with nine cloud providers, or on your own servers. Here is how fast they start, what each can do and what 100&nbsp;hours cost.</p>
-      <p class="actions"><a class="button signal" href="{{p}}#download" data-track="cta:sandboxes-download">Download Pill</a><a class="button" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
+      <p class="actions"><a class="button signal" href="{{p}}#download" data-track="cta:sandboxes-install">Download Pill</a><a class="button" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
     </div>
     <!-- The one live thing: the local microVM's median start, played back at its real speed. Whole and still without script. -->
     <figure class="sb-start" data-ms="[BENCH:local_first_ms]">
@@ -53,7 +54,7 @@
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd>Job is requested</dd></div>
           <div><dt>Clock stops</dt><dd>First line runs in a new sandbox</dd></div>
-          <div><dt>Hub</dt><dd>[BENCH:hub_build]</dd></div>
+          <div><dt>Hub</dt><dd>[BENCH:hub_build_first]</dd></div>
           <div><dt>Sample</dt><dd>[BENCH:hub_runs] cold starts each, [BENCH:date]</dd></div>
           <div><dt>Accuracy</dt><dd>To about [BENCH:hub_accuracy] s</dd></div>
         </dl>
@@ -76,7 +77,8 @@
           <div><dt>Clock stops</dt><dd><code>echo ok</code> returns</dd></div>
           <div><dt>Runner</dt><dd>[BENCH:plugin_runner_first]</dd></div>
           <div><dt>Size</dt><dd>[BENCH:plugin_size]</dd></div>
-          <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts and [BENCH:wake_runs] wakes each, [BENCH:date]</dd></div>
+          <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts and [BENCH:wake_runs] wakes each</dd></div>
+          <div><dt>Dates</dt><dd>[BENCH:plugin_dates]</dd></div>
           <div><dt>Shown</dt><dd>Median, then fastest to slowest</dd></div>
         </dl>
       </div>
@@ -185,16 +187,40 @@
   </section>
 
   <section id="in-action" class="sb-sec">
-    <div class="sb-h"><h2>How Pill routes sandboxes</h2><p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p></div>
-    <div class="sb-films">
-<!--FILMS-->
+    <div class="sb-h"><h2>Sandboxes in action</h2><p>Two films, 19 seconds each. One shows where Pill sends new work, the other replays the nine cloud starts.</p></div>
+
+    <div class="sb-test sb-show" id="failover">
+      <div class="sb-say">
+        <h3>When a provider is full</h3>
+        <p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p>
+      </div>
+      <figure class="sb-film">
+<!--FILMFAILOVER-->
+        <figcaption>Proxmox is full with four threads, so the fifth agent starts on boat.dev, the next in order. A separate GPU job goes to Modal, where GPUs are allowed. The providers and their limits are an example.</figcaption>
+      </figure>
+      <dl class="sb-terms sb-rules">
+        <div><dt>Failover</dt><dd>A thread on <code>sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
+        <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
+        <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
+        <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
+      </dl>
     </div>
-    <dl class="sb-terms">
-      <div><dt>Failover</dt><dd>A thread on <code>sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
-      <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
-      <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
-      <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
-    </dl>
+
+    <div class="sb-test sb-show" id="starts">
+      <div class="sb-say">
+        <h3>Nine cloud starts, at real speed</h3>
+        <p>Each bar runs for as long as that provider’s median cold start took from [BENCH:plugin_origin].</p>
+        <dl class="sb-how">
+          <div><dt>Thin line</dt><dd>Fastest to slowest of [BENCH:cold_runs]</dd></div>
+          <div><dt>Order</dt><dd>A to Z, not a ranking</dd></div>
+          <div><dt>Dates</dt><dd>[BENCH:plugin_dates]</dd></div>
+        </dl>
+      </div>
+      <figure class="sb-film">
+<!--FILMSTARTS-->
+        <figcaption>Replayed from <a href="#plugins">the cloud plugin test</a>. Read the notes there before you compare two providers.</figcaption>
+      </figure>
+    </div>
   </section>
 
   <section id="plugin-api" class="sb-sec">
@@ -219,7 +245,8 @@
           <pre tabindex="0" aria-label="Test and attach a plugin"><code><span># Check its answers. This makes no sandbox</span>
 pill-hub plugin test ./pill-sandbox-proxmox
 
-<span># Run all six for real. This can cost money</span>
+<span># Run all six for real, on a new sandbox
+# It asks first, as this can cost money</span>
 pill-hub plugin test ./pill-sandbox-proxmox --live
 
 <span># Attach it on a hub with no paired device yet</span>
@@ -245,7 +272,8 @@ pill-hub cmd sandbox_provider.add \
         <h3>What we ran</h3>
         <dl class="sb-how">
           <div><dt>When</dt><dd>[BENCH:date]. Local and hub tests [BENCH:window], plugins [BENCH:plugin_window]</dd></div>
-          <div><dt>Release</dt><dd>Pill [BENCH:release] (<code>[BENCH:commit]</code>) for the local and plugin tests, [BENCH:hub_build] for the hub test</dd></div>
+          <div><dt>Later</dt><dd>[BENCH:later_names] on [BENCH:later], [BENCH:later_window]. [BENCH:later_again] ran again beside it, and their median cold starts came within [BENCH:later_within] s of their first. The table keeps their first runs</dd></div>
+          <div><dt>Release</dt><dd>Pill [BENCH:release] (<code>[BENCH:commit]</code>) for the local and plugin tests, [BENCH:hub_build] (<code>[BENCH:hub_commit]</code>) for the hub test</dd></div>
           <div><dt>From</dt><dd>Local test on [BENCH:local_machine_short], plugin test in [BENCH:plugin_origin] from [BENCH:plugin_runner]</dd></div>
           <div><dt>Order</dt><dd>One run at a time, in both the hub and the plugin test, with the targets taking turns</dd></div>
           <div><dt>Rest</dt><dd>Each plugin’s sandbox slept [BENCH:rest] seconds or more before its wake</dd></div>
@@ -286,6 +314,6 @@ pill-hub cmd sandbox_provider.add \
       <li><h3>Add a cloud provider, if you want one</h3><p>Open Settings, Places, Cloud sandboxes, then Add cloud sandboxes. Pick one of the nine and paste your key.</p></li>
       <li><h3>Put several in order</h3><p>Drag providers into the order you want, turn on Use for heavy jobs, and set each one’s limits.</p></li>
     </ol>
-    <p class="actions"><a class="button" href="{{p}}#download" data-track="cta:sandboxes-download-end">Download Pill</a></p>
+    <p class="actions"><a class="button" href="{{p}}#download" data-track="cta:sandboxes-install-end">Download Pill</a></p>
   </section>
 </main>
