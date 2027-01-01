@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { classify, countable, countryOf, isCrawler, isDesktopUpdateArtifact, isMobileUiUpdateArtifact, objectKey, parseArtifact, parseUserAgent, recordUserAgent } from "../src/classify.ts";
+import { classify, countable, countryOf, inHubCohort, isCrawler, isDesktopUpdateArtifact, isMobileUiUpdateArtifact, objectKey, parseArtifact, parseUserAgent, recordUserAgent, type Kind } from "../src/classify.ts";
 import { fallbackCacheControl } from "../src/http.ts";
 
 test("bucket keys: decoded, and nothing outside a plain key", () => {
@@ -283,4 +283,22 @@ test("countable: crawlers, scanners, verified bots, prefetches, internal and dev
   }
   assert.ok(isCrawler("Mozilla/5.0 (compatible; MJ12bot/v1.4.8)"));
   assert.ok(!isCrawler(null));
+});
+
+test("the Hub cohort: a Hub's own channel and What's New checks, and nothing else, whoever asks", () => {
+  const checks: Kind[] = ["channel_check", "whats_new_check"];
+  const others: (Kind | null)[] = ["artifact_download", "install_script", null];
+  const hubs = ["pill-hub/1.0.4", "pill-hub/1.0.4+3f9c2ab", "pill-hub/0.1.1-redpill.27", "pill-hub", " pill-hub/1.0.4 ", "pill-hub/1.0.4 (linux)"];
+  for (const ua of hubs) {
+    for (const kind of checks) assert.ok(inHubCohort(kind, ua), `${kind} ${ua}`);
+    for (const kind of others) assert.ok(!inHubCohort(kind, ua), `${kind} ${ua}`);
+  }
+  const strangers = [
+    ...["pill-mobile/1.0.4", "pill-mobile", "pill-desktop/1.0.4", "pill-desktop", "pill-node/1.0.4", "pill-node", "pill-ci/1", "pill-sandbox", "pill-test/2.0", "pill-bench"],
+    ...["curl/8.7", "Wget/1.21.4", "Homebrew/4.4.0", "ureq/2.12.1", "okhttp/4.12.0", "Mozilla/5.0", "Mozilla/5.0 pill-hub/1.0.4", "curl/8.7 pill-hub/1.0.4", "other", "", null],
+    // Dev builds, a version that is none, near misses and a crawler wearing the name.
+    ...["pill-hub/0.1.0", "pill-hub/0.1.0+3f9c2ab", "pill-hub/", "pill-hub/ 1.0.4", "pill-hub/dev", "pill-hub/1.0", "pill-hub/v1.0.4", `pill-hub/1.0.4-${"x".repeat(60)}`],
+    ...["pill-hubs/1.0.4", "pill-hub-proxy/1.0.4", "Pill-Hub/1.0.4", "x-pill-hub/1.0.4", "pill-hub/1.0.4 (compatible; GPTBot/1.2)"],
+  ];
+  for (const ua of strangers) for (const kind of [...checks, ...others]) assert.ok(!inHubCohort(kind, ua), `${kind} ${ua}`);
 });

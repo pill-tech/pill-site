@@ -282,6 +282,23 @@ export function countable(headers: Headers, cf: { botManagement?: { verifiedBot?
   return !isCrawler(userAgent);
 }
 
+/**
+ * Whether a request may carry the hash that never rotates (`cohortHash`): a
+ * Hub's own channel or What's New check, and nothing else. An allowlist on the
+ * event and the User-Agent both, since apps, scripts and browsers read the same
+ * channel files. The Hub names itself `pill-hub/<version>`, or plain `pill-hub`;
+ * a slash with no valid version after it, a dev build and a crawler are out,
+ * whether or not `countable()` was asked first.
+ */
+export function inHubCohort(kind: Kind | null, userAgent: string | null): boolean {
+  if (kind !== "channel_check" && kind !== "whats_new_check") return false;
+  const ua = (userAgent ?? "").trim();
+  if (!/^pill-hub(?:$|[\s/])/.test(ua) || isCrawler(ua)) return false;
+  const who = parseUserAgent(ua);
+  if (who === "hub") return !ua.startsWith("pill-hub/");
+  return who !== DEV_HUB_VERSION;
+}
+
 /** An ISO 3166-1 alpha-2 country (Cloudflare's `T1` for Tor included), else `XX`. */
 export function countryOf(country: unknown): string {
   return typeof country === "string" && /^[A-Z][A-Z0-9]$/.test(country) ? country : "XX";

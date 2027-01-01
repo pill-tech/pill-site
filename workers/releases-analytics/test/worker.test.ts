@@ -13,6 +13,7 @@ import { handle, MAX_CACHED_BYTES, type Bucket, type DataPoint, type EdgeCache, 
 const UPLOADED = new Date("2026-12-01T10:00:00Z");
 const NOW = new Date("2026-12-09T08:30:00Z");
 const SALT = "test-salt-0123456789abcdef0123456789";
+const COHORT_SALT = "test-cohort-salt-fedcba9876543210fedcba";
 const IP = "203.0.113.9";
 
 interface Stored {
@@ -146,7 +147,7 @@ function makeCache() {
   return { cache, store, log };
 }
 
-function harness(options: { salt?: string | undefined; analytics?: boolean; cache?: boolean } = {}) {
+function harness(options: { salt?: string | undefined; cohortSalt?: string | undefined; analytics?: boolean; cache?: boolean } = {}) {
   const objects = fixtures();
   const { bucket, calls, counters, onRangedGet } = makeBucket(objects);
   const { cache, store, log } = makeCache();
@@ -156,16 +157,18 @@ function harness(options: { salt?: string | undefined; analytics?: boolean; cach
     RELEASES_BUCKET: bucket,
     ...(options.analytics === false ? {} : { RELEASES_ANALYTICS: { writeDataPoint: (p: DataPoint) => void points.push(p) } }),
     ...("salt" in options ? (options.salt === undefined ? {} : { RELEASES_SALT: options.salt }) : { RELEASES_SALT: SALT }),
+    // Set unless a test says otherwise, so an empty cohort column is the gate's doing, not a missing secret's.
+    ...("cohortSalt" in options ? (options.cohortSalt === undefined ? {} : { RELEASES_COHORT_SALT: options.cohortSalt }) : { RELEASES_COHORT_SALT: COHORT_SALT }),
   };
   const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p) };
   const useCache = options.cache !== false;
-  async function fetch(path: string, init: { method?: string; headers?: Record<string, string>; country?: string; cf?: object } = {}) {
+  async function fetch(path: string, init: { method?: string; headers?: Record<string, string>; country?: string; cf?: object; at?: string } = {}) {
     const request = new Request(`https://releases.pill.dev${path}`, {
       method: init.method ?? "GET",
       headers: { "cf-connecting-ip": IP, "user-agent": "pill-hub/0.2.0+3f9c2ab", ...init.headers },
     });
     Object.defineProperty(request, "cf", { value: { country: init.country ?? "AE", ...init.cf } });
-    const response = await handle(request, env, ctx, useCache ? cache : null, () => NOW);
+    const response = await handle(request, env, ctx, useCache ? cache : null, () => (init.at === undefined ? NOW : new Date(init.at)));
     const body = new Uint8Array(await response.arrayBuffer());
     // Everything the Worker left running (cache writes, data points).
     while (pending.length > 0) await Promise.all(pending.splice(0));
@@ -181,7 +184,7 @@ function harness(options: { salt?: string | undefined; analytics?: boolean; cach
   return { fetch, replace, points, calls, counters, store, log, onRangedGet, objects };
 }
 
-const hmac16 = (message: string) => createHmac("sha256", SALT).update(message).digest("hex").slice(0, 16);
+const hmac16 = (message: string, salt = SALT) => createHmac("sha256", salt).update(message).digest("hex").slice(0, 16);
 
 test("a download: bytes and headers as stored, and one exact data point", async () => {
   const h = harness();
@@ -210,11 +213,12 @@ test("a download: bytes and headers as stored, and one exact data point", async 
         hmac16(`w:2026-W50|${IP}`),
         hmac16(`m:2026-12|${IP}`),
         "Pill-v0.2.0-macos-universal.dmg",
+        "",
       ],
       doubles: [4096, 200],
     },
   ]);
-  assert.equal(h.points[0]?.blobs.length, 12);
+  assert.equal(h.points[0]?.blobs.length, 13);
   assert.ok(!JSON.stringify(h.points).includes(IP), "no raw address in the data point");
 });
 
@@ -687,6 +691,133 @@ test("without a usable salt or an address, hashes are empty; without the dataset
   const { response, body } = await dark.fetch(`/${DMG}`);
   assert.equal(response.status, 200);
   assert.deepEqual(body, DMG_BYTES);
+});
+
+// blob13 in the collector's SQL.
+const COHORT = 12;
+
+test("a Hub's check: the cohort hash is the last column, after the twelve that were there", async () => {
+  const h = harness();
+  await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub/1.0.4" } });
+  assert.deepEqual(h.points, [
+    {
+      indexes: ["channel_check"],
+      blobs: [
+        ...["channel_check", "stable", "", "unknown", "unknown", "json", "1.0.4", "AE"],
+        ...[hmac16(`d:2026-12-09|${IP}`), hmac16(`w:2026-W50|${IP}`), hmac16(`m:2026-12|${IP}`)],
+        "stable.json",
+        hmac16(`c|${IP}`, COHORT_SALT),
+      ],
+      doubles: [CHANNEL_BYTES.length, 200],
+    },
+  ]);
+  assert.ok(!JSON.stringify(h.points).includes(IP), "no raw address in the data point");
+});
+
+test("the cohort hash stays the same across days, weeks, months and years, on both checks, with or without a version", async () => {
+  const h = harness();
+  const days = ["2026-12-09T08:30:00Z", "2026-12-10T08:30:00Z", "2026-12-16T08:30:00Z", "2026-12-31T23:59:59Z", "2027-01-01T00:00:00Z", "2027-11-30T12:00:00Z"];
+  for (const at of days) {
+    for (const ua of ["pill-hub/1.0.4", "pill-hub"]) {
+      for (const path of ["/channels/stable.json", "/channels/redpill-whats-new.json"]) await h.fetch(path, { headers: { "user-agent": ua }, at });
+    }
+  }
+  assert.equal(h.points.length, days.length * 4);
+  const cohort = hmac16(`c|${IP}`, COHORT_SALT);
+  assert.match(cohort, /^[0-9a-f]{16}$/);
+  for (const p of h.points) {
+    assert.equal(p.blobs[COHORT], cohort);
+    assert.ok(!p.blobs.slice(8, 11).includes(cohort), "never one of the rotating hashes");
+  }
+  // The others still rotate: a day each, and the three months those days are in.
+  assert.equal(new Set(h.points.map((p) => p.blobs[8])).size, days.length);
+  assert.equal(new Set(h.points.map((p) => p.blobs[10])).size, 3);
+  // A 304 is a live Hub too, and the same one.
+  await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub/1.0.4", "if-none-match": etagOf("channels/stable.json") } });
+  assert.deepEqual([h.points.at(-1)?.doubles[1], h.points.at(-1)?.blobs[COHORT]], [304, cohort]);
+});
+
+test("nothing but a Hub's check is ever hashed with the cohort salt", async () => {
+  // A salt no other test uses: its key would have to be imported here first.
+  const cohortSalt = "only-this-test-uses-this-cohort-salt-01";
+  const h = harness({ cohortSalt });
+  const CHECKS = ["/channels/stable.json", "/channels/redpill-whats-new.json"];
+  const FILES = [`/${DMG}`, `/${TARBALL}`, "/install.sh"];
+  const subtle = crypto.subtle as unknown as { importKey: (...args: unknown[]) => Promise<unknown> };
+  const original = subtle.importKey;
+  const imported: string[] = [];
+  subtle.importKey = (...args) => {
+    imported.push(new TextDecoder().decode(args[1] as Uint8Array));
+    return original.apply(crypto.subtle, args);
+  };
+  try {
+    for (const ua of ["pill-mobile/1.0.4", "pill-desktop/1.0.4", "ureq/2.12.1", "curl/8.7", "Wget/1.21.4", "Homebrew/4.4.0", "Mozilla/5.0", "something-else/1", "", "pill-hub/", "pill-hub/dev"]) {
+      for (const path of [...CHECKS, ...FILES]) {
+        const before = h.points.length;
+        await h.fetch(path, { headers: { "user-agent": ua } });
+        assert.equal(h.points.length, before + 1, `${ua} ${path} is counted`);
+        assert.equal(h.points.at(-1)?.blobs.length, 13);
+        assert.equal(h.points.at(-1)?.blobs[COHORT], "", `${ua} ${path}`);
+        assert.match(h.points.at(-1)?.blobs[8] ?? "", /^[0-9a-f]{16}$/, `${ua} ${path} keeps its rotating hashes`);
+      }
+    }
+    // A Hub's own downloads and install scripts.
+    for (const path of FILES) {
+      await h.fetch(path, { headers: { "user-agent": "pill-hub/1.0.4" } });
+      assert.equal(h.points.at(-1)?.blobs[6], "1.0.4");
+      assert.equal(h.points.at(-1)?.blobs[COHORT], "", path);
+    }
+    // Not written at all, so never hashed either.
+    const counted = h.points.length;
+    for (const ua of ["pill-node/1.0.4", "pill-node", "pill-hub/0.1.0", "pill-hub/0.1.0+3f9c2ab", "pill-ci/1", "pill-hub/1.0.4 (compatible; GPTBot/1.2)"]) {
+      for (const path of [...CHECKS, ...FILES]) await h.fetch(path, { headers: { "user-agent": ua } });
+    }
+    assert.equal(h.points.length, counted);
+    assert.ok(!imported.includes(cohortSalt), "the cohort salt was never keyed with");
+    await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub/1.0.4" } });
+    assert.equal(h.points.at(-1)?.blobs[COHORT], hmac16(`c|${IP}`, cohortSalt));
+    assert.ok(imported.includes(cohortSalt), "a Hub's check is what keys with it");
+  } finally {
+    subtle.importKey = original;
+  }
+});
+
+test("each salt works without the other: a missing or short one empties only its own columns", async () => {
+  const hub = { headers: { "user-agent": "pill-hub/1.0.4" } };
+  const rotating = [hmac16(`d:2026-12-09|${IP}`), hmac16(`w:2026-W50|${IP}`), hmac16(`m:2026-12|${IP}`)];
+  const cohort = hmac16(`c|${IP}`, COHORT_SALT);
+  for (const bad of [undefined, "", "   ", "short-salt", "x".repeat(31), `  ${"x".repeat(31)}\n`]) {
+    const noCohort = harness({ cohortSalt: bad });
+    await noCohort.fetch("/channels/stable.json", hub);
+    assert.deepEqual([...(noCohort.points[0]?.blobs.slice(8, 11) ?? []), noCohort.points[0]?.blobs[COHORT]], [...rotating, ""], JSON.stringify(bad));
+    const noRotating = harness({ salt: bad });
+    await noRotating.fetch("/channels/stable.json", hub);
+    assert.deepEqual([...(noRotating.points[0]?.blobs.slice(8, 11) ?? []), noRotating.points[0]?.blobs[COHORT]], ["", "", "", cohort], JSON.stringify(bad));
+  }
+  const otherSalt = harness({ salt: "another-rotating-salt-0123456789abcdef" });
+  await otherSalt.fetch("/channels/stable.json", hub);
+  assert.notEqual(otherSalt.points[0]?.blobs[8], rotating[0]);
+  assert.equal(otherSalt.points[0]?.blobs[COHORT], cohort, "the rotating salt has no part in it");
+  const padded = harness({ cohortSalt: `  ${COHORT_SALT}\n` });
+  await padded.fetch("/channels/stable.json", hub);
+  assert.equal(padded.points[0]?.blobs[COHORT], cohort, "a padded salt keys like the trimmed one");
+});
+
+test("the cohort hash takes an address as the others do: IPv6 as its /64, mapped IPv4 unwrapped, none at all empty", async () => {
+  const h = harness();
+  const check = async (ip: string) => {
+    await h.fetch("/channels/stable.json", { headers: { "user-agent": "pill-hub/1.0.4", "cf-connecting-ip": ip } });
+    const blobs = h.points.at(-1)?.blobs ?? [];
+    return [blobs[8], blobs[COHORT]];
+  };
+  const v6 = [hmac16("d:2026-12-09|2001:db8:1:2::/64"), hmac16("c|2001:db8:1:2::/64", COHORT_SALT)];
+  assert.deepEqual(await check("2001:db8:1:2:aaaa::1"), v6);
+  assert.deepEqual(await check("2001:db8:1:2:bbbb:cccc:dddd:eeee"), v6);
+  const v4 = [hmac16(`d:2026-12-09|${IP}`), hmac16(`c|${IP}`, COHORT_SALT)];
+  assert.deepEqual(await check(`::ffff:${IP}`), v4);
+  assert.deepEqual(await check(IP), v4);
+  assert.deepEqual(await check(""), ["", ""]);
+  assert.doesNotMatch(JSON.stringify(h.points), /203\.0\.113|2001:db8/i);
 });
 
 test("too large or already encoded binaries are not put in the edge cache", async () => {

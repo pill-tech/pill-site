@@ -3,6 +3,10 @@
 // HMAC-SHA256(RELEASES_SALT, "<period prefix>:<period>|<address>"), one per
 // UTC day, ISO week and month. The same address hashes differently in every
 // period, and without the salt a hash cannot be tied back to an address.
+//
+// One hash does not rotate: `cohortHash`, under a key of its own
+// (RELEASES_COHORT_SALT), for a Hub's update checks and nothing else
+// (`inHubCohort` in classify.ts decides). pill.dev/privacy/ says so.
 
 export interface PeriodHashes {
   day: string;
@@ -102,19 +106,24 @@ export function usableSalt(salt: string | undefined): string | null {
   return trimmed.length >= MIN_SALT_LENGTH ? trimmed : null;
 }
 
-let cachedKey: { salt: string; key: Promise<CryptoKey> } | null = null;
-
-/** The imported HMAC key, kept per salt; a failed import is never kept, so the next request tries again. */
-function hmacKey(salt: string): Promise<CryptoKey> {
-  if (cachedKey !== null && cachedKey.salt === salt) return cachedKey.key;
-  const key = crypto.subtle.importKey("raw", encoder.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const entry = { salt, key };
-  cachedKey = entry;
-  key.catch(() => {
-    if (cachedKey === entry) cachedKey = null;
-  });
-  return key;
+/** Imports an HMAC key and keeps it per salt; a failed import is never kept, so the next request tries again. */
+function keyCache(): (salt: string) => Promise<CryptoKey> {
+  let cached: { salt: string; key: Promise<CryptoKey> } | null = null;
+  return (salt) => {
+    if (cached !== null && cached.salt === salt) return cached.key;
+    const key = crypto.subtle.importKey("raw", encoder.encode(salt), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const entry = { salt, key };
+    cached = entry;
+    key.catch(() => {
+      if (cached === entry) cached = null;
+    });
+    return key;
+  };
 }
+
+// A cache each, so the two secrets never evict or stand in for one another.
+const periodKey = keyCache();
+const cohortKey = keyCache();
 
 async function hmac16(key: CryptoKey, message: string): Promise<string> {
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
@@ -135,7 +144,7 @@ export async function periodHashes(salt: string | undefined, ip: string | null, 
   if (usable === null || address === null) return EMPTY_HASHES;
   let key: CryptoKey;
   try {
-    key = await hmacKey(usable);
+    key = await periodKey(usable);
   } catch {
     return EMPTY_HASHES;
   }
@@ -145,4 +154,22 @@ export async function periodHashes(salt: string | undefined, ip: string | null, 
     hmac16(key, `m:${monthKey(now)}|${address}`),
   ]);
   return { day, week, month };
+}
+
+/**
+ * The hash of a Hub's address that stays the same from month to month:
+ * HMAC-SHA256(RELEASES_COHORT_SALT, "c|<address>"), cut like the others. Only
+ * for a request `inHubCohort` lets in. An empty string when the salt is unset
+ * or too short, the address unknown, or the hash cannot be made, so a fault
+ * here never costs the count its other columns.
+ */
+export async function cohortHash(salt: string | undefined, ip: string | null): Promise<string> {
+  const address = addressForHash(ip);
+  const usable = usableSalt(salt);
+  if (usable === null || address === null) return "";
+  try {
+    return await hmac16(await cohortKey(usable), `c|${address}`);
+  } catch {
+    return "";
+  }
 }

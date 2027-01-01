@@ -5,10 +5,11 @@
 // install script fetch and download.
 //
 // Nothing here logs. The client's address only ever leaves `hash.ts` as a
-// rotating keyed hash.
+// keyed hash: three that rotate, and for a Hub's update checks alone one that
+// does not.
 
-import { classify, countable, countryOf, objectKey, recordUserAgent, type Classified, type Kind } from "./classify.ts";
-import { periodHashes } from "./hash.ts";
+import { classify, countable, countryOf, inHubCohort, objectKey, recordUserAgent, type Classified, type Kind } from "./classify.ts";
+import { cohortHash, periodHashes } from "./hash.ts";
 import { evaluatePreconditions, fallbackCacheControl, ifRangeMatches, parseRange, withSecurityHeaders } from "./http.ts";
 
 // The parts of the bindings this Worker uses, written out so the tests can
@@ -58,7 +59,10 @@ export interface Context {
 export interface Env {
   RELEASES_BUCKET: Bucket;
   RELEASES_ANALYTICS?: Analytics;
+  /** Keys the daily, weekly and monthly address hashes. */
   RELEASES_SALT?: string;
+  /** Keys the Hub cohort hash, and nothing else: never the value of `RELEASES_SALT`. */
+  RELEASES_COHORT_SALT?: string;
 }
 
 /** The Cache API stores up to 512 MiB per object. */
@@ -142,7 +146,10 @@ async function record(env: Env, request: Request, info: Classified, kind: Kind, 
   const analytics = env.RELEASES_ANALYTICS;
   if (!analytics) return;
   const cf = cfOf(request);
-  const hashes = await periodHashes(env.RELEASES_SALT, request.headers.get("cf-connecting-ip"), at);
+  const ip = request.headers.get("cf-connecting-ip");
+  const userAgent = request.headers.get("user-agent");
+  const hashes = await periodHashes(env.RELEASES_SALT, ip, at);
+  const cohort = inHubCohort(kind, userAgent) ? await cohortHash(env.RELEASES_COHORT_SALT, ip) : "";
   // The column layout is a contract with the growth collector's SQL: never
   // reorder, only append.
   analytics.writeDataPoint({
@@ -154,12 +161,13 @@ async function record(env: Env, request: Request, info: Classified, kind: Kind, 
       info.os,
       info.arch,
       info.format,
-      recordUserAgent(info, request.headers.get("user-agent")),
+      recordUserAgent(info, userAgent),
       countryOf(cf?.country),
       hashes.day,
       hashes.week,
       hashes.month,
       info.artifactName,
+      cohort,
     ],
     doubles: [served.size, served.response.status],
   });

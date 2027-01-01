@@ -1,11 +1,11 @@
-// Rotating address hashes: ISO weeks, the exact HMAC input, rotation, and
-// that nothing of the raw address comes back out.
+// Address hashes: ISO weeks, the exact HMAC input, rotation, the Hub cohort's
+// one that does not rotate, and that nothing of the raw address comes back out.
 
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
-import { addressForHash, dayKey, isoWeekKey, monthKey, periodHashes, usableSalt } from "../src/hash.ts";
+import { addressForHash, cohortHash, dayKey, isoWeekKey, monthKey, periodHashes, usableSalt } from "../src/hash.ts";
 
 // Salts must be at least 32 characters once trimmed.
 const PEPPER = "pepper-0123456789abcdef0123456789";
@@ -144,4 +144,61 @@ test("no salt or no address: empty hashes, never the address", async () => {
   // Only 16 hex characters each: no dots, no colons, no address.
   for (const value of Object.values(hashes)) assert.match(value, /^[0-9a-f]{16}$/);
   assert.ok(!JSON.stringify(hashes).includes("203.0.113.9"));
+});
+
+test("the cohort hash is HMAC-SHA256(salt, c|address), cut to 16 hex characters, on the same address as the others", async () => {
+  assert.equal(await cohortHash(PEPPER, "203.0.113.9"), reference(PEPPER, "c|203.0.113.9"));
+  assert.match(await cohortHash(PEPPER, "203.0.113.9"), /^[0-9a-f]{16}$/);
+  // An IPv6 address is its /64: every interface id in it is one Hub, the next /64 another.
+  const v6 = reference(PEPPER, "c|2001:db8:1:2::/64");
+  for (const ip of ["2001:db8:1:2::1", "2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:DB8:0001:0002::9"]) assert.equal(await cohortHash(PEPPER, ip), v6, ip);
+  assert.notEqual(await cohortHash(PEPPER, "2001:db8:1:3::1"), v6);
+  // IPv4 written as IPv6 is that IPv4.
+  assert.equal(await cohortHash(PEPPER, "::ffff:203.0.113.9"), await cohortHash(PEPPER, "203.0.113.9"));
+  assert.notEqual(await cohortHash(PEPPER, "203.0.113.10"), await cohortHash(PEPPER, "203.0.113.9"));
+  assert.notEqual(await cohortHash(S, "203.0.113.9"), await cohortHash(PEPPER, "203.0.113.9"));
+});
+
+test("the cohort hash is empty without a salt of 32+ characters or an address", async () => {
+  for (const salt of [undefined, "", " ", "a", "a".repeat(31), `  ${"a".repeat(31)}\n`]) assert.equal(await cohortHash(salt, "203.0.113.9"), "", JSON.stringify(salt));
+  for (const ip of [null, "", "unknown", "300.1.1.1"]) assert.equal(await cohortHash(S, ip), "", String(ip));
+  const salt = "c".repeat(32);
+  assert.equal(await cohortHash(`  ${salt}\n`, "203.0.113.9"), reference(salt, "c|203.0.113.9"));
+});
+
+test("the two salts keep a key each: neither evicts the other, nor hashes for it", async () => {
+  const rotating = "rotating-salt-of-this-test-0123456789";
+  const cohort = "cohort-salt-of-this-test-0123456789ab";
+  const now = new Date("2026-12-09T00:00:00Z");
+  const subtle = crypto.subtle as unknown as { importKey: (...args: unknown[]) => Promise<unknown> };
+  const original = subtle.importKey;
+  const imported: string[] = [];
+  subtle.importKey = (...args) => {
+    imported.push(new TextDecoder().decode(args[1] as Uint8Array));
+    return original.apply(crypto.subtle, args);
+  };
+  try {
+    for (let i = 0; i < 3; i++) {
+      assert.equal((await periodHashes(rotating, "203.0.113.9", now)).day, reference(rotating, "d:2026-12-09|203.0.113.9"));
+      assert.equal(await cohortHash(cohort, "203.0.113.9"), reference(cohort, "c|203.0.113.9"));
+    }
+  } finally {
+    subtle.importKey = original;
+  }
+  assert.deepEqual(imported, [rotating, cohort]);
+});
+
+test("a cohort key that cannot be made, or cannot sign, gives an empty hash and never throws", async () => {
+  const salt = "cohort-salt-that-fails-once-0123456789";
+  const subtle = crypto.subtle as unknown as { importKey: (...args: unknown[]) => Promise<unknown>; sign: (...args: unknown[]) => Promise<unknown> };
+  for (const method of ["importKey", "sign"] as const) {
+    const original = subtle[method];
+    subtle[method] = () => Promise.reject(new Error("no key"));
+    try {
+      assert.equal(await cohortHash(salt, "203.0.113.9"), "", method);
+    } finally {
+      subtle[method] = original;
+    }
+    assert.equal(await cohortHash(salt, "203.0.113.9"), reference(salt, "c|203.0.113.9"), `after ${method}`);
+  }
 });
