@@ -308,7 +308,7 @@ class TestGrowthView(Base):
         said = {}
         for name in ("view/growth.html", "static/app.js"):
             sub = self.section(name, "installMonths", "tileSub")
-            card = self.section(name, "renderConfirmed", "renderFleet")
+            card = self.section(name, "monthRow", "renderFleet")
             relay = self.section(name, "renderRelay", "retentionTier" if name.startswith("view")
                                  else "renderRetention")
             self.assertLessEqual(set(re.findall(r"\bf\.(\w+)", sub)), set(m["fleet"]), name)
@@ -328,13 +328,18 @@ class TestGrowthView(Base):
         fixtures.across_months(self.path, fixtures.ACROSS)
         b = views.growth_overview(self.cfg(today=fixtures.ACROSS, env=fixtures.LAUNCH_ENV))
         have = set(b["live"]["public"]["7"]["metrics"]["fleet"]["cumulative"])
+        self.assertIn(b["live"]["public"]["7"]["metrics"]["fleet"]["baseline"],
+                      b["fleet_months"]["public"])
         said = []
         for name in ("view/growth.html", "static/app.js"):
             sub = self.section(name, "installsEver", "tileSub")
-            card = self.section(name, "renderConfirmed", "renderFleet")
+            card = self.section(name, "monthRow", "renderFleet")
             used = set(re.findall(r"\bever\.(\w+)", sub + card))
             self.assertLessEqual(used, have, name)
             self.assertLessEqual({"total", "active_7d", "inactive_7d", "inactive_1d"}, used, name)
+            # What it is read against is the dataset's own month, and says what it is.
+            self.assertIn("base = leads ? d.metrics.fleet.baseline : null;", card, name)
+            self.assertIn('monthRow(base, "baseline")', card, name)
             said.append([re.search(r"BY_ADDRESS = (\[.+\]);", sub).group(1)]
                         + re.findall(r'"([^"]*)"', re.sub(r"\bgr-", "", sub[sub.index("BY_ADDRESS"):])))
             self.assertIn('parts(ever ? BY_ADDRESS : ["Resets monthly"])', card, name)

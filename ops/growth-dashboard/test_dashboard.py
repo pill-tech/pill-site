@@ -1737,6 +1737,25 @@ class TestInstallsAcrossMonths(Base):
         self.assertIsNone(k["delta_pct"])
         return k["current"], k["mau_period"], k["since_day"], step["detail"]
 
+    def december(self, o):
+        """The last whole month before the count across months began, as `months` has it."""
+        want = {"period": "2026-12", "period_start": "2026-12-01", "period_end": "2026-12-31",
+                "complete": True, "total": 32, "active": 5, "inactive": 27,
+                "active_day": "2026-12-31", "avg_daily": 7.7}
+        self.assertIn([m for m in o["metrics"]["fleet"]["months"] if m["period"] == "2026-12"],
+                      ([], [want]))
+        return want
+
+    def test_there_is_no_baseline_without_a_whole_month_before_the_count(self):
+        rollover(self.path)                                     # no lasting hash yet
+        self.assertIsNone(self.at("30", live=True, today=NEW_YEAR)["metrics"]["fleet"]["baseline"])
+        path = self.path + "-later"
+        across_months(path, ACROSS)                             # counting starts after December
+        o = server.overview(self.cfg(today=ACROSS, env={"PILL_GROWTH_SINCE": "2027-01-02"},
+                                     db_path=path), "30", "public", True)
+        self.assertEqual(o["metrics"]["fleet"]["cumulative"]["since_day"], "2027-01-04")
+        self.assertIsNone(o["metrics"]["fleet"]["baseline"])
+
     def test_december_leads_until_the_count_across_months_has_reached_it(self):
         across_months(self.path, CATCHING_UP)
         for days, live in (("7", True), ("30", True), ("30", False), ("all", True), ("today", True)):
@@ -1745,6 +1764,7 @@ class TestInstallsAcrossMonths(Base):
             ever = o["metrics"]["fleet"]["cumulative"]
             self.assertEqual((ever["since_day"], ever["total"], ever["leads"]),
                              ("2027-01-04", 3, False), (days, live))
+            self.assertEqual(o["metrics"]["fleet"]["baseline"], self.december(o))
 
     def test_then_it_is_the_headline_and_the_months_stay(self):
         across_months(self.path, ACROSS)
@@ -1759,6 +1779,8 @@ class TestInstallsAcrossMonths(Base):
                 "leads": True})
             self.assertEqual((f["lead"], f["confirmed"]["total"], f["prior_month"]["total"]),
                              ("2027-01", 25, 33))
+            # December is in no window of these but the longest: the count is still read against it.
+            self.assertEqual(f["baseline"], self.december(o))
         # Today leads with today's hubs, and yesterday's for reference.
         k = TestConfirmedInstalls.fleet_kpi(o)
         self.assertEqual((k["dau_avg"], k["dau_avg_previous"]), (18, 20))

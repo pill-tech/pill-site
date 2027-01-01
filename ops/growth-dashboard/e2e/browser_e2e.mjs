@@ -582,7 +582,7 @@ for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 390], ["
   // Three hubs in the month, fifteen in the week it starts in: the column says which month.
   check(`${name}: the hubs of a month not a day old are under its name`, (await page.evaluate(() => [...document.querySelectorAll("#fleet th")].map((n) => n.textContent).join("|"))) === "Channel|Daily|Weekly|Jan so far|Avg/d" && (await rows("fleet")) === "stable|3|15|3|7.7", await rows("fleet"));
   check(`${name}: active and inactive, and the day that tells them apart`, (await split("confirmed-now")) === "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec", await split("confirmed-now"));
-  check(`${name}: remote hubs of all time do not start over`, (await split("relay-ever")) === "All-time|14|since 25 Dec 2026,Active|9|last 7 days,Inactive|5|over 7 days", await split("relay-ever"));
+  check(`${name}: remote hubs of all time do not start over`, (await split("relay-ever")) === "All-time|14|since 25 Dec 2026,Active|9|last 7 days,Inactive|5|over 7 days ago", await split("relay-ever"));
   checkLayout(`${name} fleet`, [width], await layout(page), "fleet");
   await shot("fleet");
   await page.click('[data-tab="overview"]');
@@ -597,10 +597,10 @@ for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 390], ["
 // --- installs counted across months: beside December until it has reached it, then in its place -------
 const BY_ADDRESS = "By IP address · Changed IP counts again · Shared IP counts once";
 for (const [base, name0, want] of [
-  [CATCHUP, "catching up", { tile: "32|in Dec 2026|5 active · 27 inactive · 6 in Jan so far · 3 since 4 Jan", funnel: "Confirmed installs 32 in Dec", split: "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec",
-    row: "Since 4 Jan|3|3in 7 d|0|—,Jan 2027 so far|6|3|3|2.8", today: "3|yesterday 3|6 confirmed in Jan so far · 3 inactive · 32 in Dec · 3 since 4 Jan" }],
-  [ACROSS, "across months", { tile: "41|since 4 Jan|21 active in 7 d · 20 inactive · 25 in Feb so far", funnel: "Confirmed installs 41 since 4 Jan", split: "Confirmed|41|since 4 Jan 2027,Active|21|last 7 days,Inactive|20|over 7 days",
-    row: "Since 4 Jan|41|21in 7 d|20|—,Feb 2027 so far|25|18|7|17.3,Jan 2027|33|15|18|9.4", today: "18|yesterday 20|41 confirmed since 4 Jan · 23 inactive · 25 in Feb so far" }]]) {
+  [CATCHUP, "catching up", { tile: "32|in Dec 2026|5 active · 27 inactive · 6 in Jan so far", funnel: "Confirmed installs 32 in Dec", split: "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec",
+    rows: "Jan 2027 so far|6|3|3|2.8,Dec 2026|32|5|27|7.7,Since 4 Jan|3|3in 7d|0|—", head: "Period", apart: "Since 4 Jan", today: "3|yesterday 3|6 confirmed in Jan so far · 3 inactive · 32 in Dec" }],
+  [ACROSS, "across months", { tile: "41|since 4 Jan|21 active in 7d · 20 inactive · 25 in Feb so far", funnel: "Confirmed installs 41 since 4 Jan", split: "Confirmed|41|since 4 Jan 2027,Active|21|last 7 days,Inactive|20|over 7 days ago",
+    rows: "Feb 2027 so far|25|18|7|17.3,Jan 2027|33|15|18|9.4,Dec 2026 baseline|32|5|27|7.7", head: "Month", apart: "Dec 2026 baseline", today: "18|yesterday 20|41 confirmed since 4 Jan · 23 inactive · 25 in Feb so far" }]]) {
   for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 1024], ["dark", 390], ["light", 390], ["dark", 340]]) {
     const { page, log } = await open(base, theme, [width, 900], "?days=30&live=1&metric=installs");
     const name = `${name0} ${theme} ${width}`, shot = (what) => page.screenshot({ path: path.join(OUT, `${name0.replace(" ", "-")}-${what}-${theme}-${width}.png`), fullPage: true });
@@ -613,7 +613,10 @@ for (const [base, name0, want] of [
     await page.click('[data-tab="fleet"]');
     const split = await lines("#confirmed-now > div:not(.share)"), rows = await lines("#months tbody tr");
     check(`${name}: active and inactive, and the days that tell them apart`, split === want.split, split);
-    check(`${name}: a row of its own over the months`, rows.startsWith(want.row), rows);
+    check(`${name}: the months, and under them what is no month of the window, a tone back`, rows === want.rows, rows);
+    const apart = await page.evaluate(() => ({ head: document.querySelector("#months th").textContent, dim: [...document.querySelectorAll("#months tr.dim")].map((tr) => tr.firstChild.textContent).join(),
+      ink: [...document.querySelectorAll("#months tbody tr")].map((tr) => getComputedStyle(tr.children[1]).color) }));
+    check(`${name}: that row alone is set apart, under a head that fits every row`, apart.head === want.head && apart.dim === want.apart && new Set(apart.ink).size === 2 && apart.ink.at(-1) !== apart.ink[0], apart);
     const said = await page.evaluate(() => [document.getElementById("confirmed-by").textContent, document.querySelector('[data-metric="installs"]').title]);
     check(`${name}: says it counts addresses, where it is shown and on the tile`, said.every((s) => s === BY_ADDRESS), said);
     checkLayout(`${name} fleet`, [width], await layout(page), "fleet");

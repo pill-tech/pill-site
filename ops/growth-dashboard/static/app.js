@@ -386,7 +386,7 @@
     return { now: f.confirmed, before: f.prior_month, lead: back ? f.prior_month : f.confirmed, other: back ? f.confirmed : f.prior_month };
   }
   // The same hubs across months, by a hash that does not rotate; null before there was one. It starts
-  // near 0, so it leads the month only once it has reached it: until then it stands beside it.
+  // near 0, so it leads the month only once it has reached it: until then only the table of months has it.
   function installsEver(d) { return d.metrics.fleet.cumulative; }
   function everLeads(d) { var ever = installsEver(d); return !!ever && ever.leads; }
   function sinceDay(ever, d) { return "since " + (ever.since_day.slice(0, 4) === d.today.slice(0, 4) ? shortDay : longDay)(ever.since_day); }
@@ -405,13 +405,13 @@
     function count(x, what) { return x && isNum(x.total) ? num(x.total) + what + " " + inMonth(x, true) : ""; }
     // Active on the last day counted, or on the day it names.
     function part(x, key) { return isNum(x[key]) ? num(x[key]) + " " + key + (key === "active" && x.active_day !== x.period_end ? " on " + shortDay(x.active_day) : "") : ""; }
-    function all(what) { return ever ? num(ever.total) + what + " " + sinceDay(ever, d) : ""; }
+    function all() { return num(ever.total) + " confirmed " + sinceDay(ever, d); }
     // Today leads with today's hubs: of the month's, or of all of them, those and the rest.
-    if (d.days !== "today") return leads ? [num(ever.active_7d) + " active in 7 d", num(ever.inactive_7d) + " inactive", count(m.now, "")]
-      : [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, ""), all("")];
-    if (!d.synced_today) return ["Not synced today", leads ? all(" confirmed") : count(m.lead, " confirmed")];
-    return leads ? [all(" confirmed"), ever.inactive_1d ? num(ever.inactive_1d) + " inactive" : "", count(m.now, "")]
-      : [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, ""), all("")];
+    if (d.days !== "today") return leads ? [num(ever.active_7d) + " active in 7d", num(ever.inactive_7d) + " inactive", count(m.now, "")]
+      : [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, "")];
+    if (!d.synced_today) return ["Not synced today", leads ? all() : count(m.lead, " confirmed")];
+    return leads ? [all(), ever.inactive_1d ? num(ever.inactive_1d) + " inactive" : "", count(m.now, "")]
+      : [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, "")];
   }
 
   function tileSub(k, d) {
@@ -1020,18 +1020,25 @@
     }));
   }
 
+  // A month as a row: its name and what it is, its count, those active on its last day or the one named, the rest.
+  function monthRow(x, tag) {
+    return [[monthName(x.period), tag ? " " : null, tag ? el("small", null, tag) : null], num(x.total),
+      [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
+  }
+
   function renderConfirmed(d) {
-    var m = installMonths(d), on = m.lead.active_day, ever = installsEver(d);
+    var m = installMonths(d), on = m.lead.active_day, ever = installsEver(d), leads = everLeads(d);
     clear($("confirmed-by")).appendChild(parts(ever ? BY_ADDRESS : ["Resets monthly"]));
-    renderSplit("confirmed-now", everLeads(d) ? [["Confirmed", ever.total, "since " + longDay(ever.since_day)], ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]
+    renderSplit("confirmed-now", leads ? [["Confirmed", ever.total, "since " + longDay(ever.since_day)], ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days ago"]]
       : [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
         ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
-    // The count across months is a row of its own, over them: no sum of them, and active over its own days.
-    table("months", ["Month", "Confirmed", "Active", "Inactive", "Avg/d"], (ever ? [[sinceDay(ever, d).replace("since", "Since"), num(ever.total),
-      [num(ever.active_7d), el("small", null, "in 7 d")], num(ever.inactive_7d), DASH]] : []).concat(d.metrics.fleet.months.map(function (x) {
-      return [[monthName(x.period), x.complete ? null : el("small", null, " so far")], num(x.total),
-        [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
-    })));
+    // The window's months. Under them, a tone back, the one row that is no month of it: the count across
+    // months, active over its own days, until it leads; then the last whole month before it began.
+    var base = leads ? d.metrics.fleet.baseline : null;
+    var rows = d.metrics.fleet.months.filter(function (x) { return !base || x.period !== base.period; }).map(function (x) { return monthRow(x, x.complete ? "" : "so far"); });
+    if (base) rows.push({ dim: true, cells: monthRow(base, "baseline") });
+    else if (ever && !leads) rows.push({ dim: true, cells: [sinceDay(ever, d).replace("since", "Since"), num(ever.total), [num(ever.active_7d), el("small", null, "in 7d")], num(ever.inactive_7d), DASH] });
+    table("months", [ever && !leads ? "Period" : "Month", "Confirmed", "Active", "Inactive", "Avg/d"], rows);
   }
 
   function renderFleet(f, today) {
@@ -1061,7 +1068,7 @@
     // A remote hub keeps its hash from month to month: these never start over.
     var ever = r.confirmed_all_time;
     renderSplit("relay-ever", [["All-time", ever.total, ever.since ? "since " + longDay(ever.since) : ""],
-      ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]);
+      ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days ago"]]);
     var total = (r.intensity || []).reduce(function (s, x) { return s + (x.windows || 0); }, 0);
     bars("intensity", (r.intensity || []).map(function (x) {
       return { bucket: x.bucket, windows: x.windows, share: total ? x.windows / total : 0 };

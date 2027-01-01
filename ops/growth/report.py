@@ -38,7 +38,8 @@ headline does not fall while a month fills up.
 
 `fleet.cumulative` counts the same hubs across months, by a hash that does not rotate, from the
 first day there was one (`since_day`). It starts near 0 too, so it takes the headline over from
-the month only once it has reached it (`leads`; installs_lead).
+the month only once it has reached it (`leads`; installs_lead). `fleet.baseline` is the last whole
+month before that day: what the count across months is read against, and no part of it.
 
 Every one of these hashes is of an address: a hub whose address changes counts again, and leaves
 an inactive one behind, and the hubs behind one address count once. Say so where they are shown.
@@ -840,6 +841,8 @@ def confirmed_installs(conn, start, end, full_end, floor=None, chan=""):
       months         every month the window touches and the one before `end`'s, newest first
       lead           the period of the one to lead with (lead_month)
       cumulative     cumulative_installs: the count across months, or None
+      baseline       the last whole month before `cumulative` began, as in `months`, when counting
+                     reaches back that far, else None
     """
     data = _one(conn, "SELECT MIN(period_start) FROM wae_releases_fleet_periods WHERE "
                 "period_kind IN ('day', 'month')") or None
@@ -855,9 +858,14 @@ def confirmed_installs(conn, start, end, full_end, floor=None, chan=""):
     months = [{k: v for k, v in m.items() if k != "by_channel"} for m in months]
     prior = months[1] if len(months) > 1 and months[1]["total"] is not None else None
     lead = lead_month(confirmed, prior)
+    ever, baseline = cumulative_installs(conn, end, lead["total"], floor, chan), None
+    if ever:
+        before = _date(ever["since_day"]).replace(day=1) - _dt.timedelta(days=1)
+        m = month_installs(conn, before.replace(day=1), end, full_end, floor, chan)
+        if m["total"] is not None:
+            baseline = {k: v for k, v in m.items() if k != "by_channel"}
     return {"confirmed": confirmed, "prior_month": prior, "months": months,
-            "lead": lead["period"],
-            "cumulative": cumulative_installs(conn, end, lead["total"], floor, chan)}
+            "lead": lead["period"], "cumulative": ever, "baseline": baseline}
 
 
 def cumulative_installs(conn, end, lead, floor=None, chan=""):

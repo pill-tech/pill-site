@@ -279,12 +279,11 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .mix .k-val { font-size: 24px; line-height: 32px; }
 .mix .k-lbl b { font-weight: 500; color: var(--text); }
 .mix .key { display: inline-block; width: 8px; height: 8px; margin-right: 7px; background: var(--text); }
-.mix .key[data-b], .share > [data-b] { background: var(--muted); }
+/* The second part has a tone of its own between the ink and the card, 3:1 or more from both in Dark and in Light.
+   The second ink alone is too near the first on Paper. */
+.mix .key[data-b], .share > span[data-b] { background: color-mix(in srgb, var(--muted) 72%, var(--surface)); }
 .share { grid-column: 1 / -1; display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(var(--ink-rgb), 0.07); }
 .share > span { min-width: 3px; background: var(--text); }
-/* Who is no longer active: a tone of its own between the ink and the card, 3:1 or more from both in Dark and in
-   Light. The second ink alone is too near the first on Paper. */
-.mix[data-n="3"] :is(.key, .share > span)[data-b] { background: color-mix(in srgb, var(--muted) 72%, var(--surface)); }
 .cols > :is(.mix[data-n="3"], #relay-facts) { padding-top: 5px; } /* beside a table: names on the line of its own */
 
 /* Tables --------------------------------------------------------------------------------- */
@@ -301,7 +300,8 @@ main[aria-busy="true"] .place { opacity: 0.6; transition: opacity 0.2s; }
 .tbl td small { display: block; font-size: 12px; color: var(--muted); }
 .tbl .bar-cell { width: 28%; }
 #months td { vertical-align: baseline; } /* a day under a figure leaves the row on one line */
-#months td:first-child small { display: inline; white-space: nowrap; } /* a month still running says so */
+/* A month still running says so, and the one before the count began: under its name, whole, where there is no room beside it. */
+#months td:first-child > small { display: inline; white-space: nowrap; }
 
 /* Facts: a figure under its name, parted by room alone. */
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
