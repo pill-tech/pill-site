@@ -8,7 +8,8 @@
 //   PILL=../pill DATA=/tmp/view.json node ops/growth-dashboard/e2e/view_e2e.mjs
 // And once more on `--mode launch`: days with no history, the X account read once, a store still to report;
 // and on `--mode gap`: a store that reaches the last day, but was not read on one in the middle; and on
-// `--mode rollover`: New Year's Day, where the update checker's monthly count starts over.
+// `--mode rollover`: New Year's Day, where the update checker's monthly count starts over; `--mode catchup` and
+// `--mode across`: installs counted across months too, beside the month that leads and then in its place.
 // DATA is {overview, report?}: what `views.py growth_overview` prints, and a report action's answer. Env:
 // HTML (the page to draw, view/growth.html by default), OUT (<os tmpdir>/pill-growth-view) for pictures, JOBS (4)
 // browsers at once, RUNTIME a runtime.js built before (with its frame.html beside it) in place of PILL.
@@ -128,7 +129,7 @@ const look = (frame) => frame.evaluate(() => {
     fresh: text($("gr-fresh")), range: parts($("gr-range")), tab: document.querySelector("#gr-tabs [aria-selected=true]").dataset.tab,
     panels: [...document.querySelectorAll("[role=tabpanel]")].filter((p) => !p.hidden).map((p) => p.id.slice(5)), snapshot: !$("gr-snapshot").hidden, unsynced: !$("gr-unsynced").hidden,
     funnel: bars("gr-funnel"), snap: bars("gr-snap-funnel"), mix: [...document.querySelectorAll("#gr-mix .gr-mix-i")].map(text), share: document.querySelectorAll("#gr-mix .gr-share > span").length,
-    confirmed: [...document.querySelectorAll("#gr-confirmed-now .gr-mix-i")].map(text), months: rows("gr-months"), ever: [...document.querySelectorAll("#gr-relay-ever .gr-mix-i")].map(text),
+    confirmed: [...document.querySelectorAll("#gr-confirmed-now .gr-mix-i")].map(text), confirmedBy: text(document.getElementById("gr-confirmed-by")), installsTitle: document.querySelector('[data-metric="installs"]').title, months: rows("gr-months"), ever: [...document.querySelectorAll("#gr-relay-ever .gr-mix-i")].map(text),
     split: ["gr-confirmed-now", "gr-relay-ever"].map((id) => [...document.querySelectorAll(`#${id} .gr-share > span`)].map((n) => parseFloat(n.style.flexGrow))), units: [...document.querySelectorAll("#gr-snap-funnel .gr-bar-unit")].map(text).join("|"), steps: text($("gr-funnel")) + text($("gr-snap-funnel")), mixLists: [bars("gr-mix-desktop"), bars("gr-mix-mobile")], mixApart: $("gr-mix-apart").hidden ? "" : parts($("gr-mix-apart")),
     app: parts($("gr-app-total")), stores: rows("gr-stores"), storeInk: [...document.querySelectorAll("#gr-stores tr")].filter((tr) => tr.querySelector(".gr-fill")).map((tr) => [tr.hasAttribute("data-apart"), getComputedStyle(tr.querySelector(".gr-fill")).backgroundColor]),
     clicks: facts("gr-clicks"), clicksTotal: parts($("gr-clicks-total")),
@@ -241,22 +242,28 @@ const REQUESTS = /\bFetches\b|Confirmed downloads|Up to |, up to/;             /
 const LABELS = "Visitors|Desktop downloads|Mobile app downloads|Confirmed installs|GitHub stars|X followers|Remote hubs|Hub D30 retention|Website intent to download";
 const DRAWN = "Visitors|Desktop downloads|Mobile downloads|Confirmed installs|GitHub stars|X followers|Remote hubs|D30 retention|Website intent";
 const month = DATA.overview.scopes.public["30"], live30 = DATA.overview.live.public["30"], now = DATA.overview.live.public.today, T = told(month);
-// Confirmed installs, a calendar month at a time: the month that leads, the one beside it, and the table.
+const BY_ADDRESS = "By IP address · Changed IP counts again · Shared IP counts once";
+// Confirmed installs, a calendar month at a time: the month that leads, the one beside it, and the table. And the
+// count across months, which takes the month's place once it has reached it.
 const inMonth = (m, brief) => `in ${MONTHS[+m.period.slice(5) - 1]}${m.complete ? (brief ? "" : " " + m.period.slice(0, 4)) : " so far"}`;
 const count = (m, what = "") => (m && m.total !== null ? `${num(m.total)}${what} ${inMonth(m, true)}` : "");
-const unitsOf = (o) => `clicks + views|visitor-days|copies + clicks|daily uniques|${inMonth(installs(o).lead, true)}|monthly`;
+const unitsOf = (o) => `clicks + views|visitor-days|copies + clicks|daily uniques|${installs(o).unit}|monthly`;
 const rest = (m, key) => (m[key] === null ? "" : `${num(m[key])} ${key}${key === "active" && m.active_day !== m.period_end ? " on " + day(m.active_day) : ""}`);
 function installs(o, data = DATA.overview) {
   const f = o.metrics.fleet, now = f.confirmed, back = f.prior_month && f.lead === f.prior_month.period, lead = back ? f.prior_month : now, other = back ? now : f.prior_month, r = o.metrics.relay.confirmed_all_time;
+  const ever = f.cumulative, top = ever && ever.leads, since = ever && `since ${day(ever.since_day)}${ever.since_day.slice(0, 4) === o.today.slice(0, 4) ? "" : " " + ever.since_day.slice(0, 4)}`;
+  const all = (what = "") => (ever ? `${num(ever.total)}${what} ${since}` : "");
   const before = data.fleet_months[o.scope].filter((m) => m.period < now.period).filter((m, i) => !i || m.period_end >= o.window.start);
-  return { lead, label: o.days === "today" ? "Active hubs" : "Confirmed installs", val: known(o.days === "today" ? kpi(o, "fleet_mau").dau_avg : lead.total), delta: o.days === "today" ? null : inMonth(lead),
-    sub: o.days !== "today" ? words(rest(lead, "active"), rest(lead, "inactive"), count(other)) : words(count(now, " confirmed"), now.active_day === o.window.end && now.inactive ? rest(now, "inactive") : "", count(f.prior_month)),
-    now: [`Confirmed${known(lead.total)}${inMonth(lead)}`, `Active${known(lead.active)}${lead.active_day ? "on " + day(lead.active_day) : ""}`, `Inactive${known(lead.inactive)}${lead.active_day ? "earlier in " + MONTHS[+lead.period.slice(5) - 1] : ""}`],
-    months: [now, ...before].map((m) => `${MONTHS[+m.period.slice(5) - 1]} ${m.period.slice(0, 4)}${m.complete ? "" : " so far"}|${known(m.total)}|${known(m.active)}${m.active_day && m.active_day !== m.period_end ? day(m.active_day) : ""}|${known(m.inactive)}|${m.avg_daily === null ? "—" : one(m.avg_daily)}`),
-    hubs: `Channel|Daily|Weekly|${inMonth(now).slice(3)}|Avg/d`, ever: [`All-time${known(r.total)}${r.since ? `since ${day(r.since)} ${r.since.slice(0, 4)}` : ""}`, `Active${known(r.active_7d)}last 7 days`, `Inactive${known(r.inactive_7d)}over 7 days`] };
+  return { lead: top ? { total: ever.total, active: ever.active_7d, inactive: ever.inactive_7d } : lead, label: o.days === "today" ? "Active hubs" : "Confirmed installs", val: known(o.days === "today" ? kpi(o, "fleet_mau").dau_avg : top ? ever.total : lead.total), delta: o.days === "today" ? null : top ? since : inMonth(lead),
+    title: ever ? BY_ADDRESS : "", by: ever ? BY_ADDRESS : "Resets monthly",
+    sub: top ? (o.days !== "today" ? words(`${num(ever.active_7d)} active in 7 d`, `${num(ever.inactive_7d)} inactive`, count(lead)) : words(all(" confirmed"), ever.inactive_1d ? `${num(ever.inactive_1d)} inactive` : "", count(lead)))
+      : o.days !== "today" ? words(rest(lead, "active"), rest(lead, "inactive"), count(other), all()) : words(count(now, " confirmed"), now.active_day === o.window.end && now.inactive ? rest(now, "inactive") : "", count(f.prior_month), all()),
+    now: top ? [`Confirmed${num(ever.total)}since ${day(ever.since_day)} ${ever.since_day.slice(0, 4)}`, `Active${num(ever.active_7d)}last 7 days`, `Inactive${num(ever.inactive_7d)}over 7 days`] : [`Confirmed${known(lead.total)}${inMonth(lead)}`, `Active${known(lead.active)}${lead.active_day ? "on " + day(lead.active_day) : ""}`, `Inactive${known(lead.inactive)}${lead.active_day ? "earlier in " + MONTHS[+lead.period.slice(5) - 1] : ""}`],
+    months: (ever ? [`${since.replace("since", "Since")}|${num(ever.total)}|${num(ever.active_7d)}in 7 d|${num(ever.inactive_7d)}|—`] : []).concat([now, ...before].map((m) => `${MONTHS[+m.period.slice(5) - 1]} ${m.period.slice(0, 4)}${m.complete ? "" : " so far"}|${known(m.total)}|${known(m.active)}${m.active_day && m.active_day !== m.period_end ? day(m.active_day) : ""}|${known(m.inactive)}|${m.avg_daily === null ? "—" : one(m.avg_daily)}`)),
+    unit: top ? since : inMonth(lead, true), hubs: `Channel|Daily|Weekly|${inMonth(now).slice(3)}|Avg/d`, ever: [`All-time${known(r.total)}${r.since ? `since ${day(r.since)} ${r.since.slice(0, 4)}` : ""}`, `Active${known(r.active_7d)}last 7 days`, `Inactive${known(r.inactive_7d)}over 7 days`] };
 }
 const sameInstalls = (v, t) => v.tiles.installs.label === t.label && v.tiles.installs.val === t.val && (t.delta === null || v.tiles.installs.delta === t.delta) && v.tiles.installs.sub === t.sub &&
-  v.confirmed.join() === t.now.join() && v.months.join() === t.months.join() && v.ever.join() === t.ever.join() && v.heads["gr-fleet"] === t.hubs && v.funnel.includes(`Confirmed installs ${known(t.lead.total)}|`) && v.snap.includes(`Confirmed installs ${known(t.lead.total)}|`);
+  v.installsTitle === t.title && v.confirmedBy === t.by && v.confirmed.join() === t.now.join() && v.months.join() === t.months.join() && v.ever.join() === t.ever.join() && v.heads["gr-fleet"] === t.hubs && v.funnel.includes(`Confirmed installs ${known(t.lead.total)}|`) && v.snap.includes(`Confirmed installs ${known(t.lead.total)}|`);
 // What the page's chart says of a metric over a window: its figure, held to the dataset's own days.
 function stat(o, key, data = DATA.overview) {
   const own = daysOf(data, o, key), sum = own.length ? own.reduce((n, p) => n + p[1], 0) : ["x_impressions", "app_downloads"].includes(key) ? null : 0;
@@ -728,6 +735,7 @@ const CASES = {
       for (const s of o.metrics.app_downloads.stores) if (s.count !== null) Object.assign(s, { count: 1234567, redownloads: 123456, updates: 2345678 });
       Object.assign(o.metrics.app_downloads, { total: 2469134 }); Object.assign(o.app_kpi, { current: 2469134 }); o.metrics.combined_downloads = { desktop: 1234567, mobile: 2469134, total: 3703701 };
       for (const s of o.funnel) s.value = 1234567;
+      if (o.metrics.fleet.cumulative) Object.assign(o.metrics.fleet.cumulative, { total: 1234567, active_1d: 123456, inactive_1d: 1111111, active_7d: 234567, inactive_7d: 1000000 });
       for (const m of [o.metrics.fleet.confirmed, o.metrics.fleet.prior_month]) if (m) Object.assign(m, { total: 1234567, active: 234567, inactive: 1000000, avg_daily: 98765.4 });
       Object.assign(o.metrics.relay.confirmed_all_time, { total: 1234567, active_7d: 234567, inactive_7d: 1000000 });
       const w = o.metrics.website, name = "a-rather-long-name-nobody-would-think-of.example.com";

@@ -318,6 +318,62 @@ def rollover(path):
     c.close()
 
 
+CATCHING_UP, ACROSS = dt.date(2027, 1, 6), dt.date(2027, 2, 12)
+
+
+def across_months(path, today):
+    """The same store later on, synced at 03:15 UTC on `today`, CATCHING_UP or ACROSS. Since 4
+    January the update checker has a hash that outlives the month: a hub every 20 hours checks for
+    the first time, one in three of them to this day and the rest for 3 to 11 days, and every eighth
+    is on `redpill`."""
+    rollover(path)
+    c = db.open_db(path)
+    first = dt.date(2027, 1, 4)
+    seen = {}                       # day -> {hub: channel}
+    for i in range((today - first).days * 24 // 20 + 1):
+        start = first + dt.timedelta(hours=20 * i)
+        for n in range((today - start).days + 1 if i % 3 == 0 else 3 + i % 5 * 2):
+            day = (start + dt.timedelta(days=n)).isoformat()
+            if day <= today.isoformat():
+                seen.setdefault(day, {})[f"{i + 1:04x}" * 4] = "redpill" if i % 8 == 5 else "stable"
+    for day, hubs in seen.items():
+        db.replace_fleet_day(c, day, hubs.items())
+    db.recompute_fleet_cohorts(c)
+    db.purge_stale_fleet_cohorts(c, today)
+    days = db.day_list("2027-01-01", today)
+    periods = [("day", d, d, d, [d]) for d in days[1:]]
+    for month in sorted({d[:7] for d in days}):
+        own = [d for d in days if d[:7] == month]
+        periods.append(("month", month, own[0],
+                        report._month_end(dt.date.fromisoformat(own[0])).isoformat(), own))
+        periods += [("month_to", d, own[0], d, [x for x in own if x <= d]) for d in own[-2:]]
+    for kind, key, start, end, own in periods:
+        for chan, more in (("stable", 3), ("redpill", 1)):
+            # New Year's hubs, from before that hash: 3 and 1 more in January, on its first days too.
+            early = more if own[0] < "2027-01-04" else 0
+            db.upsert(c, "wae_releases_fleet_periods", {
+                "period_kind": kind, "period_key": key, "channel": chan, "period_start": start,
+                "period_end": end, "updated_at": f"{today}T03:15:00Z", "unique_hubs": early + len(
+                    {h for d in own for h, ch in seen.get(d, {}).items() if ch == chan})})
+    for i, day in enumerate(days[1:]):
+        for event, n in (("pageview", 180 + 7 * (i % 5)), ("*", 220 + 7 * (i % 5)), ("download", 12)):
+            db.upsert(c, "wae_site_totals_daily", {
+                "day": day, "event": event, "events_count": n, "unique_sessions": n // 3,
+                "engaged_ms_sum": 0})
+        db.upsert(c, "wae_releases_daily", {
+            "day": day, "kind": "channel_check", "channel": "stable", "version": "", "os": "",
+            "arch": "", "format": "json", "ua_version": "1.0.1", "country": "US",
+            "events_count": 4, "unique_day_hashes": 3, "bytes_sum": 0})
+        count_downloads(c, day, {"all": 14 + i % 4, "os:macos": 14 + i % 4})
+    for i, day in enumerate(days[:-1]):             # the App Store reports a day later
+        db.upsert(c, "store_daily", {"day": day, "store": "app_store", "metric": "first_downloads",
+                                     "value": 6 + i % 5})
+    db.start_run(c, "later", f"{today}T03:15:00+00:00")
+    db.finish_run(c, "later", f"{today}T03:16:00+00:00", ["github", "wae", "r2_archive"], {}, {})
+    c.commit()
+    c.close()
+
+
 def file_state(path):
     with open(path, "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
@@ -1631,6 +1687,70 @@ class TestConfirmedInstalls(Base):
         self.assertIn("**Active fleet**: 32 (confirmed installs, 2026-12)", md)
         self.assertIn("| 2027-01 to date | 3 | 3 | 0 | 2027-01-01 |", md)
         self.assertIn("| 2026-12 | 32 | 5 | 27 | 2026-12-31 | 7.7 |", md)
+
+
+class TestInstallsAcrossMonths(Base):
+    """fleet.cumulative beside the month, and then in its place."""
+
+    def at(self, days, scope="public", live=False, today=None, **env):
+        return server.overview(self.cfg(today=today, env=dict(LAUNCH_ENV, **env)), days, scope, live)
+
+    def headline(self, o):
+        k = TestConfirmedInstalls.fleet_kpi(o)
+        step = {s["stage"]: s for s in o["funnel"]}["Active fleet"]
+        self.assertEqual(step["value"], k["current"])
+        self.assertIsNone(k["delta_pct"])
+        return k["current"], k["mau_period"], k["since_day"], step["detail"]
+
+    def test_december_leads_until_the_count_across_months_has_reached_it(self):
+        across_months(self.path, CATCHING_UP)
+        for days, live in (("7", True), ("30", True), ("30", False), ("all", True), ("today", True)):
+            o = self.at(days, live=live, today=CATCHING_UP)
+            self.assertEqual(self.headline(o), (32, "2026-12", None, "Update checker · Dec 2026"))
+            ever = o["metrics"]["fleet"]["cumulative"]
+            self.assertEqual((ever["since_day"], ever["total"], ever["leads"]),
+                             ("2027-01-04", 3, False), (days, live))
+
+    def test_then_it_is_the_headline_and_the_months_stay(self):
+        across_months(self.path, ACROSS)
+        for days, live in (("7", True), ("30", True), ("all", True), ("today", True)):
+            o = self.at(days, live=live, today=ACROSS)
+            self.assertEqual(self.headline(o), (41, None, "2027-01-04",
+                                                "Update checker · since 4 Jan 2027"))
+            f = o["metrics"]["fleet"]
+            self.assertEqual(f["cumulative"], {
+                "since_day": "2027-01-04", "total": 41, "active_1d": 18, "inactive_1d": 23,
+                "active_7d": 21, "inactive_7d": 20, "active_30d": 39, "inactive_30d": 2,
+                "leads": True})
+            self.assertEqual((f["lead"], f["confirmed"]["total"], f["prior_month"]["total"]),
+                             ("2027-02", 25, 33))
+        # Today leads with today's hubs, and yesterday's for reference.
+        k = TestConfirmedInstalls.fleet_kpi(o)
+        self.assertEqual((k["dau_avg"], k["dau_avg_previous"]), (18, 20))
+        self.assertEqual(self.at("30", "all", True, ACROSS)["metrics"]["fleet"]["cumulative"]
+                         ["total"], 47)
+        public = json.dumps(self.at("30", "public", True, ACROSS)["metrics"]["fleet"])
+        self.assertNotIn("redpill", public)
+
+    def test_before_the_days_first_sync_nobody_is_called_inactive_today(self):
+        across_months(self.path, ACROSS)
+        o = self.at("today", today=ACROSS + dt.timedelta(days=1))
+        self.assertFalse(o["synced_today"])
+        ever = o["metrics"]["fleet"]["cumulative"]
+        self.assertEqual([ever[k] for k in ("total", "active_1d", "inactive_1d")], [41, None, None])
+
+    def test_no_hash_leaves_the_server(self):
+        across_months(self.path, ACROSS)
+        for scope in server.SCOPES:
+            self.assertNotRegex(json.dumps(self.at("all", scope, True, ACROSS)), r"(00[0-9a-f]{2}){4}")
+
+    def test_the_investor_report_stays_with_the_months(self):
+        """It is for a period already over, which a count that runs on cannot be read back for."""
+        across_months(self.path, ACROSS)
+        params = server.report_params({"from": "2027-01-01", "to": "2027-01-31", "format": "md"})
+        md = server.investor_report(self.cfg(today=ACROSS, env=LAUNCH_ENV), params)
+        self.assertIn("**Active fleet**: 33 (confirmed installs, 2027-01)", md)
+        self.assertNotIn("across months", md)
 
 
 class TestX(Base):

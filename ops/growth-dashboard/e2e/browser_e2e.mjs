@@ -5,10 +5,13 @@
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode unsynced --port 8603 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode gap --port 8604 &
 //   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode rollover --port 8605 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode catchup --port 8606 &
+//   python3 -I -B ops/growth-dashboard/e2e/serve_fixture.py --mode across --port 8607 &
 //   npm i --no-save puppeteer@26.0.0 && node ops/growth-dashboard/e2e/browser_e2e.mjs
 // (pinned: an unpinned install once changed click semantics under the drawer test)
 // Env: SEEDED (http://127.0.0.1:8601), EMPTY (http://127.0.0.1:8602),
 // UNSYNCED (http://127.0.0.1:8603), GAP (http://127.0.0.1:8604), ROLLOVER (http://127.0.0.1:8605),
+// CATCHUP (http://127.0.0.1:8606), ACROSS (http://127.0.0.1:8607),
 // OUT (<os tmpdir>/pill-growth-e2e, so nothing lands in the repo), JOBS (4) browsers at once.
 import fs from "node:fs";
 import os from "node:os";
@@ -20,6 +23,8 @@ const EMPTY = process.env.EMPTY || "http://127.0.0.1:8602";
 const UNSYNCED = process.env.UNSYNCED || "http://127.0.0.1:8603";
 const GAP = process.env.GAP || "http://127.0.0.1:8604";
 const ROLLOVER = process.env.ROLLOVER || "http://127.0.0.1:8605";
+const CATCHUP = process.env.CATCHUP || "http://127.0.0.1:8606";
+const ACROSS = process.env.ACROSS || "http://127.0.0.1:8607";
 const OUT = path.resolve(process.env.OUT || path.join(os.tmpdir(), "pill-growth-e2e"));
 // 1024 and 920 are the narrow two-column band, where cards are tightest. 1280 is a laptop, where the
 // header takes its second line.
@@ -582,6 +587,40 @@ for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 390], ["
   await shot("today");
   clean(name, log);
   await page.close();
+}
+
+// --- installs counted across months: beside December until it has reached it, then in its place -------
+const BY_ADDRESS = "By IP address · Changed IP counts again · Shared IP counts once";
+for (const [base, name0, want] of [
+  [CATCHUP, "catching up", { tile: "32|in Dec 2026|5 active · 27 inactive · 6 in Jan so far · 3 since 4 Jan", funnel: "Confirmed installs 32 in Dec", split: "Confirmed|32|in Dec 2026,Active|5|on 31 Dec,Inactive|27|earlier in Dec",
+    row: "Since 4 Jan|3|3in 7 d|0|—,Jan 2027 so far|6|3|3|2.8", today: "3|yesterday 3|6 confirmed in Jan so far · 3 inactive · 32 in Dec · 3 since 4 Jan" }],
+  [ACROSS, "across months", { tile: "41|since 4 Jan|21 active in 7 d · 20 inactive · 25 in Feb so far", funnel: "Confirmed installs 41 since 4 Jan", split: "Confirmed|41|since 4 Jan 2027,Active|21|last 7 days,Inactive|20|over 7 days",
+    row: "Since 4 Jan|41|21in 7 d|20|—,Feb 2027 so far|25|18|7|17.3,Jan 2027|33|15|18|9.4", today: "18|yesterday 20|41 confirmed since 4 Jan · 23 inactive · 25 in Feb so far" }]]) {
+  for (const [theme, width] of [["dark", 1440], ["light", 1440], ["dark", 1024], ["dark", 390], ["light", 390], ["dark", 340]]) {
+    const { page, log } = await open(base, theme, [width, 900], "?days=30&live=1&metric=installs");
+    const name = `${name0} ${theme} ${width}`, shot = (what) => page.screenshot({ path: path.join(OUT, `${name0.replace(" ", "-")}-${what}-${theme}-${width}.png`), fullPage: true });
+    const lines = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((n) => [...n.children].map((c) => c.textContent.trim()).join("|")).join(), sel);
+    const tile = (await tiles(page)).installs;
+    check(`${name}: what leads, and the other count beside it`, tile === want.tile, tile);
+    check(`${name}: the funnel has the same figure`, (await page.evaluate(() => [...document.querySelectorAll("#snap-funnel li")].map((n) => n.querySelector(".stage").textContent + " " + n.querySelector(".n").textContent + " " + n.querySelector(".unit").textContent))).includes(want.funnel));
+    checkLayout(`${name} overview`, [width], await layout(page), "overview");
+    await shot("overview");
+    await page.click('[data-tab="fleet"]');
+    const split = await lines("#confirmed-now > div:not(.share)"), rows = await lines("#months tbody tr");
+    check(`${name}: active and inactive, and the days that tell them apart`, split === want.split, split);
+    check(`${name}: a row of its own over the months`, rows.startsWith(want.row), rows);
+    const said = await page.evaluate(() => [document.getElementById("confirmed-by").textContent, document.querySelector('[data-metric="installs"]').title]);
+    check(`${name}: says it counts addresses, where it is shown and on the tile`, said.every((s) => s === BY_ADDRESS), said);
+    checkLayout(`${name} fleet`, [width], await layout(page), "fleet");
+    await shot("fleet");
+    await page.click('[data-tab="overview"]');
+    await overview(page, "today");
+    const today = (await tiles(page)).installs;
+    check(`${name}: Today leads with today's hubs`, today === want.today, today);
+    await shot("today");
+    clean(name, log);
+    await page.close();
+  }
 }
 
 // --- a store that reaches the last day but was not read on one in the middle -----------------------

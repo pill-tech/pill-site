@@ -428,17 +428,17 @@ def _kpi(key, label, cur, prev, kind="int", **extra):
 
 
 def fleet_kpi(cur, full, prev):
-    """Confirmed installs: the hubs the update checker saw in a calendar month. The figure is
-    the month's that leads (report.lead_month), shown with its month and no change: a 7-day
-    window would compare a month with itself and a 30-day one this month-to-date with a whole
-    month. Its active and inactive, and the month beside it, are in metrics.fleet. The
-    comparable change is the average daily active installs over the two equal windows (none
+    """Confirmed installs: the hubs the update checker saw. The figure is the leading month's
+    (`mau_period`), or the count across months once that has reached it (`since_day`;
+    report.installs_lead). No change is shown: a 7-day window would compare a month with itself
+    and a 30-day one this month-to-date with a whole month. Its active and inactive, and what
+    stands beside it, are in metrics.fleet. The comparable change is the average daily active installs over the two equal windows (none
     without `full` or `prev`: no full day, or no comparable previous window)."""
     f = cur["fleet"]
     pdau = prev["fleet"]["dau_avg_total"] if prev is not None else None
-    lead = report.confirmed_lead(f)
+    lead = report.installs_lead(f)
     return _kpi("fleet_mau", "Confirmed installs", lead["total"], None,
-                compared=None, mau_period=lead["period"],
+                compared=None, mau_period=lead.get("period"), since_day=lead.get("since_day"),
                 dau_avg=f["dau_avg_total"], dau_avg_previous=pdau,
                 dau_avg_delta_pct=report.pct_delta(f["dau_avg_total"], pdau)
                 if full is not None else None, previous=None, delta_pct=None)
@@ -506,9 +506,15 @@ def app_kpi(cur, full, prev):
 
 
 def overview_funnel(m):
-    """The acquisition-to-remote funnel, composed exactly as investor.build composes it."""
-    w, lead = m["website"], report.confirmed_lead(m["fleet"])
-    month = _dt.date.fromisoformat(lead["period_start"]).strftime("%b %Y")
+    """The acquisition-to-remote funnel, composed as investor.build composes it, but for the
+    installs: here they are the headline's own (report.installs_lead), there always a month's."""
+    w, lead = m["website"], report.installs_lead(m["fleet"])
+    if "since_day" in lead:
+        day = _dt.date.fromisoformat(lead["since_day"])
+        counted = f"since {day.day} {day:%b %Y}"
+    else:
+        counted = _dt.date.fromisoformat(lead["period_start"]).strftime("%b %Y") + (
+            "" if lead["complete"] else " so far")
     return [
         {"stage": "Discovery", "detail": "Search clicks · GitHub views",
          "value": investor._search_clicks(m) + investor._gh_views(m)},
@@ -518,7 +524,7 @@ def overview_funnel(m):
         {"stage": "Downloads", "detail": "Unique downloads",
          "value": m["downloads"]["unique_downloads"]},
         {"stage": "Active fleet", "value": lead["total"],
-         "detail": f"Update checker · {month}" + ("" if lead["complete"] else " so far")},
+         "detail": f"Update checker · {counted}"},
         {"stage": "Remote", "detail": "Monthly active pill.link hubs",
          "value": m["relay"]["hubs_mau"]},
     ]
@@ -585,8 +591,10 @@ def overview(cfg, days_key, scope, live=False, conn=None):
             known = max(synced_day[source], full_end.isoformat())
             cur["series"][key] = [[d, v if d <= known else None]
                                   for d, v in cur["series"][key]]
-    if live and not synced_today:              # no remote hub seen today is not none there
-        cur["relay"]["confirmed_all_time"].update(active_1d=None, inactive_1d=None)
+    if live and not synced_today:              # no hub seen today is not none there
+        for ever in (cur["relay"]["confirmed_all_time"], cur["fleet"]["cumulative"]):
+            if ever:
+                ever.update(active_1d=None, inactive_1d=None)
     if days_key == TODAY:
         by_key = {k["key"]: k for k in kpis}
         if not synced_today:

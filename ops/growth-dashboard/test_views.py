@@ -185,10 +185,14 @@ class TestGrowthOverview(Base):
                     dt.date.fromisoformat(d)).isoformat()) for d in days})])
         db.record_relay_activity(c, [(d, f"{j:016x}") for j in range(30)
                                      for d in days[j * 20::9]])
+        for d in days[-300:]:
+            db.replace_fleet_day(c, d, [(f"{j:016x}", "stable") for j in range(40)])
+        db.recompute_fleet_cohorts(c)
         c.commit()
         c.close()
         b = views.growth_overview(self.cfg())
         self.assertGreaterEqual(len(b["fleet_months"]["public"]), 23)
+        self.assertEqual(b["live"]["public"]["30"]["metrics"]["fleet"]["cumulative"]["total"], 40)
         size = len(packed(b))
         self.assertGreater(size, 200 * 1024)          # a store with something in it
         # Of the 1 MiB Pill allows, with all seven app stores read every day for two years.
@@ -275,7 +279,8 @@ class TestGrowthView(Base):
             if step["stage"] != "Active fleet":
                 self.assertRegex(view, r"UNITS = \{.*" + step["stage"] + r'"?: "')
         for page in (view, app):
-            self.assertRegex(page, r's\.stage === "Active fleet" \? [^:]*inMonth\([^:]*lead, true\) : UNITS\[')
+            self.assertRegex(page, r's\.stage === "Active fleet" \? installsOf\(d, true\) : UNITS\[')
+            self.assertRegex(page, r"return everLeads\(d\) \? sinceDay\([^:]+ : [^:]*inMonth\([^:]+lead, brief\)")
         for name, page in self.pages.items():
             self.assertNotIn("vs step before", page, name)
             self.assertNotIn("complete to ", page, name)
@@ -318,6 +323,27 @@ class TestGrowthView(Base):
             text = self.pages[page]
             self.assertIn("Confirmed installs <small>update checker</small>", text, page)
             self.assertIn('role="group" aria-label="Remote hubs, all-time"', text, page)
+
+    def test_installs_across_months_say_the_same_and_what_they_count(self):
+        fixtures.across_months(self.path, fixtures.ACROSS)
+        b = views.growth_overview(self.cfg(today=fixtures.ACROSS, env=fixtures.LAUNCH_ENV))
+        have = set(b["live"]["public"]["7"]["metrics"]["fleet"]["cumulative"])
+        said = []
+        for name in ("view/growth.html", "static/app.js"):
+            sub = self.section(name, "installsEver", "tileSub")
+            card = self.section(name, "renderConfirmed", "renderFleet")
+            used = set(re.findall(r"\bever\.(\w+)", sub + card))
+            self.assertLessEqual(used, have, name)
+            self.assertLessEqual({"total", "active_7d", "inactive_7d", "inactive_1d"}, used, name)
+            said.append([re.search(r"BY_ADDRESS = (\[.+\]);", sub).group(1)]
+                        + re.findall(r'"([^"]*)"', re.sub(r"\bgr-", "", sub[sub.index("BY_ADDRESS"):])))
+            self.assertIn('parts(ever ? BY_ADDRESS : ["Resets monthly"])', card, name)
+            self.assertRegex(self.pages[name], r"node\.title = installsEver\(d\) \? BY_ADDRESS", name)
+        self.assertEqual(said[0], said[1])
+        # A hash of an address: never said to be an install, or anyone's id.
+        self.assertIn("By IP address", said[0][0])
+        for name, page in self.pages.items():
+            self.assertNotRegex(page, r"(?i)install(ation)? id\b|unique installs", name)
 
     def test_the_view_keeps_to_kit_2(self):
         page = self.pages["view/growth.html"]

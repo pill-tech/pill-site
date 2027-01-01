@@ -385,21 +385,33 @@
     var f = d.metrics.fleet, back = !!f.prior_month && f.lead === f.prior_month.period;
     return { now: f.confirmed, before: f.prior_month, lead: back ? f.prior_month : f.confirmed, other: back ? f.confirmed : f.prior_month };
   }
+  // The same hubs across months, by a hash that does not rotate; null before there was one. It starts
+  // near 0, so it leads the month only once it has reached it: until then it stands beside it.
+  function installsEver(d) { return d.metrics.fleet.cumulative; }
+  function everLeads(d) { var ever = installsEver(d); return !!ever && ever.leads; }
+  function sinceDay(ever, d) { return "since " + (ever.since_day.slice(0, 4) === d.today.slice(0, 4) ? shortDay : longDay)(ever.since_day); }
+  // What every one of these hashes is of, and so what the counts can miss: an address, not a hub.
+  var BY_ADDRESS = ["By IP address", "Changed IP counts again", "Shared IP counts once"];
   // "in Dec 2026", of a month still running "in Jan so far". Never the bare month beside a count:
   // "32 Dec" and "Jan 3" are dates.
   function inMonth(m, brief) {
     var name = monthName(m.period);
     return "in " + (m.complete && !brief ? name : name.split(" ")[0]) + (m.complete ? "" : " so far");
   }
+  // What the headline's count is of: the month that leads, or every day since there was a lasting hash.
+  function installsOf(d, brief) { return everLeads(d) ? sinceDay(installsEver(d), d) : inMonth(installMonths(d).lead, brief); }
   function monthSub(d) {
-    var m = installMonths(d);
+    var m = installMonths(d), ever = installsEver(d), leads = everLeads(d);
     function count(x, what) { return x && isNum(x.total) ? num(x.total) + what + " " + inMonth(x, true) : ""; }
     // Active on the last day counted, or on the day it names.
     function part(x, key) { return isNum(x[key]) ? num(x[key]) + " " + key + (key === "active" && x.active_day !== x.period_end ? " on " + shortDay(x.active_day) : "") : ""; }
-    // Today leads with today's hubs: of the month's, those and the rest.
-    if (d.days !== "today") return [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, "")];
-    if (!d.synced_today) return ["Not synced today", count(m.lead, " confirmed")];
-    return [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, "")];
+    function all(what) { return ever ? num(ever.total) + what + " " + sinceDay(ever, d) : ""; }
+    // Today leads with today's hubs: of the month's, or of all of them, those and the rest.
+    if (d.days !== "today") return leads ? [num(ever.active_7d) + " active in 7 d", num(ever.inactive_7d) + " inactive", count(m.lead, "")]
+      : [part(m.lead, "active"), part(m.lead, "inactive"), count(m.other, ""), all("")];
+    if (!d.synced_today) return ["Not synced today", leads ? all(" confirmed") : count(m.lead, " confirmed")];
+    return leads ? [all(" confirmed"), ever.inactive_1d ? num(ever.inactive_1d) + " inactive" : "", count(m.lead, "")]
+      : [count(m.now, " confirmed"), m.now.active_day === d.window.end && m.now.inactive ? part(m.now, "inactive") : "", count(m.before, ""), all("")];
   }
 
   function tileSub(k, d) {
@@ -425,7 +437,7 @@
   var STANDING = ["fleet_mau", "stars", "x_followers", "hub_d30"];
 
   // Beside the figure: its change; of part of a day, yesterday; of stores not all read, that it is a part;
-  // of confirmed installs, the month they are of.
+  // of confirmed installs, the month they are of, or the day they count from.
   function tileDelta(k, d) {
     if (d.days === "today") { // part of a day has no fair change: yesterday, for reference
       var before = k.key === "fleet_mau" ? k.dau_avg_previous : k.previous;
@@ -433,7 +445,7 @@
       return !isNum(before) || late || STANDING.indexOf(k.key) >= 0 && k.key !== "fleet_mau" ? null : "yesterday " + num(before);
     }
     if (k.key === "app_downloads" && appLack(d) && !(d.live && isNum(k.delta_pct))) return lackWord(d);
-    if (k.key === "fleet_mau") return inMonth(installMonths(d).lead);
+    if (k.key === "fleet_mau") return installsOf(d);
     if (d.days === "all") return null; // no earlier period to compare with
     var c = STANDING.indexOf(k.key) >= 0 && k.key !== "hub_d30" ? null : deltaOf(k);
     return c && el(/^0/.test(c.text) ? "span" : "b", null, c.text);
@@ -468,6 +480,7 @@
       val.toggleAttribute("data-long", val.textContent.length > 7);
       append(clear(node.querySelector(".k-delta")), tileDelta(k, d));
       clear(node.querySelector(".k-sub")).appendChild(parts(tileSub(k, d)));
+      if (k.key === "fleet_mau") node.title = installsEver(d) ? BY_ADDRESS.join(" · ") : "";
     });
     renderSparks(d);
   }
@@ -843,7 +856,7 @@
         el("span", { class: "stage" }, el("b", null, STEPS[s.stage] || s.stage), details ? el("span", null, parts([s.detail])) : null),
         track((s.value || 0) / max),
         el("span", { class: "n" }, num(s.value)),
-        details ? null : el("span", { class: "unit" }, s.stage === "Active fleet" ? inMonth(installMonths(d).lead, true) : UNITS[s.stage])));
+        details ? null : el("span", { class: "unit" }, s.stage === "Active fleet" ? installsOf(d, true) : UNITS[s.stage])));
     });
   }
 
@@ -1007,13 +1020,17 @@
   }
 
   function renderConfirmed(d) {
-    var m = installMonths(d), on = m.lead.active_day;
-    renderSplit("confirmed-now", [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
-      ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
-    table("months", ["Month", "Confirmed", "Active", "Inactive", "Avg/d"], d.metrics.fleet.months.map(function (x) {
+    var m = installMonths(d), on = m.lead.active_day, ever = installsEver(d);
+    clear($("confirmed-by")).appendChild(parts(ever ? BY_ADDRESS : ["Resets monthly"]));
+    renderSplit("confirmed-now", everLeads(d) ? [["Confirmed", ever.total, "since " + longDay(ever.since_day)], ["Active", ever.active_7d, "last 7 days"], ["Inactive", ever.inactive_7d, "over 7 days"]]
+      : [["Confirmed", m.lead.total, inMonth(m.lead)], ["Active", m.lead.active, on ? "on " + shortDay(on) : ""],
+        ["Inactive", m.lead.inactive, on ? "earlier " + inMonth(m.lead, true).replace(" so far", "") : ""]]);
+    // The count across months is a row of its own, over them: no sum of them, and active over its own days.
+    table("months", ["Month", "Confirmed", "Active", "Inactive", "Avg/d"], (ever ? [[sinceDay(ever, d).replace("since", "Since"), num(ever.total),
+      [num(ever.active_7d), el("small", null, "in 7 d")], num(ever.inactive_7d), DASH]] : []).concat(d.metrics.fleet.months.map(function (x) {
       return [[monthName(x.period), x.complete ? null : el("small", null, " so far")], num(x.total),
         [num(x.active), x.active_day && x.active_day !== x.period_end ? el("small", null, shortDay(x.active_day)) : null], num(x.inactive), num(x.avg_daily)];
-    }));
+    })));
   }
 
   function renderFleet(f, today) {
