@@ -179,7 +179,7 @@ const MULTI = {
     [MULTI_DATA, 'Substate', 'Without an account, the client sends at most one count a day; signed in, it reports login, start and end commands. Turn both off with SUBSTATE_ANALYTICS=0 or DO_NOT_TRACK=1'],
   ],
 };
-const partsOf = main => [...main.matchAll(/<h2(?: id="best-fit")?(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
+const partsOf = main => [...main.matchAll(/<h2(?: style="[^"]*")?>([^<]+(?:<[^>]+>[^<]*)*?)<\/h2>\s*<dl class="doc-qa"[^>]*>([\s\S]*?)<\/dl>/g)]
   .map(([, heading, rows]) => [plain(heading), [...rows.matchAll(/<dt>([\s\S]*?)<\/dt><dd>([\s\S]*?)<\/dd>/g)].map(r => [plain(r[1]), plain(r[2])])]);
 const mainOf = html => html.match(/<main[\s\S]*<\/main>/)[0];
 
@@ -248,7 +248,8 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked =
     assert.equal(plain(between.replace(/<span/, ' <span')), `See when each tool fits best Checked ${checked}`);
     assert.deepEqual([...main.matchAll(/href="#([^"]+)"/g)].map(m => m[1]), ['best-fit']);
     assert.equal(page.split('id="best-fit"').length, 2);
-    assert.ok(main.includes('<h2 id="best-fit">When each tool fits best</h2>'));
+    // On the part, not on its heading, which moves as the page is scrolled.
+    assert.match(main, /<section id="best-fit">\s*<h2>When each tool fits best<\/h2>/);
   });
 
   test(`${KEY}: each part says something of every tool, in the same order`, () => {
@@ -290,7 +291,7 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked =
     // One of them is in Signal; the last stands on a line of its own, ahead of what else there is to read.
     assert.equal(main.split('class="button signal"').length, 2);
     // `early`: under the choice and ahead of the questions, where a phone that came by the link to the choice still sees it.
-    const [, last] = main.match(early ? /<h2 id="best-fit">(?:(?!<h2)[\s\S])*<\/dl>(?:\s*<!--(?:(?!-->)[\s\S])*-->)?\s*<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<\/section>\s*<section>\s*<h2>Common questions<\/h2>/
+    const [, last] = main.match(early ? /<section id="best-fit">\s*<h2>(?:(?!<h2)[\s\S])*<\/dl>(?:\s*<!--(?:(?!-->)[\s\S])*-->)?\s*<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<\/section>\s*<section>\s*<h2>Common questions<\/h2>/
       : /<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<dl class="doc-qa"[^>]*>(?:(?!<h2)[\s\S])*<\/article>/);
     assert.equal(last, buttons[1]);
     const globs = [...read('ops/growth/aeo.py').matchAll(/target GLOB '(cta:\*-install[^']*)'/g)].map(m => new RegExp('^' + m[1].replaceAll('*', '.*') + '$'));

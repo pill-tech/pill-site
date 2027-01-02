@@ -1422,6 +1422,9 @@ html.film-open{overflow:hidden}
 .folio .doc-b{container-type:normal;max-width:none;margin:0;padding:0;border:0}
 .folio .doc-b>section{grid-column:1/-1;display:grid;grid-template-columns:var(--rails);column-gap:var(--g);align-items:start;margin-top:var(--part);padding:var(--lead) 0 0;border-top:var(--edge);border-radius:0;background:none}
 .folio .doc-b>section>*{grid-column:var(--words);min-width:0}
+/* A link leads to a part, never to its heading: one that has stopped is wherever the page is, and a link back up would end there, past the first words.
+   The part lands with its hairline just under the bar: 1px, and the 12px that scroll-padding-top (site.css) leaves. */
+.folio .doc-b>section[id]{scroll-margin-top:-13px}
 /* The first part follows the title closer than the parts follow one another, so the answer, and the link under it, come with the title into the first window. */
 .folio .doc-b>:first-child,.folio .doc-b>h2:first-child+*{--part:var(--open)}
 .folio :is(.doc-b,.doc-b>section)>:is(h2,h3){grid-column:var(--heads);margin:0;padding:0;border:0;font-size:var(--say);line-height:1.2;letter-spacing:-.032em;text-wrap:balance;color:var(--fg)}
@@ -1477,9 +1480,9 @@ html.film-open{overflow:hidden}
   .folio.answered .facts{order:1;margin-top:28px}
   .folio.answered .doc-b>.doc-note:first-child{margin-top:32px}
   /* The choices are short, and stand a little closer: all of them, and the install under them, fit the window a phone lands in. */
-  .folio #best-fit+.doc-qa dt:not(:first-child){margin-top:14px}
-  .folio #best-fit+.doc-qa dd{margin-top:2px}
-  .folio #best-fit+.doc-qa+.actions{margin-top:20px}
+  .folio #best-fit dt:not(:first-child){margin-top:14px}
+  .folio #best-fit dd{margin-top:2px}
+  .folio #best-fit>.actions{margin-top:20px}
 }
 @media(min-width:600px){
   .folio{--g:28px;--rails:minmax(0,1fr) minmax(0,2fr);--words:2;--names:1/-1}
@@ -1518,9 +1521,8 @@ html.film-open{overflow:hidden}
   .folio .facts{grid-template-columns:auto minmax(0,1fr);gap:8px 32px}
   .folio .facts dt:not(:first-child){margin-top:0}
   .folio .doc-qa{grid-template-columns:minmax(0,2fr) minmax(0,6fr)}
-  /* A heading stays beside its part for as long as that runs. It stops where it stands as its hairline goes under the bar, still level with the words,
-     and a link to it lands there (12px: scroll-padding-top in site.css). */
-  .folio .doc-b>section>h2{--stop:calc(var(--lead) + 1.14*var(--t) - .96em);position:sticky;top:calc(var(--top-h) + var(--stop));scroll-margin-top:calc(var(--stop) - 12px)}
+  /* A heading stays beside its part for as long as that runs. It stops where it stands as its hairline goes under the bar, still level with the words. */
+  .folio .doc-b>section>h2{position:sticky;top:calc(var(--top-h) + var(--lead) + 1.14*var(--t) - .96em)}
   /* In a part with a list of names, wherever in it that is, it keeps to its own rail: the names pass it there. */
   .folio .doc-b>section:has(>.doc-qa)>h2{grid-column:1}
   /* A button beside a heading puts its label on the heading's line, as words would stand. 32px: from the top of a button 52px high to its label's baseline. */

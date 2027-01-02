@@ -12,7 +12,7 @@
     "date": "2027-01-02"
   },
   "terms": {
-    "sha": "ca7e982b",
+    "sha": "9535e07c",
     "date": "2027-01-02"
   },
   "use-cases/local-first-ai-workspace": {
@@ -20,23 +20,23 @@
     "date": "2027-01-02"
   },
   "compare/desktop-agents": {
-    "sha": "1d09e62e",
+    "sha": "955302e6",
     "date": "2027-01-02"
   },
   "compare/self-hosted-ai-workspaces": {
-    "sha": "d79b87aa",
+    "sha": "f84b9bbe",
     "date": "2027-01-02"
   },
   "compare/agent-workflows": {
-    "sha": "2d1f7eb6",
+    "sha": "23aea704",
     "date": "2027-01-02"
   },
   "compare/open-source-agent-workspaces": {
-    "sha": "c1c271ae",
+    "sha": "bdc97eb3",
     "date": "2027-01-02"
   },
   "compare/multi-agent-coding-workspaces": {
-    "sha": "183c5022",
+    "sha": "a36eee13",
     "date": "2027-01-02"
   },
   "architecture": {

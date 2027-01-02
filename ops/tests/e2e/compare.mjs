@@ -5,8 +5,9 @@
 //          heading of a part still seen halfway down it, and every name in code inside its column, the longest among them, and every command
 //          on one line; a picture of each in OUT. A phone's first window holds the install, the whole answer and the link under it, and
 //          Pill's facts follow them; the link under the answer is in a desktop's first window too
-//   read   every reading page at six desktop widths and a tablet's: as it is scrolled, each name in a list passes the heading that has stopped
-//          beside it without a word of either touching, no name or heading breaks at its hyphen, and a link to a heading lands it level with its words
+//   read   every reading page at six desktop widths, a tablet's and a phone's: as it is scrolled, each name in a list passes the heading that has
+//          stopped beside it without a word of either touching, no name or heading breaks at its hyphen, and a link to a part, followed from above it,
+//          from within it or from the page's end, lands it under the bar with its heading level with its words
 //   act    each install button lands on the download and counts once, by its own name; the link under the answer lands on the choice, clear
 //          of the bar, with all of it in view where it is short; a question counts as it opens, once and by its own name, and not as it
 //          closes; Support leads to each page
@@ -212,8 +213,10 @@ async function look() {
 const READ = [...COMPARED.map(c => c.path), '/use-cases/local-first-ai-workspace/', SUPPORT, TERMS, '/privacy/'];
 // The names in Terms that two headings once ran over, with a sentence between heading and list: they must be among those that were tried.
 const TRIED = ['Verify AI outputs', 'Provider policies and regional restrictions', 'Direct upstream download', 'Independent publishers', 'Microsoft data collection and SmartScreen', 'Non-endorsement'];
+// The parts with a name of their own, which a link can lead to, wherever on the part the name stands: a page with none would pass unread.
+const LINKED = {...Object.fromEntries(COMPARED.map(c => [c.path, ['best-fit']])), [TERMS]: ['eula', 'quickbooks'], '/privacy/': ['quickbooks']};
 async function read() {
-  for (const path of READ) for (const width of [834, 1000, 1100, 1280, 1440, 1600, 1920]) await check(`${path} read at ${width}`, {viewport: {width, height: 900}}, async p => {
+  for (const path of READ) for (const width of [390, 834, 1000, 1100, 1280, 1440, 1600, 1920]) await check(`${path} read at ${width}`, {viewport: {width, height: width < 600 ? 844 : 900}}, async p => {
     await p.goto(SITE + path, {waitUntil: 'networkidle'});
     await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; return document.fonts.ready; });
     const {met, tried, held, broken} = await p.evaluate(() => {
@@ -250,18 +253,23 @@ async function read() {
     assert.ok(tried.length, 'no list of names was tried');
     if (path === TERMS) assert.deepEqual(TRIED.filter(t => !tried.includes(t)), [], 'not every name was tried');
     if (width >= 1000 && path !== '/privacy/') assert.ok(held, 'no heading had stopped where its names pass it');
-    // A link to a heading: its hairline has gone under the bar, and it is on the line of the first name or sentence beside it.
-    for (const id of await p.evaluate(() => [...document.querySelectorAll('.doc-b h2[id]:not(#direct-answer)')].map(e => e.id))) {
-      await p.evaluate(id => { scrollTo(0, 0); location.hash = ''; location.hash = id; }, id);
-      await p.waitForFunction(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; }, id);
-      const {bar, part, top, off} = await p.evaluate(id => {
+    // A link to a part, from the top, from the last of that part (where a heading that stays has gone down with it) and from the end: each way its
+    // hairline has just gone under the bar, and its heading is on the line of the first name or sentence beside it.
+    const ids = await p.evaluate(() => [...document.querySelectorAll('.doc-b :is(section,h2)[id]:not(#direct-answer)')].map(e => e.id));
+    assert.deepEqual(ids, LINKED[path] || [], 'the parts that can be linked to');
+    for (const id of ids) for (const from of ['the top', 'its last lines', 'the end']) {
+      const {bar, part, top, off} = await p.evaluate(async ([id, from]) => {
         const on = e => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; };
-        const h = document.getElementById(id), n = h.nextElementSibling, by = n.querySelector('dt') || n, a = by.getBoundingClientRect(), b = h.getBoundingClientRect();
+        const t = document.getElementById(id), h = t.matches('h2') ? t : t.querySelector('h2'), n = h.nextElementSibling, by = n.querySelector('dt') || n, frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        history.replaceState(null, '', location.pathname);
+        scrollTo(0, from === 'the top' ? 0 : from === 'the end' ? document.documentElement.scrollHeight : scrollY + (t.matches('h2') ? n : t).getBoundingClientRect().bottom - 200);
+        await frames(); location.hash = id; await frames();
+        const a = by.getBoundingClientRect(), b = h.getBoundingClientRect();
         return {bar: document.querySelector('.top').getBoundingClientRect().bottom, part: h.closest('section')?.getBoundingClientRect().top, top: b.top, off: a.left > b.left + 1 && a.top < b.bottom ? Math.abs(on(h) - on(by)) : 0};
-      }, id);
-      assert.ok(top >= bar, `#${id} lands at ${top}, under a bar that ends at ${bar}`);
-      assert.ok(off <= 1, `#${id} lands ${off.toFixed(1)}px off the line beside it`);
-      if (width >= 1000 && part !== undefined) assert.ok(part < bar && part > bar - 3, `#${id} lands with its hairline at ${part}, the bar at ${bar}`);
+      }, [id, from]);
+      assert.ok(top >= bar && top < bar + 80, `#${id} from ${from}: its heading lands at ${top}, the bar ends at ${bar}`);
+      assert.ok(off <= 1, `#${id} from ${from}: its heading lands ${off.toFixed(1)}px off the line beside it`);
+      if (part !== undefined) assert.ok(part < bar && part > bar - 3, `#${id} from ${from}: its hairline lands at ${part}, the bar ends at ${bar}`);
     }
   });
 }
@@ -308,11 +316,11 @@ async function act() {
       await p.focus('.doc-b a[href="#best-fit"]');
       await p.keyboard.press('Enter');
       await p.waitForURL(SITE + path + '#best-fit');
-      await p.waitForFunction(() => { const r = document.querySelector('#best-fit').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; });
-      const [bar, top] = await p.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('#best-fit').getBoundingClientRect().top]);
+      await p.waitForFunction(() => { const r = document.querySelector('#best-fit>h2').getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; });
+      const [bar, top] = await p.evaluate(() => [document.querySelector('.top').getBoundingClientRect().bottom, document.querySelector('#best-fit>h2').getBoundingClientRect().top]);
       assert.ok(top >= bar, `the heading is at ${top}, under a bar that ends at ${bar}`);
       if (first) {
-        const end = await p.evaluate(() => Math.round(document.querySelector('#best-fit + dl > dd:last-child').getBoundingClientRect().bottom));
+        const end = await p.evaluate(() => Math.round(document.querySelector('#best-fit>dl>dd:last-child').getBoundingClientRect().bottom));
         assert.ok(end <= height, `the last choice ends at ${end}, in a window of ${height}`);
         if (early) {
           const button = await p.evaluate(() => { const r = document.querySelector('.doc-b a[data-track]').getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom)}; });
