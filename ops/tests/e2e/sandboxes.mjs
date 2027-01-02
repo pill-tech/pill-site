@@ -4,7 +4,8 @@
 //          of the first screen for each in OUT
 //   act    a start plays back in the time it was measured at; the filters keep the providers that have everything asked for; the table sorts; the costs
 //          are the JSON's own sums at any hours, load and plan, a bar is as long as its cost and nothing at $0; on a phone, by touch, the controls say what
-//          they changed beside themselves; the first screen has its links in sight; the short links' anchors land; what is copied is what is shown; the download is counted
+//          they changed beside themselves; Tab never stops on what is not drawn; a link to a closed row opens it below the bar, whatever the filters keep
+//          and with motion too; the first screen has its links in sight; the short links' anchors land; what is copied is what is shown; the download is counted
 //          once; a film plays at a press, in the cut that fits the window, and goes back to its picture; without script and with reduced motion nothing
 //          is missing
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
@@ -72,7 +73,7 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
     await p.evaluate(() => { document.querySelector('.top').style.visibility = ''; });
     const got = await p.evaluate(() => {
       const E = document.documentElement, seen = e => e.getClientRects().length > 0 && !e.closest('.live,.vh,thead');
-      const lines = e => { const boxes = []; for (const t = document.createTreeWalker(e, 4), r = document.createRange(); t.nextNode();) { r.selectNodeContents(t.currentNode); boxes.push(...r.getClientRects()); } let n = 0, last = -99; for (const y of boxes.filter(b => b.width > 1).map(b => b.bottom).sort((a, b) => a - b)) { if (y - last > 12) n++; last = y; } return n; };
+      const lines = e => { const boxes = []; for (const t = document.createTreeWalker(e, 4), r = document.createRange(); t.nextNode();) { r.selectNodeContents(t.currentNode); boxes.push(...r.getClientRects()); } let n = 0, last = -Infinity; for (const y of boxes.filter(b => b.width > 1).map(b => b.bottom).sort((a, b) => a - b)) { if (y - last > 12) n++; last = y; } return n; };
       const main = [...document.querySelectorAll('main *')].filter(seen), signal = main.filter(e => getComputedStyle(e).backgroundColor === 'rgb(255, 64, 25)');
       return {
         over: E.scrollWidth - E.clientWidth,
@@ -84,6 +85,8 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         cut: main.filter(e => e.matches('td,th,dd,.sb-pill p,.sb-who,.sb-took') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => `${e.className || e.tagName}: ${e.textContent.trim().slice(0, 40)}`),
         press: main.filter(e => e.matches('button,.button,summary,input:not([type=radio],[type=checkbox])')).filter(e => { const r = e.getBoundingClientRect(); return r.height < (e.closest('th') ? 24 : 44); }).map(e => e.textContent.slice(0, 20)),
         // The cut each film has here, and the shape of its frame.
+        // A place, and the words that stand for a time, each on one line beside the times.
+        parted: [...document.querySelectorAll('.sb-plug td[data-l=Location],.sb-plug .sb-q')].filter(e => lines(e) > 1).map(e => e.textContent),
         films: [...document.querySelectorAll('.sb-frame')].map(f => { const v = f.querySelector('video'), r = v.getBoundingClientRect(); return [v.src.split('/').pop(), v.poster.split('/').pop(), (r.width / r.height).toFixed(2), v.controls]; }),
         signal: signal.length,
         // The rails: what a row shows, and what a press opens, all start on one line and end on the page's right edge, and no word stands outside it.
@@ -95,7 +98,7 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
       };
     });
     assert.ok(got.over <= 0, `${got.over}px wider than the window`);
-    for (const k of ['small', 'tall', 'past', 'broken', 'cut', 'press']) assert.deepEqual(got[k], [], k);
+    for (const k of ['small', 'tall', 'past', 'broken', 'cut', 'press', 'parted']) assert.deepEqual(got[k], [], k);
     assert.deepEqual(got.rails.out, [], 'words outside the page’s edges');
     assert.deepEqual(got.rails.ends, [0], 'a row that ends off the right edge');
     assert.ok(Math.max(...got.rails.starts) - Math.min(...got.rails.starts) <= 1 && Math.abs(got.rails.starts[0] - (width < 800 ? 0 : got.rails.third)) <= 1, `rows start at ${got.rails.starts}, not ${got.rails.third}`);
@@ -143,7 +146,117 @@ const crooked = async p => {
     }).filter(Boolean);
   });
 };
+// Where the focus is, and whether anything is drawn there.
+const focus = p => p.evaluate(() => { const e = document.activeElement, r = e.getClientRects()[0] ?? e.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [e.textContent.trim(), !!on && (e === on || e.contains(on))]; });
+const SORTS = ['Provider', 'Largest named size', `${D.pricing.size} an\u00a0hour`], TERMS = 'What the features mean';
+const TABLET = {viewport: {width: 834, height: 1194}, hasTouch: true};
+// The page at rest: the same place for a fifth of a second.
+const still = p => p.evaluate(async () => { for (let last = -1, same = 0; same < 12;) { await new Promise(requestAnimationFrame); same = scrollY === last ? same + 1 : 0; last = scrollY; } });
+// The row a link opened: it is open, just under the bar, and what it holds has begun above the foot of the window.
+const arrived = async (p, id) => {
+  await still(p);
+  const at = await p.evaluate(id => { const s = document.getElementById(id), d = s.parentElement, bar = document.querySelector('.top').getBoundingClientRect().bottom; return {open: [...document.querySelectorAll('.sb-det[open]>summary')].map(s => s.id), top: s.getBoundingClientRect().top - bar, holds: innerHeight - s.nextElementSibling.getBoundingClientRect().top, seen: d.contains(document.elementFromPoint(innerWidth / 2, s.getBoundingClientRect().top + 8)), focus: document.activeElement === s}; }, id);
+  assert.ok(at.open.includes(id) && at.top >= 0 && at.top < 60 && at.holds > 120 && at.seen && at.focus, `#${id}: ${JSON.stringify(at)}`);
+  return at.open;
+};
 const act = () => all([
+  // Under 800px the table's header is not drawn, so its three buttons are no stop for the focus. They are on either side of that width.
+  ...[[390, 844], [799, 900], [800, 900], [1440, 900]].map(([width, height]) => [`Tab goes only where something is drawn at ${width}`, {viewport: {width, height}}, async p => {
+    await open(p);
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+    const between = width < 800 ? [] : SORTS, walk = async (key, n) => { const seen = []; for (let i = 0; i < n; i++) { await p.keyboard.press(key); seen.push(await focus(p)); } return seen; };
+    await p.focus('[data-need=ttl]');
+    assert.deepEqual(await walk('Tab', between.length + 1), [...between, TERMS].map(t => [t, true]));
+    assert.deepEqual(await walk('Shift+Tab', between.length + 1), [...[...between].reverse(), 'Timed end'].map(t => [t, true]));
+    // The header says what it said to a screen reader, at any width.
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.sb-caps thead [role=columnheader]')].map(h => h.textContent).filter((_, i) => [0, 1, 9, 10].includes(i))), [SORTS[0], 'Threads', SORTS[1], SORTS[2]]);
+    assert.equal(await p.locator('.sb-caps').getByRole('columnheader').count(), 11);
+    // All of the page, there and back, without one unseen stop.
+    await p.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); });
+    const lost = [];
+    for (const key of ['Tab', 'Shift+Tab']) for (let i = 0; i < 90; i++) { await p.keyboard.press(key); const [what, drawn] = await focus(p); if (await p.evaluate(() => !!document.activeElement.closest('main')) && !drawn && !await p.evaluate(() => document.activeElement.matches('input,video'))) lost.push(`${key}: ${what.slice(0, 30)}`); }
+    assert.deepEqual(lost, []);
+  }]),
+  ['a window made narrower and wider again keeps the focus and the sort', {viewport: {width: 800, height: 900}}, async p => {
+    await open(p);
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+    await p.focus('.sb-caps th[data-sort=size] button');
+    await p.keyboard.press('Enter');
+    const sorted = await names(p);
+    assert.deepEqual(sorted.slice(0, 3), ['boat.dev', 'instabox.sh', 'modal.com']);
+    await p.setViewportSize({width: 799, height: 900});
+    await p.waitForFunction(() => document.activeElement === document.body);
+    assert.deepEqual(await names(p), sorted);
+    await p.keyboard.press('Tab');
+    assert.deepEqual(await focus(p), [TERMS, true]);
+    await p.setViewportSize({width: 800, height: 900});
+    await p.waitForFunction(() => document.querySelector('.sb-caps th button').tabIndex === 0);
+    await p.keyboard.press('Shift+Tab');
+    assert.deepEqual(await focus(p), [SORTS[2], true]);
+    await p.keyboard.press('Enter');
+    assert.deepEqual([(await names(p))[0], await p.getAttribute('.sb-caps th[data-sort=price]', 'aria-sort')], ['instabox.sh', 'ascending']);
+  }],
+  // What the month leaves out, and the rules behind the first film: by key, by press and by touch, with motion and without, whatever the filters keep.
+  ...[['desktop', DESKTOP], ['tablet', TABLET], ['phone', PHONE]].flatMap(([size, options]) => ['reduce', 'no-preference'].map(reducedMotion => [`a link opens the row it names at ${options.viewport.width}, motion ${reducedMotion}`, {...options, reducedMotion}, async (p, events) => {
+    await open(p);
+    const follow = async (id, how) => { const a = p.locator(`.sb a[href="#${id}"]`); await a.scrollIntoViewIfNeeded(); await still(p); if (how === 'key') { await a.focus(); await p.keyboard.press('Enter'); } else if (options.hasTouch) await a.tap(); else await a.click(); };
+    const close = () => p.evaluate(() => { for (const d of document.querySelectorAll('.sb-det')) d.open = false; });
+    for (const how of ['key', 'press']) for (const id of ['routing', 'gpus', 'macos']) {
+      await follow(id, how);
+      assert.deepEqual(await arrived(p, id), [id], 'only the row that was linked to');
+      await close();
+    }
+    for (const needs of [['gpus'], ['macos'], ['gpus', 'macos'], ['']]) {
+      await p.click('[data-need=""]');
+      for (const n of needs) await p.click(`[data-need="${n}"]`);
+      assert.deepEqual(await names(p), {gpus: ['instabox.sh', 'modal.com'], macos: ['daytona.io', 'instabox.sh'], 'gpus,macos': ['instabox.sh'], '': D.providers.map(v => v.name).sort()}[needs.join()]);
+      for (const id of ['gpus', 'macos']) { await follow(id, 'press'); assert.deepEqual(await arrived(p, id), [id], `${needs} then ${id}`); await close(); }
+    }
+    // Followed again when it was shut by hand, and it is a row like any other once there.
+    await follow('gpus', 'key');
+    await arrived(p, 'gpus');
+    await p.keyboard.press('Enter');
+    assert.equal(await p.locator('.sb-det[open]').count(), 0);
+    await follow('gpus', 'key');
+    await arrived(p, 'gpus');
+    if (reducedMotion === 'reduce') await p.screenshot({path: join(OUT, `${size}-gpus-from-cost.jpg`), type: 'jpeg', quality: 82});
+    assert.deepEqual(events.filter(e => /^faq:/.test(e.target)), [], 'a link counted as a press of the row');
+  }])),
+  ...['routing', 'gpus', 'macos'].flatMap(id => [DESKTOP, PHONE].map(options => [`#${id} is open to who comes with it, at ${options.viewport.width}`, {...options, reducedMotion: 'no-preference'}, async p => {
+    await open(p, `#${id}`);
+    await p.waitForTimeout(400);
+    assert.deepEqual(await arrived(p, id), [id]);
+  }])),
+  ...[DESKTOP, PHONE].map(options => [`Back returns to the cost note at ${options.viewport.width}`, options, async p => {
+    await open(p);
+    const a = p.locator('.sb a[href="#gpus"]');
+    await a.scrollIntoViewIfNeeded();
+    await a.click();
+    await arrived(p, 'gpus');
+    await p.goBack();
+    await still(p);
+    assert.equal(await p.locator('.sb-det[open]').count(), 0);
+    assert.ok(await a.evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= document.querySelector('.top').getBoundingClientRect().bottom && r.bottom <= innerHeight; }), 'the note is out of sight');
+    // And on again, to the row that was open.
+    await p.goForward();
+    await arrived(p, 'gpus');
+    // A row opened by hand is the visitor's own, and no link closes it.
+    await p.goBack();
+    await p.evaluate(() => { document.querySelector('#macos').parentElement.open = true; });
+    await a.click();
+    assert.deepEqual(await arrived(p, 'gpus'), ['gpus', 'macos']);
+    await p.goBack();
+    await still(p);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.sb-det[open]>summary')].map(s => s.id)), ['macos']);
+  }]),
+  // From the short link for failover, the rules are under the first film and reached from its words.
+  ...[DESKTOP, TABLET, PHONE].map(options => [`the routing rules are near #in-action at ${options.viewport.width}`, options, async p => {
+    await open(p, '#in-action');
+    const at = await p.evaluate(() => { const y = q => document.querySelector(q).getBoundingClientRect().top; return {cue: y('#failover a[href="#routing"]') - y('#in-action h2'), row: y('#routing') - y('#in-action h2'), film: y('#failover .sb-frame'), cueY: y('#failover a[href="#routing"]'), next: y('#starts') - y('#routing'), open: document.querySelector('#routing').parentElement.open}; });
+    assert.ok(at.cue > 0 && at.cue < options.viewport.height - 140 && at.next > 0 && !at.open, JSON.stringify(at));
+    if (options.viewport.width < 800) assert.ok(at.cueY < at.film, 'the film comes before the way past it');
+    console.log(`routing at ${options.viewport.width}: the words ${Math.round(at.cue)}px and the row ${Math.round(at.row)}px below the heading`);
+  }]),
   // What it is, where agents run, the way out and the way to each part, before any scrolling.
   ...[[1440, 900], [1280, 720], [834, 1194], [390, 844]].map(([width, height]) => [`the first screen at ${width} by ${height}`, {viewport: {width, height}}, async p => {
     await open(p);

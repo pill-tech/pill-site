@@ -188,7 +188,7 @@ test('what could not be validated, our accounts’ caps and the names of our ser
 
 test('the first screen says where agents can run, links to each part, and keeps its one figure to the machine it was timed on', () => {
   const top = main.slice(0, main.indexOf('</header>')), says = plain(top);
-  for (const w of ['isolated Linux microVMs on your own machine', 'nine cloud providers', 'your own servers', 'Ordered fallback', 'Open plugin API', ...D.providers.map(p => p.name)]) assert.ok(says.includes(w), w);
+  for (const w of ['isolated Linux microVMs on your own machine', 'nine cloud providers', 'your own servers', 'Provider failover', 'Open plugin API', ...D.providers.map(p => p.name)]) assert.ok(says.includes(w), w);
   assert.match(says, /A local Isolated VM boots and answers its first command in 0\.63 s\. Median of 5 runs on an M4 Max MacBook Pro, Pill v1\.0\.3, 30 Dec 2026/);
   assert.ok(!/libkrun/.test(says), 'the driver of one Mac, said of every machine');
   assert.deepEqual([...top.matchAll(/<a href="#([^"]+)"><b>/g)].map(m => m[1]), ['capabilities', 'benchmarks', 'cost-explorer', 'in-action', 'plugin-api']);
@@ -228,6 +228,20 @@ test('it claims only what the public v1.0.3 does', () => {
   assert.ok(words.includes('Largest named size'));
   // The specification it links to is the one that release ships.
   for (const [, href] of main.matchAll(/href="([^"]*plugin-spec[^"]*)"/g)) assert.equal(href, 'https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md');
+});
+
+test('the routing rules stand with the failover film, and the words that leave something out lead to it', () => {
+  // Whoever comes for failover (/x/sandbox-failover, #in-action) reaches the rules from the first film's own words, and never across the second film.
+  const action = part('in-action'), at = s => { const i = action.indexOf(s); assert.ok(i > 0 && action.indexOf(s, i + 1) < 0, s); return i; };
+  const order = ['id="failover"', 'href="#routing"', 'data-tall="/assets/sandboxes/failover-tall.mp4"', 'id="routing"', 'id="starts"', 'data-tall="/assets/sandboxes/starts-tall.mp4"'].map(at);
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  const left = part('cost-explorer').match(/<p class="sb-note">Leaves out[\s\S]*?<\/p>/)[0];
+  assert.deepEqual([...left.matchAll(/<a href="#(\w+)">([^<]+)<\/a>/g)].map(m => m.slice(1)), [['gpus', 'GPUs'], ['macos', 'macOS']]);
+  // Each leads to a row that is closed until then, and is still counted by its own name when it is pressed.
+  for (const id of ['routing', 'gpus', 'macos']) assert.ok(main.includes(`<details class="sb-det">\n        <summary id="${id}" data-track="faq:sandboxes-${id}">`), id);
+  assert.ok(!/<details[^>]*\sopen/.test(main), 'a row that is open from the start');
+  // On a phone the table has no columns to speak of.
+  assert.ok(words.includes('What the features mean') && !/each column means/.test(words));
 });
 
 test('it says of routing, the local microVM and the plugin check only what v1.0.3 does', () => {

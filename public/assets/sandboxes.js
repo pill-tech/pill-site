@@ -80,6 +80,11 @@ try{
       });
     });
     heads[0].setAttribute('aria-sort','ascending');
+    // Under 800px the header is kept for a screen reader alone (sandboxes.css), so its buttons leave the Tab order: focus never goes where nothing is drawn.
+    const unseen=matchMedia('(max-width:799px)'),sorts=heads.map(h=>$('button',h));
+    const fit=()=>sorts.forEach(b=>{b.tabIndex=unseen.matches?-1:0;if(unseen.matches&&b===document.activeElement)b.blur()});
+    unseen.addEventListener('change',fit);
+    fit();
   }
 
   // A month's bill: hours at the listed rate, and with the switch on, the plan's fee and the credit it gives back. The controls say what they changed
@@ -118,6 +123,21 @@ try{
     form.addEventListener('input',work);
     form.addEventListener('submit',e=>e.preventDefault());
     work();
+  }
+
+  // A closed row that is linked to (#routing, #gpus, #macos) is open on arrival, from here or from outside. That is no press of the row, so it is not counted.
+  // It closes again as the visitor goes back or on to another part, so that Back finds the page as tall as it was and returns to the very line.
+  {
+    let led=null;
+    const lead=hash=>{
+      const row=hash.length>1&&document.getElementById(hash.slice(1)),to=row&&row.matches('.sb-det>summary')?row.parentElement:null;
+      if(led&&led!==to){led.open=false;led=null}
+      if(to&&!to.open){to.open=true;led=to}
+    };
+    // Before the browser moves there, so that it measures the page as it will stand.
+    $$('.sb a[href^="#"]').forEach(a=>a.addEventListener('click',()=>lead(a.hash)));
+    for(const moved of ['popstate','hashchange'])addEventListener(moved,()=>lead(location.hash));
+    lead(location.hash);
   }
 
   // The films. Each opens on a picture with one large button, plays once, and goes back to the picture. On a phone it is the upright cut.

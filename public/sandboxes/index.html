@@ -26,8 +26,8 @@
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=baaceb56">
 <script defer src="/assets/top.js?v=851113cb"></script>
-<link rel="stylesheet" href="/assets/sandboxes.css?v=e4c22351">
-<script defer src="/assets/sandboxes.js?v=a7bdaa3c"></script>
+<link rel="stylesheet" href="/assets/sandboxes.css?v=76320fb3">
+<script defer src="/assets/sandboxes.js?v=6769f7aa"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -155,7 +155,7 @@
     </div>
     <figure class="sb-start" data-ms="626">
       <div class="sb-pill" aria-hidden="true"><p><span>Local Isolated VM</span><b><span class="sb-clock">0.63</span> s</b></p><p class="sb-over"><span>Local Isolated VM</span><b><span class="sb-clock">0.63</span> s</b></p></div>
-      <figcaption>A local Isolated VM boots and answers its first command in <b>0.63 s</b>. <span>Median of 5 runs on an M4 Max MacBook Pro, <span class="nm" translate="no">Pill</span> v1.0.3, 30 Dec 2026, at real speed.</span></figcaption>
+      <figcaption>A local Isolated VM boots and answers its first command in <b>0.63 s</b>. <span>Median of 5 runs on an M4 Max MacBook Pro, <span class="nm" translate="no">Pill</span> v1.0.3, 30 Dec 2026, at&nbsp;real&nbsp;speed.</span></figcaption>
       <button class="sb-again js" type="button" data-demo-track="sandboxes:replay-local">Play again</button>
     </figure>
     <div class="sb-on">
@@ -163,7 +163,7 @@
         <a href="#capabilities"><b>Nine cloud providers</b></a>
         <a href="#benchmarks"><b>Start times</b></a>
         <a href="#cost-explorer"><b>Monthly cost</b></a>
-        <a href="#in-action"><b>Ordered fallback</b></a>
+        <a href="#in-action"><b>Provider failover</b></a>
         <a href="#plugin-api"><b>Open plugin API</b></a>
       </nav>
       <p>blaxel.ai, boat.dev, boxd.sh, daytona.io, e2b.dev, instabox.sh, modal.com, morph.so, sprites.dev</p>
@@ -302,7 +302,7 @@
     <p class="sb-none-left" hidden>No single provider has all of these. <a href="#plugin-api">Your own plugin</a> can.</p>
     <div class="sb-folds">
       <details class="sb-det">
-        <summary data-track="faq:sandboxes-terms"><h3>What each column means</h3></summary>
+        <summary data-track="faq:sandboxes-terms"><h3>What the features mean</h3></summary>
         <dl class="sb-defs">
           <div><dt>Threads</dt><dd>An agent’s thread can live there. The others take heavy jobs only: a build or a test run in a sandbox of its own.</dd></div>
           <div><dt>Wakes</dt><dd><span class="nm" translate="no">Pill</span> can stop a sandbox and start the same one again later.</dd></div>
@@ -313,7 +313,7 @@
         </dl>
       </details>
       <details class="sb-det">
-        <summary data-track="faq:sandboxes-gpus"><h3>GPUs, by the hour</h3></summary>
+        <summary id="gpus" data-track="faq:sandboxes-gpus"><h3>GPUs, by the hour</h3></summary>
 <table class="sb-t sb-gpus" role="table"><caption class="vh">GPU prices per GPU-hour</caption>
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">GPU</th><th scope="col" role="columnheader">instabox.sh</th><th scope="col" role="columnheader">modal.com</th></tr></thead>
 <tbody role="rowgroup">
@@ -333,7 +333,7 @@
         <p class="sb-note">For heavy jobs, once Allow GPUs is on for that provider. instabox.sh ties each GPU to a fixed share of CPU and memory, billed on top. modal.com’s rates are the ones it lists for Functions, as it gives none for sandboxes, with CPU and memory extra.</p>
       </details>
       <details class="sb-det">
-        <summary data-track="faq:sandboxes-macos"><h3>macOS sandboxes</h3></summary>
+        <summary id="macos" data-track="faq:sandboxes-macos"><h3>macOS sandboxes</h3></summary>
         <table class="sb-t sb-mac"><caption class="vh">macOS sandboxes of the two providers that have them</caption>
           <thead><tr><td></td><th scope="col">instabox.sh</th><th scope="col">daytona.io</th></tr></thead>
           <tbody>
@@ -387,7 +387,7 @@
         <li data-busy="0.475920" data-light="0.475920" data-fee="0" data-credit="30" style="--w:0.9518"><p class="sb-who"><b>modal.com</b><span class="sb-use">Starter includes $30 of credit a month</span><span class="sb-with">Starter plan: $30 credit</span></p><p class="sb-bar" aria-hidden="true"><i></i></p><p class="sb-cost"><b class="sb-num">$47.59</b></p></li>
       </ol>
         <p class="sb-axis" aria-hidden="true"><span style="--at:0">$0</span><span style="--at:.5" id="sb-mid">$25</span><span style="--at:1" id="sb-most">$50</span></p>
-        <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. At e2b.dev a template sets the size, and at blaxel.ai your quota limits it. <span class="nm" translate="no">Pill</span> itself is free.</p>
+        <p class="sb-note">Leaves out <a href="#gpus">GPUs</a>, <a href="#macos">macOS</a>, traffic, storage and <span class="sb-unit">one-time</span> credit. At e2b.dev a template sets the size, and at blaxel.ai your quota limits it. <span class="nm" translate="no">Pill</span> itself is free.</p>
       </div>
     </div>
     <div class="sb-row sb-server">
@@ -429,11 +429,24 @@
       <div class="sb-say">
         <h3>When a provider is full</h3>
         <p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p>
+        <p class="sb-go"><a href="#routing">Read the <code translate="no">sandbox:auto</code> rules</a></p>
       </div>
       <figure class="sb-main sb-film">
         <div class="sb-frame"><video src="/assets/sandboxes/failover.mp4" poster="/assets/sandboxes/failover.webp" data-tall="/assets/sandboxes/failover-tall.mp4" data-tall-poster="/assets/sandboxes/failover-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Silent film: a provider is full, and a new agent starts on the backup you picked"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-failover"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Silent film: a provider is full, and a new agent starts on the backup you picked. </span>12 s</span></button></div>
         <figcaption>Proxmox is full with four threads. boat.dev is dragged above Modal, so the fifth agent starts on boat.dev, and the four stay where they are. The list is the one in Settings, Places. Its order and its limit of four are an example.</figcaption>
       </figure>
+    </div>
+
+    <div class="sb-folds">
+      <details class="sb-det">
+        <summary id="routing" data-track="faq:sandboxes-routing"><h3>How <code translate="no">sandbox:auto</code> picks a provider</h3></summary>
+        <dl class="sb-defs">
+          <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
+          <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
+          <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
+          <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
+        </dl>
+      </details>
     </div>
 
     <div class="sb-row sb-show" id="starts">
@@ -452,18 +465,6 @@
         <div class="sb-frame"><video src="/assets/sandboxes/starts.mp4" poster="/assets/sandboxes/starts.webp" data-tall="/assets/sandboxes/starts-tall.mp4" data-tall-poster="/assets/sandboxes/starts-tall.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Silent film: the median cold start of nine cloud sandboxes, at real speed"></video><button class="sb-play js" type="button" data-demo-track="sandboxes:play-starts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span class="vh">Play. Silent film: the median cold start of nine cloud sandboxes, at real speed. </span>14 s</span></button></div>
         <figcaption>Replayed from <a href="#plugins">the cloud plugin test</a>. Read the notes there before you compare two providers.</figcaption>
       </figure>
-    </div>
-
-    <div class="sb-folds">
-      <details class="sb-det">
-        <summary data-track="faq:sandboxes-routing"><h3>How <code translate="no">sandbox:auto</code> picks a provider</h3></summary>
-        <dl class="sb-defs">
-          <div><dt>Failover</dt><dd>A thread on <code translate="no">sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
-          <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
-          <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
-          <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
-        </dl>
-      </details>
     </div>
   </section>
 

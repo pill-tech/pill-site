@@ -45,25 +45,27 @@
 .sb-pill b{font-size:clamp(42px,min(5.3vw,10svh),84px);line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:inherit;white-space:nowrap}
 /* The words again in the ground's colour on the ink, uncovered as far as the pill has filled. */
 .sb-pill .sb-over{background:var(--fg);color:var(--bg);border-radius:999px;clip-path:inset(0 calc((1 - var(--p))*100%) 0 0 round 999px)}
-.sb-start figcaption{grid-column:span 2;font-size:var(--small);line-height:1.5;color:var(--dim);text-wrap:balance}
+.sb-start figcaption{grid-column:span 2;font-size:var(--small);line-height:1.5;color:var(--dim);text-wrap:pretty}
 .sb-start figcaption>span{display:block}
 /* A press that plays or copies is words alone, as tall as a thumb and no taller to look at. */
 .sb-again,.sb-code button{min-height:44px;justify-self:start;font-size:var(--small);font-weight:600;color:var(--fg);text-decoration:underline;text-decoration-color:var(--mid);text-underline-offset:.28em}
 .sb-again{margin-block:-11px}
 @media(hover:hover){.sb-again:hover,.sb-code button:hover{text-decoration-color:currentColor}}
-/* Where everything is, as plain as the links of the bar. */
+/* Where everything is. */
 .sb-on{grid-column:1/-1;align-items:first baseline;padding-top:clamp(16px,1.5vw,24px);border-top:var(--edge);font-size:var(--small);line-height:1.5}
 .sb-index{grid-column:span 2;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px clamp(20px,2.6vw,44px)}
-.sb .sb-index a{padding:0;text-decoration:none;text-underline-offset:.28em}
-@media(hover:hover){.sb .sb-index a:hover{text-decoration:underline}}
+.sb .sb-index a{padding:0;text-underline-offset:.28em}
 .sb .sb-on p{color:var(--dim);text-wrap:pretty}
 
 /* A row: what it is on the first rail, the thing itself on the other two, under one hairline. */
 .sb-row{align-items:first baseline;padding-top:clamp(22px,2vw,32px);border-top:var(--edge)}
-.sb-row+.sb-row{margin-top:clamp(64px,6.4vw,104px)}
+:is(.sb-row,.sb-folds)+.sb-row{margin-top:clamp(64px,6.4vw,104px)}
 .sb-main{grid-column:2/-1;min-width:0;margin:0}
 .sb-say{position:sticky;top:calc(var(--top-h) + 28px)}
 .sb-say p{margin-top:12px;text-wrap:pretty}
+/* The way from a film to the rules behind it, as tall as a thumb and no taller to look at. */
+.sb-say .sb-go{margin-top:2px}
+.sb-go a{display:inline-block;margin-bottom:-10px;padding-block:10px;font-weight:600;line-height:1.4;color:var(--fg);text-underline-offset:.28em}
 .sb-how,.sb-tell{display:grid;gap:7px;margin:clamp(20px,1.9vw,30px) 0 0;font-size:var(--small);line-height:1.46}
 :is(.sb-how,.sb-tell)>div{display:grid;grid-template-columns:6em minmax(0,1fr);column-gap:12px}
 .sb-how dd{text-wrap:pretty}
@@ -119,7 +121,7 @@
 .sb-t .sb-num{color:var(--fg)}
 .sb-t:is(.sb-plug,.sb-gpus,.sb-mac,.sb-idle,.sb-caps){table-layout:fixed}
 .sb-t:is(.sb-plug,.sb-gpus,.sb-mac,.sb-idle) tr>:is(:first-child,:nth-child(2)){width:var(--half)}
-.sb-plug thead th:nth-child(2){width:calc(var(--half)/2)}
+.sb-plug thead th:nth-child(4){width:var(--c1)}
 .sb-plug thead th:nth-child(5){width:var(--c2)}
 .sb-plug tr>:nth-child(n+4){padding-right:0;text-align:right}
 .sb-plug b.sb-num{font-size:var(--h3);line-height:1.2}
@@ -167,6 +169,8 @@
 /* What explains a term, a rate or the method is one press away, and opens on the second rail. */
 .sb-folds{margin-top:clamp(56px,5.6vw,88px);border-bottom:var(--edge)}
 .sb-h+.sb-folds{margin-top:0}
+/* Under the film whose rules it gives, nearer to it than to the next one, whose own line closes it. */
+.sb-row+.sb-folds:has(+.sb-row){margin-top:clamp(36px,3.4vw,54px);border-bottom:0}
 .sb-det{border-top:var(--edge)}
 .sb-det summary{padding-block:clamp(18px,1.55vw,24px)}
 .sb-det h3{font-size:var(--base);line-height:1.35;letter-spacing:-.014em}
@@ -211,6 +215,8 @@
 .sb-tell dd:empty::before{content:"\200b"}
 .sb-tell div:has(dd:empty){visibility:hidden}
 .sb-tell .sb-num{white-space:normal}
+/* Two short links side by side in a line of small text, each as tall as a thumb finds easily. */
+.sb-bill .sb-note a{padding-block:11px}
 .sb-basis{display:flex;justify-content:space-between;gap:20px;font-size:var(--small);line-height:1.35}
 .sb-basis b{font-weight:450;color:var(--dim)}
 .sb-basis span{color:var(--dim)}
@@ -291,7 +297,9 @@ dl.sb-three{font-size:var(--small);line-height:1.5}
 
 /* Narrower, the three rails stay, and a row's second line goes under its first. */
 @media(max-width:1099px){
-  .sb{--c1:6.4em;--c2:8.6em}
+  /* Small type is no smaller here than on a phone. The widest table, its filters and the lists on the narrow first rail keep the size they fit at. */
+  .sb{--small:15px;--c1:6.4em;--c2:8.6em}
+  .sb-caps,.sb-filter,.sb-how{--small:14px}
   .sb h2{font-size:clamp(33px,5vw,44px)}
   .sb-caps th button svg{display:none}
   .sb h1,.sb-h h2,.sb-on>*{grid-column:1/-1}
@@ -328,7 +336,7 @@ dl.sb-three{font-size:var(--small);line-height:1.5}
 }
 /* On one rail. */
 @media(max-width:799px){
-  .sb{--pitch:100cqw;--half:9em;--small:15px;--h1:min(12.6vw,104px);padding-top:28px}
+  .sb{--pitch:100cqw;--half:9em;--h1:min(12.6vw,104px);padding-top:28px}
   .sb-top,.sb-start,.sb-on,.sb-h,.sb-row,.sb-mend,.sb-three{grid-template-columns:minmax(0,1fr)}
   .sb>* :is(h1,h2,figcaption,.sb-main),.sb-lead,.sb-h p,.sb-on>*{grid-column:auto}
   .sb-start figcaption>span{display:inline}
@@ -340,6 +348,7 @@ dl.sb-three{font-size:var(--small);line-height:1.5}
   .sb-on{row-gap:14px}
   .sb-ask,.sb-say{position:static}
   .sb-det>:not(summary){width:100%;margin-left:0}
+  .sb-caps,.sb-filter,.sb-how{--small:15px}
   .sb-filter>div{gap:8px;padding:0;background:none}
   .sb-filter button{padding:0 15px;background:var(--surface)}
   .sb-server dl{column-gap:24px}
@@ -375,8 +384,8 @@ dl.sb-three{font-size:var(--small);line-height:1.5}
 @media(max-width:599px){
   .sb-index{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-block:-8px -2px}
   .sb .sb-index a{padding-block:7px}
-  .sb-plug tr{grid-template-columns:54px minmax(0,1fr) 92px 94px}
-  .sb .sb-plug tr>:nth-child(5){padding-left:6px}
+  .sb-plug tr{grid-template-columns:54px minmax(0,1fr) 82px 104px}
+  .sb .sb-plug tr>:nth-child(5){padding-left:0}
   .sb-defs>div{grid-template-columns:minmax(0,1fr);row-gap:2px}
   .sb-defs{gap:18px}
   .sb-heads,.sb-took{--c1:4.9em;--c2:8em;font-size:14px}
@@ -385,16 +394,25 @@ dl.sb-three{font-size:var(--small);line-height:1.5}
   .sb-gpus tr>:is(:first-child,:nth-child(2)),.sb-mac tr>:is(:first-child,:nth-child(2)){width:34%!important}
 }
 @media(max-width:419px){.sb-server dl{grid-template-columns:minmax(0,1fr);row-gap:26px}}
+/* On the smallest phones a place has a line of its own, so none is broken inside its name. */
+@media(max-width:389px){
+  .sb-plug tbody tr{grid-template-rows:auto auto 1fr}
+  .sb-plug tbody td:is([data-l=Size],[data-l=Location]){grid-column:1/3}
+  .sb-plug tbody td[data-l=Location]{grid-row:3}
+  .sb-plug tbody td[data-l="Cold start"]{grid-row:1/4}
+  .sb-plug tbody td[data-l=Wake]{grid-row:1/4}
+}
 @media(max-width:359px){.sb h2{font-size:8.4vw}}
 
-/* What moves: the first screen comes up once, and a row settles as it is met. Each is whole without it. */
+/* What moves: the first screen comes up once, and a row settles as it is met. Each is whole without it. A closed row stays where it is: links lead to some,
+   and the browser would measure one that is still on its way, and stop with it under the bar. */
 @media(prefers-reduced-motion:no-preference){
   .sb-top>*{animation:sb-in .7s var(--out) both}
   .sb-lead{animation-delay:.06s!important}
   .sb-start{animation-delay:.12s!important}
   .sb-on{animation-delay:.18s!important}
   @supports (animation-timeline:view()){
-    .sb :is(.sb-h>*,.sb-say,.sb-main,.sb-folds,.sb-three>*,.sb-mend){animation:sb-in linear both;animation-timeline:view();animation-range:entry 0% entry 42%}
+    .sb :is(.sb-h>*,.sb-say,.sb-main,.sb-three>*,.sb-mend){animation:sb-in linear both;animation-timeline:view();animation-range:entry 0% entry 42%}
   }
 }
 @keyframes sb-in{from{opacity:.001;transform:translateY(22px)}}
