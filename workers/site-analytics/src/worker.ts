@@ -7,7 +7,7 @@
 //   GET  /install.sh, /install.ps1   the stable release's script, by its signed SHA-256
 //                         (src/releases.ts), else the Pages file, byte for byte; a 200 GET is counted
 //   GET  /<slug>[/<c>]    an inbound short link (/x, /github, /via, /go): counted, 302 with utm_*;
-//                         a link-preview fetcher gets the landing page HTML instead (src/inbound.ts)
+//                         a link-preview fetcher gets the HTML of the page it lands on instead (src/inbound.ts)
 //   anything else         passed through to Cloudflare Pages untouched (the /x* and
 //                         /github* routes also catch /xml, /github-stars...)
 
@@ -465,7 +465,7 @@ const UNFURL_HEADERS: Readonly<Record<string, string>> = Object.freeze({
  * the redirect.
  */
 async function landingPage(request: Request, destination: string, pages: PassThrough): Promise<Response | undefined> {
-  // The destination is pill.dev's "/", "/zh/" or "/zh-tw/", none of which has a Worker
+  // The destination is one of our own pages ("/", "/zh/", "/zh-tw/", "/sandboxes/"). None has a Worker
   // route: this reaches Pages without running the Worker again.
   const upstreamRequest = new Request(destination, {
     method: request.method,
@@ -505,10 +505,10 @@ async function inbound(request: Request, env: Env, ctx: Ctx, now: Date, pages: P
         "Referrer-Policy": "strict-origin-when-cross-origin",
       },
     });
-  // A link-preview fetcher (X, Slack, iMessage...) gets the landing page itself, so the
-  // shared card shows pill.dev's og:image and title rather than a bare redirect. Never
+  // A link-preview fetcher (X, Slack, iMessage...) gets the page itself, so the shared
+  // card shows that page's og:image and title rather than a bare redirect. Never
   // counted: a preview is no click. If Pages fails, it gets the redirect.
-  if (isUnfurler(request)) return (await landingPage(request, resolved.link.destination, pages)) ?? redirect();
+  if (isUnfurler(request)) return (await landingPage(request, resolved.page, pages)) ?? redirect();
   // Other bots, prefetches that may never be opened, and a non-navigation load
   // (Sec-Fetch-Mode sent and not navigate: an <img>, a fetch()) are no visit: all get
   // the redirect, none is counted.

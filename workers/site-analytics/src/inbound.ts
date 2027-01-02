@@ -2,8 +2,11 @@
 // "inbound" row and 302 to pill.dev with utm_* set, so the landing page's own pageview,
 // download and email_link rows carry the channel too. /via/<partner> and /go/<campaign>
 // are the generic ones: a partner's link and any other campaign (a talk, a newsletter).
-// A link-preview fetcher (src/client.ts isUnfurler) gets the landing page's own HTML
-// instead, so the shared card shows pill.dev's og:image, and is never counted.
+// A link-preview fetcher (src/client.ts isUnfurler) gets the HTML of the page the link
+// lands on instead, so the shared card shows that page's og:image, and is never counted.
+//
+// A campaign that has a page of its own lands there: CAMPAIGN_DESTINATIONS, by channel and
+// campaign. Every other link lands on the home page, but for the Chinese ones (below).
 //
 // Adding a channel takes two lines:
 //   1. an entry here, e.g.
@@ -75,15 +78,37 @@ export const LOCALIZED_LINKS: Readonly<Record<string, string>> = Object.freeze({
   "go/zh-tw-handoff": `${ZH_TW}#download`,
 });
 
+const SANDBOXES = "https://pill.dev/sandboxes/";
+
+/**
+ * The campaigns that land on a page other than their channel's, keyed "<slug>/<campaign>" in
+ * lowercase. A part of the page follows as its #anchor: the utm_* tags go in front of it.
+ * The page's path must have no route of this Worker (wrangler.toml), or an unfurler's fetch
+ * of it would run the Worker again.
+ */
+export const CAMPAIGN_DESTINATIONS: Readonly<Record<string, string>> = Object.freeze({
+  "x/sandboxes": SANDBOXES,
+  "x/sandbox-bench": `${SANDBOXES}#benchmarks`,
+  "x/sandbox-cost": `${SANDBOXES}#cost-explorer`,
+  "x/sandbox-api": `${SANDBOXES}#plugin-api`,
+  "x/sandbox-failover": `${SANDBOXES}#in-action`,
+  "go/sandboxes-hn": SANDBOXES,
+  "go/sandboxes-reddit": SANDBOXES,
+  "go/sandboxes-yt": SANDBOXES,
+  "go/sandboxes-discord": SANDBOXES,
+});
+
 export interface ResolvedInbound {
-  /** The channel's entry, or for a localized link a copy of it with that page as its `destination`. */
+  /** The channel's entry, or for a campaign with a page of its own a copy of it with that page as its `destination`. */
   link: InboundLink;
   /** Lowercase utm_campaign, or "" when there is none. */
   campaign: string;
   /** The canonical path counted: /<slug> or /<slug>/<campaign>. */
   path: string;
-  /** The redirect: the destination with utm_source, utm_medium and utm_campaign set. */
+  /** The redirect: the destination with utm_source, utm_medium and utm_campaign set, before any #anchor. */
   location: string;
+  /** The page it lands on, with no tags and no #anchor: what a link-preview fetcher is shown. */
+  page: string;
 }
 
 // A path campaign: letters, digits, `.`, `_` and `-`, starting with a letter or digit,
@@ -122,15 +147,16 @@ export function resolveInbound(pathname: string, searchParams: URLSearchParams):
     // The entry is frozen and shared by every request, so the page goes on a copy. Both the
     // redirect (below) and a preview (src/worker.ts landingPage) read it from there.
     const key = `${channel.slug}/${campaign}`;
-    const localized = Object.hasOwn(LOCALIZED_LINKS, key) ? LOCALIZED_LINKS[key] : undefined;
-    if (localized) link = { ...channel, destination: localized };
+    const landing = Object.hasOwn(LOCALIZED_LINKS, key) ? LOCALIZED_LINKS[key] : Object.hasOwn(CAMPAIGN_DESTINATIONS, key) ? CAMPAIGN_DESTINATIONS[key] : undefined;
+    if (landing) link = { ...channel, destination: landing };
   } else {
     campaign = cleanUtm(searchParams.get("utm_campaign"));
   }
   const url = new URL(link.destination);
+  const page = url.origin + url.pathname;
   url.searchParams.set("utm_source", link.utmSource);
   url.searchParams.set("utm_medium", link.utmMedium);
   if (campaign) url.searchParams.set("utm_campaign", campaign);
   const path = parts.length === 3 && campaign ? `/${link.slug}/${campaign}` : `/${link.slug}`;
-  return { link, campaign, path, location: url.href };
+  return { link, campaign, path, location: url.href, page };
 }

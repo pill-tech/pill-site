@@ -61,6 +61,8 @@ jobs:
         run: node --test ops/tests/architecture.test.mjs
       - name: Chinese page tests
         run: node --test ops/tests/zh.test.mjs
+      - name: Sandbox field report tests
+        run: node --test ops/tests/sandboxes.test.mjs
       - name: Commit identity guard tests
         run: scripts/test-commit-identity.sh
       - name: Hygiene verifier tests

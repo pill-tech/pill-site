@@ -78,6 +78,29 @@ The public site for pill.dev and Pill Technologies OÜ (registry code 17658519),
 
   `sitemap.xml`, `llms.txt` and `ops/lastmod.json` name both pages, so merging them to `main` and deploying announces them. To hold them back,
   take their two lines out of `src/landing/llms.md` and set `STAGED` to `true` in `ops/locale-pages.mjs`.
+- `/sandboxes/`, the sandbox field report, is made by `ops/sandboxes-page.mjs`, which the build calls, from
+  `pages/sandboxes/index.html` (its words) and `pages/sandboxes/data/benchmarks.json` (every measured run, capability and
+  price). The page names a value as `[BENCH:name]` or `[PRICE:name]`; medians, slowest runs and costs are worked out from the raw runs
+  and the published rates. A name with no value, or a token left in anything that ships, fails the build. So new measurements are a
+  change to the JSON alone, which is also served as it is at `/sandboxes/benchmarks.json`:
+  - put each provider's runs under `plugins.results` (or say why there are none in `unmeasured`), and change `plugins.measured` and `plugins.origin` with
+    them. Each has the size it `asked` for, the `size` it gave, where that was `read` from and the `terms` of the account. Every label counts the runs of its own figure; one with fewer wakes than cold starts says why in `wake_note`.
+    What a reader needs beside the times goes in `plugins.caveat` and `plugins.notes`, and the tests hold those words to the trials. Set `plugins.uniform`
+    to `true` when every sandbox was the same size. The list stays A to Z and says it is no ranking until `plugins.ranked` is `true` as well,
+    which is a decision of its own and needs one size for all;
+  - time them all on one day: the page gives one date for the nine.
+
+  Its two films are in `src/landing/static/assets/sandboxes/`: for each `id` under `films`, the landscape cut (`id.mp4`), the upright one that a phone
+  gets (`id-tall.mp4`) and a picture of each (`.webp`). They are the files of `pill-tech/marketing`, `campaigns/exp-10-sandboxes`
+  (`anim2-failover-v2/final` and `anim1-race-v2/final`), and the tests hold them to their SHA-256. A picture is its film's first frame, so a press starts without a
+  jump. The words beside a film describe what it shows, so change both together. `clock_s` is where the film's own clock stops. Pages keeps `/assets/` for an
+  hour: give a new cut a new name. The share card (`src/landing/static/sandboxes/og.png`) is the campaign's Graphic A, `graphics/a-hero` in the same
+  folder; its alternative text is in `ops/build-flagship.mjs`.
+
+  Set `published` on the page in `ops/build-flagship.mjs` with the release that takes it live.
+
+  Its stylesheet and script are files of their own, so a change to them moves no other page. The short links to it are
+  `CAMPAIGN_DESTINATIONS` in `workers/site-analytics/src/inbound.ts`: deploy the site before the Worker, or they lead to a page that is not there yet.
 - `ops/og/card.html` is the source of the share card (`src/landing/static/assets/og.png`, 1200 by 630).
   It is drawn once in a browser: serve the repository root, open `/ops/og/card.html` in a window
   1200 by 630 at a pixel ratio of 1, capture it as a PNG over `og.png` and rebuild. Redraw it when the
