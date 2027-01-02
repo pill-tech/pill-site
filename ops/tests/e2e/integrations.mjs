@@ -40,11 +40,17 @@ const browser = await chromium.launch();
 const failures = [];
 let passed = 0;
 const fail = say => { failures.push(say); console.log('FAIL ' + say); };
+// Twelve checks have a page open at once, and the rest wait their turn. With all of them open, the pages whose requests are answered by a test
+// loaded last: after 25 of the 30 seconds a page is given, on four cores shared with the sweep, and not in time on a slower machine.
+let free = 12;
+const waiting = [];
 const check = async (name, options, run) => {
+  if (free) free--; else await new Promise(go => waiting.push(go));
   const context = await browser.newContext({viewport: {width: 1440, height: 900}, reducedMotion: 'reduce', ...options}), page = await context.newPage();
   page.on('pageerror', e => fail(`${name}: ${e}`));
   try { await run(page); passed++; } catch (e) { fail(`${name}: ${String(e.message).split('\n').slice(0, 5).join(' / ')}`); }
   await context.close();
+  const next = waiting.shift(); if (next) next(); else free++;
 };
 const shot = (page, name, more) => page.screenshot({path: join(OUT, name + '.png'), ...more});
 
@@ -384,7 +390,7 @@ async function act() {
       assert.ok(page.every((x, i) => Math.abs(x - hub[i]) <= 1), `the directory: ${hub}; a page: ${page}`);
     })),
     // The column's own width decides, not the window's: 660 and 680 are one column of page and two of answers, 1240 is the narrowest window where the two-column page has both.
-    // One page for every width: each check is a page of its own, and they all open at once.
+    // One page for every width: resizing one takes far less than loading another.
     check('a question and its answer start on one line, or stand one over the other with room between two, at every width', {}, async p => {
       for (const s of ['github', 'slack', 'apple-notes']) {
         await p.goto(`${HUB}${s}/`);
