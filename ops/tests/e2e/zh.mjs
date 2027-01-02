@@ -124,6 +124,9 @@ async function look() {
             return torn;
           }),
           others: Object.fromEntries([...document.querySelectorAll('.others')].filter(shown).map(e => [e.querySelector('p').id, [...e.querySelectorAll('a')].map(a => Math.round(box(a).top))])),
+          // What stands on the middle of the page, and the two commands with the links under them.
+          middle: ['.act', '.dl-head .facts', '.dl-cli', '#android', '.privacy dl', '.foot nav', '.ft-stores'].map(s => Math.round(box(document.querySelector(s)).left)),
+          level: ['.cmd', ':scope > .link'].map(s => ['.dl-app', '.dl-cli'].map(c => Math.round(box(document.querySelector(c).querySelector(s)).top))),
           lead: Math.round(box(document.querySelector('.dl-lead')).bottom), leadRight: Math.round(box(document.querySelector('.dl-lead')).right),
           // The trademark notice is one long paragraph of English: the most characters on a line of it.
           notice: (() => { const e = document.querySelector('.ft-marks'), r = document.createRange(), t = e.firstChild, n = new Map(); for (let i = 0; i < t.length; i++) { r.setStart(t, i); r.setEnd(t, i + 1); const y = Math.round(r.getBoundingClientRect().top); n.set(y, (n.get(y) || 0) + 1); } return Math.max(...n.values()); })(),
@@ -164,6 +167,8 @@ async function look() {
       assert.deepEqual(got.badges.map(b => [b.src, b.hero]), phone ? [[`/assets/badge-${phone}.svg`, true], [APPLE, false], [GOOGLE, false]] : [[APPLE, true], [GOOGLE, true], [APPLE, false], [GOOGLE, false]], 'the badges');
       for (const b of got.badges) assert.ok(b.drawn && b.height >= 40 && Math.abs(b.ratio - (b.src === APPLE ? 119.664 / 40 : 238.96 / 70.87)) < .03 && b.clear >= .245, `a badge is not as it was supplied: ${JSON.stringify(b)}`);
       assert.deepEqual(got.small, [], 'under 44px tall');
+      if (width > 999) assert.equal(new Set(got.middle).size, 1, `what stands on the middle of the page is at ${got.middle}`);
+      if (width > 1279 && device === 'mac') for (const [app, cli] of got.level) assert.ok(Math.abs(app - cli) <= 1, `the two commands and their links: ${JSON.stringify(got.level)}`);
       // The two other Android stores stand on one line, but on the very smallest phones.
       if (width >= 360) for (const [slot, tops] of Object.entries(got.others)) assert.equal(new Set(tops).size, 1, `the other stores (${slot}) stand at ${tops}`);
       // What both apps need first is said before either of them.

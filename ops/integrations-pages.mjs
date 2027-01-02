@@ -48,7 +48,9 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
 
   const svg = slug => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[slug]}</svg>`;
   const use = slug => `<svg aria-hidden="true"><use href="{{sprite}}#${slug}"/></svg>`;
-  const row = (e, mark) => `<li><a class="ig" href="${at(e.slug)}"><span class="ig-ic">${mark(e.slug)}</span><span class="ig-t"><b>${esc(e.name)}</b><span>${esc(e.summary)}</span></span></a></li>`;
+  // A short word with a hyphen (Factur-X, plain-text) is never broken at it.
+  const whole = s => s.replace(/(?<![\w-])\w{1,10}-\w{1,8}(?![\w-])/g, '<span style="white-space:nowrap">$&</span>');
+  const row = (e, mark) => `<li><a class="ig" href="${at(e.slug)}"><span class="ig-ic">${mark(e.slug)}</span><span class="ig-t"><b>${esc(e.name)}</b><span>${whole(esc(e.summary))}</span></span></a></li>`;
 
   // What an integration is, for the words that depend on it.
   const kind = e => {
@@ -65,10 +67,10 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
     const host = copy.hosts[e.slug] ?? put('{name}’s servers', {name: e.name});
     return {name: e.name, alias: copy.toolAliases[e.slug] ?? '', summary: e.summary, host, Host: host[0].toUpperCase() + host.slice(1), levels: said(e.levels.map(l => label.capabilityTier[l]), 'or'), count};
   };
+  // What is true of it at a glance. Its category is in the line over the page and the way to help at its end, so neither is said here.
   const facts = e => {
-    const k = kind(e), c = catOf[e.category], alias = copy.toolAliases[e.slug], own = copy.factsFor[e.slug] ?? {}, v = words(e);
+    const k = kind(e), alias = copy.toolAliases[e.slug], own = copy.factsFor[e.slug] ?? {}, v = words(e);
     return [
-      ['Category', `<a href="${HUB}#${c.anchor}">${esc(c.label)}</a>`],
       alias && ['Tool', esc(alias)],
       ['Sign-in', esc(copy.setup[e.slug]?.fact ?? [...new Set(e.sign_in.map(f => label.authFlow[f]))].join(', '))],
       ['Runs on', esc(put(label.runtimeMode[e.mode === 'remote_mcp' ? 'remote_mcp' : `${e.mode}_${RUNS[e.runs_on]}`], v))],
@@ -78,7 +80,6 @@ export function integrations({manifest: given, icons, copy: words_, hub, detail}
       ['Kept on', own['Kept on'] ?? label.keptOn[k] ?? label.keptOn.hub],
       ['Shared with', esc(own['Shared with'] ?? put(label.sharedWith[k], v))],
       ['AI training', 'Never by us'],
-      ['Help', '<a href="mailto:support@pill.dev">support@pill.dev</a>'],
     ].filter(Boolean);
   };
   // Open Pill, then what the tool needs before its button is pressed, then the way to it in Settings (its own, where the app shows it

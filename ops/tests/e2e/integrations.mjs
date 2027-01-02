@@ -366,6 +366,23 @@ async function act() {
       assert.equal(await p.locator('.ig-x').isVisible(), false);
       assert.equal(await groups(p), 8);
     }),
+    // The margin, a heading's edge, the edge past a mark and the edge of what is said of a name: the directory and the page of one integration share them.
+    ...[[1920, 1080], [1440, 900], [1280, 720], [834, 1194], [390, 844]].map(([width, height]) => check(`at ${width}x${height} the directory and a page stand on the same edges`, {viewport: {width, height}}, async p => {
+      const lefts = all => p.evaluate(all => all.map(q => { const e = [...document.querySelectorAll(q)].find(e => e.getClientRects().length); return e ? Math.round(e.getBoundingClientRect().left) : `${q} is not there`; }), all), one = (l, say) => { assert.equal(new Set(l).size, 1, `${say}: ${l}`); return l[0]; };
+      const wide = width > 1100, row = width > 699;
+      await p.goto(HUB);
+      const hub = [one(await lefts(['.ig-top .lede', '.ig-top .button', '.ig-top .facts dt', '#ig-q', '#own-title']), 'the margin'),
+        one(await lefts(['.ig-mcp h2', '.ig-cat h2', '.ig-cat h3', '.ig-cat .ig-ic', ...(wide ? ['.ig-wall a', '.ig-say .ig-ic', '.plug'] : [])]), 'the headings'),
+        one(await lefts(['.ig-cat .ig b', ...(wide ? ['.ig-say b'] : []), ...(row ? [] : ['.ig-cat .ig-t span'])]), 'the names'),
+        ...(row ? await lefts(['.ig-cat .ig-t span']) : [])];
+      await p.goto(HUB + 'github/');
+      const page = [one(await lefts(['.ig-crumb a', '.ig-ic.big', '.doc-h .lede', '.ig-pill', '.ig-box .button', '.ig-box .facts dt']), 'the margin of a page'),
+        one(await lefts(['.doc-b h2', '.doc-steps li', '.doc-asks', '.doc-qa dt', '.doc-b .ig-ic']), 'the headings of a page'),
+        one(await lefts(['.doc-steps li span', '.doc-b .ig b', ...(row ? ['.doc-asks li'] : ['.doc-b .ig-t span'])]), 'the lines of a page'),
+        ...(row ? [one(await lefts(['.doc-qa dd', '.doc-b .ig-t span']), 'the answers of a page')] : [])];
+      // Between 900 and 1100 the page has two columns where the directory has one.
+      assert.ok(page.every((x, i) => Math.abs(x - hub[i]) <= 1), `the directory: ${hub}; a page: ${page}`);
+    })),
     check('the names of a row stand on one line', {}, async p => {
       await p.goto(HUB);
       const off = await p.$$eval('.ig-cat .ig-list', all => all.flatMap(l => { const tops = [...l.querySelectorAll('.ig')].map(a => [Math.round(a.getBoundingClientRect().top), Math.round(a.querySelector('b').getBoundingClientRect().top)]); return tops.filter(([row, name]) => tops.some(([r, n]) => r === row && n !== name)); }));

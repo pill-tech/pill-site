@@ -28,7 +28,7 @@
 <meta name="twitter:image:alt" content="一個專案，一套共用上下文。Pill 繁體中文介面裡，「PR 審查」代理已讀取知識庫和留言板上的更新，並核對 PR #218 的 Diff：tax_rate 從小數點後兩位改為四位。">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/zh.js?v=cea4c84b"></script>
-<link rel="stylesheet" href="/assets/zh.css?v=830d419a">
+<link rel="stylesheet" href="/assets/zh.css?v=b962af4c">
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -183,8 +183,8 @@
 </div>
   <p class="note"><span class="cl">先在 Mac 或 Linux 上安裝並執行中樞，</span><span class="cl">再配對使用；</span><span class="cl">行動版 App 本身不<span class="nb">執行代理。</span></span></p>
 </div>
-      <p class="account"><span class="cl">接上你現有的模型帳號或 API Key，</span><span class="cl">一個<span class="nb">就能開始。</span></span></p>
     </div>
+    <p class="account"><span class="cl">接上你現有的模型帳號或 API Key，</span><span class="cl">一個<span class="nb">就能開始。</span></span></p>
     <p class="facts"><span>開源 MIT</span><span class="sep" aria-hidden="true">/</span><span>本機自託管</span><span class="sep" aria-hidden="true">/</span><span>macOS 與 Linux</span></p>
     <div class="shots">
       <figure class="shot-d"><img class="shot on-dark" src="/assets/zh-tw/s02-desktop-dark.webp" width="1440" height="900" alt="Pill 繁體中文桌機端介面：帳單匯出服務專案左側欄收件匣顯示單色計數 1；中間「後端實作」對話串含已完成的「PR 審查」協作卡片，右側「PR 審查」對話串呈現更新後的 PR #218 Diff 與等待核准的請求。" loading="lazy" decoding="async"><img class="shot on-light" src="/assets/zh-tw/s02-desktop-light.webp" width="1440" height="900" alt="Pill 繁體中文桌機端介面：帳單匯出服務專案左側欄收件匣顯示單色計數 1；中間「後端實作」對話串含已完成的「PR 審查」協作卡片，右側「PR 審查」對話串呈現更新後的 PR #218 Diff 與等待核准的請求。" loading="lazy" decoding="async"><figcaption><span class="cl">桌機端：</span><span class="cl">同一專案內雙對話串同步規格變更，</span><span class="cl">自動修正 PR Diff 並送進收件匣<span class="nb">等待核准。</span></span></figcaption></figure>
@@ -195,7 +195,7 @@
 
   <section class="wrap block" id="workflow" aria-labelledby="flow">
     <h2 id="flow"><span class="ph">改一次規格，</span><span class="ph">不必逐個視窗傳話</span></h2>
-    <svg class="lane across" viewBox="0 0 1260 180" aria-hidden="true"><path class="q" d="M66 60h.01M90 60h.01M112 120H542M606 60H924"/><path class="i d4" d="M146 60h.01"/><path class="i d4" d="M170 60h.01"/><path class="i d4" d="M194 60h.01"/><path class="i d4" d="M218 60h.01"/><path class="i run" pathLength="1" d="M250 60H512C584 60 568 120 640 120H874C936 120 922 90 984 90H1012"/><rect class="dock" x="1044" y="50" width="166" height="80" rx="40"/><path class="dose" d="M1084 90H1120"/></svg>
+    <svg class="lane across" viewBox="0 0 1260 180" aria-hidden="true"><path class="q" d="M66 60h.01M90 60h.01M112 120H621M685 60H924"/><path class="i d4" d="M146 60h.01"/><path class="i d4" d="M170 60h.01"/><path class="i d4" d="M194 60h.01"/><path class="i d4" d="M218 60h.01"/><path class="i run" pathLength="1" d="M250 60H591C663 60 647 120 719 120H874C936 120 922 90 984 90H1012"/><rect class="dock" x="1044" y="50" width="166" height="80" rx="40"/><path class="dose" d="M1084 90H1120"/></svg>
     <svg class="lane short" viewBox="0 0 630 180" aria-hidden="true"><path class="q" d="M50 60h.01M74 60h.01M66 120H232M330 60H420"/><path class="i d4" d="M114 60h.01"/><path class="i d4" d="M138 60h.01"/><path class="i d4" d="M162 60h.01"/><path class="i d4" d="M186 60h.01"/><path class="i run" pathLength="1" d="M216 60H232C296 60 282 120 346 120H358C412 120 398 90 446 90H452"/><rect class="dock" x="480" y="50" width="116" height="80" rx="40"/><path class="dose" d="M518 90H538"/></svg>
     <div class="flow">
       <ol class="beats">
@@ -247,12 +247,12 @@
         </div>
         <section class="dl-cli" aria-labelledby="cli">
           <h3 id="cli">透過終端機安裝</h3>
+          <p class="note"><span class="cl">執行後可選擇桌機應用、</span><span class="cl">常駐中樞或加入現有中樞；</span><span class="cl">加上 <code translate="no">-s -- --hub</code> 可直接設定為背景<span class="nb">常駐服務。</span></span></p>
           <div class="cmd" data-cmd="cli" data-ok="已複製指令。" data-denied="無法複製，請手動選取並複製指令。">
   <code translate="no" tabindex="-1"><span class="nb">curl</span> <span class="nb">--proto</span> <span class="nb">'=https'</span> <span class="nb">--tlsv1.2</span> <span class="nb">-fsSL</span> <span class="nb">https://pill.dev/install.sh</span> <span class="nb">| bash</span></code>
   <button class="cmd-copy js" type="button" data-done="已複製"><svg aria-hidden="true"><use href="#copy"/></svg><span>複製指令</span></button>
   <p class="say" role="status" aria-live="polite"></p>
 </div>
-          <p class="note"><span class="cl">執行後可選擇桌機應用、</span><span class="cl">常駐中樞或加入現有中樞；</span><span class="cl">加上 <code translate="no">-s -- --hub</code> 可直接設定為背景<span class="nb">常駐服務。</span></span></p>
           <a class="link" href="/install.sh" data-track="cta:download-read-sh">查看安裝指令碼</a>
         </section>
         <div class="dl-phone">

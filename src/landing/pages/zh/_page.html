@@ -48,8 +48,8 @@
       <p class="note verify" id="hero-verify">{{androidNote}}</p>
       <noscript><p class="note plain">{{awayPlain}}</p></noscript>
       {{>phone hero}}
-      <p class="account">{{account}}</p>
     </div>
+    <p class="account">{{account}}</p>
     <p class="facts">{{facts}}</p>
     <!-- Side by side on a wide window. On a phone its own screen leads, across the page, and the desktop's waits behind a line of its own:
          a whole desktop is no larger than a stamp there. The details in the workflow below are what it is too small to say. -->
@@ -66,7 +66,7 @@
        Under it, what each step says, and for the second and third the place in the real app where it can be checked. -->
   <section class="wrap block" id="workflow" aria-labelledby="flow">
     <h2 id="flow">{{workflow}}</h2>
-    <svg class="lane across" viewBox="0 0 1260 180" aria-hidden="true"><path class="q" d="M66 60h.01M90 60h.01M112 120H542M606 60H924"/><path class="i d4" d="M146 60h.01"/><path class="i d4" d="M170 60h.01"/><path class="i d4" d="M194 60h.01"/><path class="i d4" d="M218 60h.01"/><path class="i run" pathLength="1" d="M250 60H512C584 60 568 120 640 120H874C936 120 922 90 984 90H1012"/><rect class="dock" x="1044" y="50" width="166" height="80" rx="40"/><path class="dose" d="M1084 90H1120"/></svg>
+    <svg class="lane across" viewBox="0 0 1260 180" aria-hidden="true"><path class="q" d="M66 60h.01M90 60h.01M112 120H621M685 60H924"/><path class="i d4" d="M146 60h.01"/><path class="i d4" d="M170 60h.01"/><path class="i d4" d="M194 60h.01"/><path class="i d4" d="M218 60h.01"/><path class="i run" pathLength="1" d="M250 60H591C663 60 647 120 719 120H874C936 120 922 90 984 90H1012"/><rect class="dock" x="1044" y="50" width="166" height="80" rx="40"/><path class="dose" d="M1084 90H1120"/></svg>
     <svg class="lane short" viewBox="0 0 630 180" aria-hidden="true"><path class="q" d="M50 60h.01M74 60h.01M66 120H232M330 60H420"/><path class="i d4" d="M114 60h.01"/><path class="i d4" d="M138 60h.01"/><path class="i d4" d="M162 60h.01"/><path class="i d4" d="M186 60h.01"/><path class="i run" pathLength="1" d="M216 60H232C296 60 282 120 346 120H358C412 120 398 90 446 90H452"/><rect class="dock" x="480" y="50" width="116" height="80" rx="40"/><path class="dose" d="M518 90H538"/></svg>
     <div class="flow">
       <ol class="beats">
@@ -92,8 +92,8 @@
         </div>
         <section class="dl-cli" aria-labelledby="cli">
           <h3 id="cli">{{cli}}</h3>
-          {{>cmd cli}}
           <p class="note">{{cliHub}}</p>
+          {{>cmd cli}}
           <a class="link" href="/install.sh" data-track="cta:download-read-sh">{{cliRead}}</a>
         </section>
         <!-- The same two stores as in the hero, each with what belongs to it. What both need first is said once, before the two and across them:
