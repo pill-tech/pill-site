@@ -1,7 +1,7 @@
 // Browser test of the pages under /use-cases/ and of /support/, which links to them, read from public/ as if at https://pill.dev, with the
 // policy of its _headers. No request leaves the machine.
 //   look   each page at six sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
-//          window, and what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck; a picture of each in OUT
+//          window, a title of two lines or fewer, and every heading, name and sentence on its own rail; a picture of each in OUT
 //   act    each install button lands on the download and counts once, by its own name; Support leads to the page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
@@ -27,7 +27,7 @@ const SITE = 'https://pill.dev';
 const browser = await chromium.launch();
 const failures = [], measured = [];
 let passed = 0;
-const check = async (name, options, run) => {
+const one = async (name, options, run) => {
   const context = await browser.newContext({reducedMotion: 'reduce', ...options}), page = await context.newPage(), events = [], errors = [];
   await context.route('**/*', r => {
     const url = new URL(r.request().url());
@@ -46,6 +46,10 @@ const check = async (name, options, run) => {
   await context.close();
 };
 
+// The checks run a few at a time: each has a context of its own.
+const waiting = [], check = (...job) => { waiting.push(job); };
+const all = (width = 4) => Promise.all(Array.from({length: width}, async () => { for (let j; (j = waiting.shift());) await one(...j); }));
+
 const SIZES = [['desktop', 1440, 900], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
 async function look() {
   for (const [path, page] of [[PAGE, 'local-first'], [SUPPORT, 'support']]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
@@ -60,27 +64,23 @@ async function look() {
         return {
           over: D.scrollWidth - D.clientWidth, title: Math.round(box('h1').height / parseFloat(getComputedStyle(h).lineHeight)), spill: Math.round(words.getBoundingClientRect().right - box('h1').right),
           button: a && {top: Math.round(a.top), bottom: Math.round(a.bottom), left: Math.round(a.left), width: Math.round(a.width), height: Math.round(a.height), line: getComputedStyle(document.querySelector('.doc-h .button')).textDecorationLine},
-          beside: getComputedStyle(document.querySelector('.doc-h')).position === 'sticky', bottom: Math.round(box('.doc-h').bottom), line: Math.ceil(parseFloat(getComputedStyle(document.querySelector('.facts')).lineHeight)), answer: Math.round(box('.doc-b').top),
+          answer: Math.round(box('.doc-b').top),
+          rails: ['.doc-b>section>h2', '.doc-b dt', '.doc-b>section>:is(p,ol),.doc-b dd,.doc-h .lede'].map(q => [...new Set([...document.querySelectorAll(q)].map(e => Math.round(e.getBoundingClientRect().left)))]),
           styled: [...document.styleSheets].every(s => s.cssRules.length), background: getComputedStyle(document.body).backgroundColor,
         };
       });
       await p.screenshot({path: join(OUT, name + '.png')});
       await p.screenshot({path: join(OUT, name + '-full.png'), fullPage: true});
-      // Down the page the column has stopped under the bar.
-      if (got.beside) {
-        await p.evaluate(() => scrollTo(0, 900));
-        got.stuck = await p.evaluate(() => Math.round(document.querySelector('.doc-h').getBoundingClientRect().bottom));
-        await p.screenshot({path: join(OUT, name + '-stuck.png')});
-      }
       measured.push({name, ...got});
       assert.ok(got.styled, 'a stylesheet is missing');
       assert.ok(got.over <= 0, `${got.over}px wider than the window`);
       assert.ok(got.spill <= 2, `the title leaves its column by ${got.spill}px`);
+      assert.ok(got.title <= 2, `the title takes ${got.title} lines`);
+      assert.deepEqual(got.rails.map(r => r.length), [1, 1, 1], `more than one left edge: headings, names, words at ${got.rails.join(' / ')}`);
       if (path === PAGE) {
         assert.ok(got.button.top > 0 && got.button.bottom <= height, `the install is at ${got.button.top} to ${got.button.bottom}, in a window of ${height}`);
         assert.ok(got.button.height >= 48 && got.button.width < width - 40, `the install is ${got.button.width} by ${got.button.height}`);
         assert.equal(got.button.line, 'none');
-        if (got.beside) for (const [when, end] of [['on arrival', got.bottom], ['once stuck', got.stuck]]) assert.ok(end + got.line <= height, `what stays beside the text ends at ${end} ${when}, in a window of ${height}`);
       }
     });
     // axe-core is a script of its own, which the page's policy would refuse.
@@ -133,7 +133,7 @@ async function act() {
 }
 
 const PARTS = {look, act};
-for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, act`); process.exit(2); } await PARTS[p](); }
+for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, act`); process.exit(2); } await PARTS[p](); await all(); }
 await browser.close();
 writeFileSync(join(OUT, 'measured.json'), JSON.stringify(measured, null, 1) + '\n');
 console.log(`use-cases (${parts.join(', ')}): ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);

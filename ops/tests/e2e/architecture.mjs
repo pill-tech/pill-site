@@ -1,7 +1,8 @@
 // Browser test of /architecture/, read from public/ as if at https://pill.dev, with the policy of its _headers. No request leaves the machine.
 //   look   the page at seven sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
 //          or fewer, the line under the title on four or fewer, no short name in code broken across lines, one file for each drawing in its theme
-//          and layout, its panels on the page's columns; a picture of each in OUT
+//          and layout, its panels on the page's columns; the headings with the names, and every sentence, each on one left edge; a picture
+//          of each in OUT
 //   act    the contents mark the part being read, step aside under a drawing and come up over it for the keyboard; a drawing opens at full size and
 //          gives the focus back; on a phone the parts lead back to the contents and on to the install; a copied command is the command, counted
 //          once; the install lands on the download and counts once; Support leads here; without script and with reduced motion nothing is missing
@@ -67,8 +68,10 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         broken: main.filter(e => e.matches('code:not(.w,pre code)') && new Set([...e.getClientRects()].map(r => Math.round(r.top))).size > 1).map(e => e.textContent),
         past: main.filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => `${e.tagName}.${e.className}`),
         deck: lines(document.querySelector('.arch-top .arch-say')),
-        // The drawing's outer panels stand 48 of 1600 in from its side, or 14 of 360, on the page's own left and right.
-        panels: innerWidth >= 1240 || innerWidth < 500 ? [...document.querySelectorAll('.arch-fig img')].filter(seen).map(i => { const r = i.getBoundingClientRect(), k = innerWidth < 1000 ? 14 / 360 : 48 / 1600, t = document.querySelector('.arch-in').getBoundingClientRect(); return Math.max(Math.abs(r.left + r.width * k - t.left), Math.abs(r.right - r.width * k - t.right)); }) : [],
+        // The drawing's outer panels stand 48 of 1600 in from its side, or 14 of 360, on the page's own left and right: on a tablet, those of the words.
+        panels: innerWidth >= 1240 || innerWidth < 1000 ? [...document.querySelectorAll('.arch-fig img')].filter(seen).map(i => { const r = i.getBoundingClientRect(), k = innerWidth < 1000 ? 14 / 360 : 48 / 1600, t = document.querySelector(innerWidth >= 600 && innerWidth < 1000 ? '.arch-lead' : '.arch-in').getBoundingClientRect(); return Math.max(Math.abs(r.left + r.width * k - t.left), Math.abs(r.right - r.width * k - t.right)); }) : [],
+        // The headings and the names start on one edge, and every sentence on another, or on the same one on a phone.
+        rails: ['.arch-b section:not(.arch-end)>:is(h2,h3),.arch-qa dt,.arch-tab,.arch-term,.arch-split', '.arch-b section>p:not(.arch-hop),.arch-qa dd,.arch-nums :is(dt,dd),.arch-b .doc-steps,.arch-lead,.arch-fig figcaption,.arch-cmd'].map(q => [...new Set([...document.querySelectorAll(q)].filter(seen).map(e => Math.round(e.getBoundingClientRect().left)))]),
         hops: [...document.querySelectorAll('.arch-hop a')].filter(seen).map(e => e.getBoundingClientRect().height),
         // The installer's menu, on lines of its own: its last column goes where the window is too narrow for it, as in a terminal.
         menu: (() => { const pre = document.querySelector('.arch-term pre'), i = [...pre.querySelectorAll('i')].map(e => e.getClientRects().length), m = pre.querySelector('mark').getClientRects().length; return [i.every(n => n === 1), i.every(n => n === 0), m, pre.scrollWidth - pre.clientWidth]; })(),
@@ -80,6 +83,8 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
     assert.ok(got.over <= 0, `${got.over}px wider than the window`);
     for (const k of ['small', 'tall', 'broken', 'past']) assert.deepEqual(got[k], [], k);
     assert.ok(got.deck <= 4, `the line under the title takes ${got.deck} lines`);
+    assert.deepEqual(got.rails.map(r => r.length), [1, 1], `more than one left edge: headings and names at ${got.rails[0]}, words at ${got.rails[1]}`);
+    assert.equal(got.rails[0][0] === got.rails[1][0], width < 600);
     assert.ok(got.panels.every(d => d <= 1), `a drawing stands ${got.panels} off the page's columns`);
     assert.equal(got.hops.length, width < 1000 ? 6 : 0);
     assert.ok(got.hops.every(h => h >= 44));

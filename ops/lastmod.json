@@ -4,44 +4,44 @@
     "date": "2026-12-30"
   },
   "privacy": {
-    "sha": "79087c80",
-    "date": "2027-01-01"
+    "sha": "bcae0db2",
+    "date": "2027-01-02"
   },
   "support": {
-    "sha": "00e8756f",
-    "date": "2026-12-30"
+    "sha": "01fce0e1",
+    "date": "2027-01-02"
   },
   "terms": {
-    "sha": "2e85e48e",
-    "date": "2026-12-30"
+    "sha": "c8d644ee",
+    "date": "2027-01-02"
   },
   "use-cases/local-first-ai-workspace": {
-    "sha": "a42ead47",
-    "date": "2026-12-30"
+    "sha": "90b3b903",
+    "date": "2027-01-02"
   },
   "compare/desktop-agents": {
-    "sha": "68189ef9",
-    "date": "2026-12-30"
+    "sha": "1d09e62e",
+    "date": "2027-01-02"
   },
   "compare/self-hosted-ai-workspaces": {
-    "sha": "65de1b3f",
-    "date": "2026-12-30"
+    "sha": "aecf43ad",
+    "date": "2027-01-02"
   },
   "compare/agent-workflows": {
-    "sha": "5d2ac3d5",
-    "date": "2026-12-30"
+    "sha": "7c271a4f",
+    "date": "2027-01-02"
   },
   "compare/open-source-agent-workspaces": {
-    "sha": "f58bd47d",
-    "date": "2026-12-30"
+    "sha": "3f1c1323",
+    "date": "2027-01-02"
   },
   "compare/multi-agent-coding-workspaces": {
-    "sha": "84985b76",
-    "date": "2026-12-31"
+    "sha": "b6a07ea4",
+    "date": "2027-01-02"
   },
   "architecture": {
-    "sha": "2be0b1fa",
-    "date": "2027-01-01"
+    "sha": "f03d2e5f",
+    "date": "2027-01-02"
   },
   "sandboxes": {
     "sha": "8878dc09",

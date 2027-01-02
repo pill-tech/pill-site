@@ -3,8 +3,8 @@
      Checked on 28 December 2026 against the signed v1.0.3 (pill-tech/pill at f62830b15b44, manifest_seq 4) and the live channels/stable.json. The menu
      under #setup is what that release's install.sh prints, and its first screens were run from the release's own files.
      The build leaves every note, this one too, out of what ships. -->
-<main id="main" class="doc arch">
-  <header class="arch-top">
+<main id="main" class="doc folio arch">
+  <header class="doc-h arch-top">
     <h1><span>Architecture</span></h1>
     <p class="arch-say">How Pill coordinates parallel agents through one SQLite writer and keeps an answer whole when the hub is killed</p>
     <div class="arch-lead">
@@ -12,11 +12,11 @@
       <p>Pill is an MIT-licensed, self-hosted workspace for macOS and Linux where every project runs as its own shared hive mind. One single-writer Rust hub (<code>pill-hub</code>) owns project state, primary-source full-text memory, Outcomes and approvals in SQLite. Rust nodes (<code>pill-node</code>) run seven official agent harnesses. On your machines they dial out to the hub and work in local folders or zero-credential <code>libkrun</code> microVMs. In a cloud Sandbox, the hub dials the node at a private URL from the provider. There is zero telemetry, there are zero inbound webhooks, and every release is signed on a hardware YubiKey.</p>
       <p>This write-up documents the architecture we shipped in <a href="https://github.com/pill-tech/pill" data-outbound="architecture:source">pill-tech/pill</a> and the measurements behind our design choices.</p>
     </div>
-    <dl class="arch-facts">
-      <div><dt>License</dt><dd>MIT</dd></div>
-      <div><dt>Source</dt><dd><a href="https://github.com/pill-tech/pill" data-outbound="architecture:source">pill-tech/pill</a></dd></div>
-      <div><dt>Spec and benchmarks</dt><dd><a href="https://github.com/pill-tech/pill/blob/main/pill/docs/architecture.md" data-outbound="architecture:spec">architecture.md</a></dd></div>
-      <div><dt>Threat model</dt><dd><a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md" data-outbound="architecture:security">SECURITY.md</a></dd></div>
+    <dl class="facts">
+      <dt>License</dt><dd>MIT</dd>
+      <dt>Source</dt><dd><a href="https://github.com/pill-tech/pill" data-outbound="architecture:source">pill-tech/pill</a></dd>
+      <dt>Spec and benchmarks</dt><dd><a href="https://github.com/pill-tech/pill/blob/main/pill/docs/architecture.md" data-outbound="architecture:spec">architecture.md</a></dd>
+      <dt>Threat model</dt><dd><a href="https://github.com/pill-tech/pill/blob/main/SECURITY.md" data-outbound="architecture:security">SECURITY.md</a></dd>
     </dl>
   </header>
 
@@ -39,16 +39,10 @@
         <h2>Separate sessions share nothing</h2>
         <p>Getting one coding agent to finish one well-scoped task is largely solved. The failure mode shows up when you run a real project: a feature branch, a regression fix, a security audit, a release cut, and the docs for all four moving at the same time.</p>
         <p>Most teams hit one of two walls.</p>
-        <div class="arch-pair">
-          <div>
-            <h3>Funnel everything through one thread</h3>
-            <p>Five independent workstreams queue behind one context window that fills up before any of them ships. Adding coordinator personas (“PM agent talks to engineering agent”) invents an org chart for software that has no competing incentives, and burns tokens relaying status instead of doing work.</p>
-          </div>
-          <div>
-            <h3>Open ten disconnected terminal tabs</h3>
-            <p>Work runs in parallel, but nothing connects the tabs except you. You become the context courier, dependency scheduler and release manager, copying decisions between windows and noticing by hand when an upstream change invalidated a downstream draft.</p>
-          </div>
-        </div>
+        <dl class="arch-qa">
+          <div><dt>Funnel everything through one thread</dt><dd>Five independent workstreams queue behind one context window that fills up before any of them ships. Adding coordinator personas (“PM agent talks to engineering agent”) invents an org chart for software that has no competing incentives, and burns tokens relaying status instead of doing work.</dd></div>
+          <div><dt>Open ten disconnected terminal tabs</dt><dd>Work runs in parallel, but nothing connects the tabs except you. You become the context courier, dependency scheduler and release manager, copying decisions between windows and noticing by hand when an upstream change invalidated a downstream draft.</dd></div>
+        </dl>
         <p>Both patterns fail for the same architectural reason: the project itself lives nowhere every agent can read and write deterministically. Our thesis is simple.</p>
         <p class="arch-say">Split where state lives from where work runs, and scope one shared mind per project.</p>
         <p>Inside a project, ten or a hundred threads share four live surfaces on your self-hosted hub.</p>

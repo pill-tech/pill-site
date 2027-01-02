@@ -1,9 +1,10 @@
 // Browser test of the pages under /compare/ and of /support/, which links to them, read from public/ as if at https://pill.dev, with the
 // policy of its _headers. No request leaves the machine.
 //   look   each page at nine sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
-//          window, what stays beside the text whole in it, with a line to spare, on arrival and once it is stuck, and every name in
-//          code inside its column, the longest among them, and every command on one line; a picture of each in OUT. Where a page puts its
-//          answer first, a phone's first window holds the install, the whole answer and the link under it, and Pill's facts follow them
+//          window, a title of two lines or fewer, every heading, name and sentence on its own rail and level with what stands beside it, the
+//          heading of a part still seen halfway down it, and every name in code inside its column, the longest among them, and every command
+//          on one line; a picture of each in OUT. A phone's first window holds the install, the whole answer and the link under it, and
+//          Pill's facts follow them
 //   act    each install button lands on the download and counts once, by its own name; the link under the answer lands on the choice, clear
 //          of the bar, with all of it in view where it is short; a question counts as it opens, once and by its own name, and not as it
 //          closes; Support leads to each page
@@ -27,7 +28,7 @@ const SUPPORT = '/support/';
 // Each comparison: the name its pictures take, its title, its install buttons (beside the text, then at its end), the longest names in code it gives,
 // and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks. `whole`: a file name
 // that never breaks at its hyphen; `least`, how many names in code it gives, where that is not over twenty; `unlinked`, that Support does not lead to
-// it yet; `first`, that in one column its answer stands ahead of Pill's facts; `early`, that its second install stands under the choice, ahead of the questions; `questions`, how many it answers at its end, and `opens`, the name each is counted by.
+// it yet; `first`, that its choices all fit the window the link under the answer lands in; `early`, that its second install stands under the choice, ahead of the questions; `questions`, how many it answers at its end, and `opens`, the name each is counted by.
 const COMPARED = [
   {path: '/compare/desktop-agents/', name: 'compare', h1: 'Compare desktop AI agents', buttons: ['cta:compare-install', 'cta:compare-install-end'], longest: ['DISABLE_ERROR_REPORTING=1', 'GOOSE_TELEMETRY_ENABLED=false']},
   {path: '/compare/self-hosted-ai-workspaces/', name: 'compare-workspaces', h1: 'Compare self-hosted AI workspaces', buttons: ['cta:compare-workspaces-install', 'cta:compare-workspaces-install-end'], longest: ['anythingllm_mcp_servers.json', 'OPENCLAW_NO_AUTO_UPDATE=1', 'AGENT_AUTO_APPROVED_SKILLS', 'update.checkOnStart', 'langfuse.privacy.mode'], pairs: [['update.checkOnStart', 'false'], ['langfuse.privacy.mode', 'metricsOnly']]},
@@ -42,7 +43,7 @@ const SITE = 'https://pill.dev';
 const browser = await chromium.launch();
 const failures = [], measured = [];
 let passed = 0;
-const check = async (name, options, run) => {
+const one = async (name, options, run) => {
   const context = await browser.newContext({reducedMotion: 'reduce', ...options}), page = await context.newPage(), events = [], errors = [];
   await context.route('**/*', r => {
     const url = new URL(r.request().url());
@@ -61,9 +62,13 @@ const check = async (name, options, run) => {
   await context.close();
 };
 
+// The checks run a few at a time: each has a context of its own.
+const waiting = [], check = (...job) => { waiting.push(job); };
+const all = (width = 4) => Promise.all(Array.from({length: width}, async () => { for (let j; (j = waiting.shift());) await one(...j); }));
+
 const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['mid-laptop', 1366, 768], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
 async function look() {
-  for (const {path, name: page, longest, pairs = [], whole = [], least = 21, first = false, questions = 0} of [...COMPARED, {path: SUPPORT, name: 'support'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
+  for (const {path, name: page, longest, pairs = [], whole = [], least = 21, questions = 0} of [...COMPARED, {path: SUPPORT, name: 'support'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
     const name = `${page}-${size}-${colorScheme}`;
     await check(name, {viewport: {width, height}, colorScheme}, async p => {
       const answer = await p.goto(SITE + path, {waitUntil: 'networkidle'});
@@ -75,14 +80,29 @@ async function look() {
         return {
           over: D.scrollWidth - D.clientWidth, title: Math.round(box('h1').height / parseFloat(getComputedStyle(h).lineHeight)), spill: Math.round(words.getBoundingClientRect().right - box('h1').right),
           button: a && {top: Math.round(a.top), bottom: Math.round(a.bottom), left: Math.round(a.left), width: Math.round(a.width), height: Math.round(a.height), line: getComputedStyle(document.querySelector('.doc-h .button')).textDecorationLine},
-          beside: getComputedStyle(document.querySelector('.doc-h')).position === 'sticky', bottom: Math.round(box('.doc-h').bottom), line: Math.ceil(parseFloat(getComputedStyle(document.querySelector('.facts')).lineHeight)), answer: Math.round((box('.doc-note') || box('.doc-b')).top),
+          answer: Math.round((box('.doc-note') || box('.doc-b')).top),
+          // Where everything starts: the headings, the names and the words each on one left edge, and how far the words are from the second column of
+          // the home page's sections (half the page, and half of its gap).
+          rails: (() => {
+            const b = box('.doc'), left = q => [...new Set([...document.querySelectorAll(q)].filter(e => e.getClientRects().length).map(e => Math.round(e.getBoundingClientRect().left)))];
+            return {heads: left('.doc-b>section>:is(h2,h3)'), names: left('.doc-b dt'), words: left('.doc-jump,.doc-b>section>p,.doc-b dd,.doc-b>section>:is(ol,.faq-list),.doc-h .lede'), page: Math.round(b.left), half: Math.round(b.left + b.width / 2 + parseFloat(getComputedStyle(document.querySelector('.doc-b')).columnGap)),
+              past: [...document.querySelectorAll('.doc-b *')].filter(e => e.getBoundingClientRect().right > b.right + 1).map(e => e.tagName)};
+          })(),
+          // How far the first line of each heading stands from the first line beside it: a mark of no size, put before the words, stands on their baseline.
+          level: (() => {
+            const on = e => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; };
+            return [...document.querySelectorAll('.doc-b>section>:is(h2,h3)')].flatMap(h => {
+              const n = h.nextElementSibling, by = n.matches('dl') ? [n.querySelector('dt'), n.querySelector('dd')] : n.matches('ol') ? [n.querySelector('li')] : n.matches('p:not(.actions)') ? [n] : [];
+              return by.filter(e => e.getBoundingClientRect().left > h.getBoundingClientRect().left + 1 && e.getBoundingClientRect().top < h.getBoundingClientRect().bottom).map(e => Math.abs(on(h) - on(e)));
+            });
+          })(),
           jump: (a => a && {top: Math.round(a.top), height: Math.round(a.height)})(box('.doc-b a[href="#best-fit"]')),
           // The date beside it ends where the answer's card does, unless it has gone to a line of its own.
           date: (d => d && {beside: d.top < box('.doc-b a[href="#best-fit"]').bottom - 9, short: Math.round(box('.doc-note').right - d.right)})(box('.doc-b a[href="#best-fit"] + span')),
           // Where each part of the first screen ends, or begins, and the height of each link down the page, in the keyboard's order: one in a closed answer is not in it.
           at: (([card, jump, date, facts]) => card && facts && {card: Math.round(card.bottom), jump: Math.round(jump.bottom), date: Math.round(date.bottom), facts: Math.round(facts.top)})(['.doc-note', '.doc-b a[href="#best-fit"]', '.doc-b a[href="#best-fit"] + span', '.facts'].map(box)),
           // Each part is as wide as the column it stands in: the rules over them end where the answer's card does.
-          short: [...document.querySelectorAll('.facts,.doc-b>h2,.doc-b>dl')].map(e => Math.round(box('.doc-note')?.right - e.getBoundingClientRect().right)),
+          short: [...document.querySelectorAll('.facts,.doc-b>section,.doc-b>section>dl')].map(e => Math.round(box('.doc-note')?.right - e.getBoundingClientRect().right)),
           links: [...document.querySelectorAll('.doc a,.doc summary')].filter(a => a.matches('summary') || !a.closest('details:not([open])')).map(a => Math.round(a.getClientRects()[0].top)),
           // A long name in code breaks inside its column: no line of it, its padding included, passes the column's edge.
           code: [...document.querySelectorAll('.doc-b code')].map(c => ({text: c.textContent, lines: new Set([...c.getClientRects()].map(l => Math.round(l.top))).size, past: Math.round(Math.max(...[...c.getClientRects()].map(l => l.right)) - c.closest('dd,p,li').getBoundingClientRect().right)})),
@@ -91,16 +111,41 @@ async function look() {
       });
       await p.screenshot({path: join(OUT, name + '.png')});
       await p.screenshot({path: join(OUT, name + '-full.png'), fullPage: true});
-      // Down the page the column has stopped under the bar.
-      if (got.beside) {
-        await p.evaluate(() => scrollTo(0, 900));
-        got.stuck = await p.evaluate(() => Math.round(document.querySelector('.doc-h').getBoundingClientRect().bottom));
+      // Halfway down a part with a list of names, its heading has stopped under the bar.
+      if (width >= 1000) {
+        got.stuck = await p.evaluate(() => {
+          document.documentElement.style.scrollBehavior = 'auto';
+          const h = document.querySelector('.doc-b h2:has(+.doc-qa)'), d = h.nextElementSibling.getBoundingClientRect();
+          scrollTo(0, scrollY + d.top + d.height / 2 - innerHeight / 2);
+          const r = h.getBoundingClientRect();
+          const clear = Math.round(r.top - document.querySelector('.top').getBoundingClientRect().bottom), bottom = Math.round(r.bottom), met = [];
+          // Read from top to bottom, no heading runs into another, and none leaves its own part.
+          const parts = [...document.querySelectorAll('.doc-b>section')].map(s => [s, s.querySelector(':scope>:is(h2,h3)')]), high = document.documentElement.scrollHeight;
+          for (let y = 0; y < high; y += innerHeight / 3) {
+            scrollTo(0, y);
+            const at = parts.map(([s, h]) => [s.getBoundingClientRect(), h.getBoundingClientRect(), h.textContent]);
+            at.forEach(([s, h, words], i) => { if (h.top < s.top || h.bottom > s.bottom + 1 || at.some(([, o], n) => n > i && o.top < h.bottom && o.bottom > h.top)) met.push(`${words} at ${Math.round(y)}`); });
+          }
+          return {clear, bottom, met};
+        });
+        await p.evaluate(() => { const d = document.querySelector('.doc-b h2+.doc-qa').getBoundingClientRect(); scrollTo(0, scrollY + d.top + d.height / 2 - innerHeight / 2); });
         await p.screenshot({path: join(OUT, name + '-stuck.png')});
       }
       measured.push({name, ...got});
       assert.ok(got.styled, 'a stylesheet is missing');
       assert.ok(got.over <= 0, `${got.over}px wider than the window`);
       assert.ok(got.spill <= 2, `the title leaves its column by ${got.spill}px`);
+      assert.ok(got.title <= 2, `the title takes ${got.title} lines`);
+      const {heads, names, words, page: edge, half, past} = got.rails;
+      assert.deepEqual([heads.length, names.length, words.length], [1, 1, 1], `more than one left edge: headings ${heads}, names ${names}, words ${words}`);
+      assert.equal(heads[0], edge, 'the headings are off the page\'s edge');
+      assert.deepEqual(past, [], 'something passes the page\'s right edge');
+      if (width >= 1000) assert.ok(edge < names[0] && names[0] < words[0] && Math.abs(words[0] - half) <= 1, `the words start at ${words[0]}, the home page\'s second column at ${half}`);
+      else assert.equal(names[0], edge, 'the names are off the page\'s edge');
+      if (width < 600) assert.equal(words[0], edge, 'the words are off the page\'s edge');
+      assert.ok(got.level.every(d => d <= 1), `a heading stands ${got.level.map(d => d.toFixed(1))}px off the line beside it`);
+      if (width >= 1000) assert.ok(got.stuck.clear >= 0 && got.stuck.bottom < height, `halfway down its part the heading is ${got.stuck.clear}px under the bar and ends at ${got.stuck.bottom}`);
+      if (width >= 1000) assert.deepEqual(got.stuck.met, [], 'a heading runs into another, or out of its part');
       if (longest) {
         assert.ok(got.button.top > 0 && got.button.bottom <= height, `the install is at ${got.button.top} to ${got.button.bottom}, in a window of ${height}`);
         assert.ok(got.button.height >= 48 && got.button.width < width - 40, `the install is ${got.button.width} by ${got.button.height}`);
@@ -116,15 +161,13 @@ async function look() {
         }
         assert.deepEqual(got.code.filter(c => (/ /.test(c.text) || whole.includes(c.text)) && c.lines > 1), [], 'a command or a file name breaks across lines');
         assert.deepEqual(got.code.filter(c => c.past > 0), [], 'a name in code leaves its column');
-        if (first && !got.beside) {
+        if (width < 600) {
           assert.deepEqual(got.short.filter(n => Math.abs(n) > 1), [], 'a part ends short of the column');
           assert.ok(got.at.facts >= got.at.jump, `the facts are at ${got.at.facts}, above the end of the link at ${got.at.jump}`);
           assert.deepEqual(got.links.filter((top, i) => i && top < got.links[i - 1]), [], 'the keyboard goes back up the page');
           // Fonts are in by now (document.fonts.ready), so this is the window as it is read.
           if (height >= 844) for (const part of ['card', 'jump', 'date']) assert.ok(got.at[part] <= height, `the ${part} ends at ${got.at[part]}, in a window of ${height}`);
         }
-        if (got.beside || first) assert.ok(got.title <= 2, `the title takes ${got.title} lines`);
-        if (got.beside) for (const [when, end] of [['on arrival', got.bottom], ['once stuck', got.stuck]]) assert.ok(end + got.line <= height, `what stays beside the text ends at ${end} ${when}, in a window of ${height}`);
       }
     });
     // axe-core is a script of its own, which the page's policy would refuse.
@@ -237,7 +280,7 @@ async function act() {
 }
 
 const PARTS = {look, act};
-for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, act`); process.exit(2); } await PARTS[p](); }
+for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, act`); process.exit(2); } await PARTS[p](); await all(); }
 await browser.close();
 writeFileSync(join(OUT, 'measured.json'), JSON.stringify(measured, null, 1) + '\n');
 console.log(`compare (${parts.join(', ')}): ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);

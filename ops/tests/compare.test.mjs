@@ -290,7 +290,7 @@ for (const {key: KEY, crumb, names, rows, hosts, buttons, leads, said, checked =
     // One of them is in Signal; the last stands on a line of its own, ahead of what else there is to read.
     assert.equal(main.split('class="button signal"').length, 2);
     // `early`: under the choice and ahead of the questions, where a phone that came by the link to the choice still sees it.
-    const [, last] = main.match(early ? /<h2 id="best-fit">(?:(?!<h2)[\s\S])*<\/dl>(?:\s*<!--(?:(?!-->)[\s\S])*-->)?\s*<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<h2>Common questions<\/h2>/
+    const [, last] = main.match(early ? /<h2 id="best-fit">(?:(?!<h2)[\s\S])*<\/dl>(?:\s*<!--(?:(?!-->)[\s\S])*-->)?\s*<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<\/section>\s*<section>\s*<h2>Common questions<\/h2>/
       : /<p class="actions"[^>]*><a [^>]*data-track="([^"]+)"[^>]*>(?:(?!<\/a>).)*<\/a><\/p>\s*<dl class="doc-qa"[^>]*>(?:(?!<h2)[\s\S])*<\/article>/);
     assert.equal(last, buttons[1]);
     const globs = [...read('ops/growth/aeo.py').matchAll(/target GLOB '(cta:\*-install[^']*)'/g)].map(m => new RegExp('^' + m[1].replaceAll('*', '.*') + '$'));
@@ -385,7 +385,7 @@ test('Support, the sitemap and llms.txt each link to every comparison once', () 
   });
 
   test(`${key}: one worked example, said to be one, and the same file and row count at every stage`, () => {
-    const [, example] = main.match(/<\/dl>(?:\s*<!--[^>]*-->)?\s*<section class="doc-note"[^>]* aria-labelledby="configured-example">([\s\S]*?)<\/section>\s*<h2[^>]*>Report the bug</);
+    const [, example] = main.match(/<\/dl>\s*<\/section>(?:\s*<!--[^>]*-->)?\s*<section class="doc-note"[^>]* aria-labelledby="configured-example">([\s\S]*?)<\/section>\s*<section>\s*<h2[^>]*>Report the bug</);
     assert.match(example, /<h3 id="configured-example">Configured example: /);
     assert.ok(plain(example.match(/<p>([\s\S]*?)<\/p>/)[1]).startsWith('orders-export.csv exports 99 rows instead of the expected 100. Each tool can be set up differently'));
     assert.equal(text.split(/configured example/i).length, 2);

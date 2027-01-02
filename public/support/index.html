@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://pill.dev/assets/og.png">
 <meta name="twitter:image:alt" content="pill.dev: What if all your agents operated as a singular hive mind? A woven capsule at the centre of a field of strands.">
 <link rel="preload" href="/fonts/InstrumentSans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v=baaceb56">
+<link rel="stylesheet" href="/assets/site.css?v=caf5f6d5">
 <script defer src="/assets/top.js?v=851113cb"></script>
 <script defer src="/assets/analytics.js?v=953fe65c"></script>
 <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -101,7 +101,7 @@
   </div>
 </header>
 
-<main id="main" class="doc">
+<main id="main" class="doc folio">
   <header class="doc-h">
     <h1>Support</h1>
     <p class="lede">Help with <span class="nm" translate="no">Pill</span> on your computer, your Hub and your phone.</p>
@@ -114,33 +114,41 @@
     </dl>
   </header>
   <article class="doc-b">
-    <h2>Ask us</h2>
-    <p>For setup questions, troubleshooting or workflow help, ask in the <a href="https://pill.dev/discord" data-outbound="support:discord"><span class="nm" translate="no">Pill</span> Discord</a>. For a feature request or a bug in <span class="nm" translate="no">Pill</span> itself, open a <a href="https://github.com/pill-tech/pill/issues" data-outbound="support:issues">GitHub issue</a>. For a bug in your own project, tell <span class="nm" translate="no">Pill</span> in a Discussion. You can also email <a href="mailto:support@pill.dev">support@pill.dev</a> with what you did, what you expected, what happened, your <span class="nm" translate="no">Pill</span> version (Settings › Updates) and your device.</p>
+    <section>
+      <h2>Ask us</h2>
+      <p>For setup questions, troubleshooting or workflow help, ask in the <a href="https://pill.dev/discord" data-outbound="support:discord"><span class="nm" translate="no">Pill</span> Discord</a>. For a feature request or a bug in <span class="nm" translate="no">Pill</span> itself, open a <a href="https://github.com/pill-tech/pill/issues" data-outbound="support:issues">GitHub issue</a>. For a bug in your own project, tell <span class="nm" translate="no">Pill</span> in a Discussion. You can also email <a href="mailto:support@pill.dev">support@pill.dev</a> with what you did, what you expected, what happened, your <span class="nm" translate="no">Pill</span> version (Settings › Updates) and your device.</p>
+    </section>
 
-    <h2>Pair your phone</h2>
-    <ol class="doc-steps">
-      <li><span><a href="/#download">Install <span class="nm" translate="no">Pill</span></a> on the computer that will be your Hub.</span></li>
-      <li><span>Get the <span class="nm" translate="no">Pill</span> app: on iPhone and iPad from the <a id="support-ios" href="/dl/ios">App Store</a>, on Android from <a id="support-android" href="/dl/android">Google Play</a> or <a href="https://fdroid.pill.dev/">fdroid.pill.dev</a>.</span></li>
-      <li><span>On a signed-in screen, open Settings › Devices › Pair a device.</span></li>
-      <li><span>Pick how your phone reaches the Hub: the pill.link relay, Tailscale or your local network.</span></li>
-      <li><span>In the <span class="nm" translate="no">Pill</span> app on your phone, tap Scan QR code and point it at the code.</span></li>
-      <li><span>Approve the phone on your signed-in screen if <span class="nm" translate="no">Pill</span> asks.</span></li>
-    </ol>
+    <section>
+      <h2>Pair your phone</h2>
+      <ol class="doc-steps">
+        <li><span><a href="/#download">Install <span class="nm" translate="no">Pill</span></a> on the computer that will be your Hub.</span></li>
+        <li><span>Get the <span class="nm" translate="no">Pill</span> app: on iPhone and iPad from the <a id="support-ios" href="/dl/ios">App Store</a>, on Android from <a id="support-android" href="/dl/android">Google Play</a> or <a href="https://fdroid.pill.dev/">fdroid.pill.dev</a>.</span></li>
+        <li><span>On a signed-in screen, open Settings › Devices › Pair a device.</span></li>
+        <li><span>Pick how your phone reaches the Hub: the pill.link relay, Tailscale or your local network.</span></li>
+        <li><span>In the <span class="nm" translate="no">Pill</span> app on your phone, tap Scan QR code and point it at the code.</span></li>
+        <li><span>Approve the phone on your signed-in screen if <span class="nm" translate="no">Pill</span> asks.</span></li>
+      </ol>
+    </section>
 
-    <h2>If something is off</h2>
-    <dl class="doc-qa">
-      <dt>The camera won’t open</dt><dd>Allow camera access for <span class="nm" translate="no">Pill</span> in your phone’s settings, or copy the pairing link and paste it into Address.</dd>
-      <dt>The code expired</dt><dd>Open Pair a device again for a fresh one.</dd>
-      <dt>Pairing was denied</dt><dd>Pair again, and approve it on a screen that is signed in.</dd>
-      <dt>Works at home, not away</dt><dd>Turn on the pill.link relay or Tailscale in Settings › Devices.</dd>
-      <dt>No notifications</dt><dd>The FOSS Android build for F-Droid and non-Google stores has no push notifications. Open <span class="nm" translate="no">Pill</span> and connect to your Hub to see updates. On builds with push, enable notifications on your phone and in <span class="nm" translate="no">Pill</span> (Settings&nbsp;›&nbsp;Notifications), and keep the pill.link relay on.</dd>
-      <dt>Remove a phone</dt><dd>Sign it out in Settings › Devices. Your conversations stay on your Hub.</dd>
-    </dl>
+    <section>
+      <h2>If something is off</h2>
+      <dl class="doc-qa">
+        <dt>The camera won’t open</dt><dd>Allow camera access for <span class="nm" translate="no">Pill</span> in your phone’s settings, or copy the pairing link and paste it into Address.</dd>
+        <dt>The code expired</dt><dd>Open Pair a device again for a fresh one.</dd>
+        <dt>Pairing was denied</dt><dd>Pair again, and approve it on a screen that is signed in.</dd>
+        <dt>Works at home, not away</dt><dd>Turn on the pill.link relay or Tailscale in Settings › Devices.</dd>
+        <dt>No notifications</dt><dd>The FOSS Android build for F-Droid and non-Google stores has no push notifications. Open <span class="nm" translate="no">Pill</span> and connect to your Hub to see updates. On builds with push, enable notifications on your phone and in <span class="nm" translate="no">Pill</span> (Settings&nbsp;›&nbsp;Notifications), and keep the pill.link relay on.</dd>
+        <dt>Remove a phone</dt><dd>Sign it out in Settings › Devices. Your conversations stay on your Hub.</dd>
+      </dl>
+    </section>
 
-    <h2>Your data</h2>
-    <p>See <a href="/use-cases/local-first-ai-workspace/">Local-first AI workspace</a> for what your Hub stores and what AI providers receive. Our <a href="/privacy/">privacy policy</a> explains what reaches <span class="nm" translate="no">Pill</span>, and <a href="/architecture/">Architecture</a> explains how it all works inside.</p>
-    <p>For side-by-side differences with Claude Desktop, Claude Code, Cursor and Goose, read <a href="/compare/desktop-agents/">Compare desktop AI agents</a>.</p>
-    <p>For side-by-side differences with OpenClaw, AnythingLLM and LibreChat, read <a href="/compare/self-hosted-ai-workspaces/">Compare self-hosted AI workspaces</a>.</p>
+    <section>
+      <h2>Your data</h2>
+      <p>See <a href="/use-cases/local-first-ai-workspace/">Local-first AI workspace</a> for what your Hub stores and what AI providers receive. Our <a href="/privacy/">privacy policy</a> explains what reaches <span class="nm" translate="no">Pill</span>, and <a href="/architecture/">Architecture</a> explains how it all works inside.</p>
+      <p>For side-by-side differences with Claude Desktop, Claude Code, Cursor and Goose, read <a href="/compare/desktop-agents/">Compare desktop AI agents</a>.</p>
+      <p>For side-by-side differences with OpenClaw, AnythingLLM and LibreChat, read <a href="/compare/self-hosted-ai-workspaces/">Compare self-hosted AI workspaces</a>.</p>
+    </section>
   </article>
 </main>
 
