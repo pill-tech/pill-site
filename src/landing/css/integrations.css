@@ -88,7 +88,7 @@
    while a search or a category narrows the list. */
 .ig-mcp{margin-bottom:clamp(56px,5.6vw,88px)}
 .ig-mcp h2{font-size:var(--text);line-height:1.5;letter-spacing:-.018em;text-wrap:balance}
-.ig-mcp p{margin-top:4px;font-size:var(--text);line-height:1.6;color:var(--reading)}
+.ig-mcp p{max-width:60ch;margin-top:4px;font-size:var(--text);line-height:1.6;color:var(--reading);text-wrap:pretty}
 .ig-mcp a{color:var(--fg);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--dim)}
 @media(hover:hover){.ig-mcp a:hover{text-decoration-color:currentColor}}
 .ig-lists h2{font-size:clamp(28px,2.3vw,36px);line-height:1.15;letter-spacing:-.036em}
@@ -166,10 +166,13 @@
 .ig-doc .doc-asks li{max-width:100%;padding:0;border-radius:0;background:none;line-height:1.5;overflow-wrap:anywhere;text-wrap:pretty}
 .ig-doc .doc-qa{gap:0;margin-top:18px}
 .ig-doc .doc-qa dt{font-weight:560}
+.ig-doc .doc-qa dt:not(:first-child){margin-top:20px}
 .ig-doc .doc-qa dd{text-wrap:pretty}
+/* Side by side, a question and its answer start on one line: the room between two of them is the row's, and no longer over the question. */
 @container (min-width:580px){
   .ig-doc .doc-qa{grid-template-columns:var(--answer) minmax(0,1fr);gap:20px 0}
   .ig-doc .doc-qa dt{padding-right:20px}
+  .ig-doc .doc-qa :is(dt:not(:first-child),dd){margin:0}
 }
 /* Another tool may be the better one: a line of the text, not a box of its own. */
 .ig-doc .doc-note{margin-top:24px;padding:0;border-radius:0;background:none}
@@ -225,7 +228,6 @@
   .ig-ic.big{width:48px;height:48px}
   .ig-doc .lede{max-width:30ch}
   .ig-doc .doc-asks{padding:22px}
-  .ig-doc .doc-qa dt:not(:first-child){margin-top:20px}
 }
 /* What a tool needs takes a line or two over the button, which stays whole on low windows. */
 @media (min-width:900px) and (max-height:800px){

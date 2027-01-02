@@ -383,6 +383,24 @@ async function act() {
       // Between 900 and 1100 the page has two columns where the directory has one.
       assert.ok(page.every((x, i) => Math.abs(x - hub[i]) <= 1), `the directory: ${hub}; a page: ${page}`);
     })),
+    // The column's own width decides, not the window's: 660 and 680 are one column of page and two of answers, 1240 is the narrowest window where the two-column page has both.
+    ...[390, 640, 660, 680, 699, 834, 1100, 1240, 1280, 1440, 1920].map(width => check(`at ${width} a question and its answer start on one line, or stand one over the other with room between two`, {viewport: {width, height: 900}}, async p => {
+      for (const s of ['github', 'slack', 'apple-notes']) {
+        await p.goto(`${HUB}${s}/`);
+        await p.evaluate(() => document.fonts.ready);
+        const lists = await p.$$eval('.ig-doc .doc-qa', all => all.map(l => {
+          const line = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects()[0].top; }, box = e => e.getBoundingClientRect();
+          return {column: box(l).width, rows: [...l.querySelectorAll('dt')].map(t => { const d = t.nextElementSibling, over = t.previousElementSibling; return {beside: box(d).left >= box(t).right - 1, off: line(d) - line(t), under: box(d).top - box(t).bottom, room: over ? Math.min(box(t).top, box(d).top) - box(over).bottom : null}; })};
+        }));
+        assert.ok(lists.length >= 2, s);
+        for (const {column, rows} of lists) for (const r of rows) {
+          assert.equal(r.beside, column >= 580, `${s}: a column of ${column}`);
+          if (r.beside) assert.ok(Math.abs(r.off) <= 1, `${s}: an answer starts ${r.off}px from its question`);
+          else assert.ok(r.under >= 2 && r.under <= 4, `${s}: an answer is ${r.under}px under its question`);
+          if (r.room !== null) assert.ok(r.room >= 19, `${s}: ${r.room}px between two`);
+        }
+      }
+    })),
     check('the names of a row stand on one line', {}, async p => {
       await p.goto(HUB);
       const off = await p.$$eval('.ig-cat .ig-list', all => all.flatMap(l => { const tops = [...l.querySelectorAll('.ig')].map(a => [Math.round(a.getBoundingClientRect().top), Math.round(a.querySelector('b').getBoundingClientRect().top)]); return tops.filter(([row, name]) => tops.some(([r, n]) => r === row && n !== name)); }));

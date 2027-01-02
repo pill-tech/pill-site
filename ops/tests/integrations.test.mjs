@@ -50,6 +50,8 @@ describe('what is published', {concurrency: true}, () => {
     assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), order.join());
     // A number stays on the line of what it counts.
     assert.ok(hub.includes(`<dt>Connections</dt><dd>${cli}\u00a0CLI, ${local}\u00a0local\u00a0MCP, ${hosted}\u00a0hosted\u00a0MCP</dd>`));
+    // A part is said beside the whole, so a reader who skims never takes it for the total.
+    assert.ok(hub.includes(`<dt>No sign-in</dt><dd>${manifest.integrations.filter(e => e.sign_in.every(f => f === 'none')).length}\u00a0of\u00a0${manifest.integrations.length}</dd>`));
     for (const w of [`${manifest.integrations.length}&nbsp;built-in`, `${local}&nbsp;local`, `${hosted}&nbsp;hosted`]) assert.ok(text.includes(w), w);
     for (const w of [`${manifest.integrations.length} built-in integrations, ${local + hosted} use the Model Context Protocol (MCP) and ${cli} are command-line (CLI) tools`, `${local} local MCP servers`, `The ${hosted} hosted MCP integrations`]) assert.ok(says.includes(w), w);
     assert.ok(read('public/llms.txt').includes(`${cli} command-line (CLI) tools, ${local} local Model Context Protocol (MCP) servers and ${hosted} hosted MCP integrations`));
