@@ -1,6 +1,7 @@
 // Browser test of /sandboxes/, read from public/ as if at https://pill.dev, with the policy of its _headers. No request leaves the machine.
 //   look   the page at eight sizes, light and dark: axe-core, nothing wider than the window, no error, no type under 13px, every heading on two lines
-//          or fewer, never two Signal buttons in one window; a picture of the whole page and of the first screen for each in OUT
+//          or fewer, never two Signal buttons in one window, every row on the page's own rails and no word past its edges; a picture of the whole page and
+//          of the first screen for each in OUT
 //   act    a start plays back in the time it was measured at; the filters keep the providers that have everything asked for; the table sorts; the costs
 //          are the JSON's own sums at any hours, load and plan, a bar is as long as its cost and nothing at $0; on a phone, by touch, the controls say what
 //          they changed beside themselves; the first screen has its links in sight; the short links' anchors land; what is copied is what is shown; the download is counted
@@ -85,10 +86,21 @@ const look = () => all(SIZES.flatMap(([size, width, height]) => ['light', 'dark'
         // The cut each film has here, and the shape of its frame.
         films: [...document.querySelectorAll('.sb-frame')].map(f => { const v = f.querySelector('video'), r = v.getBoundingClientRect(); return [v.src.split('/').pop(), v.poster.split('/').pop(), (r.width / r.height).toFixed(2), v.controls]; }),
         signal: signal.length,
+        // The rails: what a row shows, and what a press opens, all start on one line and end on the page's right edge, and no word stands outside it.
+        rails: (() => {
+          const edge = document.querySelector('.sb-h').getBoundingClientRect(), all = [...document.querySelectorAll('.sb-main,.sb-det>:not(summary,p)')].map(e => e.getBoundingClientRect());
+          const words = main.filter(e => !e.closest('pre,.sb-pill,h1,output') && !e.querySelector('button')).filter(e => [...e.childNodes].some(n => { if (n.nodeType !== 3 || !n.data.trim()) return false; const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].some(b => b.width > 1 && (b.left < edge.left - 2 || b.right > edge.right + 2)); }));
+          return {starts: [...new Set(all.map(b => Math.round(b.left - edge.left)))], ends: [...new Set(all.map(b => Math.round(edge.right - b.right)))], out: words.map(e => e.textContent.trim().slice(0, 30)), third: Math.round((edge.width + parseFloat(getComputedStyle(document.querySelector('.sb-row')).columnGap)) / 3)};
+        })(),
       };
     });
     assert.ok(got.over <= 0, `${got.over}px wider than the window`);
     for (const k of ['small', 'tall', 'past', 'broken', 'cut', 'press']) assert.deepEqual(got[k], [], k);
+    assert.deepEqual(got.rails.out, [], 'words outside the page’s edges');
+    assert.deepEqual(got.rails.ends, [0], 'a row that ends off the right edge');
+    assert.ok(Math.max(...got.rails.starts) - Math.min(...got.rails.starts) <= 1 && Math.abs(got.rails.starts[0] - (width < 800 ? 0 : got.rails.third)) <= 1, `rows start at ${got.rails.starts}, not ${got.rails.third}`);
+    // Beside each other, the links and the names they lead to stand on one line.
+    if (width >= 1100) assert.ok(await p.evaluate(() => { const top = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects()[0].top; }; return Math.abs(top(document.querySelector('.sb-index b')) - top(document.querySelector('.sb-on>p'))) <= 1; }), 'the links are off the line of the names');
     assert.deepEqual(got.films, D.films.map(({id}) => width < 480 ? [`${id}-tall.mp4`, `${id}-tall.webp`, id === 'starts' ? '0.66' : '0.70', false] : [`${id}.mp4`, `${id}.webp`, '1.78', false]));
     // The button of a film stands on bare ground: under it, 3px round it and 10px to its left, where a title may end, the picture as it is drawn here has one
     // colour. And the frame cuts nothing off.
@@ -318,7 +330,7 @@ const act = () => all([
     await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
     await p.waitForTimeout(1800);
     assert.equal(await p.textContent('.sb-pill .sb-clock'), seconds(median(D.local.first_command)));
-    for (const q of ['.sb-top>*', '.sb-plate', '.sb-film', '.sb-server', '.sb-set li']) {
+    for (const q of ['.sb-top>*', '.sb-h>*', '.sb-say', '.sb-main', '.sb-folds', '.sb-three>*', '.sb-mend']) {
       const rest = await p.evaluate(async q => { const out = []; for (const e of document.querySelectorAll(q)) { e.scrollIntoView({block: 'center'}); await new Promise(d => setTimeout(d, 150)); const s = getComputedStyle(e); out.push([s.opacity, s.transform]); } return out; }, q);
       assert.ok(rest.every(([o, t]) => o === '1' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(t)), `${q}: ${rest}`);
     }

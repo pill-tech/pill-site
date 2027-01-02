@@ -20,7 +20,7 @@ const URL_ = 'https://pill.dev/sandboxes/';
 const page = read('public/sandboxes/index.html'), source = read('src/landing/pages/sandboxes/index.html'), D = JSON.parse(read('src/landing/pages/sandboxes/data/benchmarks.json'));
 const main = page.match(/<main[\s\S]*<\/main>/)[0], words = plain(main);
 const one = re => { const all = [...page.matchAll(re)]; assert.equal(all.length, 1, String(re)); return all[0][1]; };
-const part = id => { const from = main.indexOf(`id="${id}"`); assert.ok(from > 0, id); return main.slice(from, main.indexOf(id === 'local' || id === 'hub' ? '<div class="sb-test"' : '</section>', from)); };
+const part = id => { const from = main.indexOf(`id="${id}"`); assert.ok(from > 0, id); return main.slice(from, main.indexOf(id === 'local' || id === 'hub' ? '<div class="sb-row"' : '</section>', from)); };
 const sha = f => createHash('sha256').update(readFileSync(join(root, f))).digest('hex');
 const by = id => D.providers.find(p => p.id === id);
 const rows = (html, cls) => html.match(new RegExp(`<table class="sb-t ${cls}"[\\s\\S]*?</table>`))[0].split('<tbody')[1].split('<tr ').slice(1).map(r => [...r.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map(c => plain(c[1])));
@@ -128,12 +128,12 @@ test('the three speed tests stay apart, and the cloud plugins are listed, never 
   assert.ok(!/sb-lane|sb-bar|data-sort/.test(tests[2]), 'the cloud plugins have a bar or a sort');
   const listed = rows(tests[2], 'sb-plug'), timed = listed.filter(r => r.length === 5);
   assert.deepEqual(timed.map(r => r[0]), ['blaxel.ai', 'boat.dev', 'boxd.sh', 'daytona.io', 'e2b.dev', 'instabox.sh', 'modal.com', 'morph.so', 'sprites.dev']);
-  assert.ok(timed.every(r => (r[0] === 'boxd.sh' ? '4c/16G' : '4c/8G') === r[1] && r[4]), 'each with its size and its place');
-  assert.deepEqual(timed.find(r => r[0] === 'boat.dev'), ['boat.dev', '4c/8G', '2.87 s 2.82 to 3.09', '0.70 s 0.56 to 0.86', 'France']);
-  assert.deepEqual(timed.filter(r => !/\d s/.test(r[3])).map(r => [r[0], r[3]]), [['blaxel.ai', 'Not validated Our account cannot archive'], ['modal.com', 'No wake']]);
+  assert.ok(timed.every(r => (r[0] === 'boxd.sh' ? '4c/16G' : '4c/8G') === r[1] && r[2]), 'each with its size and its place');
+  assert.deepEqual(timed.find(r => r[0] === 'boat.dev'), ['boat.dev', '4c/8G', 'France', '2.87 s 2.82 to 3.09', '0.70 s 0.56 to 0.86']);
+  assert.deepEqual(timed.filter(r => !/\d s/.test(r[4])).map(r => [r[0], r[4]]), [['blaxel.ai', 'Not validated Our account cannot archive'], ['modal.com', 'No wake']]);
   assert.ok(plain(tests[0]).includes('5 runs, median') && plain(tests[1]).includes('5 cold starts each') && plain(tests[2]).includes('10 cold starts and 10 wakes each') && plain(tests[2]).includes('Median, then fastest to slowest'));
   assert.equal(listed.length, 9);
-  assert.deepEqual(listed[5], ['instabox.sh', '4c/8G', '10.78 s 6.45 to 14.64', '10.61 s 7.48 to 11.21', 'Newark, US']);
+  assert.deepEqual(listed[5], ['instabox.sh', '4c/8G', 'Newark, US', '10.78 s 6.45 to 14.64', '10.61 s 7.48 to 11.21']);
   assert.ok(!/not measured|\beight\b/i.test(words), 'nine of nine');
   // One run on one day: no other date stands beside a cloud time.
   for (const id of ['plugins', 'starts']) assert.deepEqual(plain(part(id)).match(/\d+ [A-Z][a-z]{2} 20\d\d/g), ['1 Jan 2027'], id);
@@ -145,6 +145,8 @@ test('the three speed tests stay apart, and the cloud plugins are listed, never 
     'Where one warm-up sandbox per provider reached the internet from, not all ten runs', 'the same day we also saw instabox.sh in Frankfurt and St. Louis, and modal.com in Chicago and London',
     // Never instabox.sh's times without these beside them, nor a cause we do not know.
     'Its API is the furthest from Warsaw: 190 ms to connect, against 1 to 119 ms for the others', 'we cannot explain the rest']) assert.ok(plain(tests[2]).includes(w), w);
+  // All of it is read without a press: none of it, nor the city, the day, the size and the release, is folded away.
+  for (const w of [...D.plugins.notes.map(([, note]) => note), 'Listed A to Z. This is not a ranking', 'called from Warsaw', '1 Jan 2027', 'Release Pill v1.0.3', 'On paid terms at all nine']) assert.ok(plain(tests[2].replace(/<details[\s\S]*?<\/details>/g, '')).includes(w.replaceAll('\u00a0', ' ')), `folded away: ${w}`);
   // The cloud rows of the earlier tests are withdrawn: no cloud provider stands in the hub's chart, nor a time from Dubai anywhere.
   assert.deepEqual(D.hub.targets.map(t => t.what), ['Self-hosted', 'Self-hosted', 'Self-hosted']);
   assert.ok(!/4\.58|12\.38/.test(words) && !/"origin": "Dubai"/.test(read('public/sandboxes/benchmarks.json')));
@@ -186,14 +188,14 @@ test('what could not be validated, our accounts’ caps and the names of our ser
 
 test('the first screen says where agents can run, links to each part, and keeps its one figure to the machine it was timed on', () => {
   const top = main.slice(0, main.indexOf('</header>')), says = plain(top);
-  for (const w of ['isolated Linux microVMs on your own machine', 'nine cloud providers', 'your own servers', 'Open plugin API', 'Six commands', 'sandbox:auto, for each new cloud thread', ...D.providers.map(p => p.name)]) assert.ok(says.includes(w), w);
+  for (const w of ['isolated Linux microVMs on your own machine', 'nine cloud providers', 'your own servers', 'Ordered fallback', 'Open plugin API', ...D.providers.map(p => p.name)]) assert.ok(says.includes(w), w);
   assert.match(says, /A local Isolated VM boots and answers its first command in 0\.63 s\. Median of 5 runs on an M4 Max MacBook Pro, Pill v1\.0\.3, 30 Dec 2026/);
   assert.ok(!/libkrun/.test(says), 'the driver of one Mac, said of every machine');
   assert.deepEqual([...top.matchAll(/<a href="#([^"]+)"><b>/g)].map(m => m[1]), ['capabilities', 'benchmarks', 'cost-explorer', 'in-action', 'plugin-api']);
 });
 
 test('it says slowest of five, how the median is found, and a local restart is no resume', () => {
-  assert.equal(words.match(/slowest of 5/gi).length, 7);
+  assert.equal(words.match(/slowest of 5/gi).length, 8);
   assert.match(words, /Median The middle run, or halfway between the middle two/);
   assert.deepEqual([median([3, 1, 2]), median([4, 1, 2, 3])], [2, 2.5]);
   assert.match(plain(part('local')), /A fast restart is a reboot and a command\. The disk is kept and memory is not restored/);

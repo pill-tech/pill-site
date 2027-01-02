@@ -5,32 +5,38 @@
      The three speed tests are never drawn on one scale: each starts and stops its clock at another point. The cloud plugins are listed, not ranked.
      The films are the landscape and upright cuts of pill-tech/marketing campaigns/exp-10-sandboxes, anim2-failover-v2 (b81be99) and anim1-race-v2 (aa0637d), byte for byte. Neither has a sound track.
      What is said beside them describes what they show. The starts film's picture is its results, frame 706 of that film's own player, without the running
-     clock: its first frame is nine empty lanes, which would show no result at all. -->
+     clock: its first frame is nine empty lanes, which would show no result at all.
+     Three rails run down the page (css/sandboxes.css): what a thing is on the first, the thing itself on the other two. What has to be read with the cloud
+     times stands under them, always open; what explains a term, a rate or the method is one press away. -->
 <main id="main" class="doc sb">
   <header class="sb-top">
     <h1><span>One workspace,</span> <span>every sandbox</span></h1>
     <div class="sb-lead">
       <p>Pill is an open-source workspace for AI agents. Run them in isolated Linux microVMs on your own machine, with nine cloud providers, or on your own servers. Here is how fast they start, what each can do and what 100&nbsp;hours cost.</p>
-      <p class="actions"><a class="button signal" href="{{p}}#download" data-track="cta:sandboxes-install">Download Pill</a><a class="button" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
+      <p class="actions"><a class="button signal" href="{{p}}#download" data-track="cta:sandboxes-install">Download Pill</a><a class="sb-link" href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the plugin spec</a></p>
     </div>
     <!-- The one live thing: the local microVM's median start, played back at its real speed. Whole and still without script. -->
     <figure class="sb-start" data-ms="[BENCH:local_first_ms]">
       <div class="sb-pill" aria-hidden="true"><p><span>Local Isolated VM</span><b><span class="sb-clock">[BENCH:local_first]</span> s</b></p><p class="sb-over"><span>Local Isolated VM</span><b><span class="sb-clock">[BENCH:local_first]</span> s</b></p></div>
-      <figcaption><span>A local Isolated VM boots and answers its first command in <b>[BENCH:local_first] s</b>. Median of [BENCH:local_runs] runs on [BENCH:local_machine_short], Pill [BENCH:release], [BENCH:date], at real speed.</span><button class="sb-again js" type="button" data-demo-track="sandboxes:replay-local">Play again</button></figcaption>
+      <figcaption>A local Isolated VM boots and answers its first command in <b>[BENCH:local_first] s</b>. <span>Median of [BENCH:local_runs] runs on [BENCH:local_machine_short], Pill [BENCH:release], [BENCH:date], at real speed.</span></figcaption>
+      <button class="sb-again js" type="button" data-demo-track="sandboxes:replay-local">Play again</button>
     </figure>
-    <nav class="sb-index" aria-label="On this page">
-      <a href="#capabilities"><b>Nine cloud providers</b><span>[BENCH:names]</span></a>
-      <a href="#benchmarks"><b>Start times</b><span>Three tests, each on its own clock</span></a>
-      <a href="#cost-explorer"><b>Monthly cost</b><span>[PRICE:hours_min] to [PRICE:hours_max] agent-hours at [PRICE:size]</span></a>
-      <a href="#in-action"><b>Ordered fallback</b><span><code>sandbox:auto</code>, for each new cloud thread</span></a>
-      <a href="#plugin-api"><b>Open plugin API</b><span>Six commands connect your own servers</span></a>
-    </nav>
+    <div class="sb-on">
+      <nav class="sb-index" aria-label="On this page">
+        <a href="#capabilities"><b>Nine cloud providers</b></a>
+        <a href="#benchmarks"><b>Start times</b></a>
+        <a href="#cost-explorer"><b>Monthly cost</b></a>
+        <a href="#in-action"><b>Ordered fallback</b></a>
+        <a href="#plugin-api"><b>Open plugin API</b></a>
+      </nav>
+      <p>[BENCH:names]</p>
+    </div>
   </header>
 
   <section id="benchmarks" class="sb-sec">
     <div class="sb-h"><h2>Start times, in three separate tests</h2><p>Each test starts and stops its clock at a different point. Read each one on its own, never against the others.</p></div>
 
-    <div class="sb-test" id="local">
+    <div class="sb-row" id="local">
       <div class="sb-say">
         <h3>On your machine</h3>
         <p>A local Isolated VM is a Linux microVM on your own Mac or Linux machine. It is built into Pill and has no cloud cost.</p>
@@ -41,18 +47,19 @@
           <div><dt>Sample</dt><dd>[BENCH:local_runs] runs, median, [BENCH:date]</dd></div>
         </dl>
       </div>
-      <div class="sb-plate">
-        <dl class="sb-big">
+      <div class="sb-main">
+        <p class="sb-heads" aria-hidden="true"><span>Median</span><span>Slowest of [BENCH:local_runs]</span></p>
+        <dl class="sb-led">
 <!--LOCAL-->
         </dl>
         <p class="sb-note">A fast restart is a reboot and a command. The disk is kept and memory is not restored.</p>
       </div>
     </div>
 
-    <div class="sb-test" id="hub">
+    <div class="sb-row" id="hub">
       <div class="sb-say">
-        <h3>On your own servers, through a Pill hub</h3>
-        <p>The whole wait for a job, on three of our own servers.</p>
+        <h3>On your own servers</h3>
+        <p>Through a Pill hub: the whole wait for a job, on three of our own servers.</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd>Job is requested</dd></div>
           <div><dt>Clock stops</dt><dd>First line runs in a new sandbox</dd></div>
@@ -61,36 +68,36 @@
           <div><dt>Accuracy</dt><dd>To about [BENCH:hub_accuracy] s</dd></div>
         </dl>
       </div>
-      <div class="sb-plate sb-race">
-        <div class="sb-heads"><button class="sb-again js" type="button" data-demo-track="sandboxes:replay-hub">Play at real speed</button><p aria-hidden="true"><span><i></i>Median</span><span><i></i>Slowest of [BENCH:hub_runs]</span></p></div>
+      <div class="sb-main sb-race">
+        <p class="sb-heads" aria-hidden="true"><span><i></i>Median</span><span><i></i>Slowest of [BENCH:hub_runs]</span></p>
         <ul class="sb-lanes">
 <!--HUB-->
         </ul>
         <p class="sb-axis" aria-hidden="true"><!--HUBAXIS--></p>
+        <button class="sb-again js" type="button" data-demo-track="sandboxes:replay-hub">Play at real speed</button>
       </div>
     </div>
 
-    <div class="sb-test" id="plugins">
+    <div class="sb-row" id="plugins">
       <div class="sb-say">
         <h3>Cloud plugins, called from [BENCH:plugin_origin]</h3>
         <p>[BENCH:plugin_note]</p>
         <dl class="sb-how">
           <div><dt>Clock starts</dt><dd><code>create</code> is called, or <code>resume</code> for a wake</dd></div>
           <div><dt>Clock stops</dt><dd><code>echo ok</code> returns</dd></div>
-          <div><dt>Runner</dt><dd>[BENCH:plugin_runner_first]</dd></div>
           <div><dt>Size</dt><dd>[BENCH:plugin_size]</dd></div>
-          <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts and [BENCH:wake_runs] wakes each</dd></div>
-          <div><dt>Date</dt><dd>[BENCH:plugin_date], [BENCH:plugin_window]</dd></div>
+          <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts and [BENCH:wake_runs] wakes each, [BENCH:plugin_date], [BENCH:plugin_window]</dd></div>
+          <div><dt>Release</dt><dd>Pill [BENCH:release]</dd></div>
           <div><dt>Accounts</dt><dd>On paid terms at all nine</dd></div>
           <div><dt>Shown</dt><dd>Median, then fastest to slowest</dd></div>
         </dl>
       </div>
-      <div class="sb-plate">
+      <div class="sb-main">
 <!--PLUGINS-->
-      </div>
-      <dl class="sb-beside">
+        <dl class="sb-defs sb-beside">
 <!--PLUGNOTES-->
-      </dl>
+        </dl>
+      </div>
     </div>
   </section>
 
@@ -112,42 +119,43 @@
     </div>
 <!--CAPS-->
     <p class="sb-none-left" hidden>No single provider has all of these. <a href="#plugin-api">Your own plugin</a> can.</p>
-    <dl class="sb-terms sb-six">
-      <div><dt>Threads</dt><dd>An agent’s thread can live there. The others take heavy jobs only: a build or a test run in a sandbox of its own.</dd></div>
-      <div><dt>Wakes</dt><dd>Pill can stop a sandbox and start the same one again later.</dd></div>
-      <div><dt>Isolated</dt><dd>The sandbox gets none of your provider account’s variables, files or credentials. A dash says nothing about the provider’s own walls.</dd></div>
-      <div><dt>Timed end</dt><dd>The provider ends a sandbox when its time is up, even if Pill is not there to do it.</dd></div>
-      <div><dt>Warm bases</dt><dd>Prepare a sandbox once, save it, and start new ones from it.</dd></div>
-      <div><dt>Self-hosted</dt><dd>The plugin takes the address of your own installation.</dd></div>
-    </dl>
-
-    <div class="sb-more">
-      <div>
-        <h3>GPUs, by the hour</h3>
+    <div class="sb-folds">
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-terms"><h3>What each column means</h3></summary>
+        <dl class="sb-defs">
+          <div><dt>Threads</dt><dd>An agent’s thread can live there. The others take heavy jobs only: a build or a test run in a sandbox of its own.</dd></div>
+          <div><dt>Wakes</dt><dd>Pill can stop a sandbox and start the same one again later.</dd></div>
+          <div><dt>Isolated</dt><dd>The sandbox gets none of your provider account’s variables, files or credentials. A dash says nothing about the provider’s own walls.</dd></div>
+          <div><dt>Timed end</dt><dd>The provider ends a sandbox when its time is up, even if Pill is not there to do it.</dd></div>
+          <div><dt>Warm bases</dt><dd>Prepare a sandbox once, save it, and start new ones from it.</dd></div>
+          <div><dt>Self-hosted</dt><dd>The plugin takes the address of your own installation.</dd></div>
+        </dl>
+      </details>
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-gpus"><h3>GPUs, by the hour</h3></summary>
 <!--GPUS-->
         <p class="sb-note">For heavy jobs, once Allow GPUs is on for that provider. instabox.sh ties each GPU to a fixed share of CPU and memory, billed on top. modal.com’s rates are the ones it lists for Functions, as it gives none for sandboxes, with CPU and memory extra.</p>
-      </div>
-      <div>
-        <h3>macOS sandboxes</h3>
+      </details>
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-macos"><h3>macOS sandboxes</h3></summary>
         <table class="sb-t sb-mac"><caption class="vh">macOS sandboxes of the two providers that have them</caption>
           <thead><tr><td></td><th scope="col">instabox.sh</th><th scope="col">daytona.io</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Machine</th><td>A whole Apple silicon Mac, 12 vCPU</td><td>A share of a reserved Mac, for v2 keys only</td></tr>
+            <tr><th scope="row">Machine</th><td>A whole Apple silicon Mac, 12&nbsp;vCPU</td><td>A share of a reserved Mac, for v2 keys only</td></tr>
             <tr><th scope="row">Tools</th><td>Xcode Command Line Tools</td><td>Xcode and the iOS Simulator</td></tr>
             <tr><th scope="row">Shortest lease</th><td>[PRICE:mac_min] hours</td><td>[PRICE:mac_min] hours</td></tr>
             <tr><th scope="row">Price</th><td><span class="sb-num">[PRICE:mac_hour]</span> an hour, so <span class="sb-num">[PRICE:mac_least]</span> at least</td><td>None listed on the pages we read</td></tr>
           </tbody>
         </table>
         <p class="sb-note">For heavy jobs, once Allow macOS is on for that provider. We have not timed one.</p>
-      </div>
+      </details>
     </div>
   </section>
 
   <section id="cost-explorer" class="sb-sec sb-band">
-    <div class="sb-est">
+    <div class="sb-h"><h2>Estimate your monthly sandbox spend</h2><p>List prices for a [PRICE:size] sandbox, read on [PRICE:date], before tax.</p></div>
+    <div class="sb-row sb-est">
       <form class="sb-ask">
-        <h2>Estimate your monthly sandbox spend</h2>
-        <p>List prices for a [PRICE:size] sandbox, read on [PRICE:date], before tax.</p>
         <div class="sb-hours">
           <label for="sb-hours">Agent-hours a month</label>
           <output for="sb-hours" class="sb-num" id="sb-h">[PRICE:hours]</output>
@@ -155,61 +163,61 @@
         </div>
         <fieldset class="sb-load js">
           <legend>How hard they work</legend>
-          <label><input type="radio" name="load" value="busy" data-demo-change="sandbox-load" checked><span>Fully busy</span></label>
-          <label><input type="radio" name="load" value="light" data-demo-change="sandbox-load"><span>Light use</span></label>
+          <div>
+            <label><input type="radio" name="load" value="busy" data-demo-change="sandbox-load" checked><span>Fully busy</span></label>
+            <label><input type="radio" name="load" value="light" data-demo-change="sandbox-load"><span>Light use</span></label>
+          </div>
         </fieldset>
         <p class="sb-note js">Light is example maths: [PRICE:light]. It lowers only those that bill actual use: [PRICE:use_names].</p>
-        <label class="sb-plan js"><input type="checkbox" id="sb-plan" data-demo-track="sandboxes:plan-costs"><span aria-hidden="true"></span>Add monthly plan fees and credit</label>
+        <label class="sb-plan js"><span>Add monthly plan fees and credit</span><input type="checkbox" id="sb-plan" data-demo-track="sandboxes:plan-costs"><i aria-hidden="true"></i></label>
         <dl class="sb-tell">
           <div><dt>Cloud range</dt><dd class="sb-num" id="sb-range">[PRICE:low] to [PRICE:high]</dd></div>
           <div class="js" id="sb-moved"><dt>Changed</dt><dd></dd></div>
         </dl>
         <p class="live" role="status" id="sb-said"></p>
       </form>
-      <div class="sb-bill">
+      <div class="sb-main sb-bill">
         <p class="sb-basis"><b class="sb-use">Compute only, before plan fees</b><b class="sb-with">With plan fees and monthly credit</b><span>A month</span></p>
 <!--COSTS-->
         <p class="sb-axis" aria-hidden="true"><span style="--at:0">$0</span><span style="--at:.5" id="sb-mid">[PRICE:scale_mid]</span><span style="--at:1" id="sb-most">[PRICE:scale_max]</span></p>
         <p class="sb-note">Leaves out GPUs, macOS, traffic, storage and one-time credit. At e2b.dev a template sets the size, and at blaxel.ai your quota limits it. Pill itself is free.</p>
       </div>
     </div>
-    <div class="sb-server">
-      <h3>Or one server of your own</h3>
-      <dl>
+    <div class="sb-row sb-server">
+      <div class="sb-say">
+        <h3>Or one server of your own</h3>
+        <p>Example maths, not what our own servers cost. Your time to run it is not counted.</p>
+      </div>
+      <dl class="sb-main">
         <div><dt>[PRICE:server], list price</dt><dd><b class="sb-num">[PRICE:server_month]</b> a month and [PRICE:server_setup] once, before VAT</dd></div>
         <div><dt>Room for</dt><dd><b class="sb-num">[PRICE:server_boxes]</b> sandboxes of [PRICE:server_gb] GB, with [PRICE:server_vcpu] vCPU shared over [PRICE:server_threads] threads</dd></div>
         <div><dt>All month</dt><dd><b class="sb-num">[PRICE:server_full_rate]</b> per sandbox-hour with [PRICE:server_boxes] running, [PRICE:server_few_rate] with [PRICE:server_few]</dd></div>
         <div><dt>At <span id="sb-h2">[PRICE:hours]</span> agent-hours</dt><dd><b class="sb-num" id="sb-each" data-eur="[PRICE:server_eur]">[PRICE:server_at]</b> an hour, because the server costs the same however little it runs</dd></div>
       </dl>
-      <p class="sb-note">Example maths, not what our own servers cost. Your time to run it is not counted.</p>
     </div>
-    <details class="sb-det">
-      <summary data-track="faq:sandboxes-billing">How each provider bills, and what a stopped sandbox costs</summary>
+    <div class="sb-folds">
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-billing"><h3>How each provider bills, and what a stopped sandbox costs</h3></summary>
 <!--BILLS-->
-    </details>
+      </details>
+    </div>
   </section>
 
   <section id="in-action" class="sb-sec">
     <div class="sb-h"><h2>Sandboxes in action</h2><p>Two short silent films. One shows where a new thread goes when a provider is full, the other replays the nine cloud starts.</p></div>
 
-    <div class="sb-test sb-show" id="failover">
+    <div class="sb-row sb-show" id="failover">
       <div class="sb-say">
         <h3>When a provider is full</h3>
         <p>Put your sandbox providers in order once. Each new cloud thread or heavy job goes to the first that can take it.</p>
       </div>
-      <figure class="sb-film">
+      <figure class="sb-main sb-film">
 <!--FILMFAILOVER-->
         <figcaption>Proxmox is full with four threads. boat.dev is dragged above Modal, so the fifth agent starts on boat.dev, and the four stay where they are. The list is the one in Settings, Places. Its order and its limit of four are an example.</figcaption>
       </figure>
-      <dl class="sb-terms sb-rules">
-        <div><dt>Failover</dt><dd>A thread on <code>sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
-        <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
-        <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
-        <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
-      </dl>
     </div>
 
-    <div class="sb-test sb-show" id="starts">
+    <div class="sb-row sb-show" id="starts">
       <div class="sb-say">
         <h3>Nine cloud starts, at real speed</h3>
         <p>Each bar runs for as long as that provider’s median cold start took from [BENCH:plugin_origin].</p>
@@ -221,17 +229,33 @@
           <div><dt>Sample</dt><dd>[BENCH:cold_runs] cold starts each, [BENCH:plugin_date]</dd></div>
         </dl>
       </div>
-      <figure class="sb-film">
+      <figure class="sb-main sb-film">
 <!--FILMSTARTS-->
         <figcaption>Replayed from <a href="#plugins">the cloud plugin test</a>. Read the notes there before you compare two providers.</figcaption>
       </figure>
+    </div>
+
+    <div class="sb-folds">
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-routing"><h3>How <code>sandbox:auto</code> picks a provider</h3></summary>
+        <dl class="sb-defs">
+          <div><dt>Failover</dt><dd>A thread on <code>sandbox:auto</code> tries the providers that run threads, in your order, your own plugins included. It starts on the first that can make its sandbox and stays there. It never moves to a local Isolated VM.</dd></div>
+          <div><dt>Overflow</dt><dd>When a provider is full, a heavy job moves to the next one: at once, after a wait (90 seconds unless you change it), or never.</dd></div>
+          <div><dt>Matching</dt><dd>Ask for an H100 or for macOS, and the job goes only to a provider that has it and that you allowed.</dd></div>
+          <div><dt>Limits</dt><dd>Each provider has its own Max jobs at once, Daily minutes and Monthly minutes.</dd></div>
+        </dl>
+      </details>
     </div>
   </section>
 
   <section id="plugin-api" class="sb-sec">
     <div class="sb-h"><h2>Bring your own cluster in six commands</h2><p>All nine cloud providers use this same protocol. Wrap Proxmox, Firecracker, Nomad or Kubernetes in one program, and attach it in Places.</p></div>
-    <div class="sb-api">
-      <div>
+    <div class="sb-row">
+      <div class="sb-say">
+        <h3>The six commands</h3>
+        <p>Heavy jobs need only these six. An agent’s thread also needs <code>endpoint</code>, which gives Pill a private address to reach it.</p>
+      </div>
+      <div class="sb-main">
       <table class="sb-t sb-cmds" role="table"><caption class="vh">The six required commands and what each prints</caption>
         <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Command</th><th scope="col" role="columnheader">Prints</th></tr></thead>
         <tbody role="rowgroup">
@@ -243,9 +267,14 @@
           <tr role="row"><th scope="row" role="rowheader"><code>destroy -- &lt;id&gt;</code></th><td role="cell"><code>{"id": "...", "state": "destroyed"}</code></td></tr>
         </tbody>
       </table>
-      <p class="sb-note">Heavy jobs need only these six. An agent’s thread also needs <code>endpoint</code>, which gives Pill a private address to reach it.</p>
       </div>
-      <div class="sb-side">
+    </div>
+    <div class="sb-row">
+      <div class="sb-say">
+        <h3>Test it, then attach it</h3>
+        <p>Pill [BENCH:release] speaks API [BENCH:api]. Version 1.3 added macOS sandboxes, and 1.4 added preview links you can revoke. <a href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the full specification</a>.</p>
+      </div>
+      <div class="sb-main">
         <div class="sb-code">
           <pre tabindex="0" aria-label="Test and attach a plugin"><code><span># Check its answers. This makes no sandbox</span>
 pill-hub plugin test ./pill-sandbox-proxmox
@@ -262,20 +291,19 @@ pill-hub cmd sandbox_provider.add \
         </div>
       </div>
     </div>
-    <dl class="sb-terms sb-six">
+    <dl class="sb-three">
       <div><dt>Clean environment</dt><dd>A plugin gets <code>PATH</code>, <code>HOME</code>, <code>TMPDIR</code>, <code>LANG</code> and its own secret. Longer calls also get their time limit.</dd></div>
       <div><dt>Redacted secrets</dt><dd>Pill removes a kept secret from its output and errors.</dd></div>
       <div><dt>Nothing left behind</dt><dd>It runs in its own process group, which ends with the call.</dd></div>
     </dl>
-    <p class="sb-note">Pill [BENCH:release] speaks API [BENCH:api]. Version 1.3 added macOS sandboxes, and 1.4 added preview links you can revoke. <a href="https://github.com/pill-tech/pill/blob/v1.0.3/pill/docs/pill-sandbox-plugin-spec.md" data-outbound="sandboxes:spec">Read the full specification</a>.</p>
   </section>
 
   <section id="methodology" class="sb-sec sb-meth">
     <div class="sb-h"><h2>Methodology and reproducibility</h2><p>Every run behind this page is in <a href="/sandboxes/benchmarks.json" data-track="cta:sandboxes-raw-data">one JSON file</a>.</p></div>
-    <div class="sb-two">
-      <div>
-        <h3>What we ran</h3>
-        <dl class="sb-how">
+    <div class="sb-folds">
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-ran"><h3>What we ran</h3></summary>
+        <dl class="sb-defs">
           <div><dt>When</dt><dd>Local and hub tests [BENCH:date], [BENCH:window]. Plugins [BENCH:plugin_date], [BENCH:plugin_window]</dd></div>
           <div><dt>Check</dt><dd>Straight after the plugins, [BENCH:even_window]: [BENCH:even_runs] cold starts each with every plugin looking every [BENCH:even_ms] ms. It explains the table and does not replace it</dd></div>
           <div><dt>Release</dt><dd>Pill [BENCH:release] (<code>[BENCH:commit]</code>) for the local and plugin tests, [BENCH:hub_build] (<code>[BENCH:hub_commit]</code>) for the hub test</dd></div>
@@ -285,7 +313,9 @@ pill-hub cmd sandbox_provider.add \
           <div><dt>Median</dt><dd>The middle run, or halfway between the middle two</dd></div>
           <div><dt>Image</dt><dd>Each provider’s default, but at e2b.dev a template of our own</dd></div>
         </dl>
-        <h3>One plugin run, step by step</h3>
+      </details>
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-steps"><h3>One plugin run, step by step</h3></summary>
         <p>An outline of what we timed, the same for each plugin. A run makes a real sandbox, so your provider may charge for it.</p>
         <ol class="sb-steps">
           <li><code>describe</code><span>Says whether it takes <code>--ttl</code> and <code>--isolated</code>, and whether it can <code>resume</code></span></li>
@@ -299,27 +329,29 @@ pill-hub cmd sandbox_provider.add \
           <li class="to"><code>exec -- &lt;id&gt; echo ok</code><span><b>Wake</b> ends as this returns</span></li>
           <li><code>destroy -- &lt;id&gt;</code><span>Every time, even after a step fails</span></li>
         </ol>
-      </div>
-      <div>
-        <h3>What we left out, and why</h3>
-        <dl class="sb-out">
+      </details>
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-left-out"><h3>What we left out, and why</h3></summary>
+        <dl class="sb-defs">
 <!--LEFTOUT-->
         </dl>
-        <h3>Found a mistake?</h3>
-        <p>If you run one of these providers and a price, region or image has changed, <a href="https://github.com/pill-tech/pill-site/issues" data-outbound="sandboxes:issues">open an issue</a>. We will run the test again and update the table.</p>
-        <p class="sb-note">Prices come from <!--SOURCES-->.</p>
-      </div>
-    </div>
-    <details class="sb-det">
-      <summary data-track="faq:sandboxes-sizes">The size each cloud gave us, and the terms we paid on</summary>
+      </details>
+      <details class="sb-det">
+        <summary data-track="faq:sandboxes-sizes"><h3>The size each cloud gave us, and the terms we paid on</h3></summary>
 <!--RANON-->
-      <p class="sb-note">modal.com shows its host’s numbers inside a sandbox, so its size is from its own list. Pill’s named size with 4 vCPU has 16 GB at morph.so too, so there we asked by number.</p>
-    </details>
+        <p class="sb-note">modal.com shows its host’s numbers inside a sandbox, so its size is from its own list. Pill’s named size with 4 vCPU has 16 GB at morph.so too, so there we asked by number.</p>
+      </details>
+    </div>
+    <div class="sb-mend">
+      <h3>Found a mistake?</h3>
+      <p>If you run one of these providers and a price, region or image has changed, <a href="https://github.com/pill-tech/pill-site/issues" data-outbound="sandboxes:issues">open an issue</a>. We will run the test again and update the table.</p>
+      <p class="sb-note">Prices come from <!--SOURCES-->.</p>
+    </div>
   </section>
 
   <section id="setup" class="sb-sec sb-set">
-    <h2>Set up your first sandbox</h2>
-    <ol>
+    <div class="sb-h"><h2>Set up your first sandbox</h2></div>
+    <ol class="sb-three">
       <li><h3>Install Pill</h3><p>For macOS or Linux. Isolated VMs need no cloud account, so you can stop here. On Linux they need KVM.</p></li>
       <li><h3>Add a cloud provider, if you want one</h3><p>Open Settings, Places, Cloud sandboxes, then Add cloud sandboxes. Pick one of the nine and paste your key.</p></li>
       <li><h3>Put several in order</h3><p>Drag providers into the order you want, turn on Use for heavy jobs, and set each one’s limits.</p></li>

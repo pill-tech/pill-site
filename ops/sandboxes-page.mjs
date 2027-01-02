@@ -88,9 +88,9 @@ export function sandboxes({html, data: D, has = () => true}) {
   }).join('')}</tr></thead>\n<tbody role="rowgroup">\n${rows.join('\n')}\n</tbody></table>`;
 
   const PARTS = {
-    // The local microVM's three times, large, each with the runs it comes from.
+    // The local microVM's three times, each with its slowest run beside it.
     LOCAL: [['Boot and first command', local.first_command], ['Fast restart', local.restart], ['Second command', local.second_command]].map(([what, t]) =>
-      `<div><dt>${what}</dt><dd><b class="sb-num">${secs(median(t))}</b><span>Slowest of ${t.length}: ${secs(slowest(t))}</span></dd></div>`).join('\n'),
+      `<div><dt>${what}</dt><dd class="sb-took"><b class="sb-num">${secs(median(t))}</b><span class="sb-num"><span class="vh">Slowest of ${t.length}: </span>${secs(slowest(t))}</span></dd></div>`).join('\n'),
     // One lane for each target: solid to the median, a lighter tone on to the slowest run.
     HUB: hub.targets.map(t => {
       const at = ms => (ms / 1000 / hub.axis_s).toFixed(4);
@@ -111,8 +111,8 @@ export function sandboxes({html, data: D, has = () => true}) {
       // The median, and under it how far the runs went either way: of how many, where that is not what the test says of all.
       const usual = Math.max(...timed.map(e => e.r.cold.length));
       const time = (runs, tag, why) => `<${tag} class="sb-num">${seconds(median(runs))} s</${tag}><small>${seconds(fastest(runs))} to ${seconds(slowest(runs))}${runs.length < usual ? ` of ${runs.length}` : ''}${why ? `. ${esc(why)}` : ''}</small>`;
-      return table('sb-plug', 'Cold start and wake of each cloud plugin: the median, then fastest to slowest', ['Provider', 'Size', 'Cold start', 'Wake', 'Location'], [
-        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Size', r.size)}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}${cell('Location', esc(r.seen))}</tr>`),
+      return table('sb-plug', 'Cold start and wake of each cloud plugin: the median, then fastest to slowest', ['Provider', 'Size', 'Location', 'Cold start', 'Wake'], [
+        ...timed.map(({p, r}) => `<tr role="row"><th scope="row" role="rowheader">${p.name}</th>${cell('Size', r.size)}${cell('Location', esc(r.seen))}${cell('Cold start', time(r.cold, 'b'))}${cell('Wake', r.wake ? time(r.wake, 'b', r.wake_note) : `<span class="sb-q">${esc(r.wake_note)}</span>${r.wake_why ? `<small>${esc(r.wake_why)}</small>` : ''}`)}</tr>`),
         ...rest.map(({p, r}) => `<tr role="row" class="sb-un"><th scope="row" role="rowheader">${p.name}</th><td role="cell" colspan="4">${esc(r.unmeasured)}</td></tr>`),
       ]);
     })(),
@@ -127,7 +127,7 @@ export function sandboxes({html, data: D, has = () => true}) {
     CAPS: table('sb-caps', 'What each cloud provider can do in Pill', [['Provider', 'name'], 'Threads', 'Wakes', 'Isolated', 'Timed end', 'Warm bases', 'Self-hosted', 'GPUs', 'macOS', ['Largest named size', 'size'], [`${pricing.size} ${whole('an hour')}`, 'price']], [...D.providers].sort((a, b) => a.name.localeCompare(b.name)).map(p => {
       const has = [p.threads && 'threads', p.wake && 'wake', p.isolated && 'isolated', p.gpus.length && 'gpus', p.macos && 'macos', p.own && 'own', p.warm && 'warm', p.ttl && 'ttl'].filter(Boolean);
       const yes = (label, on) => cell(label, on ? YES : NO, on ? '' : 'sb-none');
-      const gpu = p.gpus.length ? `<span class="sb-gpu">${p.gpus[0].replace('RTX', 'RTX ')} to ${p.gpus.at(-1)}</span>` : NO;
+      const gpu = p.gpus.length ? `<span class="sb-gpu">${p.gpus[0].replace('RTX', 'RTX\u00a0')} to\u00a0${p.gpus.at(-1)}</span>` : NO;
       return `<tr role="row" data-has="${has.join(' ')}" data-name="${p.name}" data-size="${p.size[0] * 1000 + p.size[1]}" data-price="${hourly(p.price).toFixed(4)}"><th scope="row" role="rowheader">${p.name}<small>${esc(p.boundary)}</small></th>${p.threads ? yes('Threads', true) : cell('Threads', '<span class="sb-q">Jobs only</span>')}${yes('Wakes', p.wake)}${yes('Isolated', p.isolated)}${yes('Timed end', p.ttl)}${yes('Warm bases', p.warm)}${yes('Self-hosted', p.own)}${cell('GPUs', gpu, p.gpus.length ? '' : 'sb-none')}${p.macos ? cell('macOS', `<span>${esc(p.macos)}</span>`) : yes('macOS', false)}${cell('Largest named size', `<span class="sb-num">${p.size[0]}c/${p.size[1]}G</span>`)}${cell(`${pricing.size} an hour`, `<span class="sb-num">${rate(hourly(p.price))}</span>${p.price.size_here ? `<small>at ${p.price.size_here}</small>` : ''}`)}</tr>`;
     })),
     CAPCOUNT: `${D.providers.length} of ${D.providers.length} providers`,
