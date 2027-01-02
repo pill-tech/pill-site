@@ -50,7 +50,8 @@ browser: `ops/tests/e2e/onboarding.mjs` (the hero, the download field, the film'
 out and the footer, per device) after a change to any of those,
 `ops/tests/e2e/integrations.mjs` (the directory's search and every integration's page) after a
 change to those, `ops/tests/e2e/use-cases.mjs` (the `/use-cases/` pages and `/support/` links)
-and `ops/tests/e2e/compare.mjs` (the `/compare/` pages and `/support/` links) after a change to
+and `ops/tests/e2e/compare.mjs` (the `/compare/` pages, `/support/`, `/terms/`, and how every page
+on that grid reads as it is scrolled) after a change to
 those, `ops/tests/e2e/architecture.mjs` (the `/architecture/` essay) after a change to that page,
 `ops/tests/e2e/zh.mjs` (`/zh/` and `/zh-tw/`, per device) after a change to those,
 `ops/growth-dashboard/e2e/browser_e2e.mjs` after a change to the dashboard, and

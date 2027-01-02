@@ -4,8 +4,4 @@
 @media(max-width:599.98px){
   /* What a tool sends by default is on the line under its name, and lighter, so the names still lead. */
   .folio .doc-qa dd>b{font-weight:500}
-  /* The choices are short, and stand a little closer: all five and the install under them fit the window a phone lands in. */
-  .folio #best-fit+.doc-qa dt:not(:first-child){margin-top:14px}
-  .folio #best-fit+.doc-qa dd{margin-top:2px}
-  .folio #best-fit+.doc-qa+.actions{margin-top:20px}
 }

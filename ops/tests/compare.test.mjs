@@ -68,7 +68,7 @@ const COMPARED = [
 // nothing of models, MCP, storage or telemetry, which the other two compare. It is read with them below, and by itself after them.
 const DEFINES = 'Who defines each handoff', REPORT = 'Report the bug', VERIFY = 'Verify the fix and loop on failed tests', NOTES = 'Draft release notes from verified behavior', SIGN = 'Separate code review from release sign-off';
 const WORKFLOWS = {
-  key: 'compare/agent-workflows', crumb: 'Compare AI agent workflows', checked: '28 December 2026', headings: [DEFINES, REPORT, VERIFY, NOTES, SIGN],
+  key: 'compare/agent-workflows', crumb: 'Compare AI agent workflows', checked: '28 December 2026', headings: [DEFINES, REPORT, VERIFY, NOTES, SIGN], early: true,
   names: ['CrewAI', 'Devin'], rows: ['CrewAI', 'Devin'],
   hosts: {CrewAI: ['docs.crewai.com', 'github.com'], Devin: ['docs.devin.ai', 'devin.ai']},
   buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'],
@@ -101,7 +101,7 @@ const WORKFLOWS = {
 // comparison. It says more of telemetry, sandboxes and prices than the others do, so what it may say of each is held closer to its source.
 const OPEN_MODELS = 'AI models, subscriptions and pricing', OPEN_TOOLS = 'Built-in integrations, extensions and MCP', OPEN_ACCESS = 'Sandboxing, approvals and project isolation';
 const OPEN = {
-  key: 'compare/open-source-agent-workspaces', crumb: 'Compare AI agent workspaces', checked: '29 December 2026', headings: [MEMORY, OPEN_MODELS, OPEN_TOOLS, OPEN_ACCESS, DATA],
+  key: 'compare/open-source-agent-workspaces', crumb: 'Compare AI agent workspaces', checked: '29 December 2026', headings: [MEMORY, OPEN_MODELS, OPEN_TOOLS, OPEN_ACCESS, DATA], early: true,
   names: ['Claude Desktop', 'Devin Desktop', 'n8n Werk', 'Pi Roam'], rows: ['Claude Desktop', 'Devin Desktop', 'n8n Werk', 'Pi Roam'],
   hosts: {'Claude Desktop': ['claude.com', 'code.claude.com', 'support.claude.com'], 'Devin Desktop': ['devin.ai', 'docs.devin.ai'], 'n8n Werk': ['github.com', 'n8n.io'], 'Pi Roam': ['pi.dev', 'earendil.com', 'docs.earendil.com', 'github.com']},
   buttons: ['cta:compare-oss-workspaces-install', 'cta:compare-oss-workspaces-install-end'],

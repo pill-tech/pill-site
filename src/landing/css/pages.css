@@ -60,10 +60,11 @@
   --t:clamp(17px,1.25vw,20px);
   --say:clamp(20px,1.7vw,27px);
   --part:clamp(60px,7.4vw,124px);
+  --open:clamp(44px,5vw,84px);
   --lead:clamp(22px,2.5vw,40px);
   --row:clamp(28px,2.6vw,42px);
   --g:0px;--rails:minmax(0,1fr);--words:1;--names:1;--heads:1;
-  display:block;align-items:stretch;padding-block:clamp(40px,7.2vw,116px) var(--part);font-size:var(--t);line-height:1.56;
+  display:block;align-items:stretch;padding-block:clamp(40px,6vw,100px) var(--part);font-size:var(--t);line-height:1.56;
 }
 .folio :is(.doc-h,.doc-b){display:grid;grid-template-columns:var(--rails);column-gap:var(--g);align-items:start}
 .folio :is(.doc-h,.doc-b)>*{grid-column:var(--words);min-width:0}
@@ -79,6 +80,8 @@
 .folio .doc-b{container-type:normal;max-width:none;margin:0;padding:0;border:0}
 .folio .doc-b>section{grid-column:1/-1;display:grid;grid-template-columns:var(--rails);column-gap:var(--g);align-items:start;margin-top:var(--part);padding:var(--lead) 0 0;border-top:var(--edge);border-radius:0;background:none}
 .folio .doc-b>section>*{grid-column:var(--words);min-width:0}
+/* The first part follows the title closer than the parts follow one another, so the answer, and the link under it, come with the title into the first window. */
+.folio .doc-b>:first-child,.folio .doc-b>h2:first-child+*{--part:var(--open)}
 .folio :is(.doc-b,.doc-b>section)>:is(h2,h3){grid-column:var(--heads);margin:0;padding:0;border:0;font-size:var(--say);line-height:1.2;letter-spacing:-.032em;text-wrap:balance;color:var(--fg)}
 .folio :is(.doc-b,.doc-b>section)>:is(h2,h3)+*{margin-top:16px}
 .folio :is(.doc-b,.doc-b>section)>p{max-width:none;text-wrap:pretty}
@@ -131,6 +134,10 @@
   .folio.answered .doc-b>.doc-note:first-child,.folio.answered .doc-jump{order:0}
   .folio.answered .facts{order:1;margin-top:28px}
   .folio.answered .doc-b>.doc-note:first-child{margin-top:32px}
+  /* The choices are short, and stand a little closer: all of them, and the install under them, fit the window a phone lands in. */
+  .folio #best-fit+.doc-qa dt:not(:first-child){margin-top:14px}
+  .folio #best-fit+.doc-qa dd{margin-top:2px}
+  .folio #best-fit+.doc-qa+.actions{margin-top:20px}
 }
 @media(min-width:600px){
   .folio{--g:28px;--rails:minmax(0,1fr) minmax(0,2fr);--words:2;--names:1/-1}
@@ -156,24 +163,28 @@
   .folio .doc-steps li{padding-left:0}
   .folio .doc-steps li::before{right:calc(100% + .6em);left:auto}
 }
-/* On a tablet the names are on the headings' rail, so a heading over a list of them stands over it. */
+/* On a tablet the names are on the headings' rail, so the heading of a part with a list of them stands over the whole part, a sentence before the list or none. */
 @media(min-width:600px) and (max-width:999.98px){
-  .folio .doc-b>section>h2:has(+.doc-qa){grid-column:1/-1;margin-top:0}
-  .folio .doc-b>section>h2+.doc-qa{margin-top:24px}
-  .doc.folio .doc-b>h2:has(+.doc-qa){--line:100%;grid-column:1/-1;margin-top:calc(var(--part) + var(--lead))}
-  .folio .doc-b>h2:has(+.doc-qa)::before{top:calc(-1*var(--lead))}
-  .folio .doc-b>h2+.doc-qa{margin-top:24px}
+  .folio .doc-b>section:has(>.doc-qa)>h2{grid-column:1/-1;margin-top:0}
+  .folio .doc-b>section:has(>.doc-qa)>h2+*{margin-top:24px}
+  .doc.folio .doc-b>h2:has(+.doc-qa,+p+.doc-qa){--line:100%;grid-column:1/-1;margin-top:calc(var(--part) + var(--lead))}
+  .folio .doc-b>h2:has(+.doc-qa,+p+.doc-qa)::before{top:calc(-1*var(--lead))}
+  .folio .doc-b>h2:has(+.doc-qa,+p+.doc-qa)+*{margin-top:24px}
 }
 @media(min-width:1000px){
   .folio{--g:calc(var(--gap)/2);--rails:minmax(0,4fr) minmax(0,2fr) minmax(0,6fr);--words:3;--names:2/-1;--heads:1/3}
   .folio .facts{grid-template-columns:auto minmax(0,1fr);gap:8px 32px}
   .folio .facts dt:not(:first-child){margin-top:0}
   .folio .doc-qa{grid-template-columns:minmax(0,2fr) minmax(0,6fr)}
-  /* A heading stays beside its part for as long as that runs, and over a list of names it keeps to its own rail. */
-  .folio .doc-b>section>h2{position:sticky;top:calc(var(--top-h) + var(--lead))}
-  .folio .doc-b>section>h2:has(+.doc-qa){grid-column:1}
+  /* A heading stays beside its part for as long as that runs. It stops where it stands as its hairline goes under the bar, still level with the words,
+     and a link to it lands there (12px: scroll-padding-top in site.css). */
+  .folio .doc-b>section>h2{--stop:calc(var(--lead) + 1.14*var(--t) - .96em);position:sticky;top:calc(var(--top-h) + var(--stop));scroll-margin-top:calc(var(--stop) - 12px)}
+  /* In a part with a list of names, wherever in it that is, it keeps to its own rail: the names pass it there. */
+  .folio .doc-b>section:has(>.doc-qa)>h2{grid-column:1}
+  /* A button beside a heading puts its label on the heading's line, as words would stand. 32px: from the top of a button 52px high to its label's baseline. */
+  .folio .doc-b>section>h2+.actions{margin-top:calc(1.14*var(--t) - 32px)}
   .doc.folio .doc-b>h2{--line:200%}
-  .doc.folio .doc-b>h2:has(+.doc-qa){--line:calc(300% + 2*var(--g));grid-column:1}
+  .doc.folio .doc-b>h2:has(+.doc-qa,+p+.doc-qa){--line:calc(300% + 2*var(--g));grid-column:1}
 }
 
 /* A page that is not there: its name, the way back, and the pill keeping you company. */
@@ -182,7 +193,8 @@
 .lost h1{font-size:clamp(42px,3.2vw + 24px,78px);line-height:1.02}
 .lost .acts{margin-top:clamp(24px,2.4vw,36px);display:flex}
 .lost .button{min-height:52px;font-size:16px}
-.lost-pal{width:clamp(128px,22vw,300px)}
+/* The drawing is a square with the pill in the middle .64 of it: set out by the rest, it stands on the page's edge and on the button's foot. */
+.lost-pal{--pal:clamp(128px,22vw,300px);width:var(--pal);margin:0 calc(-.18*var(--pal)) calc(-.045*var(--pal)) 0}
 .lost-pal svg{display:block;width:100%;height:auto}
 @media(prefers-reduced-motion:no-preference){
   .lost-say{animation:arrive .8s cubic-bezier(.16,1,.3,1) both}
@@ -203,5 +215,5 @@
 }
 @media(max-width:599px){
   .lost{grid-template-columns:minmax(0,1fr);align-content:center}
-  .lost-pal{order:-1}
+  .lost-pal{order:-1;margin:0 0 0 calc(-.18*var(--pal))}
 }

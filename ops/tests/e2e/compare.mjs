@@ -1,16 +1,18 @@
-// Browser test of the pages under /compare/ and of /support/, which links to them, read from public/ as if at https://pill.dev, with the
-// policy of its _headers. No request leaves the machine.
+// Browser test of the pages under /compare/, and of /support/ and /terms/, which stand on the same grid, read from public/ as if at
+// https://pill.dev, with the policy of its _headers. No request leaves the machine.
 //   look   each page at nine sizes, light and dark: axe-core, nothing wider than the window, no error, the install in the first
 //          window, a title of two lines or fewer, every heading, name and sentence on its own rail and level with what stands beside it, the
 //          heading of a part still seen halfway down it, and every name in code inside its column, the longest among them, and every command
 //          on one line; a picture of each in OUT. A phone's first window holds the install, the whole answer and the link under it, and
-//          Pill's facts follow them
+//          Pill's facts follow them; the link under the answer is in a desktop's first window too
+//   read   every reading page at six desktop widths and a tablet's: as it is scrolled, each name in a list passes the heading that has stopped
+//          beside it without a word of either touching, no name or heading breaks at its hyphen, and a link to a heading lands it level with its words
 //   act    each install button lands on the download and counts once, by its own name; the link under the answer lands on the choice, clear
 //          of the bar, with all of it in view where it is short; a question counts as it opens, once and by its own name, and not as it
 //          closes; Support leads to each page
 // Run in a disposable sandbox or CI VM (it downloads a browser), not on a workstation:
 //   npm i --no-save --prefix /tmp/e2e playwright@1.66.1 axe-core@4.14.1 && /tmp/e2e/node_modules/.bin/playwright install chromium
-//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/compare node ops/tests/e2e/compare.mjs [look] [act]
+//   NODE_MODULES=/tmp/e2e/node_modules OUT=/tmp/compare node ops/tests/e2e/compare.mjs [look] [read] [act]
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
@@ -23,8 +25,8 @@ const require = createRequire(join(resolve(process.env.NODE_MODULES || join(root
 const {chromium} = require('playwright'), AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const OUT = resolve(process.env.OUT || join(tmpdir(), 'pill-compare'));
 mkdirSync(OUT, {recursive: true});
-const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'act'];
-const SUPPORT = '/support/';
+const parts = process.argv.slice(2).length ? process.argv.slice(2) : ['look', 'read', 'act'];
+const SUPPORT = '/support/', TERMS = '/terms/';
 // Each comparison: the name its pictures take, its title, its install buttons (beside the text, then at its end), the longest names in code it gives,
 // and each setting whose value stands after it in code of its own, so the two part at the word between them and neither breaks. `whole`: a file name
 // that never breaks at its hyphen; `least`, how many names in code it gives, where that is not over twenty; `unlinked`, that Support does not lead to
@@ -32,8 +34,8 @@ const SUPPORT = '/support/';
 const COMPARED = [
   {path: '/compare/desktop-agents/', name: 'compare', h1: 'Compare desktop AI agents', buttons: ['cta:compare-install', 'cta:compare-install-end'], longest: ['DISABLE_ERROR_REPORTING=1', 'GOOSE_TELEMETRY_ENABLED=false']},
   {path: '/compare/self-hosted-ai-workspaces/', name: 'compare-workspaces', h1: 'Compare self-hosted AI workspaces', buttons: ['cta:compare-workspaces-install', 'cta:compare-workspaces-install-end'], longest: ['anythingllm_mcp_servers.json', 'OPENCLAW_NO_AUTO_UPDATE=1', 'AGENT_AUTO_APPROVED_SKILLS', 'update.checkOnStart', 'langfuse.privacy.mode'], pairs: [['update.checkOnStart', 'false'], ['langfuse.privacy.mode', 'metricsOnly']]},
-  {path: '/compare/agent-workflows/', name: 'compare-workflows', h1: 'Compare AI agent workflows', buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'], longest: ['orders-export.csv', '@persist'], whole: ['orders-export.csv'], least: 12, unlinked: true, questions: 4, opens: ['faq:workflows-devin', 'faq:workflows-crewai', 'faq:workflows-approval', 'faq:workflows-pricing']},
-  {path: '/compare/open-source-agent-workspaces/', name: 'compare-oss-workspaces', h1: 'Compare AI agent workspaces', buttons: ['cta:compare-oss-workspaces-install', 'cta:compare-oss-workspaces-install-end'], longest: ['N8N_WERK_TELEMETRY=0', 'TELEMETRY_DISABLED=1', 'pill-desktop/<version>'], least: 9, unlinked: true, first: true, questions: 4, opens: ['faq:oss-workspaces-claude-cli', 'faq:oss-workspaces-sandboxing', 'faq:oss-workspaces-telemetry', 'faq:oss-workspaces-pricing']},
+  {path: '/compare/agent-workflows/', name: 'compare-workflows', h1: 'Compare AI agent workflows', buttons: ['cta:compare-workflows-install', 'cta:compare-workflows-install-end'], longest: ['orders-export.csv', '@persist'], whole: ['orders-export.csv'], least: 12, unlinked: true, first: true, early: true, questions: 4, opens: ['faq:workflows-devin', 'faq:workflows-crewai', 'faq:workflows-approval', 'faq:workflows-pricing']},
+  {path: '/compare/open-source-agent-workspaces/', name: 'compare-oss-workspaces', h1: 'Compare AI agent workspaces', buttons: ['cta:compare-oss-workspaces-install', 'cta:compare-oss-workspaces-install-end'], longest: ['N8N_WERK_TELEMETRY=0', 'TELEMETRY_DISABLED=1', 'pill-desktop/<version>'], least: 9, unlinked: true, first: true, early: true, questions: 4, opens: ['faq:oss-workspaces-claude-cli', 'faq:oss-workspaces-sandboxing', 'faq:oss-workspaces-telemetry', 'faq:oss-workspaces-pricing']},
   {path: '/compare/multi-agent-coding-workspaces/', name: 'compare-multi-agent', h1: 'Compare multi-agent coding workspaces', buttons: ['cta:compare-multi-agent-install', 'cta:compare-multi-agent-install-end'], longest: ['ORCA_TELEMETRY_DISABLED=1', 'SUBSTATE_ANALYTICS=0', 'substate update --auto off', 'pill-desktop/<version>'], unlinked: true, first: true, early: true, questions: 4, opens: ['faq:multi-agent-sandbox', 'faq:multi-agent-telemetry', 'faq:multi-agent-cli-support', 'faq:multi-agent-pricing']},
 ];
 
@@ -68,7 +70,7 @@ const all = (width = 4) => Promise.all(Array.from({length: width}, async () => {
 
 const SIZES = [['wide', 1920, 1080], ['desktop', 1440, 900], ['mid-laptop', 1366, 768], ['laptop', 1280, 720], ['small-laptop', 1024, 768], ['ipad', 834, 1194], ['tablet', 820, 1180], ['phone', 390, 844], ['small-phone', 320, 640]];
 async function look() {
-  for (const {path, name: page, longest, pairs = [], whole = [], least = 21, questions = 0} of [...COMPARED, {path: SUPPORT, name: 'support'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
+  for (const {path, name: page, longest, pairs = [], whole = [], least = 21, questions = 0} of [...COMPARED, {path: SUPPORT, name: 'support'}, {path: TERMS, name: 'terms'}]) for (const [size, width, height] of SIZES) for (const colorScheme of ['light', 'dark']) {
     const name = `${page}-${size}-${colorScheme}`;
     await check(name, {viewport: {width, height}, colorScheme}, async p => {
       const answer = await p.goto(SITE + path, {waitUntil: 'networkidle'});
@@ -88,12 +90,14 @@ async function look() {
             return {heads: left('.doc-b>section>:is(h2,h3)'), names: left('.doc-b dt'), words: left('.doc-jump,.doc-b>section>p,.doc-b dd,.doc-b>section>:is(ol,.faq-list),.doc-h .lede'), page: Math.round(b.left), half: Math.round(b.left + b.width / 2 + parseFloat(getComputedStyle(document.querySelector('.doc-b')).columnGap)),
               past: [...document.querySelectorAll('.doc-b *')].filter(e => e.getBoundingClientRect().right > b.right + 1).map(e => e.tagName)};
           })(),
-          // How far the first line of each heading stands from the first line beside it: a mark of no size, put before the words, stands on their baseline.
+          // How far the first line of each heading stands from the first line beside it, or a button's label: a mark of no size, put before the words, stands on
+          // their baseline. A button centres what is in it, so there the label is held in a block of its own while it is read.
           level: (() => {
             const on = e => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; };
+            const label = b => { const s = document.createElement('span'); s.append(...b.childNodes); b.append(s); const y = on(s); b.append(...s.childNodes); s.remove(); return y; };
             return [...document.querySelectorAll('.doc-b>section>:is(h2,h3)')].flatMap(h => {
-              const n = h.nextElementSibling, by = n.matches('dl') ? [n.querySelector('dt'), n.querySelector('dd')] : n.matches('ol') ? [n.querySelector('li')] : n.matches('p:not(.actions)') ? [n] : [];
-              return by.filter(e => e.getBoundingClientRect().left > h.getBoundingClientRect().left + 1 && e.getBoundingClientRect().top < h.getBoundingClientRect().bottom).map(e => Math.abs(on(h) - on(e)));
+              const n = h.nextElementSibling, by = n.matches('dl') ? [n.querySelector('dt'), n.querySelector('dd')] : n.matches('ol') ? [n.querySelector('li')] : n.matches('p:not(.actions)') ? [n] : n.matches('.actions') ? [n.querySelector('.button')] : [];
+              return by.filter(e => e.getBoundingClientRect().left > h.getBoundingClientRect().left + 1 && e.getBoundingClientRect().top < h.getBoundingClientRect().bottom).map(e => Math.abs(on(h) - (e.matches('.button') ? label(e) : on(e))));
             });
           })(),
           jump: (a => a && {top: Math.round(a.top), height: Math.round(a.height)})(box('.doc-b a[href="#best-fit"]')),
@@ -151,6 +155,7 @@ async function look() {
         assert.ok(got.button.height >= 48 && got.button.width < width - 40, `the install is ${got.button.width} by ${got.button.height}`);
         assert.equal(got.button.line, 'none');
         assert.ok(got.jump.height >= 40, `the link to the choice is ${got.jump.height}px high`);
+        if (width === 1440) assert.ok(got.jump.top + got.jump.height <= height, `the link to the choice ends at ${got.jump.top + got.jump.height}, in a window of ${height}`);
         assert.ok(!got.date.beside || Math.abs(got.date.short) <= 1, `the date ends ${got.date.short}px short of the card`);
         assert.ok(got.code.length >= least, `${got.code.length} names in code`);
         assert.deepEqual(longest.filter(l => !got.code.some(c => c.text === l)), [], 'a long name in code is not on the page');
@@ -200,6 +205,65 @@ async function look() {
       await p.screenshot({path: join(OUT, `${name}-questions.png`)});
     });
   }
+}
+
+// Every page with a heading that stays beside its part. A heading that stops in the names' way was seen only as a page was scrolled: no picture of a
+// whole page shows it. So each name is brought to where the heading of its part stops, and the words of the two are compared line by line.
+const READ = [...COMPARED.map(c => c.path), '/use-cases/local-first-ai-workspace/', SUPPORT, TERMS, '/privacy/'];
+// The names in Terms that two headings once ran over, with a sentence between heading and list: they must be among those that were tried.
+const TRIED = ['Verify AI outputs', 'Provider policies and regional restrictions', 'Direct upstream download', 'Independent publishers', 'Microsoft data collection and SmartScreen', 'Non-endorsement'];
+async function read() {
+  for (const path of READ) for (const width of [834, 1000, 1100, 1280, 1440, 1600, 1920]) await check(`${path} read at ${width}`, {viewport: {width, height: 900}}, async p => {
+    await p.goto(SITE + path, {waitUntil: 'networkidle'});
+    await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; return document.fonts.ready; });
+    const {met, tried, held, broken} = await p.evaluate(() => {
+      const range = document.createRange(), met = [], tried = [], text = e => e.textContent.replace(/\s+/g, ' ').trim();
+      const lines = e => { range.selectNodeContents(e); return [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1); };
+      let held = 0;
+      for (const h of document.querySelectorAll('.doc-b h2')) {
+        // The privacy policy's parts are not in a <section> each: there a part is what follows its heading, as far as the next.
+        const part = [], names = [], stop = parseFloat(getComputedStyle(h).top) || document.querySelector('.top').getBoundingClientRect().bottom;
+        for (let n = h.nextElementSibling; n && !n.matches('h2'); n = n.nextElementSibling) part.push(...(n.matches('dl') ? n.children : [n]));
+        for (const n of part) if (n.matches('dt')) names.push(n);
+        for (const dt of names) for (const by of [-12, 0, 12]) {
+          scrollTo(0, 0);
+          scrollTo(0, dt.getBoundingClientRect().top - stop + by);
+          if (h.closest('section') && Math.abs(h.getBoundingClientRect().top - stop) < 1) held++;
+          const head = lines(h);
+          for (const e of part) for (const l of lines(e)) for (const o of head) {
+            const w = Math.min(l.right, o.right) - Math.max(l.left, o.left), v = Math.min(l.bottom, o.bottom) - Math.max(l.top, o.top);
+            if (w > 1 && v > 1) met.push(`"${text(h)}" over "${text(e).slice(0, 40)}" by ${Math.round(w)} by ${Math.round(v)} at ${Math.round(scrollY)}`);
+          }
+          if (!by) tried.push(text(dt));
+        }
+      }
+      // A hyphen at the end of a line that is not the last.
+      const broken = [...document.querySelectorAll('h1,.doc-b :is(h2,h3,dt)')].filter(e => {
+        const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), top = (n, i) => { range.setStart(n, i); range.setEnd(n, i + 1); return range.getBoundingClientRect().top; };
+        for (let n; (n = walk.nextNode());) for (const m of n.data.matchAll(/\w-(?=\w)/g)) if (top(n, m.index + 2) > top(n, m.index) + 4) return true;
+        return false;
+      }).map(text);
+      return {met: [...new Set(met)], tried, held, broken};
+    });
+    assert.deepEqual(met, [], 'a heading runs over the words that pass it');
+    assert.deepEqual(broken, [], 'a name or a heading breaks at its hyphen');
+    assert.ok(tried.length, 'no list of names was tried');
+    if (path === TERMS) assert.deepEqual(TRIED.filter(t => !tried.includes(t)), [], 'not every name was tried');
+    if (width >= 1000 && path !== '/privacy/') assert.ok(held, 'no heading had stopped where its names pass it');
+    // A link to a heading: its hairline has gone under the bar, and it is on the line of the first name or sentence beside it.
+    for (const id of await p.evaluate(() => [...document.querySelectorAll('.doc-b h2[id]:not(#direct-answer)')].map(e => e.id))) {
+      await p.evaluate(id => { scrollTo(0, 0); location.hash = ''; location.hash = id; }, id);
+      await p.waitForFunction(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; }, id);
+      const {bar, part, top, off} = await p.evaluate(id => {
+        const on = e => { const m = document.createElement('i'); m.style.cssText = 'display:inline-block;width:0;height:0'; e.prepend(m); const y = m.getBoundingClientRect().bottom; m.remove(); return y; };
+        const h = document.getElementById(id), n = h.nextElementSibling, by = n.querySelector('dt') || n, a = by.getBoundingClientRect(), b = h.getBoundingClientRect();
+        return {bar: document.querySelector('.top').getBoundingClientRect().bottom, part: h.closest('section')?.getBoundingClientRect().top, top: b.top, off: a.left > b.left + 1 && a.top < b.bottom ? Math.abs(on(h) - on(by)) : 0};
+      }, id);
+      assert.ok(top >= bar, `#${id} lands at ${top}, under a bar that ends at ${bar}`);
+      assert.ok(off <= 1, `#${id} lands ${off.toFixed(1)}px off the line beside it`);
+      if (width >= 1000 && part !== undefined) assert.ok(part < bar && part > bar - 3, `#${id} lands with its hairline at ${part}, the bar at ${bar}`);
+    }
+  });
 }
 
 const PLACES = ['.doc-h .button', '.doc-b a[data-track]'];
@@ -279,8 +343,8 @@ async function act() {
   });
 }
 
-const PARTS = {look, act};
-for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, act`); process.exit(2); } await PARTS[p](); await all(); }
+const PARTS = {look, read, act};
+for (const p of parts) { if (!PARTS[p]) { console.error(`no part ${p}: look, read, act`); process.exit(2); } await PARTS[p](); await all(); }
 await browser.close();
 writeFileSync(join(OUT, 'measured.json'), JSON.stringify(measured, null, 1) + '\n');
 console.log(`compare (${parts.join(', ')}): ${passed} passed, ${failures.length} failed; pictures in ${OUT}`);
